@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Inverse edge declarations
-An edge type declaration MAY name its reverse direction with `inverseEdge`, an edge type name. An edge written with that name from B to A SHALL be the declared edge from A to B, with the same properties. An `inverseEdge` equal to the declaring edge type's own name SHALL make the edge type symmetric: an edge from A to B also holds from B to A. An inverse name that is declared as an edge type itself, or that two edge types share, SHALL be reported as `inverse-conflict`, and that `inverseEdge` SHALL be ignored. An `inverseEdge` that is not a name SHALL be reported.
+An edge type declaration MAY name its reverse direction with `inverseEdge`, an edge type name. An edge written with that name from B to A SHALL be the declared edge from A to B, with the same properties. An `inverseEdge` equal to the declaring edge type's own name SHALL make the edge type symmetric: an edge from A to B also holds from B to A. An inverse name that is also declared as an edge type repeating it (`from` and `to` swapped, the same properties, no other inverse) SHALL be reported as `inverse-duplicate`, and that declaration SHALL be ignored. An inverse name declared as a different edge type, or one that two edge types share, SHALL be reported as `inverse-conflict`, and that `inverseEdge` SHALL be ignored. An `inverseEdge` that is not a name SHALL be reported.
 
 #### Scenario: Inverse name declared
 - **WHEN** a schema note declares `worksAt: {from: Person, to: Company, inverseEdge: hasEmployee}`
@@ -12,8 +12,12 @@ An edge type declaration MAY name its reverse direction with `inverseEdge`, an e
 - **THEN** `friendsWith` is symmetric
 
 #### Scenario: Inverse name declared twice
-- **WHEN** `has_part` declares `inverseEdge: part_of` and `part_of` is declared as an edge type too
+- **WHEN** `has_part` declares `inverseEdge: part_of` and `part_of` is declared as an edge type with other properties
 - **THEN** an `inverse-conflict` diagnostic names both, and `has_part` has no inverse
+
+#### Scenario: Inverse name declared again the same way
+- **WHEN** `has_part: {from: Whole, to: Part, inverseEdge: part_of}` is declared and `part_of: {from: Part, to: Whole}` is declared with the same properties
+- **THEN** an `inverse-duplicate` diagnostic is reported, the `part_of` declaration is ignored, and `part_of` stays the inverse of `has_part`
 
 ### Requirement: Edges read from either end
 An edge SHALL have a name at each end. At its declared source the name is its type. At its declared target the name is the inverse name, or the type for a symmetric edge type. An edge whose type has no inverse SHALL have a name only at its source.
@@ -23,7 +27,7 @@ An edge SHALL have a name at each end. At its declared source the name is its ty
 - **THEN** its name there is `hasEmployee`
 
 ### Requirement: Inverse edge validation
-Validation SHALL check endpoints, edge properties and edge counts on the canonical edges (see [[openspec:graph-model#Canonical edge view]]), and a type's `required` and `many` edge rules SHALL count the edges of a node by the names they have at that node. A type's rule for an inverse name SHALL constrain the other end of the edge. Which names a note may write SHALL be checked on the edges as written. When the two written ends of one edge differ in a property, or one end asserts the edge while the other denies it, validation SHALL report `inverse-mismatch` at the second end.
+Validation SHALL check endpoints, edge properties and edge counts on the canonical edges (see [[openspec:graph-model#Canonical edge view]]), and a type's `required` and `many` edge rules SHALL count the edges of a node by the names they have at that node. A type's rule for an inverse name SHALL constrain the other end of the edge. Which names a note may write SHALL be checked on the edges as written. When the two written ends of one edge differ in a property, or one end asserts the edge while the other denies it, validation SHALL report `inverse-mismatch` at the second end. An edge of an inverse or symmetric type written at one end only SHALL be reported as `missing-inverse` at that end, except for edges in edge notes, self-loops and edges to stubs.
 
 #### Scenario: Other end satisfies a required edge
 - **WHEN** Person requires `worksAt` and only Acme's note writes `hasEmployee:: [[Ada]]`
@@ -36,6 +40,10 @@ Validation SHALL check endpoints, edge properties and edge counts on the canonic
 #### Scenario: Endpoints checked in the declared direction
 - **WHEN** a Company writes `hasEmployee:: [[Globex]]` and Globex is a Company
 - **THEN** `wrong-source-type` reports that `worksAt` starts at Person
+
+#### Scenario: Lone end reported
+- **WHEN** Ada writes `worksAt:: [[Acme]]` and Acme's note has no `hasEmployee:: [[Ada]]`
+- **THEN** `missing-inverse` is reported at Ada's line
 
 ### Requirement: Maintain inverse edges
 The system SHALL offer to write the missing end of each inverse or symmetric edge into the Markdown note at its other end, with the edge's properties, under a configurable heading (default `Relations`, created when missing), at the end of the note, or as a frontmatter link (without properties), as chosen at run time. A source of truth is either `declared`, the end written with the declared name, or `last-edited`, the end in the more recently modified note. Two sources of truth SHALL be chosen independently. When the two ends differ in properties, the end chosen by `propertyWinner` SHALL keep its properties and the other end's property block SHALL be rewritten. `deletionWinner` is `keep`, `declared` or `last-edited`. With `declared` or `last-edited`, deletions are mirrored: a lone end that this source of truth finds left over SHALL be removed instead of completed, under `declared` an end written with the inverse name, and under `last-edited` an end whose other note was modified after its own. With the default `keep`, nothing SHALL be removed. Written lines SHALL carry no marker, and a run on a consistent vault SHALL change nothing.
