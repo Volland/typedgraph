@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest';
+import { canonicalView, edgeSemantics, edgesFrom, Graph, nameFrom, readSchemaNote, schemasFromGraph, validateSchemas, type NoteInput } from '../src/index.js';
+
+function vault(notes: NoteInput[]) {
+  const paths = new Set(notes.map((n) => n.path));
+  const graph = new Graph((l) => {
+    for (const p of paths) if (p === `${l}.md` || p.endsWith(`/${l}.md`)) return p;
+    return null;
+  });
+  for (const n of notes) graph.upsertNote(n);
+  return graph;
+}
+
+const ontology: NoteInput = {
+  path: 'Types/Ontology.md',
+  text: '',
+  frontmatter: {
+    tgs: '0.7',
+    schemas: { Person: { edges: { worksAt: { target: 'Company', many: false }, friendsWith: 'Person' } }, Company: { edges: { hasEmployee: 'Person' } } },
+    edgeTypes: {
+      worksAt: { from: 'Person', to: 'Company', inverseEdge: 'hasEmployee', properties: { since: 'date', role: { values: ['engineer', 'manager'] } } },
+      friendsWith: { from: 'Person', to: 'Person', inverseEdge: 'friendsWith' },
+    },
+  },
+};
+
+const note = (path: string, type: string, text = ''): NoteInput => ({ path, text, frontmatter: { type } });
+
+describe('inverse edge declarations', () => {
+  // @tg: verifies:: [[tests/inverse-edges#Inverse name read]] {level: unit}
+  // @lat: [[tests/inverse-edges#Inverse name read]]
+  it('reads inverseEdge, and a symmetric edge type names itself', () => {
+    const n = readSchemaNote(ontology.path, ontology.frontmatter);
+    expect(n.diagnostics).toEqual([]);
+    expect(n.edgeTypes.find((e) => e.type === 'worksAt')?.inverseEdge).toEqual({ name: 'hasEmployee' });
+    const sem = edgeSemantics(schemasFromGraph(vault([ontology]), 'Types/'));
+    expect(sem.inverseOf.get('hasEmployee')).toBe('worksAt');
+    expect(sem.inverseName.get('worksAt')).toBe('hasEmployee');
+    expect([...sem.symmetric]).toEqual(['friendsWith']);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Inverse name read]] {level: unit}
+  // @lat: [[tests/inverse-edges#Inverse name read]]
+  it('rejects an inverseEdge that is not a name, and older readers see an unknown key', () => {
+    expect(readSchemaNote('Types/X.md', { edgeTypes: { a: { inverseEdge: ['b'] } } }).diagnostics.map((d) => d.message)).toEqual(["Edge type 'a': `inverseEdge` must be an edge type name"]);
+    expect(readSchemaNote('Types/X.md', { tgs: '0.8', edgeTypes: { a: { inverseEdge: 'b', reach: 1 } } }).diagnostics.map((d) => d.code)).toEqual(['unknown-key']);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Conflicting inverse names]] {level: unit}
+  // @lat: [[tests/inverse-edges#Conflicting inverse names]]
+  it('reports an inverse name that is declared as an edge type, or claimed twice', () => {
+    const g = vault([
+      { path: 'Types/A.md', text: '', frontmatter: { edgeTypes: { has_part: { inverseEdge: 'part_of' }, part_of: {}, contains: { inverseEdge: 'inside' }, holds: { inverseEdge: 'inside' } } } },
+    ]);
+    const set = schemasFromGraph(g, 'Types/');
+    expect(set.diagnostics.map((d) => [d.code, d.message])).toEqual([
+      ['inverse-conflict', "Edge type 'has_part': inverse 'part_of' is declared as an edge type in Types/A.md; declare one direction only; inverseEdge ignored"],
+      ['inverse-conflict', "Edge type 'holds': inverse 'inside' is already the inverse of 'contains' (Types/A.md); inverseEdge ignored"],
+    ]);
+    expect(set.edgeTypes.get('has_part')?.inverseEdge).toBeUndefined();
+    expect(set.edgeTypes.get('contains')?.inverseEdge?.name).toBe('inside');
+  });
+});
+
+describe('canonical edge view', () => {
+  // @tg: verifies:: [[tests/inverse-edges#Inverse name is the same edge]] {level: unit}
+  // @lat: [[tests/inverse-edges#Inverse name is the same edge]]
+  it('turns an edge written with the inverse name into the declared edge, reversed', () => {
+    const g = vault([ontology, note('Ada.md', 'Person'), note('Acme.md', 'Company', '- hasEmployee:: [[Ada]] {role: engineer}')]);
+    const view = canonicalView(g, schemasFromGraph(g, 'Types/'));
+    const edges = [...view.edges()];
+    expect(edges.map((e) => [e.type, e.source, e.target, e.written])).toEqual([['worksAt', 'Ada.md', 'Acme.md', { type: 'hasEmployee', reversed: true }]]);
+    expect(view.outEdges('Ada.md').map((e) => e.type)).toEqual(['worksAt']);
+    // The graph itself keeps the edge as written.
+    expect([...g.edges()].map((e) => e.type)).toEqual(['hasEmployee']);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Both ends merge into one edge]] {level: unit}
+  // @lat: [[tests/inverse-edges#Both ends merge into one edge]]
+  it('merges the two written ends of one edge, and reports properties that differ', () => {
+    const agree = vault([ontology, note('Ada.md', 'Person', '- worksAt:: [[Acme]] {role: engineer}'), note('Acme.md', 'Company', '- hasEmployee:: [[Ada]] {role: engineer}')]);
+    const v1 = canonicalView(agree, schemasFromGraph(agree, 'Types/'));
+    expect([...v1.edges()].map((e) => [e.id, e.type, e.merged])).toEqual([['Ada.md#worksAt#Acme.md#0', 'worksAt', ['Acme.md#hasEmployee#Ada.md#0']]]);
+    expect(v1.diagnostics).toEqual([]);
+
+    const differ = vault([ontology, note('Ada.md', 'Person', '- worksAt:: [[Acme]] {role: engineer}'), note('Acme.md', 'Company', '\n- hasEmployee:: [[Ada]] {role: manager}')]);
+    const set = schemasFromGraph(differ, 'Types/');
+    expect(canonicalView(differ, set).diagnostics).toEqual([
+      { path: 'Acme.md', line: 1, column: 0, code: 'inverse-mismatch', message: `Edge 'worksAt' from Ada to Acme is written on both ends with different properties (role: "engineer" vs "manager"); both ends must agree` },
+    ]);
+    expect(validateSchemas(differ, set).map((d) => d.code)).toEqual(['inverse-mismatch']);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Both ends merge into one edge]] {level: unit}
+  // @lat: [[tests/inverse-edges#Both ends merge into one edge]]
+  it('reports one end asserting an edge the other denies', () => {
+    const g = vault([ontology, note('Ada.md', 'Person', '- worksAt:: [[Acme]]'), note('Acme.md', 'Company', '- -hasEmployee:: [[Ada]]')]);
+    const view = canonicalView(g, schemasFromGraph(g, 'Types/'));
+    expect(view.diagnostics.map((d) => [d.path, d.code])).toEqual([['Acme.md', 'inverse-mismatch']]);
+    expect(view.size.edges).toBe(2);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Symmetric edges hold both ways]] {level: unit}
+  // @lat: [[tests/inverse-edges#Symmetric edges hold both ways]]
+  it('merges a symmetric edge written from both ends and reads it from both', () => {
+    const g = vault([ontology, note('Ada.md', 'Person', '- friendsWith:: [[Bob]]'), note('Bob.md', 'Person', '- friendsWith:: [[Ada]]'), note('Cy.md', 'Person', '- friendsWith:: [[Ada]]')]);
+    const set = schemasFromGraph(g, 'Types/');
+    const view = canonicalView(g, set);
+    expect(view.size.edges).toBe(2);
+    expect(view.diagnostics).toEqual([]);
+    const sem = edgeSemantics(set);
+    expect(edgesFrom(view, 'Ada.md', sem).map((x) => [x.name, x.edge.source, x.edge.target])).toEqual([
+      ['friendsWith', 'Ada.md', 'Bob.md'],
+      ['friendsWith', 'Cy.md', 'Ada.md'],
+    ]);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Edges read from either end]] {level: unit}
+  // @lat: [[tests/inverse-edges#Edges read from either end]]
+  it('names an edge from each of its ends', () => {
+    const sem = edgeSemantics(schemasFromGraph(vault([ontology]), 'Types/'));
+    const e = { type: 'worksAt', source: 'Ada.md', target: 'Acme.md' };
+    expect(nameFrom(e, 'Ada.md', sem)).toBe('worksAt');
+    expect(nameFrom(e, 'Acme.md', sem)).toBe('hasEmployee');
+    const w = { type: 'hasEmployee', source: 'Acme.md', target: 'Ada.md' };
+    expect(nameFrom(w, 'Acme.md', sem)).toBe('hasEmployee');
+    expect(nameFrom(w, 'Ada.md', sem)).toBe('worksAt');
+    expect(nameFrom({ type: 'cites', source: 'a', target: 'b' }, 'b', sem)).toBe('cites');
+  });
+
+  it('is the graph itself without inverse declarations, and rebuilds when the graph changes', () => {
+    const g = vault([note('Ada.md', 'Person', '- worksAt:: [[Acme]]')]);
+    const set = schemasFromGraph(g, 'Types/');
+    expect([...canonicalView(g, set).edges()]).toEqual([...g.edges()]);
+    const g2 = vault([ontology, note('Ada.md', 'Person'), note('Acme.md', 'Company')]);
+    const set2 = schemasFromGraph(g2, 'Types/');
+    expect(canonicalView(g2, set2).size.edges).toBe(0);
+    g2.upsertNote(note('Acme.md', 'Company', '- hasEmployee:: [[Ada]]'));
+    expect(canonicalView(g2, set2).size.edges).toBe(1);
+  });
+});
+
+describe('validation with inverse edges', () => {
+  // @tg: verifies:: [[tests/inverse-edges#Validation reads the declared direction]] {level: unit}
+  // @lat: [[tests/inverse-edges#Validation reads the declared direction]]
+  it('checks endpoints, properties and counts on the declared direction', () => {
+    const g = vault([
+      ontology,
+      note('Ada.md', 'Person', '- worksAt:: [[Acme]]'),
+      note('Acme.md', 'Company', '- hasEmployee:: [[Ada]]'),
+      note('Initech.md', 'Company', '- hasEmployee:: [[Ada]] {role: intern}\n- hasEmployee:: [[Globex]]'),
+      note('Globex.md', 'Company'),
+    ]);
+    const diags = validateSchemas(g, schemasFromGraph(g, 'Types/'));
+    expect(diags.map((d) => [d.path, d.code, d.message])).toEqual([
+      ['Initech.md', 'too-many-edges', "Edge type 'worksAt' allows one edge for Person, found 2"],
+      ['Initech.md', 'edge-value-not-allowed', "Edge property 'role' value 'intern' is not one of: engineer, manager"],
+      ['Initech.md', 'wrong-target-type', "Edge 'hasEmployee' expects target type Person, found Company"],
+      ['Initech.md', 'wrong-source-type', "Edge 'worksAt' expects source type Person, found Company"],
+    ]);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Validation reads the declared direction]] {level: unit}
+  // @lat: [[tests/inverse-edges#Validation reads the declared direction]]
+  it('lets an edge written from the other end satisfy a required edge', () => {
+    const o: NoteInput = { ...ontology, frontmatter: { ...ontology.frontmatter, schemas: { Person: { edges: { worksAt: { target: 'Company', required: true } } }, Company: { edges: ['hasEmployee'] } } } };
+    const g = vault([o, note('Ada.md', 'Person'), note('Bob.md', 'Person'), note('Acme.md', 'Company', '- hasEmployee:: [[Ada]]')]);
+    expect(validateSchemas(g, schemasFromGraph(g, 'Types/')).map((d) => [d.path, d.code])).toEqual([['Bob.md', 'missing-edge']]);
+  });
+});
