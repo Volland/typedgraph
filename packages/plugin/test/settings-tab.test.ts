@@ -64,12 +64,12 @@ describe('settings tab', () => {
 
   // @tg: verifies:: [[tests/inverse-edges#Plugin writes inverse edges on command and on save]] {level: unit}
   // @lat: [[tests/inverse-edges#Plugin writes inverse edges on command and on save]]
-  it('offers the inverse edge options, off and declared by default', async () => {
+  it('offers the inverse edge options, off, declared and keep by default', async () => {
     const { t, plugin } = tab();
     const items = t.getSettingDefinitions().flatMap((g) => ('items' in g ? (g.items ?? []) : [g]));
     const keys = items.flatMap((i) => (i && 'control' in i && i.control ? [i.control.key] : []));
-    expect(keys).toEqual(expect.arrayContaining(['inverseOnSave', 'inversePlacement', 'inverseHeading', 'inverseWinner', 'inverseDeletions']));
-    expect([plugin.settings.inverseOnSave, plugin.settings.inversePlacement, plugin.settings.inverseWinner, plugin.settings.inverseDeletions]).toEqual([false, 'heading', 'declared', 'keep']);
+    expect(keys).toEqual(expect.arrayContaining(['inverseOnSave', 'inversePlacement', 'inverseHeading', 'inversePropertyWinner', 'inverseDeletionWinner']));
+    expect([plugin.settings.inverseOnSave, plugin.settings.inversePlacement, plugin.settings.inversePropertyWinner, plugin.settings.inverseDeletionWinner]).toEqual([false, 'heading', 'declared', 'keep']);
     await t.setControlValue('inverseHeading', '  ');
     expect(plugin.settings.inverseHeading).toBe('Relations');
   });

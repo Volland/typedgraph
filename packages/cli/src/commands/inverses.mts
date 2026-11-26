@@ -11,13 +11,13 @@ import {
   schemasFromGraph,
   type DeletionPolicy,
   type InversePlacement,
-  type MismatchWinner,
+  type SourceOfTruth,
   type NoteInput,
 } from '@obsigraph/core';
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
 
-const USAGE = 'inverses [--vault dir] [--schema-folder Types] [--write] [--placement heading|end|frontmatter] [--heading Relations] [--winner declared|last-edited] [--deletions keep|mirror] [--json]';
+const USAGE = 'inverses [--vault dir] [--schema-folder Types] [--write] [--placement heading|end|frontmatter] [--heading Relations] [--property-winner declared|last-edited] [--deletion-winner keep|declared|last-edited] [--json]';
 
 const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
 
@@ -30,16 +30,16 @@ function choice<T extends string>(ctx: Ctx, flags: Map<string, string | true>, k
 
 /**
  * Keep both ends of inverse and symmetric edges written in a vault: list what is missing or differs,
- * and with `--write` add the missing ends, fix mismatches and, with `--deletions mirror`, remove ends
+ * and with `--write` add the missing ends, fix mismatches and, unless `--deletion-winner` is `keep`, remove ends
  * left over from deleted edges. A dry run by default; exit 1 when a dry run finds something to do.
  */
 // @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]]
 // @lat: [[cli#Inverse edges]]
 async function runInverses(ctx: Ctx, flags: Map<string, string | true>): Promise<number> {
   const placement = choice<InversePlacement>(ctx, flags, 'placement', ['heading', 'end', 'frontmatter'], 'heading');
-  const winner = choice<MismatchWinner>(ctx, flags, 'winner', ['declared', 'last-edited'], 'declared');
-  const deletions = choice<DeletionPolicy>(ctx, flags, 'deletions', ['keep', 'mirror'], 'keep');
-  if (!placement || !winner || !deletions) return EXIT_ERROR;
+  const propertyWinner = choice<SourceOfTruth>(ctx, flags, 'property-winner', ['declared', 'last-edited'], 'declared');
+  const deletionWinner = choice<DeletionPolicy>(ctx, flags, 'deletion-winner', ['keep', 'declared', 'last-edited'], 'keep');
+  if (!placement || !propertyWinner || !deletionWinner) return EXIT_ERROR;
   const vault = resolve(ctx.cwd, str(flags, 'vault') ?? '.');
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
     ctx.err(`${vault} is not a directory\n`);
@@ -55,8 +55,8 @@ async function runInverses(ctx: Ctx, flags: Map<string, string | true>): Promise
   const plan = planInverseSync(graph, set, (p) => texts.get(p) ?? null, {
     placement,
     heading: str(flags, 'heading') ?? DEFAULT_INVERSE_HEADING,
-    winner,
-    deletions,
+    propertyWinner,
+    deletionWinner,
     mtime: (p) => {
       try {
         return statSync(join(vault, ...p.split('/'))).mtimeMs;
@@ -88,7 +88,7 @@ export const inverses: Command = {
   name: 'inverses',
   summary: 'Write the missing end of inverse and symmetric edges in a vault, and fix ends that disagree (dry run unless --write)',
   usage: USAGE,
-  flags: { vault: 'string', 'schema-folder': 'string', write: 'bool', placement: 'string', heading: 'string', winner: 'string', deletions: 'string', 'frontmatter-edges': 'bool' },
+  flags: { vault: 'string', 'schema-folder': 'string', write: 'bool', placement: 'string', heading: 'string', 'property-winner': 'string', 'deletion-winner': 'string', 'frontmatter-edges': 'bool' },
   noProject: true,
   run(ctx, args, flags) {
     if (args.length) {
