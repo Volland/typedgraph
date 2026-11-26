@@ -206,3 +206,11 @@ it('accepts an inverse name in tg ontology check and reports ends that disagree'
   expect(json.edgeTypes.find((e) => e.type === 'has_part')?.inverseEdge).toMatchObject({ name: 'part_of' });
   expect(json.edgeTypes.find((e) => e.type === 'related_to')?.inverseEdge).toMatchObject({ name: 'related_to' });
 });
+
+// @tg: verifies:: [[tests/inverse-edges#Queries match either name]] {level: integration}
+// @lat: [[tests/inverse-edges#Queries match either name]]
+it('matches an inverse name in tg cypher', async () => {
+  const dir = project(parts(''));
+  const r = await tg(dir, ['cypher', '--json', 'MATCH (w)-[:part_of]->(c) RETURN w.title, c.title']);
+  expect(rows(r.out)).toEqual([['Wheel', 'Car']]);
+});
