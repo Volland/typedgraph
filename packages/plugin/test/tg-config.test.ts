@@ -15,7 +15,7 @@ vi.mock('obsidian', () => {
       this.users.delete(user);
     }
   }
-  return { App: class App {}, PluginSettingTab: class PluginSettingTab {}, Setting: class Setting {}, TFile, TExternalFile };
+  return { App: class App {}, PluginSettingTab: class PluginSettingTab {}, Setting: class Setting {}, AbstractInputSuggest: class AbstractInputSuggest {}, TFile, TExternalFile };
 });
 const { TFile, TExternalFile } = (await import('obsidian')) as unknown as {
   TFile: new (path: string) => { path: string };
