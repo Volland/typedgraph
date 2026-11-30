@@ -1,9 +1,10 @@
 ---
+tgs: "0.7"
 schema:
+  is: Work
   properties:
-    status: {kind: text, default: active}
     started: date
-  edges: [depends_on, about]
+  edges: [depends_on]
   visualization:
     color: "#17c3b2"
     shape: diamond

@@ -1,5 +1,6 @@
 ---
 type: Paper
+status: published
 year: 2023
 venue: SIGIR
 short: LTR-Notes

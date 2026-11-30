@@ -1,5 +1,6 @@
 ---
 type: Paper
+status: published
 year: 2021
 venue: VLDB workshop
 short: Typed Links

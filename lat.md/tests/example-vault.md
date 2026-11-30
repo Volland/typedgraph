@@ -26,3 +26,7 @@ Every example in the vault whose header is `backend: ladybug` runs on a real sid
 ## Deliberate diagnostics only
 
 Schema validation flags only Dave (missing role) and Mallory (disallowed edge), syntax diagnostics come only from the playground, and the stubs are exactly Eve, Globex and Property Graphs 101.
+
+## Abstract base type reaches its subtypes
+
+`Work` is abstract and only inherited from: a query on `Work` finds both papers and both projects, which inherit `status` and `about` from it, and no type picker would offer it.

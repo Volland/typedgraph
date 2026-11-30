@@ -133,11 +133,52 @@ edgeTypes:
       since: number
 ```
 
-An edge pointing at the wrong type of note, or missing a required edge property, is reported like any other schema issue. *Export schemas as SHACL* turns all of this into W3C SHACL shapes for RDF tools, and *Import SHACL shapes* reads shapes back into schema notes. The format is the open [Typed Graph Schema](https://typedgraph.org/spec/tgs/v0.1/) specification.
+An edge pointing at the wrong type of note, or missing a required edge property, is reported like any other schema issue. *Export schemas as SHACL* turns all of this into W3C SHACL shapes for RDF tools, and *Import SHACL shapes* reads shapes back into schema notes. The format is the open [Typed Graph Schema](https://typedgraph.org/spec/tgs/) specification.
 
 Schemas are optional and **advisory**. A missing required property ([[Dave]]) or an edge type the schema does not list ([[Mallory]]'s `sells_to`) appears in the status bar and in *Show diagnostics*, but the note and edge still work.
 
 A note with several labels merges their schemas in label order. The first declaration of a property wins and allowed edges are combined. That is why [[Bob]] (`[Person, Engineer]`) is drawn as a purple ellipse while [[Carol]] (`[Engineer, Person]`) is a red hexagon.
+
+## Type inheritance
+
+A type can say what it is a kind of with `is`. [[Project]] and [[Paper]] are both `is: Work`, and [[Work]] is `abstract: true`:
+
+```yaml
+# Types/Work.md
+schema:
+  abstract: true
+  properties:
+    status: {kind: text, default: active}
+  edges: [about]
+
+# Types/Paper.md
+schema:
+  is: Work
+  properties:
+    year: {kind: number, required: true}
+  edges: [cites]
+```
+
+- **Subtypes inherit.** Papers and projects both get the `status` property and may use the `about` edge, though neither declares them. A subtype also inherits `edges`, and its template and look when it has none of its own.
+- **The base type matches every subtype.** A Paper note carries the labels `Paper` and `Work`, so a query on `Work` finds papers and projects together. The `about` edge type in [[Relations]] says `from: Work`, which accepts both.
+- **Abstract types are for inheritance only.** No note may have `type: Work`, and *New typed note* does not offer it. Only an abstract type can be a supertype; to have a plain "work" note, you would declare one more subtype.
+
+Every piece of work and what it is about, papers and projects alike:
+
+```graph-query
+MATCH (w:Work)-[r:about]->(t:Topic)
+RETURN w, r, t
+```
+
+The same base type in a table, with the labels each note carries:
+
+```graph-query
+view: table
+
+MATCH (w:Work)
+RETURN w.title AS work, labels(w) AS labels, w.status AS status
+ORDER BY work
+```
 
 ## Styling
 
