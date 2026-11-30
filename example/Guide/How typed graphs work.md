@@ -128,10 +128,13 @@ edgeTypes:
     uri: schema:worksFor
     from: Person
     to: Company
+    inverseEdge: {name: has_employee, uri: "schema:employee"}
     properties:
       role: {kind: text, required: true}
       since: number
 ```
+
+`inverseEdge` gives the same edge a name for its other end, here with its own `uri` for SHACL export (write just `inverseEdge: has_employee` when you need only the name; `visualization` and `description` can be added the same way). [[Alice]] writes `works_at:: [[Acme]]`, and [[Acme]] can write `has_employee:: [[Alice]]`: both lines are one edge from Alice to Acme, so each note shows the relation from its own side. Queries match either name (`(c)-[:has_employee]->(p)` finds the same edges as `(p)-[:works_at]->(c)`), and *Show diagnostics* reports an edge written at only one end, or two ends whose properties disagree. An edge type whose `inverseEdge` is its own name, such as `friends_with`, is symmetric: it holds in both directions. *Write missing inverse edges in the vault* adds the other end for you.
 
 An edge pointing at the wrong type of note, or missing a required edge property, is reported like any other schema issue. *Export schemas as SHACL* turns all of this into W3C SHACL shapes for RDF tools, and *Import SHACL shapes* reads shapes back into schema notes. The format is the open [Typed Graph Schema](https://typedgraph.org/spec/tgs/v0.1/) specification.
 
