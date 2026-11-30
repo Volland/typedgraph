@@ -396,7 +396,7 @@ An edge type declaration describes an edge type everywhere it is used:
 | `uri` | IRI or CURIE | identifier of the edge type (an RDF predicate); default: base IRI + name |
 | `visualization` | mapping | display hints for edges of this type (section 11); `style` is an alias |
 | `description` | string | what the edge type means (0.4) |
-| `inverseEdge` | edge type name | the name of the same edge read from its target (0.7, section 6.1) |
+| `inverseEdge` | edge type name, or mapping | the name of the same edge read from its target, with its own `uri`, `visualization` and `description` in the mapping form (0.7, section 6.1) |
 
 Undeclared edge properties are allowed. When both a type's `edges` entry and the edge type declare targets, the type's entry wins for sources of that type.
 
@@ -418,6 +418,28 @@ edgeTypes:
     to: Person
     inverseEdge: friendsWith      # symmetric
 ```
+
+`inverseEdge` is an edge type name, or a mapping that describes the inverse direction like a declaration of its own:
+
+| Key | Value | Meaning |
+|---|---|---|
+| `name` | edge type name | the inverse name; required |
+| `uri` | IRI or CURIE | identifier of the inverse direction (an RDF predicate); default: base IRI + name |
+| `visualization` | mapping | display hints for edges written with the inverse name (section 11); `style` is an alias. A key it leaves out is taken from the edge type's `visualization` |
+| `description` | string | what the edge means read from its target |
+
+```yaml
+edgeTypes:
+  works_at:
+    uri: schema:worksFor
+    inverseEdge:
+      name: has_employee
+      uri: schema:employee
+      visualization: {line: dashed}
+      description: The company employs the person.
+```
+
+The name form is the normal form of a mapping with only `name`: `inverseEdge: has_employee` means `inverseEdge: {name: has_employee}`. A symmetric edge type is its own inverse, so a reader MUST report `uri`, `visualization` and `description` in the mapping form of its `inverseEdge` as `invalid-declaration` and ignore them. A reader MUST report a mapping without a `name` as `invalid-declaration`, and an unknown key in it as `unknown-key` under the rules of section 12. The inverse's `uri` is expanded and checked like any other identifier (section 7).
 
 Only one direction is declared, so `from`, `to` and `properties` exist once. When an inverse name is also declared as an edge type, a reader MUST compare the two declarations. A declaration that **repeats** the inverse, with `from` and `to` swapped, the same properties (in normal form) and no `inverseEdge` other than the declaring edge type, MUST be reported as `inverse-duplicate` and ignored; the inverse name keeps its meaning. Any other declaration of the name, and a name that two edge types share, MUST be reported as `inverse-conflict`, and the edge type that names it MUST then be read as having no inverse. The declaration that comes first by section 3.1 is the declaring one, and the edge type declared first keeps a shared inverse name. A type's `edges` (section 5.3) MAY list an inverse name, because a type's rule is written from that type's side.
 
@@ -581,7 +603,18 @@ Each edge type becomes a `sh:NodeShape` named base IRI + name + `EdgeShape` that
     sh:property [ sh:path :since ; sh:name "since" ; sh:datatype xsd:date ; sh:maxCount 1 ; sh:order 0 ] .
 ```
 
-An edge type's `description` is the `sh:description` of its edge shape. The `rdf:predicate` constraint identifies the edge type; `rdf:subject` carries `from` and `rdf:object` carries `to` (with `sh:or` for several types); the remaining property shapes are the edge's properties. The shape declares no target, so validators apply it to reified statements on request. This uses only SHACL 1.0 and the RDF reification vocabulary; a later TGS version may add RDF 1.2 reifiers.
+An edge type's `description` is the `sh:description` of its edge shape. Its inverse (section 6.1) is a `tgs:inverseEdge` blank node on the edge shape (section 13.4), and a type's edge rule for an inverse name (section 13.2) has the inverse's IRI as its `sh:path`:
+
+```turtle
+:works_atEdgeShape
+    tgs:inverseEdge [
+        sh:path schema:employee ;
+        sh:name "has_employee" ;
+        tgs:visualization "{\"line\":\"dashed\"}"
+    ] .
+```
+
+ The `rdf:predicate` constraint identifies the edge type; `rdf:subject` carries `from` and `rdf:object` carries `to` (with `sh:or` for several types); the remaining property shapes are the edge's properties. The shape declares no target, so validators apply it to reified statements on request. This uses only SHACL 1.0 and the RDF reification vocabulary; a later TGS version may add RDF 1.2 reifiers.
 
 ### 13.4 Annotations
 
@@ -599,7 +632,7 @@ What SHACL cannot express is kept as annotations in the namespace `https://typed
 | `tgs:default` | property shape | a non-scalar default as a JSON literal |
 | `tgs:elements` | node shape | the type's `elements` as a JSON literal in the compact form of section 4.9 (0.4) |
 | `tgs:sections` | node shape | the type's `sections` as a JSON literal (0.4) |
-| `tgs:inverseEdge` | edge shape | the edge type's `inverseEdge` name as a string (0.7) |
+| `tgs:inverseEdge` | edge shape | the edge type's inverse as a blank node: `sh:path` its IRI (its `uri` expanded, else base IRI + name), `sh:name` its name, `sh:description` and `tgs:visualization` (JSON) when declared (0.7) |
 
 ### 13.5 Import
 
@@ -609,6 +642,7 @@ An importer MUST read:
 - a property shape with `sh:datatype` (mapped back per section 5.2; integer, double and similar numeric types are `number`) or `sh:nodeKind sh:IRI` as a property;
 - a property shape with `sh:class`, `sh:node` (a shape with a target class), an `sh:or` of single `sh:class` alternatives, or `tgs:edge true`, as an edge of the type; its name is `sh:name`, else the name of the edge type with that predicate, else the local name of the path;
 - a node shape whose property shape on `rdf:predicate` has `sh:hasValue` as an edge type, named by `sh:name`, else by the local name of the predicate;
+- a `tgs:inverseEdge` blank node as the edge type's inverse: its name from `sh:name` (else the local name of `sh:path`), its `uri` from `sh:path` by the rule below, its `description` and `visualization`; a plain string `tgs:inverseEdge` as the inverse name alone;
 - `sh:minCount` ≥ 1 as `required`, the absence of `sh:maxCount 1` as `many`, and the annotations of 13.4, in the current or the former namespace;
 - a `uri` whenever an IRI differs from the base IRI + name, written as a CURIE when a prefix matches.
 

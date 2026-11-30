@@ -17,6 +17,7 @@ import {
   validateSchemas,
   type Diagnostic,
   type NoteInput,
+  type EdgeTypeSchema,
   type SchemaSet,
 } from '../src/index.js';
 import { exportShacl, importShacl } from '../src/shacl.js';
@@ -48,6 +49,10 @@ function graphOf(notes: NoteInput[]): Graph {
   return graph;
 }
 
+/** What the mapping form of an inverse adds to its name, in the form of the conformance examples. */
+const inverseDecl = (inv: EdgeTypeSchema['inverseEdge'], prefixes: Record<string, string>) =>
+  inv && (inv.uri !== null || inv.style !== null || inv.description) ? { inverse: { iri: iriOf(inv, inv.name, DEFAULT_BASE_IRI, prefixes), visualization: inv.style, ...(inv.description ? { description: inv.description } : {}) } } : {};
+
 /** Declarations in an implementation-neutral form: names, expanded IRIs and defaults applied. */
 function declarations(set: SchemaSet) {
   const iri = (d: { uri: string | null }, name: string) => iriOf(d, name, DEFAULT_BASE_IRI, set.prefixes);
@@ -70,7 +75,7 @@ function declarations(set: SchemaSet) {
       })),
     edgeTypes: [...set.edgeTypes.values()]
       .sort((a, b) => a.type.localeCompare(b.type))
-      .map((e) => ({ name: e.type, note: e.path, iri: iri(e, e.type), from: e.from, to: e.to, properties: props(e.properties), ...(e.description ? { description: e.description } : {}), ...(e.inverseEdge ? { inverseEdge: e.inverseEdge.name } : {}) })),
+      .map((e) => ({ name: e.type, note: e.path, iri: iri(e, e.type), from: e.from, to: e.to, properties: props(e.properties), ...(e.description ? { description: e.description } : {}), ...(e.inverseEdge ? { inverseEdge: e.inverseEdge.name } : {}), ...inverseDecl(e.inverseEdge, set.prefixes) })),
   };
 }
 
@@ -132,6 +137,16 @@ describe('TGS JSON Schema', () => {
   it('rejects malformed declarations', () => {
     for (const bad of [{ schema: { edges: 5 } }, { schema: { properties: { a: { kind: 'emotion' } } } }, { schemas: { A: { inherits: 'B' } } }, { tgs: '1.0' }, { edgeTypes: { e: { from: 3 } } }]) {
       expect(validateJson(bad), JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Inverse declared as a mapping]] {level: unit}
+  // @lat: [[tests/inverse-edges#Inverse declared as a mapping]]
+  it('accepts both forms of inverseEdge and rejects a mapping without a name or with unknown keys', () => {
+    expect(validateJson({ edgeTypes: { a: { inverseEdge: 'b' } } })).toBe(true);
+    expect(validateJson({ edgeTypes: { a: { inverseEdge: { name: 'b', uri: 'schema:employee', visualization: { line: 'dashed' }, description: 'B of A.' } } } })).toBe(true);
+    for (const bad of [{ uri: 'x:y' }, { name: 'b', colour: 'red' }, { name: 'not a name' }, ['b']]) {
+      expect(validateJson({ edgeTypes: { a: { inverseEdge: bad } } }), JSON.stringify(bad)).toBe(false);
     }
   });
 

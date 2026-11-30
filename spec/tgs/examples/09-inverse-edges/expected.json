@@ -135,7 +135,14 @@
           "default": null
         }
       ],
-      "inverseEdge": "hasEmployee"
+      "inverseEdge": "hasEmployee",
+      "inverse": {
+        "iri": "https://schema.org/employee",
+        "visualization": {
+          "line": "dashed"
+        },
+        "description": "The company employs the person."
+      }
     }
   ],
   "diagnostics": [

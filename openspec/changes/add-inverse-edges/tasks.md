@@ -32,3 +32,10 @@
 - [x] 6.1 `planInverseSync` and `applyInverseEdits` in core: add missing ends (heading, end or frontmatter), fix mismatches (`declared` or `last-edited`), mirror deletions on request
 - [x] 6.2 `tg inverses [--write]` with `--placement`, `--heading`, `--property-winner` and `--deletion-winner keep|declared|last-edited`
 - [x] 6.3 Obsidian plugin: a command and an on-save option, with the same choices as settings
+
+## 7. The inverse as a declaration of its own
+
+- [x] 7.1 Read `inverseEdge: {name, uri, visualization, description}`; report extras on a symmetric type and unknown keys; check the inverse's uri
+- [x] 7.2 Style edges written with the inverse name by its visualization, falling back to the edge type's per attribute
+- [x] 7.3 SHACL: `tgs:inverseEdge` blank node with `sh:path`, `sh:name`, `sh:description`, `tgs:visualization`; type rules use the inverse's IRI; import and note writer keep the mapping form
+- [x] 7.4 TGS 0.7 text, JSON Schema, namespace term and example 09

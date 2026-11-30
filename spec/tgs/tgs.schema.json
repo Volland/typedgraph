@@ -325,9 +325,38 @@
           "$ref": "#/$defs/description"
         },
         "inverseEdge": {
-          "description": "Name of the same edge read from its target (TGS 0.7); the edge type's own name makes it symmetric.",
-          "type": "string",
-          "pattern": "^[^\\s\\[\\]{}:|#]+$"
+          "description": "The same edge read from its target (TGS 0.7): its name, or a mapping with the name and the inverse's own uri, visualization and description. The edge type's own name makes it symmetric.",
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[^\\s\\[\\]{}:|#]+$"
+            },
+            {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[^\\s\\[\\]{}:|#]+$"
+                },
+                "uri": {
+                  "$ref": "#/$defs/iri"
+                },
+                "visualization": {
+                  "$ref": "#/$defs/visualization"
+                },
+                "style": {
+                  "$ref": "#/$defs/visualization"
+                },
+                "description": {
+                  "$ref": "#/$defs/description"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
         }
       },
       "additionalProperties": false

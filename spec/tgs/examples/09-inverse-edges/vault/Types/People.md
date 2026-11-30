@@ -12,7 +12,11 @@ edgeTypes:
   worksAt:
     from: Person
     to: Company
-    inverseEdge: hasEmployee
+    inverseEdge:
+      name: hasEmployee
+      uri: schema:employee
+      visualization: {line: dashed}
+      description: The company employs the person.
     properties:
       role: {values: [engineer, manager]}
   friendsWith:
