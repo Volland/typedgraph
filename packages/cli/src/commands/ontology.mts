@@ -1,4 +1,4 @@
-import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isPlain, DEFAULT_SCHEMA_FOLDER, ELEMENT_LABEL, normalizeFolder, readSchemaNote, schemaSetFromNotes, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema } from '@obsigraph/core';
+import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isPlain, DEFAULT_SCHEMA_FOLDER, ELEMENT_LABEL, normalizeFolder, readSchemaNote, schemaSetFromNotes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema } from '@obsigraph/core';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
@@ -84,6 +84,11 @@ function declaredEdgeNames(set: SchemaSet): Set<string> {
   return names;
 }
 
+/** An edge type's inverse for `--json`: its name, uri, description and visualization, or null without one. */
+function inverseJson(inv: EdgeTypeSchema['inverseEdge']) {
+  return inv ? { name: inv.name, uri: inv.uri, description: inv.description ?? null, visualization: inv.style } : null;
+}
+
 /** The ontology as plain data, for `--json` and the MCP tool. */
 // @tg: implements:: [[openspec:tg-cli#Ontology listing]]
 // @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
@@ -106,7 +111,7 @@ export function ontologyJson(set: SchemaSet, folder: string) {
       from: e.from,
       to: e.to,
       description: e.description ?? null,
-      inverseEdge: e.inverseEdge ? { name: e.inverseEdge.name } : null,
+      inverseEdge: inverseJson(e.inverseEdge),
       properties: e.properties.map(propJson),
     })),
     diagnostics: set.diagnostics,
@@ -141,7 +146,7 @@ function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
   for (const e of set.edgeTypes.values()) {
     out.push(`  ${e.type}: ${e.from?.join('|') ?? 'any'} → ${e.to?.join('|') ?? 'any'}  (${e.path})`);
     const inv = e.inverseEdge;
-    if (inv) out.push(inv.name === e.type ? '    symmetric: holds in both directions' : `    inverse: ${inv.name} (${e.to?.join('|') ?? 'any'} → ${e.from?.join('|') ?? 'any'}), the same edge written from the other end`);
+    if (inv) out.push(inv.name === e.type ? '    symmetric: holds in both directions' : `    inverse: ${inv.name} (${e.to?.join('|') ?? 'any'} → ${e.from?.join('|') ?? 'any'}), the same edge written from the other end${inv.uri ? `, uri ${inv.uri}` : ''}${inv.description ? ` — ${inv.description}` : ''}`);
     if (e.description) out.push(`    ${e.description}`);
     if (e.properties.length) out.push(...props(e.properties));
   }

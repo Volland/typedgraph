@@ -257,7 +257,7 @@ describe('SHACL inverse edges', () => {
       ['worksAt', 'hasEmployee'],
     ]);
     const back = setFromTexts(apply(new Map(), planImport(imp, [], {})));
-    expect(back.edgeTypes.get('worksAt')?.inverseEdge).toEqual({ name: 'hasEmployee' });
+    expect(back.edgeTypes.get('worksAt')?.inverseEdge).toEqual({ name: 'hasEmployee', uri: null, style: null });
     expect(exportShacl(back)).toBe(ttl);
   });
 });

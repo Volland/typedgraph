@@ -11,6 +11,10 @@ Test specifications for inverse and symmetric edge types (TGS 0.7), described in
 
 `inverseEdge` is read on an edge type, a symmetric edge type names itself, and a value that is not a name is reported.
 
+## Inverse declared as a mapping
+
+`inverseEdge: {name, uri, visualization, description}` is read, a name alone reads like the name form, a symmetric type's extras are reported, and inverse-named edges take their own style over the edge type's.
+
 ## Conflicting inverse names
 
 An inverse name declared as an edge type, or claimed by two edge types, is an `inverse-conflict` and is ignored.

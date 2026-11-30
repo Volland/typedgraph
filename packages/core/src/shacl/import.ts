@@ -274,7 +274,7 @@ export function importShacl(turtle: string, opts: ShaclImportOptions = {}): Shac
       note: str(one(s, `${TGS}note`)),
       ...described(one(s, `${SH}description`)),
       // @tg: implements:: [[openspec:shacl-interop#Inverse edges in SHACL]]
-      ...(one(s, `${TGS}inverseEdge`)?.value ? { inverseEdge: { name: one(s, `${TGS}inverseEdge`)!.value } } : {}),
+      ...(one(s, `${TGS}inverseEdge`)?.value ? { inverseEdge: { name: one(s, `${TGS}inverseEdge`)!.value, uri: null, style: null } } : {}),
     });
   }
 

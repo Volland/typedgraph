@@ -164,7 +164,8 @@ export function styleSource(
  * One source per schema type, in type-name order. A schema's `visualization`
  * block styles its own type; its `edges` map styles edge types. Edge types
  * declared under `edgeTypes` come first, so their own `visualization` wins
- * per attribute within the schema level.
+ * per attribute within the schema level. An inverse name (TGS 0.7) is styled
+ * by its own `visualization`, each attribute it leaves out taken from its edge type's.
  */
 // @tg: implements:: [[openspec:visualization-config#Edge type styling]]
 // @tg: implements:: [[openspec:visualization-config#Schema visualization block]]
@@ -176,8 +177,11 @@ export function styleSourcesFromSchemas(
   const sources: StyleSource[] = [];
   const diagnostics: Diagnostic[] = [];
   for (const et of [...(edgeTypes?.values() ?? [])].sort((a, b) => a.type.localeCompare(b.type))) {
-    if (!et.style) continue;
-    const r = styleSource(`schema ${et.path}`, et.path, {}, { [et.type]: et.style }, iconExists);
+    // Edges written with the inverse name (TGS 0.7) take its own visualization, attribute by attribute, else the edge type's.
+    const inverse = et.inverseEdge && et.inverseEdge.name !== et.type ? et.inverseEdge : null;
+    const inv = inverse && (et.style || inverse.style) ? { ...et.style, ...inverse.style } : null;
+    if (!et.style && !inv) continue;
+    const r = styleSource(`schema ${et.path}`, et.path, {}, { ...(et.style ? { [et.type]: et.style } : {}), ...(inv ? { [inverse!.name]: inv } : {}) }, iconExists);
     sources.push({ ...r.source, level: 'schema' });
     diagnostics.push(...r.diagnostics);
   }

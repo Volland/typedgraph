@@ -1,15 +1,19 @@
 ## ADDED Requirements
 
 ### Requirement: Inverse edge declarations
-An edge type declaration MAY name its reverse direction with `inverseEdge`, an edge type name. An edge written with that name from B to A SHALL be the declared edge from A to B, with the same properties. An `inverseEdge` equal to the declaring edge type's own name SHALL make the edge type symmetric: an edge from A to B also holds from B to A. An inverse name that is also declared as an edge type repeating it (`from` and `to` swapped, the same properties, no other inverse) SHALL be reported as `inverse-duplicate`, and that declaration SHALL be ignored. An inverse name declared as a different edge type, or one that two edge types share, SHALL be reported as `inverse-conflict`, and that `inverseEdge` SHALL be ignored. An `inverseEdge` that is not a name SHALL be reported.
+An edge type declaration MAY name its reverse direction with `inverseEdge`: an edge type name, or a mapping with `name` and optional `uri` (IRI or CURIE of the inverse direction), `visualization` (alias `style`, for edges written with the inverse name; attributes it leaves out come from the edge type's) and `description`. The name form is short for a mapping with only `name`. An edge written with that name from B to A SHALL be the declared edge from A to B, with the same properties. An `inverseEdge` equal to the declaring edge type's own name SHALL make the edge type symmetric: an edge from A to B also holds from B to A. An inverse name that is also declared as an edge type repeating it (`from` and `to` swapped, the same properties, no other inverse) SHALL be reported as `inverse-duplicate`, and that declaration SHALL be ignored. An inverse name declared as a different edge type, or one that two edge types share, SHALL be reported as `inverse-conflict`, and that `inverseEdge` SHALL be ignored. An `inverseEdge` that is not a name SHALL be reported.
 
 #### Scenario: Inverse name declared
 - **WHEN** a schema note declares `worksAt: {from: Person, to: Company, inverseEdge: hasEmployee}`
 - **THEN** `hasEmployee` is the inverse name of `worksAt`, and `hasEmployee` is not an edge type of its own
 
+#### Scenario: Inverse with its own uri and visualization
+- **WHEN** `works_at` declares `inverseEdge: {name: has_employee, uri: "schema:employee", visualization: {line: dashed}}` and its own `visualization: {color: "#0ea5e9"}`
+- **THEN** `has_employee` has the uri `schema:employee`, and edges written as `has_employee` are drawn dashed in `#0ea5e9`
+
 #### Scenario: Symmetric edge type declared
 - **WHEN** a schema note declares `friendsWith: {inverseEdge: friendsWith}`
-- **THEN** `friendsWith` is symmetric
+- **THEN** `friendsWith` is symmetric, and a `uri`, `visualization` or `description` in a mapping form of its `inverseEdge` is reported as `invalid-declaration` and ignored
 
 #### Scenario: Inverse name declared twice
 - **WHEN** `has_part` declares `inverseEdge: part_of` and `part_of` is declared as an edge type with other properties

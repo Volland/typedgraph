@@ -105,10 +105,15 @@ export interface EdgeTypeSchema {
   inverseEdge?: InverseEdgeSchema;
 }
 
-/** The inverse direction of an edge type. */
+/** The inverse direction of an edge type, as a declaration of its own: name, identifier, display hints and meaning. */
 export interface InverseEdgeSchema {
   /** The inverse name; the edge type's own name for a symmetric edge type. */
   name: string;
+  /** IRI or CURIE as written; null means base IRI plus the inverse name. */
+  uri: string | null;
+  /** Raw `visualization` block (alias `style`) for edges written with the inverse name. */
+  style: Record<string, unknown> | null;
+  description?: string;
 }
 
 /** Everything one schema note declares. */
@@ -433,17 +438,49 @@ function readEdgeTypeBlock(type: string, path: string, decl: Record<string, unkn
     uri: readString(decl.uri, '`uri`', diag),
     style: isRecord(vis) ? vis : null,
     ...described(readString(decl.description, '`description`', diag)),
-    ...inverseOf(decl.inverseEdge, diag),
+    ...inverseOf(decl.inverseEdge, type, diag, strict),
   };
 }
 
-/** `{inverseEdge}` when one is declared, else nothing, so edge types without one read exactly as before TGS 0.7. */
+/** Keys of the mapping form of `inverseEdge`. */
+const INVERSE_KEYS = new Set(['name', 'uri', 'visualization', 'style', 'description']);
+
+/**
+ * `{inverseEdge}` from the name form (`inverseEdge: has_employee`) or the mapping form
+ * (`inverseEdge: {name: has_employee, uri: "schema:employee", visualization: {...}, description: ...}`),
+ * else nothing, so edge types without one read exactly as before TGS 0.7. A symmetric edge type's inverse
+ * is the edge type itself, so `uri`, `visualization` and `description` there are reported and ignored.
+ */
 // @tg: implements:: [[openspec:schema-notes#Inverse edge declarations]]
-function inverseOf(raw: unknown, diag: Diag): { inverseEdge?: InverseEdgeSchema } {
+function inverseOf(raw: unknown, type: string, diag: Diag, strict: boolean): { inverseEdge?: InverseEdgeSchema } {
   if (raw === undefined || raw === null) return {};
-  if (typeof raw === 'string' && /^[^\s\[\]{}:|#]+$/.test(raw.trim())) return { inverseEdge: { name: raw.trim() } };
-  diag('`inverseEdge` must be an edge type name');
-  return {};
+  const NAME = /^[^\s\[\]{}:|#]+$/;
+  if (typeof raw === 'string') {
+    if (NAME.test(raw.trim())) return { inverseEdge: { name: raw.trim(), uri: null, style: null } };
+    diag('`inverseEdge` must be an edge type name or a mapping with a `name`');
+    return {};
+  }
+  if (!isRecord(raw) || typeof raw.name !== 'string' || !NAME.test(raw.name.trim())) {
+    diag('`inverseEdge` must be an edge type name or a mapping with a `name`');
+    return {};
+  }
+  const name = raw.name.trim();
+  const d: Diag = (m, c) => diag(`\`inverseEdge\`: ${m}`, c);
+  if (strict) for (const k of Object.keys(raw)) if (!INVERSE_KEYS.has(k)) d(`Unknown key '${k}' (newer TGS version?)`, 'unknown-key');
+  const vis = raw.visualization ?? raw.style;
+  if (vis !== undefined && !isRecord(vis)) d('`visualization` must be a mapping');
+  const inverse: InverseEdgeSchema = {
+    name,
+    uri: readString(raw.uri, '`uri`', d),
+    style: isRecord(vis) ? vis : null,
+    ...described(readString(raw.description, '`description`', d)),
+  };
+  const extra = inverse.uri !== null || inverse.style !== null || inverse.description !== undefined;
+  if (extra && name === type) {
+    d('a symmetric edge type is its own inverse, so `uri`, `visualization` and `description` belong on the edge type; ignored');
+    return { inverseEdge: { name, uri: null, style: null } };
+  }
+  return { inverseEdge: inverse };
 }
 
 // @tg: implements:: [[openspec:schema-notes#Property declarations]]
@@ -590,6 +627,7 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
   }
   for (const e of set.edgeTypes.values()) {
     check(e.uri, `Edge type '${e.type}'`, e.path);
+    if (e.inverseEdge) check(e.inverseEdge.uri, `Inverse '${e.inverseEdge.name}' of edge type '${e.type}'`, e.path);
     for (const p of e.properties) check(p.uri, `Property '${p.name}' of edge type '${e.type}'`, e.path);
   }
   checkInverses(set);

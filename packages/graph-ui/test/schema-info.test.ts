@@ -53,7 +53,7 @@ describe('schema info', () => {
   it('lists an inverse name as an edge of the target type', () => {
     const person = type('Person', {});
     const company = type('Company', {});
-    const worksAt = { type: 'worksAt', path: '', from: ['Person'], to: ['Company'], properties: [], uri: null, style: null, inverseEdge: { name: 'hasEmployee' } };
+    const worksAt = { type: 'worksAt', path: '', from: ['Person'], to: ['Company'], properties: [], uri: null, style: null, inverseEdge: { name: 'hasEmployee', uri: null, style: null } };
     const info = schemaInfo(company, [person, company], [worksAt]);
     expect(info.outgoing).toEqual([{ type: 'hasEmployee', targets: ['Person'], cardinality: null }]);
     expect(info.incoming).toEqual([{ type: 'worksAt', from: ['Person'] }]);

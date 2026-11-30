@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BuiltinEngine, canonicalView, edgeSemantics, edgesFrom, Graph, nameFrom, readSchemaNote, schemasFromGraph, validateSchemas, type NoteInput } from '../src/index.js';
+import { BuiltinEngine, canonicalView, edgeSemantics, edgesFrom, Graph, nameFrom, readSchemaNote, resolveEdgeStyle, schemaSetFromNotes, schemasFromGraph, styleSourcesFromSchemas, validateSchemas, type NoteInput } from '../src/index.js';
 
 function vault(notes: NoteInput[]) {
   const paths = new Set(notes.map((n) => n.path));
@@ -34,7 +34,7 @@ describe('inverse edge declarations', () => {
   it('reads inverseEdge, and a symmetric edge type names itself', () => {
     const n = readSchemaNote(ontology.path, ontology.frontmatter);
     expect(n.diagnostics).toEqual([]);
-    expect(n.edgeTypes.find((e) => e.type === 'worksAt')?.inverseEdge).toEqual({ name: 'hasEmployee' });
+    expect(n.edgeTypes.find((e) => e.type === 'worksAt')?.inverseEdge).toEqual({ name: 'hasEmployee', uri: null, style: null });
     const sem = edgeSemantics(schemasFromGraph(vault([ontology]), 'Types/'));
     expect(sem.inverseOf.get('hasEmployee')).toBe('worksAt');
     expect(sem.inverseName.get('worksAt')).toBe('hasEmployee');
@@ -44,8 +44,41 @@ describe('inverse edge declarations', () => {
   // @tg: verifies:: [[tests/inverse-edges#Inverse name read]] {level: unit}
   // @lat: [[tests/inverse-edges#Inverse name read]]
   it('rejects an inverseEdge that is not a name, and older readers see an unknown key', () => {
-    expect(readSchemaNote('Types/X.md', { edgeTypes: { a: { inverseEdge: ['b'] } } }).diagnostics.map((d) => d.message)).toEqual(["Edge type 'a': `inverseEdge` must be an edge type name"]);
+    expect(readSchemaNote('Types/X.md', { edgeTypes: { a: { inverseEdge: ['b'] } } }).diagnostics.map((d) => d.message)).toEqual(["Edge type 'a': `inverseEdge` must be an edge type name or a mapping with a `name`"]);
     expect(readSchemaNote('Types/X.md', { tgs: '0.8', edgeTypes: { a: { inverseEdge: 'b', reach: 1 } } }).diagnostics.map((d) => d.code)).toEqual(['unknown-key']);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Inverse declared as a mapping]] {level: unit}
+  // @lat: [[tests/inverse-edges#Inverse declared as a mapping]]
+  // @tg: verifies:: [[openspec:schema-notes#Inverse edge declarations#Inverse with its own uri and visualization]]
+  it('reads the mapping form with uri, visualization and description, and styles inverse-named edges', () => {
+    const n = readSchemaNote('Types/E.md', {
+      tgs: '0.7',
+      edgeTypes: {
+        works_at: { uri: 'schema:worksFor', visualization: { color: '#0ea5e9' }, inverseEdge: { name: 'has_employee', uri: 'schema:employee', visualization: { line: 'dashed' }, description: 'The company employs the person.' } },
+        cites: { visualization: { color: 'red' }, inverseEdge: { name: 'cited_by' } },
+        knows: { inverseEdge: { name: 'knows', uri: 'foaf:knows' } },
+        bad: { inverseEdge: { uri: 'x:y' } },
+        odd: { inverseEdge: { name: 'odd_of', colour: 'red' } },
+      },
+    });
+    const et = (t: string) => n.edgeTypes.find((e) => e.type === t)!;
+    expect(et('works_at').inverseEdge).toEqual({ name: 'has_employee', uri: 'schema:employee', style: { line: 'dashed' }, description: 'The company employs the person.' });
+    // A name alone reads exactly like the name form.
+    expect(et('cites').inverseEdge).toEqual({ name: 'cited_by', uri: null, style: null });
+    expect(et('knows').inverseEdge).toEqual({ name: 'knows', uri: null, style: null });
+    expect(n.diagnostics.map((d) => [d.code, d.message])).toEqual([
+      ['invalid-declaration', "Edge type 'knows': `inverseEdge`: a symmetric edge type is its own inverse, so `uri`, `visualization` and `description` belong on the edge type; ignored"],
+      ['invalid-declaration', "Edge type 'bad': `inverseEdge` must be an edge type name or a mapping with a `name`"],
+      ['unknown-key', "Edge type 'odd': `inverseEdge`: Unknown key 'colour' (newer TGS version?)"],
+    ]);
+    // Own visualization first, else the edge type's.
+    const set = schemaSetFromNotes([n]);
+    const { sources } = styleSourcesFromSchemas(set.schemas, undefined, set.edgeTypes);
+    expect(resolveEdgeStyle('has_employee', 1, sources)).toMatchObject({ color: '#0ea5e9', line: 'dashed' });
+    expect(resolveEdgeStyle('cited_by', 1, sources)).toMatchObject({ color: 'red' });
+    // An unknown prefix in the inverse's uri is reported like any other.
+    expect(schemaSetFromNotes([readSchemaNote('Types/F.md', { edgeTypes: { a: { inverseEdge: { name: 'b', uri: 'nope:b' } } } })]).diagnostics.map((d) => d.code)).toEqual(['unknown-prefix']);
   });
 
   // @tg: verifies:: [[tests/inverse-edges#Conflicting inverse names]] {level: unit}
