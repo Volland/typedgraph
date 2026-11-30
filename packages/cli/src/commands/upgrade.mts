@@ -10,7 +10,7 @@ import { detectSpecs, SPEC_ONTOLOGY_FILE } from '../specs.mjs';
 import { CORE_ONTOLOGY_FILE } from '../core-ontology.mjs';
 import { offerUpdate } from '../update.mjs';
 import { AGENTS, detectAgents, type Agent } from './agents.mjs';
-import { SKILLS, TEMPLATES } from './gen.mjs';
+import { forTemplates, SKILLS, TEMPLATES } from './gen.mjs';
 import { BEGIN, forDocs, forSchema, inSchemaFolder, ONTOLOGY_SCHEMA, planInit, type Change, type Part } from './init.mjs';
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/;
@@ -159,7 +159,7 @@ export function planUpgrade(root: string, setup: Setup, options: { record?: bool
     const planned = kept.find((c) => c.path === schema);
     const existing = read(join(root, schema));
     const base = planned?.after ?? existing;
-    const r = base === null ? null : enrichOntology(base, forSchema(forDocs(TEMPLATES.ontologySchema, setup.docs), folder));
+    const r = base === null ? null : enrichOntology(base, forTemplates(forSchema(forDocs(TEMPLATES.ontologySchema, setup.docs), folder)));
     if (r) {
       if (planned) planned.after = r.text;
       else kept.push({ path: schema, before: existing, after: r.text });
@@ -168,7 +168,7 @@ export function planUpgrade(root: string, setup: Setup, options: { record?: bool
     const guide = `${setup.docs}/code-ontology.md`;
     const text = read(join(root, guide));
     const body = (t: string) => t.replace(FRONTMATTER, '').trim();
-    if (text !== null && body(text) !== body(forSchema(forDocs(TEMPLATES.ontologyGuide, setup.docs), folder))) {
+    if (text !== null && body(text) !== body(forTemplates(forSchema(forDocs(TEMPLATES.ontologyGuide, setup.docs), folder)))) {
       notes.push(`${guide} differs from the guide in this tg version; it is yours, so it is left as is. Compare with tg gen ontology.md.`);
     }
   }

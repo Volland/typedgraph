@@ -61,8 +61,8 @@ describe('ontology gallery', () => {
   // @lat: [[tests/ontology-gallery#Same files as tg]]
   // @tg: verifies:: [[openspec:ontology-gallery#Gallery and tg share their files#Same bytes]]
   it('carries the core, code and team schemas and the code templates exactly as tg writes them', () => {
-    // The templates name the schema folder with a placeholder that tg fills; the gallery uses the default `Types/`.
-    const same = (gallery: string, cli: string) => expect(readFileSync(join(ROOT, gallery), 'utf8'), gallery).toBe(readFileSync(join(CLI, cli), 'utf8').replaceAll('{{schema-folder}}', 'Types/'));
+    // The templates name the schema and templates folders with placeholders that tg fills; the gallery uses the defaults.
+    const same = (gallery: string, cli: string) => expect(readFileSync(join(ROOT, gallery), 'utf8'), gallery).toBe(readFileSync(join(CLI, cli), 'utf8').replaceAll('{{schema-folder}}', 'Types/').replaceAll('{{templates-folder}}', 'Templates/'));
     same('core/Types/core-types.md', 'core-types.md');
     same('code/Types/code-types.md', 'code-types.md');
     same('team/Types/team-types.md', 'team-types.md');

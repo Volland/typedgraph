@@ -2,7 +2,7 @@
 
 A small shared vocabulary for what the code is meant to do: six kinds of intent and eleven kinds of typed link between intent, requirements and code. Use these names instead of inventing synonyms, so a query means the same thing for everyone.
 
-The machine-readable schema is `{{schema-folder}}code-types.md`, and `Templates/` holds a starting note for each type. `tg ontology` prints every type and edge type the project declares with a description of what it means, including any the project added to `{{schema-folder}}` itself, with the properties each edge takes; `tg ontology check` reports edges that do not fit. Derive what the code can tell you, write what only people know, and let `tg check`, `tg ontology check` and `tg cypher` tell you when the two disagree.
+The machine-readable schema is `{{schema-folder}}code-types.md`, and `{{templates-folder}}` holds a starting note for each type. `tg ontology` prints every type and edge type the project declares with a description of what it means, including any the project added to `{{schema-folder}}` itself, with the properties each edge takes; `tg ontology check` reports edges that do not fit. Derive what the code can tell you, write what only people know, and let `tg check`, `tg ontology check` and `tg cypher` tell you when the two disagree.
 
 ## Two layers
 

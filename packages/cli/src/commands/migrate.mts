@@ -8,7 +8,7 @@ import { unifiedDiff } from '../diff.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { existingDocsDir, type DocsDir } from '../root.mjs';
 import { AGENTS, detectAgents } from './agents.mjs';
-import { TEMPLATES } from './gen.mjs';
+import { forTemplates, TEMPLATES } from './gen.mjs';
 import { planInit, type Change } from './init.mjs';
 import { readSchemaNotes } from './schema.mjs';
 import { resolveSchemaFolder } from '../config.mjs';
@@ -26,7 +26,7 @@ export function migrationOntology(root: string, folder: string = DEFAULT_SCHEMA_
   const notes = readSchemaNotes(root, folder);
   const set = schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter)));
   if (set.schemas.size + set.edgeTypes.size > 0) return set;
-  const { yaml } = splitFrontmatter(TEMPLATES.ontologySchema);
+  const { yaml } = splitFrontmatter(forTemplates(TEMPLATES.ontologySchema));
   const fm = parseYaml(yaml ?? '') as Record<string, unknown>;
   return schemaSetFromNotes([readSchemaNote(`${folder}code-types.md`, fm)]);
 }

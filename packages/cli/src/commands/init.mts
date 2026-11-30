@@ -8,7 +8,7 @@ import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
 import { DEFAULT_SCHEMA_FOLDER, type SpecFrameworkId } from '@obsigraph/core';
 import { AGENT_IDS, AGENTS, detectAgents, parseAgents, type Agent } from './agents.mjs';
 import { CORE_ONTOLOGY_FILE, moveToCore } from '../core-ontology.mjs';
-import { forSchema, ONTOLOGY_TEMPLATES, OPENSPEC_PATCHES, SKILLS, SPEC_TEMPLATES, STAGE_PATCHES, TEMPLATES } from './gen.mjs';
+import { forSchema, forTemplates, ONTOLOGY_TEMPLATES, TEMPLATES_FOLDER, OPENSPEC_PATCHES, SKILLS, SPEC_TEMPLATES, STAGE_PATCHES, TEMPLATES } from './gen.mjs';
 import { withOpenspecRules } from './openspec-config.mjs';
 import { offerUpdate } from '../update.mjs';
 import { adrDirs, detectSpecs, forSpecs, forStage, installOptions, showCommand, SPEC_IDS, SPEC_ONTOLOGY_FILE, SPEC_SETUPS, SPEC_STAGES, specOntology, specSetup } from '../specs.mjs';
@@ -183,7 +183,7 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   const docs = existingDocsDir(root) ?? options.docs ?? 'lat.md';
   const specs = options.specs ?? detectSpecs(root);
   const schemaFolder = options.schemaFolder ?? resolveSchemaFolder(root, undefined).folder;
-  const text = (t: string) => forSchema(forDocs(forSpecs(t, specs), docs), schemaFolder);
+  const text = (t: string) => forTemplates(forSchema(forDocs(forSpecs(t, specs), docs), schemaFolder));
   const changes: Change[] = [];
   const notes: string[] = [];
   const add = (rel: string, after: string) => {
@@ -342,9 +342,9 @@ function planOntology(root: string, docs: DocsDir, folder: string, add: (rel: st
   const schema = inSchemaFolder(ONTOLOGY_SCHEMA, folder);
   const core = inSchemaFolder(CORE_ONTOLOGY_FILE, folder);
   const files: [string, string][] = [
-    [`${docs}/code-ontology.md`, forSchema(forDocs(TEMPLATES.ontologyGuide, docs), folder)],
-    [schema, forSchema(forDocs(TEMPLATES.ontologySchema, docs), folder)],
-    ...Object.entries(ONTOLOGY_TEMPLATES).map(([type, text]): [string, string] => [`Templates/${type}.md`, text]),
+    [`${docs}/code-ontology.md`, forTemplates(forSchema(forDocs(TEMPLATES.ontologyGuide, docs), folder))],
+    [schema, forTemplates(forSchema(forDocs(TEMPLATES.ontologySchema, docs), folder))],
+    ...Object.entries(ONTOLOGY_TEMPLATES).map(([type, text]): [string, string] => [`${TEMPLATES_FOLDER}${type}.md`, text]),
   ];
   for (const [rel, text] of files) if (!existsSync(join(root, rel))) add(rel, text);
   // The shared core is tool-owned and always current. A code ontology from before 0.30 declares `contradicts`

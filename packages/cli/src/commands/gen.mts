@@ -43,6 +43,17 @@ export function forSchema(text: string, folder: string = DEFAULT_SCHEMA_FOLDER):
   return text.replaceAll('{{schema-folder}}', folder);
 }
 
+/** The folder, with a trailing slash, that `tg init` writes the code ontology's template notes into. */
+export const TEMPLATES_FOLDER = 'Templates/';
+
+/**
+ * Template text for a project whose type templates live in `folder` (with a trailing slash): the bundled text
+ * names that folder with the `{{templates-folder}}` placeholder, which stands for the folder with its trailing slash.
+ */
+export function forTemplates(text: string, folder: string = TEMPLATES_FOLDER): string {
+  return text.replaceAll('{{templates-folder}}', folder);
+}
+
 // @tg: implements:: [[openspec:tg-agent-integration#Bundled skills]]
 export const TEMPLATES = { agents, cursor, docsSkill, graphSkill, traceSkill, impactSkill, auditSkill, ontologyGuide, ontologySchema, coreSchema };
 
@@ -51,7 +62,7 @@ export const TEMPLATES = { agents, cursor, docsSkill, graphSkill, traceSkill, im
 export const SKILLS: Record<string, string> = { 'tg-docs': docsSkill, 'tg-graph': graphSkill, 'tg-trace': traceSkill, 'tg-impact': impactSkill, 'tg-audit': auditSkill, 'tg-migrate': migrateSkill, 'tg-team': teamSkill };
 
 /** Blocks appended to OpenSpec's skills and commands, by workflow stage. */
-/** Template notes for the code ontology's types, by type name; `tg init` writes them to `Templates/<Type>.md`. */
+/** Template notes for the code ontology's types, by type name; `tg init` writes them to `<TEMPLATES_FOLDER><Type>.md`. */
 export const ONTOLOGY_TEMPLATES: Record<string, string> = {
   Decision: decisionTemplate,
   Requirement: requirementTemplate,
@@ -122,7 +133,7 @@ export const gen: Command = {
       ctx.err(`${schema.error}\n`);
       return EXIT_ERROR;
     }
-    ctx.out(forSchema(forSpecs(text, specs), schema.folder));
+    ctx.out(forTemplates(forSchema(forSpecs(text, specs), schema.folder)));
     return EXIT_OK;
   },
 };

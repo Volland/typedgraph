@@ -6,6 +6,7 @@ import { run, type Io } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
 import { readConfig, resolveSchemaFolder } from '../src/config.mjs';
 import { forSchema } from '../src/commands/init.mjs';
+import { forTemplates } from '../src/commands/gen.mjs';
 
 function project(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), 'tg-schema-folder-'));
@@ -75,17 +76,19 @@ describe('schema folder resolution', () => {
 
   // @tg: verifies:: [[tests/cli-core#Schema folder#Schema text follows the folder]] {level: unit}
   // @lat: [[tests/cli-core#Schema folder#Schema text follows the folder]]
-  it('fills the {{schema-folder}} placeholder of the templates, which name no folder of their own', async () => {
+  it('fills the {{schema-folder}} and {{templates-folder}} placeholders of the templates, which name no folder of their own', async () => {
     expect(forSchema('the schema in `{{schema-folder}}code-types.md`, from {{schema-folder}}', 'Ontology/')).toBe('the schema in `Ontology/code-types.md`, from Ontology/');
     expect(forSchema('MyTypes/ and a/Types/ stay {{schema-folder}}')).toBe('MyTypes/ and a/Types/ stay Types/');
     const templates = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? templates(join(d, f)) : [join(d, f)]));
-    for (const f of templates(join(__dirname, '../templates'))) expect(readFileSync(f, 'utf8'), f).not.toMatch(/(?<![\w./-])Types\//);
+    for (const f of templates(join(__dirname, '../templates'))) expect(readFileSync(f, 'utf8'), f).not.toMatch(/(?<![\w./-])(Types|Templates)\//);
+    expect(forTemplates('template: "[[{{templates-folder}}Decision]]"')).toBe('template: "[[Templates/Decision]]"');
     const dir = project({ '.tg/config.json': '{"schemaFolder": "Ontology"}' });
-    for (const target of ['claude.md', 'cursor-rules.md', 'skill.md', 'ontology.md', 'spec-ontology.md']) {
+    for (const target of ['claude.md', 'cursor-rules.md', 'skill.md', 'ontology.md', 'ontology-schema.md', 'spec-ontology.md']) {
       const out = (await tg(dir, ['gen', target])).out;
       expect(out, target).toContain('Ontology/');
-      expect(out, target).not.toContain('{{schema-folder}}');
+      expect(out, target).not.toMatch(/\{\{(schema|templates)-folder\}\}/);
     }
+    expect((await tg(dir, ['gen', 'ontology-schema.md'])).out).toContain('template: "[[Templates/Decision]]"');
     expect((await tg(dir, ['gen', 'claude.md', '--schema-folder', 'Schemas'])).out).toContain('Schemas/');
   });
 });

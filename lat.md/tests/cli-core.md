@@ -86,7 +86,9 @@ A `schemaFolder` that is not a folder path is reported as a config error, falls 
 
 ### Schema text follows the folder
 
-The bundled templates name the schema folder only as `{{schema-folder}}`, never as a literal `Types/`; it is filled with the folder, `Types/` by default, and `tg gen` fills it from the config or `--schema-folder`.
+Templates name the schema and type template folders only as `{{schema-folder}}` and `{{templates-folder}}`, never as literal `Types/` or `Templates/`.
+
+`tg gen` fills the first from the config or `--schema-folder`, the second with `Templates/`.
 
 ### Reading commands
 
