@@ -9,7 +9,12 @@ export interface TgConfig {
   notes: string[];
   /** The schema folder, relative to the project root, as written (`Ontology`); absent means `Types/`. */
   schemaFolder?: string;
+  /** The folder of the type template notes, relative to the project root, as written (`Templates`); absent means `Templates/`. */
+  templatesFolder?: string;
 }
+
+/** The folder, with a trailing slash, that holds the code ontology's template notes unless a project names another. */
+export const DEFAULT_TEMPLATES_FOLDER = 'Templates/';
 
 /** Where the committed config lives; the derived caches beside it are ignored. */
 export const CONFIG_FILE = '.tg/config.json';
@@ -37,7 +42,7 @@ export function readConfig(root: string): { config: TgConfig; error: string | nu
   } catch (e) {
     return { config: { notes: [] }, error: `${CONFIG_FILE}: ${(e as Error).message.split('\n')[0]}` };
   }
-  const obj = (parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}) as { notes?: unknown; schemaFolder?: unknown };
+  const obj = (parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}) as { notes?: unknown; schemaFolder?: unknown; templatesFolder?: unknown };
   const config: TgConfig = { notes: [] };
   const errors: string[] = [];
   if (obj.notes !== undefined) {
@@ -48,6 +53,11 @@ export function readConfig(root: string): { config: TgConfig; error: string | nu
     const problem = schemaFolderProblem(obj.schemaFolder);
     if (problem) errors.push(`${CONFIG_FILE}: "schemaFolder" ${problem}`);
     else config.schemaFolder = obj.schemaFolder as string;
+  }
+  if (obj.templatesFolder !== undefined) {
+    const problem = schemaFolderProblem(obj.templatesFolder);
+    if (problem) errors.push(`${CONFIG_FILE}: "templatesFolder" ${problem}`);
+    else config.templatesFolder = obj.templatesFolder as string;
   }
   return { config, error: errors.length ? errors.join('; ') : null };
 }
@@ -64,6 +74,29 @@ export function resolveSchemaFolder(root: string, flag: string | true | undefine
   }
   const { schemaFolder } = readConfig(root).config;
   return { folder: schemaFolder ? normalizeFolder(configFolder(schemaFolder)) : DEFAULT_SCHEMA_FOLDER, error: null };
+}
+
+/**
+ * The folder of the type template notes, with a trailing slash: `--templates-folder`, else `templatesFolder` in the
+ * project's `.tg/config.json`, else `Templates/`. An unusable flag value is an error for the caller to report.
+ */
+// @tg: implements:: [[openspec:tg-cli#Templates folder]]
+export function resolveTemplatesFolder(root: string, flag: string | true | undefined): { folder: string; error: string | null } {
+  if (typeof flag === 'string') {
+    const problem = schemaFolderProblem(flag);
+    return problem ? { folder: DEFAULT_TEMPLATES_FOLDER, error: `--templates-folder ${problem}` } : { folder: normalizeFolder(configFolder(flag)), error: null };
+  }
+  const { templatesFolder } = readConfig(root).config;
+  return { folder: templatesFolder ? normalizeFolder(configFolder(templatesFolder)) : DEFAULT_TEMPLATES_FOLDER, error: null };
+}
+
+/**
+ * Why a schema folder and a templates folder cannot be used together, or null: every note directly in the schema
+ * folder declares a type, so the type templates must live elsewhere.
+ */
+// @tg: implements:: [[openspec:tg-cli#Templates folder]]
+export function folderClash(schemaFolder: string, templatesFolder: string): string | null {
+  return schemaFolder === templatesFolder ? `the templates folder ${templatesFolder} must differ from the schema folder, where every note declares a type` : null;
 }
 
 /** The config file with `patch` merged in, keeping every other key and their order; null when `before` is not a JSON object. */

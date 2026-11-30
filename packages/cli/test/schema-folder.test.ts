@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { run, type Io } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
-import { readConfig, resolveSchemaFolder } from '../src/config.mjs';
+import { readConfig, resolveSchemaFolder, resolveTemplatesFolder } from '../src/config.mjs';
 import { forSchema } from '../src/commands/init.mjs';
 import { forTemplates } from '../src/commands/gen.mjs';
 
@@ -195,5 +195,67 @@ describe('init and upgrade', () => {
     // The project's own code ontology is never created by an upgrade; it stays where the project keeps it.
     expect(paths).not.toContain('Ontology/code-types.md');
     expect(JSON.parse(read(moved, '.tg/config.json'))).toEqual({ schemaFolder: 'Ontology' });
+  });
+});
+
+describe('templates folder', () => {
+  // @tg: verifies:: [[tests/cli-core#Templates folder#Templates flag over config over default]] {level: integration}
+  // @lat: [[tests/cli-core#Templates folder#Templates flag over config over default]]
+  // @tg: verifies:: [[openspec:tg-cli#Templates folder#Templates flag over config over default]]
+  it('takes --templates-folder, else templatesFolder in .tg/config.json, else Templates/', async () => {
+    const configured = project({ '.tg/config.json': '{"templatesFolder": "./Blueprints/"}' });
+    expect(resolveTemplatesFolder(configured, undefined)).toEqual({ folder: 'Blueprints/', error: null });
+    expect((await tg(configured, ['gen', 'ontology-schema.md'])).out).toContain('template: "[[Blueprints/Decision]]"');
+    expect((await tg(configured, ['gen', 'ontology.md', '--templates-folder', 'Stencils'])).out).toContain('`Stencils/` holds a starting note');
+    expect((await tg(configured, ['gen', 'ontology-schema.md', '--templates-folder', 'Stencils'])).out).toContain('template: "[[Stencils/Decision]]"');
+    expect((await tg(project({}), ['gen', 'ontology-schema.md'])).out).toContain('template: "[[Templates/Decision]]"');
+    const broken = project({ '.tg/config.json': '{"templatesFolder": 3}' });
+    expect(readConfig(broken).error).toBe('.tg/config.json: "templatesFolder" must be a folder path');
+    expect(resolveTemplatesFolder(broken, undefined).folder).toBe('Templates/');
+  });
+
+  // @tg: verifies:: [[tests/cli-core#Templates folder#Templates folder refused]] {level: integration}
+  // @lat: [[tests/cli-core#Templates folder#Templates folder refused]]
+  // @tg: verifies:: [[openspec:tg-cli#Templates folder#Templates folder clashes with the schema folder]]
+  it('refuses a templates folder outside the project or equal to the schema folder', async () => {
+    for (const args of [['init', '--yes', '--agent', 'claude'], ['upgrade', '--yes'], ['migrate', '--dry-run'], ['gen', 'claude.md']]) {
+      const r = await tg(project(DOCS), [...args, '--templates-folder', '../up', ...(['init', 'upgrade'].includes(args[0]!) ? ['--no-update-check'] : [])]);
+      expect(r.code, args[0]).toBe(2);
+      expect(r.err, args[0]).toContain('--templates-folder must stay inside the project');
+    }
+    for (const args of [['init', '--yes', '--agent', 'claude'], ['upgrade', '--yes'], ['migrate', '--dry-run']]) {
+      const dir = project(DOCS);
+      const r = await tg(dir, [...args, '--templates-folder', 'Types', ...(['init', 'upgrade'].includes(args[0]!) ? ['--no-update-check'] : [])]);
+      expect(r.code, args[0]).toBe(2);
+      expect(r.err, args[0]).toContain('must differ from the schema folder');
+      expect(existsSync(join(dir, '.tg')), args[0]).toBe(false);
+    }
+  });
+
+  // @tg: verifies:: [[tests/tg-agent#Templates folder choice#Init writes templates into another folder]] {level: integration}
+  // @lat: [[tests/tg-agent#Templates folder choice#Init writes templates into another folder]]
+  // @tg: verifies:: [[openspec:tg-agent-integration#Templates folder choice#Init writes templates into another folder]]
+  it('init --templates-folder writes the type templates there, links them from the schema and records the folder', async () => {
+    const dir = project({});
+    const r = await tg(dir, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--templates-folder', 'Blueprints', '--no-update-check']);
+    expect(r.code).toBe(0);
+    for (const t of ['Decision', 'Requirement', 'Scenario', 'Constraint', 'Concept', 'Change']) expect(existsSync(join(dir, 'Blueprints', `${t}.md`)), t).toBe(true);
+    expect(existsSync(join(dir, 'Templates'))).toBe(false);
+    expect(read(dir, 'Types/code-types.md')).toContain('template: "[[Blueprints/Decision]]"');
+    expect(read(dir, 'lat.md/code-ontology.md')).toContain('`Blueprints/` holds a starting note');
+    expect(JSON.parse(read(dir, '.tg/config.json'))).toEqual({ templatesFolder: 'Blueprints' });
+    expect((await tg(dir, ['check'])).code).toBe(0);
+    expect((await tg(dir, ['ontology', 'check'])).code).toBe(0);
+
+    // The recorded folder carries over: a second init and an upgrade change nothing and never create Templates/.
+    expect((await tg(dir, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--no-update-check'])).out).toContain('already set up');
+    const up = await tg(dir, ['upgrade', '--yes', '--json', '--no-update-check']);
+    expect(JSON.parse(up.out)).toMatchObject({ changes: [], setup: { templatesFolder: 'Blueprints/' } });
+    expect(existsSync(join(dir, 'Templates'))).toBe(false);
+
+    // Without the flag, or with the default folder, no config is written.
+    const plain = project({});
+    await tg(plain, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--templates-folder', 'Templates', '--no-update-check']);
+    expect(existsSync(join(plain, '.tg'))).toBe(false);
   });
 });

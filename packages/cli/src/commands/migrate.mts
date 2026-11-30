@@ -11,9 +11,9 @@ import { AGENTS, detectAgents } from './agents.mjs';
 import { forTemplates, TEMPLATES } from './gen.mjs';
 import { planInit, type Change } from './init.mjs';
 import { readSchemaNotes } from './schema.mjs';
-import { resolveSchemaFolder } from '../config.mjs';
+import { folderClash, resolveSchemaFolder, resolveTemplatesFolder } from '../config.mjs';
 
-const USAGE = 'migrate [dir] [--dry-run] [--json] [--infer] [--keep-lat] [--no-setup] [--no-since] [--schema-folder Types] [--force]';
+const USAGE = 'migrate [dir] [--dry-run] [--json] [--infer] [--keep-lat] [--no-setup] [--no-since] [--schema-folder Types] [--templates-folder Templates] [--force]';
 // Split so tg check does not read these patterns in this file as annotations.
 const LAT = '@' + 'lat:';
 const TG = '@' + 'tg:';
@@ -263,6 +263,8 @@ export interface MigrateOptions {
   infer?: boolean;
   /** A schema folder given with `--schema-folder`: the setup records it in `.tg/config.json`. The project's own folder is read either way. */
   schemaFolder?: string;
+  /** A templates folder given with `--templates-folder`: the setup writes the type templates there and records it in `.tg/config.json`. */
+  templatesFolder?: string;
 }
 
 /** Everything `tg migrate` would change, without touching the disk. */
@@ -276,7 +278,7 @@ export function planMigration(project: Project, options: MigrateOptions = {}): M
 
   if (setup) {
     const agents = detectAgents(root);
-    const setupPlan = planInit(root, agents.length ? agents : AGENTS.filter((a) => a.id === 'claude'), true, { docs, schemaFolder: options.schemaFolder });
+    const setupPlan = planInit(root, agents.length ? agents : AGENTS.filter((a) => a.id === 'claude'), true, { docs, schemaFolder: options.schemaFolder, templatesFolder: options.templatesFolder });
     plan.changes.push(...setupPlan.changes);
     plan.notes.push(...setupPlan.notes);
   }
@@ -470,7 +472,7 @@ export const migrate: Command = {
   name: 'migrate',
   summary: 'Migrate a lat.md project to an ontology-aware tg project: type files, turn links into typed edges with metadata, upgrade @lat comments, swap the agent setup',
   usage: USAGE,
-  flags: { 'dry-run': 'bool', infer: 'bool', 'keep-lat': 'bool', 'no-setup': 'bool', 'no-since': 'bool', 'schema-folder': 'string', force: 'bool' },
+  flags: { 'dry-run': 'bool', infer: 'bool', 'keep-lat': 'bool', 'no-setup': 'bool', 'no-since': 'bool', 'schema-folder': 'string', 'templates-folder': 'string', force: 'bool' },
   noProject: true,
   run(ctx: Ctx, args, flags) {
     const root = resolve(ctx.cwd, args[0] ?? '.');
@@ -480,8 +482,11 @@ export const migrate: Command = {
     }
     const schemaFlag = flags.get('schema-folder');
     const schema = resolveSchemaFolder(root, schemaFlag);
-    if (schema.error) {
-      ctx.err(`${schema.error}\n`);
+    const templatesFlag = flags.get('templates-folder');
+    const templates = resolveTemplatesFolder(root, templatesFlag);
+    const folderError = schema.error ?? templates.error ?? folderClash(schema.folder, templates.folder);
+    if (folderError) {
+      ctx.err(`${folderError}\n`);
       return EXIT_ERROR;
     }
     let project: Project;
@@ -494,7 +499,7 @@ export const migrate: Command = {
       }
       throw e;
     }
-    const plan = planMigration(project, { setup: !flags.has('no-setup'), since: !flags.has('no-since'), keepLat: flags.has('keep-lat'), infer: flags.has('infer'), schemaFolder: typeof schemaFlag === 'string' ? schema.folder : undefined });
+    const plan = planMigration(project, { setup: !flags.has('no-setup'), since: !flags.has('no-since'), keepLat: flags.has('keep-lat'), infer: flags.has('infer'), schemaFolder: typeof schemaFlag === 'string' ? schema.folder : undefined, templatesFolder: typeof templatesFlag === 'string' ? templates.folder : undefined });
     const write = !flags.has('dry-run');
     const escaping = outsideRoot(root, plan.changes.map((c) => c.path));
     if (escaping.length) {

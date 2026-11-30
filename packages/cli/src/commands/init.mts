@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { CONFIG_FILE, configFolder, readConfig, resolveSchemaFolder, TG_GITIGNORE, withConfig } from '../config.mjs';
+import { CONFIG_FILE, configFolder, DEFAULT_TEMPLATES_FOLDER, folderClash, readConfig, resolveSchemaFolder, resolveTemplatesFolder, TG_GITIGNORE, withConfig } from '../config.mjs';
 import { walkProject } from '../walk.mjs';
 import { EXIT_ERROR, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
@@ -8,7 +8,7 @@ import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
 import { DEFAULT_SCHEMA_FOLDER, type SpecFrameworkId } from '@obsigraph/core';
 import { AGENT_IDS, AGENTS, detectAgents, parseAgents, type Agent } from './agents.mjs';
 import { CORE_ONTOLOGY_FILE, moveToCore } from '../core-ontology.mjs';
-import { forSchema, forTemplates, ONTOLOGY_TEMPLATES, TEMPLATES_FOLDER, OPENSPEC_PATCHES, SKILLS, SPEC_TEMPLATES, STAGE_PATCHES, TEMPLATES } from './gen.mjs';
+import { forSchema, forTemplates, ONTOLOGY_TEMPLATES, OPENSPEC_PATCHES, SKILLS, SPEC_TEMPLATES, STAGE_PATCHES, TEMPLATES } from './gen.mjs';
 import { withOpenspecRules } from './openspec-config.mjs';
 import { offerUpdate } from '../update.mjs';
 import { adrDirs, detectSpecs, forSpecs, forStage, installOptions, showCommand, SPEC_IDS, SPEC_ONTOLOGY_FILE, SPEC_SETUPS, SPEC_STAGES, specOntology, specSetup } from '../specs.mjs';
@@ -145,6 +145,11 @@ export interface InitOptions {
    * `.tg/config.json` when it differs from what the project uses; without it, the config's folder or `Types/`.
    */
   schemaFolder?: string;
+  /**
+   * Templates folder from `--templates-folder`, already checked (with a trailing slash). It is written to
+   * `.tg/config.json` when it differs from what the project uses; without it, the config's folder or `Templates/`.
+   */
+  templatesFolder?: string;
 }
 
 const INDEX = `# Project
@@ -183,7 +188,8 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   const docs = existingDocsDir(root) ?? options.docs ?? 'lat.md';
   const specs = options.specs ?? detectSpecs(root);
   const schemaFolder = options.schemaFolder ?? resolveSchemaFolder(root, undefined).folder;
-  const text = (t: string) => forTemplates(forSchema(forDocs(forSpecs(t, specs), docs), schemaFolder));
+  const templatesFolder = options.templatesFolder ?? resolveTemplatesFolder(root, undefined).folder;
+  const text = (t: string) => forTemplates(forSchema(forDocs(forSpecs(t, specs), docs), schemaFolder), templatesFolder);
   const changes: Change[] = [];
   const notes: string[] = [];
   const add = (rel: string, after: string) => {
@@ -197,7 +203,7 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   if ((parts.has('instructions') || parts.has('ontology')) && !existsSync(join(root, docs))) {
     add(`${docs}/${docs}`, parts.has('ontology') ? `${INDEX}${INDEX_ONTOLOGY}` : INDEX);
   }
-  if (parts.has('ontology')) planOntology(root, docs, schemaFolder, add, notes);
+  if (parts.has('ontology')) planOntology(root, docs, schemaFolder, templatesFolder, add, notes);
   // Tool-owned: rewritten for the frameworks in use, so adding one later brings its types.
   const specTypes = parts.has('ontology') ? specOntology(specs) : null;
   if (specTypes) add(inSchemaFolder(SPEC_ONTOLOGY_FILE, schemaFolder), forSchema(specTypes, schemaFolder));
@@ -237,7 +243,7 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
     planSpecPatches(root, agents, add);
     planSpecScaffolds(root, specs, add);
   }
-  planConfig(root, options.schemaFolder, add, notes);
+  planConfig(root, { schemaFolder: options.schemaFolder, templatesFolder: options.templatesFolder }, add, notes);
   return { changes, notes };
 }
 
@@ -303,24 +309,28 @@ function planNotes(root: string, patch: Record<string, unknown>, notes: string[]
 }
 
 /**
- * A schema folder given with `--schema-folder` is recorded as `schemaFolder` in `.tg/config.json` when it
- * differs from the folder the project uses, so every later command and the Obsidian plugin read the same one.
+ * A schema folder given with `--schema-folder` is recorded as `schemaFolder` in `.tg/config.json`, and a templates
+ * folder given with `--templates-folder` as `templatesFolder`, when it differs from the folder the project uses,
+ * so every later command (and, for the schema folder, the Obsidian plugin) reads the same one.
  */
 // @tg: implements:: [[openspec:tg-agent-integration#Schema folder choice]]
-function planSchemaFolder(root: string, folder: string | undefined, patch: Record<string, unknown>): void {
+// @tg: implements:: [[openspec:tg-agent-integration#Templates folder choice]]
+function planFolder(root: string, key: 'schemaFolder' | 'templatesFolder', folder: string | undefined, fallback: string, patch: Record<string, unknown>): void {
   if (folder === undefined) return;
   const { config } = readConfig(root);
-  const current = config.schemaFolder === undefined ? undefined : configFolder(config.schemaFolder);
+  const value = config[key];
+  const current = value === undefined ? undefined : configFolder(value);
   const wanted = configFolder(folder);
-  if (current === wanted || (current === undefined && folder === DEFAULT_SCHEMA_FOLDER)) return;
-  patch.schemaFolder = wanted;
+  if (current === wanted || (current === undefined && folder === fallback)) return;
+  patch[key] = wanted;
 }
 
-/** `.tg/config.json` with the AsciiDoc note globs and the schema folder, written once, and the `.tg/.gitignore` beside it. */
-function planConfig(root: string, schemaFolder: string | undefined, add: (rel: string, after: string) => void, notes: string[]): void {
+/** `.tg/config.json` with the AsciiDoc note globs, the schema and templates folders, written once, and the `.tg/.gitignore` beside it. */
+function planConfig(root: string, folders: { schemaFolder?: string; templatesFolder?: string }, add: (rel: string, after: string) => void, notes: string[]): void {
   const patch: Record<string, unknown> = {};
   const adoc = planNotes(root, patch, notes);
-  planSchemaFolder(root, schemaFolder, patch);
+  planFolder(root, 'schemaFolder', folders.schemaFolder, DEFAULT_SCHEMA_FOLDER, patch);
+  planFolder(root, 'templatesFolder', folders.templatesFolder, DEFAULT_TEMPLATES_FOLDER, patch);
   if (Object.keys(patch).length) {
     const next = withConfig(read(join(root, CONFIG_FILE)), patch);
     if (next === null) notes.push(`${CONFIG_FILE} is not a JSON object; it was not changed.`);
@@ -338,13 +348,13 @@ function planConfig(root: string, schemaFolder: string | undefined, add: (rel: s
  * project-owned once written, so a re-run never overwrites local edits.
  */
 // @tg: implements:: [[openspec:tg-agent-integration#Code ontology install]]
-function planOntology(root: string, docs: DocsDir, folder: string, add: (rel: string, after: string) => void, notes: string[]): void {
+function planOntology(root: string, docs: DocsDir, folder: string, templates: string, add: (rel: string, after: string) => void, notes: string[]): void {
   const schema = inSchemaFolder(ONTOLOGY_SCHEMA, folder);
   const core = inSchemaFolder(CORE_ONTOLOGY_FILE, folder);
   const files: [string, string][] = [
-    [`${docs}/code-ontology.md`, forTemplates(forSchema(forDocs(TEMPLATES.ontologyGuide, docs), folder))],
-    [schema, forTemplates(forSchema(forDocs(TEMPLATES.ontologySchema, docs), folder))],
-    ...Object.entries(ONTOLOGY_TEMPLATES).map(([type, text]): [string, string] => [`${TEMPLATES_FOLDER}${type}.md`, text]),
+    [`${docs}/code-ontology.md`, forTemplates(forSchema(forDocs(TEMPLATES.ontologyGuide, docs), folder), templates)],
+    [schema, forTemplates(forSchema(forDocs(TEMPLATES.ontologySchema, docs), folder), templates)],
+    ...Object.entries(ONTOLOGY_TEMPLATES).map(([type, text]): [string, string] => [`${templates}${type}.md`, text]),
   ];
   for (const [rel, text] of files) if (!existsSync(join(root, rel))) add(rel, text);
   // The shared core is tool-owned and always current. A code ontology from before 0.30 declares `contradicts`
@@ -532,8 +542,8 @@ async function chooseDocs(ctx: Ctx, root: string, flag: string | true | undefine
 export const init: Command = {
   name: 'init',
   summary: 'Set up the docs folder (lat.md/ or tg.md/), the code ontology, agent instructions, hooks, MCP, skills and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; --dry-run only prints the diff)',
-  usage: `init [dir] [--agent ${AGENT_IDS.join('|')}[,...]] [--only|--skip ${PART_IDS.join('|')}[,...]] [--spec ${SPEC_IDS.join('|')}[,...]|none] [--install-spec] [--docs ${DOCS_DIRS.join('|')}] [--schema-folder Types] [--dry-run] [--yes] [--migrate] [--no-ontology] [--no-openspec] [--skills-only] [--no-update-check]`,
-  flags: { docs: 'string', 'schema-folder': 'string', 'dry-run': 'bool', write: 'bool', yes: 'bool', 'no-update-check': 'bool', migrate: 'bool', agent: 'string', only: 'string', skip: 'string', spec: 'string', 'install-spec': 'bool', 'no-ontology': 'bool', 'no-openspec': 'bool', 'skills-only': 'bool' },
+  usage: `init [dir] [--agent ${AGENT_IDS.join('|')}[,...]] [--only|--skip ${PART_IDS.join('|')}[,...]] [--spec ${SPEC_IDS.join('|')}[,...]|none] [--install-spec] [--docs ${DOCS_DIRS.join('|')}] [--schema-folder Types] [--templates-folder Templates] [--dry-run] [--yes] [--migrate] [--no-ontology] [--no-openspec] [--skills-only] [--no-update-check]`,
+  flags: { docs: 'string', 'schema-folder': 'string', 'templates-folder': 'string', 'dry-run': 'bool', write: 'bool', yes: 'bool', 'no-update-check': 'bool', migrate: 'bool', agent: 'string', only: 'string', skip: 'string', spec: 'string', 'install-spec': 'bool', 'no-ontology': 'bool', 'no-openspec': 'bool', 'skills-only': 'bool' },
   noProject: true,
   async run(ctx, args, flags) {
     // Init sets up the folder it is pointed at, never a parent: a stray docs folder higher up must not capture it.
@@ -541,8 +551,10 @@ export const init: Command = {
     // `--yes` and `--json` are for scripts: no checklist, no confirmation.
     const interactive = !!ctx.choose && !!ctx.select && !ctx.json && !flags.has('yes');
     const schema = resolveSchemaFolder(root, flags.get('schema-folder'));
-    if (schema.error) {
-      ctx.err(`${schema.error}\n`);
+    const templates = resolveTemplatesFolder(root, flags.get('templates-folder'));
+    const folderError = schema.error ?? templates.error ?? folderClash(schema.folder, templates.folder);
+    if (folderError) {
+      ctx.err(`${folderError}\n`);
       return EXIT_ERROR;
     }
     // A newer tg brings newer instructions and skills: offer it before anything is chosen or written.
@@ -561,13 +573,13 @@ export const init: Command = {
     const specs = parts.includes('specs') ? await chooseSpecs(ctx, root, flags.get('spec'), interactive) : detectSpecs(root);
     if (!specs) return EXIT_ERROR;
     const install = parts.includes('specs') ? await installSpecs(ctx, root, specs, agents, { interactive, run: flags.has('install-spec'), dryRun: flags.has('dry-run') }) : { notes: [], installed: [] };
-    const { changes, notes } = planInit(root, agents, flags.has('migrate'), { parts, docs: docs.dir, specs, schemaFolder: flags.has('schema-folder') ? schema.folder : undefined });
+    const { changes, notes } = planInit(root, agents, flags.has('migrate'), { parts, docs: docs.dir, specs, schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
     notes.unshift(...update.notes, ...docs.notes, ...install.notes);
     // Writing is the default; `--dry-run` only prints the diff. `--write` is accepted for older scripts and changes nothing.
     const write = !flags.has('dry-run');
     const files = `${changes.length} file${changes.length === 1 ? '' : 's'}`;
     if (ctx.json) {
-      ctx.out(`${JSON.stringify({ root, write, agents: agents.map((a) => a.id), parts, docs: docs.dir, schemaFolder: schema.folder, specs, installed: install.installed, changes: changes.map((c) => ({ path: c.path, created: c.before === null })), notes })}\n`);
+      ctx.out(`${JSON.stringify({ root, write, agents: agents.map((a) => a.id), parts, docs: docs.dir, schemaFolder: schema.folder, templatesFolder: templates.folder, specs, installed: install.installed, changes: changes.map((c) => ({ path: c.path, created: c.before === null })), notes })}\n`);
     } else if (!changes.length) {
       ctx.out(`${basename(root)} is already set up; nothing to change.\n`);
     } else if (!write) {

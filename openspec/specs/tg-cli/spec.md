@@ -145,3 +145,14 @@ Every `tg` command that reads or writes the project ontology (`ontology`, `ontol
 #### Scenario: Folder outside the project
 - **WHEN** any of these commands gets `--schema-folder ../up`
 - **THEN** it prints `--schema-folder must stay inside the project` and exits 2
+
+### Requirement: Templates folder
+`tg init`, `tg upgrade`, `tg migrate` and `tg gen`, the commands that write or print the code ontology, SHALL take `--templates-folder <dir>` for the folder of the type template notes. Without the flag they SHALL use `templatesFolder` from the project's `.tg/config.json`, else `Templates/`. The value SHALL be checked like a schema folder: a folder below the project root, else a usage error with exit 2 for the flag or a config error for the key, which then falls back to `Templates/`. `tg init`, `tg upgrade` and `tg migrate` SHALL refuse with exit 2 a templates folder equal to the schema folder, where every note declares a type.
+
+#### Scenario: Templates flag over config over default
+- **WHEN** `.tg/config.json` holds `{"templatesFolder": "Blueprints"}`
+- **THEN** `tg gen ontology-schema.md` links `[[Blueprints/Decision]]`, `--templates-folder Stencils` makes it link `[[Stencils/Decision]]`, and in a project without the key it links `[[Templates/Decision]]`
+
+#### Scenario: Templates folder clashes with the schema folder
+- **WHEN** `tg init` gets `--templates-folder Types` in a project whose schema folder is `Types/`, or `--templates-folder ../up`
+- **THEN** it reports the problem and exits 2 without writing anything

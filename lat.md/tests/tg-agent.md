@@ -1,6 +1,6 @@
 ---
 type: Scenario
-openspec: ["tg-agent-integration#Schema folder choice"]
+openspec: ["tg-agent-integration#Schema folder choice", "tg-agent-integration#Templates folder choice"]
 lat:
   require-code-mention: true
 ---
@@ -275,3 +275,13 @@ Both checks pass, no `Types/` exists, and a second init or an upgrade without th
 ### Default folder writes no config
 
 Without the flag, or with `--schema-folder Types`, no `.tg/` is created; a new folder replaces only `schemaFolder` in an existing config.
+
+## Templates folder choice
+
+How `tg init` uses a templates folder other than `Templates/`, described in [[cli#Code ontology#Templates folder]].
+
+### Init writes templates into another folder
+
+`--templates-folder Blueprints` writes a note per type to `Blueprints/`, links them from `Types/code-types.md` and records the folder in `.tg/config.json`.
+
+Both checks pass, no `Templates/` exists, a second init or an upgrade changes nothing, and the default folder writes no config.

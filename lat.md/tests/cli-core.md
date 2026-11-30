@@ -1,6 +1,6 @@
 ---
 type: Scenario
-openspec: ["tg-cli#Schema folder"]
+openspec: ["tg-cli#Schema folder", "tg-cli#Templates folder"]
 lat:
   require-code-mention: true
 ---
@@ -97,3 +97,15 @@ With the config naming `Ontology/`, `ontology` lists its types, `cypher` finds t
 ### Bad flag value
 
 `--schema-folder ../up` exits 2 with the same message in `cypher`, `ontology`, `ontology check`, `validate`, `schema export`, `migrate`, `init` and `upgrade`.
+
+## Templates folder
+
+How commands find the folder of the type templates, described in [[cli#Code ontology#Templates folder]].
+
+### Templates flag over config over default
+
+`--templates-folder` wins over `templatesFolder` in `.tg/config.json`, which wins over `Templates/`, in what `tg gen` prints; a broken key is a config error.
+
+### Templates folder refused
+
+`--templates-folder ../up` exits 2 in `init`, `upgrade`, `migrate` and `gen`; one equal to the schema folder exits 2 in the first three without writing.
