@@ -158,7 +158,7 @@ The Typed Graph Schema (TGS) declaration of the code ontology: six intent types 
 
 The types declare no `edges` list, so their outgoing edges stay open: other ontologies build on these types (the requirements ontology adds `ships_in` to a Requirement, the team ontology `decided_by` to a Decision), and a closed list would forbid that. Each edge type's `from` and `to` say where it may start and end, and validators report an edge that starts or ends at the wrong type.
 
-The vocabulary and its rules of use are in `lat.md/code-ontology.md`; this note is its machine-readable form, so edit both together. It lives in `Types/`, the schema folder the Obsidian plugin, the VS Code extension and `tg validate` read by default, and outside `lat.md/` because every note directly in a schema folder declares a type. Each type's `template` links a note in `Templates/` that new notes of the type start from.
+The vocabulary and its rules of use are in `lat.md/code-ontology.md`; this note is its machine-readable form, so edit both together. It lives in `{{schema-folder}}`, the schema folder the Obsidian plugin, the VS Code extension and `tg validate` read by default, and outside `lat.md/` because every note directly in a schema folder declares a type. Each type's `template` links a note in `Templates/` that new notes of the type start from.
 
 ## Using it
 

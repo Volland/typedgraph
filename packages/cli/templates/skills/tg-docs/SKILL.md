@@ -1,15 +1,15 @@
 ---
 name: tg-docs
-description: Write and maintain the lat.md/ documentation folder as a typed graph with the tg CLI - typed files (Decision, Requirement, Constraint, ...), named edges with properties between sections, requirements and code, checked against the project ontology in Types/. Use when creating, editing or reviewing files in lat.md/, recording a decision or constraint, or linking code to docs with @lat or @tg comments.
+description: Write and maintain the lat.md/ documentation folder as a typed graph with the tg CLI - typed files (Decision, Requirement, Constraint, ...), named edges with properties between sections, requirements and code, checked against the project ontology in {{schema-folder}}. Use when creating, editing or reviewing files in lat.md/, recording a decision or constraint, or linking code to docs with @lat or @tg comments.
 ---
 
 # Maintaining lat.md/ as a typed graph
 
-`lat.md/` records what the project does and why. With `tg` it is not just linked Markdown: files have **types**, links have **names and properties**, and the project's **ontology** in `Types/` says which types and edges exist. Plain untyped sections and bare wiki links are what lat.md already gives you; use the graph.
+`lat.md/` records what the project does and why. With `tg` it is not just linked Markdown: files have **types**, links have **names and properties**, and the project's **ontology** in `{{schema-folder}}` says which types and edges exist. Plain untyped sections and bare wiki links are what lat.md already gives you; use the graph.
 
 ## Workflow
 
-1. **Learn the vocabulary.** `tg ontology` lists the types, the edge types with their endpoints, and the properties each edge takes, each with a description of what it means, plus the headings and XML elements a section of each type may hold. Read it once per session, and again whenever you need a relation you have not used yet. The project may have added its own types and edges to `Types/`: prefer a fitting domain type over a generic one.
+1. **Learn the vocabulary.** `tg ontology` lists the types, the edge types with their endpoints, and the properties each edge takes, each with a description of what it means, plus the headings and XML elements a section of each type may hold. Read it once per session, and again whenever you need a relation you have not used yet. The project may have added its own types and edges to `{{schema-folder}}`: prefer a fitting domain type over a generic one.
 2. **Find what exists.** `tg search "<topic>"`, then `tg section "<id>"`. Extend a section instead of duplicating it. For relations, ask the graph: `tg cypher "MATCH (s {title: '<title>'})-[r]-(x) RETURN type(r), x.title, r"`.
 3. **Write typed.** Put new content in the file whose `type:` matches it (`decisions.md` for a Decision, `constraints.md` for a Constraint, ...); create the file with the right `type:` frontmatter if it does not exist, and list it in the index.
 4. **Name every relation** as a typed edge line after the section's leading paragraph, with the facts about the relation as properties.
@@ -54,7 +54,7 @@ Access tokens expire after 15 minutes and refresh tokens rotate on every use.
 - Use only edge names `tg ontology` lists. The direction matters: `motivated_by` goes from the Decision to its reason.
 - **Facts about the relation go in `{...}`**: dates and versions (`since`, `until`), tickets, `confidence`, `strength`, `weight`, `reason`. Use the properties the edge type declares; a sentence may explain more, but only a property can be queried.
 - A leading `-` (`-contradicts::`) means a known conflict, and nothing else.
-- **A relation with no name in the ontology** is a schema change: add an edge type to the schema note in `Types/` (`from`, `to`, `properties`) and use it. Do not invent a one-off synonym.
+- **A relation with no name in the ontology** is a schema change: add an edge type to the schema note in `{{schema-folder}}` (`from`, `to`, `properties`) and use it. Do not invent a one-off synonym.
 
 ## Parts inside a section: elements
 
@@ -80,7 +80,7 @@ Server sessions in Redis: one more stateful service to run.
 - Give an element an `id` only when something links to it; an element without an `id` stays text unless the ontology gives its tag a `type`.
 - `tg ontology check` reports attribute values outside the declared ones, unclosed tags, and elements or headings a type marks `required`.
 - **Nesting follows the declaration.** A tag that `tg ontology` lists under another element's `elements:` (an `<input>` under `<example>`) means something only inside that element. A type's own tags mean the same at any depth, and a wrapper such as `<details>` changes nothing.
-- **Declaring a new tag is a schema change in `Types/`**: a mapping under the type's `elements:` with a `description`, its `attributes` (each with only `values`, `required`, `kind` or `description`; every element already has `id`), and nested `elements` if it has parts. Add `required: true` or `many: false` only when a document is wrong without them. Write a plain string only for a tag that has nothing but a description.
+- **Declaring a new tag is a schema change in `{{schema-folder}}`**: a mapping under the type's `elements:` with a `description`, its `attributes` (each with only `values`, `required`, `kind` or `description`; every element already has `id`), and nested `elements` if it has parts. Add `required: true` or `many: false` only when a document is wrong without them. Write a plain string only for a tag that has nothing but a description.
 
 ## Rules `tg check` enforces
 

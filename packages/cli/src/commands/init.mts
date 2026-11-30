@@ -8,10 +8,12 @@ import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
 import { DEFAULT_SCHEMA_FOLDER, type SpecFrameworkId } from '@obsigraph/core';
 import { AGENT_IDS, AGENTS, detectAgents, parseAgents, type Agent } from './agents.mjs';
 import { CORE_ONTOLOGY_FILE, moveToCore } from '../core-ontology.mjs';
-import { ONTOLOGY_TEMPLATES, OPENSPEC_PATCHES, SKILLS, SPEC_TEMPLATES, STAGE_PATCHES, TEMPLATES } from './gen.mjs';
+import { forSchema, ONTOLOGY_TEMPLATES, OPENSPEC_PATCHES, SKILLS, SPEC_TEMPLATES, STAGE_PATCHES, TEMPLATES } from './gen.mjs';
 import { withOpenspecRules } from './openspec-config.mjs';
 import { offerUpdate } from '../update.mjs';
 import { adrDirs, detectSpecs, forSpecs, forStage, installOptions, showCommand, SPEC_IDS, SPEC_ONTOLOGY_FILE, SPEC_SETUPS, SPEC_STAGES, specOntology, specSetup } from '../specs.mjs';
+
+export { forSchema };
 
 export const BEGIN = '%% tg:begin %%';
 export const END = '%% tg:end %%';
@@ -30,15 +32,6 @@ const block = (docs: DocsDir, specs: readonly SpecFrameworkId[], folder: string)
 // @tg: implements:: [[openspec:tg-agent-integration#Docs folder choice]]
 export function forDocs(text: string, docs: DocsDir): string {
   return docs === 'lat.md' ? text : text.replaceAll('lat.md/lat.md', `${docs}/${docs}`).replaceAll('lat.md/', `${docs}/`);
-}
-
-/**
- * Template text for a project whose schema folder is `folder` (with a trailing slash): the bundled text names
- * `Types/`, as a folder of its own, not as the end of a longer name.
- */
-// @tg: implements:: [[openspec:tg-agent-integration#Schema folder choice]]
-export function forSchema(text: string, folder: string): string {
-  return folder === DEFAULT_SCHEMA_FOLDER ? text : text.replace(/(?<![\w./-])Types\//g, folder);
 }
 
 /** A tg ontology file such as `Types/core-types.md`, moved into the schema folder `folder`. */

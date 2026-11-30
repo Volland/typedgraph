@@ -31,6 +31,17 @@ import adrTemplate from '../../templates/specs/adr-template.md';
 import adrFirst from '../../templates/specs/adr-first.md';
 import { detectSpecs, forSpecs, forStage, SPEC_SETUPS, SPEC_STAGES, specOntology, specSection, type SpecStage } from '../specs.mjs';
 import { EXIT_ERROR, EXIT_OK, register, type Command } from '../cli.mjs';
+import { resolveSchemaFolder } from '../config.mjs';
+import { DEFAULT_SCHEMA_FOLDER } from '@obsigraph/core';
+
+/**
+ * Template text for a project whose schema folder is `folder` (with a trailing slash): the bundled text names
+ * the folder with the `{{schema-folder}}` placeholder, which stands for the folder with its trailing slash.
+ */
+// @tg: implements:: [[openspec:tg-agent-integration#Schema folder choice]]
+export function forSchema(text: string, folder: string = DEFAULT_SCHEMA_FOLDER): string {
+  return text.replaceAll('{{schema-folder}}', folder);
+}
 
 // @tg: implements:: [[openspec:tg-agent-integration#Bundled skills]]
 export const TEMPLATES = { agents, cursor, docsSkill, graphSkill, traceSkill, impactSkill, auditSkill, ontologyGuide, ontologySchema, coreSchema };
@@ -93,9 +104,10 @@ const TARGETS: Record<string, string> = {
 export const gen: Command = {
   name: 'gen',
   summary: 'Print agent instructions, skills, spec framework patch blocks and the spec ontology (tg gen <target>; an unknown target lists them all)',
-  usage: 'gen <target>',
+  usage: 'gen <target> [--schema-folder Types]',
+  flags: { 'schema-folder': 'string' },
   noProject: true,
-  run(ctx, args) {
+  run(ctx, args, flags) {
     // Text that names spec frameworks is filled for the ones this folder uses (OpenSpec when none).
     const specs = detectSpecs(ctx.cwd);
     const target = (args[0] ?? '').toLowerCase();
@@ -104,7 +116,13 @@ export const gen: Command = {
       ctx.err(`unknown target "${args[0] ?? ''}"; supported: ${[...Object.keys(TARGETS), 'spec-ontology.md'].join(', ')}\n`);
       return EXIT_ERROR;
     }
-    ctx.out(forSpecs(text, specs));
+    // Text that names the schema folder is filled for the folder this project uses (`Types/` when none).
+    const schema = resolveSchemaFolder(ctx.cwd, flags.get('schema-folder'));
+    if (schema.error) {
+      ctx.err(`${schema.error}\n`);
+      return EXIT_ERROR;
+    }
+    ctx.out(forSchema(forSpecs(text, specs), schema.folder));
     return EXIT_OK;
   },
 };
