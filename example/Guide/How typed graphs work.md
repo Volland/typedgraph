@@ -87,6 +87,34 @@ knows:: [[Bob]] {since: 2020, id: "alice-knows-bob"}
 
 Pinned ids survive reordering and editing of other lines. Embeds should use them.
 
+## Edges in frontmatter
+
+With **Frontmatter links as edges** turned on in the settings, a link in a frontmatter property is an edge typed by the property name: `cites: "[[Typed Links in Practice]]"` reads as `cites:: [[Typed Links in Practice]]`.
+
+To give such an edge properties, write a mapping. The target goes under the edge type's own key, every other key is an edge property:
+
+```yaml
+extends:
+  - extends: "[[Typed Links in Practice]]"
+    adds:
+      - "[[Graph Databases]]"
+      - "[[Information Retrieval]]"
+  - extends: "[[Property Graphs 101]]"
+    section: 2
+```
+
+is the same as
+
+```markdown
+extends:: [[Typed Links in Practice]] {adds: ["[[Graph Databases]]", "[[Information Retrieval]]"]}
+extends:: [[Property Graphs 101]] {section: 2}
+```
+
+- A single edge needs no list: `extends: {extends: "[[Typed Links in Practice]]", section: 2}`.
+- `_:` names the target as well, and wins when both are there, so a property may share the edge type's name: `{_: "[[Typed Links in Practice]]", extends: "partly"}`.
+- Several target links give several edges with the same properties.
+- Quote links, since YAML reads an unquoted `[[X]]` as a nested list.
+
 ## Stubs
 
 A link to a note that does not exist creates a **stub** node, drawn faded. Here [[Mallory]] knows Eve, Initech competes with Globex, and a paper cites "Property Graphs 101"; none of those notes exist yet. Create one of them and its stub turns into a real node.

@@ -3,6 +3,24 @@
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
 ## Unreleased
+### Added
+
+- **Edge properties in frontmatter.** With frontmatter edges on, a mapping in a property is one edge with properties. Its target goes under the edge type's own key, and every other key is an edge property:
+
+  ```yaml
+  extends:
+    - extends: "[[Typed Links in Practice]]"
+      adds: ["[[Graph Databases]]", "[[Information Retrieval]]"]
+  ```
+
+  This reads as `extends:: [[Typed Links in Practice]] {adds: ["[[Graph Databases]]", "[[Information Retrieval]]"]}`.
+  - `_:` also names the target and wins over the type-named key, which then becomes an ordinary property.
+  - A single mapping can stand in for the list.
+  - A target listing several links gives one edge per link.
+  - A target without a link, or a property whose value is a mapping, gives an `edge-syntax` finding.
+  - Mappings with neither key are left alone, as before.
+  - The example vault declares `extends` between papers.
+
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
 
@@ -45,12 +63,15 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 - The OpenSpec changes add-tg-impact, add-tg-context, add-tg-drift, add-agent-write-tools and add-tg-review are archived; their requirements are in `openspec/specs/`.
 
 ## 0.35.0 — 2026-12-08
+
 ### Changed
+
 - **The product name is Typed Graph everywhere.** The VS Code extension's display name, its command titles (`Typed Graph: Open Graph`, ...), panel, export and PDF titles, the site, READMEs and docs now say Typed Graph instead of TypeGraph. Command ids, the extension id `pavlyshyn.typegraph-vscode` and the `typegraph.*` settings are unchanged, so keybindings and settings keep working.
 - **For contributors:** the private workspace packages moved from `@obsigraph/*` to `@typedgraph/*` (`@typedgraph/core`, `@typedgraph/node-vault`, `@typedgraph/graph-ui`, `@typedgraph/plugin`, `@typedgraph/sidecar`), and the root package is `typedgraph`. None was published, so nothing changes for users. Run `npm install` after pulling to relink the workspaces. Extension and plugin ids, `typegraph.*` settings, `obsigraph-*` CSS classes and `OBSIGRAPH_*` variables are unchanged.
 - **Roadmap:** rewritten for Dec 8, 2026 in `lat.md/roadmap.md`. Eight shipped OpenSpec changes are archived, and Phase A (agent write path) is specified as `add-tg-impact`, `add-tg-context`, `add-tg-drift` and `add-agent-write-tools`.
 
 ### Added
+
 - **`tg impact`.** `tg impact <file|path#symbol>`, `--since <ref>` or `--staged` shows what code or a diff touches: the requirements and decisions each changed declaration implements, their scenarios and tests, binding constraints, contradictions and the docs that explain them. It also lists changed docs sections and requirements with the code that points at them, the coverage the diff removes, and the test files to run (`--tests`). `--json` output is versioned, and `tg_impact` serves the same result over MCP with an output schema.
 - **`tg context`.** `tg context <targets>` or `--since <ref>` returns the intent that binds code before you edit it: must-constraints first, then decisions and their reasons, requirements, known debt with tickets and deadlines, owners, scenarios and tests. Every item is cited with its file and line, ranked and cut to a token budget (`--budget`, default 1500). Quoted docs are marked as data, not instructions. `tg init` and `tg upgrade` install a Claude Code `PreToolUse` hook that adds this context to the first edit of a bound file in a session. The MCP tool is `tg_context`.
 - **`tg drift`.** It reports typed relations that may no longer hold:
@@ -69,6 +90,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
   - Through MCP they are `tg_record` and `tg_link`, the first tools that write. They run one at a time and refuse `decided_by`. `tg mcp --proposed-by "[[agents#Claude]]"` adds `proposed_by` to every recorded section; `tg init` sets this when the team ontology has exactly one `TeamAgent`.
 
 ### Fixed
+
 - **`tg check` accepts doc links to spec requirements and scenarios** ([#36](https://github.com/Volland/typedgraph/issues/36)). `[[openspec:cap#Requirement]]` and `[[openspec:cap#Requirement#Scenario]]` in lat.md files, plain or as typed edge lines, were reported as broken links even though `tg cypher` resolved them. They are now checked against the spec index like `@tg:` targets, so only a misspelled one is reported, with a did-you-mean suggestion. A plain spec link is now also a `references` edge in the graph; before, it was dropped.
 
 ## 0.34.0 — 2026-12-08
