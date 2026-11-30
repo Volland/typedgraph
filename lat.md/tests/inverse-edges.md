@@ -89,7 +89,7 @@ The Obsidian plugin syncs with its settings (placement, heading and the two sour
 
 ## Inverse edges survive SHACL
 
-The SHACL export writes `inverseEdge` as `tgs:inverseEdge` on the edge shape, and import and a second export give it back unchanged.
+The SHACL export writes the inverse as a `tgs:inverseEdge` blank node (IRI, name, description, visualization), type rules for the inverse name use its IRI, and import and a second export give it back unchanged.
 
 ## Backlinks named from the note's side
 

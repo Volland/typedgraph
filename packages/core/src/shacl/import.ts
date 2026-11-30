@@ -47,6 +47,8 @@ function currentTgs(iri: string): string {
 
 /** Predicates the import understands on a node shape and on a property shape. */
 const NODE_KNOWN = new Set([`${RDF}type`, `${SH}targetClass`, `${SH}name`, `${SH}property`, `${TGS}note`, `${TGS}edgesClosed`, `${TGS}template`, `${TGS}templateBody`, `${TGS}visualization`, `${SH}description`, `${TGS}elements`, `${TGS}sections`, `${TGS}inverseEdge`]);
+/** Keys of the blank node that describes an inverse direction. */
+const INVERSE_KNOWN = new Set([`${SH}path`, `${SH}name`, `${SH}description`, `${TGS}visualization`]);
 const PROP_KNOWN = new Set([`${RDF}type`, `${SH}path`, `${SH}name`, `${SH}datatype`, `${SH}nodeKind`, `${SH}class`, `${SH}node`, `${SH}or`, `${SH}minCount`, `${SH}maxCount`, `${SH}defaultValue`, `${SH}in`, `${SH}order`, `${SH}hasValue`, `${TGS}kind`, `${TGS}edge`, `${TGS}default`, `${SH}description`]);
 
 /**
@@ -227,6 +229,34 @@ export function importShacl(turtle: string, opts: ShaclImportOptions = {}): Shac
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
   };
 
+  /**
+   * The inverse direction of an edge type: a blank node with `sh:name` (the inverse name), `sh:path` (its
+   * IRI, read back as a `uri` when it differs from the base IRI plus the name), `sh:description` and
+   * `tgs:visualization`. A plain string literal is read as the name alone.
+   */
+  // @tg: implements:: [[openspec:shacl-interop#Inverse edges in SHACL]]
+  const inverseOf = (s: string, owner: string): { inverseEdge?: ImportedEdgeType['inverseEdge'] } => {
+    const t = one(s, `${TGS}inverseEdge`);
+    if (!t) return {};
+    if (t.termType === 'Literal') return t.value ? { inverseEdge: { name: t.value, uri: null, style: null } } : {};
+    const name = str(one(t, `${SH}name`)) ?? (one(t, `${SH}path`) ? localName(one(t, `${SH}path`)!.value) : null);
+    if (!name) {
+      drop(owner, 'tgs:inverseEdge (no sh:name or sh:path)');
+      return {};
+    }
+    reportUnknown(t, INVERSE_KNOWN, `${owner} inverse ${name}`);
+    const path = one(t, `${SH}path`);
+    const vis = str(one(t, `${TGS}visualization`));
+    const style = vis === null ? null : parseJson(vis, () => drop(owner, 'tgs:inverseEdge tgs:visualization (invalid JSON)'));
+    const inverse = {
+      name,
+      uri: path?.termType === 'NamedNode' ? uriFor(path.value, name) : null,
+      style: style && typeof style === 'object' && !Array.isArray(style) ? (style as Record<string, unknown>) : null,
+      ...described(one(t, `${SH}description`)),
+    };
+    return { inverseEdge: inverse };
+  };
+
   const types: ImportedType[] = [];
   for (const s of typeShapes) {
     const name = shapeToType.get(s);
@@ -273,8 +303,7 @@ export function importShacl(turtle: string, opts: ShaclImportOptions = {}): Shac
       style: json(s, `${TGS}visualization`, name),
       note: str(one(s, `${TGS}note`)),
       ...described(one(s, `${SH}description`)),
-      // @tg: implements:: [[openspec:shacl-interop#Inverse edges in SHACL]]
-      ...(one(s, `${TGS}inverseEdge`)?.value ? { inverseEdge: { name: one(s, `${TGS}inverseEdge`)!.value, uri: null, style: null } } : {}),
+      ...inverseOf(s, name),
     });
   }
 

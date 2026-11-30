@@ -30,7 +30,10 @@ export function exportShacl(set: SchemaSet, opts: ShaclExportOptions = {}): stri
   const prefixes = set.prefixes;
   const term = (iri: string) => compact(iri, base, prefixes);
   const typeIri = (name: string) => term(iriOf(set.schemas.get(name) ?? { uri: null }, name, base, prefixes));
-  const edgeIri = (name: string) => term(iriOf(set.edgeTypes.get(name) ?? { uri: null }, name, base, prefixes));
+  // An inverse name (TGS 0.7) is identified by its own uri, else the base IRI plus its name.
+  const inverses = new Map<string, { uri: string | null }>();
+  for (const e of set.edgeTypes.values()) if (e.inverseEdge && e.inverseEdge.name !== e.type) inverses.set(e.inverseEdge.name, e.inverseEdge);
+  const edgeIri = (name: string) => term(iriOf(set.edgeTypes.get(name) ?? inverses.get(name) ?? { uri: null }, name, base, prefixes));
   const shapeIri = (name: string, suffix: string) => term(base + encodeURIComponent(name) + suffix);
   const classes = (names: string[]): Entry[] =>
     names.length === 1 ? [[term(`${SH}class`), typeIri(names[0]!)]] : [[term(`${SH}or`), `( ${names.map((n) => `[ ${term(`${SH}class`)} ${typeIri(n)} ]`).join(' ')} )`]];
@@ -99,7 +102,17 @@ export function exportShacl(set: SchemaSet, opts: ShaclExportOptions = {}): stri
       [term(`${TGS}note`), literal(et.path)],
     ];
     if (et.description) e.push([term(`${SH}description`), literal(et.description)]);
-    if (et.inverseEdge) e.push([term(`${TGS}inverseEdge`), literal(et.inverseEdge.name)]);
+    const inverse = et.inverseEdge;
+    if (inverse) {
+      // The inverse direction as a blank node: its IRI, its name, and what the mapping form adds.
+      const inv: Entry[] = [
+        [term(`${SH}path`), edgeIri(inverse.name)],
+        [term(`${SH}name`), literal(inverse.name)],
+      ];
+      if (inverse.description) inv.push([term(`${SH}description`), literal(inverse.description)]);
+      if (inverse.style) inv.push([term(`${TGS}visualization`), literal(stableJson(inverse.style))]);
+      e.push([term(`${TGS}inverseEdge`), inv]);
+    }
     if (et.style) e.push([term(`${TGS}visualization`), literal(stableJson(et.style))]);
     e.push([term(`${SH}property`), [[term(`${SH}path`), term(`${RDF}predicate`)], [term(`${SH}hasValue`), edgeIri(et.type)]]]);
     if (et.from?.length) e.push([term(`${SH}property`), [[term(`${SH}path`), term(`${RDF}subject`)], ...classes(et.from)]]);
