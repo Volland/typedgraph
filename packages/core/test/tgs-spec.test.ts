@@ -145,7 +145,9 @@ describe('TGS JSON Schema', () => {
   it('accepts both forms of inverseEdge and rejects a mapping without a name or with unknown keys', () => {
     expect(validateJson({ edgeTypes: { a: { inverseEdge: 'b' } } })).toBe(true);
     expect(validateJson({ edgeTypes: { a: { inverseEdge: { name: 'b', uri: 'schema:employee', visualization: { line: 'dashed' }, description: 'B of A.' } } } })).toBe(true);
-    for (const bad of [{ uri: 'x:y' }, { name: 'b', colour: 'red' }, { name: 'not a name' }, ['b']]) {
+    expect(validateJson({ edgeTypes: { 'a-b': { inverseEdge: 'x-' } } })).toBe(true);
+    expect(validateJson({ edgeTypes: { 'schema:worksFor': {} } })).toBe(false);
+    for (const bad of [{ uri: 'x:y' }, { name: 'b', colour: 'red' }, { name: 'not a name' }, ['b'], 'has.employee', 'a:b', '-x', { name: 'a/b' }]) {
       expect(validateJson({ edgeTypes: { a: { inverseEdge: bad } } }), JSON.stringify(bad)).toBe(false);
     }
   });

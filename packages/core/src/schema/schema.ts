@@ -1,4 +1,4 @@
-import { markdownTarget, type Diagnostic } from '../edges/parse.js';
+import { isEdgeTypeName, markdownTarget, type Diagnostic } from '../edges/parse.js';
 import { titleOf, type Graph, type GraphNode } from '../graph/graph.js';
 import { canonicalView, edgeSemantics, edgesFrom, isPlain, loneEnds, writtenAt } from './inverse.js';
 import { toYaml } from './frontmatter.js';
@@ -222,6 +222,8 @@ export function readSchemaNote(path: string, frontmatter: Record<string, unknown
     else
       for (const [name, raw] of Object.entries(fm.edgeTypes)) {
         const d: Diag = (m, c) => diag(`Edge type '${name}': ${m}`, c);
+        // Edge lines cannot carry the name, but edge notes and frontmatter edges can, so the declaration is still read.
+        if (!isEdgeTypeName(name)) d(NAME_RULE, 'invalid-name');
         if (raw !== null && !isRecord(raw)) d('declaration must be a mapping');
         out.edgeTypes.push(readEdgeTypeBlock(name, path, isRecord(raw) ? raw : {}, d, strict));
       }
@@ -442,6 +444,9 @@ function readEdgeTypeBlock(type: string, path: string, decl: Record<string, unkn
   };
 }
 
+/** Why a name is not an edge type name, as `invalid-name` diagnostics say it. */
+const NAME_RULE = 'not a name an edge line can carry (a letter or _, then letters, digits, _ or -); only edge notes and frontmatter edges can use it';
+
 /** Keys of the mapping form of `inverseEdge`. */
 const INVERSE_KEYS = new Set(['name', 'uri', 'visualization', 'style', 'description']);
 
@@ -454,17 +459,20 @@ const INVERSE_KEYS = new Set(['name', 'uri', 'visualization', 'style', 'descript
 // @tg: implements:: [[openspec:schema-notes#Inverse edge declarations]]
 function inverseOf(raw: unknown, type: string, diag: Diag, strict: boolean): { inverseEdge?: InverseEdgeSchema } {
   if (raw === undefined || raw === null) return {};
-  const NAME = /^[^\s\[\]{}:|#]+$/;
-  if (typeof raw === 'string') {
-    if (NAME.test(raw.trim())) return { inverseEdge: { name: raw.trim(), uri: null, style: null } };
-    diag('`inverseEdge` must be an edge type name or a mapping with a `name`');
-    return {};
+  // A name edge lines cannot carry is reported, and still read like any other.
+  const checkName = (n: string) => {
+    if (!isEdgeTypeName(n)) diag(`\`inverseEdge\` '${n}': ${NAME_RULE}`, 'invalid-name');
+  };
+  if (typeof raw === 'string' && raw.trim()) {
+    checkName(raw.trim());
+    return { inverseEdge: { name: raw.trim(), uri: null, style: null } };
   }
-  if (!isRecord(raw) || typeof raw.name !== 'string' || !NAME.test(raw.name.trim())) {
+  if (!isRecord(raw) || typeof raw.name !== 'string' || !raw.name.trim()) {
     diag('`inverseEdge` must be an edge type name or a mapping with a `name`');
     return {};
   }
   const name = raw.name.trim();
+  checkName(name);
   const d: Diag = (m, c) => diag(`\`inverseEdge\`: ${m}`, c);
   if (strict) for (const k of Object.keys(raw)) if (!INVERSE_KEYS.has(k)) d(`Unknown key '${k}' (newer TGS version?)`, 'unknown-key');
   const vis = raw.visualization ?? raw.style;

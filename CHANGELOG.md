@@ -21,6 +21,10 @@ Inverse and symmetric edge types: each note can write a relation from its own si
   - **SHACL.** The inverse is exported and imported as a `tgs:inverseEdge` blank node on the edge shape, with its `sh:path` IRI, `sh:name`, `sh:description` and `tgs:visualization`. A type rule for the inverse name uses the inverse's IRI as its `sh:path`.
   - **Displays.** VS Code backlinks group an incoming edge under its name at the open note, so an incoming `worksAt` shows as `hasEmployee`. The plugin's type details list inverse names among a type's edges.
 
+### Changed
+
+- **Edge type names are checked.** An edge type name (a key under `edgeTypes:`) or an inverse name that an edge line cannot carry is now reported as the new `invalid-name` warning. Such names don't follow the rule of a letter or `_`, then letters, digits, `_` or `-`; examples are `schema:worksFor`, `has.part`, `a/b` or `-knows`. The declaration is still read, because edge notes and frontmatter edges can use such a name, but no `name:: [[...]]` line can. Before, such names were accepted without a warning. Use `uri` to give an edge type a CURIE such as `schema:worksFor`.
+
 ## 0.31.0 — 2026-11-24
 
 OpenFlow joins the spec frameworks `tg` traces.

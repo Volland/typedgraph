@@ -15,6 +15,10 @@ Test specifications for inverse and symmetric edge types (TGS 0.7), described in
 
 `inverseEdge: {name, uri, visualization, description}` is read, a name alone reads like the name form, a symmetric type's extras are reported, and inverse-named edges take their own style over the edge type's.
 
+## Edge type and inverse names
+
+Inverse names and edge type keys that start with, end with or contain `:`, `/` or `.`, or start with `-`, are read without throwing, kept, and reported as `invalid-name`; names such as `x-` and `a-b` raise nothing.
+
 ## Conflicting inverse names
 
 An inverse name declared as an edge type, or claimed by two edge types, is an `inverse-conflict` and is ignored.

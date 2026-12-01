@@ -386,7 +386,7 @@ Properties default to a single value and edges default to many, because repeated
 
 ## 6. Edge type declarations
 
-An edge type declaration describes an edge type everywhere it is used:
+An edge type declaration describes an edge type everywhere it is used. Its name, the key under `edgeTypes`, SHOULD be one an edge line can carry: a letter or `_`, then letters, digits, `_` or `-` (Unicode letters and digits count). A reader MUST report any other name, such as `schema:worksFor`, `has.part` or `-knows`, as `invalid-name` and MUST still read the declaration, because edge notes and frontmatter edges can carry such a name although edge lines cannot (0.7).
 
 | Key | Value | Meaning |
 |---|---|---|
@@ -439,7 +439,7 @@ edgeTypes:
       description: The company employs the person.
 ```
 
-The name form is the normal form of a mapping with only `name`: `inverseEdge: has_employee` means `inverseEdge: {name: has_employee}`. A symmetric edge type is its own inverse, so a reader MUST report `uri`, `visualization` and `description` in the mapping form of its `inverseEdge` as `invalid-declaration` and ignore them. A reader MUST report a mapping without a `name` as `invalid-declaration`, and an unknown key in it as `unknown-key` under the rules of section 12. The inverse's `uri` is expanded and checked like any other identifier (section 7).
+The inverse name follows the rule for edge type names (section 6): a reader MUST report any other name as `invalid-name` and MUST still read the inverse. The name form is the normal form of a mapping with only `name`: `inverseEdge: has_employee` means `inverseEdge: {name: has_employee}`. A symmetric edge type is its own inverse, so a reader MUST report `uri`, `visualization` and `description` in the mapping form of its `inverseEdge` as `invalid-declaration` and ignore them. A reader MUST report a mapping without a `name` as `invalid-declaration`, and an unknown key in it as `unknown-key` under the rules of section 12. The inverse's `uri` is expanded and checked like any other identifier (section 7).
 
 Only one direction is declared, so `from`, `to` and `properties` exist once. When an inverse name is also declared as an edge type, a reader MUST compare the two declarations. A declaration that **repeats** the inverse, with `from` and `to` swapped, the same properties (in normal form) and no `inverseEdge` other than the declaring edge type, MUST be reported as `inverse-duplicate` and ignored; the inverse name keeps its meaning. Any other declaration of the name, and a name that two edge types share, MUST be reported as `inverse-conflict`, and the edge type that names it MUST then be read as having no inverse. The declaration that comes first by section 3.1 is the declaring one, and the edge type declared first keeps a shared inverse name. A type's `edges` (section 5.3) MAY list an inverse name, because a type's rule is written from that type's side.
 
@@ -507,6 +507,7 @@ For a node with labels L1, L2, …, the **effective schema** merges the schemas 
 | Diagnostic | Reported when |
 |---|---|
 | `invalid-declaration` | a key has a value of the wrong shape (e.g. `edges: 5`) |
+| `invalid-name` | an edge type name or an inverse name is not one an edge line can carry (sections 6 and 6.1; 0.7) |
 | `unknown-kind` | a property declares an unsupported kind |
 | `duplicate-declaration` | section 3.1 |
 | `unknown-prefix` | section 7 |
@@ -545,7 +546,7 @@ A schema note MAY declare `tgs: "<major>.<minor>"`. A reader implementing versio
 - MUST report a note that declares another major version as `unsupported-version` and MUST NOT use its declarations;
 - MUST read notes without `tgs` as version 0.1.
 
-TGS 0.2 adds the `id` key (section 8.1) and the template tokens. TGS 0.3 adds AsciiDoc notes (section 2.1) and adds no schema key. TGS 0.4 adds `description` (section 4.1), `elements` and `sections` (sections 4.2 to 4.5) and document validation (section 4.8); unknown keys inside an element declaration are reported like those of a type. TGS 0.5 adds no key. It fixes how elements are declared and read: the attribute keys that have a meaning and the reserved `id` (section 4.3), the scope of nested declarations and counting per container (section 4.4), and one normal form for every shorthand (section 4.9). TGS 0.6 adds no key and changes no rule. It moves the identifiers of the specification to `https://typedgraph.org/`: the address of each version, the JSON Schema `$id`, and the `tgs:` namespace, which was `https://volland.github.io/obsigraph/ns/tgs#` in versions 0.1 to 0.5 (section 13.4). TGS 0.7 adds `inverseEdge` to edge type declarations: inverse and symmetric edge types, canonical edges, the `inverse-conflict`, `inverse-duplicate`, `inverse-mismatch` and `missing-inverse` diagnostics (section 6.1) and the `tgs:inverseEdge` annotation (section 13.4). Every 0.1 note is a valid 0.2 note, every 0.2 note is a valid 0.3 note, every 0.3 note is a valid 0.4 note, every 0.4 note is a valid 0.5 note, every 0.5 note is a valid 0.6 note, and every 0.6 note is a valid 0.7 note.
+TGS 0.2 adds the `id` key (section 8.1) and the template tokens. TGS 0.3 adds AsciiDoc notes (section 2.1) and adds no schema key. TGS 0.4 adds `description` (section 4.1), `elements` and `sections` (sections 4.2 to 4.5) and document validation (section 4.8); unknown keys inside an element declaration are reported like those of a type. TGS 0.5 adds no key. It fixes how elements are declared and read: the attribute keys that have a meaning and the reserved `id` (section 4.3), the scope of nested declarations and counting per container (section 4.4), and one normal form for every shorthand (section 4.9). TGS 0.6 adds no key and changes no rule. It moves the identifiers of the specification to `https://typedgraph.org/`: the address of each version, the JSON Schema `$id`, and the `tgs:` namespace, which was `https://volland.github.io/obsigraph/ns/tgs#` in versions 0.1 to 0.5 (section 13.4). TGS 0.7 adds `inverseEdge` to edge type declarations: inverse and symmetric edge types, canonical edges, the `inverse-conflict`, `inverse-duplicate`, `inverse-mismatch` and `missing-inverse` diagnostics (section 6.1) and the `tgs:inverseEdge` annotation (section 13.4). It also reports edge type and inverse names that an edge line cannot carry as `invalid-name`, and still reads them. Every 0.1 note is a valid 0.2 note, every 0.2 note is a valid 0.3 note, every 0.3 note is a valid 0.4 note, every 0.4 note is a valid 0.5 note, every 0.5 note is a valid 0.6 note, and every 0.6 note is a valid 0.7 note.
 
 Minor versions only add optional keys. A published version never changes.
 

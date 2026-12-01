@@ -6,6 +6,7 @@
 - [x] 1.4 `tg ontology` lists inverses; `tg ontology check` accepts inverse names and reports `inverse-mismatch`
 - [x] 1.5 Tests annotated with `@tg: verifies::` to `tests/inverse-edges`
 - [x] 1.6 `inverse-duplicate` for a repeated inverse declaration, `missing-inverse` for lone ends, `inverse-conflict` an error in `tg validate`, SARIF rule texts
+- [x] 1.7 `invalid-name` warning for edge type and inverse names an edge line cannot carry, from one shared `isEdgeTypeName`; the declarations are still read
 
 ## 2. Cypher
 

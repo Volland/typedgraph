@@ -190,3 +190,20 @@ describe('inverse edges', () => {
     expect(rules['inverse-conflict']).toContain('claimed by two edge types');
   });
 });
+
+// @tg: verifies:: [[tests/inverse-edges#Edge type and inverse names]] {level: integration}
+// @lat: [[tests/inverse-edges#Edge type and inverse names]]
+it('reports edge type and inverse names no edge line can carry as invalid-name warnings', async () => {
+  const dir = folder({
+    'Types/Edges.md': '---\nedgeTypes:\n  "schema:worksFor": {}\n  works_at: {inverseEdge: has.employee}\n  knows: {inverseEdge: known-by}\n---\n',
+    'Ada.md': '- knows:: [[Bob]]\n',
+    'Bob.md': '- known-by:: [[Ada]]\n',
+  });
+  const r = await tg(dir, 'validate', '--json');
+  expect(r.code).toBe(0);
+  expect(json(r.out).findings.map((f) => [f.code, f.severity, f.path])).toEqual([
+    ['invalid-name', 'warning', 'Types/Edges.md'],
+    ['invalid-name', 'warning', 'Types/Edges.md'],
+  ]);
+  expect((await tg(dir, 'validate', '--strict')).code).toBe(1);
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BuiltinEngine, canonicalView, edgeSemantics, edgesFrom, Graph, nameFrom, readSchemaNote, resolveEdgeStyle, schemaSetFromNotes, schemasFromGraph, styleSourcesFromSchemas, validateSchemas, type NoteInput } from '../src/index.js';
+import { BuiltinEngine, canonicalView, edgeSemantics, edgesFrom, Graph, isEdgeTypeName, nameFrom, parseEdges, readSchemaNote, resolveEdgeStyle, schemaSetFromNotes, schemasFromGraph, styleSourcesFromSchemas, validateSchemas, type NoteInput } from '../src/index.js';
 
 function vault(notes: NoteInput[]) {
   const paths = new Set(notes.map((n) => n.path));
@@ -48,6 +48,46 @@ describe('inverse edge declarations', () => {
     expect(readSchemaNote('Types/X.md', { tgs: '0.8', edgeTypes: { a: { inverseEdge: 'b', reach: 1 } } }).diagnostics.map((d) => d.code)).toEqual(['unknown-key']);
   });
 
+  // Names with `:`, `/`, `.` or `-` at the start, at the end or inside, and a CURIE-like name.
+  const NAMES: [string, boolean][] = [
+    [':x', false], ['x:', false], ['a:b', false], ['schema:employee', false],
+    ['/x', false], ['x/', false], ['a/b', false],
+    ['.x', false], ['x.', false], ['a.b', false],
+    ['-x', false], ['x-', true], ['a-b', true],
+  ];
+
+  // @tg: verifies:: [[tests/inverse-edges#Edge type and inverse names]] {level: unit}
+  // @lat: [[tests/inverse-edges#Edge type and inverse names]]
+  // @tg: verifies:: [[openspec:schema-notes#Inverse edge declarations#Names an edge line cannot carry]]
+  it.each(NAMES)('reads the name %j as an inverse and as an edge type without throwing, and keeps it; valid: %s', (name, ok) => {
+    expect(isEdgeTypeName(name)).toBe(ok);
+    // An accepted name is one an edge line carries as its type, with no sign.
+    const parsed = parseEdges(`${name}:: [[Acme]]`, 'A.md').edges;
+    expect(parsed.map((e) => [e.type, e.sign])).toEqual(ok ? [[name, 1]] : name.startsWith('-') ? [[name.slice(1), -1]] : []);
+    const forms = [
+      { edgeTypes: { works_at: { inverseEdge: name } } },
+      { edgeTypes: { works_at: { inverseEdge: { name, uri: 'schema:employee' } } } },
+      { edgeTypes: { [name]: { from: 'Person' }, works_at: { inverseEdge: 'has_employee' } } },
+    ];
+    for (const fm of forms) {
+      let note: ReturnType<typeof readSchemaNote> | undefined;
+      expect(() => (note = readSchemaNote('Types/E.md', fm))).not.toThrow();
+      const set = schemaSetFromNotes([note!]);
+      expect(note!.diagnostics.map((d) => d.code)).toEqual(ok ? [] : ['invalid-name']);
+      // The rest of the note is read either way.
+      expect(set.edgeTypes.has('works_at')).toBe(true);
+    }
+    // The declaration is read in full whatever the name: the inverse, its uri, and the edge type with its ends.
+    const [inverse, mapping, key] = forms.map((fm) => schemaSetFromNotes([readSchemaNote('Types/E.md', fm)]));
+    expect(inverse!.edgeTypes.get('works_at')?.inverseEdge?.name).toBe(name);
+    expect(mapping!.edgeTypes.get('works_at')?.inverseEdge).toMatchObject({ name, uri: 'schema:employee' });
+    expect(key!.edgeTypes.get(name)?.from).toEqual(['Person']);
+    expect(edgeSemantics(inverse!).inverseOf.get(name)).toBe('works_at');
+    const rule = 'not a name an edge line can carry (a letter or _, then letters, digits, _ or -); only edge notes and frontmatter edges can use it';
+    if (!ok) expect(readSchemaNote('Types/E.md', forms[0]!).diagnostics[0]!.message).toBe(`Edge type 'works_at': \`inverseEdge\` '${name}': ${rule}`);
+    if (!ok) expect(readSchemaNote('Types/E.md', forms[2]!).diagnostics[0]!.message).toBe(`Edge type '${name}': ${rule}`);
+  });
+
   // @tg: verifies:: [[tests/inverse-edges#Inverse declared as a mapping]] {level: unit}
   // @lat: [[tests/inverse-edges#Inverse declared as a mapping]]
   // @tg: verifies:: [[openspec:schema-notes#Inverse edge declarations#Inverse with its own uri and visualization]]
@@ -79,6 +119,20 @@ describe('inverse edge declarations', () => {
     expect(resolveEdgeStyle('cited_by', 1, sources)).toMatchObject({ color: 'red' });
     // An unknown prefix in the inverse's uri is reported like any other.
     expect(schemaSetFromNotes([readSchemaNote('Types/F.md', { edgeTypes: { a: { inverseEdge: { name: 'b', uri: 'nope:b' } } } })]).diagnostics.map((d) => d.code)).toEqual(['unknown-prefix']);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Edge type and inverse names]] {level: unit}
+  // @lat: [[tests/inverse-edges#Edge type and inverse names]]
+  it('still uses an edge type and inverse with names edge lines cannot carry, through edge notes', () => {
+    const g = vault([
+      { path: 'Types/E.md', text: '', frontmatter: { edgeTypes: { 'schema:worksFor': { from: 'Person', to: 'Company', inverseEdge: 'has.employee' } } } },
+      note('Ada.md', 'Person'),
+      note('Acme.md', 'Company'),
+      { path: 'Edges/Acme employs Ada.md', text: '', frontmatter: { type: 'edge', from: '[[Acme]]', to: '[[Ada]]', edgeType: 'has.employee', role: 'engineer' } },
+    ]);
+    const set = schemasFromGraph(g, 'Types/');
+    expect(set.diagnostics.map((d) => d.code)).toEqual(['invalid-name', 'invalid-name']);
+    expect([...canonicalView(g, set).edges()].map((e) => [e.type, e.source, e.target, e.props.role])).toEqual([['schema:worksFor', 'Ada.md', 'Acme.md', 'engineer']]);
   });
 
   // @tg: verifies:: [[tests/inverse-edges#Conflicting inverse names]] {level: unit}

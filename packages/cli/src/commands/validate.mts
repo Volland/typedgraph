@@ -9,6 +9,7 @@ const USAGE = 'validate [--vault dir] [--schema-folder Types] [--only codes] [--
 /** Short descriptions for SARIF rules, from the TGS specification's diagnostics table. */
 const RULES: Record<string, string> = {
   'invalid-declaration': 'A schema key has a value of the wrong shape',
+  'invalid-name': 'An edge type or inverse name is not one an edge line can carry',
   'unknown-kind': 'A property declares an unsupported kind',
   'duplicate-declaration': 'A type, edge type or prefix is declared in more than one schema note',
   'unknown-prefix': 'A uri uses a prefix that is not declared',
