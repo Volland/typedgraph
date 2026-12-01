@@ -14,6 +14,12 @@ Both use [[packages/graph-ui/src/graph-renderer.ts#GraphRenderer]]. Inline block
 
 The leaf opens from the command palette or a ribbon button. The button and the leaf's tab use a custom "TG" icon registered in [[packages/plugin/src/icon.ts#registerTgIcon]], so they don't look like the core Graph view's icon.
 
+## Query hotkey in the view scope
+
+The Graph view runs its query on Mod+Enter through a hotkey in its own keymap scope, not a keydown listener on the query input.
+
+Obsidian's keymap handles a key before the focused element's listeners, so a global hotkey bound to Mod+Enter swallowed the key and the query never ran. [[packages/plugin/src/view/graph-view.ts#GraphView]] sets `scope` to a child of the app scope in its constructor; Obsidian pushes that scope while the view is focused and checks it before the global hotkeys. This is the leaf from [[visualization#Surfaces]].
+
 ## Active note in queries
 
 The Graph view binds `$activeFile` to the last active Markdown note's vault-relative path, so a query can follow that note beyond its immediate neighbors.

@@ -19,6 +19,10 @@ A query anchored to `$activeFile` draws A to B to C without unrelated D to E, fo
 
 Before any note is active, `$activeFile` is bound to null and a path query returns an empty graph instead of a missing-parameter error.
 
+## Run query hotkey
+
+The view binds Mod+Enter in its own keymap scope, child of the app scope, so the key runs the query in the input even where a global hotkey uses it.
+
 ## Expansion keeps existing elements
 
 Expanding a node merges its neighborhood into the current elements without discarding anything already shown.

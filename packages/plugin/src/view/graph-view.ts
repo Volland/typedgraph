@@ -1,6 +1,6 @@
 import { CypherError, mergeSchemas, type SchemaSet, type TypeSchema } from '@obsigraph/core';
 import { applyFilters, collapseTargets, schemaInfo, isEmptyValue, nodeElement, removalTargets, typesOf, ViewFilters } from '@obsigraph/graph-ui';
-import { ItemView, Notice, TFile, setIcon, type WorkspaceLeaf } from 'obsidian';
+import { ItemView, Notice, Scope, TFile, setIcon, type WorkspaceLeaf } from 'obsidian';
 import type ObsigraphPlugin from '../main';
 import { DEFAULT_OPTIONS } from '../query/block';
 import { planRender } from '../query/plan';
@@ -67,6 +67,13 @@ export class GraphView extends ItemView {
     private readonly plugin: ObsigraphPlugin,
   ) {
     super(leaf);
+    // A view-scoped hotkey, not a keydown listener on the input: Obsidian's keymap
+    // sees Mod+Enter first and a global hotkey bound to it would swallow the key.
+    this.scope = new Scope(this.app.scope);
+    this.scope.register(['Mod'], 'Enter', () => {
+      this.submit();
+      return false;
+    });
   }
 
   getViewType(): string {
@@ -96,12 +103,6 @@ export class GraphView extends ItemView {
     code.addEventListener('change', () => void this.plugin.setCodeMode(code.value === 'all' ? 'all' : code.value === 'annotated' ? 'annotated' : 'off'));
     const run = bar.createEl('button', { text: 'Run', cls: 'mod-cta' });
     run.addEventListener('click', () => this.submit());
-    this.input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        this.submit();
-      }
-    });
 
     this.message = root.createDiv({ cls: 'obsigraph-status' });
     const main = root.createDiv({ cls: 'obsigraph-view-main' });
