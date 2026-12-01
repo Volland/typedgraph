@@ -17,7 +17,7 @@ Inverse and symmetric edge types: each note can write a relation from its own si
     - `--property-winner declared|last-edited` decides whose properties are kept when the ends differ.
     - `--deletion-winner keep|declared|last-edited` decides what happens to a lone end. `keep`, the default, always writes its other end. `declared` and `last-edited` mirror deletions: that source of truth decides whether a lone end is new (its other end is added) or left over from a deleted edge (it is removed).
 
-    In Obsidian, two commands (whole vault, current note) and a "Write inverse edges on save" setting do the same, with the same choices as settings.
+    In Obsidian and in VS Code, two commands ("Write missing inverse edges in the vault" and "… of the current note") and a "Write inverse edges on save" setting do the same, with the same choices as settings.
   - **SHACL.** The inverse is exported and imported as a `tgs:inverseEdge` blank node on the edge shape, with its `sh:path` IRI, `sh:name`, `sh:description` and `tgs:visualization`. A type rule for the inverse name uses the inverse's IRI as its `sh:path`.
   - **Displays.** VS Code backlinks group an incoming edge under its name at the open note, so an incoming `worksAt` shows as `hasEmployee`. The plugin's type details list inverse names among a type's edges.
 

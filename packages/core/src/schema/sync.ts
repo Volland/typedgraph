@@ -1,6 +1,9 @@
-import { applyInverseEdits, canonicalType, edgeSemantics, isPlain, planInverseSync, type DeletionPolicy, type Graph, type InverseAction, type InversePlacement, type SchemaSet, type SourceOfTruth } from '@obsigraph/core';
+import type { Graph } from '../graph/graph.js';
+import { canonicalType, edgeSemantics, isPlain } from './inverse.js';
+import { applyInverseEdits, planInverseSync, type DeletionPolicy, type InverseAction, type InversePlacement, type SourceOfTruth } from './maintain.js';
+import type { SchemaSet } from './schema.js';
 
-/** The inverse-edge options as the plugin stores them. */
+/** The inverse-edge options as the Obsidian plugin and the VS Code extension store them. */
 export interface InverseSettings {
   inverseOnSave: boolean;
   inversePlacement: InversePlacement;
@@ -9,7 +12,7 @@ export interface InverseSettings {
   inverseDeletionWinner: DeletionPolicy;
 }
 
-/** What the sync needs from the vault, so it runs the same in Obsidian and in tests. */
+/** What the sync needs from the vault or workspace, so it runs the same in Obsidian, VS Code and tests. */
 export interface SyncFiles {
   read(path: string): Promise<string | null>;
   mtime(path: string): number | null;
@@ -60,6 +63,14 @@ export async function syncInverseEdges(graph: Graph, set: SchemaSet, files: Sync
     written.push(path);
   }
   return { actions: plan.actions, written };
+}
+
+/** One line saying what a sync did, as both editors show it. */
+export function syncSummary(r: SyncResult): string {
+  const changes = r.actions.filter((a) => a.kind !== 'skip').length;
+  const skipped = r.actions.length - changes;
+  if (!changes && !skipped) return 'Every inverse and symmetric edge is written on both ends.';
+  return `Inverse edges: ${changes} change${changes === 1 ? '' : 's'} in ${r.written.length} note${r.written.length === 1 ? '' : 's'}${skipped ? `, ${skipped} skipped` : ''}.`;
 }
 
 /**

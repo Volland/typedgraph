@@ -12,6 +12,7 @@ Typed backlinks and a graph view for the markdown and code in your workspace, wi
 
 The Backlinks view title bar has buttons for Open Graph, Open Full Graph, Export HTML and Export PDF.
 - **New typed notes.** `TypeGraph: New Typed Note` creates a note from a type in your schema folder with its template and generated ids (UUID, time-ordered UUID, timestamp or Luhmann). `New Child Note` and `New Sibling Note` branch a Luhmann id from the active note. Nothing is written until you run a command, and nothing is overwritten.
+- **Inverse edges.** When an edge type declares `inverseEdge` (for example `works_at` with `inverseEdge: has_employee`), `TypeGraph: Write missing inverse edges in the vault` writes the missing end of each edge into the note at its other end, and `… of the current note` does it for the open note. Turn on `typegraph.inverseEdges.onSave` to do it whenever you save a note. Where the line goes, which end wins when the two disagree, and whether deletions are mirrored are settings, the same as in the Obsidian plugin.
 - **Set up TypeGraph.** For projects without `lat.md/` or `tg` agent setup, one button runs `tg init` (a global `tg` if you have one, otherwise `npx @typedgraph/cli init`) in a visible terminal, after listing the files it will create or change and asking you to confirm.
 
 ## The `tg` CLI: lat.md, plus types
@@ -44,10 +45,15 @@ The backlinks panel and graph view in this extension show what the agent sees.
 | `typegraph.roots` | `["."]` | Folders, relative to the workspace folder, that form the graph. |
 | `typegraph.ignore` | `["node_modules"]` | Folder names skipped at any depth. Dot folders are always skipped. |
 | `typegraph.fullGraphLimit` | `2000` | Most nodes the Whole project graph draws. |
+| `typegraph.inverseEdges.onSave` | `false` | Write the missing end of a saved note's inverse and symmetric edges into the notes they point at. |
+| `typegraph.inverseEdges.placement` | `heading` | Where a missing end goes: `heading`, `end` of the note, or `frontmatter`. |
+| `typegraph.inverseEdges.heading` | `Relations` | Heading the missing ends are written under. |
+| `typegraph.inverseEdges.propertyWinner` | `declared` | Whose properties are kept when the two ends differ: the `declared` end or the `last-edited` note. |
+| `typegraph.inverseEdges.deletionWinner` | `keep` | What happens to a lone end: `keep` always writes its other end; `declared` or `last-edited` mirror deletions, judged by that end. |
 
 ## Privacy
 
-The extension reads files in your workspace and never writes to them. It collects no telemetry and makes no network requests; only the setup button, when you confirm it, runs a command that may download the CLI.
+The extension reads files in your workspace and writes to them only when you run a command that does (New Typed Note, the inverse-edge commands) or turn on `typegraph.inverseEdges.onSave`. It collects no telemetry and makes no network requests; only the setup button, when you confirm it, runs a command that may download the CLI.
 
 ## Edge syntax
 

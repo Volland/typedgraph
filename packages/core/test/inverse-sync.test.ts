@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Graph, schemasFromGraph, splitFrontmatter } from '@obsigraph/core';
 import { parse as parseYaml } from 'yaml';
-import { OnSaveSync, syncInverseEdges, type InverseSettings, type SyncFiles } from '../src/inverse-sync';
+import { Graph, OnSaveSync, schemasFromGraph, splitFrontmatter, syncInverseEdges, type InverseSettings, type SyncFiles } from '../src/index.js';
 
 const SETTINGS: InverseSettings = { inverseOnSave: true, inversePlacement: 'heading', inverseHeading: 'Relations', inversePropertyWinner: 'declared', inverseDeletionWinner: 'keep' };
 

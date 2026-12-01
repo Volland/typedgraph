@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Inverse edges.** Typed Graph Schema 0.7 lets an edge type name its reverse direction (`inverseEdge: has_employee` on `works_at`), so each note can write a relation from its own side. Backlinks list an incoming edge under its name at the open note, and two commands, `TypeGraph: Write missing inverse edges in the vault` and `… of the current note`, write the missing end of each edge into the note at its other end. `typegraph.inverseEdges.onSave` does that whenever you save a note. Placement (heading, end of note or frontmatter), heading, which end wins when the ends disagree, and whether deletions are mirrored (and judged by which end) are settings with the same names and defaults as in the Obsidian plugin.
+
 ## 0.15.0
 
 - **Set up TypeGraph installs the team map skill and the shared core.** The setup flow runs Typed Graph 0.30.0, so it adds the `tg-team` skill (who owns, knows and decided what, and which agent acts for whom) and `Types/core-types.md`, the edge types the code ontology shares with the ontology gallery. The confirmation lists both files.

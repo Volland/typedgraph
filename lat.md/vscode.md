@@ -52,9 +52,15 @@ TypeGraph: New Typed Note creates a note from a declared type, and the child and
 
 [[packages/vscode/src/new-note.ts#planWorkspaceNote]] is pure over the index: it finds the type in the schema folder (`typegraph.schemaFolder`, default `Types/`), reads the linked template note from disk, and returns a path and content with ids and template tokens filled in by core's planner. The adapter offers a type picker with each type's id kinds and its `description` (its properties when it has none, [[elements#Descriptions]]), asks for a title, never overwrites an existing file, and opens the new note. The command is also in the Explorer folder menu, which picks the folder. Child and sibling commands need the active note to have a value for its type's Luhmann id property; they create a note of the same type next to it with the next free id and a link back through the template's `{{parent-link}}`. When the type's template is an `.adoc` file the planned note is `.adoc` with its leading block and `:tg-*:` entries filled in ([[packages/core/src/schema/adocnote.ts#renderAdocNote]]).
 
+## Inverse edges
+
+VS Code keeps both ends of inverse and symmetric edges written with the same commands and settings as the Obsidian plugin ([[graph-model#Inverse edges]]).
+
+"TypeGraph: Write missing inverse edges in the vault" and "… of the current note" run [[packages/core/src/schema/sync.ts#syncInverseEdges]] over the workspace index, and `typegraph.inverseEdges.onSave` runs it for a saved note through [[packages/core/src/schema/sync.ts#OnSaveSync]]. [[packages/vscode/src/inverse-edges.ts#inverseSettings]] reads `typegraph.inverseEdges.{onSave, placement, heading, propertyWinner, deletionWinner}` with the Obsidian defaults. Notes are changed through a workspace edit, so open editors show the change; a note with unsaved edits is changed but not saved, and the extension skips the save events of the notes it saved itself. With frontmatter placement the index reads frontmatter links as edges, so the links the sync writes count on the next run, and [[packages/vscode/src/inverse-edges.ts#needsReindex]] rebuilds the index only for that setting, not for the others.
+
 ## Privacy
 
-The extension reads the workspace and writes only the notes a user creates with the New Typed Note commands, collects no telemetry and makes no network requests of its own.
+The extension reads the workspace and writes only the notes a user creates with the New Typed Note commands and the edge lines the inverse-edge commands or on-save setting add or fix, collects no telemetry and makes no network requests of its own.
 
 A test scans the sources for networking imports. The only outward step is the setup command the user confirms, and `npx` may then download the CLI.
 

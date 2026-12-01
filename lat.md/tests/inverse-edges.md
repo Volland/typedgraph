@@ -87,6 +87,10 @@ With `deletionWinner` set to `declared` or `last-edited`, a lone end that source
 
 The Obsidian plugin syncs with its settings (placement, heading and the two sources of truth; off, heading, declared and keep by default), limited to saved notes, once saves pause and never for its own writes.
 
+## VS Code writes inverse edges on command and on save
+
+VS Code declares the Obsidian commands and the five inverse-edge settings with the same defaults, falls back to them for unknown values, re-indexes only for frontmatter placement, and writes the missing end into the workspace.
+
 ## Inverse edges survive SHACL
 
 The SHACL export writes the inverse as a `tgs:inverseEdge` blank node (IRI, name, description, visualization), type rules for the inverse name use its IRI, and import and a second export give it back unchanged.

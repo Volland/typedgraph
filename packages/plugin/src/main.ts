@@ -1,4 +1,4 @@
-import type { CodeMode, StyleSource } from '@obsigraph/core';
+import { OnSaveSync, syncInverseEdges, syncSummary, type CodeMode, type StyleSource, type SyncFiles, type SyncResult } from '@obsigraph/core';
 import { getIcon, Keymap, MarkdownView, Notice, parseYaml, Plugin, type WorkspaceLeaf } from 'obsidian';
 import { latLinkTarget } from './lat-links';
 import { makeStyler, type Styler } from './render/styler';
@@ -12,7 +12,6 @@ import { DiagnosticsModal, registerSchemaCommands } from './schema-commands';
 import { registerTgIcon, TG_ICON } from './icon';
 import { noteScope, obsidianIgnored } from './note-scope';
 import { statusCount, type StatusCount } from './status-count';
-import { OnSaveSync, syncInverseEdges, type SyncFiles, type SyncResult } from './inverse-sync';
 
 /** Pause after the last folder-setting edit before the vault is re-indexed. */
 const REINDEX_DELAY_MS = 800;
@@ -187,10 +186,7 @@ export default class ObsigraphPlugin extends Plugin {
   async syncInverses(only?: ReadonlySet<string>): Promise<void> {
     if (!this.index.ready) return void new Notice('Typed Graph is still indexing the vault.');
     if (this.settings.inversePlacement === 'frontmatter' && !this.settings.frontmatterEdges) new Notice('Frontmatter placement needs "Frontmatter links as edges", or the links it writes are not read as edges.');
-    const r = await this.runInverseSync(only);
-    const changes = r.actions.filter((a) => a.kind !== 'skip').length;
-    const skipped = r.actions.length - changes;
-    new Notice(changes || skipped ? `Inverse edges: ${changes} change${changes === 1 ? '' : 's'} in ${r.written.length} note${r.written.length === 1 ? '' : 's'}${skipped ? `, ${skipped} skipped` : ''}.` : 'Every inverse and symmetric edge is written on both ends.');
+    new Notice(syncSummary(await this.runInverseSync(only)));
   }
 
   /** Re-index once folder-setting edits pause. */

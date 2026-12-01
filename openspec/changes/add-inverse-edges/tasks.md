@@ -39,3 +39,9 @@
 - [x] 7.2 Style edges written with the inverse name by its visualization, falling back to the edge type's per attribute
 - [x] 7.3 SHACL: `tgs:inverseEdge` blank node with `sh:path`, `sh:name`, `sh:description`, `tgs:visualization`; type rules use the inverse's IRI; import and note writer keep the mapping form
 - [x] 7.4 TGS 0.7 text, JSON Schema, namespace term and example 09
+
+## 8. VS Code
+
+- [x] 8.1 Move `syncInverseEdges`, `OnSaveSync` and the summary message into core; the Obsidian plugin imports them
+- [x] 8.2 VS Code commands "Write missing inverse edges in the vault" and "… of the current note", and the five `typegraph.inverseEdges.*` settings with the Obsidian defaults
+- [x] 8.3 On-save sync that ignores the extension's own saves; edits through the editor; frontmatter links read as edges with frontmatter placement

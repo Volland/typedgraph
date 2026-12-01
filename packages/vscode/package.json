@@ -45,6 +45,37 @@
           "default": 2000,
           "minimum": 10,
           "markdownDescription": "Most nodes the **Whole project** graph draws. Over the limit it keeps the most connected nodes and says how many it left out."
+        },
+        "typegraph.inverseEdges.onSave": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "**Write inverse edges on save.** When a note is saved, write the missing end of its inverse and symmetric edges (as declared with `inverseEdge`) into the notes they point at. The *Write missing inverse edges in the vault* command does the same for the whole workspace."
+        },
+        "typegraph.inverseEdges.placement": {
+          "type": "string",
+          "enum": ["heading", "end", "frontmatter"],
+          "enumDescriptions": ["Under a heading", "End of the note", "Frontmatter"],
+          "default": "heading",
+          "markdownDescription": "**Inverse edge placement.** Where a missing end goes in the other note: under `#typegraph.inverseEdges.heading#` (created at the end when missing), at the end of the note, or as a frontmatter link. Frontmatter links carry no properties; with this placement the index reads frontmatter links as edges."
+        },
+        "typegraph.inverseEdges.heading": {
+          "type": "string",
+          "default": "Relations",
+          "markdownDescription": "**Inverse edge heading.** Heading the missing ends are written under."
+        },
+        "typegraph.inverseEdges.propertyWinner": {
+          "type": "string",
+          "enum": ["declared", "last-edited"],
+          "enumDescriptions": ["Declared end", "Last edited note"],
+          "default": "declared",
+          "markdownDescription": "**Inverse edge properties: source of truth.** When the two ends of an edge have different properties, whose are kept. Declared: the end written with the declared name (`worksAt`, not `hasEmployee`). Last edited: the end in the more recently modified note."
+        },
+        "typegraph.inverseEdges.deletionWinner": {
+          "type": "string",
+          "enum": ["keep", "declared", "last-edited"],
+          "enumDescriptions": ["Keep lone ends", "Mirror deletions, judged by the declared end", "Mirror deletions, judged by the last edited note"],
+          "default": "keep",
+          "markdownDescription": "**Inverse edge deletions.** What happens to a lone end, an edge written at one end only. Keep: its other end is always written. Declared: deletions are mirrored, so an end written with the inverse name lost its declared end and is removed, and one written with the declared name is completed. Last edited: deletions are mirrored, so an end is removed when the note at its other end changed after its own note."
         }
       }
     },
@@ -72,7 +103,9 @@
       { "command": "typegraph.refresh", "title": "TypeGraph: Refresh Index", "icon": "$(refresh)" },
       { "command": "typegraph.newNote", "title": "TypeGraph: New Typed Note", "icon": "$(new-file)" },
       { "command": "typegraph.newChildNote", "title": "TypeGraph: New Child Note (Luhmann id)" },
-      { "command": "typegraph.newSiblingNote", "title": "TypeGraph: New Sibling Note (Luhmann id)" }
+      { "command": "typegraph.newSiblingNote", "title": "TypeGraph: New Sibling Note (Luhmann id)" },
+      { "command": "typegraph.syncInverseEdges", "title": "TypeGraph: Write missing inverse edges in the vault" },
+      { "command": "typegraph.syncInverseEdgesNote", "title": "TypeGraph: Write missing inverse edges of the current note" }
     ],
     "menus": {
       "view/title": [
