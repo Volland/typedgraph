@@ -18,7 +18,7 @@ Types can inherit from abstract types (TGS 0.7, Volland/typedgraph#21).
     - `unknown-base-type`, `base-not-abstract` and `inheritance-cycle` for a supertype that cannot be used. It is ignored.
     - `property-conflict` when a property is inherited, or redeclared, with another kind.
     - `abstract-type` for a note written with an abstract type. `tg ontology check` reports a lat.md file typed with one.
-- **Gallery.** The zettelkasten's books, articles and papers share an abstract `ReadingSource`.
+- **Gallery.** The zettelkasten's books, articles and papers share an abstract `ReadingSource`. The OKF catalog types share `CatalogEntry`.
 
 ### Changed
 
