@@ -54,6 +54,22 @@
 schema:Organization
     rdfs:subClassOf :LegalEntity .
 
+:EmployeeShape
+    a sh:NodeShape ;
+    sh:targetClass :Employee ;
+    sh:name "Employee" ;
+    tgs:note "Types/Legal entities.md" ;
+    sh:property [
+        sh:path :employer ;
+        sh:name "employer" ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:order 0
+    ] .
+
+:Employee
+    rdfs:subClassOf :Person .
+
 :GeneralLegalEntityShape
     a sh:NodeShape ;
     sh:targetClass :GeneralLegalEntity ;

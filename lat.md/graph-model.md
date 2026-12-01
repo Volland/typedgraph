@@ -42,17 +42,17 @@ Templates come from the note a type's `template` links to, else the body of a `s
 
 ## Type inheritance
 
-A type may name the abstract types it is a kind of with `is` (TGS 0.7), and inherits their properties, edges, elements, sections and, as a fallback, template, visualization and ids.
+A type may name the types it is a kind of with `is` (TGS 0.7), and inherits their properties, edges, elements, sections and, as a fallback, template, visualization and ids.
 
 - defines:: [[packages/core/src/schema/schema.ts#resolveInheritance]] {note: "effective types, supertypes and inheritance diagnostics"}
 - defines:: [[packages/core/src/graph/graph.ts#Graph#setTypeHierarchy]] {note: "labels include supertypes"}
 
-`abstract: true` marks a type that exists only to be inherited from and named in queries, edge rules and edge types. Only an abstract type can be a supertype, and a note written with an abstract type is an `abstract-type` error. A family that needs a concrete member gets one more subtype (`GeneralLegalEntity`).
+Any declared type can be a supertype ([[architecture#Any type can be a supertype]]). `abstract: true` marks a type that exists only to be inherited from and named in queries, edge rules and edge types: a note written with it is an `abstract-type` error, and pickers do not offer it. A concrete supertype keeps its own notes; a query on it also finds the notes of its subtypes, and `WHERE n.type = 'Person'` (or `Graph.writtenLabels`) keeps only those written as the supertype itself.
 
 `schemaSetFromNotes` resolves the hierarchy. `SchemaSet.schemas` holds each type's effective declaration: its own properties first, then each supertype's in `is` order, with edges, elements and sections merged like a multi-label node's. `SchemaSet.declared` holds the types as written, and `SchemaSet.supertypes` holds each type's supertypes, nearest first. `uri` and `description` are never inherited. An inherited template resolves from the note that declares it (`TypeSchema.templateNote`).
 
 These are errors in [[cli#Commands|tg validate]] and the plugin's list, and the bad supertype is ignored:
-- `unknown-base-type`, `base-not-abstract` and `inheritance-cycle`, for a supertype that cannot be used.
+- `unknown-base-type` and `inheritance-cycle`, for a supertype that cannot be used.
 - `property-conflict`, when the same property name has different kinds.
 
 `Graph.setTypeHierarchy` gives every node the supertypes of its written labels, and relabels nodes when the hierarchy changes. `Graph.writtenLabels` keeps the labels as written. So Cypher, the [[ladybug-mirror]], edge endpoint checks and styles match `LegalEntity` on `Person` and `Company` notes without knowing the hierarchy.

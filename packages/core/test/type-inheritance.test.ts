@@ -112,7 +112,7 @@ describe('type inheritance', () => {
   // @lat: [[tests/type-inheritance#Inheritance diagnostics]]
   // @tg: verifies:: [[openspec:schema-notes#Inheritance diagnostics#Conflicting kinds]]
   // @tg: verifies:: [[openspec:schema-notes#Inheritance diagnostics#Supertype not usable]]
-  it('reports conflicting kinds, unknown and concrete supertypes and cycles, and ignores the bad supertypes', () => {
+  it('reports conflicting kinds, unknown supertypes and cycles, and ignores the bad supertypes', () => {
     const set = setOf({
       'Types/B.md': {
         schemas: {
@@ -120,15 +120,14 @@ describe('type inheritance', () => {
           Valued: { abstract: true, properties: { value: 'text' } },
           Vehicle: { is: ['Asset', 'Valued'] },
           Building: { is: 'Asset', properties: { value: 'date' } },
-          Concrete: {},
-          Robot: { is: ['Concrete', 'Machine'] },
+          Robot: { is: ['Machine'] },
           A: { abstract: true, is: 'B' },
           B: { abstract: true, is: 'A' },
           Self: { abstract: true, is: 'Self' },
         },
       },
     });
-    expect(codes(set)).toEqual(['base-not-abstract', 'inheritance-cycle', 'inheritance-cycle', 'property-conflict', 'property-conflict', 'unknown-base-type']);
+    expect(codes(set)).toEqual(['inheritance-cycle', 'inheritance-cycle', 'property-conflict', 'property-conflict', 'unknown-base-type']);
     expect(set.diagnostics.find((d) => d.message.includes("'Vehicle'"))!.message).toContain("inherited as number from 'Asset' and as text from 'Valued'");
     expect(set.diagnostics.find((d) => d.message.includes("'Building'"))!.message).toContain("declared as date but inherited from 'Asset' as number");
     // The first declaration wins; ignored supertypes add nothing.
@@ -136,6 +135,33 @@ describe('type inheritance', () => {
     expect(set.schemas.get('Building')!.properties).toMatchObject([{ name: 'value', kind: 'date' }]);
     expect(set.supertypes.has('Robot')).toBe(false);
     expect(validateVault([{ path: 'Types/B.md', text: '', frontmatter: { schemas: { Robot: { is: 'Nope' } } } }], { schemaOnly: true })).toMatchObject([{ code: 'unknown-base-type', severity: 'error' }]);
+  });
+
+  // @tg: verifies:: [[tests/type-inheritance#Concrete supertypes]] {level: unit}
+  // @lat: [[tests/type-inheritance#Concrete supertypes]]
+  // @tg: verifies:: [[openspec:schema-notes#Type inheritance#Concrete supertype]]
+  // @tg: verifies:: [[openspec:schema-notes#Base type queries#Query on a concrete supertype]]
+  it('lets a concrete type be a supertype: its own notes stay valid and its queries include the subtypes', () => {
+    const schema: NoteInput = {
+      path: 'Types/People.md',
+      text: '',
+      frontmatter: { schemas: { Person: { properties: { name: { kind: 'text', required: true } }, edges: { knows: 'Person' } }, Employee: { is: 'Person', properties: { employer: 'text' } } } },
+    };
+    const set = setOf({ 'Types/People.md': schema.frontmatter! });
+    expect(set.diagnostics).toEqual([]);
+    expect(set.schemas.get('Employee')!.properties.map((p) => p.name)).toEqual(['employer', 'name']);
+    expect(concreteTypes(set).map((t) => t.type)).toEqual(['Person', 'Employee']);
+    const graph = vault([schema, note('Ann.md', 'Person', 'knows:: [[Ben]]', { name: 'Ann' }), note('Ben.md', 'Employee', 'knows:: [[Ann]]', { name: 'Ben', employer: 'Acme' }), note('Cy.md', 'Employee')]);
+    const schemas = schemasFromGraph(graph, 'Types/');
+    graph.setTypeHierarchy(schemas.supertypes);
+    expect(graph.node('Ben.md')!.labels).toEqual(['Employee', 'Person']);
+    expect(graph.node('Ann.md')!.labels).toEqual(['Person']);
+    // A note written as the concrete supertype is fine; a subtype note is checked against what it inherits.
+    expect(validateSchemas(graph, schemas).map((d) => `${d.path} ${d.code}`)).toEqual(['Cy.md missing-property']);
+    const engine = new BuiltinEngine(graph);
+    expect(engine.run('MATCH (p:Person) RETURN p.title ORDER BY p.title').rows).toEqual([['Ann'], ['Ben'], ['Cy']]);
+    // The written type tells the concrete supertype's own notes apart.
+    expect(engine.run("MATCH (p:Person) WHERE p.type = 'Person' RETURN p.title").rows).toEqual([['Ann']]);
   });
 
   // @tg: verifies:: [[tests/type-inheritance#Base type matches subtypes]] {level: unit}

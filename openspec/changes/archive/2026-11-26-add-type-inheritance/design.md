@@ -10,7 +10,7 @@ Schema notes declare types independently. A node with several labels already mer
 - Report inheritance errors as declaration errors, the way duplicate declarations are reported.
 
 **Non-Goals:**
-- Concrete supertypes. Every supertype must be abstract (see decision 3).
+- Concrete supertypes. Every supertype must be abstract (see decision 3). Superseded by `allow-concrete-supertypes`.
 - Inheriting from edge types (`edgeTypes` hierarchies).
 - Rewriting Cypher queries.
 
@@ -26,7 +26,7 @@ Schema notes declare types independently. A node with several labels already mer
 - Visualization: merged attribute by attribute.
 - Template and ids: the first one present.
 
-**3. Only abstract types can be supertypes.** This keeps "query one concrete type" apart from "query a family". A family that needs a concrete member declares one more subtype, such as `GeneralLegalEntity`. It also means a node never carries a concrete type it was not written with.
+**3. Only abstract types can be supertypes.** (Superseded by `allow-concrete-supertypes`: any type can be a supertype.) This keeps "query one concrete type" apart from "query a family". A family that needs a concrete member declares one more subtype, such as `GeneralLegalEntity`. It also means a node never carries a concrete type it was not written with.
 
 **4. Kinds decide conflicts.** A property inherited twice with the same kind is not a conflict, even through a diamond, and a type may redeclare it, for example as `required`. A different kind is a `property-conflict`; the first declaration is kept. Unknown, concrete and cyclic supertypes are reported and ignored, so the rest of the schema still works.
 

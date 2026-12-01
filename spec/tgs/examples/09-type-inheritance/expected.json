@@ -78,6 +78,74 @@
       ]
     },
     {
+      "name": "Employee",
+      "note": "Types/Legal entities.md",
+      "iri": "urn:tgs:Employee",
+      "properties": [
+        {
+          "name": "employer",
+          "iri": "urn:tgs:employer",
+          "kind": "text",
+          "required": false,
+          "many": false,
+          "values": null,
+          "default": null
+        },
+        {
+          "name": "email",
+          "iri": "urn:tgs:email",
+          "kind": "text",
+          "required": true,
+          "many": false,
+          "values": null,
+          "default": null
+        },
+        {
+          "name": "name",
+          "iri": "urn:tgs:name",
+          "kind": "text",
+          "required": true,
+          "many": false,
+          "values": null,
+          "default": null
+        }
+      ],
+      "edges": [
+        {
+          "type": "worksAt",
+          "targets": [
+            "Company"
+          ],
+          "many": true,
+          "required": false
+        },
+        {
+          "type": "knows",
+          "targets": [
+            "Person"
+          ],
+          "many": true,
+          "required": false
+        },
+        {
+          "type": "owns",
+          "targets": [
+            "Patent"
+          ],
+          "many": true,
+          "required": false
+        }
+      ],
+      "template": null,
+      "is": [
+        "Person"
+      ],
+      "supertypes": [
+        "Person",
+        "LegalEntity"
+      ]
+    },
+    {
       "name": "GeneralLegalEntity",
       "note": "Types/Legal entities.md",
       "iri": "urn:tgs:GeneralLegalEntity",
@@ -246,14 +314,61 @@
       "name": "Robot",
       "note": "Types/Broken.md",
       "iri": "urn:tgs:Robot",
-      "properties": [],
-      "edges": null,
+      "properties": [
+        {
+          "name": "email",
+          "iri": "urn:tgs:email",
+          "kind": "text",
+          "required": true,
+          "many": false,
+          "values": null,
+          "default": null
+        },
+        {
+          "name": "name",
+          "iri": "urn:tgs:name",
+          "kind": "text",
+          "required": true,
+          "many": false,
+          "values": null,
+          "default": null
+        }
+      ],
+      "edges": [
+        {
+          "type": "worksAt",
+          "targets": [
+            "Company"
+          ],
+          "many": true,
+          "required": false
+        },
+        {
+          "type": "knows",
+          "targets": [
+            "Person"
+          ],
+          "many": true,
+          "required": false
+        },
+        {
+          "type": "owns",
+          "targets": [
+            "Patent"
+          ],
+          "many": true,
+          "required": false
+        }
+      ],
       "template": null,
       "is": [
         "Person",
         "Machine"
       ],
-      "supertypes": []
+      "supertypes": [
+        "Person",
+        "LegalEntity"
+      ]
     },
     {
       "name": "Valued",
@@ -350,11 +465,6 @@
       "path": "Somebody.md",
       "line": null,
       "diagnostic": "abstract-type"
-    },
-    {
-      "path": "Types/Broken.md",
-      "line": null,
-      "diagnostic": "base-not-abstract"
     },
     {
       "path": "Types/Broken.md",

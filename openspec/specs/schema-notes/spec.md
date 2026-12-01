@@ -168,7 +168,7 @@ The system SHALL report a malformed declaration (a `schema` that is not a mappin
 - **THEN** a diagnostic names `Types/Person.md` and `edges`, and the declared properties still validate Person notes
 
 ### Requirement: Type inheritance
-A type SHALL be able to name the abstract types it is a kind of with `is`, a type name or a list. Its effective declaration SHALL add what it inherits from each direct supertype, in `is` order and with what that supertype inherits:
+A type SHALL be able to name the types it is a kind of with `is`, a type name or a list. Any declared type, abstract or concrete, SHALL be usable as a supertype. Its effective declaration SHALL add what it inherits from each direct supertype, in `is` order and with what that supertype inherits:
 - properties it does not declare itself;
 - edges, elements and sections, merged as for a node with the type and its supertypes as labels;
 - visualization, attribute by attribute;
@@ -184,6 +184,10 @@ A type SHALL be able to name the abstract types it is a kind of with `is`, a typ
 - **WHEN** `Company` inherits `name` and redeclares it as text with a default
 - **THEN** `Company`'s `name` is its own declaration, and no diagnostic is reported
 
+#### Scenario: Concrete supertype
+- **WHEN** `Person` is a concrete type with a required `name`, and `Employee` declares `is: Person` and `employer`
+- **THEN** no diagnostic is reported, `Employee` has the properties `employer` and `name`, notes written as `Person` stay valid, and both types are offered for a new note
+
 #### Scenario: Template and ids inherited
 - **WHEN** an abstract type declares a template link and `id: uuid`, and a subtype declares neither
 - **THEN** the subtype uses that template, resolved from the supertype's note, and generates a uuid
@@ -191,7 +195,6 @@ A type SHALL be able to name the abstract types it is a kind of with `is`, a typ
 ### Requirement: Inheritance diagnostics
 A reader SHALL report these as errors and SHALL ignore the supertype each one names:
 - `unknown-base-type`: `is` names a type that is not declared.
-- `base-not-abstract`: `is` names a type that is not abstract.
 - `inheritance-cycle`: `is` names the type itself, or a type that inherits from it.
 
 A reader SHALL also report `property-conflict` when two supertypes, or a type and a supertype, declare the same property with different kinds. The type's own declaration, or else the first supertype's, SHALL win.
@@ -201,8 +204,8 @@ A reader SHALL also report `property-conflict` when two supertypes, or a type an
 - **THEN** a `property-conflict` naming both supertypes is reported, and `Vehicle`'s `value` is a number
 
 #### Scenario: Supertype not usable
-- **WHEN** a type names an undeclared type, a concrete type, or a type that inherits from it
-- **THEN** `unknown-base-type`, `base-not-abstract` or `inheritance-cycle` is reported, and that supertype adds nothing
+- **WHEN** a type names an undeclared type, or a type that inherits from it
+- **THEN** `unknown-base-type` or `inheritance-cycle` is reported, and that supertype adds nothing
 
 ### Requirement: Base type queries
 A node's labels SHALL be its written labels followed by the supertypes of each. A host SHALL apply the hierarchy whenever a schema note changes. Edge type endpoints and edge rule targets that name a supertype SHALL accept nodes of its subtypes.
@@ -210,6 +213,10 @@ A node's labels SHALL be its written labels followed by the supertypes of each. 
 #### Scenario: Query on a base type
 - **WHEN** `Alice` is a `Person`, `Acme` is a `Company`, and both own a patent
 - **THEN** `MATCH (a:LegalEntity)-[:owns]->(p:Patent)` returns both
+
+#### Scenario: Query on a concrete supertype
+- **WHEN** `Ann` is written as `Person`, `Ben` as `Employee`, and `Employee` is `Person`
+- **THEN** `MATCH (p:Person)` returns both, and `WHERE p.type = 'Person'` keeps only `Ann`
 
 #### Scenario: Edge rules name a base type
 - **WHEN** the edge type `owns` declares `from: LegalEntity`, and a `Patent` declares `heldBy: LegalEntity`

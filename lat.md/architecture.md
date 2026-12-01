@@ -52,6 +52,27 @@ Expand `(a:LegalEntity)` into `(a:Person|Company)` at match time. This needs the
 
 The cost is that `labels(n)` lists the supertypes, and so do the mirror's rows. `Graph.writtenLabels` gives the labels as written, for the `abstract-type` check and for messages.
 
+## Any type can be a supertype
+
+`is` may name any declared type, abstract or concrete. A concrete supertype behaves like an abstract one: its subtypes inherit from it and carry its label.
+
+- motivated_by:: [[graph-model#Type inheritance]] {weight: primary, since: "0.32.0", note: "existing types get refined into subtypes"}
+- motivated_by:: [[architecture#Inferred supertype labels]] {weight: secondary, note: "one rule for every supertype keeps matching uniform"}
+
+Ontologies grow by refining a type that already has notes: a vault of `Person` notes later wants `Employee` to be a `Person` with an employer. With abstract-only supertypes that meant making `Person` abstract, adding a `GeneralPerson` and retyping every person. `abstract` now only says that no note may be written with a type.
+
+<option id="abstract-only" outcome="rejected">
+
+Allow only abstract supertypes, so that a query on a concrete type returns exactly its own notes, and a node never carries a concrete type it was not written with. This was the first rule of `is` (Volland/typedgraph#21). It was dropped because the price, a parallel concrete subtype for every family with members of its own, fell on every existing vault. The exact set is still one filter away: `WHERE n.type = 'Person'`.
+
+</option>
+
+<option id="no-label" outcome="rejected">
+
+Let a concrete supertype pass on its declarations without adding its label to subtype notes. `MATCH (p:Person)` would then stay exact, but there would be two kinds of inheritance to explain, and an edge rule naming `Person` would reject an `Employee`, though an `Employee` has everything a `Person` has.
+
+</option>
+
 ## No parse cache yet
 
 The plugin re-reads and re-parses every indexed note at startup instead of persisting parsed results keyed by modification time and size.

@@ -86,7 +86,7 @@ export interface TypeSchema {
   sections?: SectionSchema[];
   /** Direct supertypes as declared in `is` (TGS 0.7); absent when none. */
   is?: string[];
-  /** Declared `abstract: true` (TGS 0.7): a type for inheritance only, never written as a note's `type`. */
+  /** Declared `abstract: true` (TGS 0.7): a type only to inherit from and to name in queries and rules, never written as a note's `type`. Concrete types can be supertypes too. */
   abstract?: boolean;
   /** Path of the schema note that declares the template, when the type inherits it (TGS 0.7): its `template` link resolves from there, and with `bodyIsTemplate` its body is the template. */
   templateNote?: string;
@@ -591,8 +591,8 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
 }
 
 /**
- * Resolve `is` declarations (TGS 0.7): check that every supertype exists, is
- * abstract and is not part of a cycle; record each type's supertypes; and
+ * Resolve `is` declarations (TGS 0.7): check that every supertype exists and
+ * is not part of a cycle; record each type's supertypes; and
  * replace each type in `schemas` by its effective declaration, which adds
  * what it inherits after what it declares itself.
  */
@@ -601,14 +601,13 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
 function resolveInheritance(set: SchemaSet): void {
   for (const [name, t] of set.schemas) set.declared.set(name, t);
   const report = (t: TypeSchema, code: string, message: string) => set.diagnostics.push({ path: t.path, line: 0, column: 0, message: `Type '${t.type}': ${message}`, code });
-  // Direct supertypes that may be used: declared, abstract and not the type itself.
+  // Direct supertypes that may be used: declared and not the type itself. Abstract or not, any type can be a supertype.
   const bases = new Map<string, string[]>();
   for (const t of set.declared.values()) {
     const ok: string[] = [];
     for (const b of t.is ?? []) {
       const base = set.declared.get(b);
       if (!base) report(t, 'unknown-base-type', `\`is\` names '${b}', which is not a declared type; ignored`);
-      else if (!base.abstract) report(t, 'base-not-abstract', `\`is\` names '${b}', which is not abstract; ignored`);
       else ok.push(b);
     }
     bases.set(t.type, ok);

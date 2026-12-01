@@ -18,6 +18,10 @@ schemas:
     uri: schema:Organization
     properties:
       founded: date
+  Employee:
+    is: Person
+    properties:
+      employer: text
   GeneralLegalEntity:
     is: LegalEntity
   Patent:

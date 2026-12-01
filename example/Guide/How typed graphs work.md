@@ -161,7 +161,7 @@ schema:
 
 - **Subtypes inherit.** Papers and projects both get the `status` property and may use the `about` edge, though neither declares them. A subtype also inherits `edges`, and its template and look when it has none of its own.
 - **The base type matches every subtype.** A Paper note carries the labels `Paper` and `Work`, so a query on `Work` finds papers and projects together. The `about` edge type in [[Relations]] says `from: Work`, which accepts both.
-- **Abstract types are for inheritance only.** No note may have `type: Work`, and *New typed note* does not offer it. Only an abstract type can be a supertype; to have a plain "work" note, you would declare one more subtype.
+- **Abstract types are for inheritance only.** No note may have `type: Work`, and *New typed note* does not offer it.
 
 Every piece of work and what it is about, papers and projects alike:
 
@@ -179,6 +179,29 @@ MATCH (w:Work)
 RETURN w.title AS work, labels(w) AS labels, w.status AS status
 ORDER BY work
 ```
+
+A supertype does not have to be abstract. [[Engineer]] says `is: Person`, and [[Person]] is an ordinary type with notes of its own:
+
+```yaml
+# Types/Engineer.md
+schema:
+  is: Person
+  properties:
+    language: {kind: text, default: TypeScript}
+  edges: [reviews]
+```
+
+An Engineer has everything a Person has: the required `role`, the `knows`, `works_at` and other Person edges, and Person's edge styles. A note could say just `type: Engineer` and still be found by `MATCH (p:Person)`. [[Bob]] and [[Carol]] list both types anyway, to show how label order picks the style. A query on `Person` returns people and engineers alike, and the written `type` tells them apart:
+
+```graph-query
+view: table
+
+MATCH (p:Person)
+RETURN p.title AS person, p.type AS written, labels(p) AS labels
+ORDER BY person
+```
+
+To keep only the notes written as plain people, filter on the written type: `WHERE p.type = "Person"`.
 
 ## Styling
 

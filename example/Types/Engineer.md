@@ -1,5 +1,7 @@
 ---
+tgs: "0.7"
 schema:
+  is: Person
   properties:
     language: {kind: text, default: TypeScript}
   edges: [reviews]

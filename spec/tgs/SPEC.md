@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.7 (published 2026-11-26; immutable) |
+| **Version** | 0.7 (published 2026-12-01; immutable) |
 | **Previous** | [0.6](../v0.6/) |
 | **This version** | `https://typedgraph.org/spec/tgs/v0.7/` |
 | **JSON Schema** | `https://typedgraph.org/spec/tgs/v0.7/tgs.schema.json` |
@@ -145,8 +145,8 @@ A type declaration is a mapping with these optional keys:
 | `description` | string | what the type means (section 4.1) (0.4) |
 | `elements` | sections 4.2 to 4.4 | XML elements a note of this type may contain (0.4) |
 | `sections` | section 4.5 | headings a note of this type has (0.4) |
-| `is` | type name or list | abstract supertypes this type inherits from (section 4.10) (0.7) |
-| `abstract` | boolean | `true`: the type is only for inheritance (section 4.10) (0.7) |
+| `is` | type name or list | supertypes this type inherits from (section 4.10) (0.7) |
+| `abstract` | boolean | `true`: no note may have the type; it is only inherited from and named (section 4.10) (0.7) |
 
 An empty mapping (`{}`) or a null value declares a type with no constraints.
 
@@ -331,7 +331,9 @@ A list of `elements` or `sections` holds names only; a list of attributes follow
 
 ### 4.10 Inheritance
 
-A type MAY say that it is a kind of other types with `is`, a type name or a list of type names, its **direct supertypes**. A supertype MUST be declared with `abstract: true`. An **abstract** type is a family of types: it exists to be inherited from and to be named in queries, edge rules and edge types, and no note may have it as a written label. A concrete type that stands for the family as a whole is declared as one more subtype:
+A type MAY say that it is a kind of other types with `is`, a type name or a list of type names, its **direct supertypes**. Any declared type can be a supertype.
+
+A type declared with `abstract: true` is **abstract**: it is a family of types that exists to be inherited from and to be named in queries, edge rules and edge types, and no note may have it as a written label. A type without `abstract`, or with `abstract: false`, is **concrete**: notes may be written with it whether or not other types inherit from it. Choose an abstract supertype when the family has no members of its own; choose a concrete one when some notes are just that type, as a `Person` is while an `Employee` is a `Person` with more to say:
 
 ```yaml
 # Types/Legal entities.md
@@ -353,6 +355,10 @@ schemas:
     uri: schema:Organization
     properties:
       founded: date
+  Employee:
+    is: Person
+    properties:
+      employer: text
   GeneralLegalEntity:
     is: LegalEntity
   Patent:
@@ -367,7 +373,7 @@ edgeTypes:
 ---
 ```
 
-The **supertypes** of a type are its direct supertypes, each followed by its own supertypes, in `is` order and without duplicates; `Person` above has the supertype `LegalEntity`. Abstract types MAY themselves declare `is`.
+The **supertypes** of a type are its direct supertypes, each followed by its own supertypes, in `is` order and without duplicates; `Person` above has the supertype `LegalEntity`, and `Employee` has the supertypes `Person` and `LegalEntity`. Abstract and concrete types alike MAY themselves declare `is`. `GeneralLegalEntity` shows how to have notes that are only legal entities while keeping `LegalEntity` abstract.
 
 A reader MUST give each type an **effective declaration** that adds what it inherits from its direct supertypes, each taken with what it inherits in turn, in `is` order:
 
@@ -382,10 +388,9 @@ A reader MUST report these as declaration diagnostics and MUST ignore the supert
 | Diagnostic | Reported when |
 |---|---|
 | `unknown-base-type` | `is` names a type that is not declared |
-| `base-not-abstract` | `is` names a type that is not `abstract` |
 | `inheritance-cycle` | `is` names the type itself, or a type that inherits from it |
 
-Because a node's labels include the supertypes of its written labels (section 2), everything that matches labels matches a family: a query for `LegalEntity` finds the notes of `Person`, `Company` and `GeneralLegalEntity`; the edge type `owns` accepts any of them as its source; and an edge rule whose target is `LegalEntity` accepts any of them as its target. A host that exposes labels (for example to a query language) SHOULD expose these labels, and MAY also offer the written labels.
+Because a node's labels include the supertypes of its written labels (section 2), everything that matches labels matches a family: a query for `LegalEntity` finds the notes of `Person`, `Employee`, `Company` and `GeneralLegalEntity`; the edge type `owns` accepts any of them as its source; and an edge rule whose target is `LegalEntity` accepts any of them as its target. The same holds for a concrete supertype: a query for `Person` finds the notes written as `Person` and those written as `Employee`. A host that exposes labels (for example to a query language) SHOULD expose these labels, and MAY also offer the written labels, so that the notes written as a concrete supertype itself can be told apart.
 
 Hosts SHOULD NOT offer an abstract type when they let people create a note of a type.
 
@@ -529,7 +534,7 @@ For a node with labels L1, L2, …, the **effective schema** merges the effectiv
 | `wrong-source-type` | the source has labels and none is in the edge type's `from` |
 | `missing-edge-property` | a `required` edge property is absent from the edge |
 | `edge-value-not-allowed` | an edge property value is not in its `values` |
-| `unknown-base-type`, `base-not-abstract`, `inheritance-cycle` | section 4.10 (0.7) |
+| `unknown-base-type`, `inheritance-cycle` | section 4.10 (0.7) |
 | `property-conflict` | section 4.10 (0.7) |
 | `abstract-type` | a written label of a note is an abstract type (0.7) |
 
@@ -551,7 +556,7 @@ A schema note MAY declare `tgs: "<major>.<minor>"`. A reader implementing versio
 - MUST report a note that declares another major version as `unsupported-version` and MUST NOT use its declarations;
 - MUST read notes without `tgs` as version 0.1.
 
-TGS 0.2 adds the `id` key (section 8.1) and the template tokens. TGS 0.3 adds AsciiDoc notes (section 2.1) and adds no schema key. TGS 0.4 adds `description` (section 4.1), `elements` and `sections` (sections 4.2 to 4.5) and document validation (section 4.8); unknown keys inside an element declaration are reported like those of a type. TGS 0.5 adds no key. It fixes how elements are declared and read: the attribute keys that have a meaning and the reserved `id` (section 4.3), the scope of nested declarations and counting per container (section 4.4), and one normal form for every shorthand (section 4.9). TGS 0.6 adds no key and changes no rule. It moves the identifiers of the specification to `https://typedgraph.org/`: the address of each version, the JSON Schema `$id`, and the `tgs:` namespace, which was `https://volland.github.io/obsigraph/ns/tgs#` in versions 0.1 to 0.5 (section 13.5). TGS 0.7 adds `is` and `abstract` (section 4.10): a node's labels include the supertypes of its written labels, and the diagnostics `unknown-base-type`, `base-not-abstract`, `inheritance-cycle`, `property-conflict` and `abstract-type`. Every 0.1 note is a valid 0.2 note, every 0.2 note is a valid 0.3 note, every 0.3 note is a valid 0.4 note, every 0.4 note is a valid 0.5 note, every 0.5 note is a valid 0.6 note, and every 0.6 note is a valid 0.7 note.
+TGS 0.2 adds the `id` key (section 8.1) and the template tokens. TGS 0.3 adds AsciiDoc notes (section 2.1) and adds no schema key. TGS 0.4 adds `description` (section 4.1), `elements` and `sections` (sections 4.2 to 4.5) and document validation (section 4.8); unknown keys inside an element declaration are reported like those of a type. TGS 0.5 adds no key. It fixes how elements are declared and read: the attribute keys that have a meaning and the reserved `id` (section 4.3), the scope of nested declarations and counting per container (section 4.4), and one normal form for every shorthand (section 4.9). TGS 0.6 adds no key and changes no rule. It moves the identifiers of the specification to `https://typedgraph.org/`: the address of each version, the JSON Schema `$id`, and the `tgs:` namespace, which was `https://volland.github.io/obsigraph/ns/tgs#` in versions 0.1 to 0.5 (section 13.5). TGS 0.7 adds `is` and `abstract` (section 4.10): a node's labels include the supertypes of its written labels, and the diagnostics `unknown-base-type`, `inheritance-cycle`, `property-conflict` and `abstract-type`. Every 0.1 note is a valid 0.2 note, every 0.2 note is a valid 0.3 note, every 0.3 note is a valid 0.4 note, every 0.4 note is a valid 0.5 note, every 0.5 note is a valid 0.6 note, and every 0.6 note is a valid 0.7 note.
 
 Minor versions only add optional keys. A published version never changes.
 

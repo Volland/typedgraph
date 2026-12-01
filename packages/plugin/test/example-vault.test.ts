@@ -97,7 +97,7 @@ describe('example vault', () => {
 
   // @tg: verifies:: [[tests/example-vault#Abstract base type reaches its subtypes]] {level: unit}
   // @lat: [[tests/example-vault#Abstract base type reaches its subtypes]]
-  it('shows type inheritance: Work is abstract and matches every paper and project', () => {
+  it('shows type inheritance: abstract Work matches every paper and project, concrete Person every engineer', () => {
     const set = schemasFromGraph(graph, 'Types');
     expect(set.schemas.get('Work')!.abstract).toBe(true);
     expect(set.supertypes.get('Paper')).toEqual(['Work']);
@@ -113,6 +113,15 @@ describe('example vault', () => {
       ['Search', 'active'],
       ['Typed Links in Practice', 'published'],
     ]);
+    // A concrete supertype: Engineer is Person, so an Engineer has Person's required role and is found as a Person.
+    expect(set.supertypes.get('Engineer')).toEqual(['Person']);
+    expect(set.schemas.get('Engineer')!.properties.find((p) => p.name === 'role')!.required).toBe(true);
+    expect(concreteTypes(set).map((t) => t.type)).toEqual(expect.arrayContaining(['Person', 'Engineer']));
+    const extended = loadGraph();
+    extended.upsertNote({ path: 'People/Erin.md', text: '', frontmatter: { type: 'Engineer', role: 'engineer' } });
+    expect(extended.node('People/Erin.md')!.labels).toEqual(['Engineer', 'Person']);
+    expect(new BuiltinEngine(extended).run('MATCH (p:Person) WHERE p.title = "Erin" RETURN labels(p)').rows).toEqual([[['Engineer', 'Person']]]);
+    expect(validateSchemas(extended, schemasFromGraph(extended, 'Types')).filter((d) => d.path === 'People/Erin.md')).toEqual([]);
   });
 
   // @tg: verifies:: [[tests/example-vault#Deliberate diagnostics only]] {since: "2026-10-04", level: unit}

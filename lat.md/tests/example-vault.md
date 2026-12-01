@@ -29,4 +29,6 @@ Schema validation flags only Dave (missing role) and Mallory (disallowed edge), 
 
 ## Abstract base type reaches its subtypes
 
-`Work` is abstract and only inherited from: a query on `Work` finds both papers and both projects, which inherit `status` and `about` from it, and no type picker would offer it.
+A query on the abstract `Work` finds both papers and all three projects, and no picker offers it. A query on the concrete `Person` finds a note written only as `Engineer`.
+
+Papers and projects inherit `status` and `about` from `Work`. The `Engineer is Person` example checks that the note gets Person's required `role` and no diagnostic.

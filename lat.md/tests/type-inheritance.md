@@ -25,10 +25,15 @@ A subtype without a template or ids takes those of its first supertype that has 
 The schema check reports:
 - conflicting kinds, from two supertypes or from a redeclaration;
 - an unknown supertype;
-- a concrete supertype;
 - a cycle, including a type naming itself.
 
 The first declaration wins, and the bad supertype is ignored.
+
+## Concrete supertypes
+
+A concrete type can be a supertype. Notes written with it stay valid and get no extra label, a subtype inherits from it, and a query on it also finds the subtype's notes.
+
+Its own notes are told apart by their written `type`.
 
 ## Base type matches subtypes
 
