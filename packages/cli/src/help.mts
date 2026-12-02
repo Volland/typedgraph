@@ -38,9 +38,46 @@ export function optionRows(flags: Record<string, FlagInfo>): { label: string; de
   return optionGroups(flags).map(([info, names]) => ({ label: names.join(', ') + optionValue(info), description: info.description ?? '' }));
 }
 
-/** Help lines for option rows, descriptions aligned in one column after the widest label. */
-export function optionLines(rows: { label: string; description: string }[], width = Math.max(0, ...rows.map((r) => r.label.length))): string[] {
-  return rows.map((r) => (r.description ? `  ${r.label.padEnd(width)}  ${r.description}` : `  ${r.label}`));
+/** Widest label that still gets its description on the same line; a longer label stands on a line of its own. */
+export const MAX_LABEL_WIDTH = 30;
+
+/** Width that descriptions wrap at, indentation included. */
+export const LINE_WIDTH = 80;
+
+type Row = { label: string; description: string };
+
+/** The label column: the widest label that fits within `MAX_LABEL_WIDTH`. */
+export function labelWidth(rows: readonly Row[]): number {
+  return Math.max(0, ...rows.map((r) => r.label.length).filter((n) => n <= MAX_LABEL_WIDTH));
+}
+
+/** Split text into lines of at most `width` characters at spaces; a longer word keeps a line to itself. */
+export function wrap(text: string, width: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else line = line ? `${line} ${word}` : word;
+  }
+  return line ? [...lines, line] : lines;
+}
+
+/**
+ * Help lines for option rows: labels in a column `width` wide (at most `MAX_LABEL_WIDTH`), descriptions after
+ * it, wrapped at `LINE_WIDTH` and continued under the description column. A label wider than the column stands
+ * alone, and its description starts on the next line.
+ */
+export function optionLines(rows: readonly Row[], width = labelWidth(rows)): string[] {
+  const column = Math.min(width, MAX_LABEL_WIDTH);
+  const indent = ' '.repeat(2 + column + 2);
+  return rows.flatMap((r) => {
+    if (!r.description) return [`  ${r.label}`];
+    const [first = '', ...rest] = wrap(r.description, Math.max(20, LINE_WIDTH - indent.length));
+    const head = r.label.length <= column ? [`  ${r.label.padEnd(column)}  ${first}`] : [`  ${r.label}`, indent + first];
+    return [...head, ...rest.map((l) => indent + l)];
+  });
 }
 
 /** The main help: global options, then every command with its summary. */
@@ -120,7 +157,7 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
     ['Global options', optionRows(globals)],
   ];
   // One column for every section, so the descriptions line up.
-  const width = Math.max(...sections.flatMap(([, rows]) => rows.map((r) => r.label.length)));
+  const width = labelWidth(sections.flatMap(([, rows]) => rows));
   return [
     `tg ${path.join(' ')}: ${cmd.summary}`,
     '',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FlagInfo } from '../src/args.mjs';
 import type { Command } from '../src/cli.mjs';
-import { argRows, commandHelpText, helpText, usageLines } from '../src/help.mjs';
+import { argRows, commandHelpText, helpText, LINE_WIDTH, MAX_LABEL_WIDTH, optionLines, usageLines, wrap } from '../src/help.mjs';
 
 const HELP: FlagInfo = { kind: 'bool', description: 'show help' };
 
@@ -231,5 +231,45 @@ describe('usageLines', () => {
     const check = command('check', { runsAlone: true, subCommands: { md: leaf('md') } });
     expect(usageLines(check)).toEqual(['tg check', 'tg check md']);
     expect(usageLines(check.subCommands!.md!, ['check', 'md'])).toEqual(['tg check md']);
+  });
+});
+
+describe('optionLines', () => {
+  // @lat: [[tests/cli-core#Help#Wrapped descriptions]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Wrapped option help]] {level: unit}
+  it('wraps descriptions under their column and puts a too-wide label on a line of its own', () => {
+    const long = `--${'x'.repeat(MAX_LABEL_WIDTH)}`;
+    const lines = optionLines([
+      { label: '--option <dir>', description: 'Description, with some wrapping if necessary. '.repeat(3).trim() },
+      { label: long, description: 'Description for the very long option.' },
+      { label: '--bare', description: '' },
+    ]);
+    const indent = ' '.repeat(2 + '--option <dir>'.length + 2);
+    expect(lines).toEqual([
+      '  --option <dir>  Description, with some wrapping if necessary. Description,',
+      `${indent}with some wrapping if necessary. Description, with some`,
+      `${indent}wrapping if necessary.`,
+      `  ${long}`,
+      `${indent}Description for the very long option.`,
+      '  --bare',
+    ]);
+    expect(Math.max(...lines.map((l) => l.length))).toBeLessThanOrEqual(LINE_WIDTH);
+  });
+
+  it('sizes the column by the labels that fit, not by a too-wide one', () => {
+    const lines = optionLines([
+      { label: '-a', description: 'short' },
+      { label: '-'.repeat(MAX_LABEL_WIDTH + 1), description: 'long' },
+    ]);
+    expect(lines[0]).toBe('  -a  short');
+    expect(lines[2]).toBe('      long');
+  });
+});
+
+describe('wrap', () => {
+  it('breaks at spaces and keeps an over-long word on a line of its own', () => {
+    expect(wrap('aa bb cc', 5)).toEqual(['aa bb', 'cc']);
+    expect(wrap('a verylongword b', 4)).toEqual(['a', 'verylongword', 'b']);
+    expect(wrap('', 10)).toEqual([]);
   });
 });

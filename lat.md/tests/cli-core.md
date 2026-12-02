@@ -80,6 +80,10 @@ An option without a description is printed as its label alone.
 
 A global option that the command declares itself is listed only among the command's options.
 
+### Wrapped descriptions
+
+`optionLines` wraps descriptions at `LINE_WIDTH` under the description column, and a label wider than `MAX_LABEL_WIDTH` stands alone with its description on the next line.
+
 ### Argument labels
 
 A required argument reads `<name>`, an optional one `[name]`, with the placeholder, else the choices, in place of the name, `...` after a variadic one and its default in the description.
