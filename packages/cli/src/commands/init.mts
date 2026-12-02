@@ -576,7 +576,7 @@ export const init: Command = {
     skip: { kind: 'string', placeholder: 'parts', description: 'set up every part except these' },
     spec: { kind: 'string', placeholder: 'ids|none', description: `comma-separated spec frameworks, or none: ${SPEC_IDS.join(', ')}` },
     'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking' },
-    docs: { kind: 'string', placeholder: DOCS_DIRS.join('|'), description: 'docs folder to create when there is none (default: lat.md)' },
+    docs: { kind: 'string', choices: DOCS_DIRS, description: 'docs folder to create when there is none (default: lat.md)' },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,
     'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },

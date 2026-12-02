@@ -126,7 +126,7 @@ const EXPORT_FLAGS: Record<string, FlagInfo> = {
 const IMPORT_FLAGS: Record<string, FlagInfo> = {
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
-  layout: { kind: 'string', placeholder: 'auto|per-type|single', description: 'one schema note per type, a single note, or auto (default: auto)' },
+  layout: { kind: 'string', choices: ['auto', 'per-type', 'single'], description: 'one schema note per type, a single note, or auto (default: auto)' },
   into: { kind: 'string', placeholder: 'name', description: 'note that receives new declarations (default: Shapes)' },
   force: { kind: 'bool', description: 'also rewrite notes that declare types missing from the import' },
   base: BASE_FLAG,

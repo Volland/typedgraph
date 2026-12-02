@@ -8,16 +8,21 @@ function optionGroups(flags: Record<string, FlagInfo>): [FlagInfo, string[]][] {
   return [...groups].map(([info, names]) => [info, [...names].sort((a, b) => a.length - b.length).map((n) => (n.length === 1 ? `-${n}` : `--${n}`))]);
 }
 
-/** A string option's value in help and usage: its default as is, else `<placeholder>`, else `<value>`; nothing for a bool. */
+/** What names a value in help: the placeholder, else the choices joined with `|`. */
+function valueName(info: FlagInfo): string | undefined {
+  return info.placeholder ?? info.choices?.join('|');
+}
+
+/** A string option's value in help and usage: its default as is, else `<placeholder>`, else `<choice|choice>`, else `<value>`; nothing for a bool. */
 function optionValue(info: FlagInfo): string {
   if (info.kind !== 'string') return '';
-  return info.default !== undefined ? ` ${info.default}` : ` <${info.placeholder ?? 'value'}>`;
+  return info.default !== undefined ? ` ${info.default}` : ` <${valueName(info) ?? 'value'}>`;
 }
 
 /**
  * Help rows for an option table: aliases sharing one `FlagInfo` share a row
  * (short names first), and a string option shows its default as is, else
- * `<placeholder>`, else `<value>`.
+ * `<placeholder>`, else its choices as `<a|b>`, else `<value>`.
  */
 export function optionRows(flags: Record<string, FlagInfo>): { label: string; description: string }[] {
   return optionGroups(flags).map(([info, names]) => ({ label: names.join(', ') + optionValue(info), description: info.description ?? '' }));
@@ -49,8 +54,8 @@ export function helpText(commands: readonly Command[], globalFlags: Record<strin
 }
 
 /**
- * Help rows for positional arguments: `<name>` when required, else `[name]`, with the placeholder in place of
- * the name when there is one and `...` after a variadic one; a default is added to the description.
+ * Help rows for positional arguments: `<name>` when required, else `[name]`, with the placeholder, else the
+ * choices joined with `|`, in place of the name and `...` after a variadic one; a default is added to the description.
  */
 export function argRows(args: readonly ArgInfo[]): { label: string; description: string }[] {
   return args.map((a) => {
@@ -60,7 +65,7 @@ export function argRows(args: readonly ArgInfo[]): { label: string; description:
 }
 
 function argLabel(a: ArgInfo): string {
-  const inner = `${a.placeholder ?? a.name}${a.variadic ? '...' : ''}`;
+  const inner = `${valueName(a) ?? a.name}${a.variadic ? '...' : ''}`;
   return a.required ? `<${inner}>` : `[${inner}]`;
 }
 

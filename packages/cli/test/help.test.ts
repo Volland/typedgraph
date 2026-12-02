@@ -97,12 +97,14 @@ describe('commandHelpText', () => {
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option values in help]] {level: unit}
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option aliases in help]] {level: unit}
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option without a description]] {level: unit}
-  it('labels aliases short first and string values by bare default, <placeholder> or <value>', () => {
+  it('labels aliases short first and string values by bare default, <placeholder>, <choices> or <value>', () => {
     const quiet: FlagInfo = { kind: 'bool', description: 'say less' };
     const cmd = command('probe', {
       flags: {
         limit: { kind: 'string', default: '5', placeholder: 'n', description: 'default wins' },
         out: { kind: 'string', placeholder: 'file', description: 'placeholder' },
+        mode: { kind: 'string', choices: ['fast', 'full'], description: 'choices' },
+        named: { kind: 'string', placeholder: 'how', choices: ['a', 'b'], description: 'placeholder wins' },
         raw: { kind: 'string', description: 'no name' },
         bare: { kind: 'string' },
         quiet,
@@ -112,11 +114,13 @@ describe('commandHelpText', () => {
     const options = commandHelpText(cmd, {}).split('Options:\n')[1]!.trimEnd();
     expect(options).toBe(
       [
-        '  --limit 5       default wins',
-        '  --out <file>    placeholder',
-        '  --raw <value>   no name',
+        '  --limit 5           default wins',
+        '  --out <file>        placeholder',
+        '  --mode <fast|full>  choices',
+        '  --named <how>       placeholder wins',
+        '  --raw <value>       no name',
         '  --bare <value>',
-        '  -q, --quiet     say less',
+        '  -q, --quiet         say less',
       ].join('\n'),
     );
   });
@@ -175,6 +179,7 @@ describe('argRows', () => {
         { name: 'out', kind: 'string', placeholder: 'out.ttl', required: true },
         { name: 'capability', kind: 'string', variadic: true },
         { name: 'root', kind: 'string', default: '.' },
+        { name: 'scope', kind: 'string', choices: ['md', 'index'] },
       ]),
     ).toEqual([
       { label: '<query...>', description: 'words' },
@@ -182,6 +187,7 @@ describe('argRows', () => {
       { label: '<out.ttl>', description: '' },
       { label: '[capability...]', description: '' },
       { label: '[root]', description: '(default: .)' },
+      { label: '[md|index]', description: '' },
     ]);
   });
 });

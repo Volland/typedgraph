@@ -141,7 +141,7 @@ export const validate: Command = {
     'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
     'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
     strict: { kind: 'bool', description: 'exit 1 on warnings too' },
-    format: { kind: 'string', placeholder: 'text|json|sarif', description: 'output format (default: text, json with --json)' },
+    format: { kind: 'string', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)' },
   },
   noProject: true,
   run(ctx, args, flags) {

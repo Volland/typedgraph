@@ -57,7 +57,7 @@ export interface Command {
    * calls the parent's `run` with its name in front.
    */
   subCommands?: Record<string, Command>;
-  /** Whether a command with sub-commands also runs without one (`tg check`); it then gets a usage line of its own. */
+  /** Whether a command with sub-commands also runs without one (`tg ontology`); it then gets a usage line of its own. */
   runsAlone?: boolean;
   /** Commands that work without a project (init, gen). */
   noProject?: boolean;
