@@ -239,3 +239,53 @@ describe('SHACL import', () => {
     expect(again.unchanged.sort()).toEqual(['Types/Doc.md', 'Types/Org.md', 'Types/Team.md']);
   });
 });
+
+describe('SHACL inverse edges', () => {
+  // @tg: verifies:: [[tests/inverse-edges#Inverse edges survive SHACL]] {level: unit}
+  // @lat: [[tests/inverse-edges#Inverse edges survive SHACL]]
+  // @tg: verifies:: [[openspec:shacl-interop#Inverse edges in SHACL#Inverse round trip]]
+  it('exports inverseEdge as tgs:inverseEdge and imports it back', () => {
+    const fm = { tgs: '0.7', edgeTypes: { worksAt: { from: 'Person', to: 'Company', inverseEdge: 'hasEmployee' }, friendsWith: { inverseEdge: 'friendsWith' } } };
+    const texts = new Map([['Types/Edges.md', `---\n${JSON.stringify(fm)}\n---\n`]]);
+    const ttl = exportShacl(setFromTexts(texts));
+    expect(ttl).toContain('    tgs:inverseEdge [\n        sh:path :hasEmployee ;\n        sh:name "hasEmployee"\n    ]');
+    expect(ttl).toContain('    tgs:inverseEdge [\n        sh:path :friendsWith ;\n        sh:name "friendsWith"\n    ]');
+    const imp = importShacl(ttl);
+    expect(imp.dropped).toEqual([]);
+    expect(imp.edgeTypes.map((e) => [e.type, e.inverseEdge?.name])).toEqual([
+      ['friendsWith', 'friendsWith'],
+      ['worksAt', 'hasEmployee'],
+    ]);
+    const back = setFromTexts(apply(new Map(), planImport(imp, [], {})));
+    expect(back.edgeTypes.get('worksAt')?.inverseEdge).toEqual({ name: 'hasEmployee', uri: null, style: null });
+    expect(exportShacl(back)).toBe(ttl);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Inverse edges survive SHACL]] {level: unit}
+  // @lat: [[tests/inverse-edges#Inverse edges survive SHACL]]
+  // @tg: verifies:: [[openspec:shacl-interop#Inverse edges in SHACL#Inverse with uri and visualization]]
+  it('exports the inverse uri as sh:path, with its visualization and description, and imports them back', () => {
+    const fm = {
+      tgs: '0.7',
+      prefixes: { ex: 'https://example.org/' },
+      schemas: { Company: { edges: { has_employee: 'Person', partners: 'Company' } }, Person: {} },
+      edgeTypes: {
+        works_at: { from: 'Person', to: 'Company', uri: 'schema:worksFor', inverseEdge: { name: 'has_employee', uri: 'ex:employee', visualization: { line: 'dashed' }, description: 'The company employs the person.' } },
+      },
+    };
+    const texts = new Map([['Types/Org.md', `---\n${JSON.stringify(fm)}\n---\n`]]);
+    const ttl = exportShacl(setFromTexts(texts));
+    expect(ttl).toContain(
+      ['    tgs:inverseEdge [', '        sh:path ex:employee ;', '        sh:name "has_employee" ;', '        sh:description "The company employs the person." ;', '        tgs:visualization "{\\"line\\":\\"dashed\\"}"', '    ]'].join('\n'),
+    );
+    // Company's rule for the inverse name uses the inverse's IRI as its path.
+    expect(ttl).toContain('        sh:path ex:employee ;\n        sh:name "has_employee" ;\n        sh:class :Person ;');
+    expect(() => new Parser().parse(ttl)).not.toThrow();
+    const imp = importShacl(ttl);
+    expect(imp.dropped).toEqual([]);
+    expect(imp.edgeTypes[0]).toMatchObject({ type: 'works_at', inverseEdge: { name: 'has_employee', uri: 'ex:employee', style: { line: 'dashed' }, description: 'The company employs the person.' } });
+    const written = apply(new Map(), planImport(imp, [], {}));
+    expect([...written.values()].join('\n')).toContain('    inverseEdge:\n      name: has_employee\n      uri: ex:employee\n      description: The company employs the person.\n      visualization: {line: dashed}\n');
+    expect(exportShacl(setFromTexts(written))).toBe(ttl);
+  });
+});

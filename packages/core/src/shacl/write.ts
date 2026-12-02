@@ -87,7 +87,7 @@ export function planImport(imp: ShaclImport, existing: ExistingNote[], opts: Imp
     const uses = (uri: string | null) => !!uri && uri.startsWith(`${p}:`);
     const user = paths.find((path) => {
       const g = groups.get(path)!;
-      return [...g.types, ...g.edgeTypes].some((d) => uses(d.uri) || d.properties.some((q) => uses(q.uri)));
+      return [...g.types, ...g.edgeTypes].some((d) => uses(d.uri) || d.properties.some((q) => uses(q.uri))) || g.edgeTypes.some((e) => uses(e.inverseEdge?.uri ?? null));
     });
     const target = user ?? paths[0]!;
     prefixesFor.set(target, { ...prefixesFor.get(target), [p]: iri });
@@ -168,6 +168,11 @@ export function compactEdgeType(e: Omit<ImportedEdgeType, 'note'>): Record<strin
   if (e.description) o.description = e.description;
   if (e.from) o.from = e.from.length === 1 ? e.from[0] : e.from;
   if (e.to) o.to = e.to.length === 1 ? e.to[0] : e.to;
+  if (e.inverseEdge) {
+    // The name form unless the inverse has more to say.
+    const { name, uri, style, description } = e.inverseEdge;
+    o.inverseEdge = uri || style || description ? { name, ...(uri ? { uri } : {}), ...(description ? { description } : {}), ...(style ? { visualization: style } : {}) } : name;
+  }
   if (e.properties.length) o.properties = compactProps(e.properties);
   if (e.style) o.visualization = e.style;
   return o;

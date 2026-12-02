@@ -26,7 +26,10 @@
     },
     "edgeTypes": {
       "type": "object",
-      "description": "Edge types declared in this note, by edge type name.",
+      "description": "Edge types declared in this note, by edge type name: a letter or _, then letters, digits, _ or - (TGS 0.7).",
+      "propertyNames": {
+        "pattern": "^[\\p{L}_][\\p{L}\\p{N}_-]*$"
+      },
       "additionalProperties": {
         "$ref": "#/$defs/edgeTypeDeclaration"
       }
@@ -331,6 +334,40 @@
         },
         "description": {
           "$ref": "#/$defs/description"
+        },
+        "inverseEdge": {
+          "description": "The same edge read from its target (TGS 0.7): its name, or a mapping with the name and the inverse's own uri, visualization and description. The edge type's own name makes it symmetric.",
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[\\p{L}_][\\p{L}\\p{N}_-]*$"
+            },
+            {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[\\p{L}_][\\p{L}\\p{N}_-]*$"
+                },
+                "uri": {
+                  "$ref": "#/$defs/iri"
+                },
+                "visualization": {
+                  "$ref": "#/$defs/visualization"
+                },
+                "style": {
+                  "$ref": "#/$defs/visualization"
+                },
+                "description": {
+                  "$ref": "#/$defs/description"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
         }
       },
       "additionalProperties": false

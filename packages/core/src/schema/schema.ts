@@ -1,5 +1,6 @@
-import { markdownTarget, type Diagnostic } from '../edges/parse.js';
-import { titleOf, type Graph } from '../graph/graph.js';
+import { isEdgeTypeName, markdownTarget, type Diagnostic } from '../edges/parse.js';
+import { titleOf, type Graph, type GraphNode } from '../graph/graph.js';
+import { canonicalView, edgeSemantics, edgesFrom, isPlain, loneEnds, writtenAt } from './inverse.js';
 import { toYaml } from './frontmatter.js';
 import { ID_KINDS, type IdKind, type IdRule } from './ids.js';
 
@@ -103,6 +104,22 @@ export interface EdgeTypeSchema {
   uri: string | null;
   style: Record<string, unknown> | null;
   description?: string | null;
+  /**
+   * The reverse direction (TGS 0.7): an edge written `B -name-> A` is this edge from A to B. Its
+   * `name` equals `type` for a symmetric edge type. Absent when the edge type has none.
+   */
+  inverseEdge?: InverseEdgeSchema;
+}
+
+/** The inverse direction of an edge type, as a declaration of its own: name, identifier, display hints and meaning. */
+export interface InverseEdgeSchema {
+  /** The inverse name; the edge type's own name for a symmetric edge type. */
+  name: string;
+  /** IRI or CURIE as written; null means base IRI plus the inverse name. */
+  uri: string | null;
+  /** Raw `visualization` block (alias `style`) for edges written with the inverse name. */
+  style: Record<string, unknown> | null;
+  description?: string;
 }
 
 /** Everything one schema note declares. */
@@ -152,7 +169,7 @@ export const BUILTIN_PREFIXES: Readonly<Record<string, string>> = {
 const IRI_SCHEMES = new Set(['http', 'https', 'urn', 'mailto', 'tag', 'did', 'file']);
 
 const TYPE_KEYS = new Set(['properties', 'edges', 'visualization', 'style', 'uri', 'template', 'id', 'description', 'elements', 'sections', 'is', 'abstract']);
-const EDGE_TYPE_KEYS = new Set(['from', 'to', 'properties', 'uri', 'visualization', 'style', 'description']);
+const EDGE_TYPE_KEYS = new Set(['from', 'to', 'properties', 'uri', 'visualization', 'style', 'description', 'inverseEdge']);
 const ELEMENT_KEYS = new Set(['description', 'type', 'required', 'many', 'node', 'attributes', 'elements']);
 
 // @tg: implements:: [[openspec:tgs-spec#Host independence]]
@@ -231,6 +248,8 @@ export function readSchemaNote(path: string, frontmatter: Record<string, unknown
     else
       for (const [name, raw] of Object.entries(fm.edgeTypes)) {
         const d: Diag = (m, c) => diag(`Edge type '${name}': ${m}`, c);
+        // Edge lines cannot carry the name, but edge notes and frontmatter edges can, so the declaration is still read.
+        if (!isEdgeTypeName(name)) d(NAME_RULE, 'invalid-name');
         if (raw !== null && !isRecord(raw)) d('declaration must be a mapping');
         out.edgeTypes.push(readEdgeTypeBlock(name, path, isRecord(raw) ? raw : {}, d, strict));
       }
@@ -452,7 +471,55 @@ function readEdgeTypeBlock(type: string, path: string, decl: Record<string, unkn
     uri: readString(decl.uri, '`uri`', diag),
     style: isRecord(vis) ? vis : null,
     ...described(readString(decl.description, '`description`', diag)),
+    ...inverseOf(decl.inverseEdge, type, diag, strict),
   };
+}
+
+/** Why a name is not an edge type name, as `invalid-name` diagnostics say it. */
+const NAME_RULE = 'not a name an edge line can carry (a letter or _, then letters, digits, _ or -); only edge notes and frontmatter edges can use it';
+
+/** Keys of the mapping form of `inverseEdge`. */
+const INVERSE_KEYS = new Set(['name', 'uri', 'visualization', 'style', 'description']);
+
+/**
+ * `{inverseEdge}` from the name form (`inverseEdge: has_employee`) or the mapping form
+ * (`inverseEdge: {name: has_employee, uri: "schema:employee", visualization: {...}, description: ...}`),
+ * else nothing, so edge types without one read exactly as before TGS 0.7. A symmetric edge type's inverse
+ * is the edge type itself, so `uri`, `visualization` and `description` there are reported and ignored.
+ */
+// @tg: implements:: [[openspec:schema-notes#Inverse edge declarations]]
+function inverseOf(raw: unknown, type: string, diag: Diag, strict: boolean): { inverseEdge?: InverseEdgeSchema } {
+  if (raw === undefined || raw === null) return {};
+  // A name edge lines cannot carry is reported, and still read like any other.
+  const checkName = (n: string) => {
+    if (!isEdgeTypeName(n)) diag(`\`inverseEdge\` '${n}': ${NAME_RULE}`, 'invalid-name');
+  };
+  if (typeof raw === 'string' && raw.trim()) {
+    checkName(raw.trim());
+    return { inverseEdge: { name: raw.trim(), uri: null, style: null } };
+  }
+  if (!isRecord(raw) || typeof raw.name !== 'string' || !raw.name.trim()) {
+    diag('`inverseEdge` must be an edge type name or a mapping with a `name`');
+    return {};
+  }
+  const name = raw.name.trim();
+  checkName(name);
+  const d: Diag = (m, c) => diag(`\`inverseEdge\`: ${m}`, c);
+  if (strict) for (const k of Object.keys(raw)) if (!INVERSE_KEYS.has(k)) d(`Unknown key '${k}' (newer TGS version?)`, 'unknown-key');
+  const vis = raw.visualization ?? raw.style;
+  if (vis !== undefined && !isRecord(vis)) d('`visualization` must be a mapping');
+  const inverse: InverseEdgeSchema = {
+    name,
+    uri: readString(raw.uri, '`uri`', d),
+    style: isRecord(vis) ? vis : null,
+    ...described(readString(raw.description, '`description`', d)),
+  };
+  const extra = inverse.uri !== null || inverse.style !== null || inverse.description !== undefined;
+  if (extra && name === type) {
+    d('a symmetric edge type is its own inverse, so `uri`, `visualization` and `description` belong on the edge type; ignored');
+    return { inverseEdge: { name, uri: null, style: null } };
+  }
+  return { inverseEdge: inverse };
 }
 
 // @tg: implements:: [[openspec:schema-notes#Property declarations]]
@@ -599,9 +666,11 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
   }
   for (const e of set.edgeTypes.values()) {
     check(e.uri, `Edge type '${e.type}'`, e.path);
+    if (e.inverseEdge) check(e.inverseEdge.uri, `Inverse '${e.inverseEdge.name}' of edge type '${e.type}'`, e.path);
     for (const p of e.properties) check(p.uri, `Property '${p.name}' of edge type '${e.type}'`, e.path);
   }
   resolveInheritance(set);
+  checkInverses(set);
   return set;
 }
 
@@ -721,6 +790,49 @@ export function concreteTypes(set: Pick<SchemaSet, 'schemas'>): TypeSchema[] {
   return [...set.schemas.values()].filter((t) => !t.abstract);
 }
 
+/**
+ * An inverse name is another name of the declaring edge type. When it is also declared as an edge type
+ * that says the same, reversed (swapped `from` and `to`, the same properties, and no other inverse),
+ * that declaration repeats the first: it is reported as `inverse-duplicate` and dropped. Any other
+ * declaration of the name, or a name two edge types claim, is an `inverse-conflict`, and the
+ * `inverseEdge` that names it is dropped, so that edge type reads as having no inverse.
+ */
+// @tg: implements:: [[openspec:schema-notes#Inverse edge declarations]]
+function checkInverses(set: SchemaSet): void {
+  const claimed = new Map<string, EdgeTypeSchema>();
+  const report = (path: string, message: string, code: string) => set.diagnostics.push({ path, line: 0, column: 0, message, code });
+  const drop = (e: EdgeTypeSchema, message: string) => {
+    report(e.path, `Edge type '${e.type}': ${message}; inverseEdge ignored`, 'inverse-conflict');
+    const copy: EdgeTypeSchema = { ...e };
+    delete copy.inverseEdge;
+    set.edgeTypes.set(e.type, copy);
+  };
+  for (const e0 of [...set.edgeTypes.values()]) {
+    // Dropped as a duplicate by an earlier edge type, or rewritten by drop().
+    if (set.edgeTypes.get(e0.type) !== e0) continue;
+    const e = e0;
+    const inv = e.inverseEdge?.name;
+    if (inv === undefined || inv === e.type) continue;
+    const other = set.edgeTypes.get(inv);
+    if (other && repeatsInverse(e, other)) {
+      report(other.path, `Edge type '${inv}' repeats '${e.type}' read from its target (${e.path}), with the same properties; declare one direction only; this declaration is ignored`, 'inverse-duplicate');
+      set.edgeTypes.delete(inv);
+      claimed.set(inv, e);
+    } else if (other) drop(e, `inverse '${inv}' is also declared as an edge type in ${other.path}, and the two declarations differ; declare one direction only`);
+    else if (claimed.has(inv)) drop(e, `inverse '${inv}' is already the inverse of '${claimed.get(inv)!.type}' (${claimed.get(inv)!.path})`);
+    else claimed.set(inv, e);
+  }
+}
+
+/** True when `other` declares `e` read from its target: ends swapped, the same properties, and no other inverse. */
+function repeatsInverse(e: EdgeTypeSchema, other: EdgeTypeSchema): boolean {
+  const names = (l: string[] | null) => (l ? [...l].sort().join('\u0000') : null);
+  if (other.inverseEdge !== undefined && other.inverseEdge.name !== e.type) return false;
+  if (names(other.from) !== names(e.to) || names(other.to) !== names(e.from)) return false;
+  const props = (x: EdgeTypeSchema) => JSON.stringify(Object.entries(compactProperties(x.properties)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  return props(e) === props(other);
+}
+
 /** Names of the allowed edge types, or null when unrestricted. */
 export function edgeNames(schema: { edges: EdgeRule[] | null }): string[] | null {
   return schema.edges ? schema.edges.map((r) => r.type) : null;
@@ -778,61 +890,75 @@ const show = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 // @tg: implements:: [[openspec:schema-notes#Value and cardinality validation]]
 // @tg: implements:: [[openspec:schema-notes#Abstract types]]
 // @tg: implements:: [[openspec:schema-notes#Base type queries]]
+// @tg: implements:: [[openspec:schema-notes#Inverse edge validation]]
 export function validateSchemas(graph: Graph, set: SchemaSet): Diagnostic[] {
   const out: Diagnostic[] = [];
   if (set.schemas.size === 0 && set.edgeTypes.size === 0) return out;
   const at = (path: string, line: number, code: string, message: string) => out.push({ path, line, column: 0, message, code });
+  const sem = edgeSemantics(set);
+  // Endpoints, properties and counts are checked on the canonical edges; which names a note may write, on the edges as written.
+  const view = isPlain(sem) ? null : canonicalView(graph, set);
+  if (view) out.push(...view.diagnostics, ...loneEnds(view));
+  // A node's labels with the supertypes of each, so checks are right whether or not the graph has the hierarchy applied.
+  const full = (node: GraphNode) => withSupertypes(node.labels, set);
+  const shown = (node: GraphNode) => graph.writtenLabels(node.id).join(', ');
   for (const n of graph.nodes()) {
     if (n.stub) continue;
     const written = graph.writtenLabels(n.id);
-    const nodeLabels = withSupertypes(n.labels, set);
     const labels = written.join(', ');
     for (const l of written) if (set.schemas.get(l)?.abstract) at(n.id, 0, 'abstract-type', `Type '${l}' is abstract; use one of its subtypes${subtypesOf(l, set).length ? ` (${subtypesOf(l, set).join(', ')})` : ''}`);
-    const schema = mergeSchemas(nodeLabels, set.schemas);
-    const outEdges = graph.outEdges(n.id);
-    if (schema) {
-      for (const p of schema.properties) {
-        const v = n.props[p.name];
-        if (!present(v)) {
-          if (p.required) at(n.id, 0, 'missing-property', `Missing required property '${p.name}' for type ${labels}`);
-          continue;
-        }
-        if (!p.many && Array.isArray(v)) at(n.id, 0, 'unexpected-list', `Property '${p.name}' holds a list but is not declared many for type ${labels}`);
-        if (p.values) for (const x of Array.isArray(v) ? v : [v]) if (!inValues(p.values, x)) at(n.id, 0, 'value-not-allowed', `Property '${p.name}' value '${show(x)}' is not one of: ${p.values.map(show).join(', ')}`);
+    const schema = mergeSchemas(full(n), set.schemas);
+    if (!schema) continue;
+    for (const p of schema.properties) {
+      const v = n.props[p.name];
+      if (!present(v)) {
+        if (p.required) at(n.id, 0, 'missing-property', `Missing required property '${p.name}' for type ${labels}`);
+        continue;
       }
-      if (schema.edges) {
-        const names = schema.edges.map((r) => r.type);
-        for (const e of outEdges) {
-          if (!names.includes(e.type)) at(e.file ?? n.id, e.line, 'edge-not-allowed', `Edge type '${e.type}' is not allowed for ${labels} (allowed: ${names.join(', ') || 'none'})`);
-        }
-        for (const r of schema.edges) {
-          const own = outEdges.filter((e) => e.type === r.type);
-          if (r.required && own.length === 0) at(n.id, 0, 'missing-edge', `Missing required edge '${r.type}' for type ${labels}`);
-          if (!r.many && own.length > 1) at(own[1]!.file ?? n.id, own[1]!.line, 'too-many-edges', `Edge type '${r.type}' allows one edge for ${labels}, found ${own.length}`);
-        }
-      }
+      if (!p.many && Array.isArray(v)) at(n.id, 0, 'unexpected-list', `Property '${p.name}' holds a list but is not declared many for type ${labels}`);
+      if (p.values) for (const x of Array.isArray(v) ? v : [v]) if (!inValues(p.values, x)) at(n.id, 0, 'value-not-allowed', `Property '${p.name}' value '${show(x)}' is not one of: ${p.values.map(show).join(', ')}`);
     }
-    for (const e of outEdges) {
-      const et = set.edgeTypes.get(e.type);
-      const targets = schema?.edges?.find((r) => r.type === e.type)?.targets ?? et?.to ?? null;
-      if (targets) {
-        const t = graph.node(e.target);
-        if (t && !t.stub && t.labels.length && !withSupertypes(t.labels, set).some((l) => targets.includes(l))) {
-          at(e.file ?? n.id, e.line, 'wrong-target-type', `Edge '${e.type}' expects target type ${targets.join(' or ')}, found ${graph.writtenLabels(t.id).join(', ')}`);
-        }
+    if (!schema.edges) continue;
+    const names = schema.edges.map((r) => r.type);
+    for (const e of graph.outEdges(n.id)) {
+      if (!names.includes(e.type)) at(e.file ?? n.id, e.line, 'edge-not-allowed', `Edge type '${e.type}' is not allowed for ${labels} (allowed: ${names.join(', ') || 'none'})`);
+    }
+    const sides = view ? edgesFrom(view, n.id, sem) : graph.outEdges(n.id).map((e) => ({ name: e.type, edge: e }));
+    for (const r of schema.edges) {
+      const own = sides.filter((x) => x.name === r.type).map((x) => x.edge);
+      if (r.required && own.length === 0) at(n.id, 0, 'missing-edge', `Missing required edge '${r.type}' for type ${labels}`);
+      if (!r.many && own.length > 1) at(writtenAt(own[1]!), own[1]!.line, 'too-many-edges', `Edge type '${r.type}' allows one edge for ${labels}, found ${own.length}`);
+    }
+  }
+  for (const e of (view ?? graph).edges()) {
+    const where = writtenAt(e);
+    if (graph.node(e.written?.reversed ? e.target : e.source)?.stub) continue;
+    const src = graph.node(e.source);
+    const tgt = graph.node(e.target);
+    const et = set.edgeTypes.get(e.type);
+    const rules = (node: GraphNode | undefined) => (node && !node.stub ? mergeSchemas(full(node), set.schemas)?.edges : null) ?? null;
+    const typed = (node: GraphNode | undefined): node is GraphNode => !!node && !node.stub && node.labels.length > 0;
+    const targets = rules(src)?.find((r) => r.type === e.type)?.targets ?? et?.to ?? null;
+    if (targets && typed(tgt) && !full(tgt).some((l) => targets.includes(l))) {
+      at(where, e.line, 'wrong-target-type', `Edge '${e.type}' expects target type ${targets.join(' or ')}, found ${shown(tgt)}`);
+    }
+    // A type's rule for the inverse name constrains the other end, read from that type.
+    const inv = sem.inverseName.get(e.type);
+    const back = inv ? rules(tgt)?.find((r) => r.type === inv)?.targets : null;
+    if (inv && back && typed(src) && !full(src).some((l) => back.includes(l))) {
+      at(where, e.line, 'wrong-target-type', `Edge '${inv}' expects target type ${back.join(' or ')}, found ${shown(src)}`);
+    }
+    if (!et) continue;
+    if (et.from && typed(src) && !full(src).some((l) => et.from!.includes(l))) {
+      at(where, e.line, 'wrong-source-type', `Edge '${e.type}' expects source type ${et.from.join(' or ')}, found ${shown(src)}`);
+    }
+    for (const p of et.properties) {
+      const v = e.props[p.name];
+      if (!present(v)) {
+        if (p.required) at(where, e.line, 'missing-edge-property', `Missing required property '${p.name}' on edge '${e.type}'`);
+        continue;
       }
-      if (!et) continue;
-      if (et.from && n.labels.length && !nodeLabels.some((l) => et.from!.includes(l))) {
-        at(e.file ?? n.id, e.line, 'wrong-source-type', `Edge '${e.type}' expects source type ${et.from.join(' or ')}, found ${labels}`);
-      }
-      for (const p of et.properties) {
-        const v = e.props[p.name];
-        if (!present(v)) {
-          if (p.required) at(e.file ?? n.id, e.line, 'missing-edge-property', `Missing required property '${p.name}' on edge '${e.type}'`);
-          continue;
-        }
-        if (p.values) for (const x of Array.isArray(v) ? v : [v]) if (!inValues(p.values, x)) at(e.file ?? n.id, e.line, 'edge-value-not-allowed', `Edge property '${p.name}' value '${show(x)}' is not one of: ${p.values.map(show).join(', ')}`);
-      }
+      if (p.values) for (const x of Array.isArray(v) ? v : [v]) if (!inValues(p.values, x)) at(where, e.line, 'edge-value-not-allowed', `Edge property '${p.name}' value '${show(x)}' is not one of: ${p.values.map(show).join(', ')}`);
     }
   }
   return out;

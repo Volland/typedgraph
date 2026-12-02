@@ -1,4 +1,4 @@
-import type { CodeMode, StyleSource } from '@obsigraph/core';
+import { OnSaveSync, syncInverseEdges, syncSummary, type CodeMode, type StyleSource, type SyncFiles, type SyncResult } from '@obsigraph/core';
 import { getIcon, Keymap, MarkdownView, Notice, parseYaml, Plugin, type WorkspaceLeaf } from 'obsidian';
 import { latLinkTarget } from './lat-links';
 import { makeStyler, type Styler } from './render/styler';
@@ -34,6 +34,8 @@ export default class ObsigraphPlugin extends Plugin {
   tgConfig!: TgConfigSync;
   /** Holds `.tg/config.json` under Obsidian's external change monitoring while sync is on. */
   private tgWatch!: TgConfigWatch;
+  private reindexActive = false;
+  private onSave: OnSaveSync | null = null;
 
   // @tg: implements:: [[openspec:graph-query-block#Block structure]]
   async onload(): Promise<void> {
@@ -83,6 +85,17 @@ export default class ObsigraphPlugin extends Plugin {
     // Obsidian sends no event when its "Excluded files" change, so this applies them on demand.
     this.addCommand({ id: 'reindex-vault', name: 'Re-index vault', callback: () => void this.reindexVault() });
     registerSchemaCommands(this);
+    this.addCommand({ id: 'sync-inverse-edges', name: 'Write missing inverse edges in the vault', callback: () => void this.syncInverses() });
+    this.addCommand({
+      id: 'sync-inverse-edges-note',
+      name: 'Write missing inverse edges of the current note',
+      checkCallback: (checking) => {
+        const file = this.app.workspace.getActiveFile();
+        if (!file || file.extension !== 'md') return false;
+        if (!checking) void this.syncInverses(new Set([file.path]));
+        return true;
+      },
+    });
 
     // lat.md ids such as [[file#Heading#Sub]] are not Obsidian heading links; resolve them with the lat resolver.
     this.registerDomEvent(
@@ -130,6 +143,14 @@ export default class ObsigraphPlugin extends Plugin {
       this.register(this.onStylesChanged(() => counts.update()));
       await this.index.build((done, total) => status.setText(`Typed Graph: indexing ${done}/${total}`));
       counts.update();
+      // Saved notes keep the other ends of their inverse edges written, once the vault is indexed.
+      const onSave = (this.onSave = new OnSaveSync((only) => this.runInverseSync(only), () => Math.max(1000, this.settings.refreshDebounceMs)));
+      this.register(() => onSave.cancel());
+      this.register(
+        this.index.graph.onChange((paths) => {
+          if (this.settings.inverseOnSave && this.index.ready && !this.reindexActive) onSave.changed(paths);
+        }),
+      );
     });
   }
 
@@ -153,10 +174,44 @@ export default class ObsigraphPlugin extends Plugin {
     }
     // One at a time, so two passes never interleave.
     this.reindexing = this.reindexing
-      .then(() => this.index.reindex((done, total) => this.status?.setText(`Typed Graph: re-indexing ${done}/${total}`)))
+      .then(() => {
+        this.reindexActive = true;
+        return this.index.reindex((done, total) => this.status?.setText(`Typed Graph: re-indexing ${done}/${total}`));
+      })
+      .finally(() => {
+        this.reindexActive = false;
+      })
       .then(() => this.counts?.update())
       .catch((e: unknown) => console.error('Typed Graph: re-index failed', e));
     return this.reindexing;
+  }
+
+  /** Notes as the inverse-edge sync reads and writes them. */
+  private syncFiles(): SyncFiles {
+    const { vault } = this.app;
+    return {
+      read: async (p) => {
+        const f = vault.getFileByPath(p);
+        return f ? vault.cachedRead(f) : null;
+      },
+      mtime: (p) => vault.getFileByPath(p)?.stat.mtime ?? null,
+      process: async (p, fn) => {
+        const f = vault.getFileByPath(p);
+        if (f) await vault.process(f, fn);
+      },
+    };
+  }
+
+  private runInverseSync(only?: ReadonlySet<string>): Promise<SyncResult> {
+    return syncInverseEdges(this.index.graph, this.index.schemas(), this.syncFiles(), this.settings, only);
+  }
+
+  /** Write the missing ends of inverse and symmetric edges in the vault, or in the given notes, and say what changed. */
+  // @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]]
+  async syncInverses(only?: ReadonlySet<string>): Promise<void> {
+    if (!this.index.ready) return void new Notice('Typed Graph is still indexing the vault.');
+    if (this.settings.inversePlacement === 'frontmatter' && !this.settings.frontmatterEdges) new Notice('Frontmatter placement needs "Frontmatter links as edges", or the links it writes are not read as edges.');
+    new Notice(syncSummary(await this.runInverseSync(only)));
   }
 
   /** Re-index once folder-setting edits pause. */

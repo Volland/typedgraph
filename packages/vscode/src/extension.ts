@@ -1,12 +1,16 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import * as vscode from 'vscode';
+import { OnSaveSync, schemasFromGraph, syncInverseEdges, syncSummary, type SyncFiles, type SyncResult } from '@obsigraph/core';
 import { panelRows, type ActiveFile, type BacklinkGroup, type BacklinkItem } from './backlinks';
 import { buildHtml, exportFileName } from './export';
 import { GraphSession, type GraphScope, type SessionView } from './graph-session';
 import { buildGraphPdf, type Scene } from './pdf';
 import { BAD_TITLE, luhmannParentOf, planWorkspaceNote, typesIn } from './new-note';
 import { overrideOf, workspaceSchemaFolder } from './schema-folder';
+import { inverseSettings, needsReindex } from './inverse-edges';
 import { needsSetup, runSetup } from './setup';
 import { WorkspaceIndex } from './workspace-index';
 
@@ -21,6 +25,7 @@ type Node = { kind: 'group'; group: BacklinkGroup } | { kind: 'item'; item: Back
 // @tg: implements:: [[openspec:vscode-extension#No telemetry]]
 // @tg: implements:: [[openspec:vscode-extension#Set up TypeGraph]]
 // @tg: implements:: [[openspec:vscode-extension#Whole project graph]]
+// @tg: implements:: [[openspec:vscode-extension#Write missing inverse edges]]
 // @tg: implements:: [[openspec:graph-export#Export commands from the editor and the panel]]
 // @tg: implements:: [[openspec:graph-export#Export the graph as standalone HTML]]
 // @tg: implements:: [[openspec:vscode-extension#Typed backlinks for notes]]
@@ -35,9 +40,14 @@ export function activate(context: vscode.ExtensionContext): void {
   const fullGraphLimit = () => Math.max(10, vscode.workspace.getConfiguration('typegraph').get<number>('fullGraphLimit', 2000));
   const session = new GraphSession(() => index!.graph, fullGraphLimit);
 
+  const inverse = () => {
+    const c = vscode.workspace.getConfiguration('typegraph');
+    return inverseSettings((key, fallback) => c.get(key, fallback));
+  };
   const settings = () => {
     const c = vscode.workspace.getConfiguration('typegraph');
-    return { roots: c.get<string[]>('roots', ['.']), ignore: c.get<string[]>('ignore', ['node_modules']), asciidoc: c.get<boolean>('asciidoc', true) };
+    // Links the inverse-edge sync writes into frontmatter must count as edges, or the next run writes them again.
+    return { roots: c.get<string[]>('roots', ['.']), ignore: c.get<string[]>('ignore', ['node_modules']), asciidoc: c.get<boolean>('asciidoc', true), frontmatterEdges: inverse().inversePlacement === 'frontmatter' };
   };
   // A schemaFolder the user set wins; otherwise .tg/config.json is read on every use, so an edit to it applies at once.
   const schemaChoice = () => workspaceSchemaFolder(folder!.uri.fsPath, overrideOf(vscode.workspace.getConfiguration('typegraph').inspect<string>('schemaFolder')));
@@ -126,7 +136,7 @@ export function activate(context: vscode.ExtensionContext): void {
       if (n?.kind === 'group') return n.group.items.map((item) => ({ kind: 'item', item, folder: folder.uri.fsPath }));
       if (n) return [];
       if (!index) return [];
-      return panelRows(index, activeFile(), needsSetup(folder.uri.fsPath));
+      return panelRows(index, activeFile(), needsSetup(folder.uri.fsPath), schemasFromGraph(index.graph, schemaFolder()));
     },
   };
 
@@ -280,6 +290,51 @@ export function activate(context: vscode.ExtensionContext): void {
     if (title) await createNote({ type: parent.type, title: title.trim(), folder: await targetFolder(), parent: { ...parent, placement } });
   };
 
+  // Notes the inverse-edge sync saved itself: their save does not start another sync.
+  const writing = new Set<string>();
+  const relOf = (uri: vscode.Uri) => vscode.workspace.asRelativePath(uri, false).split('\\').join('/');
+  const syncFiles = (): SyncFiles => {
+    const root = folder!.uri.fsPath;
+    return {
+      read: (p) => readFile(join(root, ...p.split('/')), 'utf8').catch(() => null),
+      mtime: (p) => {
+        try {
+          return statSync(join(root, ...p.split('/'))).mtimeMs;
+        } catch {
+          return null;
+        }
+      },
+      // Through the editor, so an open note shows the change; a note with unsaved edits is changed but left for you to save.
+      process: async (p, fn) => {
+        const uri = vscode.Uri.joinPath(folder!.uri, ...p.split('/'));
+        const doc = await vscode.workspace.openTextDocument(uri);
+        const text = doc.getText();
+        const next = fn(text);
+        if (next === text) return;
+        const dirty = doc.isDirty;
+        const edit = new vscode.WorkspaceEdit();
+        edit.replace(uri, new vscode.Range(doc.positionAt(0), doc.positionAt(text.length)), next);
+        if (!(await vscode.workspace.applyEdit(edit)) || dirty) return;
+        writing.add(p);
+        if (!(await doc.save())) writing.delete(p);
+      },
+    };
+  };
+  const runInverseSync = async (only?: ReadonlySet<string>): Promise<SyncResult> => {
+    await ensureLoaded();
+    // The saved notes as they are on disk now, before the plan reads the graph.
+    for (const p of only ?? []) await index!.update(p);
+    return syncInverseEdges(index!.graph, schemasFromGraph(index!.graph, schemaFolder()), syncFiles(), inverse(), only);
+  };
+  const syncInverses = async (note: boolean) => {
+    if (!folder) return void vscode.window.showInformationMessage('Open a workspace folder first.');
+    const path = note ? activePath() : null;
+    if (note && (!path || !path.endsWith('.md'))) return void vscode.window.showInformationMessage('Open a Markdown note first.');
+    vscode.window.showInformationMessage(syncSummary(await runInverseSync(path ? new Set([path]) : undefined)));
+  };
+  // Own writes are filtered by `writing` above, so the debouncer is not told about them.
+  const onSave = new OnSaveSync(async (only) => ({ ...(await runInverseSync(only)), written: [] }), () => 1000);
+
   const watcher = vscode.workspace.createFileSystemWatcher(SOURCE_GLOB);
   context.subscriptions.push(
     vscode.window.createTreeView('typegraph.backlinks', { treeDataProvider: tree }),
@@ -291,7 +346,17 @@ export function activate(context: vscode.ExtensionContext): void {
       changed.fire();
       postGraph();
     }),
-    vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('typegraph') && reload()),
+    vscode.workspace.onDidChangeConfiguration((e) => needsReindex((s) => e.affectsConfiguration(s)) && reload()),
+    vscode.workspace.onDidSaveTextDocument((doc) => {
+      if (!folder || doc.uri.scheme !== 'file') return;
+      const rel = relOf(doc.uri);
+      if (writing.delete(rel)) return;
+      if (!rel.endsWith('.md') || rel.startsWith('..') || !inverse().inverseOnSave || !index) return;
+      onSave.changed([rel]);
+    }),
+    { dispose: () => onSave.cancel() },
+    vscode.commands.registerCommand('typegraph.syncInverseEdges', () => syncInverses(false)),
+    vscode.commands.registerCommand('typegraph.syncInverseEdgesNote', () => syncInverses(true)),
     vscode.commands.registerCommand('typegraph.openGraph', () => openGraph('file')),
     vscode.commands.registerCommand('typegraph.openFullGraph', () => openGraph('project')),
     vscode.commands.registerCommand('typegraph.exportGraphHtml', () => exportGraph('html')),

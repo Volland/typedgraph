@@ -68,6 +68,16 @@ RETURN p.title AS person, w.role AS role, w.since AS since
 ORDER BY since
 ```
 
+[[Relations]] declares `has_employee` as the inverse of `works_at`, so the same question can be asked from the company's side, with the arrow pointing out of it. Both queries return the same rows:
+
+```graph-query
+view: table
+
+MATCH (c:Company {title: "Acme"})-[w:has_employee]->(p)
+RETURN p.title AS person, w.role AS role, w.since AS since
+ORDER BY since
+```
+
 Leave the type out to match any relationship, or list alternatives with `|`:
 
 ```graph-query

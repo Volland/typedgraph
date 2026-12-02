@@ -7,3 +7,7 @@ Initech funds ranking research and competes with Globex, which has no note, so G
 
 funds:: [[Ranking]] {amount: 120000, currency: EUR}
 -competes_with:: [[Globex]]
+
+## People
+
+has_employee:: [[Carol]] {role: "staff engineer", since: 2021}

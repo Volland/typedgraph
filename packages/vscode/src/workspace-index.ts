@@ -14,14 +14,16 @@ export interface IndexOptions {
   ignore: string[];
   /** Index `.adoc` files as notes beside Markdown; on by default. */
   asciidoc?: boolean;
+  /** Also read links in frontmatter properties as edges; on when inverse edges are written to frontmatter. */
+  frontmatterEdges?: boolean;
 }
 
 const clean = (p: string): string => posix.normalize(p.replace(/\\/g, '/')).replace(/^\.\/?/, '').replace(/\/+$/, '');
 
 /**
  * The typed graph of a workspace: markdown notes plus the derived code layer
- * from annotated source files, kept current per file. Read-only: nothing is
- * ever written into the indexed folders.
+ * from annotated source files, kept current per file. Read-only: the index
+ * itself never writes into the indexed folders.
  */
 // @tg: implements:: [[vscode#Workspace index]] {since: "2026-10-04"}
 // @lat: [[vscode#Workspace index]]
@@ -38,7 +40,7 @@ export class WorkspaceIndex {
   constructor(private readonly opts: IndexOptions) {
     this.asciidoc = opts.asciidoc ?? true;
     this.roots = [...new Set((opts.roots.length ? opts.roots : ['.']).map(clean))];
-    this.graph = new Graph(pathResolver(() => this.notes), (link, sub) => (this.inserted.has(`${link}#${sub}`) ? `${link}#${sub}` : null), { parseYaml });
+    this.graph = new Graph(pathResolver(() => this.notes), (link, sub) => (this.inserted.has(`${link}#${sub}`) ? `${link}#${sub}` : null), { parseYaml, frontmatterEdges: opts.frontmatterEdges ?? false });
   }
 
   /** True when a workspace-relative path lies under a root and outside dot and ignored folders. */

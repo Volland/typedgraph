@@ -45,8 +45,16 @@ export interface ParseOptions {
 /** Edge type given to plain links when link edges are on. */
 export const LINK_EDGE_TYPE = 'links_to';
 
+/** An edge type name as an edge line can carry it: a letter or `_`, then letters, digits, `_` or `-`. */
+const EDGE_TYPE = '[\\p{L}_][\\p{L}\\p{N}_-]*';
+const EDGE_TYPE_NAME = new RegExp(`^${EDGE_TYPE}$`, 'u');
 // Optional list marker or blockquote, optional sign, type, `::`, then the value.
-const EDGE_LINE = /^\s*(?:(?:[-*+]|\d+[.)])\s+|>\s*)*([+-]?)([\p{L}_][\p{L}\p{N}_-]*)::\s*(.*)$/u;
+const EDGE_LINE = new RegExp(`^\\s*(?:(?:[-*+]|\\d+[.)])\\s+|>\\s*)*([+-]?)(${EDGE_TYPE})::\\s*(.*)$`, 'u');
+
+/** True when an edge line can carry `name` as its type, so `name:: [[X]]` is an edge of that type. */
+export function isEdgeTypeName(name: string): boolean {
+  return EDGE_TYPE_NAME.test(name);
+}
 const LINK = /\[\[([^\]|#]*)(?:#([^\]|]*))?(?:\|([^\]]*))?\]\]/y;
 // `[text](dest)` or `[text](<dest with spaces>)`, with an optional title.
 const MD_LINK = /\[((?:[^[\]]|\[[^\]]*\])*)\]\(\s*(<[^>\n]*>|[^)\s]*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/y;

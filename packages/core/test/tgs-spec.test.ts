@@ -18,6 +18,7 @@ import {
   validateSchemas,
   type Diagnostic,
   type NoteInput,
+  type EdgeTypeSchema,
   type SchemaSet,
 } from '../src/index.js';
 import { exportShacl, importShacl } from '../src/shacl.js';
@@ -49,6 +50,10 @@ function graphOf(notes: NoteInput[]): Graph {
   return graph;
 }
 
+/** What the mapping form of an inverse adds to its name, in the form of the conformance examples. */
+const inverseDecl = (inv: EdgeTypeSchema['inverseEdge'], prefixes: Record<string, string>) =>
+  inv && (inv.uri !== null || inv.style !== null || inv.description) ? { inverse: { iri: iriOf(inv, inv.name, DEFAULT_BASE_IRI, prefixes), visualization: inv.style, ...(inv.description ? { description: inv.description } : {}) } } : {};
+
 /** Declarations in an implementation-neutral form: names, expanded IRIs and defaults applied. */
 function declarations(set: SchemaSet) {
   const iri = (d: { uri: string | null }, name: string) => iriOf(d, name, DEFAULT_BASE_IRI, set.prefixes);
@@ -73,7 +78,7 @@ function declarations(set: SchemaSet) {
       })),
     edgeTypes: [...set.edgeTypes.values()]
       .sort((a, b) => a.type.localeCompare(b.type))
-      .map((e) => ({ name: e.type, note: e.path, iri: iri(e, e.type), from: e.from, to: e.to, properties: props(e.properties), ...(e.description ? { description: e.description } : {}) })),
+      .map((e) => ({ name: e.type, note: e.path, iri: iri(e, e.type), from: e.from, to: e.to, properties: props(e.properties), ...(e.description ? { description: e.description } : {}), ...(e.inverseEdge ? { inverseEdge: e.inverseEdge.name } : {}), ...inverseDecl(e.inverseEdge, set.prefixes) })),
   };
 }
 
@@ -138,6 +143,18 @@ describe('TGS JSON Schema', () => {
     }
   });
 
+  // @tg: verifies:: [[tests/inverse-edges#Inverse declared as a mapping]] {level: unit}
+  // @lat: [[tests/inverse-edges#Inverse declared as a mapping]]
+  it('accepts both forms of inverseEdge and rejects a mapping without a name or with unknown keys', () => {
+    expect(validateJson({ edgeTypes: { a: { inverseEdge: 'b' } } })).toBe(true);
+    expect(validateJson({ edgeTypes: { a: { inverseEdge: { name: 'b', uri: 'schema:employee', visualization: { line: 'dashed' }, description: 'B of A.' } } } })).toBe(true);
+    expect(validateJson({ edgeTypes: { 'a-b': { inverseEdge: 'x-' } } })).toBe(true);
+    expect(validateJson({ edgeTypes: { 'schema:worksFor': {} } })).toBe(false);
+    for (const bad of [{ uri: 'x:y' }, { name: 'b', colour: 'red' }, { name: 'not a name' }, ['b'], 'has.employee', 'a:b', '-x', { name: 'a/b' }]) {
+      expect(validateJson({ edgeTypes: { a: { inverseEdge: bad } } }), JSON.stringify(bad)).toBe(false);
+    }
+  });
+
   // @tg: verifies:: [[tests/tgs-spec#Namespace terms documented]] {since: "2026-10-06", level: unit}
   // @lat: [[tests/tgs-spec#Namespace terms documented]]
   // @tg: verifies:: [[openspec:tgs-spec#Namespace IRI#Namespace documented]]
@@ -195,7 +212,6 @@ describe('TGS AsciiDoc notes', () => {
   // @tg: verifies:: [[openspec:tgs-spec#TGS 0.6 published#Published 0.6 at typedgraph.org]] {level: unit}
   // @lat: [[tests/tgs-spec#Version 0.6 published at typedgraph.org]]
   it('publishes 0.6 with every identifier under typedgraph.org', () => {
-    // 0.6 is archived as published.
     const spec = readFileSync(join(SPEC, 'archive/v0.6/SPEC.md'), 'utf8');
     expect(spec).toContain('# Typed Graph Schema (TGS) 0.6');
     expect(spec).toContain('| **This version** | `https://typedgraph.org/spec/tgs/v0.6/` |');
@@ -222,6 +238,25 @@ describe('TGS AsciiDoc notes', () => {
     const v06 = ajv.compile({ ...JSON.parse(readFileSync(join(SPEC, 'archive/v0.6/tgs.schema.json'), 'utf8')), $id: 'urn:test:v0.6' });
     expect(v06({ schemas: { A: { abstract: true }, B: { is: 'A' } } })).toBe(false);
     expect(validateJson({ schemas: { A: { abstract: true }, B: { is: 'A' } } })).toBe(true);
+  });
+
+  // @tg: verifies:: [[openspec:tgs-spec#TGS 0.7 published#0.6 note under 0.7]] {level: unit}
+  // @tg: verifies:: [[tests/inverse-edges#TGS 0.7 published with inverse edges]] {level: unit}
+  // @lat: [[tests/inverse-edges#TGS 0.7 published with inverse edges]]
+  it('publishes 0.7 with inverse edges, keeping 0.6 unchanged in the archive', () => {
+    const spec = readFileSync(join(SPEC, 'SPEC.md'), 'utf8');
+    expect(spec).toContain('# Typed Graph Schema (TGS) 0.7');
+    expect(spec).toContain('| **This version** | `https://typedgraph.org/spec/tgs/v0.7/` |');
+    expect(spec).toContain('### 6.1 Inverse and symmetric edge types');
+    expect(JSON.parse(readFileSync(join(SPEC, 'tgs.schema.json'), 'utf8')).$id).toBe('https://typedgraph.org/spec/tgs/v0.7/tgs.schema.json');
+    expect(readFileSync(join(__dirname, '../../../site/build-spec.mjs'), 'utf8')).toContain("const VERSION = '0.7'");
+    expect(readFileSync(join(SPEC, 'archive/v0.6/SPEC.md'), 'utf8')).not.toContain('inverseEdge');
+    // Every 0.6 conformance example reads the same under 0.7.
+    for (const name of readdirSync(join(SPEC, 'archive/v0.6/examples'))) {
+      const set = schemasFromGraph(graphOf(loadVault(join(SPEC, 'archive/v0.6/examples', name, 'vault'))), 'Types/');
+      const expected = JSON.parse(readFileSync(join(SPEC, 'archive/v0.6/examples', name, 'expected.json'), 'utf8')) as { edgeTypes: unknown };
+      expect(declarations(set).edgeTypes, name).toEqual(expected.edgeTypes);
+    }
   });
 
   // @tg: verifies:: [[openspec:tgs-spec#Namespace IRI#Former namespace imported]] {level: unit}

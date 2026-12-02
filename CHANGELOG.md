@@ -42,6 +42,29 @@ Types can inherit from other types, abstract or not (TGS 0.7, Volland/typedgraph
 - **TGS 0.7 is now the current specification.**
 - **For library users:** `SchemaSet.schemas` now holds each type's effective declaration (i.e. including properties from supertypes). `SchemaSet.declared` keeps the types as written, and `SchemaSet.supertypes` lists each type's supertypes. `Graph.setTypeHierarchy` applies a hierarchy, and `Graph.writtenLabels` returns a note's labels without superty
 
+## Unreleased
+
+Inverse and symmetric edge types: each note can write a relation from its own side (Volland/typedgraph#20).
+
+### Added
+
+- **Inverse and symmetric edge types via `inverseEdge` in schema notes (TGS 0.7).**
+  - **Schema:** An edge type can name its reverse direction with `inverseEdge`. With `worksAt: {from: Person, to: Company, inverseEdge: hasEmployee}`, writing `Acme hasEmployee:: [[Ada]]` means `Ada worksAt Acme`, with the same properties. `friendsWith: {inverseEdge: friendsWith}` makes an edge type symmetric. The mapping form `inverseEdge: {name: has_employee, uri: "schema:employee", visualization: {...}, description: ...}` gives the inverse direction its own IRI for export, its own look (attributes it leaves out come from the edge type) and its own description. An inverse name that two edge types share, or that is also declared as a different edge type, is an `inverse-conflict` error. An edge type that only repeats the inverse (ends swapped, same properties) is an `inverse-duplicate` warning and is ignored. TGS 0.6 is archived unchanged. There is a new conformance example `10-inverse-edges`.
+  - **Canonical edge view.** `canonicalView(graph, schemas)` turns edges written with an inverse name around and merges the two written ends of one edge. When the two ends disagree on a property, or one denies what the other asserts, it reports `inverse-mismatch`. The graph built from markdown is unchanged.
+  - **Validation** checks endpoints, edge properties and edge counts in the declared direction. An edge written from the other end satisfies a required edge. `tg validate` and the plugin's diagnostics report an edge written at one end only as `missing-inverse`. `tg ontology` lists inverse names and symmetric edge types, and `tg ontology check` accepts inverse names and reports `inverse-mismatch`.
+  - **Cypher.** In `tg cypher`, the Obsidian plugin and the sidecar's built-in engine, a pattern with an inverse name matches the declared edge the other way round. A symmetric edge type matches in both directions. A directed pattern on a symmetric type, such as `(a)-[:friendsWith]->(b)`, is treated as undirected: it matches friendships written either way, exactly like `(a)-[:friendsWith]-(b)`. The result also carries a notice that says so and suggests writing the undirected `-[:friendsWith]-`.
+  - **Keeping both ends written.** `tg inverses [--write]` writes the missing end of each inverse or symmetric edge into the note at its other end, with its properties. It can go under a heading (`--heading`, default `Relations`), at the end of the note, or into frontmatter (`--placement`). It also rewrites the end that loses a property mismatch. Two separate options each pick a source of truth, `declared` (the end written with the declared name) or `last-edited` (the more recently modified note):
+    - `--property-winner declared|last-edited` decides whose properties are kept when the ends differ.
+    - `--deletion-winner keep|declared|last-edited` decides what happens to a lone end. `keep`, the default, always writes its other end. `declared` and `last-edited` mirror deletions: that source of truth decides whether a lone end is new (its other end is added) or left over from a deleted edge (it is removed).
+
+    In Obsidian and in VS Code, two commands ("Write missing inverse edges in the vault" and "… of the current note") and a "Write inverse edges on save" setting do the same, with the same choices as settings.
+  - **SHACL.** The inverse is exported and imported as a `tgs:inverseEdge` blank node on the edge shape, with its `sh:path` IRI, `sh:name`, `sh:description` and `tgs:visualization`. A type rule for the inverse name uses the inverse's IRI as its `sh:path`.
+  - **Displays.** VS Code backlinks group an incoming edge under its name at the open note, so an incoming `worksAt` shows as `hasEmployee`. The plugin's type details list inverse names among a type's edges.
+
+### Changed
+
+- **Edge type names are checked.** An edge type name (a key under `edgeTypes:`) or an inverse name that an edge line cannot carry is now reported as the new `invalid-name` warning. Such names don't follow the rule of a letter or `_`, then letters, digits, `_` or `-`; examples are `schema:worksFor`, `has.part`, `a/b` or `-knows`. The declaration is still read, because edge notes and frontmatter edges can use such a name, but no `name:: [[...]]` line can. Before, such names were accepted without a warning. Use `uri` to give an edge type a CURIE such as `schema:worksFor`.
+
 ## 0.31.0 — 2026-11-24
 
 OpenFlow joins the spec frameworks `tg` traces.

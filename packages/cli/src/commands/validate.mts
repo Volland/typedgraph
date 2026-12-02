@@ -10,6 +10,7 @@ const USAGE = 'validate [--vault dir] [--schema-folder Types] [--only codes] [--
 /** Short descriptions for SARIF rules, from the TGS specification's diagnostics table. */
 const RULES: Record<string, string> = {
   'invalid-declaration': 'A schema key has a value of the wrong shape',
+  'invalid-name': 'An edge type or inverse name is not one an edge line can carry',
   'unknown-kind': 'A property declares an unsupported kind',
   'duplicate-declaration': 'A type, edge type or prefix is declared in more than one schema note',
   'unknown-prefix': 'A uri uses a prefix that is not declared',
@@ -25,6 +26,10 @@ const RULES: Record<string, string> = {
   'wrong-source-type': 'The edge source has none of the edge type\'s source types',
   'missing-edge-property': 'A required edge property is absent',
   'edge-value-not-allowed': 'An edge property value is not one of its allowed values',
+  'inverse-conflict': 'An inverse edge name is claimed by two edge types, or also declared as a different edge type',
+  'inverse-duplicate': 'An inverse edge name is also declared as an edge type that says the same, reversed; that declaration is ignored',
+  'inverse-mismatch': 'The two ends of one inverse or symmetric edge have different properties, or one denies what the other asserts',
+  'missing-inverse': 'An inverse or symmetric edge is written at one end only',
   'edge-syntax': 'A malformed edge line, property block or duplicate edge id',
   style: 'An invalid visualization value',
   embed: 'A malformed, ambiguous or unpinned edge embed',
