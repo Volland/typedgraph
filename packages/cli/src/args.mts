@@ -8,7 +8,7 @@ export interface FlagInfo {
   placeholder?: string;
   /** The values a string option or argument accepts; shown as `<a|b|c>` in help when there is no placeholder. Documentation only: the parser does not enforce them. */
   choices?: readonly string[];
-  /** Value a string option takes when omitted; shown as is in help (`--schema-folder Types`) instead of the placeholder. */
+  /** Value a string option takes when omitted; shown as is in help (`--schema-folder Types`) when there is no placeholder or choices. */
   default?: string;
   /** Whether the option or argument must be given (default `false`). Documentation only: the parser does not enforce it. */
   required?: boolean;

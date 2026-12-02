@@ -56,7 +56,7 @@ Under `--json`, `section`, `refs`, `locate`, `expand`, `search` and `edges` prin
 
 `tg <command> --help` and `tg help <command>` print the summary, the usage, the command's described options, then the global options, in one aligned column.
 
-Aliases share a line, and a string option shows its default without brackets, else `<placeholder>`, else `<choice|choice>`, else `<value>`.
+Aliases share a line, and a string option shows `<placeholder>`, else `<choice|choice>`, else its default without brackets, else `<value>`.
 
 ### Unknown command help
 
@@ -72,7 +72,7 @@ Aliases share a line, and a string option shows its default without brackets, el
 
 ### Option labels
 
-Aliases share a label with short names first; a string option shows its default bare, else `<placeholder>`, else `<choice|choice>`, else `<value>`; a bool shows none.
+Aliases share a label with short names first; a string option shows `<placeholder>`, else `<choice|choice>`, else its default bare, else `<value>`; a bool shows none.
 
 An option without a description is printed as its label alone.
 

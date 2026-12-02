@@ -13,16 +13,18 @@ function valueName(info: FlagInfo): string | undefined {
   return info.placeholder ?? info.choices?.join('|');
 }
 
-/** A string option's value in help and usage: its default as is, else `<placeholder>`, else `<choice|choice>`, else `<value>`; nothing for a bool. */
+/** A string option's value in help and usage: `<placeholder>`, else `<choice|choice>`, else its default as is, else `<value>`; nothing for a bool. */
 function optionValue(info: FlagInfo): string {
   if (info.kind !== 'string') return '';
-  return info.default !== undefined ? ` ${info.default}` : ` <${valueName(info) ?? 'value'}>`;
+  const name = valueName(info);
+  if (name !== undefined) return ` <${name}>`;
+  return info.default !== undefined ? ` ${info.default}` : ' <value>';
 }
 
 /**
  * Help rows for an option table: aliases sharing one `FlagInfo` share a row
- * (short names first), and a string option shows its default as is, else
- * `<placeholder>`, else its choices as `<a|b>`, else `<value>`.
+ * (short names first), and a string option shows `<placeholder>`, else its
+ * choices as `<a|b>`, else its default as is, else `<value>`.
  */
 export function optionRows(flags: Record<string, FlagInfo>): { label: string; description: string }[] {
   return optionGroups(flags).map(([info, names]) => ({ label: names.join(', ') + optionValue(info), description: info.description ?? '' }));

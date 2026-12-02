@@ -97,11 +97,13 @@ describe('commandHelpText', () => {
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option values in help]] {level: unit}
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option aliases in help]] {level: unit}
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option without a description]] {level: unit}
-  it('labels aliases short first and string values by bare default, <placeholder>, <choices> or <value>', () => {
+  it('labels aliases short first and string values by <placeholder>, <choices>, bare default or <value>', () => {
     const quiet: FlagInfo = { kind: 'bool', description: 'say less' };
     const cmd = command('probe', {
       flags: {
-        limit: { kind: 'string', default: '5', placeholder: 'n', description: 'default wins' },
+        limit: { kind: 'string', default: '5', placeholder: 'n', description: 'placeholder over default' },
+        level: { kind: 'string', default: 'low', choices: ['low', 'high'], description: 'choices over default' },
+        size: { kind: 'string', default: '5', description: 'default' },
         out: { kind: 'string', placeholder: 'file', description: 'placeholder' },
         mode: { kind: 'string', choices: ['fast', 'full'], description: 'choices' },
         named: { kind: 'string', placeholder: 'how', choices: ['a', 'b'], description: 'placeholder wins' },
@@ -114,7 +116,9 @@ describe('commandHelpText', () => {
     const options = commandHelpText(cmd, {}).split('Options:\n')[1]!.trimEnd();
     expect(options).toBe(
       [
-        '  --limit 5           default wins',
+        '  --limit <n>         placeholder over default',
+        '  --level <low|high>  choices over default',
+        '  --size 5            default',
         '  --out <file>        placeholder',
         '  --mode <fast|full>  choices',
         '  --named <how>       placeholder wins',
