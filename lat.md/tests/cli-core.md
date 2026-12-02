@@ -48,6 +48,38 @@ A command that reports findings exits 1, distinct from exit 2 for usage and inte
 
 Under `--json`, `section`, `refs`, `locate`, `expand`, `search` and `edges` print exactly one JSON document when nothing matches or a ref fails, and still exit 1.
 
+## Help
+
+`tg --help`, `tg <command> --help` and `tg help <command>` describe the commands and their options, as [[cli#Help]] says.
+
+### Command options
+
+`tg <command> --help` and `tg help <command>` print the summary, the usage, the command's described options, then the global options, in one aligned column.
+
+Aliases share a line, and a string option shows its default without brackets, else `<placeholder>`, else `<value>`.
+
+### Unknown command help
+
+`tg help <unknown>` and `tg <unknown> --help` name the unknown command on stderr and exit 2.
+
+### Main help layout
+
+`helpText` prints the global options and then every command with its summary, names padded to the longest (at least eight characters).
+
+### Command help layout
+
+`commandHelpText` aligns the command's options and the global options in one column, and leaves out the `Options:` section for a command without options.
+
+### Option labels
+
+Aliases share a label with short names first, and a string option shows its default without brackets, else `<placeholder>`, else `<value>`; a bool option shows no value.
+
+An option without a description is printed as its label alone.
+
+### Overridden global options
+
+A global option that the command declares itself is listed only among the command's options.
+
 ## Single bundled package
 
 The package ships as one npm package.

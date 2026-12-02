@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { register, run, type Command, type Io } from '../src/cli.mjs';
 import { findRoot } from '../src/root.mjs';
+import { help } from '../src/commands/help.mjs';
 
 function project(): string {
   const dir = mkdtempSync(join(tmpdir(), 'tg-'));
@@ -27,6 +28,23 @@ const probe: Command = {
   },
 };
 register(probe);
+
+const flagged: Command = {
+  name: 'flagged',
+  summary: 'command with options',
+  usage: 'flagged [--limit N] [--quiet]',
+  flags: {
+    limit: { kind: 'string', default: '5', description: 'number of results' },
+    target: { kind: 'string', placeholder: 'dir', description: 'where to write' },
+    raw: { kind: 'string' },
+    quiet: { kind: 'bool', description: 'say less' },
+  },
+  run: (ctx, _args, flags) => {
+    ctx.out(`limit ${String(flags.get('limit'))}\n`);
+    return 0;
+  },
+};
+register(flagged, help);
 
 // @tg: verifies:: [[tests/cli-core#Project root discovery#Run from a subdirectory]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/cli-core#Project root discovery#Run from a subdirectory]]
@@ -89,4 +107,57 @@ it('the bundle has no runtime dependencies on other packages', async () => {
   const h = io(process.cwd());
   expect(await run(['--version'], h)).toBe(0);
   expect(h.outs.join('')).toMatch(/\S/);
+});
+
+// @lat: [[tests/cli-core#Help#Command options]]
+// @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Command options]] {level: unit}
+it('prints a command\'s options and the global options for --help and tg help', async () => {
+  const dir = project();
+  const viaFlag = io(dir);
+  expect(await run(['flagged', '--help'], viaFlag)).toBe(0);
+  const viaCommand = io(dir);
+  expect(await run(['help', 'flagged'], viaCommand)).toBe(0);
+  const text = viaFlag.outs.join('');
+  expect(viaCommand.outs.join('')).toBe(text);
+  expect(text).toBe(
+    [
+      'tg flagged: command with options',
+      '',
+      'Usage: tg flagged [--limit N] [--quiet]',
+      '',
+      'Options:',
+      '  --limit 5       number of results',
+      '  --target <dir>  where to write',
+      '  --raw <value>',
+      '  --quiet         say less',
+      '',
+      'Global options:',
+      '  --dir <path>    project root (default: nearest lat.md/, tg.md/ or .tg/ above the cwd)',
+      '  --json          machine-readable output',
+      '  --no-color      disable color',
+      '  --verbose       extra diagnostics',
+      '  -V, --version   print the version',
+      '  -h, --help      show help',
+      '',
+    ].join('\n'),
+  );
+  // The descriptive fields never change how options parse.
+  const h = io(dir);
+  expect(await run(['flagged', '--limit', '7', '--quiet'], h)).toBe(0);
+  expect(h.outs.join('')).toBe('limit 7\n');
+});
+
+// @lat: [[tests/cli-core#Help#Unknown command help]]
+// @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Unknown command help]] {level: unit}
+it('names an unknown command asked for help and exits 2', async () => {
+  const dir = project();
+  for (const argv of [['help', 'frobnicate'], ['frobnicate', '--help']]) {
+    const h = io(dir);
+    expect(await run(argv, h)).toBe(2);
+    expect(h.outs).toEqual([]);
+    expect(h.errs.join('')).toContain('unknown command "frobnicate"');
+  }
+  const h = io(dir);
+  expect(await run(['help'], h)).toBe(0);
+  expect(h.outs.join('')).toContain('Usage: tg [options] <command> [args]');
 });

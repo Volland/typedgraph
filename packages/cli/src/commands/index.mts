@@ -15,3 +15,4 @@ import './inverses.mjs';
 import './ontology.mjs';
 import './migrate.mjs';
 import './upgrade.mjs';
+import './help.mjs';

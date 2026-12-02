@@ -42,6 +42,12 @@ A vitest suite runs the pinned reference `lat check` (0.12.2, installed by the C
 
 The suite skips when `lat` is absent locally. The one intentional difference is that `.mjs`, `.cjs`, `.mts` and `.cts` links are source links for tg and unresolved for lat, so their message text is normalized. The upstream snapshot lives in `packages/cli/test/fixtures/upstream-lat-md` (MIT, with its license) and has over two hundred findings, so it exercises every message kind.
 
+## Help
+
+`tg --help` lists the global options and the commands; `tg <command> --help` and `tg help <command>` show one command's summary, usage and options.
+
+Each `Command` declares its options as `flags: Record<string, FlagInfo>` in `packages/cli/src/cli.mts`, and `parseArgs` in `packages/cli/src/args.mts`, where `FlagInfo` is declared, reads the same table. A `FlagInfo` carries the `kind` the parser needs and, for help only, a `description`, a value `placeholder` and a `default`; a string option shows its default as is (`--schema-folder Types`), else `<placeholder>`, else `<value>`. Keys that share one `FlagInfo` object are aliases and share a line (`-h, --help`). `commandHelpText` in `packages/cli/src/help.mts` prints the command's own options, then the global ones it does not override, aligned in one column like the main help, which `helpText` builds from the same global table; both take the commands and global options from `cli.mts` as arguments, so `help.mts` imports nothing from it at run time. `default` is documentation: commands still apply their own defaults. `SCHEMA_FOLDER_FLAG` and `TEMPLATES_FOLDER_FLAG` in `packages/cli/src/config.mts` describe the two folder options once for every command that takes them. The `help` command (`packages/cli/src/commands/help.mts`) and `--help` share `printHelp`, so an unknown command is exit 2 on stderr either way.
+
 ## Symbols
 
 `lookupSymbol` in `packages/core/src/code/symbols.ts` answers found, absent or unresolvable for `file#Class#method` paths using regex finders for TS/JS, Python, Go, Rust and C.

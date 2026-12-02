@@ -73,11 +73,35 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 - **THEN** no edge is listed and the exit code is 1
 
 ### Requirement: Help, version and usage errors
-The CLI SHALL print its version with `--version` or `-V`, general usage with `--help` or `-h`, a command's usage with `tg <command> --help`, and SHALL exit 2 naming the problem for an unknown command, an unknown option or an option missing its value.
+The CLI SHALL print its version with `--version` or `-V`, general usage with `--help` or `-h`, a command's usage and options with `tg <command> --help` or `tg help <command>`, and SHALL exit 2 naming the problem for an unknown command, an unknown option or an option missing its value. In help, an option SHALL be labeled `--name` when it takes no value; a string option SHALL add its default as is when it declares one, else its placeholder in angle brackets, else `<value>`; names that share one declaration SHALL share a line, single-letter names first as `-x`; and a command's own declaration of a global option SHALL replace the global one in its help.
 
 #### Scenario: Unknown command
 - **WHEN** `tg frobnicate` runs
 - **THEN** stderr names the unknown command and suggests `tg --help`, and the exit code is 2
+
+#### Scenario: Command options
+- **WHEN** `tg search --help` or `tg help search` runs
+- **THEN** stdout shows the command's summary and usage, each of its options with a description, then the global options, in the layout of `tg --help`, and the exit code is 0
+
+#### Scenario: Unknown command help
+- **WHEN** `tg help frobnicate` or `tg frobnicate --help` runs
+- **THEN** stderr names the unknown command, nothing is printed on stdout, and the exit code is 2
+
+#### Scenario: Option values in help
+- **WHEN** a command declares a bool option `quiet`, a string option `limit` with default `5` and placeholder `n`, a string option `out` with placeholder `file` and a string option `raw` with neither
+- **THEN** its help labels them `--quiet`, `--limit 5`, `--out <file>` and `--raw <value>`
+
+#### Scenario: Option aliases in help
+- **WHEN** the names `quiet` and `q` share one option declaration
+- **THEN** help shows them on one line as `-q, --quiet`
+
+#### Scenario: Option without a description
+- **WHEN** a command declares an option without a description
+- **THEN** its help line shows the label alone, and the label still counts toward the column width
+
+#### Scenario: Overridden global option
+- **WHEN** a command declares its own `json` option
+- **THEN** its help lists `--json` with the command's description under `Options:` and not under `Global options:`
 
 ### Requirement: Docs folder
 The system SHALL read a project's documentation from `lat.md/` when that folder exists and from `tg.md/` otherwise, for every command, hook and MCP tool. Section ids SHALL start with the folder's name, the root index file SHALL be named after the folder (`lat.md/lat.md` or `tg.md/tg.md`), files under the docs folder SHALL NOT be scanned as source code, and messages SHALL name the folder in use.

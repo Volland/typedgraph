@@ -6,7 +6,7 @@ export interface FlagInfo {
   description?: string;
   /** Name of a string option's value in help, shown as `<placeholder>` (default `value`). */
   placeholder?: string;
-  /** Value a string option takes when omitted; shown as `<default>` in help instead of the placeholder. */
+  /** Value a string option takes when omitted; shown as is in help (`--schema-folder Types`) instead of the placeholder. */
   default?: string;
 }
 

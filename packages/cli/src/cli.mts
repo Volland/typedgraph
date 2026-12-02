@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { parseArgs, type FlagInfo } from './args.mjs';
+import { commandHelpText, helpText } from './help.mjs';
 
 export type { FlagInfo };
 import { findRoot, hasProject } from './root.mjs';
@@ -78,46 +79,6 @@ export function commands(): readonly Command[] {
   return registry;
 }
 
-/**
- * Help rows for an option table: aliases sharing one `FlagInfo` share a row
- * (short names first), and a string option shows its default, else its
- * placeholder, else `<value>`.
- */
-function optionRows(flags: Record<string, FlagInfo>): { label: string; description: string }[] {
-  const groups = new Map<FlagInfo, string[]>();
-  for (const [name, info] of Object.entries(flags)) groups.set(info, [...(groups.get(info) ?? []), name]);
-  return [...groups].map(([info, names]) => {
-    const label = [...names]
-      .sort((a, b) => a.length - b.length)
-      .map((n) => (n.length === 1 ? `-${n}` : `--${n}`))
-      .join(', ');
-    const value = info.kind === 'string' ? ` <${info.default ?? info.placeholder ?? 'value'}>` : '';
-    return { label: label + value, description: info.description ?? '' };
-  });
-}
-
-/** Help lines for option rows, descriptions aligned in one column after the widest label. */
-function optionLines(rows: { label: string; description: string }[], width = Math.max(0, ...rows.map((r) => r.label.length))): string[] {
-  return rows.map((r) => (r.description ? `  ${r.label.padEnd(width)}  ${r.description}` : `  ${r.label}`));
-}
-
-export function helpText(): string {
-  const width = Math.max(...registry.map((c) => c.name.length), 8);
-  const lines = registry.map((c) => `  ${c.name.padEnd(width)}  ${c.summary}`);
-  return [
-    'tg: map, check and query docs and code as a typed graph',
-    '',
-    'Usage: tg [options] <command> [args]',
-    '',
-    'Options:',
-    ...optionLines(optionRows(GLOBAL_FLAGS)),
-    '',
-    'Commands:',
-    ...lines,
-    '',
-  ].join('\n');
-}
-
 /** Run the CLI; returns the exit code and never throws. */
 // @tg: implements:: [[openspec:tg-cli#Output and exit codes]]
 export async function run(argv: string[], io: Io): Promise<number> {
@@ -132,9 +93,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
     }
     const name = parsed.positionals[0];
     if (!name || parsed.flags.has('help') || parsed.flags.has('h')) {
-      const sub = name ? registry.find((c) => c.name === name) : undefined;
-      io.out(sub ? `${sub.name}: ${sub.summary}\n${sub.usage ? `Usage: tg ${sub.usage}\n` : ''}` : helpText());
-      return name && !sub ? EXIT_ERROR : EXIT_OK;
+      return printHelp(name, io);
     }
     if (parsed.errors.length) {
       io.err(`${parsed.errors.join('\n')}\n`);
@@ -166,6 +125,22 @@ export async function run(argv: string[], io: Io): Promise<number> {
     io.err(`tg: ${e instanceof Error ? e.message : String(e)}\n`);
     return EXIT_ERROR;
   }
+}
+
+/** `tg --help`, `tg <command> --help` and `tg help [command]`; an unknown command is a usage error. */
+// @tg: implements:: [[cli#Help]]
+export function printHelp(name: string | undefined, io: Pick<Io, 'out' | 'err'>): number {
+  if (!name) {
+    io.out(helpText(registry, GLOBAL_FLAGS));
+    return EXIT_OK;
+  }
+  const cmd = registry.find((c) => c.name === name);
+  if (!cmd) {
+    io.err(`unknown command "${name}"; run tg --help\n`);
+    return EXIT_ERROR;
+  }
+  io.out(commandHelpText(cmd, GLOBAL_FLAGS));
+  return EXIT_OK;
 }
 
 // `--dir x check`: x is a flag value, not the command.
