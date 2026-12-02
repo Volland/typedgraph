@@ -107,6 +107,10 @@ The Graph view SHALL run the query in its input on Ctrl+Enter or Cmd+Enter, and 
 - **WHEN** the view shows a query result and the user clears the input and submits
 - **THEN** the view shows the active note's neighborhood and follows note switches again
 
+#### Scenario: Run with the keyboard
+- **WHEN** the Graph view is focused, a global hotkey is also bound to Mod+Enter, and the user presses Ctrl+Enter (Cmd+Enter on macOS)
+- **THEN** the view runs the query in its input, because the key is bound in the view's own keymap scope, which Obsidian consults before global hotkeys
+
 ### Requirement: Remove and collapse
 The Graph view's node context menu SHALL offer "Collapse neighbors" and "Remove from view". Collapse SHALL remove from the view the neighbors of the node that are joined to no other node in the view. Remove SHALL remove the node and the nodes in the view that are joined only to it. Removed nodes SHALL stay out across refreshes until the followed note or the query changes, the user expands a neighbor that includes them, or the user restores them from the Node types section of the controls.
 

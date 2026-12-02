@@ -14,7 +14,15 @@ class ElementStub {
   createEl() { return new ElementStub(); }
 }
 
+/** Records hotkeys so a test can press one. */
+class ScopeStub {
+  keys: { modifiers: string[]; key: string; func: () => unknown }[] = [];
+  constructor(readonly parent?: unknown) {}
+  register(modifiers: string[], key: string, func: () => unknown) { this.keys.push({ modifiers, key, func }); }
+}
+
 vi.mock('obsidian', () => ({
+  Scope: ScopeStub,
   ItemView: class {
     app: unknown;
     contentEl = new ElementStub();
@@ -46,6 +54,7 @@ async function openView(activeFile: string | null) {
       on: (_event: string, callback: typeof fileOpen) => { fileOpen = callback; },
     },
     loadLocalStorage: () => null,
+    scope: new ScopeStub(),
   };
   const engine = new BuiltinEngine(graph);
   const run = vi.spyOn(engine, 'run');
@@ -66,7 +75,7 @@ async function openView(activeFile: string | null) {
   view.input.value = 'MATCH p = (n {path: $activeFile})-[:KNOWS*1..2]->(y) RETURN p';
   view.submit();
   const shown = () => setElements.mock.lastCall![0];
-  return { view, run, shown, fileOpen };
+  return { view, run, shown, fileOpen, app };
 }
 
 describe('graph view $activeFile', () => {
@@ -108,5 +117,23 @@ describe('graph view $activeFile', () => {
     const { run, shown } = await openView(null);
     expect(run.mock.lastCall?.[1]).toEqual({ activeFile: null });
     expect(shown()).toEqual({ nodes: [], edges: [] });
+  });
+});
+
+describe('graph view query hotkey', () => {
+  // @tg: verifies:: [[tests/graph-view#Run query hotkey]] {level: unit}
+  // @lat: [[tests/graph-view#Run query hotkey]]
+  // @tg: verifies:: [[openspec:graph-view#Query input#Run with the keyboard]] {level: unit}
+  it('runs the query on Mod+Enter through the view scope', async () => {
+    const { view, run, app } = await openView('A.md');
+    const scope = view.scope as ScopeStub;
+    expect(scope.parent).toBe(app.scope);
+    const hotkey = scope.keys.find((k) => k.key === 'Enter' && k.modifiers.join() === 'Mod');
+    expect(hotkey).toBeDefined();
+    view.input.value = 'MATCH (n {path: "D.md"}) RETURN n';
+    const calls = run.mock.calls.length;
+    expect(hotkey!.func()).toBe(false);
+    expect(run.mock.calls.length).toBe(calls + 1);
+    expect(run.mock.lastCall?.[0]).toBe('MATCH (n {path: "D.md"}) RETURN n');
   });
 });
