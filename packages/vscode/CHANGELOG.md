@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.16.0
 
-- **The schema folder follows `.tg/config.json`.** New Typed Note, New Child Note and New Sibling Note read types from `schemaFolder` in the workspace's `.tg/config.json`, the same folder the `tg` CLI and the Obsidian plugin use. The file is read again each time, so an edit applies at once. `typegraph.schemaFolder` now defaults to empty; set it to override the config. Without either, the folder is `Types/` as before. A value outside the workspace is refused with a warning.
+Every change in this release is by [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski). Thank you, Lukas!
 
-- **Inverse edges.** Typed Graph Schema 0.7 lets an edge type name its reverse direction (`inverseEdge: has_employee` on `works_at`), so each note can write a relation from its own side. Backlinks list an incoming edge under its name at the open note, and two commands, `TypeGraph: Write missing inverse edges in the vault` and `… of the current note`, write the missing end of each edge into the note at its other end. `typegraph.inverseEdges.onSave` does that whenever you save a note. Placement (heading, end of note or frontmatter), heading, which end wins when the ends disagree, and whether deletions are mirrored (and judged by which end) are settings with the same names and defaults as in the Obsidian plugin.
+- **The schema folder follows `.tg/config.json`.** New Typed Note, New Child Note and New Sibling Note read types from `schemaFolder` in the workspace's `.tg/config.json`, the same folder the `tg` CLI and the Obsidian plugin use. The file is read again each time, so an edit applies at once. `typegraph.schemaFolder` now defaults to empty; set it to override the config. Without either, the folder is `Types/` as before. A value outside the workspace is refused with a warning. ([#25](https://github.com/Volland/typedgraph/pull/25))
+- **Inverse edges.** Typed Graph Schema 0.7 lets an edge type name its reverse direction (`inverseEdge: has_employee` on `works_at`), so each note can write a relation from its own side. Backlinks list an incoming edge under its name at the open note, and two commands, `TypeGraph: Write missing inverse edges in the vault` and `… of the current note`, write the missing end of each edge into the note at its other end. `typegraph.inverseEdges.onSave` does that whenever you save a note. Placement (heading, end of note or frontmatter), heading, which end wins when the ends disagree, and whether deletions are mirrored (and judged by which end) are settings with the same names and defaults as in the Obsidian plugin. ([#26](https://github.com/Volland/typedgraph/pull/26))
+- **Type inheritance.** Picks up Typed Graph 0.32.0 and TGS 0.7: a type declared with `is` inherits its supertypes' properties, edges and template, and New Typed Note, New Child Note and New Sibling Note do not offer abstract types. ([#27](https://github.com/Volland/typedgraph/pull/27))
 
 ## 0.15.0
 

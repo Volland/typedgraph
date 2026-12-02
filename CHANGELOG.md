@@ -2,29 +2,15 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
-## Unreleased
+## 0.32.0 — 2026-12-02
 
-One schema folder for every command, the CLI's config and the Obsidian plugin.
+Types inherit from types, edges can be written from either end, and the ontology can live in any folder. TGS 0.7 is the current specification.
 
-### Added
-
-- **`--schema-folder` on every command that touches the ontology.** `tg cypher`, `tg migrate`, `tg init` and `tg upgrade` join `tg ontology`, `tg validate` and `tg schema`. A value outside the project (absolute, `..`, the root) exits 2.
-- **`schemaFolder` in `.tg/config.json`.** Without the flag, those commands read the folder from the committed config, then fall back to `Types/`. A broken value is reported and keeps the `notes` globs.
-- **Init and upgrade use the folder.** `tg init --schema-folder Ontology` writes `code-types.md`, `core-types.md` and `spec-types.md` to `Ontology/`. The instructions, skills, Cursor rules, ontology guide and spec ontology name the folder, and it is recorded in `.tg/config.json`. `tg upgrade` refreshes the ontology where the config says it lives. Without the flag, nothing changes for existing projects.
-- **Obsidian plugin: "Sync settings with .tg/config.json".** Keeps the plugin's schema folder and the config's `schemaFolder` the same, both ways: a change in the settings is written to the file, and an edit of the file is picked up as soon as Obsidian reports it. It is on for a new configuration when the vault already has `.tg/config.json`.
-- **VS Code extension follows `.tg/config.json`.** The New Typed Note commands read the config's `schemaFolder`, re-read on every use. `typegraph.schemaFolder` now defaults to empty and overrides the config only when you set it.
-
-### Changed
-
-- **An unquoted `[[link]]` in an edge property is a link.** `met_with:: [[Person A]] {location: [[Location B]]}` now gives `location` the string `"[[Location B]]"`, as if it were quoted and as Obsidian highlights it. Before, it was the nested list `[["Location B"]]`. A value counts as a link when it is `[[`, then no bracket or line break, then `]]`. To write a nested list holding one item, use `[[X],]` or `[ [X] ]`. `[[1, 2], [3]]` is still a list of lists.
-
-## Unreleased
-
-Types can inherit from other types, abstract or not (TGS 0.7, Volland/typedgraph#21).
+Every change in this release comes from [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski): seven pull requests, with their specs, tests and docs. Thank you, Lukas, for the careful design notes and for proposing inverse edges and type inheritance in [#20](https://github.com/Volland/typedgraph/issues/20) and [#21](https://github.com/Volland/typedgraph/issues/21), then building both.
 
 ### Added
 
-- **Type inheritance via `is` and `abstract` in schema notes (TGS 0.7).**
+- **Type inheritance via `is` and `abstract` in schema notes (TGS 0.7).** ([#27](https://github.com/Volland/typedgraph/pull/27), closes [#21](https://github.com/Volland/typedgraph/issues/21))
   - **Schema:** `Person: {is: [LegalEntity]}` inherits `LegalEntity`'s properties, edges, elements and sections. It also inherits the template, look and ids when it has none of its own. Any type can be a supertype: `Employee: {is: Person}` extends a `Person` type that has notes of its own. `LegalEntity: {abstract: true}` marks a type that exists only to be inherited from and named, which no note may be written with.
   - **Queries and edges on a base type reach the subtypes.** A note's labels now include the supertypes of its types. So `MATCH (a:LegalEntity)` finds people and companies, `MATCH (p:Person)` also finds employees, and `owns: {from: LegalEntity}` or an edge rule `heldBy: LegalEntity` accepts any of them. Filter on the written type (`WHERE p.type = 'Person'`) for the notes of a concrete supertype alone. This holds in the plugin, the sidecar's Ladybug mirror, `tg graph` and `tg ontology check`. `labels(n)` lists the supertypes too.
   - **SHACL Export:** A node shape lists only the type's own declarations, plus `rdfs:subClassOf` for each supertype and `tgs:abstract true`. A SHACL engine then checks inherited properties too, and the import reads both back.
@@ -36,19 +22,7 @@ Types can inherit from other types, abstract or not (TGS 0.7, Volland/typedgraph
     - `abstract-type` for a note written with an abstract type. `tg ontology check` reports a lat.md file typed with one.
 - **Demo vault.** The abstract `Work` is the supertype of `Paper` and `Project`, and `Engineer` is a `Person`.
 - **Gallery.** The zettelkasten's books, articles and papers share an abstract `ReadingSource`. The OKF catalog types share `CatalogEntry`.
-
-### Changed
-
-- **TGS 0.7 is now the current specification.**
-- **For library users:** `SchemaSet.schemas` now holds each type's effective declaration (i.e. including properties from supertypes). `SchemaSet.declared` keeps the types as written, and `SchemaSet.supertypes` lists each type's supertypes. `Graph.setTypeHierarchy` applies a hierarchy, and `Graph.writtenLabels` returns a note's labels without superty
-
-## Unreleased
-
-Inverse and symmetric edge types: each note can write a relation from its own side (Volland/typedgraph#20).
-
-### Added
-
-- **Inverse and symmetric edge types via `inverseEdge` in schema notes (TGS 0.7).**
+- **Inverse and symmetric edge types via `inverseEdge` in schema notes (TGS 0.7).** ([#26](https://github.com/Volland/typedgraph/pull/26), closes [#20](https://github.com/Volland/typedgraph/issues/20))
   - **Schema:** An edge type can name its reverse direction with `inverseEdge`. With `worksAt: {from: Person, to: Company, inverseEdge: hasEmployee}`, writing `Acme hasEmployee:: [[Ada]]` means `Ada worksAt Acme`, with the same properties. `friendsWith: {inverseEdge: friendsWith}` makes an edge type symmetric. The mapping form `inverseEdge: {name: has_employee, uri: "schema:employee", visualization: {...}, description: ...}` gives the inverse direction its own IRI for export, its own look (attributes it leaves out come from the edge type) and its own description. An inverse name that two edge types share, or that is also declared as a different edge type, is an `inverse-conflict` error. An edge type that only repeats the inverse (ends swapped, same properties) is an `inverse-duplicate` warning and is ignored. TGS 0.6 is archived unchanged. There is a new conformance example `10-inverse-edges`.
   - **Canonical edge view.** `canonicalView(graph, schemas)` turns edges written with an inverse name around and merges the two written ends of one edge. When the two ends disagree on a property, or one denies what the other asserts, it reports `inverse-mismatch`. The graph built from markdown is unchanged.
   - **Validation** checks endpoints, edge properties and edge counts in the declared direction. An edge written from the other end satisfies a required edge. `tg validate` and the plugin's diagnostics report an edge written at one end only as `missing-inverse`. `tg ontology` lists inverse names and symmetric edge types, and `tg ontology check` accepts inverse names and reports `inverse-mismatch`.
@@ -60,10 +34,24 @@ Inverse and symmetric edge types: each note can write a relation from its own si
     In Obsidian and in VS Code, two commands ("Write missing inverse edges in the vault" and "… of the current note") and a "Write inverse edges on save" setting do the same, with the same choices as settings.
   - **SHACL.** The inverse is exported and imported as a `tgs:inverseEdge` blank node on the edge shape, with its `sh:path` IRI, `sh:name`, `sh:description` and `tgs:visualization`. A type rule for the inverse name uses the inverse's IRI as its `sh:path`.
   - **Displays.** VS Code backlinks group an incoming edge under its name at the open note, so an incoming `worksAt` shows as `hasEmployee`. The plugin's type details list inverse names among a type's edges.
+- **`--schema-folder` on every command that touches the ontology** ([#25](https://github.com/Volland/typedgraph/pull/25)). `tg cypher`, `tg migrate`, `tg init` and `tg upgrade` join `tg ontology`, `tg validate` and `tg schema`. A value outside the project (absolute, `..`, the root) exits 2.
+- **`schemaFolder` in `.tg/config.json`.** Without the flag, those commands read the folder from the committed config, then fall back to `Types/`. A broken value is reported and keeps the `notes` globs.
+- **Init and upgrade use the folder.** `tg init --schema-folder Ontology` writes `code-types.md`, `core-types.md` and `spec-types.md` to `Ontology/`. The instructions, skills, Cursor rules, ontology guide and spec ontology name the folder, and it is recorded in `.tg/config.json`. `tg upgrade` refreshes the ontology where the config says it lives. Without the flag, nothing changes for existing projects.
+- **Obsidian plugin: "Sync settings with .tg/config.json".** Keeps the plugin's schema folder and the config's `schemaFolder` the same, both ways: a change in the settings is written to the file, and an edit of the file is picked up as soon as Obsidian reports it. It is on for a new configuration when the vault already has `.tg/config.json`.
+- **VS Code extension follows `.tg/config.json`.** The New Typed Note commands read the config's `schemaFolder`, re-read on every use. `typegraph.schemaFolder` now defaults to empty and overrides the config only when you set it.
+- **`--templates-folder`** on `tg init`, `tg upgrade`, `tg migrate` and `tg gen`, and `templatesFolder` in `.tg/config.json`, for type templates outside `Templates/`. A templates folder equal to the schema folder is refused. ([#25](https://github.com/Volland/typedgraph/pull/25))
+- **`tg init --integrations lat`.** Projects that also run lat.md's own validator can have the generated instructions, skills, OpenSpec rules, spec framework steps, Kiro steering file and Claude Code hook messages ask for `lat check` wherever they ask for `tg check`. It is off by default; an interactive `tg init` offers it after the spec frameworks, and `tg upgrade`, `tg gen` and the hooks keep the choice. ([#23](https://github.com/Volland/typedgraph/pull/23))
 
 ### Changed
 
-- **Edge type names are checked.** An edge type name (a key under `edgeTypes:`) or an inverse name that an edge line cannot carry is now reported as the new `invalid-name` warning. Such names don't follow the rule of a letter or `_`, then letters, digits, `_` or `-`; examples are `schema:worksFor`, `has.part`, `a/b` or `-knows`. The declaration is still read, because edge notes and frontmatter edges can use such a name, but no `name:: [[...]]` line can. Before, such names were accepted without a warning. Use `uri` to give an edge type a CURIE such as `schema:worksFor`.
+- **TGS 0.7 is now the current specification.** It adds `is` and `abstract` (section 4.10) and `inverseEdge` (section 6.1); 0.6 is archived unchanged, and every 0.6 note is a valid 0.7 note. The conformance examples are `09-type-inheritance` and `10-inverse-edges`.
+- **An unquoted `[[link]]` in an edge property is a link.** `met_with:: [[Person A]] {location: [[Location B]]}` now gives `location` the string `"[[Location B]]"`, as if it were quoted and as Obsidian highlights it. Before, it was the nested list `[["Location B"]]`. A value counts as a link when it is `[[`, then no bracket or line break, then `]]`. To write a nested list holding one item, use `[[X],]` or `[ [X] ]`. `[[1, 2], [3]]` is still a list of lists. ([#22](https://github.com/Volland/typedgraph/pull/22))
+- **For library users:** `SchemaSet.schemas` now holds each type's effective declaration (i.e. including properties from supertypes). `SchemaSet.declared` keeps the types as written, and `SchemaSet.supertypes` lists each type's supertypes. `Graph.setTypeHierarchy` applies a hierarchy, and `Graph.writtenLabels` returns a note's labels without supertypes.
+- **Edge type names are checked.** An edge type name (a key under `edgeTypes:`) or an inverse name that an edge line cannot carry is now reported as the new `invalid-name` warning. Such names don't follow the rule of a letter or `_`, then letters, digits, `_` or `-`; examples are `schema:worksFor`, `has.part`, `a/b` or `-knows`. The declaration is still read, because edge notes and frontmatter edges can use such a name, but no `name:: [[...]]` line can. Before, such names were accepted without a warning. Use `uri` to give an edge type a CURIE such as `schema:worksFor`. ([#26](https://github.com/Volland/typedgraph/pull/26))
+
+### Fixed
+
+- **Mod+Enter runs the graph view's query even when a global hotkey uses it.** The view registers the key in its own keymap scope, which Obsidian checks before global hotkeys. ([#28](https://github.com/Volland/typedgraph/pull/28))
 
 ## 0.31.0 — 2026-11-24
 
