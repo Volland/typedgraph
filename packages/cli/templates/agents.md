@@ -30,7 +30,7 @@ tg section "file#Section"     # read a section with its links and code reference
 tg locate "Section Name"      # find a section by name (exact, fuzzy)
 tg refs "file#Section"        # what references a section
 tg expand "user prompt text"  # expand [[refs]] to resolved locations
-tg ontology                   # the project's types, edge types, endpoints and edge properties (from Types/)
+tg ontology                   # the project's types, edge types, endpoints and edge properties (from {{schema-folder}})
 tg ontology check             # typed edges in docs and code that the ontology does not allow
 tg cypher "MATCH (d:Decision)-[r:motivated_by]->(c) RETURN d.title, c.title, r.since"   # query docs and code
 tg edges --type implements    # typed edges written from code
@@ -42,13 +42,13 @@ Run `tg --help` when in doubt about available commands or options.
 
 # The ontology
 
-`Types/` holds the project's ontology as schema notes; `tg ontology` prints it, `lat.md/code-ontology.md` explains how to use it. The bundled code ontology has six types — **Decision**, **Requirement**, **Scenario**, **Constraint**, **Concept**, **Change** — and edge types such as `implements`, `verifies`, `-contradicts`, `supersedes`, `motivated_by`, `constrains`, `refines`, `depends_on`, `defines`, `changed_by`. A project may add its own types and edges to `Types/`: check `tg ontology` rather than assuming the list above, and use a domain type wherever it fits better than a generic one.
+`{{schema-folder}}` holds the project's ontology as schema notes; `tg ontology` prints it, `lat.md/code-ontology.md` explains how to use it. The bundled code ontology has six types — **Decision**, **Requirement**, **Scenario**, **Constraint**, **Concept**, **Change** — and edge types such as `implements`, `verifies`, `-contradicts`, `supersedes`, `motivated_by`, `constrains`, `refines`, `depends_on`, `defines`, `changed_by`. A project may add its own types and edges to `{{schema-folder}}`: check `tg ontology` rather than assuming the list above, and use a domain type wherever it fits better than a generic one.
 
 - **Type every file of intent.** Put `type:` in the frontmatter: `type: Decision` for `decisions.md`, `type: [Requirement, Scenario]` for a mixed file. Every section below the title gets that label in queries.
 - **Name every relation.** When a section relates to another section, a requirement or code, write the relation as a typed edge line, not only as prose.
 - **Put facts about a relation on the edge**: `{since: "2.3"}`, `{ticket: "PLAT-481", until: "2026-Q4"}`, `{confidence: partial}`, `{strength: must}`. `tg ontology` lists the properties each edge type takes.
 - **The minus sign means disagreement** and nothing else: `-contradicts::` marks something knowingly in conflict.
-- **A relation the ontology lacks** is a schema change: add the edge type to `Types/` (with `from`, `to`, properties and a `description`) instead of inventing a one-off name, then use it.
+- **A relation the ontology lacks** is a schema change: add the edge type to `{{schema-folder}}` (with `from`, `to`, properties and a `description`) instead of inventing a one-off name, then use it.
 - **Mark a part only when something points at it.** A section may hold the XML elements its type declares (`tg ontology` lists them with what they mean), such as `<option id="redis" outcome="rejected">` in a Decision or `<rule id="lockout">` in a Requirement, with blank lines inside. An `id` makes it addressable as `[[file#^id]]` and a typed edge line inside it starts at the element; leave everything else as prose.
 
 # Writing typed docs

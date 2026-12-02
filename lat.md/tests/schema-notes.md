@@ -1,5 +1,6 @@
 ---
 type: Scenario
+openspec: ["schema-notes#Schema folder from the project config"]
 lat:
   require-code-mention: true
 ---
@@ -95,3 +96,30 @@ A `template` link in a wikilink, markdown link or path form picks the template b
 
 A type with no template gets a generated one with property placeholders and edge lines that create no edges.
 
+## Schema folder from tg config
+
+The plugin's "Sync settings with .tg/config.json" setting, described in [[graph-model#Schema notes#Schema folder from tg config]].
+
+### Config file values
+
+A usable `schemaFolder` is read with a trailing slash, `..` and non-JSON are ignored, and a new folder is merged into the file keeping its other keys.
+
+### New configuration follows the file
+
+With no saved plugin data, sync turns on and the schema folder becomes the file's when the vault has `.tg/config.json`; without the file, or with saved data, nothing changes.
+
+### Setting change writes the file
+
+A new schema folder is written into the file with its other keys kept, a file that already agrees is not rewritten, a missing file is created, and a non-object file is left alone.
+
+### File change updates the setting
+
+An outside edit of the file is adopted when pulled, once; pulling after the plugin's own write changes nothing.
+
+### External change monitoring
+
+The watch gets `.tg/config.json` with `Vault.getFileByPath`, adds its user to the `TExternalFile` on start, once, and removes it on stop; a missing file is tried again on the next start, and an indexed file gets no user.
+
+### Sync toggle in the settings
+
+"Sync settings with .tg/config.json" follows "Schema folder" in the settings list, is off by default and goes through the plugin's `setTgConfigSync`.

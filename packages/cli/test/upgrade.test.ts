@@ -10,7 +10,7 @@ import { isNewer } from '../src/update.mjs';
 
 /** The bundled ontology as an older tg wrote it: TGS 0.1, with no descriptions, elements or sections. */
 function olderOntology(): string {
-  const text = readFileSync(join(__dirname, '../templates/ontology/code-types.md'), 'utf8');
+  const text = readFileSync(join(__dirname, '../templates/ontology/code-types.md'), 'utf8').replaceAll('{{schema-folder}}', 'Types/').replaceAll('{{templates-folder}}', 'Templates/');
   const m = /^---\n([\s\S]*?)\n---\n/.exec(text)!;
   const doc = parseDocument(m[1]!);
   visit(doc, {

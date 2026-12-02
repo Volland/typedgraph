@@ -15,7 +15,7 @@ Run `tg ontology` and look for the types `Member`, `Team` and `TeamAgent` and th
 
 If they are missing and the person wants a team map, ask first, then:
 
-1. `tg gen team-types.md > Types/team-types.md`: the team ontology. The project owns it from then on, so adapt the edges to how this team works.
+1. `tg gen team-types.md > {{schema-folder}}team-types.md`: the team ontology. The project owns it from then on, so adapt the edges to how this team works.
 2. Create `lat.md/people.md` (`type: Member`), `lat.md/teams.md` (`type: Team`) and `lat.md/agents.md` (`type: TeamAgent`), each with a leading paragraph, and list them in the `lat.md` index.
 3. Add a section for each person, titled with the name people use. Its first sentence gives their handle and role: `@alice, tech lead for payments; owns the retry policy.`
 4. Let people write their own `knows_about` edges. Don't guess what someone knows from `git blame`. Suggest it and let them confirm.
@@ -117,4 +117,4 @@ MATCH (p:Member {title: 'Alice Moreau'})-[r]->(x) RETURN type(r), x.title
 - Put queries in instructions, not names. "Ask Alice about payments" is stale the day Alice moves teams.
 - Keep only what helps route work. The files are in git and everyone with the repository reads them.
 - The built-in engine has no pattern predicates (`WHERE NOT ()-[:x]->(n)`); use `OPTIONAL MATCH` with `count`, as above.
-- When you change `Types/team-types.md`, change this project's instructions or skills in the same pull request, so agents know how to use the new edge.
+- When you change `{{schema-folder}}team-types.md`, change this project's instructions or skills in the same pull request, so agents know how to use the new edge.

@@ -56,10 +56,10 @@ The example notes of the `okf` ontology SHALL export as an Open Knowledge Format
 - **THEN** the check reports no errors and edge lines link with `/`-rooted paths
 
 ### Requirement: Gallery and tg share their files
-The gallery's `core`, `code` and `team` schema notes and the code ontology's templates SHALL be byte-identical to the files `tg init` and `tg gen` write, under the same names (`Types/core-types.md`, `Types/code-types.md`, `Types/team-types.md`), so copying a gallery ontology into a tg project replaces a file instead of declaring a name twice. Everything tg writes (the core, code, spec ontology for every framework and team schemas) SHALL compose with every gallery ontology with no diagnostic.
+The gallery's `core`, `code` and `team` schema notes and the code ontology's templates SHALL be byte-identical to the files `tg init` and `tg gen` write for the default schema folder, under the same names (`Types/core-types.md`, `Types/code-types.md`, `Types/team-types.md`), so copying a gallery ontology into a tg project replaces a file instead of declaring a name twice. Everything tg writes (the core, code, spec ontology for every framework and team schemas) SHALL compose with every gallery ontology with no diagnostic.
 
 #### Scenario: Same bytes
-- **WHEN** the gallery's `core/Types/core-types.md`, `code/Types/code-types.md`, `team/Types/team-types.md` and `code/Templates/*` are compared with the CLI's templates
+- **WHEN** the gallery's `core/Types/core-types.md`, `code/Types/code-types.md`, `team/Types/team-types.md` and `code/Templates/*` are compared with the CLI's templates, their `{{schema-folder}}` and `{{templates-folder}}` placeholders filled with `Types/` and `Templates/`
 - **THEN** they are identical
 
 #### Scenario: Everything composes

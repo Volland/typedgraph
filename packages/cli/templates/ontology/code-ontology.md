@@ -2,7 +2,7 @@
 
 A small shared vocabulary for what the code is meant to do: six kinds of intent and eleven kinds of typed link between intent, requirements and code. Use these names instead of inventing synonyms, so a query means the same thing for everyone.
 
-The machine-readable schema is `Types/code-types.md`, and `Templates/` holds a starting note for each type. `tg ontology` prints every type and edge type the project declares with a description of what it means, including any the project added to `Types/` itself, with the properties each edge takes; `tg ontology check` reports edges that do not fit. Derive what the code can tell you, write what only people know, and let `tg check`, `tg ontology check` and `tg cypher` tell you when the two disagree.
+The machine-readable schema is `{{schema-folder}}code-types.md`, and `{{templates-folder}}` holds a starting note for each type. `tg ontology` prints every type and edge type the project declares with a description of what it means, including any the project added to `{{schema-folder}}` itself, with the properties each edge takes; `tg ontology check` reports edges that do not fit. Derive what the code can tell you, write what only people know, and let `tg check`, `tg ontology check` and `tg cypher` tell you when the two disagree.
 
 ## Two layers
 
@@ -50,7 +50,7 @@ In code, above the declaration the edge starts at:
 | --- | --- | --- | --- |
 | `implements` | code → Requirement, Decision | `since`, `confidence` (full, partial), `note` | code realizes it |
 | `verifies` | code → Requirement, Scenario | `since`, `level` (unit, integration, e2e, manual) | a test proves it |
-| `-contradicts` | any → any (declared in the shared core, `Types/core-types.md`) | `until`, `ticket`, `reason` | knowingly in conflict: debt, named |
+| `-contradicts` | any → any (declared in the shared core, `{{schema-folder}}core-types.md`) | `until`, `ticket`, `reason` | knowingly in conflict: debt, named |
 | `supersedes` | Decision → Decision | `since`, `reason` | replaces an older decision |
 | `motivated_by` | Decision → Constraint, Concept, Decision | `since`, `weight` (primary, secondary), `note` | the reason behind a decision |
 | `constrains` | Constraint → Requirement, Decision, code | `strength` (must, should), `source`, `note` | a rule binds it |
@@ -94,7 +94,7 @@ Leave blank lines inside an element so its Markdown and links are read. `tg onto
 
 The table above is the bundled vocabulary, not a limit: run `tg ontology` before writing, and use the project's own types where they fit.
 
-The project may have added types (a `Service`, a `Risk`, an `Incident`) or edge types (`owned_by`, `mitigates`) to `Types/`, and a domain type that fits beats a generic one. When a relation you need has no name, add it to `Types/` as an edge type with `from`, `to`, its properties and a `description`, then use it; never write a one-off synonym of an existing edge. A part that keeps recurring inside one type of section, such as a Risk's `<mitigation>`, is an element to declare under that type's `elements`, with a description that tells the next writer what goes in it. `tg ontology check` catches the misspelling, the wrong direction and the undeclared property.
+The project may have added types (a `Service`, a `Risk`, an `Incident`) or edge types (`owned_by`, `mitigates`) to `{{schema-folder}}`, and a domain type that fits beats a generic one. When a relation you need has no name, add it to `{{schema-folder}}` as an edge type with `from`, `to`, its properties and a `description`, then use it; never write a one-off synonym of an existing edge. A part that keeps recurring inside one type of section, such as a Risk's `<mitigation>`, is an element to declare under that type's `elements`, with a description that tells the next writer what goes in it. `tg ontology check` catches the misspelling, the wrong direction and the undeclared property.
 
 ## Rules of use
 

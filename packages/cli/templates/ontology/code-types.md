@@ -3,7 +3,7 @@ tgs: "0.4"
 schemas:
   Decision:
     description: A choice that was made, with its reason and the alternatives rejected. An ADR is one.
-    template: "[[Templates/Decision]]"
+    template: "[[{{templates-folder}}Decision]]"
     properties:
       status: {values: [proposed, accepted, superseded, rejected], default: proposed, description: Where the decision is in its life.}
       date: {kind: date, description: When it was decided.}
@@ -21,7 +21,7 @@ schemas:
     visualization: {color: "#6366f1", shape: hexagon}
   Requirement:
     description: Something the system SHALL do, stated so that it can be implemented and tested. One section per requirement.
-    template: "[[Templates/Requirement]]"
+    template: "[[{{templates-folder}}Requirement]]"
     properties:
       status: {values: [draft, stable, deprecated], default: draft, description: How settled the requirement is.}
       risk: {values: [low, medium, high], description: What breaks if it is wrong.}
@@ -43,7 +43,7 @@ schemas:
     visualization: {color: "#0ea5e9", shape: round-rectangle}
   Scenario:
     description: A checkable example of a requirement, written so a test can prove it. Test-spec sections are Scenarios.
-    template: "[[Templates/Scenario]]"
+    template: "[[{{templates-folder}}Scenario]]"
     properties:
       status: {values: [draft, stable, deprecated], default: draft, description: How settled the scenario is.}
     elements:
@@ -53,7 +53,7 @@ schemas:
     visualization: {color: "#14b8a6", shape: round-rectangle}
   Constraint:
     description: A rule nobody here chose and nobody here can change, such as a regulation, an SLA or a platform limit.
-    template: "[[Templates/Constraint]]"
+    template: "[[{{templates-folder}}Constraint]]"
     properties:
       source: {kind: text, required: true, description: "Where the rule comes from, such as a law, a contract or a vendor document."}
       owner: {kind: text, description: Who watches it for changes.}
@@ -67,7 +67,7 @@ schemas:
     visualization: {color: "#f59e0b", shape: diamond}
   Concept:
     description: A domain term with one exact meaning in this project.
-    template: "[[Templates/Concept]]"
+    template: "[[{{templates-folder}}Concept]]"
     properties:
       status: {values: [draft, stable, deprecated], default: draft, description: How settled the definition is.}
     elements:
@@ -76,7 +76,7 @@ schemas:
     visualization: {color: "#a855f7", shape: ellipse}
   Change:
     description: A unit of work that moves intent and code together, with a lifecycle.
-    template: "[[Templates/Change]]"
+    template: "[[{{templates-folder}}Change]]"
     properties:
       status: {values: [proposed, applied, archived], default: proposed, description: Where the change is in its life.}
       date: {kind: date, description: When it was applied.}
@@ -158,7 +158,7 @@ The Typed Graph Schema (TGS) declaration of the code ontology: six intent types 
 
 The types declare no `edges` list, so their outgoing edges stay open: other ontologies build on these types (the requirements ontology adds `ships_in` to a Requirement, the team ontology `decided_by` to a Decision), and a closed list would forbid that. Each edge type's `from` and `to` say where it may start and end, and validators report an edge that starts or ends at the wrong type.
 
-The vocabulary and its rules of use are in `lat.md/code-ontology.md`; this note is its machine-readable form, so edit both together. It lives in `Types/`, the schema folder the Obsidian plugin, the VS Code extension and `tg validate` read by default, and outside `lat.md/` because every note directly in a schema folder declares a type. Each type's `template` links a note in `Templates/` that new notes of the type start from.
+The vocabulary and its rules of use are in `lat.md/code-ontology.md`; this note is its machine-readable form, so edit both together. It lives in `{{schema-folder}}`, the schema folder the Obsidian plugin, the VS Code extension and `tg validate` read by default, and outside `lat.md/` because every note directly in a schema folder declares a type. Each type's `template` links a note in `{{templates-folder}}` that new notes of the type start from.
 
 ## Using it
 

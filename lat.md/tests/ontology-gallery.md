@@ -39,7 +39,7 @@ A small mixin type (`Traceable`, granting a new `fulfills` edge) that allows an 
 
 ## Same files as tg
 
-The core, code and team schema notes and the code templates are byte-identical to what `tg init` and `tg gen` write, and every dependency named in `requires.json` exists.
+The core, code and team schema notes and the code templates are byte-identical to what `tg init` and `tg gen` write for the default `Types/` and `Templates/` folders, and every dependency named in `requires.json` exists.
 
 ## Composes with tg schemas
 

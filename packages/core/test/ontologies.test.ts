@@ -10,7 +10,7 @@ const ROOT = join(__dirname, '../../../ontologies');
 const ALL = readdirSync(ROOT).filter((f) => !f.startsWith('.') && statSync(join(ROOT, f)).isDirectory()).sort();
 /** Ontologies another one builds on; their notes ship in its download. */
 const REQUIRES = JSON.parse(readFileSync(join(ROOT, 'requires.json'), 'utf8')) as Record<string, string[]>;
-/** The schema notes and templates `tg init` and `tg gen` write, which the gallery must carry unchanged. */
+/** The schema notes and templates `tg init` and `tg gen` write, which the gallery must carry as tg writes them for `Types/`. */
 const CLI = join(__dirname, '../../cli/templates/ontology');
 /** The ontologies you pick from; `core` is the shared base they build on. */
 const IDS = ALL.filter((id) => id !== 'core');
@@ -61,7 +61,8 @@ describe('ontology gallery', () => {
   // @lat: [[tests/ontology-gallery#Same files as tg]]
   // @tg: verifies:: [[openspec:ontology-gallery#Gallery and tg share their files#Same bytes]]
   it('carries the core, code and team schemas and the code templates exactly as tg writes them', () => {
-    const same = (gallery: string, cli: string) => expect(readFileSync(join(ROOT, gallery), 'utf8'), gallery).toBe(readFileSync(join(CLI, cli), 'utf8'));
+    // The templates name the schema and templates folders with placeholders that tg fills; the gallery uses the defaults.
+    const same = (gallery: string, cli: string) => expect(readFileSync(join(ROOT, gallery), 'utf8'), gallery).toBe(readFileSync(join(CLI, cli), 'utf8').replaceAll('{{schema-folder}}', 'Types/').replaceAll('{{templates-folder}}', 'Templates/'));
     same('core/Types/core-types.md', 'core-types.md');
     same('code/Types/code-types.md', 'code-types.md');
     same('team/Types/team-types.md', 'team-types.md');

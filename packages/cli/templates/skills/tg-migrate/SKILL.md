@@ -42,7 +42,7 @@ For each entry in `unresolved` (`file`, `line`, `section`, `target`, `reason`, `
 | --- | --- |
 | `ambiguous` | pick the candidate the sentence means. "X is why we chose this" → `motivated_by`; "X is replaced by this" → `supersedes`. |
 | `no cue` | the ontology allows exactly one relation; write it only if the sentence really means it. "See also X" is not a relation. |
-| `no candidate` | the ontology has no relation between these types. Leave it plain, or, if the relation matters and recurs, add an edge type to `Types/` (with `from`, `to` and properties) and use it. |
+| `no candidate` | the ontology has no relation between these types. Leave it plain, or, if the relation matters and recurs, add an edge type to `{{schema-folder}}` (with `from`, `to` and properties) and use it. |
 | `untyped source` / `untyped target` | type the file first (step 3), then rerun. |
 
 Write the relation as a typed edge line at the end of the section's own text, keeping the prose link:

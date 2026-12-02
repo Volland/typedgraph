@@ -32,6 +32,26 @@ import adrFirst from '../../templates/specs/adr-first.md';
 import { detectSpecs, forSpecs, forStage, SPEC_SETUPS, SPEC_STAGES, specOntology, specSection, type SpecStage } from '../specs.mjs';
 import { EXIT_ERROR, EXIT_OK, register, type Command } from '../cli.mjs';
 import { detectIntegrations, forIntegrations, INTEGRATION_IDS, parseIntegrations } from '../integrations.mjs';
+import { DEFAULT_TEMPLATES_FOLDER, resolveSchemaFolder, resolveTemplatesFolder } from '../config.mjs';
+import { DEFAULT_SCHEMA_FOLDER } from '@obsigraph/core';
+
+/**
+ * Template text for a project whose schema folder is `folder` (with a trailing slash): the bundled text names
+ * the folder with the `{{schema-folder}}` placeholder, which stands for the folder with its trailing slash.
+ */
+// @tg: implements:: [[openspec:tg-agent-integration#Schema folder choice]]
+export function forSchema(text: string, folder: string = DEFAULT_SCHEMA_FOLDER): string {
+  return text.replaceAll('{{schema-folder}}', folder);
+}
+
+/**
+ * Template text for a project whose type templates live in `folder` (with a trailing slash): the bundled text
+ * names that folder with the `{{templates-folder}}` placeholder, which stands for the folder with its trailing slash.
+ */
+// @tg: implements:: [[openspec:tg-cli#Templates folder]]
+export function forTemplates(text: string, folder: string = DEFAULT_TEMPLATES_FOLDER): string {
+  return text.replaceAll('{{templates-folder}}', folder);
+}
 
 // @tg: implements:: [[openspec:tg-agent-integration#Bundled skills]]
 export const TEMPLATES = { agents, cursor, docsSkill, graphSkill, traceSkill, impactSkill, auditSkill, ontologyGuide, ontologySchema, coreSchema };
@@ -41,7 +61,7 @@ export const TEMPLATES = { agents, cursor, docsSkill, graphSkill, traceSkill, im
 export const SKILLS: Record<string, string> = { 'tg-docs': docsSkill, 'tg-graph': graphSkill, 'tg-trace': traceSkill, 'tg-impact': impactSkill, 'tg-audit': auditSkill, 'tg-migrate': migrateSkill, 'tg-team': teamSkill };
 
 /** Blocks appended to OpenSpec's skills and commands, by workflow stage. */
-/** Template notes for the code ontology's types, by type name; `tg init` writes them to `Templates/<Type>.md`. */
+/** Template notes for the code ontology's types, by type name; `tg init` writes them to `<templates folder><Type>.md`. */
 export const ONTOLOGY_TEMPLATES: Record<string, string> = {
   Decision: decisionTemplate,
   Requirement: requirementTemplate,
@@ -94,8 +114,8 @@ const TARGETS: Record<string, string> = {
 export const gen: Command = {
   name: 'gen',
   summary: 'Print agent instructions, skills, spec framework patch blocks and the spec ontology (tg gen <target>; an unknown target lists them all)',
-  usage: `gen <target> [--integrations ${INTEGRATION_IDS.join('|')}[,...]|none]`,
-  flags: { integrations: 'string' },
+  usage: `gen <target> [--integrations ${INTEGRATION_IDS.join('|')}[,...]|none] [--schema-folder Types] [--templates-folder Templates]`,
+  flags: { integrations: 'string', 'schema-folder': 'string', 'templates-folder': 'string' },
   noProject: true,
   run(ctx, args, flags) {
     // Text that names spec frameworks is filled for the ones this folder uses (OpenSpec when none).
@@ -113,7 +133,15 @@ export const gen: Command = {
       ctx.err(`${chosen.error}\n`);
       return EXIT_ERROR;
     }
-    ctx.out(forIntegrations(forSpecs(text, specs), chosen.ids));
+    // Text that names the schema folder is filled for the folder this project uses (`Types/` when none).
+    const schema = resolveSchemaFolder(ctx.cwd, flags.get('schema-folder'));
+    const templates = resolveTemplatesFolder(ctx.cwd, flags.get('templates-folder'));
+    const error = schema.error ?? templates.error;
+    if (error) {
+      ctx.err(`${error}\n`);
+      return EXIT_ERROR;
+    }
+    ctx.out(forTemplates(forSchema(forIntegrations(forSpecs(text, specs), chosen.ids), schema.folder), templates.folder));
     return EXIT_OK;
   },
 };

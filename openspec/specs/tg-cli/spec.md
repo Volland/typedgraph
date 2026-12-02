@@ -130,3 +130,29 @@ A typed edge line in a section of the docs folder, of the form `type:: [[target]
 #### Scenario: Clean ontology use
 - **WHEN** every typed edge uses a declared type with allowed endpoints and properties
 - **THEN** the check prints that the edges agree with the ontology and exits 0
+
+### Requirement: Schema folder
+Every `tg` command that reads or writes the project ontology (`ontology`, `ontology check`, `cypher`, `validate`, `schema export`, `schema import`, `migrate`, `init` and `upgrade`) SHALL take `--schema-folder <dir>`. Without the flag it SHALL use `schemaFolder` from the project's `.tg/config.json` (the `--vault` folder for `validate` and `schema`), else `Types/`. The value SHALL name a folder below the project root: an absolute path, a `..` segment or the root itself SHALL be a usage error with exit 2 for the flag, and reported as a config error for the key, which then falls back to `Types/`. A broken `schemaFolder` SHALL NOT discard the config's `notes` globs.
+
+#### Scenario: Flag over config over default
+- **WHEN** `.tg/config.json` holds `{"schemaFolder": "./Ontology/"}`
+- **THEN** commands read `Ontology/`, `--schema-folder Schemas` makes them read `Schemas/`, and in a project without the key they read `Types/`
+
+#### Scenario: Every reading command
+- **WHEN** the schema notes sit in `Ontology/` and the config names it
+- **THEN** `tg ontology` lists them, `tg cypher` turns a declared element into a node of its type, `tg validate` and `tg schema export` read them, and `tg migrate` chooses relations from them
+
+#### Scenario: Folder outside the project
+- **WHEN** any of these commands gets `--schema-folder ../up`
+- **THEN** it prints `--schema-folder must stay inside the project` and exits 2
+
+### Requirement: Templates folder
+`tg init`, `tg upgrade`, `tg migrate` and `tg gen`, the commands that write or print the code ontology, SHALL take `--templates-folder <dir>` for the folder of the type template notes. Without the flag they SHALL use `templatesFolder` from the project's `.tg/config.json`, else `Templates/`. The value SHALL be checked like a schema folder: a folder below the project root, else a usage error with exit 2 for the flag or a config error for the key, which then falls back to `Templates/`. `tg init`, `tg upgrade` and `tg migrate` SHALL refuse with exit 2 a templates folder equal to the schema folder, where every note declares a type.
+
+#### Scenario: Templates flag over config over default
+- **WHEN** `.tg/config.json` holds `{"templatesFolder": "Blueprints"}`
+- **THEN** `tg gen ontology-schema.md` links `[[Blueprints/Decision]]`, `--templates-folder Stencils` makes it link `[[Stencils/Decision]]`, and in a project without the key it links `[[Templates/Decision]]`
+
+#### Scenario: Templates folder clashes with the schema folder
+- **WHEN** `tg init` gets `--templates-folder Types` in a project whose schema folder is `Types/`, or `--templates-folder ../up`
+- **THEN** it reports the problem and exits 2 without writing anything
