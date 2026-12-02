@@ -1,10 +1,10 @@
 import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema } from '@obsigraph/core';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, subCommand, type Command, type Ctx } from '../cli.mjs';
+import { usageText } from '../help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
-const USAGE = 'ontology [check] [--schema-folder Types] [--json]';
 // Split so tg check does not read the help text as an annotation.
 const TG = '@' + 'tg:';
 
@@ -304,15 +304,14 @@ function runCheck(ctx: Ctx, set: SchemaSet, folder: string): number {
 export const ontology: Command = {
   name: 'ontology',
   summary: 'List the types and edge types of the project ontology (Types/ or the configured schema folder), or check written typed edges against it',
-  usage: USAGE,
   flags: {
     'schema-folder': SCHEMA_FOLDER_FLAG,
   },
+  runsAlone: true,
   subCommands: {
     check: subCommand(() => ontology, {
       name: 'check',
       summary: 'Check the typed edges written in docs and code against the ontology',
-      usage: 'ontology check [--schema-folder Types] [--json]',
       flags: { 'schema-folder': SCHEMA_FOLDER_FLAG },
     }),
   },
@@ -320,7 +319,7 @@ export const ontology: Command = {
   run(ctx, args, flags) {
     const sub = args[0];
     if (sub !== undefined && sub !== 'check') {
-      ctx.err(`usage: tg ${USAGE}\n`);
+      ctx.err(`usage: ${usageText(ontology)}\n`);
       return EXIT_ERROR;
     }
     const loaded = load(ctx, flags);

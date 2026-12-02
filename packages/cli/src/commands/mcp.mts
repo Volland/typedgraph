@@ -3,7 +3,6 @@ import { register, type Command } from '../cli.mjs';
 export const mcp: Command = {
   name: 'mcp',
   summary: 'Start the MCP server over stdio',
-  usage: 'mcp',
   async run(ctx) {
     // Loaded on demand so the SDK costs nothing for every other command.
     const { createTgMcpServer } = await import('./mcp-server.mjs');

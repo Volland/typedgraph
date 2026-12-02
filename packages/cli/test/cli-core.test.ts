@@ -32,7 +32,6 @@ register(probe);
 const flagged: Command = {
   name: 'flagged',
   summary: 'command with options',
-  usage: 'flagged [--limit N] [--quiet]',
   flags: {
     limit: { kind: 'string', default: '5', description: 'number of results' },
     target: { kind: 'string', placeholder: 'dir', description: 'where to write' },
@@ -139,7 +138,7 @@ it('prints a command\'s options and the global options for --help and tg help', 
     [
       'tg flagged: command with options',
       '',
-      'Usage: tg flagged [--limit N] [--quiet]',
+      'Usage: tg flagged [--limit 5] [--target <dir>] [--raw <value>] [--quiet]',
       '',
       'Options:',
       '  --limit 5       number of results',
@@ -189,7 +188,7 @@ it('follows sub-command names in tg help and --help', async () => {
   expect(await run(['parent', 'export', '--help'], viaFlag)).toBe(0);
   const text = viaCommand.outs.join('');
   expect(viaFlag.outs.join('')).toBe(text);
-  expect(text).toContain('tg parent export: export things\n\nUsage: tg parent export\n');
+  expect(text).toContain('tg parent export: export things\n\nUsage: tg parent export <out> [--base <value>]\n');
   expect(text).toContain('Arguments:\n  <out>');
   expect(text).not.toContain('for import');
   const top = io(dir);

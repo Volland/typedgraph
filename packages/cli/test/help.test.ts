@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FlagInfo } from '../src/args.mjs';
 import type { Command } from '../src/cli.mjs';
-import { argRows, commandHelpText, helpText } from '../src/help.mjs';
+import { argRows, commandHelpText, helpText, usageLines } from '../src/help.mjs';
 
 const HELP: FlagInfo = { kind: 'bool', description: 'show help' };
 
@@ -53,7 +53,6 @@ describe('commandHelpText', () => {
   // @lat: [[tests/cli-core#Help#Command help layout]]
   it('aligns the command options and the global options in one column', () => {
     const cmd = command('export', {
-      usage: 'export <out> [--templates-folder T]',
       flags: {
         'templates-folder': { kind: 'string', default: 'Templates', description: 'template notes' },
         force: { kind: 'bool', description: 'overwrite' },
@@ -63,7 +62,7 @@ describe('commandHelpText', () => {
       [
         'tg export: export things',
         '',
-        'Usage: tg export <out> [--templates-folder T]',
+        'Usage: tg export [--templates-folder Templates] [--force]',
         '',
         'Options:',
         '  --templates-folder Templates  template notes',
@@ -78,7 +77,7 @@ describe('commandHelpText', () => {
     );
   });
 
-  it('leaves out the Options section and falls back to the name as usage', () => {
+  it('leaves out the Options section, and the usage is the bare name', () => {
     expect(commandHelpText(command('check'), GLOBALS)).toBe(
       [
         'tg check: check things',
@@ -139,12 +138,14 @@ describe('commandHelpText', () => {
       args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, description: 'file to write' }],
       flags: { base: { kind: 'string', placeholder: 'iri', description: 'base IRI' } },
       subCommands: { now: command('now') },
+      runsAlone: true,
     });
     expect(commandHelpText(cmd, { json: GLOBALS.json! }, ['schema', 'export'])).toBe(
       [
         'tg schema export: write SHACL',
         '',
-        'Usage: tg schema export',
+        'Usage: tg schema export <out.ttl> [--base <iri>]',
+        '       tg schema export now',
         '',
         'Commands:',
         '  now           now things',
@@ -182,5 +183,39 @@ describe('argRows', () => {
       { label: '[capability...]', description: '' },
       { label: '[root]', description: '(default: .)' },
     ]);
+  });
+});
+
+describe('usageLines', () => {
+  // @lat: [[tests/cli-core#Help#Generated usage]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Usage from declarations]] {level: unit}
+  it('writes the path, the arguments and every option, brackets for what is optional', () => {
+    const quiet: FlagInfo = { kind: 'bool' };
+    const cmd = command('search', {
+      args: [{ name: 'query', kind: 'string', required: true, variadic: true }],
+      flags: {
+        limit: { kind: 'string', default: '5' },
+        scope: { kind: 'string', placeholder: 'md|code', required: true },
+        raw: { kind: 'string' },
+        quiet,
+        q: quiet,
+      },
+    });
+    expect(usageLines(cmd)).toEqual(['tg search <query...> [--limit 5] --scope <md|code> [--raw <value>] [-q|--quiet]']);
+  });
+
+  // @lat: [[tests/cli-core#Help#Generated usage]]
+  it('gives each sub-command a line, and the parent one only when it runs alone', () => {
+    const leaf = (name: string, extra: Partial<Command> = {}) => command(name, extra);
+    const hook = command('hook', {
+      subCommands: {
+        claude: leaf('claude', { subCommands: { Stop: leaf('Stop'), Start: leaf('Start') } }),
+        cursor: leaf('cursor', { args: [{ name: 'event', kind: 'string', required: true }] }),
+      },
+    });
+    expect(usageLines(hook)).toEqual(['tg hook claude Stop', 'tg hook claude Start', 'tg hook cursor <event>']);
+    const check = command('check', { runsAlone: true, subCommands: { md: leaf('md') } });
+    expect(usageLines(check)).toEqual(['tg check', 'tg check md']);
+    expect(usageLines(check.subCommands!.md!, ['check', 'md'])).toEqual(['tg check md']);
   });
 });

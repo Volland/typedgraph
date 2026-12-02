@@ -10,12 +10,12 @@ const SCOPES: Record<string, CheckScope> = { md: 'md', 'code-refs': 'code-refs',
 export const check: Command = {
   name: 'check',
   summary: 'Validate links, code references, index files and section structure',
-  usage: 'check [md|code-refs|index|sections]',
+  runsAlone: true,
   subCommands: {
-    md: subCommand(() => check, { name: 'md', summary: 'Check only the links in the docs folder and its AsciiDoc notes', usage: 'check md' }),
-    'code-refs': subCommand(() => check, { name: 'code-refs', summary: 'Check only code references and require-code-mention coverage', usage: 'check code-refs' }),
-    index: subCommand(() => check, { name: 'index', summary: 'Check only the directory index files', usage: 'check index' }),
-    sections: subCommand(() => check, { name: 'sections', summary: 'Check only the leading-paragraph rule of sections', usage: 'check sections' }),
+    md: subCommand(() => check, { name: 'md', summary: 'Check only the links in the docs folder and its AsciiDoc notes' }),
+    'code-refs': subCommand(() => check, { name: 'code-refs', summary: 'Check only code references and require-code-mention coverage' }),
+    index: subCommand(() => check, { name: 'index', summary: 'Check only the directory index files' }),
+    sections: subCommand(() => check, { name: 'sections', summary: 'Check only the leading-paragraph rule of sections' }),
   },
   run(ctx, args) {
     const started = Date.now();

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { buildSearchDocs, exactMatches, LexicalIndex, rankSections, vectorRank, type RankedHit } from '@obsigraph/core';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { usageText } from '../help.mjs';
 import { embedConfig, VectorCache, type EmbedConfig } from '../embed.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 
@@ -22,7 +23,6 @@ function open(ctx: Ctx): Project | null {
 export const search: Command = {
   name: 'search',
   summary: 'Search sections: lexical by default, hybrid when embeddings are configured',
-  usage: 'search [--limit N] [--lexical] <query>',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'what to search for (words are joined)' }],
   flags: {
     limit: { kind: 'string', placeholder: 'N', description: 'number of results' },
@@ -33,7 +33,7 @@ export const search: Command = {
     if (!project) return EXIT_ERROR;
     const query = args.join(' ').trim();
     if (!query) {
-      ctx.err('usage: tg search <query>\n');
+      ctx.err(`usage: ${usageText(search)}\n`);
       return EXIT_ERROR;
     }
     const limit = Math.max(1, Number(flags.get('limit') ?? 5) || 5);
@@ -88,7 +88,6 @@ export const search: Command = {
 export const reindex: Command = {
   name: 'reindex',
   summary: 'Rebuild the derived embedding cache in .tg/',
-  usage: 'reindex',
   async run(ctx) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;

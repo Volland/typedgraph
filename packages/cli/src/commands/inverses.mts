@@ -16,8 +16,8 @@ import {
 } from '@obsigraph/core';
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { usageText } from '../help.mjs';
 
-const USAGE = 'inverses [--vault dir] [--schema-folder Types] [--write] [--placement heading|end|frontmatter] [--heading Relations] [--property-winner declared|last-edited] [--deletion-winner keep|declared|last-edited] [--json]';
 
 const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
 
@@ -87,7 +87,6 @@ async function runInverses(ctx: Ctx, flags: Map<string, string | true>): Promise
 export const inverses: Command = {
   name: 'inverses',
   summary: 'Write the missing end of inverse and symmetric edges in a vault, and fix ends that disagree (dry run unless --write)',
-  usage: USAGE,
   flags: {
     vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
     'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes in the vault' },
@@ -101,7 +100,7 @@ export const inverses: Command = {
   noProject: true,
   run(ctx, args, flags) {
     if (args.length) {
-      ctx.err(`usage: tg ${USAGE}\n`);
+      ctx.err(`usage: ${usageText(inverses)}\n`);
       return EXIT_ERROR;
     }
     return runInverses(ctx, flags);

@@ -20,7 +20,6 @@ function gaps(r: RequirementTrace): string[] {
 export const trace: Command = {
   name: 'trace',
   summary: 'Show which code implements, which tests verify and which lat.md files explain each requirement of the project\'s spec frameworks (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs)',
-  usage: 'trace [capability...] [--gaps] [--strict]',
   args: [{ name: 'capability', kind: 'string', variadic: true, description: 'capabilities to trace (default: all)' }],
   flags: {
     gaps: { kind: 'bool', description: 'list only requirements that are unimplemented or unverified' },

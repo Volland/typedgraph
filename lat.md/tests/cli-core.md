@@ -92,6 +92,10 @@ A command's help lists its sub-commands, then its arguments, then its options, i
 
 `tg help <command> <sub-command>` and `tg <command> <sub-command> --help` show the sub-command; `tg help` refuses an unknown sub-command, `--help` treats it as an argument.
 
+### Generated usage
+
+`usageLines` writes the path, the argument labels and every option, bracketed unless required with aliases joined by `|`, one line per sub-command and one for the parent when it runs alone.
+
 ### Sub-commands run through the parent
 
 A sub-command made with `subCommand` runs as its parent with its own name in front of the arguments, so declaring it changes no behavior.

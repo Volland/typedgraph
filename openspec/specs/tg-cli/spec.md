@@ -73,7 +73,7 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 - **THEN** no edge is listed and the exit code is 1
 
 ### Requirement: Help, version and usage errors
-The CLI SHALL print its version with `--version` or `-V`, general usage with `--help` or `-h`, a command's usage and options with `tg <command> --help` or `tg help <command>`, and SHALL exit 2 naming the problem for an unknown command, an unknown option or an option missing its value. In help, an option SHALL be labeled `--name` when it takes no value; a string option SHALL add its default as is when it declares one, else its placeholder in angle brackets, else `<value>`; names that share one declaration SHALL share a line, single-letter names first as `-x`; and a command's own declaration of a global option SHALL replace the global one in its help. A command's help SHALL list its sub-commands and its positional arguments before its options, an argument labeled `<name>` when required, else `[name]`, with its placeholder in place of the name when it declares one, `...` after a variadic one and its default added to the description; `tg help` and `--help` SHALL follow sub-command names to the sub-command's help.
+The CLI SHALL print its version with `--version` or `-V`, general usage with `--help` or `-h`, a command's usage and options with `tg <command> --help` or `tg help <command>`, and SHALL exit 2 naming the problem for an unknown command, an unknown option or an option missing its value. In help, an option SHALL be labeled `--name` when it takes no value; a string option SHALL add its default as is when it declares one, else its placeholder in angle brackets, else `<value>`; names that share one declaration SHALL share a line, single-letter names first as `-x`; and a command's own declaration of a global option SHALL replace the global one in its help. A command's help SHALL list its sub-commands and its positional arguments before its options, an argument labeled `<name>` when required, else `[name]`, with its placeholder in place of the name when it declares one, `...` after a variadic one and its default added to the description; `tg help` and `--help` SHALL follow sub-command names to the sub-command's help. A command's usage lines SHALL be generated from its declarations: one for the command when it has no sub-commands or also runs without one, then one per sub-command, each giving the path, the argument labels and every option of the command, in brackets unless required, aliases joined with `|`; usage errors SHALL print the same lines.
 
 #### Scenario: Unknown command
 - **WHEN** `tg frobnicate` runs
@@ -110,6 +110,10 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 #### Scenario: Sub-command help
 - **WHEN** `tg help schema export` or `tg schema export --help` runs
 - **THEN** stdout shows `tg schema export`, its usage, its `<out.ttl>` argument and only the options of `schema export`, while `tg help schema` lists `export` and `import` under `Commands:`
+
+#### Scenario: Usage from declarations
+- **WHEN** `search` declares the required variadic argument `query`, the option `limit` with default `5` and the bool option `lexical`
+- **THEN** its help shows `Usage: tg search <query...> [--limit 5] [--lexical]`, and `tg help check`, which also runs alone, shows a line for `tg check` and one per sub-command
 
 #### Scenario: Unknown sub-command help
 - **WHEN** `tg help schema frobnicate` runs

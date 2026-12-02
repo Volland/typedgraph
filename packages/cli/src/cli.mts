@@ -47,7 +47,6 @@ export interface Ctx extends Io {
 export interface Command {
   name: string;
   summary: string;
-  usage?: string;
   /** Options of this command. Keys that share one `FlagInfo` object are aliases (`-h, --help`). */
   flags?: Record<string, FlagInfo>;
   /** Positional arguments, in order. */
@@ -58,6 +57,8 @@ export interface Command {
    * calls the parent's `run` with its name in front.
    */
   subCommands?: Record<string, Command>;
+  /** Whether a command with sub-commands also runs without one (`tg check`); it then gets a usage line of its own. */
+  runsAlone?: boolean;
   /** Commands that work without a project (init, gen). */
   noProject?: boolean;
   run(ctx: Ctx, args: string[], flags: Map<string, string | true>): Promise<number> | number;

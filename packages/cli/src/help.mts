@@ -1,22 +1,26 @@
 import type { ArgInfo, FlagInfo } from './args.mjs';
 import type { Command } from './cli.mjs';
 
+/** Option names that share one `FlagInfo`, in declaration order; the names of a group are short names first. */
+function optionGroups(flags: Record<string, FlagInfo>): [FlagInfo, string[]][] {
+  const groups = new Map<FlagInfo, string[]>();
+  for (const [name, info] of Object.entries(flags)) groups.set(info, [...(groups.get(info) ?? []), name]);
+  return [...groups].map(([info, names]) => [info, [...names].sort((a, b) => a.length - b.length).map((n) => (n.length === 1 ? `-${n}` : `--${n}`))]);
+}
+
+/** A string option's value in help and usage: its default as is, else `<placeholder>`, else `<value>`; nothing for a bool. */
+function optionValue(info: FlagInfo): string {
+  if (info.kind !== 'string') return '';
+  return info.default !== undefined ? ` ${info.default}` : ` <${info.placeholder ?? 'value'}>`;
+}
+
 /**
  * Help rows for an option table: aliases sharing one `FlagInfo` share a row
  * (short names first), and a string option shows its default as is, else
  * `<placeholder>`, else `<value>`.
  */
 export function optionRows(flags: Record<string, FlagInfo>): { label: string; description: string }[] {
-  const groups = new Map<FlagInfo, string[]>();
-  for (const [name, info] of Object.entries(flags)) groups.set(info, [...(groups.get(info) ?? []), name]);
-  return [...groups].map(([info, names]) => {
-    const label = [...names]
-      .sort((a, b) => a.length - b.length)
-      .map((n) => (n.length === 1 ? `-${n}` : `--${n}`))
-      .join(', ');
-    const value = info.kind !== 'string' ? '' : info.default !== undefined ? ` ${info.default}` : ` <${info.placeholder ?? 'value'}>`;
-    return { label: label + value, description: info.description ?? '' };
-  });
+  return optionGroups(flags).map(([info, names]) => ({ label: names.join(', ') + optionValue(info), description: info.description ?? '' }));
 }
 
 /** Help lines for option rows, descriptions aligned in one column after the widest label. */
@@ -50,10 +54,35 @@ export function helpText(commands: readonly Command[], globalFlags: Record<strin
  */
 export function argRows(args: readonly ArgInfo[]): { label: string; description: string }[] {
   return args.map((a) => {
-    const inner = `${a.placeholder ?? a.name}${a.variadic ? '...' : ''}`;
     const description = [a.description, a.default !== undefined ? `(default: ${a.default})` : undefined].filter(Boolean).join(' ');
-    return { label: a.required ? `<${inner}>` : `[${inner}]`, description };
+    return { label: argLabel(a), description };
   });
+}
+
+function argLabel(a: ArgInfo): string {
+  const inner = `${a.placeholder ?? a.name}${a.variadic ? '...' : ''}`;
+  return a.required ? `<${inner}>` : `[${inner}]`;
+}
+
+/**
+ * Usage lines of a command, generated from its declarations: one for the command itself when it has no
+ * sub-commands or `runsAlone`, then those of each sub-command. A line is the path, the arguments and every
+ * option of the command (global options left out), an option in brackets unless it is required, its aliases
+ * joined with `|`.
+ */
+export function usageLines(cmd: Command, path: readonly string[] = [cmd.name]): string[] {
+  const own = !cmd.subCommands || cmd.runsAlone;
+  const options = optionGroups(cmd.flags ?? {}).map(([info, names]) => {
+    const token = names.join('|') + optionValue(info);
+    return info.required ? token : `[${token}]`;
+  });
+  const line = ['tg', ...path, ...(cmd.args ?? []).map(argLabel), ...options].join(' ');
+  return [...(own ? [line] : []), ...Object.entries(cmd.subCommands ?? {}).flatMap(([name, sub]) => usageLines(sub, [...path, name]))];
+}
+
+/** Usage lines joined for a `Usage: ` or `usage: ` prefix, later lines indented under the first. */
+export function usageText(cmd: Command, path: readonly string[] = [cmd.name]): string {
+  return usageLines(cmd, path).join('\n       ');
 }
 
 /** Help rows for sub-commands: name and summary. */
@@ -80,7 +109,7 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
   return [
     `tg ${path.join(' ')}: ${cmd.summary}`,
     '',
-    `Usage: tg ${cmd.usage ?? path.join(' ')}`,
+    `Usage: ${usageText(cmd, path)}`,
     '',
     ...sections.flatMap(([title, rows]) => (rows.length ? [`${title}:`, ...optionLines(rows, width), ''] : [])),
   ].join('\n');

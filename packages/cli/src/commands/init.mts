@@ -569,7 +569,6 @@ async function chooseDocs(ctx: Ctx, root: string, flag: string | true | undefine
 export const init: Command = {
   name: 'init',
   summary: 'Set up the docs folder (lat.md/ or tg.md/), the code ontology, agent instructions, hooks, MCP, skills and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; --dry-run only prints the diff)',
-  usage: `init [dir] [--agent ${AGENT_IDS.join('|')}[,...]] [--only|--skip ${PART_IDS.join('|')}[,...]] [--spec ${SPEC_IDS.join('|')}[,...]|none] [--install-spec] [--docs ${DOCS_DIRS.join('|')}] [--schema-folder Types] [--templates-folder Templates] [--dry-run] [--yes] [--migrate] [--no-ontology] [--no-openspec] [--skills-only] [--integrations ${INTEGRATION_IDS.join('|')}[,...]|none] [--no-update-check]`,
   args: [{ name: 'dir', kind: 'string', default: '.', description: 'folder to set up' }],
   flags: {
     agent: { kind: 'string', placeholder: 'ids', description: `comma-separated agents to set up: ${AGENT_IDS.join(', ')} (default: detected)` },

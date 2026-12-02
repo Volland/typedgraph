@@ -3,9 +3,9 @@ import { join, relative, resolve, sep } from 'node:path';
 import { validateVault, type VaultFinding, type NoteInput } from '@obsigraph/core';
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, VERSION, type Command, type Ctx } from '../cli.mjs';
+import { usageText } from '../help.mjs';
 import { resolveSchemaFolder } from '../config.mjs';
 
-const USAGE = 'validate [--vault dir] [--schema-folder Types] [--only codes] [--ignore codes] [--schema-only] [--frontmatter-edges] [--strict] [--format text|json|sarif]';
 
 /** Short descriptions for SARIF rules, from the TGS specification's diagnostics table. */
 const RULES: Record<string, string> = {
@@ -133,7 +133,6 @@ async function runValidate(ctx: Ctx, flags: Map<string, string | true>): Promise
 export const validate: Command = {
   name: 'validate',
   summary: 'Validate a vault against its schema notes: edge syntax, schema, style and embed findings',
-  usage: USAGE,
   flags: {
     vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
     'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json)' },
@@ -147,7 +146,7 @@ export const validate: Command = {
   noProject: true,
   run(ctx, args, flags) {
     if (args.length) {
-      ctx.err(`usage: tg ${USAGE}\n`);
+      ctx.err(`usage: ${usageText(validate)}\n`);
       return EXIT_ERROR;
     }
     return runValidate(ctx, flags);

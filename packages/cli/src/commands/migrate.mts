@@ -13,7 +13,6 @@ import { planInit, type Change } from './init.mjs';
 import { readSchemaNotes } from './schema.mjs';
 import { folderClash, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 
-const USAGE = 'migrate [dir] [--dry-run] [--json] [--infer] [--keep-lat] [--no-setup] [--no-since] [--schema-folder Types] [--templates-folder Templates] [--force]';
 // Split so tg check does not read these patterns in this file as annotations.
 const LAT = '@' + 'lat:';
 const TG = '@' + 'tg:';
@@ -471,7 +470,6 @@ function summary(plan: MigrationPlan): string[] {
 export const migrate: Command = {
   name: 'migrate',
   summary: 'Migrate a lat.md project to an ontology-aware tg project: type files, turn links into typed edges with metadata, upgrade @lat comments, swap the agent setup',
-  usage: USAGE,
   args: [{ name: 'dir', kind: 'string', default: '.', description: 'project to migrate' }],
   flags: {
     'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },

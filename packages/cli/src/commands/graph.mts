@@ -1,6 +1,7 @@
 import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, type CodeMode, type QueryResult, type Value } from '@obsigraph/core';
 import { parseYaml } from '@obsigraph/node-vault';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command } from '../cli.mjs';
+import { usageText } from '../help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
@@ -24,7 +25,6 @@ function cell(v: Value): string {
 export const cypher: Command = {
   name: 'cypher',
   summary: 'Run a read-only openCypher query over the section graph',
-  usage: 'cypher [--code off|annotated|all] [--schema-folder Types] "<query>"',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query (words are joined)' }],
   flags: {
     code: { kind: 'string', placeholder: 'off|annotated|all', description: 'code nodes to add to the graph (default: TG_CODE, else annotated)' },
@@ -33,7 +33,7 @@ export const cypher: Command = {
   run(ctx, args, flags) {
     const query = args.join(' ').trim();
     if (!query) {
-      ctx.err('usage: tg cypher "<query>"\n');
+      ctx.err(`usage: ${usageText(cypher)}\n`);
       return EXIT_ERROR;
     }
     const schema = resolveSchemaFolder(ctx.root, flags.get('schema-folder'));
@@ -80,7 +80,6 @@ export const cypher: Command = {
 export const edges: Command = {
   name: 'edges',
   summary: 'List @lat and @tg annotation edges (code to section or requirement) with type, sign and properties',
-  usage: 'edges [--type t] [--to section] [--file path]',
   flags: {
     type: { kind: 'string', placeholder: 'type', description: 'only edges of this type' },
     to: { kind: 'string', placeholder: 'section', description: 'only edges whose target contains this text' },

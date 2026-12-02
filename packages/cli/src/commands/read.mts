@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { lookupSymbol, type FindMatch, type LatIndex, type Section } from '@obsigraph/core';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { usageText } from '../help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 
 function open(ctx: Ctx): Project | null {
@@ -56,14 +57,13 @@ function around(project: Project, file: string, line: number): string[] {
 export const locate: Command = {
   name: 'locate',
   summary: 'Find sections by id, short id or fuzzy name',
-  usage: 'locate <query>',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section id, short id or name (words are joined)' }],
   run(ctx, args) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
     const query = strip(args.join(' '));
     if (!query) {
-      ctx.err('usage: tg locate <query>\n');
+      ctx.err(`usage: ${usageText(locate)}\n`);
       return EXIT_ERROR;
     }
     const matches = project.index().find(query);
@@ -88,7 +88,6 @@ function refsOfSection(index: LatIndex, s: Section) {
 export const section: Command = {
   name: 'section',
   summary: 'Show a section with its content, outgoing references and incoming references',
-  usage: 'section <query>',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section id, short id or name (words are joined)' }],
   run(ctx, args) {
     const project = open(ctx);
@@ -145,7 +144,6 @@ export const section: Command = {
 export const refs: Command = {
   name: 'refs',
   summary: 'Find sections and code that reference a section',
-  usage: 'refs [--scope md|code|md+code] <query>',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section whose references to find (words are joined)' }],
   flags: {
     scope: { kind: 'string', placeholder: 'md|code|md+code', description: 'where to look for references (default: md+code)' },
@@ -189,7 +187,6 @@ export const refs: Command = {
 export const expand: Command = {
   name: 'expand',
   summary: 'Expand [[refs]] in text to section locations',
-  usage: 'expand [--stdin] [text]',
   args: [{ name: 'text', kind: 'string', variadic: true, description: 'text with [[refs]] to expand (words are joined; or --stdin)' }],
   flags: {
     stdin: { kind: 'bool', description: 'read the text from standard input' },

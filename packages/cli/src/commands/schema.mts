@@ -4,12 +4,9 @@ import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@obsigraph
 import { exportShacl, importShacl, planImport, type ExistingNote } from '@obsigraph/core/src/shacl.js';
 import { parse as parseYaml } from 'yaml';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, subCommand, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
+import { usageText } from '../help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
-const USAGE = [
-  'schema export <out.ttl> [--format shacl] [--vault dir] [--schema-folder Types] [--base iri]',
-  'schema import <file.ttl> [--vault dir] [--schema-folder Types] [--layout auto|per-type|single] [--into name] [--force] [--base iri]',
-].join('\n       tg ');
 
 /** Markdown notes directly in the schema folder, with parsed frontmatter. */
 export function readSchemaNotes(vault: string, folder: string): ExistingNote[] {
@@ -138,21 +135,18 @@ const IMPORT_FLAGS: Record<string, FlagInfo> = {
 export const schema: Command = {
   name: 'schema',
   summary: 'Export schema notes as SHACL or import SHACL shapes into schema notes',
-  usage: USAGE,
   // The parent parses for both sub-commands.
   flags: { ...EXPORT_FLAGS, ...IMPORT_FLAGS },
   subCommands: {
     export: subCommand(() => schema, {
       name: 'export',
       summary: 'Export the schema notes as SHACL shapes',
-      usage: 'schema export <out.ttl> [--format shacl] [--vault dir] [--schema-folder Types] [--base iri]',
       args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, description: 'Turtle file to write' }],
       flags: EXPORT_FLAGS,
     }),
     import: subCommand(() => schema, {
       name: 'import',
       summary: 'Import SHACL shapes into schema notes',
-      usage: 'schema import <file.ttl> [--vault dir] [--schema-folder Types] [--layout auto|per-type|single] [--into name] [--force] [--base iri]',
       args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, description: 'Turtle file to read' }],
       flags: IMPORT_FLAGS,
     }),
@@ -161,7 +155,7 @@ export const schema: Command = {
   run(ctx, args, flags) {
     const [sub, target] = args;
     if ((sub !== 'export' && sub !== 'import') || !target) {
-      ctx.err(`usage: tg ${USAGE}\n`);
+      ctx.err(`usage: ${usageText(schema)}\n`);
       return EXIT_ERROR;
     }
     const vault = resolve(ctx.cwd, str(flags, 'vault') ?? '.');
@@ -169,12 +163,12 @@ export const schema: Command = {
       ctx.err(`${vault} is not a directory\n`);
       return EXIT_ERROR;
     }
-    const schema = resolveSchemaFolder(vault, flags.get('schema-folder'));
-    if (schema.error) {
-      ctx.err(`${schema.error}\n`);
+    const schemaFolder = resolveSchemaFolder(vault, flags.get('schema-folder'));
+    if (schemaFolder.error) {
+      ctx.err(`${schemaFolder.error}\n`);
       return EXIT_ERROR;
     }
-    const folder = schema.folder;
+    const folder = schemaFolder.folder;
     return sub === 'export' ? runExport(ctx, target, vault, folder, flags) : runImport(ctx, target, vault, folder, flags);
   },
 };

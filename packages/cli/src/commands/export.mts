@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@obsigraph/core';
 import { existingDocsDir } from '../root.mjs';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { usageText } from '../help.mjs';
 import { readOkfNotes } from '../okf.mjs';
 import { Project } from '../project.mjs';
 import { walkProject } from '../walk.mjs';
@@ -29,7 +30,6 @@ function verify(out: string): Finding[] {
   });
 }
 
-const USAGE = 'export <outDir> [--format lat|okf] [--vault dir] [--folder sub] [--default-type T] [--title T] [--force]';
 
 /** Write an OKF v0.2 bundle into `out`, copy embedded attachments, then verify it with the OKF check. */
 // @tg: implements:: [[okf#Export]] {since: "2026-10-06"}
@@ -74,7 +74,6 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: Map<string,
 export const exportCmd: Command = {
   name: 'export',
   summary: 'Project vault notes into a lat.md folder (lossy) or an OKF bundle, with a report',
-  usage: USAGE,
   args: [{ name: 'outDir', kind: 'string', required: true, description: 'folder to write the export into' }],
   flags: {
     format: { kind: 'string', placeholder: 'lat|okf', description: 'a lat.md folder or an OKF bundle (default: lat)' },
@@ -88,7 +87,7 @@ export const exportCmd: Command = {
   run(ctx: Ctx, args, flags) {
     const outArg = args[0];
     if (!outArg) {
-      ctx.err(`usage: tg ${USAGE}\n`);
+      ctx.err(`usage: ${usageText(exportCmd)}\n`);
       return EXIT_ERROR;
     }
     const format = typeof flags.get('format') === 'string' ? (flags.get('format') as string) : 'lat';
@@ -147,7 +146,6 @@ export const exportCmd: Command = {
 export const importCmd: Command = {
   name: 'import',
   summary: 'Adopt an existing lat.md/ folder into the current vault or project, by copy or mount',
-  usage: 'import <path-to-lat.md-or-project> [--mount] [--into name]',
   args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', description: 'a lat.md/ folder, or a project that has one' }],
   flags: {
     mount: { kind: 'bool', description: 'symlink the folder instead of copying it' },
@@ -157,7 +155,7 @@ export const importCmd: Command = {
   run(ctx: Ctx, args, flags) {
     const srcArg = args[0];
     if (!srcArg) {
-      ctx.err('usage: tg import <path-to-lat.md-or-project> [--mount] [--into name]\n');
+      ctx.err(`usage: ${usageText(importCmd)}\n`);
       return EXIT_ERROR;
     }
     let src = resolve(ctx.cwd, srcArg);

@@ -192,7 +192,6 @@ export function planUpgrade(root: string, setup: Setup, options: { record?: bool
 export const upgrade: Command = {
   name: 'upgrade',
   summary: 'Check for a newer tg, then refresh the instructions, skills, hooks, spec steps and ontology an earlier tg init set up (asks in a terminal; --dry-run only prints the diff)',
-  usage: 'upgrade [dir] [--schema-folder Types] [--templates-folder Templates] [--dry-run] [--yes] [--no-update-check]',
   args: [{ name: 'dir', kind: 'string', description: 'project to upgrade (default: the project root)' }],
   flags: {
     'schema-folder': SCHEMA_FOLDER_FLAG,

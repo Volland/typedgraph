@@ -114,7 +114,6 @@ const TARGETS: Record<string, string> = {
 export const gen: Command = {
   name: 'gen',
   summary: 'Print agent instructions, skills, spec framework patch blocks and the spec ontology (tg gen <target>; an unknown target lists them all)',
-  usage: `gen <target> [--integrations ${INTEGRATION_IDS.join('|')}[,...]|none] [--schema-folder Types] [--templates-folder Templates]`,
   args: [{ name: 'target', kind: 'string', required: true, description: 'file to print; an unknown target lists them all' }],
   flags: {
     integrations: { kind: 'string', placeholder: 'ids|none', description: `comma-separated integrations, or none: ${INTEGRATION_IDS.join(', ')} (default: those in use)` },
