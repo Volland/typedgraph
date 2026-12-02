@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://typedgraph.org/spec/tgs/v0.7/tgs.schema.json",
-  "title": "Typed Graph Schema (TGS) 0.7 schema note frontmatter",
+  "$id": "https://typedgraph.org/spec/tgs/v0.8/tgs.schema.json",
+  "title": "Typed Graph Schema (TGS) 0.8 schema note frontmatter",
   "description": "Validates the TGS keys of a schema note's YAML frontmatter, parsed to JSON. Other frontmatter keys are allowed. License: MIT.",
   "type": "object",
   "properties": {
@@ -304,6 +304,10 @@
         "abstract": {
           "description": "A type only to inherit from and to name in queries and rules: no note may have it as its type (TGS 0.7).",
           "type": "boolean"
+        },
+        "aliases": {
+          "description": "Other names notes may use for this type in `type:` (TGS 0.8).",
+          "$ref": "#/$defs/names"
         }
       },
       "additionalProperties": false

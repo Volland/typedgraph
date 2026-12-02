@@ -37,7 +37,11 @@ Archived 0.6 has its version address, `tgs:` namespace and JSON Schema `$id` und
 
 ## Version 0.7 adds type inheritance
 
-`SPEC.md` is 0.7 with section 4.10 Inheritance, and the site build publishes 0.7. The JSON Schema `$id` is the 0.7 address and accepts `is` and `abstract`, which the archived 0.6 JSON Schema rejects.
+Archived 0.7 `SPEC.md` has section 4.10 Inheritance. Its JSON Schema `$id` is the 0.7 address and accepts `is` and `abstract`, which the archived 0.6 JSON Schema rejects.
+
+## Version 0.8 drafted with type aliases
+
+`SPEC.md` is a draft of 0.8 that documents `aliases` and `type-alias`, and the JSON Schema `$id` is the 0.8 address and accepts `aliases`. The site renders the draft with a notice, the latest redirect stays on 0.7, and 0.7 is archived unchanged.
 
 ## Former namespace imports unchanged
 

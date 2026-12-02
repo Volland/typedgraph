@@ -1,13 +1,13 @@
-# Typed Graph Schema (TGS) 0.7
+# Typed Graph Schema (TGS) 0.8 (draft)
 
 | | |
 |---|---|
-| **Version** | 0.7 (published 2026-12-01; immutable) |
-| **Previous** | [0.6](../v0.6/) |
-| **This version** | `https://typedgraph.org/spec/tgs/v0.7/` |
-| **JSON Schema** | `https://typedgraph.org/spec/tgs/v0.7/tgs.schema.json` |
+| **Version** | 0.8 (draft; not yet published, and may still change) |
+| **Previous** | [0.7](../v0.7/) |
+| **This version** | `https://typedgraph.org/spec/tgs/v0.8/` |
+| **JSON Schema** | `https://typedgraph.org/spec/tgs/v0.8/tgs.schema.json` |
 | **Namespace** | `https://typedgraph.org/ns/tgs#` (prefix `tgs:`) |
-| **Latest version** | `https://typedgraph.org/spec/tgs/` |
+| **Latest version** | `https://typedgraph.org/spec/tgs/` (the latest published version, [0.7](../v0.7/)) |
 | **Editor** | Volodymyr Pavlyshyn |
 | **Source** | `spec/tgs/` in [github.com/Volland/typedgraph](https://github.com/Volland/typedgraph) |
 | **License** | Text: CC BY 4.0. JSON Schema and examples: MIT. |
@@ -30,7 +30,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as descr
 
 TGS types a labelled property graph built from notes:
 
-- Each note is a **node**. Its **written labels** are the type names in its frontmatter `type` (a string or a list of strings), followed by those in `types`, without duplicates. Its **labels** are its written labels followed by every supertype of each (section 4.10), without duplicates. Its **properties** are its frontmatter keys.
+- Each note is a **node**. Its **written labels** are the type names in its frontmatter `type` (a string or a list of strings), followed by those in `types`, each alias replaced by its type's name (section 4.11), without duplicates. Its **labels** are its written labels followed by every supertype of each (section 4.10), without duplicates. Its **properties** are its frontmatter keys.
 - An **edge** has a source note, a target note, an **edge type** (a name) and properties (a mapping of scalars or lists). How edges are written in markdown is up to the host. In the reference implementation an edge is one line, `worksAt:: [[Acme]] {since: 2020}`.
 - A link to a note that does not exist creates a **stub** node with no labels.
 
@@ -130,6 +130,8 @@ How people and organisations relate.
 
 When the same type name, edge type name or prefix is declared more than once, readers MUST use the declaration from the schema note whose path sorts first (by code point) and MUST report a `duplicate-declaration` naming both notes. A prefix declared twice with the same IRI is not a duplicate.
 
+Type names and aliases (section 4.11) share one namespace (0.8), in which declared type names win. Readers MUST resolve duplicate type names first, as above. An alias equal to the name of a declared type MUST then be dropped from its type, wherever either is declared. When two types declare the same alias, readers MUST use the one that comes first, ordering notes by path and declarations within a note by their order in it (`schema` before `schemas`). Readers MUST report each dropped alias as a `duplicate-declaration` naming both notes; the type that declared it keeps its other aliases.
+
 ## 4. Type declarations
 
 A type declaration is a mapping with these optional keys:
@@ -147,6 +149,7 @@ A type declaration is a mapping with these optional keys:
 | `sections` | section 4.5 | headings a note of this type has (0.4) |
 | `is` | type name or list | supertypes this type inherits from (section 4.10) (0.7) |
 | `abstract` | boolean | `true`: no note may have the type; it is only inherited from and named (section 4.10) (0.7) |
+| `aliases` | name or list of names | other names notes may use for this type (section 4.11) (0.8) |
 
 An empty mapping (`{}`) or a null value declares a type with no constraints.
 
@@ -394,6 +397,26 @@ Because a node's labels include the supertypes of its written labels (section 2)
 
 Hosts SHOULD NOT offer an abstract type when they let people create a note of a type.
 
+### 4.11 Aliases
+
+`aliases` gives a type other names: one name, or a list of names (0.8). A note MAY name its type by any of them in `type` or `types`, and readers MUST then treat the note exactly as a note that names the type itself: the alias is replaced by the type's name in the node's written labels (section 2), before supertypes are added, and a host that shows or queries the node's `type` and `types` properties SHOULD show the type's name, keeping a string a string and a list a list. A type can thus keep a short or historic name (`ADR` for `Decision`) without a second declaration.
+
+```yaml
+# Types/Decision.md
+---
+schema:
+  aliases: [ADR, Choice]
+  properties:
+    status: {values: [proposed, accepted], required: true}
+---
+```
+
+A note with `type: ADR` or `type: [ADR, Decision]` has the single written label `Decision` and is validated against the schema of `Decision`.
+
+An alias equal to its own type's name is reported as `invalid-declaration` and ignored; a repeated alias counts once. An alias that names a declared type, or an alias another type declared first, is a duplicate and is dropped (section 3.1): a type's name always wins over an alias. Aliases are not inherited: a subtype does not take the aliases of its supertypes.
+
+Aliases are meant for notes. Where a declaration names a type (`is`, the targets of an edge, `from` and `to` of an edge type, `type` of an element), it SHOULD use the type's name. A reader MUST resolve an alias written there to the type's name before it resolves inheritance, and MUST report a `type-alias` at each such place. An `is` that names the type itself through one of its aliases is reported as `inheritance-cycle` and ignored.
+
 ## 5. Properties and edges
 
 ### 5.1 Property declarations
@@ -577,6 +600,7 @@ For a node with labels L1, L2, …, the **effective schema** merges the effectiv
 | `invalid-name` | an edge type name or an inverse name is not one an edge line can carry (sections 6 and 6.1; 0.7) |
 | `unknown-kind` | a property declares an unsupported kind |
 | `duplicate-declaration` | section 3.1 |
+| `type-alias` | a declaration names a type by an alias (section 4.11; 0.8) |
 | `unknown-prefix` | section 7 |
 | `unsupported-version` | section 12 |
 | `unknown-key` | section 12 |
@@ -602,7 +626,7 @@ Readers SHOULD report each diagnostic with the note path and, for edges, the lin
 
 ## 10. Multiple labels
 
-A note with `type: [Person, Employee]` is checked against the merged schema of section 9. Its labels are its written labels followed by their supertypes (section 4.10), so a note of a subtype is also checked against what it inherits. The style of a node is taken attribute by attribute from the first label that supplies it.
+A note with `type: [Person, Employee]` is checked against the merged schema of section 9. Aliases are replaced by their types' names first, so `type: [ADR, Decision]` has one written label. Its labels are its written labels followed by their supertypes (section 4.10), so a note of a subtype is also checked against what it inherits. The style of a node is taken attribute by attribute from the first label that supplies it.
 
 ## 11. Visualization (informative)
 
@@ -616,9 +640,9 @@ A schema note MAY declare `tgs: "<major>.<minor>"`. A reader implementing versio
 - MUST report a note that declares another major version as `unsupported-version` and MUST NOT use its declarations;
 - MUST read notes without `tgs` as version 0.1.
 
-TGS 0.2 adds the `id` key (section 8.1) and the template tokens. TGS 0.3 adds AsciiDoc notes (section 2.1) and adds no schema key. TGS 0.4 adds `description` (section 4.1), `elements` and `sections` (sections 4.2 to 4.5) and document validation (section 4.8); unknown keys inside an element declaration are reported like those of a type. TGS 0.5 adds no key. It fixes how elements are declared and read: the attribute keys that have a meaning and the reserved `id` (section 4.3), the scope of nested declarations and counting per container (section 4.4), and one normal form for every shorthand (section 4.9). TGS 0.6 adds no key and changes no rule. It moves the identifiers of the specification to `https://typedgraph.org/`: the address of each version, the JSON Schema `$id`, and the `tgs:` namespace, which was `https://volland.github.io/obsigraph/ns/tgs#` in versions 0.1 to 0.5 (section 13.5). TGS 0.7 adds `is` and `abstract` (section 4.10): a node's labels include the supertypes of its written labels, and the diagnostics `unknown-base-type`, `inheritance-cycle`, `property-conflict` and `abstract-type`. It also adds `inverseEdge` to edge type declarations: inverse and symmetric edge types, canonical edges, the `inverse-conflict`, `inverse-duplicate`, `inverse-mismatch` and `missing-inverse` diagnostics (section 6.1) and the `tgs:inverseEdge` annotation (section 13.5). It reports edge type and inverse names that an edge line cannot carry as `invalid-name`, and still reads them. Every 0.1 note is a valid 0.2 note, every 0.2 note is a valid 0.3 note, every 0.3 note is a valid 0.4 note, every 0.4 note is a valid 0.5 note, every 0.5 note is a valid 0.6 note, and every 0.6 note is a valid 0.7 note.
+TGS 0.2 adds the `id` key (section 8.1) and the template tokens. TGS 0.3 adds AsciiDoc notes (section 2.1) and adds no schema key. TGS 0.4 adds `description` (section 4.1), `elements` and `sections` (sections 4.2 to 4.5) and document validation (section 4.8); unknown keys inside an element declaration are reported like those of a type. TGS 0.5 adds no key. It fixes how elements are declared and read: the attribute keys that have a meaning and the reserved `id` (section 4.3), the scope of nested declarations and counting per container (section 4.4), and one normal form for every shorthand (section 4.9). TGS 0.6 adds no key and changes no rule. It moves the identifiers of the specification to `https://typedgraph.org/`: the address of each version, the JSON Schema `$id`, and the `tgs:` namespace, which was `https://volland.github.io/obsigraph/ns/tgs#` in versions 0.1 to 0.5 (section 13.5). TGS 0.7 adds `is` and `abstract` (section 4.10): a node's labels include the supertypes of its written labels, and the diagnostics `unknown-base-type`, `inheritance-cycle`, `property-conflict` and `abstract-type`. It also adds `inverseEdge` to edge type declarations: inverse and symmetric edge types, canonical edges, the `inverse-conflict`, `inverse-duplicate`, `inverse-mismatch` and `missing-inverse` diagnostics (section 6.1) and the `tgs:inverseEdge` annotation (section 13.5). It reports edge type and inverse names that an edge line cannot carry as `invalid-name`, and still reads them. TGS 0.8 adds `aliases` (section 4.11), the shared namespace of type names and aliases (section 3.1) and the `type-alias` diagnostic. Every 0.1 note is a valid 0.2 note, every 0.2 note is a valid 0.3 note, every 0.3 note is a valid 0.4 note, every 0.4 note is a valid 0.5 note, every 0.5 note is a valid 0.6 note, every 0.6 note is a valid 0.7 note, and every 0.7 note is a valid 0.8 note.
 
-Minor versions only add optional keys. A published version never changes.
+Minor versions only add optional keys. A published version never changes; a draft, such as 0.8, may change until it is published.
 
 ## 13. SHACL mapping
 
@@ -750,7 +774,7 @@ SHACL cases also have a `shapes.ttl` that an exporter's output must be isomorphi
 
 ## 15. JSON Schema
 
-`tgs.schema.json` (JSON Schema draft 2020-12) validates the TGS keys of a schema note's frontmatter. It is strict about TGS 0.7 keys and leaves `visualization` and all non-TGS keys open. Notes declaring a newer minor version may not validate against it.
+`tgs.schema.json` (JSON Schema draft 2020-12) validates the TGS keys of a schema note's frontmatter. It is strict about TGS 0.8 keys and leaves `visualization` and all non-TGS keys open. Notes declaring a newer minor version may not validate against it.
 
 ## 16. References
 
