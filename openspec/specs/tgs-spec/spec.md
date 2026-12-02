@@ -84,7 +84,7 @@ The specification SHALL have been published as TGS 0.7, with 0.6 archived unchan
 - **AND** `archive/v0.6/` keeps 0.6, whose JSON Schema rejects those keys
 
 ### Requirement: TGS 0.8 draft
-The specification SHALL be kept as a draft of TGS 0.8, with 0.7 archived unchanged and still the latest published version; the reader implements the draft. 0.8 adds the `aliases` key of a type declaration (section 4.11), the shared namespace of type names and aliases, and the `type-alias` diagnostic, and includes a conformance example of them. The JSON Schema SHALL accept the new key, and every 0.7 note SHALL be a valid 0.8 note.
+The specification SHALL be kept as a draft of TGS 0.8, with 0.7 archived unchanged and still the latest published version; the reader implements the draft. 0.8 adds the `aliases` key of a type declaration (section 4.11), the shared namespace of type names and aliases, the `type-alias` diagnostic, the `unknown-type` diagnostic (section 9), and includes a conformance example of them. The JSON Schema SHALL accept the new key, and every 0.7 note SHALL be a valid 0.8 note.
 
 #### Scenario: Draft 0.8 with type aliases
 - **WHEN** the spec folder is read
@@ -92,3 +92,10 @@ The specification SHALL be kept as a draft of TGS 0.8, with 0.7 archived unchang
 - **AND** its JSON Schema `$id` is `https://typedgraph.org/spec/tgs/v0.8/tgs.schema.json` and accepts `aliases`
 - **AND** `archive/v0.7/` keeps 0.7, whose JSON Schema rejects `aliases`, and has no aliases example
 - **AND** the site builder renders 0.8 at `spec/tgs/v0.8/` with a draft notice, and `spec/tgs/` redirects to 0.7
+- **AND** the site builder publishes 0.7
+
+#### Scenario: Draft 0.8 with unknown-type
+- **WHEN** the spec folder is read
+- **THEN** `SPEC.md` is the 0.8 draft and lists `unknown-type` among the diagnostics
+- **AND** its JSON Schema `$id` is `https://typedgraph.org/spec/tgs/v0.8/tgs.schema.json`
+- **AND** `archive/v0.7/` keeps 0.7, without `unknown-type`, and its conformance examples read the same declarations under 0.8

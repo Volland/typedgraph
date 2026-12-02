@@ -16,6 +16,7 @@ Test specifications whose leaf sections must each be referenced by exactly one `
 - [[schema-notes]] — schema behaviors from the schema-notes spec
 - [[type-inheritance]] — `is` and `abstract`: inherited declarations, supertype labels, diagnostics and SHACL
 - [[inverse-edges]] — inverse and symmetric edge types, the canonical edge view and its checks
+- [[unknown-type]] — `unknown-type` for type names no schema declares, in declarations and notes
 - [[visualization-config]] — style precedence behaviors from the visualization-config spec
 - [[edge-embeds]] — embed behaviors from the edge-embeds spec
 - [[cypher-extensions]] — WITH, OPTIONAL MATCH, paths and aggregation behaviors

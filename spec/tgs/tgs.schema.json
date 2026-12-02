@@ -11,7 +11,7 @@
         "number"
       ],
       "pattern": "^0\\.[0-9]+$",
-      "description": "TGS version the note is written for, e.g. \"0.7\"."
+      "description": "TGS version the note is written for, e.g. \"0.8\"."
     },
     "schema": {
       "$ref": "#/$defs/typeDeclaration",

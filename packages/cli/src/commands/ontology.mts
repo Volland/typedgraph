@@ -180,7 +180,7 @@ function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
 }
 
 export interface OntologyFinding {
-  kind: 'abstract-type' | 'unknown-edge' | 'inverse-mismatch' | 'wrong-source' | 'wrong-target' | 'undeclared-property' | 'value-not-allowed' | 'missing-element' | 'too-many-elements' | 'missing-attribute' | 'attribute-value-not-allowed' | 'unclosed-element' | 'missing-section';
+  kind: 'abstract-type' | 'unknown-type' | 'unknown-edge' | 'inverse-mismatch' | 'wrong-source' | 'wrong-target' | 'undeclared-property' | 'value-not-allowed' | 'missing-element' | 'too-many-elements' | 'missing-attribute' | 'attribute-value-not-allowed' | 'unclosed-element' | 'missing-section';
   file: string;
   line: number;
   edge: string;
@@ -223,6 +223,7 @@ function where(graph: Graph, sourceId: string, line: number): { file: string; li
 /** Typed edges in docs and code that the ontology does not allow. */
 // @tg: implements:: [[openspec:tg-cli#Ontology check]]
 // @tg: implements:: [[openspec:schema-notes#Abstract types]]
+// @tg: implements:: [[openspec:schema-notes#Unknown type names]]
 export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
   if (set.schemas.size + set.edgeTypes.size === 0) return [];
   const declared = declaredEdgeNames(set);
@@ -230,8 +231,20 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
   const out: OntologyFinding[] = [];
   // A doc typed with an abstract type: reported once per file and type, at the first node that has it.
   const seen = new Set<string>();
+  // A type name in a declaration that no schema declares (TGS 0.8), at the schema note.
+  for (const d of set.diagnostics) if (d.code === 'unknown-type') out.push({ kind: 'unknown-type', file: d.path ?? '', line: 1, edge: '', message: d.message });
   for (const n of graph.nodes()) {
     for (const t of writtenTypesOf(graph, n)) {
+      // A doc typed with a type the ontology does not declare: reported once per file and type, like an abstract one.
+      // Code, spec and element nodes get labels from tg or from declarations, which are checked above.
+      if (set.declared.size > 0 && !set.declared.has(t) && graph.writtenLabels(n.id).includes('Section')) {
+        const at = where(graph, n.id, Number(n.props.startLine ?? n.props.line ?? 1));
+        if (seen.has(`${at.file}\0${t}`)) continue;
+        seen.add(`${at.file}\0${t}`);
+        const hint = suggestEdgeName(t, set.declared.keys());
+        out.push({ kind: 'unknown-type', ...at, edge: '', message: `type '${t}' is not in the ontology${hint ? `; did you mean '${hint}'?` : ''}` });
+        continue;
+      }
       if (!set.schemas.get(t)?.abstract) continue;
       const at = where(graph, n.id, Number(n.props.startLine ?? n.props.line ?? 1));
       if (seen.has(`${at.file}\0${t}`)) continue;

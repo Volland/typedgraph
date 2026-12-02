@@ -153,6 +153,7 @@ export const DEFAULT_SCHEMA_FOLDER = 'Types/';
 // @tg: implements:: [[openspec:tgs-spec#Versioning]]
 // @tg: implements:: [[openspec:tgs-spec#AsciiDoc notes in TGS 0.3]] {confidence: partial}
 // @tg: implements:: [[openspec:tgs-spec#TGS 0.6 published]]
+// @tg: implements:: [[openspec:tgs-spec#TGS 0.7 published]]
 // @tg: implements:: [[openspec:tgs-spec#TGS 0.8 draft]]
 export const TGS_VERSION = '0.8';
 // @tg: implements:: [[openspec:tgs-spec#Namespace IRI]]
@@ -738,6 +739,7 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
   }
   resolveInheritance(set);
   checkInverses(set);
+  checkTypeNames(set);
   return set;
 }
 
@@ -801,6 +803,34 @@ function resolveAliasReferences(set: SchemaSet): void {
     const from = fix(e.from, `Edge type '${name}': \`from\``, e.path);
     const to = fix(e.to, `Edge type '${name}': \`to\``, e.path);
     if (from !== e.from || to !== e.to) set.edgeTypes.set(name, { ...e, from, to });
+  }
+}
+
+/**
+ * Report every type name a declaration uses that no schema declares (TGS 0.8): an edge type's
+ * `from` and `to`, a type's edge rule targets and an element's `type`. The name is kept, so an
+ * endpoint that names only unknown types still rejects every typed node. Nothing is reported when
+ * no type is declared, as in an ontology of edge types only.
+ */
+// @tg: implements:: [[openspec:schema-notes#Unknown type names]]
+function checkTypeNames(set: SchemaSet): void {
+  if (set.declared.size === 0) return;
+  const check = (names: readonly string[] | null | undefined, path: string, where: string) => {
+    for (const n of names ?? []) if (!set.declared.has(n)) set.diagnostics.push({ path, line: 0, column: 0, message: `${where} names '${n}', which is not a declared type`, code: 'unknown-type' });
+  };
+  const elements = (list: readonly ElementSchema[] | undefined, path: string, owner: string) => {
+    for (const el of list ?? []) {
+      check(el.types, path, `Element <${el.tag}> of ${owner}: \`type\``);
+      elements(el.elements, path, owner);
+    }
+  };
+  for (const t of set.declared.values()) {
+    for (const r of t.edges ?? []) check(r.targets, t.path, `Type '${t.type}': edge '${r.type}'`);
+    elements(t.elements, t.path, `type '${t.type}'`);
+  }
+  for (const e of set.edgeTypes.values()) {
+    check(e.from, e.path, `Edge type '${e.type}': \`from\``);
+    check(e.to, e.path, `Edge type '${e.type}': \`to\``);
   }
 }
 
@@ -1021,6 +1051,7 @@ const show = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 // @tg: implements:: [[openspec:schema-notes#Abstract types]]
 // @tg: implements:: [[openspec:schema-notes#Base type queries]]
 // @tg: implements:: [[openspec:schema-notes#Inverse edge validation]]
+// @tg: implements:: [[openspec:schema-notes#Unknown type names]]
 export function validateSchemas(graph: Graph, set: SchemaSet): Diagnostic[] {
   const out: Diagnostic[] = [];
   if (set.schemas.size === 0 && set.edgeTypes.size === 0) return out;
@@ -1037,6 +1068,8 @@ export function validateSchemas(graph: Graph, set: SchemaSet): Diagnostic[] {
     if (n.stub) continue;
     const written = writtenOf(n);
     const labels = written.join(', ');
+    // A written type that no schema declares (TGS 0.8); the note is still read with its other labels.
+    if (set.declared.size > 0) for (const l of written) if (!set.declared.has(l)) at(n.id, 0, 'unknown-type', `Type '${l}' is not a declared type`);
     for (const l of written) if (set.schemas.get(l)?.abstract) at(n.id, 0, 'abstract-type', `Type '${l}' is abstract; use one of its subtypes${subtypesOf(l, set).length ? ` (${subtypesOf(l, set).join(', ')})` : ''}`);
     const schema = mergeSchemas(full(n), set.schemas);
     if (!schema) continue;

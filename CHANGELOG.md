@@ -2,6 +2,16 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## Unreleased
+
+Unknown type names are marked with a new `unknown-type` diagnostic to catch typos.
+
+### Added
+
+- **`unknown-type` warning (TGS 0.8 draft).** A type name that no schema declares is reported wherever it is named: an edge type's `from` or `to`, a type's edge rule targets, an element's `type` and a note's `type`. The name is kept, so a misspelled endpoint still rejects the nodes it should have accepted. Nothing is reported while the ontology declares no type, so the shared core of edge types stays quiet on its own. `tg validate` and the plugin's diagnostics show it, and `tg ontology check` reports both the declarations and lat.md files typed with an undeclared type, with the closest declared name.
+  - **The code ontology declares `CodeSymbol` and `CodeFile`**, the labels of the code nodes tg derives, which its edge types and the requirements and team ontologies name as endpoints. A project with an older `Types/code-types.md` sees `unknown-type` warnings for them until it adds the two types.
+  - **Specification.** The 0.8 draft adds the `unknown-type` diagnostic and conformance example `11-unknown-type`.
+
 ## 0.33.2 — 2026-12-08
 
 Fixes what Obsidian's community review reported for 0.33.1. Nothing changes for users.

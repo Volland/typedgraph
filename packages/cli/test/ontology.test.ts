@@ -100,7 +100,9 @@ it('lists the ontology tg init installs', async () => {
   await tg(dir, ['init', '--agent', 'claude']);
   const r = await tg(dir, ['ontology', '--json']);
   const o = JSON.parse(r.out) as { types: { type: string; properties: { name: string }[] }[]; edgeTypes: { type: string; from: string[]; to: string[] }[] };
-  expect(o.types).toHaveLength(6);
+  expect(o.types).toHaveLength(8);
+  // Six intent types, and the two code types tg generates, which edge types name as endpoints.
+  expect(o.types.map((t) => t.type)).toEqual(expect.arrayContaining(['CodeFile', 'CodeSymbol']));
   expect(o.types.find((t) => t.type === 'Decision')!.properties.map((p) => p.name)).toContain('status');
   // Ten from the code ontology, three (contradicts, derived_from, cites) from the shared core.
   expect(o.edgeTypes).toHaveLength(13);
@@ -214,6 +216,19 @@ it('matches an inverse name in tg cypher', async () => {
   const dir = project(parts(''));
   const r = await tg(dir, ['cypher', '--json', 'MATCH (w)-[:part_of]->(c) RETURN w.title, c.title']);
   expect(rows(r.out)).toEqual([['Wheel', 'Car']]);
+});// @tg: verifies:: [[tests/tg-ontology#Ontology check#Unknown type]] {level: unit}
+// @lat: [[tests/tg-ontology#Ontology check#Unknown type]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology check#Unknown type]]
+it('reports a doc typed with an undeclared type and an endpoint that names one', async () => {
+  const types = ONTOLOGY['Types/code-types.md'].replace('to: [Constraint, Concept, Decision]', 'to: [Constraint, Concept, Decison]');
+  const dir = project({ ...DOCS, 'Types/code-types.md': types, 'lat.md/constraints.md': doc('Constriant', 'Constraints', '## GDPR\n\nPersonal data stays in the EU.\n\n## Retention\n\nLogs go after 30 days.\n') });
+  const r = await tg(dir, ['ontology', 'check', '--json']);
+  const findings = (JSON.parse(r.out) as { findings: { kind: string; file: string; message: string }[] }).findings.filter((f) => f.kind === 'unknown-type');
+  expect(findings.map((f) => `${f.file}: ${f.message}`)).toEqual([
+    "lat.md/constraints.md: type 'Constriant' is not in the ontology; did you mean 'Constraint'?",
+    "Types/code-types.md: Edge type 'motivated_by': `to` names 'Decison', which is not a declared type",
+  ]);
+  expect(r.code).toBe(1);
 });
 
 // @tg: verifies:: [[tests/tg-ontology#Ontology listing#Type aliases listed and resolved]] {since: "0.33.0", level: unit}
