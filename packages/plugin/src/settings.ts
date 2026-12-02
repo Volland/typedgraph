@@ -1,5 +1,6 @@
 import { AbstractInputSuggest, App, PluginSettingTab, Setting, type SettingControl, type SettingDefinitionItem, type SettingGroup, type SettingGroupItem, type TFolder } from 'obsidian';
 import type ObsigraphPlugin from './main';
+import { htmlToFragment } from './utils/html-utils';
 import { DEFAULT_BASE_IRI, DEFAULT_INVERSE_HEADING, DEFAULT_MAX_PATH_DEPTH, DEFAULT_SCHEMA_FOLDER, type CodeMode, type DeletionPolicy, type EdgeStyle, type InversePlacement, type NodeStyle, type SourceOfTruth } from '@obsigraph/core';
 import { parseEdgeStyles, parseTypeStyles } from './render/styles';
 
@@ -89,8 +90,9 @@ export const DEFAULT_SETTINGS: ObsigraphSettings = {
 /** The choices of the inverse-edge deletion setting, as in `tg inverses --deletion-winner`. */
 const DELETION_OPTIONS = { keep: 'Keep lone ends', declared: 'Mirror deletions, judged by the declared end', 'last-edited': 'Mirror deletions, judged by the last edited note' };
 
+/** Inverse-edge setting descriptions, as HTML where they hold markup (see htmlToFragment()). */
 const INVERSE_DESCS = {
-  onSave: 'When a note is saved, write the missing end of its inverse and symmetric edges (as declared with inverseEdge) into the notes they point at. The "Write missing inverse edges" command does the same for the whole vault.',
+  onSave: 'When a note is saved, write the missing end of its inverse and symmetric edges (as declared with <code>inverseEdge</code>) into the notes they point at. The "Write missing inverse edges" command does the same for the whole vault.',
   placement: 'Where a missing end goes in the other note: under the heading below (created at the end when missing), at the end of the note, or as a frontmatter link. Frontmatter links carry no properties and need "Frontmatter links as edges".',
   heading: 'Heading the missing ends are written under.',
   propertyWinner: 'When the two ends of an edge have different properties, whose are kept. Declared: the end written with the declared name (worksAt, not hasEmployee). Last edited: the end in the more recently modified note.',
@@ -244,7 +246,7 @@ export class ObsigraphSettingTab extends PluginSettingTab {
         items: [
           {
             name: 'Code in the graph',
-            desc: 'Show source code as derived nodes. Annotated adds symbols carrying @lat or @tg comments and what they point at; all adds every symbol. Files are only read, never changed.',
+            desc: htmlToFragment('Show source code as derived nodes. Annotated adds symbols carrying <code>@lat</code> or <code>@tg</code> comments and what they point at; all adds every symbol. Files are only read, never changed.'),
             control: { type: 'dropdown', key: 'codeMode', options: { off: 'Off', annotated: 'Annotated symbols', all: 'All symbols' } },
           },
           { name: 'Code folder', desc: 'Vault folder to scan for source files. Leave empty to scan the whole vault.', control: { type: 'text', key: 'codeRoot', placeholder: 'src' } },
@@ -282,32 +284,36 @@ export class ObsigraphSettingTab extends PluginSettingTab {
         items: [
           { name: 'Schema folder', desc: 'Each note directly in this folder declares the schema for the type named by its title.', control: { type: 'folder', key: 'schemaFolder', placeholder: DEFAULT_SCHEMA_FOLDER } },
           { name: 'Sync settings with .tg/config.json', desc: SYNC_TG_CONFIG_DESC, aliases: ['tg config', 'cli'], control: { type: 'toggle', key: 'syncTgConfig' } },
-          { name: 'Schema base IRI', desc: 'Names types, properties and edge types without a `uri` when exporting to or importing from SHACL.', control: { type: 'text', key: 'schemaBaseIri', placeholder: DEFAULT_BASE_IRI } },
+          { name: 'Schema base IRI', desc: htmlToFragment('Names types, properties and edge types without a <code>uri</code> when exporting to or importing from SHACL.'), control: { type: 'text', key: 'schemaBaseIri', placeholder: DEFAULT_BASE_IRI } },
           {
             name: 'Frontmatter links as edges',
-            desc: 'Read wikilinks in note properties as edges typed by the property name, so `requirement: "[[Login]]"` is the edge `requirement:: [[Login]]`. Tags, aliases, cssclasses and type are skipped. Re-indexes the vault when changed.',
+            desc: htmlToFragment('Read wikilinks in note properties as edges typed by the property name, so <code>requirement: "[[Login]]"</code> is the edge <code>requirement:: [[Login]]</code>. Tags, aliases, cssclasses and type are skipped. Re-indexes the vault when changed.'),
             control: { type: 'toggle', key: 'frontmatterEdges' },
           },
           {
             name: 'AsciiDoc notes',
-            desc: 'Index `.adoc` files as notes: properties from a leading `////` comment block and `:tg-*:` attributes, edges from `// @tg:` comments. The files are only read; this plugin does not open or edit them. Re-indexes the vault when changed.',
+            desc: htmlToFragment('Index <code>.adoc</code> files as notes: properties from a leading <code>////</code> comment block and <code>:tg-*:</code> attributes, edges from <code>// @tg:</code> comments. The files are only read; this plugin does not open or edit them. Re-indexes the vault when changed.'),
             control: { type: 'toggle', key: 'asciidoc' },
           },
           {
             name: 'Plain links as links_to edges',
-            desc: 'Read ordinary wikilinks and markdown links in note text as untyped `links_to` edges, the way OKF consumers do. Typed edge lines such as `knows:: [[Bob]]` are unaffected. Re-indexes the vault when changed.',
+            desc: htmlToFragment('Read ordinary wikilinks and markdown links in note text as untyped <code>links_to</code> edges, the way OKF consumers do. Typed edge lines such as <code>knows:: [[Bob]]</code> are unaffected. Re-indexes the vault when changed.'),
             control: { type: 'toggle', key: 'linkEdges' },
           },
           { name: 'Show diagnostics', desc: 'Show the number of parse and schema issues in the status bar.', control: { type: 'toggle', key: 'showDiagnostics' } },
           {
             name: 'Type styles',
-            desc: 'JSON keyed by type label: color, shape, icon (Lucide name) and label (property shown instead of the title). Example: {"Person": {"color": "#59a14f", "shape": "round-rectangle", "icon": "user"}}.',
+            desc: htmlToFragment(
+              'JSON keyed by type label: <code>color</code>, <code>shape</code>, <code>icon</code> (Lucide name) and <code>label</code> (property shown instead of the title). Example:<pre><code>{"Person": {"color": "#59a14f", "shape": "round-rectangle", "icon": "user"}}</code></pre>',
+            ),
             aliases: ['colors', 'shapes', 'icons'],
             render: (setting) => this.jsonEditor(setting, 'typeStyles', 8),
           },
           {
             name: 'Edge styles',
-            desc: 'JSON keyed by edge type: color and line (solid, dashed, dotted). Negative edges are dashed red unless set here. Example: {"knows": {"color": "orange"}}.',
+            desc: htmlToFragment(
+              'JSON keyed by edge type: <code>color</code> and <code>line</code> (<code>solid</code>, <code>dashed</code>, <code>dotted</code>). Negative edges are dashed red unless set here. Example:<pre><code>{"knows": {"color": "orange"}}</code></pre>',
+            ),
             render: (setting) => this.jsonEditor(setting, 'edgeStyles', 6),
           },
         ],
@@ -316,7 +322,7 @@ export class ObsigraphSettingTab extends PluginSettingTab {
         type: 'group',
         heading: 'Inverse edges',
         items: [
-          { name: 'Write inverse edges on save', desc: INVERSE_DESCS.onSave, control: { type: 'toggle', key: 'inverseOnSave' } },
+          { name: 'Write inverse edges on save', desc: htmlToFragment(INVERSE_DESCS.onSave), control: { type: 'toggle', key: 'inverseOnSave' } },
           { name: 'Inverse edge placement', desc: INVERSE_DESCS.placement, control: { type: 'dropdown', key: 'inversePlacement', options: { heading: 'Under a heading', end: 'End of the note', frontmatter: 'Frontmatter' } } },
           { name: 'Inverse edge heading', desc: INVERSE_DESCS.heading, control: { type: 'text', key: 'inverseHeading', placeholder: DEFAULT_INVERSE_HEADING } },
           { name: 'Inverse edge properties: source of truth', desc: INVERSE_DESCS.propertyWinner, control: { type: 'dropdown', key: 'inversePropertyWinner', options: { declared: 'Declared end', 'last-edited': 'Last edited note' } } },

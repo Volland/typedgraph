@@ -1,9 +1,18 @@
+import './dom';
 import { describe, expect, it, vi } from 'vitest';
 
 /** What a rendered setting shows: a heading, or a name, description and the controls it holds. */
 type Rendered = { heading: string } | { name: string; desc: string; controls: string[] };
 
 const rendered = vi.hoisted(() => [] as { heading: boolean; name: string; desc: string; controls: string[]; changes: ((v: unknown) => unknown)[] }[]);
+
+/** A description as markup, so a string and a DocumentFragment compare by what they show. */
+const descHtml = vi.hoisted(() => (d: unknown): string => {
+  if (d === undefined || typeof d === 'string') return d ?? '';
+  const div = document.createElement('div');
+  div.append((d as DocumentFragment).cloneNode(true));
+  return div.innerHTML;
+});
 
 vi.mock('obsidian', () => {
   const component = () => {
@@ -34,8 +43,8 @@ vi.mock('obsidian', () => {
       this.name = n;
       return this;
     }
-    setDesc(d: string) {
-      this.desc = d;
+    setDesc(d: string | DocumentFragment) {
+      this.desc = descHtml(d);
       return this;
     }
     setHeading() {
@@ -182,7 +191,7 @@ describe('settings tab', () => {
           item.render(probe, {} as any);
           controls = probe.controls;
         }
-        modern.push({ name: item.name, desc: String(item.desc), controls });
+        modern.push({ name: item.name, desc: descHtml(item.desc), controls });
       }
     }
     rendered.length = 0;
@@ -209,5 +218,23 @@ describe('settings tab', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
     await change('Schema folder')('  ');
     expect(plugin.settings.schemaFolder).toBe(DEFAULT_SETTINGS.schemaFolder);
+  });
+
+  it('writes code and examples in descriptions as HTML, not markdown', () => {
+    const { t } = tab();
+    const items = t.getSettingDefinitions().flatMap((g) => ('items' in g ? (g.items ?? []) : [g]));
+    const descs = new Map(items.flatMap((i) => (i && 'name' in i && i.name !== undefined ? [[i.name, i.desc] as const] : [])));
+    for (const [name, desc] of descs) {
+      const text = typeof desc === 'string' ? desc : (desc?.textContent ?? '');
+      expect(text, name).not.toContain('`');
+      // These names are always code.
+      for (const term of ['inverseEdge', '@lat', '@tg']) if (text.includes(term)) expect(descHtml(desc), name).toMatch(new RegExp(`<code>[^<]*${term}`));
+    }
+    const typeStyles = descs.get('Type styles') as DocumentFragment;
+    expect([...typeStyles.children].filter((c) => c.tagName === 'CODE').map((c) => c.textContent)).toEqual(['color', 'shape', 'icon', 'label']);
+    expect(typeStyles.querySelector('pre > code')?.textContent).toBe('{"Person": {"color": "#59a14f", "shape": "round-rectangle", "icon": "user"}}');
+    const edgeStyles = descs.get('Edge styles') as DocumentFragment;
+    expect([...edgeStyles.children].filter((c) => c.tagName === 'CODE').map((c) => c.textContent)).toEqual(['color', 'line', 'solid', 'dashed', 'dotted']);
+    expect(edgeStyles.querySelector('pre > code')?.textContent).toBe('{"knows": {"color": "orange"}}');
   });
 });

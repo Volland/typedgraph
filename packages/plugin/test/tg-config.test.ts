@@ -1,3 +1,4 @@
+import './dom';
 import { describe, expect, it, vi } from 'vitest';
 import { schemaFolderOf, syncOnLoad, TG_CONFIG_PATH, TgConfigSync, TgConfigWatch, withSchemaFolder, type ConfigAdapter } from '../src/tg-config';
 
