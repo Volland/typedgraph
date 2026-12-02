@@ -30,6 +30,21 @@ The system SHALL derive a node's labels from its frontmatter `type` value, accep
 - **WHEN** a note has frontmatter `type: [Person, Employee]`
 - **THEN** the node has labels `Person` and `Employee`
 
+### Requirement: Type aliases resolve to the primary name
+The system SHALL give a node typed with a type alias the label of the primary type instead of the alias, and SHALL set its `type` (and `types`) property to the primary names, keeping the written shape (a string stays a string, a list stays a list without repeats). When the schema notes change the aliases, the system SHALL relabel the affected nodes and report them as changed.
+
+#### Scenario: Note typed with an alias
+- **WHEN** `Decision` declares `aliases: ADR` and a note has `type: ADR`
+- **THEN** the node has the label `Decision`, its `type` property is `Decision`, and `MATCH (d:Decision)` returns it
+
+#### Scenario: Alias and primary name together
+- **WHEN** a note has `type: [ADR, Decision]`
+- **THEN** the node has the single label `Decision` and its `type` property is `[Decision]`
+
+#### Scenario: Alias added later
+- **WHEN** a note has `type: ADR` and a schema note is then changed to declare `ADR` as an alias of `Decision`
+- **THEN** the node is relabeled `Decision` and listeners are told the note changed
+
 ### Requirement: Node properties
 The system SHALL expose a note's frontmatter fields, its file path and its title as node properties.
 

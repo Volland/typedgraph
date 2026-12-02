@@ -148,7 +148,7 @@ function checkCounts(all: Container[], push: (kind: DocumentFindingKind, line: n
 
 /** Check one typed part against its effective schema. */
 function checkScope(scope: Scope, set: SchemaSet, out: DocumentFinding[]): void {
-  const schema: TypeSchema | null = mergeSchemas(scope.labels, set.schemas);
+  const schema: TypeSchema | null = mergeSchemas(scope.labels, set.schemas, set.aliases);
   if (!schema || (!schema.elements?.length && !schema.sections?.length)) return;
   const push = (kind: DocumentFindingKind, line: number, message: string) => out.push({ kind, file: scope.file, line, scope: scope.id, message });
   const name = `'${scope.id.slice(scope.id.lastIndexOf('#') + 1)}' (${schema.type})`;

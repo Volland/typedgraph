@@ -79,7 +79,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const ensureLoaded = (): Promise<void> => {
     if (!folder) return Promise.resolve();
     if (!loading) {
-      index = new WorkspaceIndex({ workspace: folder.uri.fsPath, ...settings() });
+      index = new WorkspaceIndex({ workspace: folder.uri.fsPath, ...settings(), schemaFolder: schemaFolder() });
       loading = index.load().then(() => changed.fire());
     }
     return loading;

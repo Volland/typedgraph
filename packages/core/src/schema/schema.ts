@@ -91,6 +91,8 @@ export interface TypeSchema {
   abstract?: boolean;
   /** Path of the schema note that declares the template, when the type inherits it (TGS 0.7): its `template` link resolves from there, and with `bodyIsTemplate` its body is the template. */
   templateNote?: string;
+  /** Other names notes may use for this type in `type:` (TGS 0.8); absent when none are declared. Not inherited. */
+  aliases?: string[];
 }
 
 export interface EdgeTypeSchema {
@@ -138,6 +140,8 @@ export interface SchemaSet {
   declared: Map<string, TypeSchema>;
   /** Type name -> every supertype, nearest first, for types that declare `is`. */
   supertypes: Map<string, string[]>;
+  /** Alias -> primary type name, for every alias that survived conflict resolution (TGS 0.8). */
+  aliases: Map<string, string>;
   edgeTypes: Map<string, EdgeTypeSchema>;
   /** Built-in prefixes plus those declared in schema notes. */
   prefixes: Record<string, string>;
@@ -168,7 +172,7 @@ export const BUILTIN_PREFIXES: Readonly<Record<string, string>> = {
 };
 const IRI_SCHEMES = new Set(['http', 'https', 'urn', 'mailto', 'tag', 'did', 'file']);
 
-const TYPE_KEYS = new Set(['properties', 'edges', 'visualization', 'style', 'uri', 'template', 'id', 'description', 'elements', 'sections', 'is', 'abstract']);
+const TYPE_KEYS = new Set(['properties', 'edges', 'visualization', 'style', 'uri', 'template', 'id', 'description', 'elements', 'sections', 'is', 'abstract', 'aliases']);
 const EDGE_TYPE_KEYS = new Set(['from', 'to', 'properties', 'uri', 'visualization', 'style', 'description', 'inverseEdge']);
 const ELEMENT_KEYS = new Set(['description', 'type', 'required', 'many', 'node', 'attributes', 'elements']);
 
@@ -288,6 +292,7 @@ function readTypeBlock(type: string, path: string, decl: Record<string, unknown>
   const ids = readIds(decl.id, diag);
   const elements = readElements(decl.elements, diag, strict);
   const sections = readSections(decl.sections, diag);
+  const aliases = readAliases(type, decl.aliases, diag);
   // An id property that is not declared is a plain text property.
   for (const r of ids) if (!properties.some((p) => p.name === r.property)) properties.push({ name: r.property, kind: 'text', default: null, required: false, many: false, values: null, uri: null });
   const is = (readNames(decl.is, '`is`', diag) ?? []).map((n) => n.trim()).filter(Boolean);
@@ -308,7 +313,21 @@ function readTypeBlock(type: string, path: string, decl: Record<string, unknown>
     ...(sections.length ? { sections } : {}),
     ...(is.length ? { is: [...new Set(is.filter((n) => n !== type))] } : {}),
     ...(decl.abstract === true ? { abstract: true } : {}),
+    ...(aliases.length ? { aliases } : {}),
   };
+}
+
+/** Read `aliases`: one name or a list of names, other than the type's own; repeats are dropped. */
+// @tg: implements:: [[openspec:schema-notes#Type aliases]]
+function readAliases(type: string, raw: unknown, diag: Diag): string[] {
+  const names = readNames(raw, '`aliases`', diag) ?? [];
+  const out: string[] = [];
+  for (const n of names.map((x) => x.trim())) {
+    if (!n) diag('`aliases` must not contain an empty name');
+    else if (n === type) diag(`Alias '${n}' is the type's own name; ignored`);
+    else if (!out.includes(n)) out.push(n);
+  }
+  return out;
 }
 
 /** `{description}` when there is one, else nothing, so undescribed declarations read exactly as before TGS 0.4. */
@@ -626,14 +645,40 @@ export function schemasFromGraph(graph: Graph, folder: string): SchemaSet {
   return schemaSetFromNotes(notes);
 }
 
-/** Merge schema notes into one set, reporting duplicates and bad identifiers. */
+/**
+ * Keep a vault graph's type aliases in step with its schema notes: applied
+ * now, and again whenever a note in the schema folder changes. `refresh`
+ * re-reads them, e.g. after the schema folder setting changes. For hosts
+ * that do not apply the type hierarchy themselves.
+ */
+// @tg: implements:: [[openspec:graph-model#Type aliases resolve to the primary name]]
+export function trackTypeAliases(graph: Graph, folder: () => string): { refresh: () => void; dispose: () => void } {
+  const refresh = () => graph.setTypeAliases(schemasFromGraph(graph, folder()).aliases);
+  const dispose = graph.onChange((paths) => {
+    const f = folder();
+    if (paths.some((p) => isSchemaPath(p, f))) refresh();
+  });
+  refresh();
+  return { refresh, dispose };
+}
+
+/**
+ * Merge schema notes into one set, reporting duplicates and bad identifiers.
+ * Type names and aliases share one namespace, in which declared type names
+ * win: an alias that names a declared type is dropped, wherever either is
+ * declared, and of two equal aliases the first by note path (then by order in
+ * the note) wins. Type references inside declarations that use an alias are
+ * resolved to the primary name and reported.
+ */
 // @tg: implements:: [[openspec:schema-notes#Duplicate type declarations]]
+// @tg: implements:: [[openspec:schema-notes#Type alias conflicts]]
 export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
-  const set: SchemaSet = { schemas: new Map(), declared: new Map(), supertypes: new Map(), edgeTypes: new Map(), prefixes: { ...BUILTIN_PREFIXES }, diagnostics: [] };
+  const set: SchemaSet = { schemas: new Map(), declared: new Map(), supertypes: new Map(), aliases: new Map(), edgeTypes: new Map(), prefixes: { ...BUILTIN_PREFIXES }, diagnostics: [] };
   const userPrefix = new Map<string, string>();
   const dup = (what: string, name: string, first: string, path: string) =>
     set.diagnostics.push({ path, line: 0, column: 0, message: `${what} '${name}' is declared in both ${first} and ${path}; using ${first}`, code: 'duplicate-declaration' });
-  for (const note of [...notes].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))) {
+  const sorted = [...notes].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  for (const note of sorted) {
     set.diagnostics.push(...note.diagnostics);
     for (const t of note.types) {
       const prev = set.schemas.get(t.type);
@@ -655,6 +700,27 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
       set.prefixes[p] = iri;
     }
   }
+  // Aliases after every type is known, so a declared type name wins over an alias wherever it is declared.
+  const clash = (alias: string, type: string, prev: string, prevPath: string, path: string) =>
+    set.diagnostics.push({ path, line: 0, column: 0, message: `Alias '${alias}' of type '${type}' clashes with the ${prev} in ${prevPath}; using ${prevPath === path ? 'the first declaration' : prevPath}`, code: 'duplicate-declaration' });
+  for (const note of sorted) {
+    for (const t of note.types) {
+      if (!t.aliases || set.schemas.get(t.type) !== t) continue;
+      const kept: string[] = [];
+      for (const a of t.aliases) {
+        const type = set.schemas.get(a);
+        const primary = set.aliases.get(a);
+        if (type) clash(a, t.type, `type '${a}'`, type.path, note.path);
+        else if (primary) clash(a, t.type, `alias of '${primary}'`, set.schemas.get(primary)!.path, note.path);
+        else {
+          set.aliases.set(a, t.type);
+          kept.push(a);
+        }
+      }
+      if (kept.length !== t.aliases.length) set.schemas.set(t.type, kept.length ? { ...t, aliases: kept } : withoutAliases(t));
+    }
+  }
+  resolveAliasReferences(set);
   const check = (uri: string | null, subject: string, path: string) => {
     if (!uri) return;
     const r = expandIri(uri, set.prefixes);
@@ -672,6 +738,69 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
   resolveInheritance(set);
   checkInverses(set);
   return set;
+}
+
+function withoutAliases(t: TypeSchema): TypeSchema {
+  const { aliases: _, ...rest } = t;
+  return rest;
+}
+
+/** The primary name of a type: itself, or the type an alias names. */
+// @tg: implements:: [[openspec:schema-notes#Type aliases]]
+export function primaryType(name: string, aliases: ReadonlyMap<string, string> | null | undefined): string {
+  return aliases?.get(name) ?? name;
+}
+
+/** Type names with each alias replaced by its primary name, without repeats, in order. */
+export function primaryTypes(names: readonly string[], aliases: ReadonlyMap<string, string> | null | undefined): string[] {
+  if (!aliases?.size) return [...names];
+  return [...new Set(names.map((n) => aliases.get(n) ?? n))];
+}
+
+/**
+ * Replace aliases used where declarations name types (`is`, edge targets,
+ * edge type endpoints, element types) with the primary name, warning at each
+ * use. Runs before inheritance is resolved, so supertypes are primary names.
+ */
+// @tg: implements:: [[openspec:schema-notes#Aliases in type references]]
+function resolveAliasReferences(set: SchemaSet): void {
+  if (!set.aliases.size) return;
+  const fix = (names: string[] | null, where: string, path: string): string[] | null => {
+    if (!names?.some((n) => set.aliases.has(n))) return names;
+    for (const n of names) {
+      const p = set.aliases.get(n);
+      if (p) set.diagnostics.push({ path, line: 0, column: 0, message: `${where} names '${n}', an alias of '${p}'; use the primary name '${p}'`, code: 'type-alias' });
+    }
+    return primaryTypes(names, set.aliases);
+  };
+  const fixElements = (list: ElementSchema[], where: string, path: string): ElementSchema[] =>
+    list.map((e) => {
+      const w = `${where}, element '${e.tag}'`;
+      const types = fix(e.types, `${w}: \`type\``, path) ?? [];
+      const elements = fixElements(e.elements, w, path);
+      return types === e.types && elements.every((x, i) => x === e.elements[i]) ? e : { ...e, types, elements };
+    });
+  for (const [name, t] of set.schemas) {
+    const where = `Type '${name}'`;
+    const fixedIs = t.is && fix(t.is, `${where}: \`is\``, t.path);
+    // `is` naming the type through one of its own aliases is a self-reference.
+    if (fixedIs && fixedIs.includes(name)) set.diagnostics.push({ path: t.path, line: 0, column: 0, message: `${where}: \`is\` names the type itself`, code: 'inheritance-cycle' });
+    const is = fixedIs?.filter((n) => n !== name);
+    const edges = t.edges?.map((r) => {
+      const targets = fix(r.targets, `${where}: edge '${r.type}'`, t.path);
+      return targets === r.targets ? r : { ...r, targets };
+    }) ?? null;
+    const elements = t.elements && fixElements(t.elements, where, t.path);
+    if ((t.is && fixedIs !== t.is) || (edges && edges.some((r, i) => r !== t.edges![i])) || (elements && elements.some((e, i) => e !== t.elements![i]))) {
+      const { is: _, ...rest } = t;
+      set.schemas.set(name, { ...rest, edges, ...(elements ? { elements } : {}), ...(is?.length ? { is } : {}) });
+    }
+  }
+  for (const [name, e] of set.edgeTypes) {
+    const from = fix(e.from, `Edge type '${name}': \`from\``, e.path);
+    const to = fix(e.to, `Edge type '${name}': \`to\``, e.path);
+    if (from !== e.from || to !== e.to) set.edgeTypes.set(name, { ...e, from, to });
+  }
 }
 
 /**
@@ -844,8 +973,8 @@ export function edgeNames(schema: { edges: EdgeRule[] | null }): string[] | null
  * declared (targets unioned, any target if one rule allows any), or
  * unrestricted when no schema declares edges.
  */
-export function mergeSchemas(labels: string[], schemas: Map<string, TypeSchema>): TypeSchema | null {
-  const found = labels.map((l) => schemas.get(l)).filter((s): s is TypeSchema => !!s);
+export function mergeSchemas(labels: string[], schemas: Map<string, TypeSchema>, aliases?: ReadonlyMap<string, string> | null): TypeSchema | null {
+  const found = primaryTypes(labels, aliases).map((l) => schemas.get(l)).filter((s): s is TypeSchema => !!s);
   if (found.length === 0) return null;
   const properties: PropertySchema[] = [];
   for (const s of found) for (const p of s.properties) if (!properties.some((q) => q.name === p.name)) properties.push(p);
@@ -899,12 +1028,13 @@ export function validateSchemas(graph: Graph, set: SchemaSet): Diagnostic[] {
   // Endpoints, properties and counts are checked on the canonical edges; which names a note may write, on the edges as written.
   const view = isPlain(sem) ? null : canonicalView(graph, set);
   if (view) out.push(...view.diagnostics, ...loneEnds(view));
-  // A node's labels with the supertypes of each, so checks are right whether or not the graph has the hierarchy applied.
-  const full = (node: GraphNode) => withSupertypes(node.labels, set);
-  const shown = (node: GraphNode) => graph.writtenLabels(node.id).join(', ');
+  // A node's labels by primary name with the supertypes of each, so checks are right whether or not the graph has the aliases and hierarchy applied.
+  const full = (node: GraphNode) => withSupertypes(primaryTypes(node.labels, set.aliases), set);
+  const writtenOf = (node: GraphNode) => primaryTypes(graph.writtenLabels(node.id), set.aliases);
+  const shown = (node: GraphNode) => writtenOf(node).join(', ');
   for (const n of graph.nodes()) {
     if (n.stub) continue;
-    const written = graph.writtenLabels(n.id);
+    const written = writtenOf(n);
     const labels = written.join(', ');
     for (const l of written) if (set.schemas.get(l)?.abstract) at(n.id, 0, 'abstract-type', `Type '${l}' is abstract; use one of its subtypes${subtypesOf(l, set).length ? ` (${subtypesOf(l, set).join(', ')})` : ''}`);
     const schema = mergeSchemas(full(n), set.schemas);
