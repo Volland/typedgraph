@@ -18,6 +18,30 @@ One schema folder for every command, the CLI's config and the Obsidian plugin.
 
 - **An unquoted `[[link]]` in an edge property is a link.** `met_with:: [[Person A]] {location: [[Location B]]}` now gives `location` the string `"[[Location B]]"`, as if it were quoted and as Obsidian highlights it. Before, it was the nested list `[["Location B"]]`. A value counts as a link when it is `[[`, then no bracket or line break, then `]]`. To write a nested list holding one item, use `[[X],]` or `[ [X] ]`. `[[1, 2], [3]]` is still a list of lists.
 
+## Unreleased
+
+Types can inherit from other types, abstract or not (TGS 0.7, Volland/typedgraph#21).
+
+### Added
+
+- **Type inheritance via `is` and `abstract` in schema notes (TGS 0.7).**
+  - **Schema:** `Person: {is: [LegalEntity]}` inherits `LegalEntity`'s properties, edges, elements and sections. It also inherits the template, look and ids when it has none of its own. Any type can be a supertype: `Employee: {is: Person}` extends a `Person` type that has notes of its own. `LegalEntity: {abstract: true}` marks a type that exists only to be inherited from and named, which no note may be written with.
+  - **Queries and edges on a base type reach the subtypes.** A note's labels now include the supertypes of its types. So `MATCH (a:LegalEntity)` finds people and companies, `MATCH (p:Person)` also finds employees, and `owns: {from: LegalEntity}` or an edge rule `heldBy: LegalEntity` accepts any of them. Filter on the written type (`WHERE p.type = 'Person'`) for the notes of a concrete supertype alone. This holds in the plugin, the sidecar's Ladybug mirror, `tg graph` and `tg ontology check`. `labels(n)` lists the supertypes too.
+  - **SHACL Export:** A node shape lists only the type's own declarations, plus `rdfs:subClassOf` for each supertype and `tgs:abstract true`. A SHACL engine then checks inherited properties too, and the import reads both back.
+  - **`tg ontology`** shows `abstract` and `is` on each type and marks where each inherited property comes from. `--json` adds `abstract`, `is`, `supertypes` and `inheritedFrom`.
+  - **Pickers skip abstract types.** *New typed note* (Obsidian and VS Code) and the Luhmann commands do not offer abstract types.
+  - **New errors:**
+    - `unknown-base-type` and `inheritance-cycle` for a supertype that cannot be used. It is ignored.
+    - `property-conflict` when a property is inherited, or redeclared, with another kind.
+    - `abstract-type` for a note written with an abstract type. `tg ontology check` reports a lat.md file typed with one.
+- **Demo vault.** The abstract `Work` is the supertype of `Paper` and `Project`, and `Engineer` is a `Person`.
+- **Gallery.** The zettelkasten's books, articles and papers share an abstract `ReadingSource`. The OKF catalog types share `CatalogEntry`.
+
+### Changed
+
+- **TGS 0.7 is now the current specification.**
+- **For library users:** `SchemaSet.schemas` now holds each type's effective declaration (i.e. including properties from supertypes). `SchemaSet.declared` keeps the types as written, and `SchemaSet.supertypes` lists each type's supertypes. `Graph.setTypeHierarchy` applies a hierarchy, and `Graph.writtenLabels` returns a note's labels without superty
+
 ## 0.31.0 — 2026-11-24
 
 OpenFlow joins the spec frameworks `tg` traces.

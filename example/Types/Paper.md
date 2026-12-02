@@ -1,10 +1,12 @@
 ---
+tgs: "0.7"
 schema:
+  is: Work
   properties:
     year: {kind: number, required: true}
     venue: text
     short: text
-  edges: [cites, about]
+  edges: [cites]
   visualization:
     color: "#3e63dd"
     shape: rectangle

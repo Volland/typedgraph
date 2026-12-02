@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { BuiltinEngine, findEmbeds, Graph, pathResolver, resolveEmbed, schemasFromGraph, splitFrontmatter, validateSchemas, viewEmbed } from '@obsigraph/core';
+import { BuiltinEngine, concreteTypes, findEmbeds, Graph, pathResolver, resolveEmbed, schemasFromGraph, splitFrontmatter, validateSchemas, viewEmbed } from '@obsigraph/core';
 import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import { parseBlock } from '../src/query/block';
@@ -23,6 +23,8 @@ function loadGraph(): Graph {
     const { yaml } = splitFrontmatter(n.text);
     graph.upsertNote({ path: n.path, text: n.text, frontmatter: yaml ? (parseYaml(yaml) as Record<string, unknown>) : null });
   }
+  // As the plugin does: a Paper or Project note also carries the label of its abstract supertype, Work.
+  graph.setTypeHierarchy(schemasFromGraph(graph, 'Types').supertypes);
   return graph;
 }
 
@@ -91,6 +93,35 @@ describe('example vault', () => {
         expect(view.kind === 'unresolved', `${n.path}: ${occ.raw}`).toBe(missing);
       }
     }
+  });
+
+  // @tg: verifies:: [[tests/example-vault#Abstract base type reaches its subtypes]] {level: unit}
+  // @lat: [[tests/example-vault#Abstract base type reaches its subtypes]]
+  it('shows type inheritance: abstract Work matches every paper and project, concrete Person every engineer', () => {
+    const set = schemasFromGraph(graph, 'Types');
+    expect(set.schemas.get('Work')!.abstract).toBe(true);
+    expect(set.supertypes.get('Paper')).toEqual(['Work']);
+    expect(set.supertypes.get('Project')).toEqual(['Work']);
+    expect(set.schemas.get('Paper')!.properties.map((p) => p.name)).toContain('status');
+    expect(set.edgeTypes.get('about')!.from).toEqual(['Work']);
+    expect(concreteTypes(set).map((t) => t.type)).not.toContain('Work');
+    const rows = engine.run('MATCH (w:Work) RETURN w.title, w.status ORDER BY w.title').rows;
+    expect(rows).toEqual([
+      ['Crawler', 'paused'],
+      ['Learning to Rank Notes', 'published'],
+      ['Ranking', 'research'],
+      ['Search', 'active'],
+      ['Typed Links in Practice', 'published'],
+    ]);
+    // A concrete supertype: Engineer is Person, so an Engineer has Person's required role and is found as a Person.
+    expect(set.supertypes.get('Engineer')).toEqual(['Person']);
+    expect(set.schemas.get('Engineer')!.properties.find((p) => p.name === 'role')!.required).toBe(true);
+    expect(concreteTypes(set).map((t) => t.type)).toEqual(expect.arrayContaining(['Person', 'Engineer']));
+    const extended = loadGraph();
+    extended.upsertNote({ path: 'People/Erin.md', text: '', frontmatter: { type: 'Engineer', role: 'engineer' } });
+    expect(extended.node('People/Erin.md')!.labels).toEqual(['Engineer', 'Person']);
+    expect(new BuiltinEngine(extended).run('MATCH (p:Person) WHERE p.title = "Erin" RETURN labels(p)').rows).toEqual([[['Engineer', 'Person']]]);
+    expect(validateSchemas(extended, schemasFromGraph(extended, 'Types')).filter((d) => d.path === 'People/Erin.md')).toEqual([]);
   });
 
   // @tg: verifies:: [[tests/example-vault#Deliberate diagnostics only]] {since: "2026-10-04", level: unit}
