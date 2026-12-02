@@ -19,6 +19,10 @@ Reading a note returns its text, parsed frontmatter and a content hash without m
 
 A note with invalid YAML still returns its text, with null frontmatter and a one-line error message.
 
+## Reports frontmatter that is not a mapping
+
+YAML that parses to a list or scalar gives null frontmatter and an error: `frontmatter is not a YAML mapping` for Markdown, `not a YAML mapping` for AsciiDoc.
+
 ## No host imports
 
 The loader sources import neither `obsidian` nor `vscode`, so every Node host can share them.

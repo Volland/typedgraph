@@ -27,6 +27,10 @@ The loader SHALL read a note without modifying it and return its text, parsed YA
 - **WHEN** a note's YAML block is invalid
 - **THEN** the result has null frontmatter and a one-line error, and the note text is still returned
 
+#### Scenario: Frontmatter that is not a mapping
+- **WHEN** a Markdown note's YAML block is valid but a list or a scalar
+- **THEN** the result has null frontmatter and the error `frontmatter is not a YAML mapping`; an AsciiDoc leading block of that kind gives `not a YAML mapping`
+
 ### Requirement: No host dependencies
 The loader SHALL depend only on Node built-ins, `@obsigraph/core` and the YAML parser, and SHALL NOT import Obsidian, VS Code or any file watcher.
 

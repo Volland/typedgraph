@@ -60,6 +60,10 @@ The system SHALL report as errors a non-reserved markdown file without parseable
 - **WHEN** a concept's frontmatter has no `type`
 - **THEN** `tg okf check` reports it and exits 1
 
+#### Scenario: Frontmatter that is not a mapping
+- **WHEN** a concept's frontmatter is valid YAML but a list
+- **THEN** `tg okf check` reports `invalid-frontmatter` and exits 1
+
 #### Scenario: Wikilink warned
 - **WHEN** a concept with a string `type` contains `[[Bob]]`
 - **THEN** `tg okf check` reports a wikilink warning for that line and exits 0
