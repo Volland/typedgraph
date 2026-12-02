@@ -46,7 +46,7 @@ function currentTgs(iri: string): string {
 }
 
 /** Predicates the import understands on a node shape and on a property shape. */
-const NODE_KNOWN = new Set([`${RDF}type`, `${SH}targetClass`, `${SH}name`, `${SH}property`, `${TGS}note`, `${TGS}edgesClosed`, `${TGS}template`, `${TGS}templateBody`, `${TGS}visualization`, `${SH}description`, `${TGS}elements`, `${TGS}sections`, `${TGS}abstract`, `${TGS}inverseEdge`]);
+const NODE_KNOWN = new Set([`${RDF}type`, `${SH}targetClass`, `${SH}name`, `${SH}property`, `${TGS}note`, `${TGS}edgesClosed`, `${TGS}template`, `${TGS}templateBody`, `${TGS}visualization`, `${SH}description`, `${TGS}elements`, `${TGS}sections`, `${TGS}abstract`, `${TGS}inverseEdge`, `${TGS}alias`]);
 /** Keys of the blank node that describes an inverse direction. */
 const INVERSE_KNOWN = new Set([`${SH}path`, `${SH}name`, `${SH}description`, `${TGS}visualization`]);
 const PROP_KNOWN = new Set([`${RDF}type`, `${SH}path`, `${SH}name`, `${SH}datatype`, `${SH}nodeKind`, `${SH}class`, `${SH}node`, `${SH}or`, `${SH}minCount`, `${SH}maxCount`, `${SH}defaultValue`, `${SH}in`, `${SH}order`, `${SH}hasValue`, `${TGS}kind`, `${TGS}edge`, `${TGS}default`, `${SH}description`]);
@@ -286,6 +286,7 @@ export function importShacl(turtle: string, opts: ShaclImportOptions = {}): Shac
       ...nonEmpty('is', supers),
       ...nonEmpty('elements', readElementDeclarations(json(s, `${TGS}elements`, name) ?? undefined, (m) => drop(name, `tgs:elements (${m})`))),
       ...nonEmpty('sections', readSectionDeclarations(json(s, `${TGS}sections`, name) ?? undefined, (m) => drop(name, `tgs:sections (${m})`))),
+      ...nonEmpty('aliases', [...new Set(get(s, `${TGS}alias`).map((a) => a.value.trim()).filter((a) => a && a !== name))]),
     });
   }
 

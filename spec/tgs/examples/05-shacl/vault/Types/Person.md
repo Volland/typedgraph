@@ -1,6 +1,7 @@
 ---
 schema:
   uri: schema:Person
+  aliases: [Human, Individual]
   template: "[[Templates/Person]]"
   properties:
     name: {kind: text, required: true, uri: schema:name}
