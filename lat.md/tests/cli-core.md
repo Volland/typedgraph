@@ -72,7 +72,7 @@ Aliases share a line, and a string option shows `<placeholder>`, else `<choice|c
 
 ### Option labels
 
-Aliases share a label with short names first; a string option shows `<placeholder>`, else `<choice|choice>`, else its default bare, else `<value>`; a bool shows none.
+Aliases share a label with short names first; a string option shows `<placeholder>`, else `<choice|choice>`, else its default bare, else `<value>`, plus `[,...]` with a separator; a bool shows none.
 
 An option without a description is printed as its label alone.
 

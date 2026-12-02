@@ -13,12 +13,20 @@ function valueName(info: FlagInfo): string | undefined {
   return info.placeholder ?? info.choices?.join('|');
 }
 
-/** A string option's value in help and usage: `<placeholder>`, else `<choice|choice>`, else its default as is, else `<value>`; nothing for a bool. */
+/** `[,...]` for a value that may repeat with a separator, else nothing. */
+function repeats(info: FlagInfo): string {
+  return info.separator !== undefined ? `[${info.separator}...]` : '';
+}
+
+/**
+ * A string option's value in help and usage: `<placeholder>`, else `<choice|choice>`, else its default as is,
+ * else `<value>`, followed by `[,...]` when it has a separator; nothing for a bool.
+ */
 function optionValue(info: FlagInfo): string {
   if (info.kind !== 'string') return '';
   const name = valueName(info);
-  if (name !== undefined) return ` <${name}>`;
-  return info.default !== undefined ? ` ${info.default}` : ' <value>';
+  const value = name !== undefined ? `<${name}>` : info.default !== undefined ? info.default : '<value>';
+  return ` ${value}${repeats(info)}`;
 }
 
 /**
@@ -67,7 +75,7 @@ export function argRows(args: readonly ArgInfo[]): { label: string; description:
 }
 
 function argLabel(a: ArgInfo): string {
-  const inner = `${valueName(a) ?? a.name}${a.variadic ? '...' : ''}`;
+  const inner = `${valueName(a) ?? a.name}${repeats(a)}${a.variadic ? '...' : ''}`;
   return a.required ? `<${inner}>` : `[${inner}]`;
 }
 

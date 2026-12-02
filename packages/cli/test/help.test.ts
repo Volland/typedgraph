@@ -106,6 +106,7 @@ describe('commandHelpText', () => {
         size: { kind: 'string', default: '5', description: 'default' },
         out: { kind: 'string', placeholder: 'file', description: 'placeholder' },
         mode: { kind: 'string', choices: ['fast', 'full'], description: 'choices' },
+        parts: { kind: 'string', choices: ['a', 'b'], separator: ',', description: 'list' },
         named: { kind: 'string', placeholder: 'how', choices: ['a', 'b'], description: 'placeholder wins' },
         raw: { kind: 'string', description: 'no name' },
         bare: { kind: 'string' },
@@ -116,15 +117,16 @@ describe('commandHelpText', () => {
     const options = commandHelpText(cmd, {}).split('Options:\n')[1]!.trimEnd();
     expect(options).toBe(
       [
-        '  --limit <n>         placeholder over default',
-        '  --level <low|high>  choices over default',
-        '  --size 5            default',
-        '  --out <file>        placeholder',
-        '  --mode <fast|full>  choices',
-        '  --named <how>       placeholder wins',
-        '  --raw <value>       no name',
+        '  --limit <n>          placeholder over default',
+        '  --level <low|high>   choices over default',
+        '  --size 5             default',
+        '  --out <file>         placeholder',
+        '  --mode <fast|full>   choices',
+        '  --parts <a|b>[,...]  list',
+        '  --named <how>        placeholder wins',
+        '  --raw <value>        no name',
         '  --bare <value>',
-        '  -q, --quiet         say less',
+        '  -q, --quiet          say less',
       ].join('\n'),
     );
   });
@@ -184,6 +186,7 @@ describe('argRows', () => {
         { name: 'capability', kind: 'string', variadic: true },
         { name: 'root', kind: 'string', default: '.' },
         { name: 'scope', kind: 'string', choices: ['md', 'index'] },
+        { name: 'ids', kind: 'string', separator: ',', required: true },
       ]),
     ).toEqual([
       { label: '<query...>', description: 'words' },
@@ -192,6 +195,7 @@ describe('argRows', () => {
       { label: '[capability...]', description: '' },
       { label: '[root]', description: '(default: .)' },
       { label: '[md|index]', description: '' },
+      { label: '<ids[,...]>', description: '' },
     ]);
   });
 });
