@@ -701,6 +701,7 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
     }
   }
   // Aliases after every type is known, so a declared type name wins over an alias wherever it is declared.
+  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0"}
   const clash = (alias: string, type: string, prev: string, prevPath: string, path: string) =>
     set.diagnostics.push({ path, line: 0, column: 0, message: `Alias '${alias}' of type '${type}' clashes with the ${prev} in ${prevPath}; using ${prevPath === path ? 'the first declaration' : prevPath}`, code: 'duplicate-declaration' });
   for (const note of sorted) {

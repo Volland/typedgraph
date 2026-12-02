@@ -2,6 +2,21 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## Unreleased
+
+Types can have aliases, specified in a draft of TGS 0.8. TGS 0.7 stays the latest published specification.
+
+### Added
+
+- **Type aliases (TGS 0.8 draft).** A type declaration may list other names, `aliases: ADR` or `aliases: [ADR, Choice]`, and a note may name its type by any of them in `type:`. Such a note is the primary type in every respect:
+  - **Graph.** Its label, and its `type` and `types` properties, name the primary type (a string stays a string, a list a list), so `MATCH (d:Decision)` also finds notes typed `ADR`. Its supertypes follow from the primary type, so `MATCH (r:Record)` finds it when `Decision` is a `Record`. Schema validation, document checks, `tg ontology check`, styles and new-note commands all see the primary type, in vaults (plugin, VS Code, sidecar, `tg validate`) and in `lat.md/` files alike. Editing an alias in a schema note relabels the affected notes at once.
+  - **Conflicts.** Type names and aliases share one namespace, and declared type names win: an alias that names a declared type is dropped, wherever either is declared, and of two types declaring the same alias the first by note path keeps it. Each dropped alias is reported as `duplicate-declaration` naming both notes.
+  - **Declarations.** An alias used where a declaration names a type (`is`, an edge's targets, an edge type's `from` and `to`, an element's `type`) is resolved before inheritance, and reported as the new `type-alias` warning recommending the primary name.
+  - **Listing and pickers.** `tg ontology` lists each type's aliases (text and `--json`); the plugin's details pane shows them; the plugin and VS Code type pickers show them and find a type by any of them.
+  - **For library users:** `SchemaSet.aliases` maps each alias to its primary name, and `primaryType`/`primaryTypes` apply it. `Graph.setTypeAliases` (or the `typeAliases` option) applies the map to a graph; hosts call it beside `setTypeHierarchy`, or use `trackTypeAliases`. `Graph.writtenLabels` now gives primary names.
+  - **SHACL.** Each alias is exported as a `tgs:alias` literal on the type's node shape and imported back, keeping export, import and export byte-identical.
+  - **Specification.** The TGS 0.8 draft adds `aliases` (section 4.11), the shared namespace (section 3.1), `type-alias` and `tgs:alias`; the JSON Schema accepts `aliases`, and the new conformance example `11-type-aliases` covers them. TGS 0.7 is archived unchanged and remains the latest published version; every 0.7 note is a valid 0.8 note. The site renders the draft at `spec/tgs/v0.8/` with a draft notice, and `spec/tgs/` still redirects to 0.7.
+
 ## 0.32.0 — 2026-12-02
 
 Types inherit from types, edges can be written from either end, and the ontology can live in any folder. TGS 0.7 is the current specification.

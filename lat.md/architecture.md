@@ -73,6 +73,65 @@ Let a concrete supertype pass on its declarations without adding its label to su
 
 </option>
 
+## Type aliases resolve in the graph
+
+A note typed with an alias gets the primary type's label and `type` property in the graph itself, so every consumer sees one name for one type.
+
+- motivated_by:: [[graph-model#Node types]] {weight: primary, since: "0.33.0", note: "labels are what Cypher, styling and validation match on"}
+- motivated_by:: [[architecture#Source of truth]] {weight: secondary, note: "the files keep the alias as written; only the derived graph is canonical"}
+- motivated_by:: [[architecture#Inferred supertype labels]] {weight: secondary, note: "the same reasoning: resolve once where the graph is built"}
+
+<option id="canonical-labels" outcome="chosen">
+
+The graph rewrites labels and the `type` and `types` properties to the primary name, and relabels when the aliases change. `MATCH (d:Decision)` finds notes typed `ADR`, and styles, filters and schema info need no alias logic of their own.
+
+</option>
+
+<option id="written-labels" outcome="rejected">
+
+Keep labels as written and resolve aliases only in schema lookups. Cypher, the graph view's type filters and styles would each have to know the aliases, and `MATCH (d:Decision)` would miss notes typed `ADR`.
+
+</option>
+
+<option id="both-labels" outcome="rejected">
+
+Add the primary label beside the written one. Either name would match, but every alias note would look multi-typed, and label lists, styles and counts would show the same type twice.
+
+</option>
+
+<consequence kind="bad">
+
+A schema note's change relabels other nodes, as with supertypes, so hosts must apply the aliases (`Graph.setTypeAliases` beside `setTypeHierarchy`, `trackTypeAliases`, or the `typeAliases` option) for their graph to be canonical.
+
+</consequence>
+
+<consequence kind="good">
+
+Declarations stay readable with one name per type: aliases written there are resolved but reported as `type-alias`.
+
+</consequence>
+
+## Declared type names win over aliases
+
+When an alias has the name of a declared type, the type is used and the alias is dropped and reported, whichever note sorts first. Two equal aliases still go by path.
+
+- motivated_by:: [[graph-model#Schema notes#Type aliases]] {weight: primary, since: "0.33.0", note: "an alias is a convenience for notes; a type is a declaration of its own"}
+- motivated_by:: [[architecture#Type aliases resolve in the graph]] {weight: secondary, note: "decides which declaration a contested name means"}
+
+A type declaration carries properties, edges, templates and notes typed with it; an alias only spares writers a rename. Dropping the alias costs some notes their shortcut, and the diagnostic says which; dropping the type would silently retype every note written with its name. The outcome also no longer depends on file names: renaming a schema note cannot turn a type into someone else's alias.
+
+<option id="types-win" outcome="chosen">
+
+Resolve duplicate type names first, then the aliases of the types that are used. An alias naming any declared type is dropped from its type with a `duplicate-declaration`; of two types declaring the same alias, the first by path keeps it.
+
+</option>
+
+<option id="first-by-path" outcome="rejected">
+
+One namespace where the first declaration of a name by note path wins, whether a type or an alias: the rule TGS already has for two types of one name. It made a declared type disappear behind an alias from a note that happened to sort first, with every note of that type relabelled.
+
+</option>
+
 ## No parse cache yet
 
 The plugin re-reads and re-parses every indexed note at startup instead of persisting parsed results keyed by modification time and size.

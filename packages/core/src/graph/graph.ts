@@ -133,6 +133,7 @@ export class Graph implements GraphView {
    * change are reported to listeners; an unchanged map is a no-op.
    */
   // @tg: implements:: [[openspec:graph-model#Type aliases resolve to the primary name]]
+  // @tg: implements:: [[architecture#^canonical-labels]] {since: "0.33.0"}
   setTypeAliases(aliases: ReadonlyMap<string, string> | null): void {
     const next = aliases ?? new Map<string, string>();
     if (sameMap(next, this.typeAliases)) return;
