@@ -452,6 +452,7 @@ export class GraphView extends ItemView {
       }
       for (const tr of body) tr.toggleClass('obsigraph-hidden', folded);
     };
+    if (info.aliases.length) section('Aliases', '', [{ name: 'type', lines: [info.aliases.join(', ')] }]);
     section(
       'Note properties',
       'No declared properties',

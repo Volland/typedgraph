@@ -35,6 +35,10 @@ After `tg init`, the JSON listing has six types with `Decision` declaring `statu
 
 Without schema notes the listing says no ontology is declared, points at `tg init` and exits 0.
 
+### Type aliases listed and resolved
+
+A type's aliases appear in the text and JSON listings, and a doc file typed with an alias is checked and queried as the primary type.
+
 ## Ontology check
 
 `tg ontology check` compares written typed edges with the ontology.

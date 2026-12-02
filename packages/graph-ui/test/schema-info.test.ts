@@ -59,4 +59,14 @@ describe('schema info', () => {
     expect(info.incoming).toEqual([{ type: 'worksAt', from: ['Person'] }]);
     expect(schemaInfo(person, [person, company], [worksAt]).incoming).toEqual([{ type: 'hasEmployee', from: ['Company'] }]);
   });
+
+  // @tg: verifies:: [[tests/graph-ui#Schema info of a type#Aliases shown]] {since: "0.33.0", level: unit}
+  // @lat: [[tests/graph-ui#Schema info of a type#Aliases shown]]
+  it('lists the aliases of the type, or of every type of a merged schema', () => {
+    const decision = type('Decision', { aliases: ['ADR', 'Choice'] });
+    const note = type('Note', { aliases: ['Memo'] });
+    expect(schemaInfo(decision, [decision, note]).aliases).toEqual(['ADR', 'Choice']);
+    expect(schemaInfo(type('Decision+Note', {}), [decision, note]).aliases).toEqual(['ADR', 'Choice', 'Memo']);
+    expect(schemaInfo(type('Plain', {}), [decision]).aliases).toEqual([]);
+  });
 });
