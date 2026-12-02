@@ -151,12 +151,12 @@ function inSchemaFolder(
       ctx.err(`${vault} is not a directory\n`);
       return EXIT_ERROR;
     }
-    const schemaFolder = resolveSchemaFolder(vault, flags.get('schema-folder'));
-    if (schemaFolder.error) {
-      ctx.err(`${schemaFolder.error}\n`);
+    const schema = resolveSchemaFolder(vault, flags.get('schema-folder'));
+    if (schema.error) {
+      ctx.err(`${schema.error}\n`);
       return EXIT_ERROR;
     }
-    return task(ctx, target, vault, schemaFolder.folder, flags);
+    return task(ctx, target, vault, schema.folder, flags);
   };
 }
 
