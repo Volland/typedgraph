@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { buildSearchDocs, checkLattice, exactMatches, LexicalIndex, rankSections, SOURCE_EXTENSIONS } from '@obsigraph/core';
-import { run, EXIT_OK, register, subCommand, type Command, type Ctx, type Io } from '../cli.mjs';
+import { run, EXIT_OK, register, type Command, type Ctx, type Io } from '../cli.mjs';
 import { Project } from '../project.mjs';
 import { existingDocsDir, findRoot } from '../root.mjs';
 import { detectIntegrations } from '../integrations.mjs';
@@ -103,54 +103,70 @@ export const hook: Command = {
   name: 'hook',
   summary: 'Handle agent hook events (called by agent hooks, not directly)',
   subCommands: {
-    claude: subCommand(() => hook, {
+    claude: {
       name: 'claude',
       summary: 'Handle a Claude Code hook event',
       subCommands: {
-        UserPromptSubmit: subCommand(() => hook.subCommands!.claude!, { name: 'UserPromptSubmit', summary: 'Add the sections that match the prompt as context' }),
-        Stop: subCommand(() => hook.subCommands!.claude!, { name: 'Stop', summary: 'Ask the agent to fix tg check errors and stale docs before it stops' }),
+        UserPromptSubmit: {
+          name: 'UserPromptSubmit',
+          summary: 'Add the sections that match the prompt as context',
+          run: hookEvent(async (ctx, root) => ctx.out(await promptSubmit(ctx, root))),
+        },
+        Stop: {
+          name: 'Stop',
+          summary: 'Ask the agent to fix tg check errors and stale docs before it stops',
+          run: hookEvent((ctx, root) => {
+            if (!root) return;
+            let active = false;
+            try {
+              active = Boolean((JSON.parse(ctx.stdin?.() ?? '{}') as { stop_hook_active?: boolean }).stop_hook_active);
+            } catch {
+              // First attempt.
+            }
+            const { reason, errors } = stopReason(root);
+            if (active) {
+              if (errors) ctx.err(`tg check is still failing (${errors} error(s)). Run \`tg check\` to see details.\n`);
+            } else if (reason) ctx.out(JSON.stringify({ decision: 'block', reason }));
+          }),
+        },
       },
-    }),
-    cursor: subCommand(() => hook, {
+    },
+    cursor: {
       name: 'cursor',
       summary: 'Handle a Cursor hook event',
       subCommands: {
-        stop: subCommand(() => hook.subCommands!.cursor!, { name: 'stop', summary: 'Send a follow-up about tg check errors and stale docs' }),
+        stop: {
+          name: 'stop',
+          summary: 'Send a follow-up about tg check errors and stale docs',
+          run: hookEvent((ctx, root) => {
+            if (!root) return;
+            const { reason } = stopReason(root);
+            if (reason) ctx.out(JSON.stringify({ followup_message: reason }));
+          }),
+        },
       },
-    }),
+    },
   },
   noProject: true,
-  async run(ctx, args) {
+  // Words that name no hook event end up here.
+  run(ctx, args) {
     const [agent, event] = args;
-    try {
-      const root = findRoot(ctx.cwd);
-      if (agent === 'claude' && event === 'UserPromptSubmit') {
-        ctx.out(await promptSubmit(ctx, root));
-      } else if (agent === 'claude' && event === 'Stop') {
-        if (!root) return EXIT_OK;
-        let active = false;
-        try {
-          active = Boolean((JSON.parse(ctx.stdin?.() ?? '{}') as { stop_hook_active?: boolean }).stop_hook_active);
-        } catch {
-          // First attempt.
-        }
-        const { reason, errors } = stopReason(root);
-        if (active) {
-          if (errors) ctx.err(`tg check is still failing (${errors} error(s)). Run \`tg check\` to see details.\n`);
-        } else if (reason) ctx.out(JSON.stringify({ decision: 'block', reason }));
-      } else if (agent === 'cursor' && event === 'stop') {
-        if (!root) return EXIT_OK;
-        const { reason } = stopReason(root);
-        if (reason) ctx.out(JSON.stringify({ followup_message: reason }));
-      } else {
-        ctx.err(`unknown hook "${agent ?? ''} ${event ?? ''}"; supported: claude UserPromptSubmit, claude Stop, cursor stop\n`);
-      }
-    } catch (e) {
-      // A hook must never block the agent.
-      ctx.err(`tg hook: ${(e as Error).message}\n`);
-    }
+    const supported = Object.entries(hook.subCommands!).flatMap(([a, c]) => Object.keys(c.subCommands ?? {}).map((e) => `${a} ${e}`));
+    ctx.err(`unknown hook "${agent ?? ''} ${event ?? ''}"; supported: ${supported.join(', ')}\n`);
     return EXIT_OK;
   },
 };
+
+/** A hook event handler, given the project root if there is one; a hook must never block the agent, so it always exits 0. */
+function hookEvent(handle: (ctx: Ctx, root: string | null) => Promise<void> | void): (ctx: Ctx) => Promise<number> {
+  return async (ctx) => {
+    try {
+      await handle(ctx, findRoot(ctx.cwd));
+    } catch (e) {
+      ctx.err(`tg hook: ${(e as Error).message}\n`);
+    }
+    return EXIT_OK;
+  };
+}
 
 register(hook);

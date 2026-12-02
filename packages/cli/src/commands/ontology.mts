@@ -1,5 +1,5 @@
 import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, subCommand, type Command, type Ctx } from '../cli.mjs';
+import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
 import { usageText } from '../help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
@@ -309,27 +309,34 @@ export const ontology: Command = {
   },
   runsAlone: true,
   subCommands: {
-    check: subCommand(() => ontology, {
+    check: {
       name: 'check',
       summary: 'Check the typed edges written in docs and code against the ontology',
       flags: { 'schema-folder': SCHEMA_FOLDER_FLAG },
-    }),
+      run: withOntology(runCheck),
+    },
   },
   noProject: true,
   run(ctx, args, flags) {
-    const sub = args[0];
-    if (sub !== undefined && sub !== 'check') {
+    // Words that name no sub-command end up here.
+    if (args.length) {
       ctx.err(`usage: ${usageText(ontology)}\n`);
       return EXIT_ERROR;
     }
+    return withOntology(runList)(ctx, args, flags);
+  },
+};
+
+/** Load the ontology from the schema folder the options name, then run `task` on it. */
+function withOntology(task: (ctx: Ctx, set: SchemaSet, folder: string) => number): (ctx: Ctx, args: string[], flags: Map<string, string | true>) => number {
+  return (ctx, _args, flags) => {
     const loaded = load(ctx, flags);
     if ('error' in loaded) {
       ctx.err(`${loaded.error}\n`);
       return EXIT_ERROR;
     }
-    const { set, folder } = loaded;
-    return sub === 'check' ? runCheck(ctx, set, folder) : runList(ctx, set, folder);
-  },
-};
+    return task(ctx, loaded.set, loaded.folder);
+  };
+}
 
 register(ontology);

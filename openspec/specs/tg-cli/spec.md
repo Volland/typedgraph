@@ -123,6 +123,22 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 - **WHEN** `tg help schema frobnicate` runs
 - **THEN** stderr names `schema frobnicate` as an unknown command and the exit code is 2, while `tg search frobnicate --help` shows the help of `search`
 
+### Requirement: Sub-command dispatch
+
+The CLI SHALL select a command's sub-commands from the words that follow it, nested while they match, and SHALL run the deepest selected one with only its own options and the arguments after its name. When the words select no sub-command, the nearest enclosing command that runs on its own SHALL receive them; when there is none, the CLI SHALL print the usage lines and exit 2.
+
+#### Scenario: Sub-command selected
+- **WHEN** a user runs `tg schema --vault v export out.ttl`
+- **THEN** the `schema export` sub-command runs with the argument `out.ttl` and the option `--vault v`
+
+#### Scenario: Option of a sibling sub-command
+- **WHEN** a user runs `tg schema import shapes.ttl --base x`, and only `schema export` declares `--base`
+- **THEN** the CLI reports `unknown option --base` and exits 2
+
+#### Scenario: No sub-command selected
+- **WHEN** a user runs `tg schema frobnicate`, and `schema` does not run on its own
+- **THEN** the CLI prints the usage lines of `schema export` and `schema import` and exits 2
+
 ### Requirement: Docs folder
 The system SHALL read a project's documentation from `lat.md/` when that folder exists and from `tg.md/` otherwise, for every command, hook and MCP tool. Section ids SHALL start with the folder's name, the root index file SHALL be named after the folder (`lat.md/lat.md` or `tg.md/tg.md`), files under the docs folder SHALL NOT be scanned as source code, and messages SHALL name the folder in use.
 

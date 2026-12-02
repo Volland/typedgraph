@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { parseArgs, type ArgInfo, type FlagInfo } from './args.mjs';
-import { commandHelpText, helpText } from './help.mjs';
+import { commandHelpText, helpText, usageText } from './help.mjs';
 
 export type { ArgInfo, FlagInfo };
 import { findRoot, hasProject } from './root.mjs';
@@ -52,24 +52,20 @@ export interface Command {
   /** Positional arguments, in order. */
   args?: ArgInfo[];
   /**
-   * Sub-commands selected by the first positional (`tg schema export`). Declared for help; the parent still
-   * parses and dispatches them, so its `flags` hold every sub-command's options and each sub-command's `run`
-   * calls the parent's `run` with its name in front.
+   * Sub-commands selected by the words after the command (`tg schema export`, `tg hook claude Stop`). `run()`
+   * dispatches to the deepest one the words name and parses only that one's `flags`.
    */
   subCommands?: Record<string, Command>;
   /** Whether a command with sub-commands also runs without one (`tg ontology`); it then gets a usage line of its own. */
   runsAlone?: boolean;
-  /** Commands that work without a project (init, gen). */
+  /** Commands that work without a project (init, gen); a sub-command works without one when any command on its path does. */
   noProject?: boolean;
-  run(ctx: Ctx, args: string[], flags: Map<string, string | true>): Promise<number> | number;
-}
-
-/**
- * Declare the sub-command `parent <name>`. Until dispatch knows sub-commands, it runs as the parent with its
- * name put back in front of the arguments; `parent` is a thunk so a command can declare its own sub-commands.
- */
-export function subCommand(parent: () => Command, decl: Omit<Command, 'run'>): Command {
-  return { ...decl, run: (ctx, args, flags) => parent().run(ctx, [decl.name, ...args], flags) };
+  /**
+   * Runs the command with the arguments after its path. A command without `run` only groups sub-commands; when
+   * the words name none of them, the nearest command on the path that has a `run` gets the remaining words, and
+   * with none the usage lines are a usage error (exit 2).
+   */
+  run?(ctx: Ctx, args: string[], flags: Map<string, string | true>): Promise<number> | number;
 }
 
 const HELP_FLAG: FlagInfo = { kind: 'bool', description: 'show help' };
@@ -101,9 +97,12 @@ export function commands(): readonly Command[] {
 export async function run(argv: string[], io: Io): Promise<number> {
   try {
     const first = argv.findIndex((a) => !a.startsWith('-') && !isFlagValue(argv, a));
-    const cmd = first === -1 ? undefined : registry.find((c) => c.name === argv[first]);
-    const spec = { ...GLOBAL_FLAGS, ...(cmd?.flags ?? {}) };
-    const parsed = parseArgs(argv, spec);
+    const top = first === -1 ? undefined : registry.find((c) => c.name === argv[first]);
+    const path = top ? selectSubCommands(argv, top) : [];
+    // The nearest command on the path that runs; its options are the ones parsed.
+    let runs = path.length - 1;
+    while (runs >= 0 && !path[runs]!.run) runs--;
+    const parsed = parseArgs(argv, { ...GLOBAL_FLAGS, ...(path[runs === -1 ? path.length - 1 : runs]?.flags ?? {}) });
     if (parsed.flags.has('version') || parsed.flags.has('V')) {
       io.out(`${VERSION}\n`);
       return EXIT_OK;
@@ -117,28 +116,34 @@ export async function run(argv: string[], io: Io): Promise<number> {
       io.err(`${parsed.errors.join('\n')}\n`);
       return EXIT_ERROR;
     }
-    const command = registry.find((c) => c.name === name);
-    if (!command) {
+    if (!top) {
       io.err(`unknown command "${name}"; run tg --help\n`);
       return EXIT_ERROR;
     }
+    const command = path[runs];
+    if (!command?.run) {
+      const leaf = path[path.length - 1]!;
+      io.err(`usage: ${usageText(leaf, parsed.positionals.slice(0, path.length))}\n`);
+      return EXIT_ERROR;
+    }
+    const noProject = path.some((c) => c.noProject);
     const dirFlag = parsed.flags.get('dir');
     let root: string | null;
     if (typeof dirFlag === 'string') {
       root = resolve(io.cwd, dirFlag);
-      if (!command.noProject && !hasProject(root)) {
+      if (!noProject && !hasProject(root)) {
         io.err(`${root} has no lat.md/, tg.md/ or .tg/; run tg init\n`);
         return EXIT_ERROR;
       }
     } else {
       root = findRoot(io.cwd);
-      if (!root && !command.noProject) {
+      if (!root && !noProject) {
         io.err('no lat.md/, tg.md/ or .tg/ found here or above; run tg init\n');
         return EXIT_ERROR;
       }
     }
     const ctx: Ctx = { ...io, root: root ?? resolve(io.cwd), json: parsed.flags.has('json'), verbose: parsed.flags.has('verbose') };
-    return await command.run(ctx, parsed.positionals.slice(1), parsed.flags);
+    return await command.run(ctx, parsed.positionals.slice(runs + 1), parsed.flags);
   } catch (e) {
     io.err(`tg: ${e instanceof Error ? e.message : String(e)}\n`);
     return EXIT_ERROR;
@@ -169,6 +174,27 @@ export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'>,
   }
   io.out(commandHelpText(cmd, GLOBAL_FLAGS, names.slice(0, depth)));
   return EXIT_OK;
+}
+
+/**
+ * The command and the sub-commands that the words after it select, outermost first: each next positional that
+ * names a sub-command of the last one. Options are skipped with the flags of the whole sub-command tree, so an
+ * option before a sub-command's name does not hide it.
+ */
+// @tg: implements:: [[openspec:tg-cli#Sub-command dispatch]]
+export function selectSubCommands(argv: string[], top: Command): Command[] {
+  const { positionals } = parseArgs(argv, { ...GLOBAL_FLAGS, ...treeFlags(top) });
+  const path = [top];
+  for (let sub = subCommandOf(top, positionals[1]); sub; sub = subCommandOf(sub, positionals[path.length])) path.push(sub);
+  return path;
+}
+
+function subCommandOf(cmd: Command, name: string | undefined): Command | undefined {
+  return name !== undefined && cmd.subCommands && Object.hasOwn(cmd.subCommands, name) ? cmd.subCommands[name] : undefined;
+}
+
+function treeFlags(cmd: Command): Record<string, FlagInfo> {
+  return Object.assign({}, ...Object.values(cmd.subCommands ?? {}).map(treeFlags), cmd.flags);
 }
 
 // `--dir x check`: x is a flag value, not the command.

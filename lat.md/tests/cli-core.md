@@ -100,9 +100,21 @@ A command's help lists its sub-commands, then its arguments, then its options, i
 
 `usageLines` writes the path, the argument labels and every option, bracketed unless required with aliases joined by `|`, one line per sub-command and one for the parent when it runs alone.
 
-### Sub-commands run through the parent
+## Sub-command dispatch
 
-A sub-command made with `subCommand` runs as its parent with its own name in front of the arguments, so declaring it changes no behavior.
+`run()` in `cli.mts` picks the sub-command from the declared `subCommands`, as described in [[cli#Sub-command dispatch]].
+
+### Runs the selected sub-command
+
+The words after a command select nested sub-commands while they match; the deepest one runs with its own options and the arguments after its name, even when an option comes before the name.
+
+### Options of another sub-command
+
+An option only a sibling sub-command declares is an unknown option (exit 2), since only the selected sub-command's options are parsed.
+
+### No sub-command selected
+
+When the words name no sub-command, the nearest command on the path with a `run` gets them; when there is none, the usage lines are printed and the exit code is 2.
 
 ## Single bundled package
 

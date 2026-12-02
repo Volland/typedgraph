@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { register, run, subCommand, type Command, type Io } from '../src/cli.mjs';
+import { register, run, type Command, type Io } from '../src/cli.mjs';
 import { findRoot } from '../src/root.mjs';
 import { help } from '../src/commands/help.mjs';
 
@@ -45,21 +45,34 @@ const flagged: Command = {
 };
 register(flagged, help);
 
+const echo =
+  (name: string): Command['run'] =>
+  (ctx, args, flags) => {
+    ctx.out(`${name} ${JSON.stringify(args)} ${JSON.stringify([...flags])}\n`);
+    return 0;
+  };
+
 const parent: Command = {
   name: 'parent',
   summary: 'command with sub-commands',
   noProject: true,
-  flags: { base: { kind: 'string', description: 'for export' }, force: { kind: 'bool', description: 'for import' } },
   subCommands: {
-    export: subCommand(() => parent, { name: 'export', summary: 'export things', args: [{ name: 'out', kind: 'string', required: true }], flags: { base: { kind: 'string', description: 'for export' } } }),
-    import: subCommand(() => parent, { name: 'import', summary: 'import things' }),
-  },
-  run: (ctx, args) => {
-    ctx.out(`parent ${args.join(' ')}\n`);
-    return 0;
+    export: { name: 'export', summary: 'export things', args: [{ name: 'out', kind: 'string', required: true }], flags: { base: { kind: 'string', description: 'for export' } }, run: echo('export') },
+    import: { name: 'import', summary: 'import things', flags: { force: { kind: 'bool', description: 'for import' } }, run: echo('import') },
   },
 };
-register(parent);
+
+const fallback: Command = {
+  name: 'fallback',
+  summary: 'runs itself when no sub-command matches',
+  noProject: true,
+  flags: { all: { kind: 'bool' } },
+  subCommands: {
+    group: { name: 'group', summary: 'only groups', subCommands: { leaf: { name: 'leaf', summary: 'a leaf', run: echo('leaf') } } },
+  },
+  run: echo('fallback'),
+};
+register(parent, fallback);
 
 // @tg: verifies:: [[tests/cli-core#Project root discovery#Run from a subdirectory]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/cli-core#Project root discovery#Run from a subdirectory]]
@@ -194,7 +207,7 @@ it('follows sub-command names in tg help and --help', async () => {
   expect(text).not.toContain('for import');
   const top = io(dir);
   expect(await run(['help', 'parent'], top)).toBe(0);
-  expect(top.outs.join('')).toContain('Commands:\n  export          export things\n  import          import things\n');
+  expect(top.outs.join('')).toContain('Commands:\n  export         export things\n  import         import things\n');
   const unknown = io(dir);
   expect(await run(['help', 'parent', 'frobnicate'], unknown)).toBe(2);
   expect(unknown.errs.join('')).toContain('unknown command "parent frobnicate"');
@@ -204,9 +217,32 @@ it('follows sub-command names in tg help and --help', async () => {
   expect(lenient.outs.join('')).toContain('tg parent: command with sub-commands');
 });
 
-// @lat: [[tests/cli-core#Help#Sub-commands run through the parent]]
-it('runs a sub-command as its parent with its name in front', async () => {
+// @lat: [[tests/cli-core#Sub-command dispatch#Runs the selected sub-command]]
+// @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Sub-command selected]] {level: unit}
+it('runs the sub-command the words select, with its own options and the arguments after its name', async () => {
   const h = io(project());
-  expect(await parent.subCommands!.export!.run({ ...h, root: h.cwd, json: false, verbose: false }, ['a.ttl'], new Map())).toBe(0);
-  expect(h.outs.join('')).toBe('parent export a.ttl\n');
+  expect(await run(['parent', '--base', 'x', 'export', 'a.ttl'], h)).toBe(0);
+  expect(h.outs.join('')).toBe('export ["a.ttl"] [["base","x"]]\n');
+  const nested = io(project());
+  expect(await run(['fallback', 'group', 'leaf', 'z'], nested)).toBe(0);
+  expect(nested.outs.join('')).toBe('leaf ["z"] []\n');
+});
+
+// @lat: [[tests/cli-core#Sub-command dispatch#Options of another sub-command]]
+// @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Option of a sibling sub-command]] {level: unit}
+it("rejects an option that only another sub-command declares", async () => {
+  const h = io(project());
+  expect(await run(['parent', 'import', '--base', 'x'], h)).toBe(2);
+  expect(h.errs.join('')).toContain('unknown option --base');
+});
+
+// @lat: [[tests/cli-core#Sub-command dispatch#No sub-command selected]]
+// @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#No sub-command selected]] {level: unit}
+it('falls back to the nearest command that runs, else prints usage and exits 2', async () => {
+  const usage = io(project());
+  expect(await run(['parent', 'frobnicate'], usage)).toBe(2);
+  expect(usage.errs.join('')).toBe('usage: tg parent export <out> [--base <value>]\n       tg parent import [--force]\n');
+  const self = io(project());
+  expect(await run(['fallback', '--all', 'group', 'other'], self)).toBe(0);
+  expect(self.outs.join('')).toBe('fallback ["group","other"] [["all",true]]\n');
 });

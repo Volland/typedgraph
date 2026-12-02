@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@obsigraph/core';
 import { exportShacl, importShacl, planImport, type ExistingNote } from '@obsigraph/core/src/shacl.js';
 import { parse as parseYaml } from 'yaml';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, subCommand, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
+import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
@@ -132,30 +132,18 @@ const IMPORT_FLAGS: Record<string, FlagInfo> = {
   base: BASE_FLAG,
 };
 
-export const schema: Command = {
-  name: 'schema',
-  summary: 'Export schema notes as SHACL or import SHACL shapes into schema notes',
-  // The parent parses for both sub-commands.
-  flags: { ...EXPORT_FLAGS, ...IMPORT_FLAGS },
-  subCommands: {
-    export: subCommand(() => schema, {
-      name: 'export',
-      summary: 'Export the schema notes as SHACL shapes',
-      args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, description: 'Turtle file to write' }],
-      flags: EXPORT_FLAGS,
-    }),
-    import: subCommand(() => schema, {
-      name: 'import',
-      summary: 'Import SHACL shapes into schema notes',
-      args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, description: 'Turtle file to read' }],
-      flags: IMPORT_FLAGS,
-    }),
-  },
-  noProject: true,
-  run(ctx, args, flags) {
-    const [sub, target] = args;
-    if ((sub !== 'export' && sub !== 'import') || !target) {
-      ctx.err(`usage: ${usageText(schema)}\n`);
+/**
+ * Run a `schema` sub-command on its Turtle file, in the vault and schema folder its options name; a missing file
+ * or a bad folder is a usage error.
+ */
+function inSchemaFolder(
+  cmd: () => Command,
+  task: (ctx: Ctx, target: string, vault: string, folder: string, flags: Map<string, string | true>) => number,
+): NonNullable<Command['run']> {
+  return (ctx, args, flags) => {
+    const [target] = args;
+    if (!target) {
+      ctx.err(`usage: ${usageText(cmd(), ['schema', cmd().name])}\n`);
       return EXIT_ERROR;
     }
     const vault = resolve(ctx.cwd, str(flags, 'vault') ?? '.');
@@ -168,9 +156,31 @@ export const schema: Command = {
       ctx.err(`${schemaFolder.error}\n`);
       return EXIT_ERROR;
     }
-    const folder = schemaFolder.folder;
-    return sub === 'export' ? runExport(ctx, target, vault, folder, flags) : runImport(ctx, target, vault, folder, flags);
-  },
+    return task(ctx, target, vault, schemaFolder.folder, flags);
+  };
+}
+
+const schemaExport: Command = {
+  name: 'export',
+  summary: 'Export the schema notes as SHACL shapes',
+  args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, description: 'Turtle file to write' }],
+  flags: EXPORT_FLAGS,
+  run: inSchemaFolder(() => schemaExport, runExport),
+};
+
+const schemaImport: Command = {
+  name: 'import',
+  summary: 'Import SHACL shapes into schema notes',
+  args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, description: 'Turtle file to read' }],
+  flags: IMPORT_FLAGS,
+  run: inSchemaFolder(() => schemaImport, runImport),
+};
+
+export const schema: Command = {
+  name: 'schema',
+  summary: 'Export schema notes as SHACL or import SHACL shapes into schema notes',
+  subCommands: { export: schemaExport, import: schemaImport },
+  noProject: true,
 };
 
 register(schema);
