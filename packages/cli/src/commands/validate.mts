@@ -134,7 +134,16 @@ export const validate: Command = {
   name: 'validate',
   summary: 'Validate a vault against its schema notes: edge syntax, schema, style and embed findings',
   usage: USAGE,
-  flags: { vault: 'string', 'schema-folder': 'string', only: 'string', ignore: 'string', 'schema-only': 'bool', 'frontmatter-edges': 'bool', strict: 'bool', format: 'string' },
+  flags: {
+    vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+    'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json)' },
+    only: { kind: 'string', placeholder: 'codes', description: 'report only these comma-separated finding codes' },
+    ignore: { kind: 'string', placeholder: 'codes', description: 'skip these comma-separated finding codes' },
+    'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
+    'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
+    strict: { kind: 'bool', description: 'exit 1 on warnings too' },
+    format: { kind: 'string', placeholder: 'text|json|sarif', description: 'output format (default: text, json with --json)' },
+  },
   noProject: true,
   run(ctx, args, flags) {
     if (args.length) {

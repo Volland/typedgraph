@@ -4,7 +4,7 @@ import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@obsigraph
 import { exportShacl, importShacl, planImport, type ExistingNote } from '@obsigraph/core/src/shacl.js';
 import { parse as parseYaml } from 'yaml';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
-import { resolveSchemaFolder } from '../config.mjs';
+import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
 const USAGE = [
   'schema export <out.ttl> [--format shacl] [--vault dir] [--schema-folder Types] [--base iri]',
@@ -120,7 +120,15 @@ export const schema: Command = {
   name: 'schema',
   summary: 'Export schema notes as SHACL or import SHACL shapes into schema notes',
   usage: USAGE,
-  flags: { vault: 'string', 'schema-folder': 'string', format: 'string', base: 'string', layout: 'string', into: 'string', force: 'bool' },
+  flags: {
+    format: { kind: 'string', default: 'shacl', description: 'export format' },
+    vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+    'schema-folder': SCHEMA_FOLDER_FLAG,
+    base: { kind: 'string', placeholder: 'iri', description: 'base IRI for declarations without a uri (default: urn:tgs:)' },
+    layout: { kind: 'string', placeholder: 'auto|per-type|single', description: 'import: one schema note per type, a single note, or auto (default: auto)' },
+    into: { kind: 'string', placeholder: 'name', description: 'import: note that receives new declarations (default: Shapes)' },
+    force: { kind: 'bool', description: 'import: also rewrite notes that declare types missing from the import' },
+  },
   noProject: true,
   run(ctx, args, flags) {
     const [sub, target] = args;

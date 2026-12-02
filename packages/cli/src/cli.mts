@@ -1,5 +1,7 @@
 import { resolve } from 'node:path';
-import { parseArgs, type FlagKind } from './args.mjs';
+import { parseArgs, type FlagInfo } from './args.mjs';
+
+export type { FlagInfo };
 import { findRoot, hasProject } from './root.mjs';
 
 declare const __TG_VERSION__: string;
@@ -45,13 +47,26 @@ export interface Command {
   name: string;
   summary: string;
   usage?: string;
-  flags?: Record<string, FlagKind>;
+  /** Options of this command. Keys that share one `FlagInfo` object are aliases (`-h, --help`). */
+  flags?: Record<string, FlagInfo>;
   /** Commands that work without a project (init, gen). */
   noProject?: boolean;
   run(ctx: Ctx, args: string[], flags: Map<string, string | true>): Promise<number> | number;
 }
 
-const GLOBAL_FLAGS: Record<string, FlagKind> = { dir: 'string', json: 'bool', 'no-color': 'bool', verbose: 'bool', help: 'bool', h: 'bool', version: 'bool', V: 'bool' };
+const HELP_FLAG: FlagInfo = { kind: 'bool', description: 'show help' };
+const VERSION_FLAG: FlagInfo = { kind: 'bool', description: 'print the version' };
+
+const GLOBAL_FLAGS: Record<string, FlagInfo> = {
+  dir: { kind: 'string', placeholder: 'path', description: 'project root (default: nearest lat.md/, tg.md/ or .tg/ above the cwd)' },
+  json: { kind: 'bool', description: 'machine-readable output' },
+  'no-color': { kind: 'bool', description: 'disable color' },
+  verbose: { kind: 'bool', description: 'extra diagnostics' },
+  version: VERSION_FLAG,
+  V: VERSION_FLAG,
+  help: HELP_FLAG,
+  h: HELP_FLAG,
+};
 
 const registry: Command[] = [];
 
@@ -63,6 +78,29 @@ export function commands(): readonly Command[] {
   return registry;
 }
 
+/**
+ * Help rows for an option table: aliases sharing one `FlagInfo` share a row
+ * (short names first), and a string option shows its default, else its
+ * placeholder, else `<value>`.
+ */
+function optionRows(flags: Record<string, FlagInfo>): { label: string; description: string }[] {
+  const groups = new Map<FlagInfo, string[]>();
+  for (const [name, info] of Object.entries(flags)) groups.set(info, [...(groups.get(info) ?? []), name]);
+  return [...groups].map(([info, names]) => {
+    const label = [...names]
+      .sort((a, b) => a.length - b.length)
+      .map((n) => (n.length === 1 ? `-${n}` : `--${n}`))
+      .join(', ');
+    const value = info.kind === 'string' ? ` <${info.default ?? info.placeholder ?? 'value'}>` : '';
+    return { label: label + value, description: info.description ?? '' };
+  });
+}
+
+/** Help lines for option rows, descriptions aligned in one column after the widest label. */
+function optionLines(rows: { label: string; description: string }[], width = Math.max(0, ...rows.map((r) => r.label.length))): string[] {
+  return rows.map((r) => (r.description ? `  ${r.label.padEnd(width)}  ${r.description}` : `  ${r.label}`));
+}
+
 export function helpText(): string {
   const width = Math.max(...registry.map((c) => c.name.length), 8);
   const lines = registry.map((c) => `  ${c.name.padEnd(width)}  ${c.summary}`);
@@ -72,12 +110,7 @@ export function helpText(): string {
     'Usage: tg [options] <command> [args]',
     '',
     'Options:',
-    '  --dir <path>   project root (default: nearest lat.md/, tg.md/ or .tg/ above the cwd)',
-    '  --json         machine-readable output',
-    '  --no-color     disable color',
-    '  --verbose      extra diagnostics',
-    '  -V, --version  print the version',
-    '  -h, --help     show help',
+    ...optionLines(optionRows(GLOBAL_FLAGS)),
     '',
     'Commands:',
     ...lines,

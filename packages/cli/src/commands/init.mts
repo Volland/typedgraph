@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { CONFIG_FILE, configFolder, DEFAULT_TEMPLATES_FOLDER, folderClash, readConfig, resolveSchemaFolder, resolveTemplatesFolder, TG_GITIGNORE, withConfig } from '../config.mjs';
+import { CONFIG_FILE, configFolder, DEFAULT_TEMPLATES_FOLDER, folderClash, readConfig, resolveSchemaFolder, resolveTemplatesFolder, TG_GITIGNORE, withConfig, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { walkProject } from '../walk.mjs';
 import { EXIT_ERROR, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
@@ -570,7 +570,25 @@ export const init: Command = {
   name: 'init',
   summary: 'Set up the docs folder (lat.md/ or tg.md/), the code ontology, agent instructions, hooks, MCP, skills and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; --dry-run only prints the diff)',
   usage: `init [dir] [--agent ${AGENT_IDS.join('|')}[,...]] [--only|--skip ${PART_IDS.join('|')}[,...]] [--spec ${SPEC_IDS.join('|')}[,...]|none] [--install-spec] [--docs ${DOCS_DIRS.join('|')}] [--schema-folder Types] [--templates-folder Templates] [--dry-run] [--yes] [--migrate] [--no-ontology] [--no-openspec] [--skills-only] [--integrations ${INTEGRATION_IDS.join('|')}[,...]|none] [--no-update-check]`,
-  flags: { docs: 'string', 'schema-folder': 'string', 'templates-folder': 'string', 'dry-run': 'bool', write: 'bool', yes: 'bool', 'no-update-check': 'bool', migrate: 'bool', agent: 'string', only: 'string', skip: 'string', spec: 'string', 'install-spec': 'bool', 'no-ontology': 'bool', 'no-openspec': 'bool', 'skills-only': 'bool', integrations: 'string' },
+  flags: {
+    agent: { kind: 'string', placeholder: 'ids', description: `comma-separated agents to set up: ${AGENT_IDS.join(', ')} (default: detected)` },
+    only: { kind: 'string', placeholder: 'parts', description: `set up only these comma-separated parts: ${PART_IDS.join(', ')}` },
+    skip: { kind: 'string', placeholder: 'parts', description: 'set up every part except these' },
+    spec: { kind: 'string', placeholder: 'ids|none', description: `comma-separated spec frameworks, or none: ${SPEC_IDS.join(', ')}` },
+    'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking' },
+    docs: { kind: 'string', placeholder: DOCS_DIRS.join('|'), description: 'docs folder to create when there is none (default: lat.md)' },
+    'schema-folder': SCHEMA_FOLDER_FLAG,
+    'templates-folder': TEMPLATES_FOLDER_FLAG,
+    'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
+    write: { kind: 'bool', description: 'no effect; accepted for older scripts' },
+    yes: { kind: 'bool', description: 'write without asking, also in a terminal' },
+    migrate: { kind: 'bool', description: 'replace an existing lat.md setup (lat:begin block, lat hooks and MCP entry)' },
+    'no-ontology': { kind: 'bool', description: 'do not write the ontology (same as --skip ontology)' },
+    'no-openspec': { kind: 'bool', description: 'do not patch OpenSpec skills or config rules' },
+    'skills-only': { kind: 'bool', description: 'set up only the skills and openspec parts' },
+    integrations: { kind: 'string', placeholder: 'ids|none', description: `comma-separated integrations, or none: ${INTEGRATION_IDS.join(', ')} (default: those in use)` },
+    'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
+  },
   noProject: true,
   async run(ctx, args, flags) {
     // Init sets up the folder it is pointed at, never a parent: a stray docs folder higher up must not capture it.

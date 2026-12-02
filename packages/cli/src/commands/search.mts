@@ -23,7 +23,10 @@ export const search: Command = {
   name: 'search',
   summary: 'Search sections: lexical by default, hybrid when embeddings are configured',
   usage: 'search [--limit N] [--lexical] <query>',
-  flags: { limit: 'string', lexical: 'bool' },
+  flags: {
+    limit: { kind: 'string', placeholder: 'N', description: 'number of results' },
+    lexical: { kind: 'bool', description: 'skip embeddings and rank lexically only' },
+  },
   async run(ctx, args, flags) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;

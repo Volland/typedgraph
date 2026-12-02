@@ -21,7 +21,10 @@ export const trace: Command = {
   name: 'trace',
   summary: 'Show which code implements, which tests verify and which lat.md files explain each requirement of the project\'s spec frameworks (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs)',
   usage: 'trace [capability...] [--gaps] [--strict]',
-  flags: { gaps: 'bool', strict: 'bool' },
+  flags: {
+    gaps: { kind: 'bool', description: 'list only requirements that are unimplemented or unverified' },
+    strict: { kind: 'bool', description: 'exit 1 on any unimplemented or unverified requirement' },
+  },
   run(ctx, args, flags) {
     let project: Project;
     try {

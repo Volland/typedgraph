@@ -32,7 +32,7 @@ import adrFirst from '../../templates/specs/adr-first.md';
 import { detectSpecs, forSpecs, forStage, SPEC_SETUPS, SPEC_STAGES, specOntology, specSection, type SpecStage } from '../specs.mjs';
 import { EXIT_ERROR, EXIT_OK, register, type Command } from '../cli.mjs';
 import { detectIntegrations, forIntegrations, INTEGRATION_IDS, parseIntegrations } from '../integrations.mjs';
-import { DEFAULT_TEMPLATES_FOLDER, resolveSchemaFolder, resolveTemplatesFolder } from '../config.mjs';
+import { DEFAULT_TEMPLATES_FOLDER, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { DEFAULT_SCHEMA_FOLDER } from '@obsigraph/core';
 
 /**
@@ -115,7 +115,11 @@ export const gen: Command = {
   name: 'gen',
   summary: 'Print agent instructions, skills, spec framework patch blocks and the spec ontology (tg gen <target>; an unknown target lists them all)',
   usage: `gen <target> [--integrations ${INTEGRATION_IDS.join('|')}[,...]|none] [--schema-folder Types] [--templates-folder Templates]`,
-  flags: { integrations: 'string', 'schema-folder': 'string', 'templates-folder': 'string' },
+  flags: {
+    integrations: { kind: 'string', placeholder: 'ids|none', description: `comma-separated integrations, or none: ${INTEGRATION_IDS.join(', ')} (default: those in use)` },
+    'schema-folder': SCHEMA_FOLDER_FLAG,
+    'templates-folder': TEMPLATES_FOLDER_FLAG,
+  },
   noProject: true,
   run(ctx, args, flags) {
     // Text that names spec frameworks is filled for the ones this folder uses (OpenSpec when none).

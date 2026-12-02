@@ -88,7 +88,16 @@ export const inverses: Command = {
   name: 'inverses',
   summary: 'Write the missing end of inverse and symmetric edges in a vault, and fix ends that disagree (dry run unless --write)',
   usage: USAGE,
-  flags: { vault: 'string', 'schema-folder': 'string', write: 'bool', placement: 'string', heading: 'string', 'property-winner': 'string', 'deletion-winner': 'string', 'frontmatter-edges': 'bool' },
+  flags: {
+    vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+    'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes in the vault' },
+    write: { kind: 'bool', description: 'apply the edits (default: dry run)' },
+    placement: { kind: 'string', placeholder: 'heading|end|frontmatter', description: 'where a missing end is written (default: heading)' },
+    heading: { kind: 'string', default: 'Relations', description: 'heading that collects written ends (default: Relations)' },
+    'property-winner': { kind: 'string', placeholder: 'declared|last-edited', description: 'which end wins when properties disagree (default: declared)' },
+    'deletion-winner': { kind: 'string', placeholder: 'keep|declared|last-edited', description: 'what happens when one end was removed (default: keep)' },
+    'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
+  },
   noProject: true,
   run(ctx, args, flags) {
     if (args.length) {

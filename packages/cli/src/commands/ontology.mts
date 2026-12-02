@@ -2,7 +2,7 @@ import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemant
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
-import { resolveSchemaFolder } from '../config.mjs';
+import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
 const USAGE = 'ontology [check] [--schema-folder Types] [--json]';
 // Split so tg check does not read the help text as an annotation.
@@ -305,7 +305,9 @@ export const ontology: Command = {
   name: 'ontology',
   summary: 'List the types and edge types of the project ontology (Types/ or the configured schema folder), or check written typed edges against it',
   usage: USAGE,
-  flags: { 'schema-folder': 'string' },
+  flags: {
+    'schema-folder': SCHEMA_FOLDER_FLAG,
+  },
   noProject: true,
   run(ctx, args, flags) {
     const sub = args[0];

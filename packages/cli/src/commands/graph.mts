@@ -2,7 +2,7 @@ import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, 
 import { parseYaml } from '@obsigraph/node-vault';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command } from '../cli.mjs';
 import { NoLatDir, Project } from '../project.mjs';
-import { resolveSchemaFolder } from '../config.mjs';
+import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
 // @tg: implements:: [[openspec:code-layer#Code mode setting]]
 function codeMode(flag: string | true | undefined, env: string | undefined): CodeMode {
@@ -25,7 +25,10 @@ export const cypher: Command = {
   name: 'cypher',
   summary: 'Run a read-only openCypher query over the section graph',
   usage: 'cypher [--code off|annotated|all] [--schema-folder Types] "<query>"',
-  flags: { code: 'string', 'schema-folder': 'string' },
+  flags: {
+    code: { kind: 'string', placeholder: 'off|annotated|all', description: 'code nodes to add to the graph (default: TG_CODE, else annotated)' },
+    'schema-folder': SCHEMA_FOLDER_FLAG,
+  },
   run(ctx, args, flags) {
     const query = args.join(' ').trim();
     if (!query) {
@@ -77,7 +80,11 @@ export const edges: Command = {
   name: 'edges',
   summary: 'List @lat and @tg annotation edges (code to section or requirement) with type, sign and properties',
   usage: 'edges [--type t] [--to section] [--file path]',
-  flags: { type: 'string', to: 'string', file: 'string' },
+  flags: {
+    type: { kind: 'string', placeholder: 'type', description: 'only edges of this type' },
+    to: { kind: 'string', placeholder: 'section', description: 'only edges whose target contains this text' },
+    file: { kind: 'string', placeholder: 'path', description: 'only edges written in files under this path' },
+  },
   run(ctx, _args, flags) {
     let project: Project;
     try {

@@ -144,7 +144,9 @@ export const refs: Command = {
   name: 'refs',
   summary: 'Find sections and code that reference a section',
   usage: 'refs [--scope md|code|md+code] <query>',
-  flags: { scope: 'string' },
+  flags: {
+    scope: { kind: 'string', placeholder: 'md|code|md+code', description: 'where to look for references (default: md+code)' },
+  },
   run(ctx, args, flags) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
@@ -185,7 +187,9 @@ export const expand: Command = {
   name: 'expand',
   summary: 'Expand [[refs]] in text to section locations',
   usage: 'expand [--stdin] [text]',
-  flags: { stdin: 'bool' },
+  flags: {
+    stdin: { kind: 'bool', description: 'read the text from standard input' },
+  },
   run(ctx, args, flags) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;

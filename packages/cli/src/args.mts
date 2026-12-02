@@ -1,5 +1,15 @@
 export type FlagKind = 'bool' | 'string';
 
+/** A command-line option: how it parses, and how `--help` shows it. */
+export interface FlagInfo {
+  kind: FlagKind;
+  description?: string;
+  /** Name of a string option's value in help, shown as `<placeholder>` (default `value`). */
+  placeholder?: string;
+  /** Value a string option takes when omitted; shown as `<default>` in help instead of the placeholder. */
+  default?: string;
+}
+
 export interface Parsed {
   flags: Map<string, string | true>;
   positionals: string[];
@@ -7,7 +17,7 @@ export interface Parsed {
 }
 
 /** Parse `--name`, `--name value`, `--name=value` and `-h`/`-V`; unknown flags are errors. */
-export function parseArgs(argv: string[], spec: Record<string, FlagKind>): Parsed {
+export function parseArgs(argv: string[], spec: Record<string, FlagInfo>): Parsed {
   const flags = new Map<string, string | true>();
   const positionals: string[] = [];
   const errors: string[] = [];
@@ -23,7 +33,7 @@ export function parseArgs(argv: string[], spec: Record<string, FlagKind>): Parse
     }
     const eq = a.indexOf('=');
     const bare = eq === -1 ? a.replace(/^-+/, '') : a.slice(0, eq).replace(/^-+/, '');
-    const kind = spec[bare];
+    const kind = spec[bare]?.kind;
     if (!kind) {
       errors.push(`unknown option ${a}`);
       continue;
