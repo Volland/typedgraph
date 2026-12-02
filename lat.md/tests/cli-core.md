@@ -56,7 +56,7 @@ Under `--json`, `section`, `refs`, `locate`, `expand`, `search` and `edges` prin
 
 `tg <command> --help` and `tg help <command>` print the summary, the usage, the command's described options, then the global options, in one aligned column.
 
-Aliases share a line, and a string option shows `<placeholder>`, else `<choice|choice>`, else its default without brackets, else `<value>`.
+Aliases share a line, and a string option shows `<placeholder>`, else `choice|choice` without brackets, else its default without brackets, else `<value>`.
 
 ### Unknown command help
 
@@ -72,7 +72,7 @@ Aliases share a line, and a string option shows `<placeholder>`, else `<choice|c
 
 ### Option labels
 
-Aliases share a label with short names first; a string option shows `<placeholder>`, else `<choice|choice>`, else its default bare, else `<value>`, plus `[,...]` with a separator; a bool shows none.
+Aliases share a label with short names first; a string option shows `<placeholder>`, else `choice|choice` bare, else its default bare, else `<value>`, plus `[,...]` with a separator; a bool shows none.
 
 An option without a description is printed as its label alone.
 
@@ -86,7 +86,7 @@ A global option that the command declares itself is listed only among the comman
 
 ### Argument labels
 
-A required argument reads `<name>`, an optional one `[name]`, with the placeholder, else the choices, in place of the name, `...` after a variadic one and its default in the description.
+A required argument reads `<name>`, an optional one `[name]`, with the placeholder in place of the name; choices read `a|b` when required, else `[a|b]`; `...` after a variadic one and its default in the description.
 
 ### Sub-commands in help
 

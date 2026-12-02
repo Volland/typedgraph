@@ -141,7 +141,7 @@ describe('Framework detection', () => {
 it('lists every framework in the init usage', async () => {
   const r = await tg(project(), ['init', '--help']);
   const spec = (r.out + r.err).split('\n').find((l) => l.trimStart().startsWith('--spec '));
-  expect(spec).toContain('--spec <openspec|speckit|kiro|bmad|gsd|openflow|adr|none>[,...]');
+  expect(spec).toContain('--spec openspec|speckit|kiro|bmad|gsd|openflow|adr|none[,...]');
 });
 
 // @lat: [[tests/spec-frameworks#Framework nodes in the graph#Implements a user story]]

@@ -13,26 +13,28 @@ function valueName(info: FlagInfo): string | undefined {
   return info.placeholder ?? info.choices?.join('|');
 }
 
+
 /** `[,...]` for a value that may repeat with a separator, else nothing. */
 function repeats(info: FlagInfo): string {
   return info.separator !== undefined ? `[${info.separator}...]` : '';
 }
 
 /**
- * A string option's value in help and usage: `<placeholder>`, else `<choice|choice>`, else its default as is,
- * else `<value>`, followed by `[,...]` when it has a separator; nothing for a bool.
+ * A string option's value in help and usage: `<placeholder>`, else `choice|choice`, else its default as is,
+ * else `<value>`, followed by `[,...]` when it has a separator; nothing for a bool. The value of an option is
+ * always required once the option is given, so choices are never bracketed.
  */
 function optionValue(info: FlagInfo): string {
   if (info.kind !== 'string') return '';
-  const name = valueName(info);
-  const value = name !== undefined ? `<${name}>` : info.default !== undefined ? info.default : '<value>';
+  const value =
+    info.placeholder !== undefined ? `<${info.placeholder}>` : info.choices ? info.choices.join('|') : (info.default ?? '<value>');
   return ` ${value}${repeats(info)}`;
 }
 
 /**
  * Help rows for an option table: aliases sharing one `FlagInfo` share a row
  * (short names first), and a string option shows `<placeholder>`, else its
- * choices as `<a|b>`, else its default as is, else `<value>`.
+ * choices as `a|b`, else its default as is, else `<value>`.
  */
 export function optionRows(flags: Record<string, FlagInfo>): { label: string; description: string }[] {
   return optionGroups(flags).map(([info, names]) => ({ label: names.join(', ') + optionValue(info), description: info.description ?? '' }));
@@ -101,8 +103,9 @@ export function helpText(commands: readonly Command[], globalFlags: Record<strin
 }
 
 /**
- * Help rows for positional arguments: `<name>` when required, else `[name]`, with the placeholder, else the
- * choices joined with `|`, in place of the name and `...` after a variadic one; a default is added to the description.
+ * Help rows for positional arguments: `<name>` when required, else `[name]`, with the placeholder in place of
+ * the name, and `...` after a variadic one. Choices without a placeholder read `a|b` when required, else `[a|b]`.
+ * A default is added to the description.
  */
 export function argRows(args: readonly ArgInfo[]): { label: string; description: string }[] {
   return args.map((a) => {
@@ -113,7 +116,8 @@ export function argRows(args: readonly ArgInfo[]): { label: string; description:
 
 function argLabel(a: ArgInfo): string {
   const inner = `${valueName(a) ?? a.name}${repeats(a)}${a.variadic ? '...' : ''}`;
-  return a.required ? `<${inner}>` : `[${inner}]`;
+  if (!a.required) return `[${inner}]`;
+  return a.placeholder === undefined && a.choices ? inner : `<${inner}>`;
 }
 
 /**

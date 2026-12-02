@@ -97,7 +97,7 @@ describe('commandHelpText', () => {
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option values in help]] {level: unit}
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option aliases in help]] {level: unit}
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option without a description]] {level: unit}
-  it('labels aliases short first and string values by <placeholder>, <choices>, bare default or <value>', () => {
+  it('labels aliases short first and string values by <placeholder>, bare choices, bare default or <value>', () => {
     const quiet: FlagInfo = { kind: 'bool', description: 'say less' };
     const cmd = command('probe', {
       flags: {
@@ -117,16 +117,16 @@ describe('commandHelpText', () => {
     const options = commandHelpText(cmd, {}).split('Options:\n')[1]!.trimEnd();
     expect(options).toBe(
       [
-        '  --limit <n>          placeholder over default',
-        '  --level <low|high>   choices over default',
-        '  --size 5             default',
-        '  --out <file>         placeholder',
-        '  --mode <fast|full>   choices',
-        '  --parts <a|b>[,...]  list',
-        '  --named <how>        placeholder wins',
-        '  --raw <value>        no name',
+        '  --limit <n>        placeholder over default',
+        '  --level low|high   choices over default',
+        '  --size 5           default',
+        '  --out <file>       placeholder',
+        '  --mode fast|full   choices',
+        '  --parts a|b[,...]  list',
+        '  --named <how>      placeholder wins',
+        '  --raw <value>      no name',
         '  --bare <value>',
-        '  -q, --quiet          say less',
+        '  -q, --quiet        say less',
       ].join('\n'),
     );
   });
@@ -187,6 +187,8 @@ describe('argRows', () => {
         { name: 'root', kind: 'string', default: '.' },
         { name: 'scope', kind: 'string', choices: ['md', 'index'] },
         { name: 'ids', kind: 'string', separator: ',', required: true },
+        { name: 'format', kind: 'string', choices: ['json', 'yaml'], required: true },
+        { name: 'tags', kind: 'string', choices: ['x', 'y'], separator: ',' },
       ]),
     ).toEqual([
       { label: '<query...>', description: 'words' },
@@ -196,6 +198,8 @@ describe('argRows', () => {
       { label: '[root]', description: '(default: .)' },
       { label: '[md|index]', description: '' },
       { label: '<ids[,...]>', description: '' },
+      { label: 'json|yaml', description: '' },
+      { label: '[x|y[,...]]', description: '' },
     ]);
   });
 });
@@ -211,11 +215,12 @@ describe('usageLines', () => {
         limit: { kind: 'string', default: '5' },
         scope: { kind: 'string', placeholder: 'md|code', required: true },
         raw: { kind: 'string' },
+        mode: { kind: 'string', choices: ['fast', 'full'] },
         quiet,
         q: quiet,
       },
     });
-    expect(usageLines(cmd)).toEqual(['tg search <query...> [--limit 5] --scope <md|code> [--raw <value>] [-q|--quiet]']);
+    expect(usageLines(cmd)).toEqual(['tg search <query...> [--limit 5] --scope <md|code> [--raw <value>] [--mode fast|full] [-q|--quiet]']);
   });
 
   // @lat: [[tests/cli-core#Help#Generated usage]]
