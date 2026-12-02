@@ -7,7 +7,7 @@ export const help: Command = {
   usage: 'help [command...]',
   args: [{ name: 'command', kind: 'string', variadic: true, description: 'command, then sub-commands, to describe (default: all commands)' }],
   noProject: true,
-  run: (ctx, args) => printHelp(args[0], ctx),
+  run: (ctx, args) => printHelp(args, ctx),
 };
 
 register(help);

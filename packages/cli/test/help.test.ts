@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FlagInfo } from '../src/args.mjs';
 import type { Command } from '../src/cli.mjs';
-import { commandHelpText, helpText } from '../src/help.mjs';
+import { argRows, commandHelpText, helpText } from '../src/help.mjs';
 
 const HELP: FlagInfo = { kind: 'bool', description: 'show help' };
 
@@ -110,7 +110,7 @@ describe('commandHelpText', () => {
         q: quiet,
       },
     });
-    const options = commandHelpText(cmd, {}).split('Options:\n')[1]!.split('\n\n')[0];
+    const options = commandHelpText(cmd, {}).split('Options:\n')[1]!.trimEnd();
     expect(options).toBe(
       [
         '  --limit 5       default wins',
@@ -130,5 +130,57 @@ describe('commandHelpText', () => {
     expect(text).toContain('Options:\n  --json        findings as JSON\n');
     expect(text).not.toContain('machine-readable output');
     expect(text).toContain('Global options:\n  --dir <path>  project root\n  -h, --help    show help\n');
+  });
+
+  // @lat: [[tests/cli-core#Help#Sub-commands in help]]
+  it('lists sub-commands, arguments and options in one column under the whole path', () => {
+    const cmd = command('export', {
+      summary: 'write SHACL',
+      args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, description: 'file to write' }],
+      flags: { base: { kind: 'string', placeholder: 'iri', description: 'base IRI' } },
+      subCommands: { now: command('now') },
+    });
+    expect(commandHelpText(cmd, { json: GLOBALS.json! }, ['schema', 'export'])).toBe(
+      [
+        'tg schema export: write SHACL',
+        '',
+        'Usage: tg schema export',
+        '',
+        'Commands:',
+        '  now           now things',
+        '',
+        'Arguments:',
+        '  <out.ttl>     file to write',
+        '',
+        'Options:',
+        '  --base <iri>  base IRI',
+        '',
+        'Global options:',
+        '  --json        machine-readable output',
+        '',
+      ].join('\n'),
+    );
+  });
+});
+
+describe('argRows', () => {
+  // @lat: [[tests/cli-core#Help#Argument labels]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Argument labels in help]] {level: unit}
+  it('labels required, optional, placeholder, variadic and defaulted arguments', () => {
+    expect(
+      argRows([
+        { name: 'query', kind: 'string', required: true, variadic: true, description: 'words' },
+        { name: 'dir', kind: 'string', default: '.', description: 'folder' },
+        { name: 'out', kind: 'string', placeholder: 'out.ttl', required: true },
+        { name: 'capability', kind: 'string', variadic: true },
+        { name: 'root', kind: 'string', default: '.' },
+      ]),
+    ).toEqual([
+      { label: '<query...>', description: 'words' },
+      { label: '[dir]', description: 'folder (default: .)' },
+      { label: '<out.ttl>', description: '' },
+      { label: '[capability...]', description: '' },
+      { label: '[root]', description: '(default: .)' },
+    ]);
   });
 });

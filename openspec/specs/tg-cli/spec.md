@@ -73,7 +73,7 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 - **THEN** no edge is listed and the exit code is 1
 
 ### Requirement: Help, version and usage errors
-The CLI SHALL print its version with `--version` or `-V`, general usage with `--help` or `-h`, a command's usage and options with `tg <command> --help` or `tg help <command>`, and SHALL exit 2 naming the problem for an unknown command, an unknown option or an option missing its value. In help, an option SHALL be labeled `--name` when it takes no value; a string option SHALL add its default as is when it declares one, else its placeholder in angle brackets, else `<value>`; names that share one declaration SHALL share a line, single-letter names first as `-x`; and a command's own declaration of a global option SHALL replace the global one in its help.
+The CLI SHALL print its version with `--version` or `-V`, general usage with `--help` or `-h`, a command's usage and options with `tg <command> --help` or `tg help <command>`, and SHALL exit 2 naming the problem for an unknown command, an unknown option or an option missing its value. In help, an option SHALL be labeled `--name` when it takes no value; a string option SHALL add its default as is when it declares one, else its placeholder in angle brackets, else `<value>`; names that share one declaration SHALL share a line, single-letter names first as `-x`; and a command's own declaration of a global option SHALL replace the global one in its help. A command's help SHALL list its sub-commands and its positional arguments before its options, an argument labeled `<name>` when required, else `[name]`, with its placeholder in place of the name when it declares one, `...` after a variadic one and its default added to the description; `tg help` and `--help` SHALL follow sub-command names to the sub-command's help.
 
 #### Scenario: Unknown command
 - **WHEN** `tg frobnicate` runs
@@ -102,6 +102,18 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 #### Scenario: Overridden global option
 - **WHEN** a command declares its own `json` option
 - **THEN** its help lists `--json` with the command's description under `Options:` and not under `Global options:`
+
+#### Scenario: Argument labels in help
+- **WHEN** a command declares a required variadic argument `query`, an optional argument `dir` with default `.`, a required argument `out` with placeholder `out.ttl` and an optional variadic argument `capability`
+- **THEN** its help lists under `Arguments:` the labels `<query...>`, `[dir]` with `(default: .)` after its description, `<out.ttl>` and `[capability...]`
+
+#### Scenario: Sub-command help
+- **WHEN** `tg help schema export` or `tg schema export --help` runs
+- **THEN** stdout shows `tg schema export`, its usage, its `<out.ttl>` argument and only the options of `schema export`, while `tg help schema` lists `export` and `import` under `Commands:`
+
+#### Scenario: Unknown sub-command help
+- **WHEN** `tg help schema frobnicate` runs
+- **THEN** stderr names `schema frobnicate` as an unknown command and the exit code is 2, while `tg search frobnicate --help` shows the help of `search`
 
 ### Requirement: Docs folder
 The system SHALL read a project's documentation from `lat.md/` when that folder exists and from `tg.md/` otherwise, for every command, hook and MCP tool. Section ids SHALL start with the folder's name, the root index file SHALL be named after the folder (`lat.md/lat.md` or `tg.md/tg.md`), files under the docs folder SHALL NOT be scanned as source code, and messages SHALL name the folder in use.

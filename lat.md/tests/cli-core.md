@@ -80,6 +80,22 @@ An option without a description is printed as its label alone.
 
 A global option that the command declares itself is listed only among the command's options.
 
+### Argument labels
+
+A required argument reads `<name>`, an optional one `[name]`, with the placeholder in place of the name, `...` after a variadic one and its default in the description.
+
+### Sub-commands in help
+
+A command's help lists its sub-commands, then its arguments, then its options, in the one column; a sub-command's header names its whole path.
+
+### Sub-command help lookup
+
+`tg help <command> <sub-command>` and `tg <command> <sub-command> --help` show the sub-command; `tg help` refuses an unknown sub-command, `--help` treats it as an argument.
+
+### Sub-commands run through the parent
+
+A sub-command made with `subCommand` runs as its parent with its own name in front of the arguments, so declaring it changes no behavior.
+
 ## Single bundled package
 
 The package ships as one npm package.

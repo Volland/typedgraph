@@ -109,7 +109,8 @@ export async function run(argv: string[], io: Io): Promise<number> {
     }
     const name = parsed.positionals[0];
     if (!name || parsed.flags.has('help') || parsed.flags.has('h')) {
-      return printHelp(name, io);
+      // Words after the command select sub-commands while they match; the rest are its arguments.
+      return printHelp(parsed.positionals, io, false);
     }
     if (parsed.errors.length) {
       io.err(`${parsed.errors.join('\n')}\n`);
@@ -143,19 +144,29 @@ export async function run(argv: string[], io: Io): Promise<number> {
   }
 }
 
-/** `tg --help`, `tg <command> --help` and `tg help [command]`; an unknown command is a usage error. */
+/**
+ * `tg --help`, `tg <command> [sub-command...] --help` and `tg help [command...]`. With `strict`
+ * (the help command) every name must select a sub-command; otherwise names after the last match are arguments.
+ * An unknown command is a usage error.
+ */
 // @tg: implements:: [[cli#Help]]
-export function printHelp(name: string | undefined, io: Pick<Io, 'out' | 'err'>): number {
-  if (!name) {
+export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'>, strict = true): number {
+  if (!names.length) {
     io.out(helpText(registry, GLOBAL_FLAGS));
     return EXIT_OK;
   }
-  const cmd = registry.find((c) => c.name === name);
-  if (!cmd) {
-    io.err(`unknown command "${name}"; run tg --help\n`);
+  let cmd = registry.find((c) => c.name === names[0]);
+  let depth = 1;
+  for (; cmd && depth < names.length; depth++) {
+    const sub = cmd.subCommands?.[names[depth]!];
+    if (!sub) break;
+    cmd = sub;
+  }
+  if (!cmd || (strict && depth < names.length)) {
+    io.err(`unknown command "${names.slice(0, depth + 1).join(' ')}"; run tg --help\n`);
     return EXIT_ERROR;
   }
-  io.out(commandHelpText(cmd, GLOBAL_FLAGS));
+  io.out(commandHelpText(cmd, GLOBAL_FLAGS, names.slice(0, depth)));
   return EXIT_OK;
 }
 

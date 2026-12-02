@@ -1,4 +1,4 @@
-import type { FlagInfo } from './args.mjs';
+import type { ArgInfo, FlagInfo } from './args.mjs';
 import type { Command } from './cli.mjs';
 
 /**
@@ -44,23 +44,44 @@ export function helpText(commands: readonly Command[], globalFlags: Record<strin
   ].join('\n');
 }
 
-/** Help for one command: summary, usage, its own options, then the global ones it does not override. */
+/**
+ * Help rows for positional arguments: `<name>` when required, else `[name]`, with the placeholder in place of
+ * the name when there is one and `...` after a variadic one; a default is added to the description.
+ */
+export function argRows(args: readonly ArgInfo[]): { label: string; description: string }[] {
+  return args.map((a) => {
+    const inner = `${a.placeholder ?? a.name}${a.variadic ? '...' : ''}`;
+    const description = [a.description, a.default !== undefined ? `(default: ${a.default})` : undefined].filter(Boolean).join(' ');
+    return { label: a.required ? `<${inner}>` : `[${inner}]`, description };
+  });
+}
+
+/** Help rows for sub-commands: name and summary. */
+export function commandRows(subCommands: Record<string, Command>): { label: string; description: string }[] {
+  return Object.entries(subCommands).map(([name, c]) => ({ label: name, description: c.summary }));
+}
+
+/**
+ * Help for one command or sub-command: summary, usage, its sub-commands, arguments and options, then the global
+ * options it does not override, all in one aligned column. `path` is how it is called (`['schema', 'export']`).
+ */
 // @tg: implements:: [[cli#Help]]
-export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>): string {
+export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name]): string {
   const own = cmd.flags ?? {};
   const globals = Object.fromEntries(Object.entries(globalFlags).filter(([name]) => !(name in own)));
-  const ownRows = optionRows(own);
-  const globalRows = optionRows(globals);
-  // One column for both sections, so the descriptions line up.
-  const width = Math.max(...[...ownRows, ...globalRows].map((r) => r.label.length));
+  const sections: [string, { label: string; description: string }[]][] = [
+    ['Commands', commandRows(cmd.subCommands ?? {})],
+    ['Arguments', argRows(cmd.args ?? [])],
+    ['Options', optionRows(own)],
+    ['Global options', optionRows(globals)],
+  ];
+  // One column for every section, so the descriptions line up.
+  const width = Math.max(...sections.flatMap(([, rows]) => rows.map((r) => r.label.length)));
   return [
-    `tg ${cmd.name}: ${cmd.summary}`,
+    `tg ${path.join(' ')}: ${cmd.summary}`,
     '',
-    `Usage: tg ${cmd.usage ?? cmd.name}`,
+    `Usage: tg ${cmd.usage ?? path.join(' ')}`,
     '',
-    ...(ownRows.length ? ['Options:', ...optionLines(ownRows, width), ''] : []),
-    'Global options:',
-    ...optionLines(globalRows, width),
-    '',
+    ...sections.flatMap(([title, rows]) => (rows.length ? [`${title}:`, ...optionLines(rows, width), ''] : [])),
   ].join('\n');
 }

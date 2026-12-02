@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { register, run, type Command, type Io } from '../src/cli.mjs';
+import { register, run, subCommand, type Command, type Io } from '../src/cli.mjs';
 import { findRoot } from '../src/root.mjs';
 import { help } from '../src/commands/help.mjs';
 
@@ -45,6 +45,22 @@ const flagged: Command = {
   },
 };
 register(flagged, help);
+
+const parent: Command = {
+  name: 'parent',
+  summary: 'command with sub-commands',
+  noProject: true,
+  flags: { base: { kind: 'string', description: 'for export' }, force: { kind: 'bool', description: 'for import' } },
+  subCommands: {
+    export: subCommand(() => parent, { name: 'export', summary: 'export things', args: [{ name: 'out', kind: 'string', required: true }], flags: { base: { kind: 'string', description: 'for export' } } }),
+    import: subCommand(() => parent, { name: 'import', summary: 'import things' }),
+  },
+  run: (ctx, args) => {
+    ctx.out(`parent ${args.join(' ')}\n`);
+    return 0;
+  },
+};
+register(parent);
 
 // @tg: verifies:: [[tests/cli-core#Project root discovery#Run from a subdirectory]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/cli-core#Project root discovery#Run from a subdirectory]]
@@ -160,4 +176,37 @@ it('names an unknown command asked for help and exits 2', async () => {
   const h = io(dir);
   expect(await run(['help'], h)).toBe(0);
   expect(h.outs.join('')).toContain('Usage: tg [options] <command> [args]');
+});
+
+// @lat: [[tests/cli-core#Help#Sub-command help lookup]]
+// @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Sub-command help]] {level: unit}
+// @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Unknown sub-command help]] {level: unit}
+it('follows sub-command names in tg help and --help', async () => {
+  const dir = project();
+  const viaCommand = io(dir);
+  expect(await run(['help', 'parent', 'export'], viaCommand)).toBe(0);
+  const viaFlag = io(dir);
+  expect(await run(['parent', 'export', '--help'], viaFlag)).toBe(0);
+  const text = viaCommand.outs.join('');
+  expect(viaFlag.outs.join('')).toBe(text);
+  expect(text).toContain('tg parent export: export things\n\nUsage: tg parent export\n');
+  expect(text).toContain('Arguments:\n  <out>');
+  expect(text).not.toContain('for import');
+  const top = io(dir);
+  expect(await run(['help', 'parent'], top)).toBe(0);
+  expect(top.outs.join('')).toContain('Commands:\n  export          export things\n  import          import things\n');
+  const unknown = io(dir);
+  expect(await run(['help', 'parent', 'frobnicate'], unknown)).toBe(2);
+  expect(unknown.errs.join('')).toContain('unknown command "parent frobnicate"');
+  // With --help, words that select no sub-command are the command's arguments.
+  const lenient = io(dir);
+  expect(await run(['parent', 'frobnicate', '--help'], lenient)).toBe(0);
+  expect(lenient.outs.join('')).toContain('tg parent: command with sub-commands');
+});
+
+// @lat: [[tests/cli-core#Help#Sub-commands run through the parent]]
+it('runs a sub-command as its parent with its name in front', async () => {
+  const h = io(project());
+  expect(await parent.subCommands!.export!.run({ ...h, root: h.cwd, json: false, verbose: false }, ['a.ttl'], new Map())).toBe(0);
+  expect(h.outs.join('')).toBe('parent export a.ttl\n');
 });
