@@ -1,6 +1,7 @@
 import { frontmatterEdges, markdownTarget, parseEdges, type Diagnostic, type ParsedEdge, type ParseOptions, type Sign } from '../edges/parse.js';
 import type { Props } from '../edges/props.js';
-import { noteFormat, parseAsciidoc, type AsciidocSection } from '../asciidoc/parse.js';
+import { parseAsciidoc, type AsciidocSection } from '../asciidoc/parse.js';
+import { noteFormat } from '../notes.js';
 import type { YamlParser } from '../asciidoc/meta.js';
 import { scanElements, scanHeadings, type ElementOccurrence } from '../elements/scan.js';
 

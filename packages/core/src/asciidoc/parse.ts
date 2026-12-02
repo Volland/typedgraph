@@ -3,6 +3,7 @@ import type { Props } from '../edges/props.js';
 import { frontmatterClose, splitFrontmatter } from '../schema/frontmatter.js';
 import { oneLineYaml, parseMapping, type YamlParser } from './meta.js';
 import { scanLines, type ScannedLine } from './scan.js';
+import { noteFormat } from '../notes.js';
 
 export interface AsciidocOptions {
   /** YAML parser for the leading block and `:tg-*:` values; without one a small flat-YAML reader is used. */
@@ -69,12 +70,6 @@ export interface AsciidocParse {
   xrefs: AsciidocXref[];
   chunks: AsciidocChunk[];
   warnings: Diagnostic[];
-}
-
-/** Format of a note file by extension; anything but `.adoc` is Markdown. */
-export type NoteFormat = 'md' | 'adoc';
-export function noteFormat(path: string): NoteFormat {
-  return /\.adoc$/i.test(path) ? 'adoc' : 'md';
 }
 
 /**

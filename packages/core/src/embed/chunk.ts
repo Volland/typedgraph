@@ -1,4 +1,5 @@
-import { noteFormat, parseAsciidoc } from '../asciidoc/parse.js';
+import { parseAsciidoc } from '../asciidoc/parse.js';
+import { noteFormat } from '../notes.js';
 import { splitFrontmatter } from '../schema/frontmatter.js';
 import type { Graph, GraphEdge } from '../graph/graph.js';
 import { titleOf } from '../graph/graph.js';

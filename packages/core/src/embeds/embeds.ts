@@ -1,4 +1,4 @@
-import { noteFormat } from '../asciidoc/parse.js';
+import { noteFormat } from '../notes.js';
 import type { Diagnostic, Sign } from '../edges/parse.js';
 import type { PropValue } from '../edges/props.js';
 import { titleOf, type Graph, type GraphEdge } from '../graph/graph.js';

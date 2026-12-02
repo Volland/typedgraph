@@ -116,3 +116,4 @@ export * from './openspec.js';
 export { severityOf, toFindings, validateVault, vaultDiagnostics } from './validate/validate.js';
 export type { DiagnosticSources, Severity, ValidateOptions, VaultFinding } from './validate/validate.js';
 export * from './asciidoc/index.js';
+export * from './notes.js';

@@ -1,4 +1,4 @@
-import { noteFormat } from '../asciidoc/parse.js';
+import { noteFormat } from '../notes.js';
 import { Graph } from '../graph/graph.js';
 import { pathResolver } from '../graph/resolve.js';
 import { expandEmbeds, mapProse, outsideCode, Report } from '../latmd/export.js';
