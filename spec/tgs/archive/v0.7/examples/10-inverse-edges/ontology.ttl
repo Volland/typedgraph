@@ -1,0 +1,132 @@
+# Typed Graph Schema (TGS 0.7) exported as OWL 2
+@prefix : <urn:tgs:> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix schema: <https://schema.org/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix tgs: <https://typedgraph.org/ns/tgs#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:tgs:>
+    a owl:Ontology ;
+    rdfs:label "Types" ;
+    owl:versionInfo "TGS 0.7" .
+
+tgs:edgeType
+    a owl:AnnotationProperty .
+
+tgs:edgesClosed
+    a owl:AnnotationProperty .
+
+tgs:note
+    a owl:AnnotationProperty .
+
+:Company
+    a owl:Class ;
+    rdfs:label "Company" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    tgs:note "Types/People.md" ;
+    tgs:edgesClosed true ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasEmployee ;
+        owl:allValuesFrom :Person
+    ] .
+
+:Person
+    a owl:Class ;
+    rdfs:label "Person" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    tgs:note "Types/People.md" ;
+    tgs:edgesClosed true ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :worksAt ;
+        owl:allValuesFrom :Company
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :worksAt ;
+        owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :friendsWith ;
+        owl:allValuesFrom :Person
+    ] .
+
+:contains
+    a owl:ObjectProperty ;
+    rdfs:label "contains" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    owl:inverseOf :inside ;
+    tgs:note "Types/Clash.md" .
+
+:friendsWith
+    a owl:ObjectProperty ;
+    rdfs:label "friendsWith" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:domain :Person ;
+    rdfs:range :Person ;
+    a owl:SymmetricProperty ;
+    tgs:note "Types/People.md" .
+
+:hasEmployee
+    a owl:ObjectProperty ;
+    rdfs:label "hasEmployee" ;
+    rdfs:isDefinedBy <urn:tgs:> .
+
+:has_part
+    a owl:ObjectProperty ;
+    rdfs:label "has_part" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    tgs:note "Types/Clash.md" .
+
+:holds
+    a owl:ObjectProperty ;
+    rdfs:label "holds" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    tgs:note "Types/Clash.md" .
+
+:inside
+    a owl:ObjectProperty ;
+    rdfs:label "inside" ;
+    rdfs:isDefinedBy <urn:tgs:> .
+
+:part_of
+    a owl:ObjectProperty ;
+    rdfs:label "part_of" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    tgs:note "Types/Clash.md" .
+
+:worksAt
+    a owl:ObjectProperty ;
+    rdfs:label "worksAt" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:domain :Person ;
+    rdfs:range :Company ;
+    owl:inverseOf :hasEmployee ;
+    tgs:note "Types/People.md" .
+
+:count
+    a owl:AnnotationProperty ;
+    rdfs:label "count" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:range xsd:decimal ;
+    tgs:edgeType :has_part .
+
+:note
+    a owl:AnnotationProperty ;
+    rdfs:label "note" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:range xsd:string ;
+    tgs:edgeType :part_of .
+
+:role
+    a owl:AnnotationProperty ;
+    rdfs:label "role" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:range xsd:string ;
+    tgs:edgeType :worksAt .
