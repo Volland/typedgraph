@@ -42,7 +42,7 @@ it('reads text, frontmatter and hash without touching the file', async () => {
   const before = statSync(join(dir, 'p.md')).mtimeMs;
   const r = await readNote(dir, 'p.md');
   expect(r.note.frontmatter).toEqual({ type: 'Person' });
-  expect(r.frontmatterError).toBeNull();
+  expect(r.note.frontmatterError).toBeNull();
   expect(r.hash).toMatch(/^[0-9a-f]{64}$/);
   expect(statSync(join(dir, 'p.md')).mtimeMs).toBe(before);
   expect(readFileSync(join(dir, 'p.md'), 'utf8')).toBe(r.note.text);
@@ -55,8 +55,8 @@ it('keeps the text and reports a one-line error for invalid YAML', async () => {
   const dir = vault({ 'p.md': '---\ntype: [unclosed\n---\nbody\n' });
   const r = await readNote(dir, 'p.md');
   expect(r.note.frontmatter).toBeNull();
-  expect(r.frontmatterError).toMatch(/\S/);
-  expect(r.frontmatterError).not.toContain('\n');
+  expect(r.note.frontmatterError).toMatch(/\S/);
+  expect(r.note.frontmatterError).not.toContain('\n');
   expect(r.note.text).toContain('body');
 });
 
@@ -79,7 +79,7 @@ it('reads the merged properties of an AsciiDoc note', async () => {
   const dir = vault({ 'ch.adoc': text });
   const r = await readNote(dir, 'ch.adoc');
   expect(r.note.frontmatter).toEqual({ type: 'Chapter', status: 'draft' });
-  expect(r.frontmatterError).toBeNull();
+  expect(r.note.frontmatterError).toBeNull();
   expect(r.note.text).toBe(text);
 });
 
@@ -89,6 +89,6 @@ it('reports a leading AsciiDoc block that is not YAML as a one-line error', asyn
   const dir = vault({ 'ch.adoc': '////\nCopyright 2024 Someone\n////\n= T\n' });
   const r = await readNote(dir, 'ch.adoc');
   expect(r.note.frontmatter).toBeNull();
-  expect(r.frontmatterError).toMatch(/\S/);
-  expect(r.frontmatterError).not.toContain('\n');
+  expect(r.note.frontmatterError).toMatch(/\S/);
+  expect(r.note.frontmatterError).not.toContain('\n');
 });

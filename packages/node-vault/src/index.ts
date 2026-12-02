@@ -85,9 +85,9 @@ export function isNotePath(path: string, ignore: readonly string[] = [], asciido
 }
 
 export interface ReadNote {
-  note: NoteInput;
+  /** The note, with `frontmatterError` set (null when the frontmatter is valid or absent). */
+  note: NoteInput & Required<Pick<NoteInput, "frontmatterError">>;
   hash: string;
-  frontmatterError: string | null;
 }
 
 /**
@@ -101,7 +101,7 @@ export async function readNote(vaultDir: string, path: string): Promise<ReadNote
   const hash = createHash('sha256').update(text).digest('hex');
   if (noteFormat(path) === 'adoc') {
     const r = noteFrontmatter(path, text, parseYaml);
-    return { note: { path, text, frontmatter: r.frontmatter }, hash, frontmatterError: r.error };
+    return { note: { path, text, frontmatter: r.frontmatter, frontmatterError: r.error }, hash };
   }
   const { yaml } = splitFrontmatter(text);
   let frontmatter: Record<string, unknown> | null = null;
@@ -114,5 +114,5 @@ export async function readNote(vaultDir: string, path: string): Promise<ReadNote
       frontmatterError = (e as Error).message.split('\n')[0]!;
     }
   }
-  return { note: { path, text, frontmatter }, hash, frontmatterError };
+  return { note: { path, text, frontmatter, frontmatterError }, hash };
 }

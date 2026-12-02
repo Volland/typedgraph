@@ -53,6 +53,8 @@ export interface NoteInput {
   path: string;
   text: string;
   frontmatter?: Record<string, unknown> | null;
+  /** One-line message when the host could not read the frontmatter as a YAML mapping; null or absent when it could. */
+  frontmatterError?: string | null;
   /** Pre-parsed edges added to those parsed from `text`; their targets are resolved like written links. */
   edges?: ParsedEdge[];
 }

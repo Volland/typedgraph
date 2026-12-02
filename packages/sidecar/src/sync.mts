@@ -219,7 +219,7 @@ export class VaultSync {
   private async load(path: string) {
     try {
       const r = await readNote(this.vaultDir, path);
-      if (r.frontmatterError) this.frontmatterErrors.set(path, r.frontmatterError);
+      if (r.note.frontmatterError) this.frontmatterErrors.set(path, r.note.frontmatterError);
       else this.frontmatterErrors.delete(path);
       this.graph.upsertNote(r.note);
       if (this.started && isSchemaPath(path, this.schemaFolder)) this.applyTypeHierarchy();
