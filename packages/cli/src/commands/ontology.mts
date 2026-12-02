@@ -1,5 +1,5 @@
 import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, subCommand, type Command, type Ctx } from '../cli.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
@@ -307,6 +307,14 @@ export const ontology: Command = {
   usage: USAGE,
   flags: {
     'schema-folder': SCHEMA_FOLDER_FLAG,
+  },
+  subCommands: {
+    check: subCommand(() => ontology, {
+      name: 'check',
+      summary: 'Check the typed edges written in docs and code against the ontology',
+      usage: 'ontology check [--schema-folder Types] [--json]',
+      flags: { 'schema-folder': SCHEMA_FOLDER_FLAG },
+    }),
   },
   noProject: true,
   run(ctx, args, flags) {

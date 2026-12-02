@@ -23,6 +23,7 @@ export const search: Command = {
   name: 'search',
   summary: 'Search sections: lexical by default, hybrid when embeddings are configured',
   usage: 'search [--limit N] [--lexical] <query>',
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'what to search for (words are joined)' }],
   flags: {
     limit: { kind: 'string', placeholder: 'N', description: 'number of results' },
     lexical: { kind: 'bool', description: 'skip embeddings and rank lexically only' },

@@ -8,6 +8,15 @@ export interface FlagInfo {
   placeholder?: string;
   /** Value a string option takes when omitted; shown as is in help (`--schema-folder Types`) instead of the placeholder. */
   default?: string;
+  /** Whether the option or argument must be given (default `false`). Documentation only: the parser does not enforce it. */
+  required?: boolean;
+}
+
+/** A positional argument of a command, in the order the command reads it; for help only, the parser does not read it. */
+export interface ArgInfo extends FlagInfo {
+  name: string;
+  /** Takes all remaining positionals (`<query...>`, `[capability...]`). */
+  variadic?: boolean;
 }
 
 export interface Parsed {

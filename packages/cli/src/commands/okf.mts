@@ -1,7 +1,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { checkOkf } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command } from '../cli.mjs';
+import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, subCommand, type Command } from '../cli.mjs';
 import { readOkfNotes } from '../okf.mjs';
 
 // @tg: implements:: [[openspec:okf-compat#OKF conformance check]]
@@ -9,6 +9,14 @@ export const okf: Command = {
   name: 'okf',
   summary: 'Check a folder against Open Knowledge Format v0.2 conformance',
   usage: 'okf check [dir]',
+  subCommands: {
+    check: subCommand(() => okf, {
+      name: 'check',
+      summary: 'Check a folder against OKF v0.2 conformance',
+      usage: 'okf check [dir]',
+      args: [{ name: 'dir', kind: 'string', default: '.', description: 'folder to check' }],
+    }),
+  },
   noProject: true,
   run(ctx, args) {
     const [sub, dirArg] = args;

@@ -25,6 +25,7 @@ export const cypher: Command = {
   name: 'cypher',
   summary: 'Run a read-only openCypher query over the section graph',
   usage: 'cypher [--code off|annotated|all] [--schema-folder Types] "<query>"',
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query (words are joined)' }],
   flags: {
     code: { kind: 'string', placeholder: 'off|annotated|all', description: 'code nodes to add to the graph (default: TG_CODE, else annotated)' },
     'schema-folder': SCHEMA_FOLDER_FLAG,

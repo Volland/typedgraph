@@ -1,5 +1,5 @@
 import { checkLattice, type CheckScope } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command } from '../cli.mjs';
+import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, subCommand, type Command } from '../cli.mjs';
 import { checkNotes } from '../notes.mjs';
 import { countByExt, NoLatDir, Project } from '../project.mjs';
 
@@ -11,6 +11,12 @@ export const check: Command = {
   name: 'check',
   summary: 'Validate links, code references, index files and section structure',
   usage: 'check [md|code-refs|index|sections]',
+  subCommands: {
+    md: subCommand(() => check, { name: 'md', summary: 'Check only the links in the docs folder and its AsciiDoc notes', usage: 'check md' }),
+    'code-refs': subCommand(() => check, { name: 'code-refs', summary: 'Check only code references and require-code-mention coverage', usage: 'check code-refs' }),
+    index: subCommand(() => check, { name: 'index', summary: 'Check only the directory index files', usage: 'check index' }),
+    sections: subCommand(() => check, { name: 'sections', summary: 'Check only the leading-paragraph rule of sections', usage: 'check sections' }),
+  },
   run(ctx, args) {
     const started = Date.now();
     let project: Project;

@@ -75,6 +75,7 @@ export const exportCmd: Command = {
   name: 'export',
   summary: 'Project vault notes into a lat.md folder (lossy) or an OKF bundle, with a report',
   usage: USAGE,
+  args: [{ name: 'outDir', kind: 'string', required: true, description: 'folder to write the export into' }],
   flags: {
     format: { kind: 'string', placeholder: 'lat|okf', description: 'a lat.md folder or an OKF bundle (default: lat)' },
     vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
@@ -147,6 +148,7 @@ export const importCmd: Command = {
   name: 'import',
   summary: 'Adopt an existing lat.md/ folder into the current vault or project, by copy or mount',
   usage: 'import <path-to-lat.md-or-project> [--mount] [--into name]',
+  args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', description: 'a lat.md/ folder, or a project that has one' }],
   flags: {
     mount: { kind: 'bool', description: 'symlink the folder instead of copying it' },
     into: { kind: 'string', placeholder: 'dir', description: 'destination folder in the current vault or project' },

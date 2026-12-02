@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@obsigraph/core';
 import { exportShacl, importShacl, planImport, type ExistingNote } from '@obsigraph/core/src/shacl.js';
 import { parse as parseYaml } from 'yaml';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, subCommand, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
 const USAGE = [
@@ -116,18 +116,46 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
   return code;
 }
 
+const VAULT_FLAG: FlagInfo = { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' };
+const BASE_FLAG: FlagInfo = { kind: 'string', placeholder: 'iri', description: 'base IRI for declarations without a uri (default: urn:tgs:)' };
+
+const EXPORT_FLAGS: Record<string, FlagInfo> = {
+  format: { kind: 'string', default: 'shacl', description: 'export format' },
+  vault: VAULT_FLAG,
+  'schema-folder': SCHEMA_FOLDER_FLAG,
+  base: BASE_FLAG,
+};
+
+const IMPORT_FLAGS: Record<string, FlagInfo> = {
+  vault: VAULT_FLAG,
+  'schema-folder': SCHEMA_FOLDER_FLAG,
+  layout: { kind: 'string', placeholder: 'auto|per-type|single', description: 'one schema note per type, a single note, or auto (default: auto)' },
+  into: { kind: 'string', placeholder: 'name', description: 'note that receives new declarations (default: Shapes)' },
+  force: { kind: 'bool', description: 'also rewrite notes that declare types missing from the import' },
+  base: BASE_FLAG,
+};
+
 export const schema: Command = {
   name: 'schema',
   summary: 'Export schema notes as SHACL or import SHACL shapes into schema notes',
   usage: USAGE,
-  flags: {
-    format: { kind: 'string', default: 'shacl', description: 'export format' },
-    vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
-    'schema-folder': SCHEMA_FOLDER_FLAG,
-    base: { kind: 'string', placeholder: 'iri', description: 'base IRI for declarations without a uri (default: urn:tgs:)' },
-    layout: { kind: 'string', placeholder: 'auto|per-type|single', description: 'import: one schema note per type, a single note, or auto (default: auto)' },
-    into: { kind: 'string', placeholder: 'name', description: 'import: note that receives new declarations (default: Shapes)' },
-    force: { kind: 'bool', description: 'import: also rewrite notes that declare types missing from the import' },
+  // The parent parses for both sub-commands.
+  flags: { ...EXPORT_FLAGS, ...IMPORT_FLAGS },
+  subCommands: {
+    export: subCommand(() => schema, {
+      name: 'export',
+      summary: 'Export the schema notes as SHACL shapes',
+      usage: 'schema export <out.ttl> [--format shacl] [--vault dir] [--schema-folder Types] [--base iri]',
+      args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, description: 'Turtle file to write' }],
+      flags: EXPORT_FLAGS,
+    }),
+    import: subCommand(() => schema, {
+      name: 'import',
+      summary: 'Import SHACL shapes into schema notes',
+      usage: 'schema import <file.ttl> [--vault dir] [--schema-folder Types] [--layout auto|per-type|single] [--into name] [--force] [--base iri]',
+      args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, description: 'Turtle file to read' }],
+      flags: IMPORT_FLAGS,
+    }),
   },
   noProject: true,
   run(ctx, args, flags) {

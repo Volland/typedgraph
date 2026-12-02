@@ -472,6 +472,7 @@ export const migrate: Command = {
   name: 'migrate',
   summary: 'Migrate a lat.md project to an ontology-aware tg project: type files, turn links into typed edges with metadata, upgrade @lat comments, swap the agent setup',
   usage: USAGE,
+  args: [{ name: 'dir', kind: 'string', default: '.', description: 'project to migrate' }],
   flags: {
     'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
     infer: { kind: 'bool', description: 'also type a link that has a single candidate edge type but no cue word' },

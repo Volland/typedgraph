@@ -1,8 +1,8 @@
 import { resolve } from 'node:path';
-import { parseArgs, type FlagInfo } from './args.mjs';
+import { parseArgs, type ArgInfo, type FlagInfo } from './args.mjs';
 import { commandHelpText, helpText } from './help.mjs';
 
-export type { FlagInfo };
+export type { ArgInfo, FlagInfo };
 import { findRoot, hasProject } from './root.mjs';
 
 declare const __TG_VERSION__: string;
@@ -50,9 +50,25 @@ export interface Command {
   usage?: string;
   /** Options of this command. Keys that share one `FlagInfo` object are aliases (`-h, --help`). */
   flags?: Record<string, FlagInfo>;
+  /** Positional arguments, in order. */
+  args?: ArgInfo[];
+  /**
+   * Sub-commands selected by the first positional (`tg schema export`). Declared for help; the parent still
+   * parses and dispatches them, so its `flags` hold every sub-command's options and each sub-command's `run`
+   * calls the parent's `run` with its name in front.
+   */
+  subCommands?: Record<string, Command>;
   /** Commands that work without a project (init, gen). */
   noProject?: boolean;
   run(ctx: Ctx, args: string[], flags: Map<string, string | true>): Promise<number> | number;
+}
+
+/**
+ * Declare the sub-command `parent <name>`. Until dispatch knows sub-commands, it runs as the parent with its
+ * name put back in front of the arguments; `parent` is a thunk so a command can declare its own sub-commands.
+ */
+export function subCommand(parent: () => Command, decl: Omit<Command, 'run'>): Command {
+  return { ...decl, run: (ctx, args, flags) => parent().run(ctx, [decl.name, ...args], flags) };
 }
 
 const HELP_FLAG: FlagInfo = { kind: 'bool', description: 'show help' };

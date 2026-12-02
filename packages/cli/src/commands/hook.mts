@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { buildSearchDocs, checkLattice, exactMatches, LexicalIndex, rankSections, SOURCE_EXTENSIONS } from '@obsigraph/core';
-import { run, EXIT_OK, register, type Command, type Ctx, type Io } from '../cli.mjs';
+import { run, EXIT_OK, register, subCommand, type Command, type Ctx, type Io } from '../cli.mjs';
 import { Project } from '../project.mjs';
 import { existingDocsDir, findRoot } from '../root.mjs';
 import { detectIntegrations } from '../integrations.mjs';
@@ -103,6 +103,25 @@ export const hook: Command = {
   name: 'hook',
   summary: 'Handle agent hook events (called by agent hooks, not directly)',
   usage: 'hook <claude|cursor> <event>',
+  subCommands: {
+    claude: subCommand(() => hook, {
+      name: 'claude',
+      summary: 'Handle a Claude Code hook event',
+      usage: 'hook claude <UserPromptSubmit|Stop>',
+      subCommands: {
+        UserPromptSubmit: subCommand(() => hook.subCommands!.claude!, { name: 'UserPromptSubmit', summary: 'Add the sections that match the prompt as context', usage: 'hook claude UserPromptSubmit' }),
+        Stop: subCommand(() => hook.subCommands!.claude!, { name: 'Stop', summary: 'Ask the agent to fix tg check errors and stale docs before it stops', usage: 'hook claude Stop' }),
+      },
+    }),
+    cursor: subCommand(() => hook, {
+      name: 'cursor',
+      summary: 'Handle a Cursor hook event',
+      usage: 'hook cursor <stop>',
+      subCommands: {
+        stop: subCommand(() => hook.subCommands!.cursor!, { name: 'stop', summary: 'Send a follow-up about tg check errors and stale docs', usage: 'hook cursor stop' }),
+      },
+    }),
+  },
   noProject: true,
   async run(ctx, args) {
     const [agent, event] = args;
