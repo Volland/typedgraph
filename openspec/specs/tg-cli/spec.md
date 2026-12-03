@@ -125,7 +125,7 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 
 ### Requirement: Option parsing
 
-The CLI SHALL read a command's options, and the global options, from the declarations of the command that runs, as `--name value`, `--name=value` or `-x`, and SHALL treat every word after `--` as an argument. A bool option given alone SHALL be true without taking the next word, and `--name=false`, `0`, `true` or `1` SHALL set its value. An integer option SHALL accept only an integer. A string option that declares choices SHALL accept only those and its hidden choices; one that declares a separator SHALL be split at it, each part trimmed and checked. An unknown option, a missing value or a rejected value SHALL be reported, with the option's own message when it declares one, and the CLI SHALL exit 2 without running the command.
+The CLI SHALL read a command's options, and the global options, from the declarations of the command that runs, as `--name value`, `--name=value` or `-x`, and SHALL treat every word after `--` as an argument. A bool option given alone SHALL be true without taking the next word, `--name=true` or `1` SHALL set it, and `--name=false` or `0` SHALL leave it unset, as if not given. An integer option SHALL accept only an integer. A string option that declares choices SHALL accept only those and its hidden choices; one that declares a separator SHALL be split at it, each part trimmed and checked. An unknown option, a missing value or a rejected value SHALL be reported, with the option's own message when it declares one, and the CLI SHALL exit 2 without running the command.
 
 #### Scenario: Option value forms
 - **WHEN** a command declares a string option `format` and a user gives `--format json` or `--format=json`
@@ -137,7 +137,7 @@ The CLI SHALL read a command's options, and the global options, from the declara
 
 #### Scenario: Bool option
 - **WHEN** a command declares a bool option `quiet` and a user gives `--quiet x`
-- **THEN** `quiet` is true and `x` is an argument, and `--quiet=false` makes it false
+- **THEN** `quiet` is true and `x` is an argument, and `--quiet=false` leaves `quiet` unset, also after an earlier `--quiet`
 
 #### Scenario: Unknown or incomplete option
 - **WHEN** a user gives an option the command does not declare, or a string option as the last word

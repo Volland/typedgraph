@@ -56,7 +56,7 @@ Options are declared once, as data, and that one declaration drives parsing, val
 
 `parseArgs` in `packages/cli/src/cli/args.mts` reads `--name value`, `--name=value` and single-letter `-x` against the selected command's table plus the global options; `--` ends the options. Each `FlagInfo` says how its value parses:
 
-- `kind: 'bool'`: given alone it is `true` and never takes the next word; `--name=false` (or `0`, `true`, `1`) spells the value out.
+- `kind: 'bool'`: given alone it is `true` and never takes the next word; `--name=false` (or `0`, `true`, `1`) spells the value out. A false bool is left out of the parsed options, as if not given, so `flags.has(name)` reads it correctly; a later `--name=false` drops an earlier `--name`.
 - `kind: 'int'`: the value must be an integer and arrives as a number (`--limit 5`).
 - `kind: 'string'`: the value as given; with `choices` (and `hiddenChoices`) any other value is rejected, and with a `separator` the value is split, each part trimmed and checked, and arrives as an array (`--agent claude,cursor`).
 - `errorMessage(value, flag)` replaces the default message for a rejected value.
@@ -68,7 +68,7 @@ How to declare options so that the types follow:
 - Write a command as `command({ name, summary, args, flags, run })` (`packages/cli/src/cli/command.mts`). `run` then gets `flags` typed as `ParsedFlags<F & typeof GLOBAL_FLAGS>`: `flags.get('limit')` is `number | undefined` for an `int` option, a union of the choices for a string option with `choices`, an array for one with a `separator`, `boolean` for a bool, and never `undefined` when `required: true`. A misspelt option name is a type error.
 - Declare a table used by more than one command or helper with `flags({ ... })`, and a single shared option with `flag({ ... })` (`SCHEMA_FOLDER_FLAG`); both keep the literal types (`kind`, `choices`) that a plain object type would widen to `string`. A helper takes the parsed values as `ParsedFlags<typeof EXPORT_FLAGS>`.
 - Let the declaration validate: list `choices` (with `hiddenChoices` for accepted aliases), use `int` for numbers and a `separator` for lists instead of checking or splitting in `run`; give `errorMessage` when the command's wording should stay.
-- Read a bool option with `flags.get(name)`, not `flags.has(name)`, so `--name=false` reads as false.
+- Read a bool option with `flags.get(name)` (`true` or `undefined`); `flags.has(name)` gives the same answer, since a false bool is never stored.
 
 ## Sub-command dispatch
 

@@ -293,10 +293,12 @@ it('reads --name value, --name=value and -x alike, and takes words after -- as a
 
 // @lat: [[tests/cli-core#Option parsing#Bool values]]
 // @tg: verifies:: [[openspec:tg-cli#Option parsing#Bool option]] {level: unit}
-it('sets a bool option alone to true and from =true, =false, =1 or =0', async () => {
+it('sets a bool option alone or from =true or =1, and leaves it unset for =false or =0', async () => {
   expect((await parse('--quiet', 'x')).got).toEqual({ args: ['x'], flags: { quiet: true } });
-  expect((await parse('--quiet=false')).got?.flags).toEqual({ quiet: false });
-  expect((await parse('--quiet=0')).got?.flags).toEqual({ quiet: false });
+  expect((await parse('--quiet=false')).got?.flags).toEqual({});
+  expect((await parse('--quiet=0')).got?.flags).toEqual({});
+  expect((await parse('--quiet', '--quiet=false')).got?.flags).toEqual({});
+  expect(parseArgs(['--quiet=false'], PARSING_FLAGS).flags.has('quiet')).toBe(false);
   expect((await parse('--quiet=1')).got?.flags).toEqual({ quiet: true });
   expect((await parse('--quiet=true')).got?.flags).toEqual({ quiet: true });
   const bad = await parse('--quiet=maybe');

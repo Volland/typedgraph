@@ -110,7 +110,7 @@ A command's help lists its sub-commands, then its arguments, then its options, i
 
 ### Bool values
 
-A bool option given alone is true and leaves the next word an argument; `--name=false`, `0`, `true` and `1` set the value, anything else is rejected.
+A bool option given alone is true and leaves the next word an argument; `--name=true` and `1` set it, `--name=false` and `0` leave it unset (dropping an earlier `--name`), anything else is rejected.
 
 ### Unknown and incomplete options
 

@@ -142,7 +142,10 @@ export function parseArgs(argv: string[], spec: Record<string, FlagInfo>): Parse
     }
     if (kind === 'bool') {
       // `--flag` alone is true; `--flag=false` (or `0`) spells the value out, and never takes the next word.
-      flags.set(bare, eq === -1 ? true : parseValue(a.slice(eq + 1), spec[bare]!, bare, errors));
+      // A false bool is left out of `flags` (and drops an earlier true), so commands that test `flags.has` see it unset.
+      const value = eq === -1 ? true : parseValue(a.slice(eq + 1), spec[bare]!, bare, errors);
+      if (value === true) flags.set(bare, true);
+      else flags.delete(bare);
     } else if (eq !== -1) {
       flags.set(bare, parseValue(a.slice(eq + 1), spec[bare]!, bare, errors));
     } else if (i + 1 < argv.length) {
