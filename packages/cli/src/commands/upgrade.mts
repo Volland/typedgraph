@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { isMap, isScalar, isSeq, parse as parseYaml, parseDocument, visit, type Document, type Node } from 'yaml';
 import type { SpecFrameworkId } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_OK, register, VERSION, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, VERSION, type Ctx } from '../cli.mjs';
 import { CONFIG_FILE, folderClash, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { existingDocsDir, type DocsDir } from '../root.mjs';
@@ -189,7 +189,7 @@ export function planUpgrade(root: string, setup: Setup, options: { record?: bool
   return { changes: kept, notes, ontology };
 }
 
-export const upgrade: Command = {
+export const upgrade = command({
   name: 'upgrade',
   summary: 'Check for a newer tg, then refresh the instructions, skills, hooks, spec steps and ontology an earlier tg init set up (asks in a terminal; --dry-run only prints the diff)',
   args: [{ name: 'dir', kind: 'string', description: 'project to upgrade (default: the project root)' }],
@@ -269,6 +269,6 @@ export const upgrade: Command = {
     }
     return EXIT_OK;
   },
-};
+});
 
 register(upgrade);

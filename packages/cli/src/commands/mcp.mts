@@ -1,6 +1,6 @@
-import { register, type Command } from '../cli.mjs';
+import { command, register } from '../cli.mjs';
 
-export const mcp: Command = {
+export const mcp = command({
   name: 'mcp',
   summary: 'Start the MCP server over stdio',
   async run(ctx) {
@@ -11,6 +11,6 @@ export const mcp: Command = {
     await new Promise<void>((resolve) => process.stdin.once('close', resolve));
     return 0;
   },
-};
+});
 
 register(mcp);

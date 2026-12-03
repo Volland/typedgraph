@@ -1,5 +1,5 @@
 import { checkLattice, type CheckScope } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
 import { checkNotes } from '../notes.mjs';
 import { countByExt, NoLatDir, Project } from '../project.mjs';
 
@@ -7,7 +7,7 @@ const SCOPES: Record<string, CheckScope> = { md: 'md', 'code-refs': 'code-refs',
 
 // @tg: implements:: [[openspec:tg-annotations#Annotation validation]]
 // @tg: implements:: [[openspec:tg-check#Check]]
-export const check: Command = {
+export const check = command({
   name: 'check',
   summary: 'Validate links, code references, index files and section structure',
   args: [
@@ -79,6 +79,6 @@ export const check: Command = {
     ctx.out(`${lines.join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 register(check);

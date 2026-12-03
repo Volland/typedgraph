@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { lookupSymbol, type FindMatch, type LatIndex, type Section } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 
@@ -54,7 +54,7 @@ function around(project: Project, file: string, line: number): string[] {
 }
 
 // @tg: implements:: [[openspec:tg-check#Locate and section]]
-export const locate: Command = {
+export const locate = command({
   name: 'locate',
   summary: 'Find sections by id, short id or fuzzy name',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section id, short id or name (words are joined)' }],
@@ -78,14 +78,14 @@ export const locate: Command = {
     ctx.out(`## Sections matching "${query}":\n\n${matches.map((m) => preview(m)).join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 function refsOfSection(index: LatIndex, s: Section) {
   return index.refs().filter((r) => r.fromSection === s.id);
 }
 
 // @tg: implements:: [[openspec:tg-check#Locate and section]]
-export const section: Command = {
+export const section = command({
   name: 'section',
   summary: 'Show a section with its content, outgoing references and incoming references',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section id, short id or name (words are joined)' }],
@@ -138,10 +138,10 @@ export const section: Command = {
     ctx.out(`${parts.join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 // @tg: implements:: [[openspec:tg-check#Refs and expand]]
-export const refs: Command = {
+export const refs = command({
   name: 'refs',
   summary: 'Find sections and code that reference a section',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section whose references to find (words are joined)' }],
@@ -181,10 +181,10 @@ export const refs: Command = {
     ctx.out(`${out.join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 // @tg: implements:: [[openspec:tg-check#Refs and expand]]
-export const expand: Command = {
+export const expand = command({
   name: 'expand',
   summary: 'Expand [[refs]] in text to section locations',
   args: [{ name: 'text', kind: 'string', variadic: true, description: 'text with [[refs]] to expand (words are joined; or --stdin)' }],
@@ -228,6 +228,6 @@ export const expand: Command = {
     ctx.out(`${replaced}\n\n${ctxLines.join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 register(locate, section, refs, expand);

@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { buildSearchDocs, checkLattice, exactMatches, LexicalIndex, rankSections, SOURCE_EXTENSIONS } from '@obsigraph/core';
-import { run, EXIT_OK, register, type Command, type Ctx, type Io } from '../cli.mjs';
+import { command, EXIT_OK, register, run, type Ctx, type Io } from '../cli.mjs';
 import { Project } from '../project.mjs';
 import { existingDocsDir, findRoot } from '../root.mjs';
 import { detectIntegrations } from '../integrations.mjs';
@@ -99,11 +99,11 @@ function stopReason(root: string): { reason: string | null; errors: number } {
 }
 
 // @tg: implements:: [[openspec:tg-agent-integration#Agent hooks]]
-export const hook: Command = {
+export const hook = command({
   name: 'hook',
   summary: 'Handle agent hook events (called by agent hooks, not directly)',
   subCommands: {
-    claude: {
+    claude: command({
       name: 'claude',
       summary: 'Handle a Claude Code hook event',
       subCommands: {
@@ -130,8 +130,8 @@ export const hook: Command = {
           }),
         },
       },
-    },
-    cursor: {
+    }),
+    cursor: command({
       name: 'cursor',
       summary: 'Handle a Cursor hook event',
       subCommands: {
@@ -145,7 +145,7 @@ export const hook: Command = {
           }),
         },
       },
-    },
+    }),
   },
   noProject: true,
   // Words that name no hook event end up here.
@@ -155,7 +155,7 @@ export const hook: Command = {
     ctx.err(`unknown hook "${agent ?? ''} ${event ?? ''}"; supported: ${supported.join(', ')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 /** A hook event handler, given the project root if there is one; a hook must never block the agent, so it always exits 0. */
 function hookEvent(handle: (ctx: Ctx, root: string | null) => Promise<void> | void): (ctx: Ctx) => Promise<number> {

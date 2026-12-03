@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, sym
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@obsigraph/core';
 import { existingDocsDir } from '../root.mjs';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { readOkfNotes } from '../okf.mjs';
 import { Project } from '../project.mjs';
@@ -80,13 +80,13 @@ const EXPORT_FLAGS = flags({
 
 // @tg: implements:: [[openspec:lat-vault-integration#Export projection]]
 // @tg: implements:: [[openspec:lat-vault-integration#Safe export target]]
-export const exportCmd: Command = {
+export const exportCmd = command({
   name: 'export',
   summary: 'Project vault notes into a lat.md folder (lossy) or an OKF bundle, with a report',
   args: [{ name: 'outDir', kind: 'string', required: true, description: 'folder to write the export into' }],
   flags: EXPORT_FLAGS,
   noProject: true,
-  run(ctx: Ctx, args, flags) {
+  run(ctx: Ctx, args, flags): number {
     const outArg = args[0];
     if (!outArg) {
       ctx.err(`usage: ${usageText(exportCmd)}\n`);
@@ -142,10 +142,10 @@ export const exportCmd: Command = {
     ctx.out(`${lines.join('\n')}\n`);
     return findings.length ? EXIT_FINDINGS : EXIT_OK;
   },
-};
+});
 
 // @tg: implements:: [[openspec:lat-vault-integration#Import]]
-export const importCmd: Command = {
+export const importCmd = command({
   name: 'import',
   summary: 'Adopt an existing lat.md/ folder into the current vault or project, by copy or mount',
   args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', description: 'a lat.md/ folder, or a project that has one' }],
@@ -183,6 +183,6 @@ export const importCmd: Command = {
     ctx.out(`${flags.has('mount') ? 'Mounted' : 'Copied'} ${src} -> ${dest}. The source is unchanged. Run tg check to validate it here.\n`);
     return EXIT_OK;
   },
-};
+});
 
 register(exportCmd, importCmd);

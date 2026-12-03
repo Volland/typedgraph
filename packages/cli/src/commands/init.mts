@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { CONFIG_FILE, configFolder, DEFAULT_TEMPLATES_FOLDER, folderClash, readConfig, resolveSchemaFolder, resolveTemplatesFolder, TG_GITIGNORE, withConfig, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { walkProject } from '../walk.mjs';
-import { EXIT_ERROR, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, flags, register, type Ctx } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
 import { DEFAULT_SCHEMA_FOLDER, type SpecFrameworkId } from '@obsigraph/core';
@@ -588,7 +588,7 @@ const INIT_FLAGS = flags({
 // @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]]
 // @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]]
 // @tg: implements:: [[openspec:spec-frameworks#Framework choice]]
-export const init: Command = {
+export const init = command({
   name: 'init',
   summary: 'Set up the docs folder (lat.md/ or tg.md/), the code ontology, agent instructions, hooks, MCP, skills and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; --dry-run only prints the diff)',
   args: [{ name: 'dir', kind: 'string', default: '.', description: 'folder to set up' }],
@@ -655,6 +655,6 @@ export const init: Command = {
     }
     return EXIT_OK;
   },
-};
+});
 
 register(init);

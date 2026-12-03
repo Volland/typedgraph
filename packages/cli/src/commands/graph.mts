@@ -1,6 +1,6 @@
 import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, type CodeMode, type QueryResult, type Value } from '@obsigraph/core';
 import { parseYaml } from '@obsigraph/node-vault';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
@@ -22,7 +22,7 @@ function cell(v: Value): string {
   return typeof v === 'string' ? v : JSON.stringify(v);
 }
 
-export const cypher: Command = {
+export const cypher = command({
   name: 'cypher',
   summary: 'Run a read-only openCypher query over the section graph',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query (words are joined)' }],
@@ -75,9 +75,9 @@ export const cypher: Command = {
     ctx.out(`${[line(cols), widths.map((w) => '-'.repeat(w)).join('-+-'), ...rows.map(line), '', `${rows.length} row${rows.length === 1 ? '' : 's'}`, ...(result.notices ?? [])].join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
-export const edges: Command = {
+export const edges = command({
   name: 'edges',
   summary: 'List @lat and @tg annotation edges (code to section or requirement) with type, sign and properties',
   flags: {
@@ -129,6 +129,6 @@ export const edges: Command = {
     ctx.out(`${out.map((r) => `${r.source}:${r.line}  ${r.sign < 0 ? '-' : ''}${r.type}  [[${r.target}]]${Object.keys(r.props).length ? ` ${JSON.stringify(r.props)}` : ''}`).join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 register(cypher, edges);

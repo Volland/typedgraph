@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { validateVault, type VaultFinding, type NoteInput } from '@obsigraph/core';
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, VERSION, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, VERSION, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder } from '../config.mjs';
 
@@ -141,7 +141,7 @@ const VALIDATE_FLAGS = flags({
   format: { kind: 'string', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)' },
 });
 
-export const validate: Command = {
+export const validate = command({
   name: 'validate',
   summary: 'Validate a vault against its schema notes: edge syntax, schema, style and embed findings',
   flags: VALIDATE_FLAGS,
@@ -153,6 +153,6 @@ export const validate: Command = {
     }
     return runValidate(ctx, flags);
   },
-};
+});
 
 register(validate);

@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { buildSearchDocs, exactMatches, LexicalIndex, rankSections, vectorRank, type RankedHit } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { embedConfig, VectorCache, type EmbedConfig } from '../embed.mjs';
 import { NoLatDir, Project } from '../project.mjs';
@@ -20,7 +20,7 @@ function open(ctx: Ctx): Project | null {
 }
 
 // @tg: implements:: [[openspec:tg-search#Hybrid ranking]]
-export const search: Command = {
+export const search = command({
   name: 'search',
   summary: 'Search sections: lexical by default, hybrid when embeddings are configured',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'what to search for (words are joined)' }],
@@ -82,10 +82,10 @@ export const search: Command = {
     ctx.out(`${lines.join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 // @tg: implements:: [[openspec:tg-search#Derived cache]]
-export const reindex: Command = {
+export const reindex = command({
   name: 'reindex',
   summary: 'Rebuild the derived embedding cache in .tg/',
   async run(ctx) {
@@ -112,6 +112,6 @@ export const reindex: Command = {
       return EXIT_ERROR;
     }
   },
-};
+});
 
 register(search, reindex);

@@ -15,7 +15,7 @@ import {
   type NoteInput,
 } from '@obsigraph/core';
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 
 
@@ -95,18 +95,18 @@ const INVERSES_FLAGS = flags({
   'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
 });
 
-export const inverses: Command ={
+export const inverses = command({
   name: 'inverses',
   summary: 'Write the missing end of inverse and symmetric edges in a vault, and fix ends that disagree (dry run unless --write)',
   flags: INVERSES_FLAGS,
   noProject: true,
-  run(ctx, args, flags) {
+  run(ctx, args, flags): Promise<number> | number {
     if (args.length) {
       ctx.err(`usage: ${usageText(inverses)}\n`);
       return EXIT_ERROR;
     }
     return runInverses(ctx, flags);
   },
-};
+});
 
 register(inverses);

@@ -1,5 +1,5 @@
 import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
@@ -301,7 +301,7 @@ function runCheck(ctx: Ctx, set: SchemaSet, folder: string): number {
   return findings.length ? EXIT_FINDINGS : EXIT_OK;
 }
 
-export const ontology: Command = {
+export const ontology = command({
   name: 'ontology',
   summary: 'List the types and edge types of the project ontology (Types/ or the configured schema folder), or check written typed edges against it',
   flags: {
@@ -309,12 +309,12 @@ export const ontology: Command = {
   },
   runsAlone: true,
   subCommands: {
-    check: {
+    check: command({
       name: 'check',
       summary: 'Check the typed edges written in docs and code against the ontology',
       flags: { 'schema-folder': SCHEMA_FOLDER_FLAG },
       run: withOntology(runCheck),
-    },
+    }),
   },
   noProject: true,
   run(ctx, args, flags) {
@@ -325,7 +325,7 @@ export const ontology: Command = {
     }
     return withOntology(runList)(ctx, args, flags);
   },
-};
+});
 
 /** Load the ontology from the schema folder the options name, then run `task` on it. */
 function withOntology(task: (ctx: Ctx, set: SchemaSet, folder: string) => number): (ctx: Ctx, args: string[], flags: Map<string, string | true>) => number {

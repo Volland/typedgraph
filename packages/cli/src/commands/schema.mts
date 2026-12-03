@@ -182,11 +182,11 @@ const schemaImport: Command = {
   run: inSchemaFolder(() => schemaImport, runImport),
 };
 
-export const schema: Command = {
+export const schema = command({
   name: 'schema',
   summary: 'Export schema notes as SHACL or import SHACL shapes into schema notes',
   subCommands: { export: schemaExport, import: schemaImport },
   noProject: true,
-};
+});
 
 register(schema);
