@@ -132,7 +132,9 @@ export const PARTS = [
 export type Part = (typeof PARTS)[number]['id'];
 export const PART_IDS: Part[] = PARTS.map((p) => p.id);
 /** Older part names still accepted on the command line. */
-const PART_ALIASES: Record<string, Part> = { openspec: 'specs' };
+const PART_ALIASES_TYPED = { openspec: 'specs' } satisfies Record<string, Part>;
+const PART_ALIASES = PART_ALIASES_TYPED as Record<string, Part>;
+const PART_ALIAS_IDS = Object.keys(PART_ALIASES_TYPED) as (keyof typeof PART_ALIASES)[];
 
 export interface InitOptions {
   /** Parts to set up (default all). */
@@ -564,8 +566,8 @@ async function chooseDocs(ctx: Ctx, root: string, flag: string | true | undefine
 
 const INIT_FLAGS = flags({
   agent: { kind: 'string', separator: ',', choices: AGENT_IDS, description: 'comma-separated agents to set up (default: detected)' },
-  only: { kind: 'string', separator: ',', choices: PART_IDS, description: 'set up only these comma-separated parts' },
-  skip: { kind: 'string', separator: ',', choices: PART_IDS, description: 'set up every part except these comma-separated ones' },
+  only: { kind: 'string', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up only these comma-separated parts' },
+  skip: { kind: 'string', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up every part except these comma-separated ones' },
   spec: { kind: 'string', separator: ',', choices: [...SPEC_IDS, 'none'], description: `comma-separated spec frameworks, or none` },
   'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking' },
   docs: { kind: 'string', choices: DOCS_DIRS, description: 'docs folder to create when there is none (default: lat.md)' },

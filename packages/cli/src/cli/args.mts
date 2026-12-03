@@ -8,6 +8,8 @@ export interface FlagInfo {
   placeholder?: string;
   /** The values a string option or argument accepts; shown as `<a|b|c>` in help when there is no placeholder. Documentation only: the parser does not enforce them. */
   choices?: readonly string[];
+  /** Additional choices that are valid but hidden from help output. */
+  hiddenChoices?: readonly string[];
   /** Separates several values in one string option or argument (`--agent claude,cursor`); shown as `[,...]` after the value in help. Documentation only: the parser does not split values. */
   separator?: string;
   /** Value a string option takes when omitted; shown as is in help (`--schema-folder Types`) when there is no placeholder or choices. */
