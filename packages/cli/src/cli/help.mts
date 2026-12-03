@@ -1,5 +1,5 @@
 import type { ArgInfo, FlagInfo } from './args.mjs';
-import type { Command } from './cli.mjs';
+import type { Command } from './command.mjs';
 
 /** Option names that share one `FlagInfo`, in declaration order; the names of a group are short names first. */
 function optionGroups(flags: Record<string, FlagInfo>): [FlagInfo, string[]][] {

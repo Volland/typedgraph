@@ -4,7 +4,7 @@ import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@obsigraph
 import { exportShacl, importShacl, planImport, type ExistingNote } from '@obsigraph/core/src/shacl.js';
 import { parse as parseYaml } from 'yaml';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
-import { usageText } from '../help.mjs';
+import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { lookupSymbol, type FindMatch, type LatIndex, type Section } from '@obsigraph/core';
 import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
-import { usageText } from '../help.mjs';
+import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 
 function open(ctx: Ctx): Project | null {

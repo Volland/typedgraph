@@ -1,9 +1,15 @@
 import { resolve } from 'node:path';
-import { parseArgs, type ArgInfo, type FlagInfo } from './args.mjs';
-import { commandHelpText, helpText, usageText } from './help.mjs';
-
-export type { ArgInfo, FlagInfo };
+import { parseArgs, type FlagInfo } from './cli/args.mjs';
+import { commandHelpText, helpText, usageText } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
+import { globalRegistry } from './cli/registry.mjs';
+import { Ctx, Io } from './cli/context.mjs';
+import { Command } from './cli/command.mjs';
+
+export type { ArgInfo, FlagInfo } from './cli/args.mjs';
+export type { Command } from './cli/command.mjs';
+export type { Ctx, Io } from './cli/context.mjs';
+export { commands, register } from './cli/registry.mjs';
 
 declare const __TG_VERSION__: string;
 export const VERSION = typeof __TG_VERSION__ === 'string' ? __TG_VERSION__ : 'dev';
@@ -13,60 +19,6 @@ export const EXIT_OK = 0;
 // @tg: implements:: [[openspec:tg-cli#Output and exit codes]]
 export const EXIT_FINDINGS = 1;
 export const EXIT_ERROR = 2;
-
-export interface Io {
-  cwd: string;
-  out: (text: string) => void;
-  err: (text: string) => void;
-  env: Record<string, string | undefined>;
-  /** Network access for embeddings; injectable so tests never touch a real server. */
-  fetch?: typeof fetch;
-  /** Whole standard input, for hooks; absent when none is piped. */
-  stdin?: () => string;
-  /** Ask the person at the terminal for a line; absent when stdin or stdout is not a terminal, so commands never block. */
-  ask?: (question: string) => Promise<string>;
-  /** Let the person at the terminal tick items in a checklist; absent outside a terminal, like `ask`. */
-  choose?: (title: string, items: { id: string; label: string; checked: boolean }[]) => Promise<string[]>;
-  /** Let the person at the terminal pick one item; absent outside a terminal, like `ask`. */
-  select?: (title: string, items: { id: string; label: string }[]) => Promise<string>;
-  /** Run an external program in `cwd` with the terminal attached and return its exit code; absent in hosts that cannot, so installers are only suggested. */
-  exec?: (argv: string[], cwd: string) => Promise<number>;
-  /** Newest published version of tg, for the update check of `init` and `upgrade`; absent in hosts and tests that must not reach the registry. */
-  latestVersion?: () => Promise<string | null>;
-  /** Version of the running tg; defaults to the build's. */
-  version?: string;
-}
-
-export interface Ctx extends Io {
-  /** Project root; commands that need one never see null. */
-  root: string;
-  json: boolean;
-  verbose: boolean;
-}
-
-export interface Command {
-  name: string;
-  summary: string;
-  /** Options of this command. Keys that share one `FlagInfo` object are aliases (`-h, --help`). */
-  flags?: Record<string, FlagInfo>;
-  /** Positional arguments, in order. */
-  args?: ArgInfo[];
-  /**
-   * Sub-commands selected by the words after the command (`tg schema export`, `tg hook claude Stop`). `run()`
-   * dispatches to the deepest one the words name and parses only that one's `flags`.
-   */
-  subCommands?: Record<string, Command>;
-  /** Whether a command with sub-commands also runs without one (`tg ontology`); it then gets a usage line of its own. */
-  runsAlone?: boolean;
-  /** Commands that work without a project (init, gen); a sub-command works without one when any command on its path does. */
-  noProject?: boolean;
-  /**
-   * Runs the command with the arguments after its path. A command without `run` only groups sub-commands; when
-   * the words name none of them, the nearest command on the path that has a `run` gets the remaining words, and
-   * with none the usage lines are a usage error (exit 2).
-   */
-  run?(ctx: Ctx, args: string[], flags: Map<string, string | true>): Promise<number> | number;
-}
 
 const HELP_FLAG: FlagInfo = { kind: 'bool', description: 'show help' };
 const VERSION_FLAG: FlagInfo = { kind: 'bool', description: 'print the version' };
@@ -82,22 +34,12 @@ const GLOBAL_FLAGS: Record<string, FlagInfo> = {
   h: HELP_FLAG,
 };
 
-const registry: Command[] = [];
-
-export function register(...cmds: Command[]): void {
-  for (const c of cmds) if (!registry.some((r) => r.name === c.name)) registry.push(c);
-}
-
-export function commands(): readonly Command[] {
-  return registry;
-}
-
 /** Run the CLI; returns the exit code and never throws. */
 // @tg: implements:: [[openspec:tg-cli#Output and exit codes]]
 export async function run(argv: string[], io: Io): Promise<number> {
   try {
     const first = argv.findIndex((a) => !a.startsWith('-') && !isFlagValue(argv, a));
-    const top = first === -1 ? undefined : registry.find((c) => c.name === argv[first]);
+    const top = first === -1 ? undefined : globalRegistry.find(argv[first]);
     const path = top ? selectSubCommands(argv, top) : [];
     // The nearest command on the path that runs; its options are the ones parsed.
     let runs = path.length - 1;
@@ -158,10 +100,10 @@ export async function run(argv: string[], io: Io): Promise<number> {
 // @tg: implements:: [[cli#Help]]
 export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'>, strict = true): number {
   if (!names.length) {
-    io.out(helpText(registry, GLOBAL_FLAGS));
+    io.out(helpText(globalRegistry.commands(), GLOBAL_FLAGS));
     return EXIT_OK;
   }
-  let cmd = registry.find((c) => c.name === names[0]);
+  let cmd = globalRegistry.find(names[0]);
   let depth = 1;
   for (; cmd && depth < names.length; depth++) {
     const sub = cmd.subCommands?.[names[depth]!];

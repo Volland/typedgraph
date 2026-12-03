@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FlagInfo } from '../src/args.mjs';
-import type { Command } from '../src/cli.mjs';
-import { argRows, commandHelpText, helpText, LINE_WIDTH, MAX_LABEL_WIDTH, optionLines, usageLines, wrap } from '../src/help.mjs';
+import type { Command, FlagInfo } from '../src/cli.mjs';
+import { argRows, commandHelpText, helpText, LINE_WIDTH, MAX_LABEL_WIDTH, optionLines, usageLines, wrap } from '../src/cli/help.mjs';
 
 const HELP: FlagInfo = { kind: 'bool', description: 'show help' };
 

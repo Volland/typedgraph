@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { FlagInfo } from './args.mjs';
+import type { FlagInfo } from './cli/args.mjs';
 import { configFolder, DEFAULT_SCHEMA_FOLDER, normalizeFolder, schemaFolderProblem } from '@obsigraph/core';
 
 export { configFolder, schemaFolderProblem };
