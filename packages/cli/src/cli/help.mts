@@ -83,17 +83,27 @@ export function optionLines(rows: readonly Row[], width = labelWidth(rows)): str
 }
 
 /** The main help: global options, then every command with its summary. */
+/** Split an option table into the current options and the deprecated ones, keeping declaration order. */
+function byDeprecation(flags: Record<string, FlagInfo>): [current: Record<string, FlagInfo>, deprecated: Record<string, FlagInfo>] {
+  const entries = Object.entries(flags);
+  return [Object.fromEntries(entries.filter(([, f]) => !f.deprecated)), Object.fromEntries(entries.filter(([, f]) => f.deprecated))];
+}
+
 export function helpText(commands: readonly Command[], globalFlags: Record<string, FlagInfo>): string {
   const width = Math.max(...commands.map((c) => c.name.length), 8);
   const lines = commands.map((c) => `  ${c.name.padEnd(width)}  ${c.summary}`);
+  const [current, deprecated] = byDeprecation(globalFlags);
+  const rows = [optionRows(current), optionRows(deprecated)];
+  const column = labelWidth(rows.flat());
   return [
     'tg: map, check and query docs and code as a typed graph',
     '',
     'Usage: tg [options] <command> [args]',
     '',
     'Options:',
-    ...optionLines(optionRows(globalFlags)),
+    ...optionLines(rows[0]!, column),
     '',
+    ...(rows[1]!.length ? ['Deprecated options:', ...optionLines(rows[1]!, column), ''] : []),
     'Commands:',
     ...lines,
     '',
@@ -128,7 +138,7 @@ function argLabel(a: ArgInfo): string {
  */
 export function usageLines(cmd: Command, path: readonly string[] = [cmd.name]): string[] {
   const own = !cmd.subCommands || cmd.runsAlone;
-  const options = optionGroups(cmd.flags ?? {}).map(([info, names]) => {
+  const options = optionGroups(byDeprecation(cmd.flags ?? {})[0]).map(([info, names]) => {
     const token = names.join('|') + optionValue(info);
     return info.required ? token : `[${token}]`;
   });
@@ -152,13 +162,15 @@ export function commandRows(subCommands: Record<string, Command>): { label: stri
  */
 // @tg: implements:: [[cli#Help]]
 export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name]): string {
-  const own = cmd.flags ?? {};
-  const globals = Object.fromEntries(Object.entries(globalFlags).filter(([name]) => !(name in own)));
+  const [own, ownDeprecated] = byDeprecation(cmd.flags ?? {});
+  const [globals, globalsDeprecated] = byDeprecation(Object.fromEntries(Object.entries(globalFlags).filter(([name]) => !(name in (cmd.flags ?? {})))));
   const sections: [string, { label: string; description: string }[]][] = [
     ['Commands', commandRows(cmd.subCommands ?? {})],
     ['Arguments', argRows(cmd.args ?? [])],
     ['Options', optionRows(own)],
+    ['Deprecated options', optionRows(ownDeprecated)],
     ['Global options', optionRows(globals)],
+    ['Deprecated global options', optionRows(globalsDeprecated)],
   ];
   // One column for every section, so the descriptions line up.
   const width = labelWidth(sections.flatMap(([, rows]) => rows));

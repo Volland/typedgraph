@@ -96,6 +96,12 @@ A command's help lists its sub-commands, then its arguments, then its options, i
 
 `tg help <command> <sub-command>` and `tg <command> <sub-command> --help` show the sub-command; `tg help` refuses an unknown sub-command, `--help` treats it as an argument.
 
+### Deprecated options
+
+An option with `deprecated: true` is listed under `Deprecated options:` after the command's options, a global one under `Deprecated global options:` after the global options, and usage lines leave it out.
+
+All sections share one column, and the main help lists deprecated global options under `Deprecated options:`.
+
 ### Generated usage
 
 `usageLines` writes the path, the argument labels and every option, bracketed unless required with aliases joined by `|`, one line per sub-command and one for the parent when it runs alone.

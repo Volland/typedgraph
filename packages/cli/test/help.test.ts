@@ -46,6 +46,14 @@ describe('helpText', () => {
     const text = helpText([command('ab'), command('c')], GLOBALS);
     expect(text).toContain('\n  ab        ab things\n  c         c things\n');
   });
+
+  // @lat: [[tests/cli-core#Help#Deprecated options]]
+  it('lists deprecated global options in a section of their own, in the same column', () => {
+    const text = helpText([command('check')], { ...GLOBALS, 'old-flag': { kind: 'bool', deprecated: true, description: 'same as --json' } });
+    expect(text).toContain(
+      ['Options:', '  --dir <path>  project root', '  --json        machine-readable output', '  -h, --help    show help', '', 'Deprecated options:', '  --old-flag    same as --json', '', 'Commands:'].join('\n'),
+    );
+  });
 });
 
 describe('commandHelpText', () => {
@@ -170,6 +178,42 @@ describe('commandHelpText', () => {
         '',
       ].join('\n'),
     );
+  });
+});
+
+describe('deprecated options', () => {
+  // @lat: [[tests/cli-core#Help#Deprecated options]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Deprecated options in help]] {level: unit}
+  it('lists the command\'s after its options and deprecated global ones after the global options, and leaves them out of the usage', () => {
+    const cmd = command('init', {
+      flags: {
+        'dry-run': { kind: 'bool', description: 'write nothing' },
+        write: { kind: 'bool', deprecated: true, description: 'no effect' },
+        'no-ontology': { kind: 'bool', deprecated: true, description: 'same as --skip ontology' },
+      },
+    });
+    expect(commandHelpText(cmd, { json: GLOBALS.json!, legacy: { kind: 'string', deprecated: true, description: 'old global' } })).toBe(
+      [
+        'tg init: init things',
+        '',
+        'Usage: tg init [--dry-run]',
+        '',
+        'Options:',
+        '  --dry-run         write nothing',
+        '',
+        'Deprecated options:',
+        '  --write           no effect',
+        '  --no-ontology     same as --skip ontology',
+        '',
+        'Global options:',
+        '  --json            machine-readable output',
+        '',
+        'Deprecated global options:',
+        '  --legacy <value>  old global',
+        '',
+      ].join('\n'),
+    );
+    expect(usageLines(cmd)).toEqual(['tg init [--dry-run]']);
   });
 });
 

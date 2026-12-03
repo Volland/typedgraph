@@ -16,6 +16,8 @@ export interface FlagInfo {
   default?: string;
   /** Whether the option or argument must be given (default `false`). Documentation only: the parser does not enforce it. */
   required?: boolean;
+  /** Still accepted, but superseded: help lists it under `Deprecated options` and usage lines leave it out. */
+  deprecated?: boolean;
   /** Custom error message to display when the flag's value is invalid. */
   errorMessage?: (value: string, flag: FlagInfo) => string;
 }
