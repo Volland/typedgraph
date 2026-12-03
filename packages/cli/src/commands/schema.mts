@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@obsigraph/core';
 import { exportShacl, importShacl, planImport, type ExistingNote } from '@obsigraph/core/src/shacl.js';
 import { parse as parseYaml } from 'yaml';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
+import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
@@ -113,24 +113,30 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
   return code;
 }
 
-const VAULT_FLAG: FlagInfo = { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' };
-const BASE_FLAG: FlagInfo = { kind: 'string', placeholder: 'iri', description: 'base IRI for declarations without a uri (default: urn:tgs:)' };
+const VAULT_FLAG = flag({ kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' });
+const BASE_FLAG = flag({ kind: 'string', placeholder: 'iri', description: 'base IRI for declarations without a uri (default: urn:tgs:)' });
 
-const EXPORT_FLAGS: Record<string, FlagInfo> = {
+const BASE_FLAGS = flags({
+  vault: VAULT_FLAG,
+  'schema-folder': SCHEMA_FOLDER_FLAG,
+  base: BASE_FLAG,
+});
+
+const EXPORT_FLAGS = flags({
   format: { kind: 'string', default: 'shacl', description: 'export format' },
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
   base: BASE_FLAG,
-};
+});
 
-const IMPORT_FLAGS: Record<string, FlagInfo> = {
+const IMPORT_FLAGS = flags({
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
   layout: { kind: 'string', choices: ['auto', 'per-type', 'single'], description: 'one schema note per type, a single note, or auto (default: auto)' },
   into: { kind: 'string', placeholder: 'name', description: 'note that receives new declarations (default: Shapes)' },
   force: { kind: 'bool', description: 'also rewrite notes that declare types missing from the import' },
   base: BASE_FLAG,
-};
+});
 
 /**
  * Run a `schema` sub-command on its Turtle file, in the vault and schema folder its options name; a missing file

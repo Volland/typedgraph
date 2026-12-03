@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, sym
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@obsigraph/core';
 import { existingDocsDir } from '../root.mjs';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Command, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { readOkfNotes } from '../okf.mjs';
 import { Project } from '../project.mjs';
@@ -69,20 +69,22 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: Map<string,
   return errors.length ? EXIT_FINDINGS : EXIT_OK;
 }
 
+const EXPORT_FLAGS = flags({
+  format: { kind: 'string', choices: ['lat', 'okf'], description: 'a lat.md folder or an OKF bundle (default: lat)' },
+  vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+  folder: { kind: 'string', placeholder: 'sub', description: 'export only this subfolder of the vault' },
+  force: { kind: 'bool', description: 'write into a target directory that is not empty' },
+  'default-type': { kind: 'string', placeholder: 'type', description: 'okf: type for notes that declare none' },
+  title: { kind: 'string', placeholder: 'title', description: 'okf: title of the bundle' },
+});
+
 // @tg: implements:: [[openspec:lat-vault-integration#Export projection]]
 // @tg: implements:: [[openspec:lat-vault-integration#Safe export target]]
 export const exportCmd: Command = {
   name: 'export',
   summary: 'Project vault notes into a lat.md folder (lossy) or an OKF bundle, with a report',
   args: [{ name: 'outDir', kind: 'string', required: true, description: 'folder to write the export into' }],
-  flags: {
-    format: { kind: 'string', choices: ['lat', 'okf'], description: 'a lat.md folder or an OKF bundle (default: lat)' },
-    vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
-    folder: { kind: 'string', placeholder: 'sub', description: 'export only this subfolder of the vault' },
-    force: { kind: 'bool', description: 'write into a target directory that is not empty' },
-    'default-type': { kind: 'string', placeholder: 'type', description: 'okf: type for notes that declare none' },
-    title: { kind: 'string', placeholder: 'title', description: 'okf: title of the bundle' },
-  },
+  flags: EXPORT_FLAGS,
   noProject: true,
   run(ctx: Ctx, args, flags) {
     const outArg = args[0];

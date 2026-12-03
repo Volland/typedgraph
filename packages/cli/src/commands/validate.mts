@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { validateVault, type VaultFinding, type NoteInput } from '@obsigraph/core';
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, VERSION, type Command, type Ctx } from '../cli.mjs';
+import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, VERSION, type Command, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder } from '../config.mjs';
 
@@ -130,19 +130,21 @@ async function runValidate(ctx: Ctx, flags: Map<string, string | true>): Promise
   return failed ? EXIT_FINDINGS : EXIT_OK;
 }
 
+const VALIDATE_FLAGS = flags({
+  vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+  'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json)' },
+  only: { kind: 'string', placeholder: 'codes', description: 'report only these comma-separated finding codes' },
+  ignore: { kind: 'string', placeholder: 'codes', description: 'skip these comma-separated finding codes' },
+  'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
+  'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
+  strict: { kind: 'bool', description: 'exit 1 on warnings too' },
+  format: { kind: 'string', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)' },
+});
+
 export const validate: Command = {
   name: 'validate',
   summary: 'Validate a vault against its schema notes: edge syntax, schema, style and embed findings',
-  flags: {
-    vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
-    'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json)' },
-    only: { kind: 'string', placeholder: 'codes', description: 'report only these comma-separated finding codes' },
-    ignore: { kind: 'string', placeholder: 'codes', description: 'skip these comma-separated finding codes' },
-    'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
-    'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
-    strict: { kind: 'bool', description: 'exit 1 on warnings too' },
-    format: { kind: 'string', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)' },
-  },
+  flags: VALIDATE_FLAGS,
   noProject: true,
   run(ctx, args, flags) {
     if (args.length) {

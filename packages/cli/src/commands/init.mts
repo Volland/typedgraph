@@ -562,6 +562,26 @@ async function chooseDocs(ctx: Ctx, root: string, flag: string | true | undefine
   return { dir, notes: [] };
 }
 
+const INIT_FLAGS = flags({
+  agent: { kind: 'string', separator: ',', choices: AGENT_IDS, description: 'comma-separated agents to set up (default: detected)' },
+  only: { kind: 'string', separator: ',', choices: PART_IDS, description: 'set up only these comma-separated parts' },
+  skip: { kind: 'string', separator: ',', choices: PART_IDS, description: 'set up every part except these comma-separated ones' },
+  spec: { kind: 'string', separator: ',', choices: [...SPEC_IDS, 'none'], description: `comma-separated spec frameworks, or none` },
+  'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking' },
+  docs: { kind: 'string', choices: DOCS_DIRS, description: 'docs folder to create when there is none (default: lat.md)' },
+  'schema-folder': SCHEMA_FOLDER_FLAG,
+  'templates-folder': TEMPLATES_FOLDER_FLAG,
+  'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
+  write: { kind: 'bool', description: 'no effect; accepted for older scripts' },
+  yes: { kind: 'bool', description: 'write without asking, also in a terminal' },
+  migrate: { kind: 'bool', description: 'replace an existing lat.md setup (lat:begin block, lat hooks and MCP entry)' },
+  'no-ontology': { kind: 'bool', description: 'do not write the ontology (same as --skip ontology)' },
+  'no-openspec': { kind: 'bool', description: 'do not patch OpenSpec skills or config rules' },
+  'skills-only': { kind: 'bool', description: 'set up only the skills and openspec parts' },
+  integrations: { kind: 'string', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: 'comma-separated integrations, or none (default: those in use)' },
+  'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
+});
+
 // @tg: implements:: [[openspec:tg-agent-integration#Safe init]]
 // @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]]
 // @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]]
@@ -570,25 +590,7 @@ export const init: Command = {
   name: 'init',
   summary: 'Set up the docs folder (lat.md/ or tg.md/), the code ontology, agent instructions, hooks, MCP, skills and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; --dry-run only prints the diff)',
   args: [{ name: 'dir', kind: 'string', default: '.', description: 'folder to set up' }],
-  flags: {
-    agent: { kind: 'string', separator: ',', choices: AGENT_IDS, description: 'comma-separated agents to set up (default: detected)' },
-    only: { kind: 'string', separator: ',', choices: PART_IDS, description: 'set up only these comma-separated parts' },
-    skip: { kind: 'string', separator: ',', choices: PART_IDS, description: 'set up every part except these comma-separated ones' },
-    spec: { kind: 'string', separator: ',', choices: [...SPEC_IDS, 'none'], description: `comma-separated spec frameworks, or none` },
-    'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking' },
-    docs: { kind: 'string', choices: DOCS_DIRS, description: 'docs folder to create when there is none (default: lat.md)' },
-    'schema-folder': SCHEMA_FOLDER_FLAG,
-    'templates-folder': TEMPLATES_FOLDER_FLAG,
-    'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
-    write: { kind: 'bool', description: 'no effect; accepted for older scripts' },
-    yes: { kind: 'bool', description: 'write without asking, also in a terminal' },
-    migrate: { kind: 'bool', description: 'replace an existing lat.md setup (lat:begin block, lat hooks and MCP entry)' },
-    'no-ontology': { kind: 'bool', description: 'do not write the ontology (same as --skip ontology)' },
-    'no-openspec': { kind: 'bool', description: 'do not patch OpenSpec skills or config rules' },
-    'skills-only': { kind: 'bool', description: 'set up only the skills and openspec parts' },
-    integrations: { kind: 'string', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: 'comma-separated integrations, or none (default: those in use)' },
-    'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
-  },
+  flags: INIT_FLAGS,
   noProject: true,
   async run(ctx, args, flags) {
     // Init sets up the folder it is pointed at, never a parent: a stray docs folder higher up must not capture it.

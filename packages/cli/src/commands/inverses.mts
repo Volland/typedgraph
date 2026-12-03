@@ -15,7 +15,7 @@ import {
   type NoteInput,
 } from '@obsigraph/core';
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 
 
@@ -84,19 +84,21 @@ async function runInverses(ctx: Ctx, flags: Map<string, string | true>): Promise
   return write || changes.length === 0 ? EXIT_OK : EXIT_FINDINGS;
 }
 
-export const inverses: Command = {
+const INVERSES_FLAGS = flags({
+  vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+  'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes in the vault' },
+  write: { kind: 'bool', description: 'apply the edits (default: dry run)' },
+  placement: { kind: 'string', choices: ['heading', 'end', 'frontmatter'], description: 'where a missing end is written (default: heading)' },
+  heading: { kind: 'string', default: 'Relations', description: 'heading that collects written ends (default: Relations)' },
+  'property-winner': { kind: 'string', choices: ['declared', 'last-edited'], description: 'which end wins when properties disagree (default: declared)' },
+  'deletion-winner': { kind: 'string', choices: ['keep', 'declared', 'last-edited'], description: 'what happens when one end was removed (default: keep)' },
+  'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
+});
+
+export const inverses: Command ={
   name: 'inverses',
   summary: 'Write the missing end of inverse and symmetric edges in a vault, and fix ends that disagree (dry run unless --write)',
-  flags: {
-    vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
-    'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes in the vault' },
-    write: { kind: 'bool', description: 'apply the edits (default: dry run)' },
-    placement: { kind: 'string', choices: ['heading', 'end', 'frontmatter'], description: 'where a missing end is written (default: heading)' },
-    heading: { kind: 'string', default: 'Relations', description: 'heading that collects written ends (default: Relations)' },
-    'property-winner': { kind: 'string', choices: ['declared', 'last-edited'], description: 'which end wins when properties disagree (default: declared)' },
-    'deletion-winner': { kind: 'string', choices: ['keep', 'declared', 'last-edited'], description: 'what happens when one end was removed (default: keep)' },
-    'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
-  },
+  flags: INVERSES_FLAGS,
   noProject: true,
   run(ctx, args, flags) {
     if (args.length) {

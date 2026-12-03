@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { parseArgs, type FlagInfo } from './cli/args.mjs';
+import { flag, flags, parseArgs, type FlagInfo } from './cli/args.mjs';
 import { commandHelpText, helpText, usageText } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
 import { globalRegistry } from './cli/registry.mjs';
@@ -20,10 +20,10 @@ export const EXIT_OK = 0;
 export const EXIT_FINDINGS = 1;
 export const EXIT_ERROR = 2;
 
-const HELP_FLAG: FlagInfo = { kind: 'bool', description: 'show help' };
-const VERSION_FLAG: FlagInfo = { kind: 'bool', description: 'print the version' };
+const HELP_FLAG = flag({ kind: 'bool', description: 'show help' });
+const VERSION_FLAG = flag({ kind: 'bool', description: 'print the version' });
 
-const GLOBAL_FLAGS: Record<string, FlagInfo> = {
+export const GLOBAL_FLAGS = flags({
   dir: { kind: 'string', placeholder: 'path', description: 'project root (default: nearest lat.md/, tg.md/ or .tg/ above the cwd)' },
   json: { kind: 'bool', description: 'machine-readable output' },
   'no-color': { kind: 'bool', description: 'disable color' },
@@ -32,7 +32,7 @@ const GLOBAL_FLAGS: Record<string, FlagInfo> = {
   V: VERSION_FLAG,
   help: HELP_FLAG,
   h: HELP_FLAG,
-};
+});
 
 /** Run the CLI; returns the exit code and never throws. */
 // @tg: implements:: [[openspec:tg-cli#Output and exit codes]]
