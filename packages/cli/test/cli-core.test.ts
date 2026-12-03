@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { register, run, type Command, type Io } from '../src/cli.mjs';
+import { command, flags, register, run, type Command, type Io } from '../src/cli.mjs';
+import { parseArgs } from '../src/cli/args.mjs';
 import { findRoot } from '../src/root.mjs';
 import { help } from '../src/commands/help.mjs';
 
@@ -245,4 +246,122 @@ it('falls back to the nearest command that runs, else prints usage and exits 2',
   const self = io(project());
   expect(await run(['fallback', '--all', 'group', 'other'], self)).toBe(0);
   expect(self.outs.join('')).toBe('fallback ["group","other"] [["all",true]]\n');
+});
+
+const PARSING_FLAGS = flags({
+  format: { kind: 'string', choices: ['json', 'yaml'], hiddenChoices: ['yml'] },
+  quiet: { kind: 'bool' },
+  q: { kind: 'bool' },
+  limit: { kind: 'int' },
+  agent: { kind: 'string', separator: ',', choices: ['claude', 'cursor'] },
+  level: { kind: 'string', choices: ['low', 'high'], errorMessage: (v, f) => `no level "${v}"; try ${f.choices?.join(' or ')}` },
+  name: { kind: 'string' },
+});
+
+/** Prints what it got, so a test sees what parsing handed the command. */
+const parsing = command({
+  name: 'parsing',
+  summary: 'echoes its parsed options',
+  noProject: true,
+  flags: PARSING_FLAGS,
+  run: (ctx, args, flags) => {
+    const seen = Object.fromEntries(Object.keys(PARSING_FLAGS).filter((k) => flags.has(k as keyof typeof PARSING_FLAGS)).map((k) => [k, flags.get(k as keyof typeof PARSING_FLAGS)]));
+    ctx.out(`${JSON.stringify({ args, flags: seen })}\n`);
+    return 0;
+  },
+});
+const bare = command({ name: 'bare', summary: 'declares no arguments or options', noProject: true, run: () => 0 });
+register(parsing, bare);
+
+async function parse(...argv: string[]): Promise<{ code: number; got?: { args: string[]; flags: Record<string, unknown> }; err: string }> {
+  const h = io(project());
+  const code = await run(['parsing', ...argv], h);
+  return { code, got: h.outs.length ? JSON.parse(h.outs.join('')) : undefined, err: h.errs.join('') };
+}
+
+// @lat: [[tests/cli-core#Option parsing#Value forms]]
+// @tg: verifies:: [[openspec:tg-cli#Option parsing#Option value forms]] {level: unit}
+// @tg: verifies:: [[openspec:tg-cli#Option parsing#End of options]] {level: unit}
+it('reads --name value, --name=value and -x alike, and takes words after -- as arguments', async () => {
+  expect((await parse('--format', 'json')).got).toEqual({ args: [], flags: { format: 'json' } });
+  expect((await parse('--format=json', 'x')).got).toEqual({ args: ['x'], flags: { format: 'json' } });
+  expect((await parse('-q', 'x')).got).toEqual({ args: ['x'], flags: { q: true } });
+  expect((await parse('--name=a=b')).got?.flags).toEqual({ name: 'a=b' });
+  expect((await parse('--name', '--quiet')).got?.flags).toEqual({ name: '--quiet' });
+  expect((await parse('x', '--', '--format', '-q')).got).toEqual({ args: ['x', '--format', '-q'], flags: {} });
+});
+
+// @lat: [[tests/cli-core#Option parsing#Bool values]]
+// @tg: verifies:: [[openspec:tg-cli#Option parsing#Bool option]] {level: unit}
+it('sets a bool option alone to true and from =true, =false, =1 or =0', async () => {
+  expect((await parse('--quiet', 'x')).got).toEqual({ args: ['x'], flags: { quiet: true } });
+  expect((await parse('--quiet=false')).got?.flags).toEqual({ quiet: false });
+  expect((await parse('--quiet=0')).got?.flags).toEqual({ quiet: false });
+  expect((await parse('--quiet=1')).got?.flags).toEqual({ quiet: true });
+  expect((await parse('--quiet=true')).got?.flags).toEqual({ quiet: true });
+  const bad = await parse('--quiet=maybe');
+  expect(bad.code).toBe(2);
+  expect(bad.err).toBe('option --quiet must be one of true, false, 1 or 0: maybe\n');
+});
+
+// @lat: [[tests/cli-core#Option parsing#Unknown and incomplete options]]
+// @tg: verifies:: [[openspec:tg-cli#Option parsing#Unknown or incomplete option]] {level: unit}
+it('rejects an undeclared option and a string option without a value, without running the command', async () => {
+  const unknown = await parse('--colour', 'red');
+  expect(unknown).toEqual({ code: 2, got: undefined, err: 'unknown option --colour\n' });
+  const missing = await parse('--name');
+  expect(missing).toEqual({ code: 2, got: undefined, err: 'option --name needs a value\n' });
+  expect(parseArgs(['-z', '--name'], PARSING_FLAGS).errors).toEqual(['unknown option -z', 'option --name needs a value']);
+});
+
+// @lat: [[tests/cli-core#Option parsing#Integer values]]
+// @tg: verifies:: [[openspec:tg-cli#Option parsing#Integer option]] {level: unit}
+it('reads an int option as a number and rejects anything that is not an integer', async () => {
+  expect((await parse('--limit', '5')).got?.flags).toEqual({ limit: 5 });
+  expect((await parse('--limit=-3')).got?.flags).toEqual({ limit: -3 });
+  for (const v of ['five', '3.5', '', '1e3']) {
+    const r = await parse(`--limit=${v}`);
+    expect(r.code, v).toBe(2);
+    expect(r.err, v).toBe(`option --limit must be an integer: ${v}\n`);
+  }
+});
+
+// @lat: [[tests/cli-core#Option parsing#Choices]]
+// @tg: verifies:: [[openspec:tg-cli#Option parsing#Option choices]] {level: unit}
+it('accepts only the declared and hidden choices, and names only the declared ones', async () => {
+  expect((await parse('--format', 'yaml')).got?.flags).toEqual({ format: 'yaml' });
+  expect((await parse('--format', 'yml')).got?.flags).toEqual({ format: 'yml' });
+  expect(await parse('--format', 'xml')).toEqual({ code: 2, got: undefined, err: 'unknown --format "xml"; expected json, yaml\n' });
+});
+
+// @lat: [[tests/cli-core#Option parsing#Separated values]]
+// @tg: verifies:: [[openspec:tg-cli#Option parsing#Separated values]] {level: unit}
+it('splits a separated option into trimmed parts and checks each one', async () => {
+  expect((await parse('--agent', 'claude')).got?.flags).toEqual({ agent: ['claude'] });
+  expect((await parse('--agent=claude, cursor')).got?.flags).toEqual({ agent: ['claude', 'cursor'] });
+  expect(await parse('--agent', 'claude,vim,ed')).toEqual({
+    code: 2,
+    got: undefined,
+    err: 'unknown --agent "vim"; expected claude, cursor\nunknown --agent "ed"; expected claude, cursor\n',
+  });
+});
+
+// @lat: [[tests/cli-core#Option parsing#Custom error messages]]
+// @tg: verifies:: [[openspec:tg-cli#Option parsing#Custom error message]] {level: unit}
+it("prints an option's own message for a rejected value, every message on its own line", async () => {
+  expect(await parse('--level', 'mid', '--limit', 'x')).toEqual({
+    code: 2,
+    got: undefined,
+    err: 'no level "mid"; try low or high\noption --limit must be an integer: x\n',
+  });
+});
+
+// @lat: [[tests/cli-core#Option parsing#Commands declared with command()]]
+it('gives a command declared without args or flags empty ones, so help and dispatch work', async () => {
+  expect(bare.args).toEqual([]);
+  expect(bare.flags).toEqual({});
+  const h = io(project());
+  expect(await run(['help', 'bare'], h)).toBe(0);
+  expect(h.outs.join('')).toContain('tg bare: declares no arguments or options\n\nUsage: tg bare\n');
+  expect(await run(['bare'], io(project()))).toBe(0);
 });

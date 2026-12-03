@@ -100,6 +100,42 @@ A command's help lists its sub-commands, then its arguments, then its options, i
 
 `usageLines` writes the path, the argument labels and every option, bracketed unless required with aliases joined by `|`, one line per sub-command and one for the parent when it runs alone.
 
+## Option parsing
+
+`parseArgs` and `run()` read options from the declarations of the command that runs, as [[cli#Typed options]] describes; a rejected option stops the run with exit 2.
+
+### Value forms
+
+`--name value` and `--name=value` give the same value, a single-letter `-x` works like a long name, and every word after `--` is an argument.
+
+### Bool values
+
+A bool option given alone is true and leaves the next word an argument; `--name=false`, `0`, `true` and `1` set the value, anything else is rejected.
+
+### Unknown and incomplete options
+
+An undeclared option is `unknown option --name`, and a string option without a value is `option --name needs a value`; both exit 2 before the command runs.
+
+### Integer values
+
+An `int` option arrives as a number; a value that is not an integer is `option --name must be an integer: value`.
+
+### Choices
+
+A string option with `choices` rejects any other value as `unknown --name "value"; expected a, b`, listing only the visible choices, and accepts its `hiddenChoices`.
+
+### Separated values
+
+An option with a `separator` arrives as an array of trimmed parts, each checked against the choices.
+
+### Custom error messages
+
+An option's `errorMessage` replaces the default message for a rejected value, and `run()` prints each message on its own line and exits 2.
+
+### Commands declared with command()
+
+`command()` fills in empty `args` and `flags`, so help and dispatch work for a command that declares neither.
+
 ## Sub-command dispatch
 
 `run()` in `cli.mts` picks the sub-command from the declared `subCommands`, as described in [[cli#Sub-command dispatch]].

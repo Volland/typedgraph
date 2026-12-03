@@ -6,11 +6,11 @@ export interface FlagInfo {
   description?: string;
   /** Name of a string option's value in help, shown as `<placeholder>` (default `value`). */
   placeholder?: string;
-  /** The values a string option or argument accepts; shown as `<a|b|c>` in help when there is no placeholder. Documentation only: the parser does not enforce them. */
+  /** The values a string option or argument accepts; shown as `a|b|c` in help when there is no placeholder. The parser rejects any other value of an option. */
   choices?: readonly string[];
   /** Additional choices that are valid but hidden from help output. */
   hiddenChoices?: readonly string[];
-  /** Separates several values in one string option or argument (`--agent claude,cursor`); shown as `[,...]` after the value in help. Documentation only: the parser does not split values. */
+  /** Separates several values in one string option or argument (`--agent claude,cursor`); shown as `[,...]` after the value in help. The parser splits an option's value at it, trims and checks each part and returns an array. */
   separator?: string;
   /** Value a string option takes when omitted; shown as is in help (`--schema-folder Types`) when there is no placeholder or choices. */
   default?: string;
@@ -113,7 +113,12 @@ function parseValue(value: string, flag: FlagInfo, name: string, errors: string[
   return parseSingleValue(value, flag, name, errors);
 }
 
-/** Parse `--name`, `--name value`, `--name=value` and `-h`/`-V`; unknown flags are errors. */
+/**
+ * Parse `--name value`, `--name=value` and `-x` against `spec`; `--` ends the options. Values are parsed by their
+ * `kind`, checked against `choices` and split at a `separator`; unknown options, missing and rejected values are errors.
+ */
+// @tg: implements:: [[openspec:tg-cli#Option parsing]]
+// @tg: implements:: [[cli#Typed options]]
 export function parseArgs(argv: string[], spec: Record<string, FlagInfo>): Parsed {
   const flags = new Map<string, string | true>();
   const positionals: string[] = [];

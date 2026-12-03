@@ -123,6 +123,42 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 - **WHEN** `tg help schema frobnicate` runs
 - **THEN** stderr names `schema frobnicate` as an unknown command and the exit code is 2, while `tg search frobnicate --help` shows the help of `search`
 
+### Requirement: Option parsing
+
+The CLI SHALL read a command's options, and the global options, from the declarations of the command that runs, as `--name value`, `--name=value` or `-x`, and SHALL treat every word after `--` as an argument. A bool option given alone SHALL be true without taking the next word, and `--name=false`, `0`, `true` or `1` SHALL set its value. An integer option SHALL accept only an integer. A string option that declares choices SHALL accept only those and its hidden choices; one that declares a separator SHALL be split at it, each part trimmed and checked. An unknown option, a missing value or a rejected value SHALL be reported, with the option's own message when it declares one, and the CLI SHALL exit 2 without running the command.
+
+#### Scenario: Option value forms
+- **WHEN** a command declares a string option `format` and a user gives `--format json` or `--format=json`
+- **THEN** the command reads `json` either way
+
+#### Scenario: End of options
+- **WHEN** a user gives `-- --format`
+- **THEN** `--format` is an argument, not an option
+
+#### Scenario: Bool option
+- **WHEN** a command declares a bool option `quiet` and a user gives `--quiet x`
+- **THEN** `quiet` is true and `x` is an argument, and `--quiet=false` makes it false
+
+#### Scenario: Unknown or incomplete option
+- **WHEN** a user gives an option the command does not declare, or a string option as the last word
+- **THEN** the CLI prints `unknown option --name` or `option --name needs a value` and exits 2
+
+#### Scenario: Integer option
+- **WHEN** a command declares an integer option `limit` and a user gives `--limit 5`
+- **THEN** the command reads the number 5, and `--limit five` prints `option --limit must be an integer: five` and exits 2
+
+#### Scenario: Option choices
+- **WHEN** a command declares a string option `format` with choices `json` and `yaml` and the hidden choice `yml`, and a user gives `--format xml`
+- **THEN** the CLI prints `unknown --format "xml"; expected json, yaml` and exits 2, while `--format yml` is accepted
+
+#### Scenario: Separated values
+- **WHEN** a command declares a string option `agent` with separator `,` and choices `claude` and `cursor`, and a user gives `--agent "claude, cursor"`
+- **THEN** the command reads the list `claude`, `cursor`, and `--agent claude,vim` is rejected for `vim`
+
+#### Scenario: Custom error message
+- **WHEN** an option with choices declares its own error message and a user gives a value it rejects
+- **THEN** the CLI prints that message instead of the default one and exits 2
+
 ### Requirement: Sub-command dispatch
 
 The CLI SHALL select a command's sub-commands from the words that follow it, nested while they match, and SHALL run the deepest selected one with only its own options and the arguments after its name. When the words select no sub-command, the nearest enclosing command that runs on its own SHALL receive them; when there is none, the CLI SHALL print the usage lines and exit 2.
