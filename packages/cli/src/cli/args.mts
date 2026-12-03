@@ -16,6 +16,8 @@ export interface FlagInfo {
   default?: string;
   /** Whether the option or argument must be given (default `false`). Documentation only: the parser does not enforce it. */
   required?: boolean;
+  /** Custom error message to display when the flag's value is invalid. */
+  errorMessage?: (value: string, flag: FlagInfo) => string;
 }
 
 /** A positional argument of a command, in the order the command reads it; for help only, the parser does not read it. */
@@ -89,17 +91,17 @@ export interface Parsed {
 
 function parseSingleValue(value: string, flag: FlagInfo, name: string, errors: string[]): any {
   if (flag.choices && !flag.choices.includes(value) && !(flag.hiddenChoices && flag.hiddenChoices.includes(value))) {
-    errors.push(`unknown --${name} "${value}"; expected ${flag.choices.join(', ')}\n`);
+    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `unknown --${name} "${value}"; expected ${flag.choices.join(', ')}\n`);
     return undefined;
   } else if (flag.kind === 'bool') {
     if (value === 'true' || value === '1') return true;
     if (value === 'false' || value === '0') return false;
-    errors.push(`option --${name} must be one of true, false, 1 or 0: ${value}`);
+    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `option --${name} must be one of true, false, 1 or 0: ${value}`);
   } else if (flag.kind === 'int') {
     try {
       return parseInt(value, 10);
     } catch (e) {
-      errors.push(`option --${name} must be an integer: ${value}`);
+      errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `option --${name} must be an integer: ${value}`);
       return undefined;
     }
   } else if (flag.kind === 'string') {
