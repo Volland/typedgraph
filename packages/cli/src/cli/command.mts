@@ -38,7 +38,7 @@ export function command<
 ): (Omit<Command, "args" | "flags"> & { args: A; flags: F; }) {
   return {
     ...command,
-    args: command.args ?? {} as A,
+    args: command.args ?? [] as unknown as A,
     flags: command.flags ?? {} as F,
     run: command.run as any,
   };

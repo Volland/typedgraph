@@ -91,19 +91,16 @@ export interface Parsed {
 
 function parseSingleValue(value: string, flag: FlagInfo, name: string, errors: string[]): any {
   if (flag.choices && !flag.choices.includes(value) && !(flag.hiddenChoices && flag.hiddenChoices.includes(value))) {
-    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `unknown --${name} "${value}"; expected ${flag.choices.join(', ')}\n`);
+    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `unknown --${name} "${value}"; expected ${flag.choices.join(', ')}`);
     return undefined;
   } else if (flag.kind === 'bool') {
     if (value === 'true' || value === '1') return true;
     if (value === 'false' || value === '0') return false;
     errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `option --${name} must be one of true, false, 1 or 0: ${value}`);
   } else if (flag.kind === 'int') {
-    try {
-      return parseInt(value, 10);
-    } catch (e) {
-      errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `option --${name} must be an integer: ${value}`);
-      return undefined;
-    }
+    if (/^[+-]?\d+$/.test(value.trim())) return Number(value);
+    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `option --${name} must be an integer: ${value}`);
+    return undefined;
   } else if (flag.kind === 'string') {
     return value;
   }
@@ -111,7 +108,7 @@ function parseSingleValue(value: string, flag: FlagInfo, name: string, errors: s
 
 function parseValue(value: string, flag: FlagInfo, name: string, errors: string[]): any {
   if (flag.separator) {
-    return value.split(flag.separator ?? ',').map(v => parseSingleValue(v, flag, name, errors));
+    return value.split(flag.separator).map((v) => parseSingleValue(v.trim(), flag, name, errors));
   }
   return parseSingleValue(value, flag, name, errors);
 }
@@ -139,7 +136,8 @@ export function parseArgs(argv: string[], spec: Record<string, FlagInfo>): Parse
       continue;
     }
     if (kind === 'bool') {
-      flags.set(bare, true);
+      // `--flag` alone is true; `--flag=false` (or `0`) spells the value out, and never takes the next word.
+      flags.set(bare, eq === -1 ? true : parseValue(a.slice(eq + 1), spec[bare]!, bare, errors));
     } else if (eq !== -1) {
       flags.set(bare, parseValue(a.slice(eq + 1), spec[bare]!, bare, errors));
     } else if (i + 1 < argv.length) {
