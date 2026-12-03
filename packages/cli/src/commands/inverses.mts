@@ -17,14 +17,6 @@ import {
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
-import { TypedMap } from '../cli/args.mjs';
-
-function choice<T extends string, K extends string = string>(ctx: Ctx, flags: TypedMap<Partial<Record<K, string>>>, key: K, allowed: readonly T[], fallback: T): T | null {
-  const v = flags.get(key) ?? fallback;
-  if ((allowed as readonly string[]).includes(v)) return v as T;
-  ctx.err(`unknown --${key} "${v}"; expected ${allowed.join(', ')}\n`);
-  return null;
-}
 
 /**
  * Keep both ends of inverse and symmetric edges written in a vault: list what is missing or differs,
@@ -34,9 +26,9 @@ function choice<T extends string, K extends string = string>(ctx: Ctx, flags: Ty
 // @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]]
 // @lat: [[cli#Inverse edges]]
 async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>): Promise<number> {
-  const placement = choice<InversePlacement, 'placement'>(ctx, flags, 'placement', ['heading', 'end', 'frontmatter'], 'heading');
-  const propertyWinner = choice<SourceOfTruth, 'property-winner'>(ctx, flags, 'property-winner', ['declared', 'last-edited'], 'declared');
-  const deletionWinner = choice<DeletionPolicy, 'deletion-winner'>(ctx, flags, 'deletion-winner', ['keep', 'declared', 'last-edited'], 'keep');
+  const placement: InversePlacement | null = flags.get('placement') ?? 'heading';
+  const propertyWinner: SourceOfTruth | null = flags.get('property-winner') ?? 'declared';
+  const deletionWinner: DeletionPolicy | null = flags.get('deletion-winner') ?? 'keep';
   if (!placement || !propertyWinner || !deletionWinner) return EXIT_ERROR;
   const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
@@ -86,10 +78,10 @@ const INVERSES_FLAGS = flags({
   vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
   'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes in the vault' },
   write: { kind: 'bool', description: 'apply the edits (default: dry run)' },
-  placement: { kind: 'string', choices: ['heading', 'end', 'frontmatter'], description: 'where a missing end is written (default: heading)' },
+  placement: { kind: 'string', choices: ['heading', 'end', 'frontmatter'], default: 'heading', description: 'where a missing end is written (default: heading)' },
   heading: { kind: 'string', default: 'Relations', description: 'heading that collects written ends (default: Relations)' },
-  'property-winner': { kind: 'string', choices: ['declared', 'last-edited'], description: 'which end wins when properties disagree (default: declared)' },
-  'deletion-winner': { kind: 'string', choices: ['keep', 'declared', 'last-edited'], description: 'what happens when one end was removed (default: keep)' },
+  'property-winner': { kind: 'string', choices: ['declared', 'last-edited'], default: 'declared', description: 'which end wins when properties disagree (default: declared)' },
+  'deletion-winner': { kind: 'string', choices: ['keep', 'declared', 'last-edited'], default: 'keep', description: 'what happens when one end was removed (default: keep)' },
   'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
 });
 

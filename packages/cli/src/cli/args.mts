@@ -44,7 +44,6 @@ type Resolve<T> = T extends Function
 type ParsedFlagKind<F extends Pick<FlagInfo, 'choices' | 'hiddenChoices' | 'kind'>> =
   F['kind'] extends 'bool' ? boolean
   : F['kind'] extends 'int' ? number
-  : F['kind'] extends 'string' ? string
   : F extends ({ choices: readonly (infer U)[], hiddenChoices: readonly (infer V)[] }) ? U | V
   : F extends ({ choices: readonly (infer U)[] }) ? U
   : F extends ({ hiddenChoices: readonly (infer V)[] }) ? V
