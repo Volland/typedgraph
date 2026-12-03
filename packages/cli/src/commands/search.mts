@@ -25,7 +25,7 @@ export const search = command({
   summary: 'Search sections: lexical by default, hybrid when embeddings are configured',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'what to search for (words are joined)' }],
   flags: {
-    limit: { kind: 'string', placeholder: 'N', description: 'number of results' },
+    limit: { kind: 'int', placeholder: 'N', description: 'number of results' },
     lexical: { kind: 'bool', description: 'skip embeddings and rank lexically only' },
   },
   async run(ctx, args, flags) {
@@ -36,7 +36,7 @@ export const search = command({
       ctx.err(`usage: ${usageText(search)}\n`);
       return EXIT_ERROR;
     }
-    const limit = Math.max(1, Number(flags.get('limit') ?? 5) || 5);
+    const limit = Math.max(1, flags.get('limit') ?? 5);
     const docs = buildSearchDocs(project.index(), (p) => project.text(p));
     const lexical = new LexicalIndex(docs).search(query, 50);
 

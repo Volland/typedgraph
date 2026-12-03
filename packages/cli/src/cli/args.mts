@@ -1,4 +1,4 @@
-export type FlagKind = 'bool' | 'string';
+export type FlagKind = 'bool' | 'int' | 'string';
 
 /** A command-line option: how it parses, and how `--help` shows it. */
 export interface FlagInfo {
@@ -38,17 +38,27 @@ type Resolve<T> = T extends Function
   ? T
   : { [K in keyof T]: T[K] };
 
-// Determines´ the parsed type of a flag based on its kind.
-type ParsedFlagKind<F extends Pick<FlagInfo, 'kind'>> = F['kind'] extends 'bool' ? boolean : string;
+// Determines´ the parsed type of a flag based on its kind, separator, variadic, and required properties.
+type ParsedFlagKind<F extends Pick<FlagInfo, 'choices' | 'hiddenChoices' | 'kind'>> =
+  F['kind'] extends 'bool' ? boolean
+  : F['kind'] extends 'int' ? number
+  : F['kind'] extends 'string' ? string
+  : F extends ({ choices: readonly (infer U)[], hiddenChoices: readonly (infer V)[] }) ? U | V
+  : F extends ({ choices: readonly (infer U)[] }) ? U
+  : F extends ({ hiddenChoices: readonly (infer V)[] }) ? V
+  : string;
+type ParsedFlagSeparator<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator'>> = F extends { separator: string } ? ParsedFlagKind<F>[] : ParsedFlagKind<F>;
+type ParsedFlagVariadic<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator' | 'variadic'>> = F['variadic'] extends true ? ParsedFlagSeparator<F>[] : ParsedFlagSeparator<F>;
+type ParsedFlagRequired<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator' | 'variadic' | 'required'>> = F['required'] extends true ? ParsedFlagVariadic<F> : ParsedFlagVariadic<F> | undefined;
 
-/** Determines the final parsed type of a flag, taking into account its `kind` property. */
-export type ParsedFlag<F extends FlagInfo> = ParsedFlagKind<F>;
+/** Determines the final parsed type of a flag, taking into account its `kind`, `required`, and `separator` properties. */
+export type ParsedFlag<F extends FlagInfo> = ParsedFlagRequired<F>;
 
 /** Determines the parsed types of all flags in a mapping, based on their individual specifications. */
 export type ParsedFlagsMapping<T extends Record<string, FlagInfo>> = Resolve<{
-  -readonly [K in keyof T as T[K] extends { required: true } ? K : never]: ParsedFlag<T[K]>;
+  -readonly [K in keyof T as T[K] extends { required: true } ? K : never]: ParsedFlagVariadic<T[K]>;
 } & {
-  -readonly [K in keyof T as T[K] extends { required: true } ? never : K]?: ParsedFlag<T[K]>;
+  -readonly [K in keyof T as T[K] extends { required: true } ? never : K]?: ParsedFlagVariadic<T[K]>;
 }>;
 
 /** Determines the type of the `flags` argument passed to `Command.run`. */
@@ -59,10 +69,49 @@ export interface TypedMap<Mapping extends Record<string, any>> {
   has<K extends keyof Mapping>(key: K): boolean;
 }
 
+/** Determines the final parsed type of a positional argument, taking into account its `kind`, `required`, `variadic`, and `separator` properties. */
+export type ParsedArg<A extends ArgInfo> = ParsedFlagRequired<A>;
+
+/** Determines the parsed types of all positional arguments, based on their individual specifications. */
+export type ParsedArgsMapping<A extends ArgInfo[]> = Resolve<{
+  -readonly [K in keyof A]: A[K] extends ArgInfo ? ParsedArg<A[K]> : never;
+}>;
+
+
+/** Determines the type of the `args` argument passed to `Command.run`. */
+export type ParsedArgs<T extends ArgInfo[]> = ParsedArgsMapping<T>;
+
 export interface Parsed {
-  flags: Map<string, string | true>;
+  flags: Map<string, any>;
   positionals: string[];
   errors: string[];
+}
+
+function parseSingleValue(value: string, flag: FlagInfo, name: string, errors: string[]): any {
+  if (flag.choices && !flag.choices.includes(value) && !(flag.hiddenChoices && flag.hiddenChoices.includes(value))) {
+    errors.push(`unknown --${name} "${value}"; expected ${flag.choices.join(', ')}\n`);
+    return undefined;
+  } else if (flag.kind === 'bool') {
+    if (value === 'true' || value === '1') return true;
+    if (value === 'false' || value === '0') return false;
+    errors.push(`option --${name} must be one of true, false, 1 or 0: ${value}`);
+  } else if (flag.kind === 'int') {
+    try {
+      return parseInt(value, 10);
+    } catch (e) {
+      errors.push(`option --${name} must be an integer: ${value}`);
+      return undefined;
+    }
+  } else if (flag.kind === 'string') {
+    return value;
+  }
+}
+
+function parseValue(value: string, flag: FlagInfo, name: string, errors: string[]): any {
+  if (flag.separator) {
+    return value.split(flag.separator ?? ',').map(v => parseSingleValue(v, flag, name, errors));
+  }
+  return parseSingleValue(value, flag, name, errors);
 }
 
 /** Parse `--name`, `--name value`, `--name=value` and `-h`/`-V`; unknown flags are errors. */
@@ -90,11 +139,12 @@ export function parseArgs(argv: string[], spec: Record<string, FlagInfo>): Parse
     if (kind === 'bool') {
       flags.set(bare, true);
     } else if (eq !== -1) {
-      flags.set(bare, a.slice(eq + 1));
+      flags.set(bare, parseValue(a.slice(eq + 1), spec[bare]!, bare, errors));
     } else if (i + 1 < argv.length) {
-      flags.set(bare, argv[++i]!);
+      flags.set(bare, parseValue(argv[++i]!, spec[bare]!, bare, errors));
     } else {
       errors.push(`option --${bare} needs a value`);
+      continue;
     }
   }
   return { flags, positionals, errors };

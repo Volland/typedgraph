@@ -151,7 +151,7 @@ export const refs = command({
   run(ctx, args, flags) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
-    const scope = typeof flags.get('scope') === 'string' ? (flags.get('scope') as string) : 'md+code';
+    const scope = flags.get('scope') ?? 'md+code';
     if (!['md', 'code', 'md+code'].includes(scope)) {
       ctx.err(`unknown scope "${scope}"; expected md, code or md+code\n`);
       return EXIT_ERROR;
@@ -194,7 +194,7 @@ export const expand = command({
   run(ctx, args, flags) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
-    const text = flags.has('stdin') ? readFileSync(0, 'utf8') : args.join(' ');
+    const text = flags.get('stdin') ? readFileSync(0, 'utf8') : args.join(' ');
     const index = project.index();
     const found: { raw: string; section: Section }[] = [];
     const failed: string[] = [];

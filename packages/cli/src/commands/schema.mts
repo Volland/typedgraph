@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@obsigraph/core';
 import { exportShacl, importShacl, planImport, type ExistingNote } from '@obsigraph/core/src/shacl.js';
 import { parse as parseYaml } from 'yaml';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
@@ -29,13 +29,11 @@ export function readSchemaNotes(vault: string, folder: string): ExistingNote[] {
     });
 }
 
-const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
-
 // @tg: implements:: [[shacl#Commands]] {since: "2026-10-06"}
 // @lat: [[shacl#Commands]]
 // @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]]
-function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: Map<string, string | true>): number {
-  const format = str(flags, 'format') ?? 'shacl';
+function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
+  const format = flags.get('format') ?? 'shacl';
   if (format !== 'shacl') {
     ctx.err(`unknown format "${format}"; expected shacl\n`);
     return EXIT_ERROR;
@@ -43,7 +41,7 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
   const notes = readSchemaNotes(vault, folder);
   const set = schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter)));
   const bodies = new Map(notes.map((n) => [n.path, splitFrontmatter(n.text).body]));
-  const ttl = exportShacl(set, { base: str(flags, 'base'), body: (p) => bodies.get(p) ?? null });
+  const ttl = exportShacl(set, { base: flags.get('base'), body: (p) => bodies.get(p) ?? null });
   const out = resolve(ctx.cwd, outArg);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, ttl);
@@ -67,25 +65,25 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
 // @tg: implements:: [[shacl#Commands]] {since: "2026-10-06"}
 // @lat: [[shacl#Commands]]
 // @tg: implements:: [[openspec:shacl-interop#Drop report]]
-function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, flags: Map<string, string | true>): number {
+function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, flags: ParsedFlags<typeof IMPORT_FLAGS>): number {
   const file = resolve(ctx.cwd, fileArg);
   if (!existsSync(file)) {
     ctx.err(`${file} does not exist\n`);
     return EXIT_ERROR;
   }
-  const layout = str(flags, 'layout') ?? 'auto';
+  const layout = flags.get('layout') ?? 'auto';
   if (layout !== 'auto' && layout !== 'per-type' && layout !== 'single') {
     ctx.err(`unknown layout "${layout}"; expected auto, per-type or single\n`);
     return EXIT_ERROR;
   }
   let imp;
   try {
-    imp = importShacl(readFileSync(file, 'utf8'), { base: str(flags, 'base') });
+    imp = importShacl(readFileSync(file, 'utf8'), { base: flags.get('base') });
   } catch (e) {
     ctx.err(`cannot read ${relative(ctx.cwd, file)} as Turtle: ${(e as Error).message}\n`);
     return EXIT_ERROR;
   }
-  const plan = planImport(imp, readSchemaNotes(vault, folder), { folder, layout, into: str(flags, 'into'), force: flags.has('force') });
+  const plan = planImport(imp, readSchemaNotes(vault, folder), { folder, layout, into: flags.get('into'), force: !!flags.get('force') });
   for (const w of plan.writes) {
     const full = join(vault, w.path);
     mkdirSync(dirname(full), { recursive: true });
@@ -142,28 +140,34 @@ const IMPORT_FLAGS = flags({
  * Run a `schema` sub-command on its Turtle file, in the vault and schema folder its options name; a missing file
  * or a bad folder is a usage error.
  */
-function inSchemaFolder(
+function inSchemaFolder<F extends Record<string, FlagInfo> & typeof BASE_FLAGS>(
   cmd: () => Command,
-  task: (ctx: Ctx, target: string, vault: string, folder: string, flags: Map<string, string | true>) => number,
+  flags: F,
+  task: (ctx: Ctx, target: string, vault: string, folder: string, flags: NoInfer<ParsedFlags<F>>) => number,
 ): NonNullable<Command['run']> {
-  return (ctx, args, flags) => {
-    const [target] = args;
-    if (!target) {
-      ctx.err(`usage: ${usageText(cmd(), ['schema', cmd().name])}\n`);
-      return EXIT_ERROR;
-    }
-    const vault = resolve(ctx.cwd, str(flags, 'vault') ?? '.');
-    if (!existsSync(vault) || !statSync(vault).isDirectory()) {
-      ctx.err(`${vault} is not a directory\n`);
-      return EXIT_ERROR;
-    }
-    const schema = resolveSchemaFolder(vault, flags.get('schema-folder'));
-    if (schema.error) {
-      ctx.err(`${schema.error}\n`);
-      return EXIT_ERROR;
-    }
-    return task(ctx, target, vault, schema.folder, flags);
-  };
+  return command({
+    name: '',
+    summary: '',
+    flags: BASE_FLAGS,
+    run(ctx, args, flags) {
+      const [target] = args;
+      if (!target) {
+        ctx.err(`usage: ${usageText(cmd(), ['schema', cmd().name])}\n`);
+        return EXIT_ERROR;
+      }
+      const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
+      if (!existsSync(vault) || !statSync(vault).isDirectory()) {
+        ctx.err(`${vault} is not a directory\n`);
+        return EXIT_ERROR;
+      }
+      const schema = resolveSchemaFolder(vault, flags.get('schema-folder'));
+      if (schema.error) {
+        ctx.err(`${schema.error}\n`);
+        return EXIT_ERROR;
+      }
+      return task(ctx, target, vault, schema.folder, flags as ParsedFlags<F>);
+    },
+  }).run!;
 }
 
 const schemaExport: Command = {
@@ -171,7 +175,7 @@ const schemaExport: Command = {
   summary: 'Export the schema notes as SHACL shapes',
   args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, description: 'Turtle file to write' }],
   flags: EXPORT_FLAGS,
-  run: inSchemaFolder(() => schemaExport, runExport),
+  run: inSchemaFolder(() => schemaExport, EXPORT_FLAGS, runExport),
 };
 
 const schemaImport: Command = {
@@ -179,7 +183,7 @@ const schemaImport: Command = {
   summary: 'Import SHACL shapes into schema notes',
   args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, description: 'Turtle file to read' }],
   flags: IMPORT_FLAGS,
-  run: inSchemaFolder(() => schemaImport, runImport),
+  run: inSchemaFolder(() => schemaImport, IMPORT_FLAGS, runImport),
 };
 
 export const schema = command({

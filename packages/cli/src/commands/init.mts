@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { CONFIG_FILE, configFolder, DEFAULT_TEMPLATES_FOLDER, folderClash, readConfig, resolveSchemaFolder, resolveTemplatesFolder, TG_GITIGNORE, withConfig, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { walkProject } from '../walk.mjs';
-import { command, EXIT_ERROR, EXIT_OK, flags, register, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
 import { DEFAULT_SCHEMA_FOLDER, type SpecFrameworkId } from '@obsigraph/core';
@@ -384,11 +384,11 @@ function planOntology(root: string, docs: DocsDir, folder: string, templates: st
 
 /** Agents from `--agent`, else ticked in the terminal, else detected, else Claude Code; null after reporting a bad `--agent`. */
 // @tg: implements:: [[openspec:tg-agent-integration#Agent selection]]
-async function chooseAgents(ctx: Ctx, root: string, flag: string | true | undefined, interactive: boolean): Promise<Agent[] | null> {
+async function chooseAgents(ctx: Ctx, root: string, flag: string[] | undefined, interactive: boolean): Promise<Agent[] | null> {
   if (flag !== undefined) {
-    const { agents, unknown } = parseAgents(flag === true ? '' : flag);
+    const { agents, unknown } = parseAgents(flag ?? []);
     if (unknown.length || !agents.length) {
-      ctx.err(`unknown agent "${unknown.join(', ') || flag}"; expected one or more of ${AGENT_IDS.join(', ')}, comma-separated\n`);
+      ctx.err(`unknown agent "${unknown.join(', ') || flag.join(', ')}"; expected one or more of ${AGENT_IDS.join(', ')}, comma-separated\n`);
       return null;
     }
     return agents;
@@ -402,11 +402,11 @@ async function chooseAgents(ctx: Ctx, root: string, flag: string | true | undefi
 
 /** Parts from `--only`, `--skip` and the older opt-out flags, else ticked in the terminal, else all; null after reporting a bad name. */
 // @tg: implements:: [[openspec:tg-agent-integration#Setup parts]]
-async function chooseParts(ctx: Ctx, flags: Map<string, string | true>, interactive: boolean): Promise<Part[] | null> {
-  const list = (name: string): Part[] | null => {
+async function chooseParts(ctx: Ctx, flags: ParsedFlags<typeof INIT_FLAGS>, interactive: boolean): Promise<Part[] | null> {
+  const list = (name: 'only' | 'skip'): Part[] | null => {
     const v = flags.get(name);
     if (v === undefined) return [];
-    const ids = (v === true ? '' : v).split(',').map((x) => x.trim()).filter(Boolean).map((x) => PART_ALIASES[x] ?? x);
+    const ids = v.map((x) => x.trim()).filter(Boolean).map((x) => PART_ALIASES[x] ?? x);
     const bad = ids.filter((id) => !(PART_IDS as string[]).includes(id));
     if (bad.length || !ids.length) {
       ctx.err(`unknown part "${bad.join(', ') || v}" for --${name}; expected ${PART_IDS.join(', ')}, comma-separated\n`);
@@ -420,7 +420,7 @@ async function chooseParts(ctx: Ctx, flags: Map<string, string | true>, interact
   if (flags.has('skills-only')) only.push('skills', 'specs');
   if (flags.has('no-ontology')) skip.push('ontology');
   if (flags.has('no-openspec')) skip.push('specs');
-  const given = flags.has('only') || flags.has('skip') || flags.has('skills-only') || flags.has('no-ontology') || flags.has('no-openspec');
+  const given = flags.has('only') || flags.has('skip') || flags.get('skills-only') || flags.get('no-ontology') || flags.get('no-openspec');
   if (given) return (only.length ? only : PART_IDS).filter((p) => !skip.includes(p));
   if (!interactive) return [...PART_IDS];
   // Every part is offered ticked: the spec frameworks step that follows asks which framework, or none.
@@ -433,7 +433,7 @@ async function chooseParts(ctx: Ctx, flags: Map<string, string | true>, interact
  * generated files already use, which is none for a new project; null after reporting a bad name.
  */
 // @tg: implements:: [[openspec:tg-agent-integration#Integrations]]
-async function chooseIntegrations(ctx: Ctx, root: string, flag: string | true | undefined, interactive: boolean): Promise<IntegrationId[] | null> {
+async function chooseIntegrations(ctx: Ctx, root: string, flag: string[] | undefined, interactive: boolean): Promise<IntegrationId[] | null> {
   if (flag !== undefined) {
     const r = parseIntegrations(flag);
     if ('error' in r) {
@@ -467,10 +467,10 @@ export function recommendSpec(root: string): { id: SpecFrameworkId; reason: stri
  * after reporting a bad name.
  */
 // @tg: implements:: [[openspec:spec-frameworks#Framework choice]]
-async function chooseSpecs(ctx: Ctx, root: string, flag: string | true | undefined, interactive: boolean): Promise<SpecFrameworkId[] | null> {
+async function chooseSpecs(ctx: Ctx, root: string, flag: string[] | undefined, interactive: boolean): Promise<SpecFrameworkId[] | null> {
   const detected = detectSpecs(root);
   if (flag !== undefined) {
-    const ids = (flag === true ? '' : flag).split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+    const ids = flag.map((x) => x.trim().toLowerCase()).filter(Boolean);
     if (ids.length === 1 && ids[0] === 'none') return [];
     const bad = ids.filter((id) => !specSetup(id));
     if (bad.length || !ids.length) {
@@ -548,9 +548,9 @@ async function installSpecs(ctx: Ctx, root: string, specs: readonly SpecFramewor
  * reporting a bad `--docs`.
  */
 // @tg: implements:: [[openspec:tg-agent-integration#Docs folder choice]]
-async function chooseDocs(ctx: Ctx, root: string, flag: string | true | undefined, ask: boolean): Promise<{ dir: DocsDir; notes: string[] } | null> {
-  if (flag !== undefined && !(DOCS_DIRS as readonly unknown[]).includes(flag)) {
-    ctx.err(`unknown docs folder "${flag === true ? '' : flag}"; expected ${DOCS_DIRS.join(' or ')}\n`);
+async function chooseDocs(ctx: Ctx, root: string, flag: string | undefined, ask: boolean): Promise<{ dir: DocsDir; notes: string[] } | null> {
+  if (flag !== undefined && !(DOCS_DIRS as readonly string[]).includes(flag)) {
+    ctx.err(`unknown docs folder "${flag}"; expected ${DOCS_DIRS.join(' or ')}\n`);
     return null;
   }
   const existing = existingDocsDir(root);

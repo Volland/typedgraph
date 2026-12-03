@@ -507,7 +507,7 @@ export const migrate: Command = {
       }
       throw e;
     }
-    const plan = planMigration(project, { setup: !flags.has('no-setup'), since: !flags.has('no-since'), keepLat: flags.has('keep-lat'), infer: flags.has('infer'), schemaFolder: typeof schemaFlag === 'string' ? schema.folder : undefined, templatesFolder: typeof templatesFlag === 'string' ? templates.folder : undefined });
+    const plan = planMigration(project, { setup: !flags.get('no-setup'), since: !flags.get('no-since'), keepLat: flags.has('keep-lat'), infer: flags.has('infer'), schemaFolder: typeof schemaFlag === 'string' ? schema.folder : undefined, templatesFolder: typeof templatesFlag === 'string' ? templates.folder : undefined });
     const write = !flags.has('dry-run');
     const escaping = outsideRoot(root, plan.changes.map((c) => c.path));
     if (escaping.length) {

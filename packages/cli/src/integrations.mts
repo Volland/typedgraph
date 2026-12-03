@@ -13,8 +13,8 @@ export type IntegrationId = (typeof INTEGRATIONS)[number]['id'];
 export const INTEGRATION_IDS: IntegrationId[] = INTEGRATIONS.map((i) => i.id);
 
 /** Parse an `--integrations` value: comma-separated ids or `none`; null with the message for an unknown one. */
-export function parseIntegrations(flag: string | true): { ids: IntegrationId[] } | { error: string } {
-  const ids = (flag === true ? '' : flag).split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+export function parseIntegrations(flag: string[]): { ids: IntegrationId[] } | { error: string } {
+  const ids = flag.map((x) => x.trim().toLowerCase()).filter(Boolean);
   if (ids.length === 1 && ids[0] === 'none') return { ids: [] };
   const bad = ids.filter((id) => !(INTEGRATION_IDS as string[]).includes(id));
   if (bad.length || !ids.length) return { error: `unknown integration "${bad.join(', ') || flag}"; expected one or more of ${INTEGRATION_IDS.join(', ')}, comma-separated, or none` };

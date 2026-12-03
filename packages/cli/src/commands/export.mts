@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, sym
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@obsigraph/core';
 import { existingDocsDir } from '../root.mjs';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { readOkfNotes } from '../okf.mjs';
 import { Project } from '../project.mjs';
@@ -35,14 +35,13 @@ function verify(out: string): Finding[] {
 // @tg: implements:: [[okf#Export]] {since: "2026-10-06"}
 // @lat: [[okf#Export]]
 // @tg: implements:: [[openspec:okf-compat#OKF change report]]
-function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: Map<string, string | true>): number {
+function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const { notes, others } = readOkfNotes(base);
   if (!notes.length) {
     ctx.err(`no markdown notes found under ${base}\n`);
     return EXIT_ERROR;
   }
-  const str = (k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
-  const { files, attachments, report } = exportOkf(notes, { defaultType: str('default-type'), title: str('title'), attachments: others });
+  const { files, attachments, report } = exportOkf(notes, { defaultType: flags.get('default-type'), title: flags.get('title'), attachments: others });
   for (const f of files) {
     const full = join(out, f.path);
     mkdirSync(dirname(full), { recursive: true });
@@ -92,14 +91,15 @@ export const exportCmd = command({
       ctx.err(`usage: ${usageText(exportCmd)}\n`);
       return EXIT_ERROR;
     }
-    const format = typeof flags.get('format') === 'string' ? (flags.get('format') as string) : 'lat';
+    const format = flags.get('format') ?? 'lat';
     if (format !== 'lat' && format !== 'okf') {
       ctx.err(`unknown format "${format}"; expected lat or okf\n`);
       return EXIT_ERROR;
     }
     const out = resolve(ctx.cwd, outArg);
-    const vault = resolve(ctx.cwd, typeof flags.get('vault') === 'string' ? (flags.get('vault') as string) : '.');
-    const base = typeof flags.get('folder') === 'string' ? join(vault, flags.get('folder') as string) : vault;
+    const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
+    const relativeFolder = flags.get('folder');
+    const base = relativeFolder ? join(vault, relativeFolder) : vault;
     if (!existsSync(base) || !statSync(base).isDirectory()) {
       ctx.err(`${base} is not a directory\n`);
       return EXIT_ERROR;
@@ -168,7 +168,7 @@ export const importCmd = command({
       ctx.err(`${src} is not a lat.md directory\n`);
       return EXIT_ERROR;
     }
-    const dest = join(ctx.root, typeof flags.get('into') === 'string' ? (flags.get('into') as string) : 'lat.md');
+    const dest = join(ctx.root, flags.get('into') ?? 'lat.md');
     if (inside(dest, src) || inside(src, dest)) {
       ctx.err('source and destination overlap\n');
       return EXIT_ERROR;

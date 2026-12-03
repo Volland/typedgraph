@@ -4,6 +4,7 @@ import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
+import { TypedMap } from '../cli/args.mjs';
 
 // Split so tg check does not read the help text as an annotation.
 const TG = '@' + 'tg:';
@@ -15,7 +16,7 @@ const BUILTIN_PROPS = new Set(['id', 'test']);
 /** Labels every node of a kind has; they say nothing about its type in the ontology. */
 const GENERIC_LABELS = new Set(['Section', ELEMENT_LABEL]);
 
-function load(ctx: Ctx, flags: Map<string, string | true>): { set: SchemaSet; folder: string } | { error: string } {
+function load(ctx: Ctx, flags: TypedMap<{'schema-folder'?: string}>): { set: SchemaSet; folder: string } | { error: string } {
   const { folder, error } = resolveSchemaFolder(ctx.root, flags.get('schema-folder'));
   if (error) return { error };
   const notes = readSchemaNotes(ctx.root, folder);
@@ -328,7 +329,7 @@ export const ontology = command({
 });
 
 /** Load the ontology from the schema folder the options name, then run `task` on it. */
-function withOntology(task: (ctx: Ctx, set: SchemaSet, folder: string) => number): (ctx: Ctx, args: string[], flags: Map<string, string | true>) => number {
+function withOntology(task: (ctx: Ctx, set: SchemaSet, folder: string) => number): (ctx: Ctx, args: string[], flags: TypedMap<{'schema-folder'?: string}>) => number {
   return (ctx, _args, flags) => {
     const loaded = load(ctx, flags);
     if ('error' in loaded) {

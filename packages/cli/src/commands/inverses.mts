@@ -15,14 +15,12 @@ import {
   type NoteInput,
 } from '@obsigraph/core';
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
+import { TypedMap } from '../cli/args.mjs';
 
-
-const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
-
-function choice<T extends string>(ctx: Ctx, flags: Map<string, string | true>, key: string, allowed: readonly T[], fallback: T): T | null {
-  const v = str(flags, key) ?? fallback;
+function choice<T extends string, K extends string = string>(ctx: Ctx, flags: TypedMap<Partial<Record<K, string>>>, key: K, allowed: readonly T[], fallback: T): T | null {
+  const v = flags.get(key) ?? fallback;
   if ((allowed as readonly string[]).includes(v)) return v as T;
   ctx.err(`unknown --${key} "${v}"; expected ${allowed.join(', ')}\n`);
   return null;
@@ -35,12 +33,12 @@ function choice<T extends string>(ctx: Ctx, flags: Map<string, string | true>, k
  */
 // @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]]
 // @lat: [[cli#Inverse edges]]
-async function runInverses(ctx: Ctx, flags: Map<string, string | true>): Promise<number> {
-  const placement = choice<InversePlacement>(ctx, flags, 'placement', ['heading', 'end', 'frontmatter'], 'heading');
-  const propertyWinner = choice<SourceOfTruth>(ctx, flags, 'property-winner', ['declared', 'last-edited'], 'declared');
-  const deletionWinner = choice<DeletionPolicy>(ctx, flags, 'deletion-winner', ['keep', 'declared', 'last-edited'], 'keep');
+async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>): Promise<number> {
+  const placement = choice<InversePlacement, 'placement'>(ctx, flags, 'placement', ['heading', 'end', 'frontmatter'], 'heading');
+  const propertyWinner = choice<SourceOfTruth, 'property-winner'>(ctx, flags, 'property-winner', ['declared', 'last-edited'], 'declared');
+  const deletionWinner = choice<DeletionPolicy, 'deletion-winner'>(ctx, flags, 'deletion-winner', ['keep', 'declared', 'last-edited'], 'keep');
   if (!placement || !propertyWinner || !deletionWinner) return EXIT_ERROR;
-  const vault = resolve(ctx.cwd, str(flags, 'vault') ?? '.');
+  const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
     ctx.err(`${vault} is not a directory\n`);
     return EXIT_ERROR;
@@ -50,11 +48,11 @@ async function runInverses(ctx: Ctx, flags: Map<string, string | true>): Promise
   // Frontmatter placement writes links there, so they must be read as edges to count as written.
   const graph = new Graph(pathResolver(() => paths), undefined, { frontmatterEdges: placement === 'frontmatter' || flags.has('frontmatter-edges'), parseYaml });
   for (const n of notes) graph.upsertNote(n);
-  const set = schemasFromGraph(graph, normalizeFolder(str(flags, 'schema-folder') ?? DEFAULT_SCHEMA_FOLDER));
+  const set = schemasFromGraph(graph, normalizeFolder(flags.get('schema-folder') ?? DEFAULT_SCHEMA_FOLDER));
   const texts = new Map(notes.map((n) => [n.path, n.text]));
   const plan = planInverseSync(graph, set, (p) => texts.get(p) ?? null, {
     placement,
-    heading: str(flags, 'heading') ?? DEFAULT_INVERSE_HEADING,
+    heading: flags.get('heading') ?? DEFAULT_INVERSE_HEADING,
     propertyWinner,
     deletionWinner,
     mtime: (p) => {
