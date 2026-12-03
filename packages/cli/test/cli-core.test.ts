@@ -303,7 +303,7 @@ it('sets a bool option alone or from =true or =1, and leaves it unset for =false
   expect((await parse('--quiet=true')).got?.flags).toEqual({ quiet: true });
   const bad = await parse('--quiet=maybe');
   expect(bad.code).toBe(2);
-  expect(bad.err).toBe('option --quiet must be one of true, false, 1 or 0: maybe\n');
+  expect(bad.err).toBe('invalid value "maybe" for --quiet; expected one of true, false, 1 or 0\n');
 });
 
 // @lat: [[tests/cli-core#Option parsing#Unknown and incomplete options]]
@@ -324,7 +324,7 @@ it('reads an int option as a number and rejects anything that is not an integer'
   for (const v of ['five', '3.5', '', '1e3']) {
     const r = await parse(`--limit=${v}`);
     expect(r.code, v).toBe(2);
-    expect(r.err, v).toBe(`option --limit must be an integer: ${v}\n`);
+    expect(r.err, v).toBe(`invalid value "${v}" for --limit; expected an integer\n`);
   }
 });
 
@@ -333,7 +333,7 @@ it('reads an int option as a number and rejects anything that is not an integer'
 it('accepts only the declared and hidden choices, and names only the declared ones', async () => {
   expect((await parse('--format', 'yaml')).got?.flags).toEqual({ format: 'yaml' });
   expect((await parse('--format', 'yml')).got?.flags).toEqual({ format: 'yml' });
-  expect(await parse('--format', 'xml')).toEqual({ code: 2, got: undefined, err: 'unknown --format "xml"; expected json, yaml\n' });
+  expect(await parse('--format', 'xml')).toEqual({ code: 2, got: undefined, err: 'invalid value "xml" for --format; expected one of json, yaml\n' });
 });
 
 // @lat: [[tests/cli-core#Option parsing#Separated values]]
@@ -344,7 +344,7 @@ it('splits a separated option into trimmed parts and checks each one', async () 
   expect(await parse('--agent', 'claude,vim,ed')).toEqual({
     code: 2,
     got: undefined,
-    err: 'unknown --agent "vim"; expected claude, cursor\nunknown --agent "ed"; expected claude, cursor\n',
+    err: 'invalid value "vim" for --agent; expected one of claude, cursor\ninvalid value "ed" for --agent; expected one of claude, cursor\n',
   });
 });
 
@@ -354,7 +354,7 @@ it("prints an option's own message for a rejected value, every message on its ow
   expect(await parse('--level', 'mid', '--limit', 'x')).toEqual({
     code: 2,
     got: undefined,
-    err: 'no level "mid"; try low or high\noption --limit must be an integer: x\n',
+    err: 'no level "mid"; try low or high\ninvalid value "x" for --limit; expected an integer\n',
   });
 });
 

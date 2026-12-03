@@ -118,11 +118,11 @@ An undeclared option is `unknown option --name`, and a string option without a v
 
 ### Integer values
 
-An `int` option arrives as a number; a value that is not an integer is `option --name must be an integer: value`.
+An `int` option arrives as a number; a value that is not an integer is `invalid value "value" for --name; expected an integer`.
 
 ### Choices
 
-A string option with `choices` rejects any other value as `unknown --name "value"; expected a, b`, listing only the visible choices, and accepts its `hiddenChoices`.
+A string option with `choices` rejects any other value as `invalid value "value" for --name; expected one of a, b`, listing only the visible choices, and accepts its `hiddenChoices`.
 
 ### Separated values
 

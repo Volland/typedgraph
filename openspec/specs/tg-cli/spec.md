@@ -145,11 +145,11 @@ The CLI SHALL read a command's options, and the global options, from the declara
 
 #### Scenario: Integer option
 - **WHEN** a command declares an integer option `limit` and a user gives `--limit 5`
-- **THEN** the command reads the number 5, and `--limit five` prints `option --limit must be an integer: five` and exits 2
+- **THEN** the command reads the number 5, and `--limit five` prints `invalid value "five" for --limit; expected an integer` and exits 2
 
 #### Scenario: Option choices
 - **WHEN** a command declares a string option `format` with choices `json` and `yaml` and the hidden choice `yml`, and a user gives `--format xml`
-- **THEN** the CLI prints `unknown --format "xml"; expected json, yaml` and exits 2, while `--format yml` is accepted
+- **THEN** the CLI prints `invalid value "xml" for --format; expected one of json, yaml` and exits 2, while `--format yml` is accepted
 
 #### Scenario: Separated values
 - **WHEN** a command declares a string option `agent` with separator `,` and choices `claude` and `cursor`, and a user gives `--agent "claude, cursor"`
