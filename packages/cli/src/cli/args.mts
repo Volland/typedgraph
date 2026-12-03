@@ -91,15 +91,15 @@ export interface Parsed {
 
 function parseSingleValue(value: string, flag: FlagInfo, name: string, errors: string[]): any {
   if (flag.choices && !flag.choices.includes(value) && !(flag.hiddenChoices && flag.hiddenChoices.includes(value))) {
-    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `unknown --${name} "${value}"; expected ${flag.choices.join(', ')}`);
+    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected one of ${flag.choices.join(', ')}`);
     return undefined;
   } else if (flag.kind === 'bool') {
     if (value === 'true' || value === '1') return true;
     if (value === 'false' || value === '0') return false;
-    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `option --${name} must be one of true, false, 1 or 0: ${value}`);
+    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected one of true, false, 1 or 0`);
   } else if (flag.kind === 'int') {
     if (/^[+-]?\d+$/.test(value.trim())) return Number(value);
-    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `option --${name} must be an integer: ${value}`);
+    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected an integer`);
     return undefined;
   } else if (flag.kind === 'string') {
     return value;
