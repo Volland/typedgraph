@@ -23,6 +23,40 @@ export interface ArgInfo extends FlagInfo {
   variadic?: boolean;
 }
 
+export function flag<const T extends FlagInfo>(spec: T): T {
+  return spec;
+}
+
+export function flags<const T extends Record<string, FlagInfo>>(specs: T): T {
+  return specs;
+}
+
+/** "Flattens" a type for better readability in type hints. */
+type Resolve<T> = T extends Function
+  ? T
+  : { [K in keyof T]: T[K] };
+
+// Determines´ the parsed type of a flag based on its kind.
+type ParsedFlagKind<F extends Pick<FlagInfo, 'kind'>> = F['kind'] extends 'bool' ? boolean : string;
+
+/** Determines the final parsed type of a flag, taking into account its `kind` property. */
+export type ParsedFlag<F extends FlagInfo> = ParsedFlagKind<F>;
+
+/** Determines the parsed types of all flags in a mapping, based on their individual specifications. */
+export type ParsedFlagsMapping<T extends Record<string, FlagInfo>> = Resolve<{
+  -readonly [K in keyof T as T[K] extends { required: true } ? K : never]: ParsedFlag<T[K]>;
+} & {
+  -readonly [K in keyof T as T[K] extends { required: true } ? never : K]?: ParsedFlag<T[K]>;
+}>;
+
+/** Determines the type of the `flags` argument passed to `Command.run`. */
+export type ParsedFlags<F extends Record<string, FlagInfo>> = TypedMap<Resolve<ParsedFlagsMapping<F>>>;
+
+export interface TypedMap<Mapping extends Record<string, any>> {
+  get<K extends keyof Mapping>(key: K): Mapping[K];
+  has<K extends keyof Mapping>(key: K): boolean;
+}
+
 export interface Parsed {
   flags: Map<string, string | true>;
   positionals: string[];

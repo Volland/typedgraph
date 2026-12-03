@@ -1,5 +1,6 @@
-import type { ArgInfo, FlagInfo } from './args.mjs';
+import type { ArgInfo, FlagInfo, ParsedArgs, ParsedFlags } from './args.mjs';
 import type { Ctx } from './context.mjs';
+import type { GLOBAL_FLAGS } from '../cli.mjs';
 
 export interface Command {
   name: string;
@@ -24,3 +25,21 @@ export interface Command {
    */
   run?(ctx: Ctx, args: string[], flags: Map<string, string | true>): Promise<number> | number;
 }
+
+export function command<
+  const A extends ArgInfo[],
+  const F extends Record<string, FlagInfo>,
+>(
+  command: Omit<Command, "args" | "flags" | "run"> & {
+    args?: A;
+    flags?: F;
+    run?(ctx: Ctx, args: string[], flags: NoInfer<ParsedFlags<F & typeof GLOBAL_FLAGS>>): Promise<number> | number;
+  }
+): (Omit<Command, "args" | "flags"> & { args: A; flags: F; }) {
+  return {
+    ...command,
+    args: command.args ?? {} as A,
+    flags: command.flags ?? {} as F,
+    run: command.run as any,
+  };
+};
