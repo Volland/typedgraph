@@ -12,7 +12,6 @@ A misspelled type name goes unnoticed. `to: Compnay` in an edge type, `worksAt: 
 - The unknown name is kept, not dropped, unlike `unknown-base-type`: an endpoint that names only unknown types still accepts no typed node, and a note keeps its label.
 - A vault that declares only edge types (such as the shared core) reports nothing, so an ontology of edge types can name the types of another one.
 - `tg validate` and the plugin report it through the schema diagnostics; `tg validate --schema-only` reports the declaration findings. `tg ontology check` reports both declaration findings and doc files typed with an undeclared type, with the closest declared name as a suggestion.
-- The code ontology declares `CodeSymbol` and `CodeFile`, the labels tg's code layer gives code nodes, which the code, requirements and team ontologies name as endpoints.
 - TGS 0.8 is started as a draft: 0.7 is archived unchanged in `spec/tgs/archive/v0.7/`, section 9 and the diagnostics table add `unknown-type`, and conformance example 11 shows it. Every 0.7 note is a valid 0.8 note.
 
 ## Capabilities
@@ -30,6 +29,6 @@ None.
 ## Impact
 
 - `packages/core/src/schema/schema.ts` (`schemaSetFromNotes`, `validateSchemas`, `TGS_VERSION`), `packages/cli/src/commands/ontology.mts` (`checkOntology`).
-- The code ontology in `Types/`, `packages/cli/templates/ontology/` and `ontologies/code/`.
+- This repository's own code ontology in `Types/`.
 - `spec/tgs/` (SPEC.md, JSON Schema `$id`, examples 01, 05, 09 and the new 11, `archive/v0.7/`), `site/build-spec.mjs`.
-- Projects whose own `Types/` name a type they do not declare see new warnings; projects with an older bundled code ontology see them for `CodeSymbol` and `CodeFile` until they update it.
+- Projects whose own `Types/` name a type they do not declare see new warnings.

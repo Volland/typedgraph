@@ -152,7 +152,7 @@ An unknown supertype changes what a type inherits, so it must not take effect. A
 
 <option id="error" outcome="rejected">
 
-Report it as an error, like `unknown-base-type`. It would fail CI for every project whose code ontology predates `CodeSymbol` and `CodeFile` until it updated, for a mistake that breaks no declaration.
+Report it as an error, like `unknown-base-type`. It would fail CI for a name that an ontology not yet installed may declare, for a mistake that breaks no declaration.
 
 </option>
 
@@ -162,8 +162,14 @@ Drop the unknown name from `from`, `to` or the targets. An endpoint that named o
 
 </option>
 
-<option id="host-labels" outcome="rejected">
+<option id="host-labels" outcome="chosen">
 
-Let a host treat its own labels, such as tg's `CodeSymbol` and `CodeFile`, as declared. The ontology would then not describe every type its edge types name, and other TGS tools would still report them.
+tg treats the labels it gives the nodes it makes itself, `Section`, `CodeFile` and `CodeSymbol`, as declared. Those nodes exist in every tg graph whatever the ontology says, so a project whose own schema or code ontology names them without declaring them gets no warning. TGS lets a host do this with a MAY. The built-in types do not switch the check on: an ontology of edge types alone stays quiet.
+
+</option>
+
+<option id="declare-only" outcome="rejected">
+
+Rely only on the code ontology declaring `CodeSymbol` and `CodeFile`. Every project with an older `code-types.md` or its own ontology would see warnings for nodes tg itself made, and `Section` would need a declaration nobody writes.
 
 </option>

@@ -807,16 +807,28 @@ function resolveAliasReferences(set: SchemaSet): void {
 }
 
 /**
+ * Labels Typed Graph gives the nodes it makes itself: lat.md sections and derived code files and
+ * symbols. They count as declared types, so edge types and notes may name them without a schema.
+ */
+// @tg: implements:: [[openspec:schema-notes#Unknown type names]]
+export const BUILTIN_TYPES: ReadonlySet<string> = new Set(['Section', 'CodeFile', 'CodeSymbol']);
+
+/** True when a schema note declares `name`, or it is one of the {@link BUILTIN_TYPES}. */
+export function isKnownType(name: string, set: Pick<SchemaSet, 'declared'>): boolean {
+  return set.declared.has(name) || BUILTIN_TYPES.has(name);
+}
+
+/**
  * Report every type name a declaration uses that no schema declares (TGS 0.8): an edge type's
- * `from` and `to`, a type's edge rule targets and an element's `type`. The name is kept, so an
- * endpoint that names only unknown types still rejects every typed node. Nothing is reported when
- * no type is declared, as in an ontology of edge types only.
+ * `from` and `to`, a type's edge rule targets and an element's `type`; the built-in types count as
+ * declared. The name is kept, so an endpoint that names only unknown types still rejects every
+ * typed node. Nothing is reported when no type is declared, as in an ontology of edge types only.
  */
 // @tg: implements:: [[openspec:schema-notes#Unknown type names]]
 function checkTypeNames(set: SchemaSet): void {
   if (set.declared.size === 0) return;
   const check = (names: readonly string[] | null | undefined, path: string, where: string) => {
-    for (const n of names ?? []) if (!set.declared.has(n)) set.diagnostics.push({ path, line: 0, column: 0, message: `${where} names '${n}', which is not a declared type`, code: 'unknown-type' });
+    for (const n of names ?? []) if (!isKnownType(n, set)) set.diagnostics.push({ path, line: 0, column: 0, message: `${where} names '${n}', which is not a declared type`, code: 'unknown-type' });
   };
   const elements = (list: readonly ElementSchema[] | undefined, path: string, owner: string) => {
     for (const el of list ?? []) {
@@ -1069,7 +1081,7 @@ export function validateSchemas(graph: Graph, set: SchemaSet): Diagnostic[] {
     const written = writtenOf(n);
     const labels = written.join(', ');
     // A written type that no schema declares (TGS 0.8); the note is still read with its other labels.
-    if (set.declared.size > 0) for (const l of written) if (!set.declared.has(l)) at(n.id, 0, 'unknown-type', `Type '${l}' is not a declared type`);
+    if (set.declared.size > 0) for (const l of written) if (!isKnownType(l, set)) at(n.id, 0, 'unknown-type', `Type '${l}' is not a declared type`);
     for (const l of written) if (set.schemas.get(l)?.abstract) at(n.id, 0, 'abstract-type', `Type '${l}' is abstract; use one of its subtypes${subtypesOf(l, set).length ? ` (${subtypesOf(l, set).join(', ')})` : ''}`);
     const schema = mergeSchemas(full(n), set.schemas);
     if (!schema) continue;

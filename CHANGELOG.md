@@ -9,7 +9,7 @@ Unknown type names are marked with a new `unknown-type` diagnostic to catch typo
 ### Added
 
 - **`unknown-type` warning (TGS 0.8 draft).** A type name that no schema declares is reported wherever it is named: an edge type's `from` or `to`, a type's edge rule targets, an element's `type` and a note's `type`. The name is kept, so a misspelled endpoint still rejects the nodes it should have accepted. Nothing is reported while the ontology declares no type, so the shared core of edge types stays quiet on its own. `tg validate` and the plugin's diagnostics show it, and `tg ontology check` reports both the declarations and lat.md files typed with an undeclared type, with the closest declared name.
-  - **The code ontology declares `CodeSymbol` and `CodeFile`**, the labels of the code nodes tg derives, which its edge types and the requirements and team ontologies name as endpoints. A project with an older `Types/code-types.md` sees `unknown-type` warnings for them until it adds the two types.
+  - **Built-in types.** tg treats `Section`, `CodeFile` and `CodeSymbol`, the labels of the nodes it makes itself, as declared types that never raise `unknown-type`. The code, requirements and team ontologies name the two code types as endpoints without declaring them, and get no warning for them.
   - **Specification.** The 0.8 draft adds the `unknown-type` diagnostic and conformance example `11-unknown-type`.
 
 ## 0.33.2 — 2026-12-08

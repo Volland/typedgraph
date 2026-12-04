@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Graph, readSchemaNote, schemaSetFromNotes, severityOf, validateSchemas, validateVault, type NoteInput, type SchemaSet } from '../src/index.js';
+import { BUILTIN_TYPES, Graph, readSchemaNote, schemaSetFromNotes, severityOf, validateSchemas, validateVault, type NoteInput, type SchemaSet } from '../src/index.js';
 
 const setOf = (notes: Record<string, Record<string, unknown>>): SchemaSet => schemaSetFromNotes(Object.entries(notes).map(([p, fm]) => readSchemaNote(p, fm)));
 const unknown = (set: SchemaSet) => set.diagnostics.filter((d) => d.code === 'unknown-type').map((d) => `${d.path}: ${d.message}`);
@@ -76,6 +76,18 @@ describe('unknown-type', () => {
     const set = setOf({ 'Types/T.md': fm });
     expect(set.diagnostics).toEqual([]);
     expect(validateSchemas(vault([{ path: 'Types/T.md', text: '', frontmatter: fm }, note('Ann.md', 'Person')]), set)).toEqual([]);
+  });
+
+  // @tg: verifies:: [[tests/unknown-type#Built-in types are declared]] {level: unit}
+  // @lat: [[tests/unknown-type#Built-in types are declared]]
+  // @tg: verifies:: [[openspec:schema-notes#Unknown type names#Built-in node types]]
+  it('counts the built-in Section, CodeFile and CodeSymbol as declared without a schema', () => {
+    expect([...BUILTIN_TYPES]).toEqual(['Section', 'CodeFile', 'CodeSymbol']);
+    const fm = { schemas: { Decision: { edges: { about: 'Section' }, elements: { snippet: { type: 'CodeSymbol' } } } }, edgeTypes: { implements: { from: ['CodeSymbol', 'CodeFile'], to: 'Decision' } } };
+    const set = setOf({ 'Types/T.md': fm });
+    expect(set.diagnostics).toEqual([]);
+    const notes = [{ path: 'Types/T.md', text: '', frontmatter: fm }, note('Overview.md', ['Decision', 'Section']), note('store.ts.md', 'CodeFile')];
+    expect(validateSchemas(vault(notes), set)).toEqual([]);
   });
 
   // @tg: verifies:: [[tests/unknown-type#Edge types alone stay quiet]] {level: unit}

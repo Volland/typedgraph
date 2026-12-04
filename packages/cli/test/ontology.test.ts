@@ -100,9 +100,7 @@ it('lists the ontology tg init installs', async () => {
   await tg(dir, ['init', '--agent', 'claude']);
   const r = await tg(dir, ['ontology', '--json']);
   const o = JSON.parse(r.out) as { types: { type: string; properties: { name: string }[] }[]; edgeTypes: { type: string; from: string[]; to: string[] }[] };
-  expect(o.types).toHaveLength(8);
-  // Six intent types, and the two code types tg generates, which edge types name as endpoints.
-  expect(o.types.map((t) => t.type)).toEqual(expect.arrayContaining(['CodeFile', 'CodeSymbol']));
+  expect(o.types).toHaveLength(6);
   expect(o.types.find((t) => t.type === 'Decision')!.properties.map((p) => p.name)).toContain('status');
   // Ten from the code ontology, three (contradicts, derived_from, cites) from the shared core.
   expect(o.edgeTypes).toHaveLength(13);

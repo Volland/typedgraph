@@ -1,4 +1,4 @@
-import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema } from '@obsigraph/core';
+import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema } from '@obsigraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
@@ -237,7 +237,7 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
     for (const t of writtenTypesOf(graph, n)) {
       // A doc typed with a type the ontology does not declare: reported once per file and type, like an abstract one.
       // Code, spec and element nodes get labels from tg or from declarations, which are checked above.
-      if (set.declared.size > 0 && !set.declared.has(t) && graph.writtenLabels(n.id).includes('Section')) {
+      if (set.declared.size > 0 && !isKnownType(t, set) && graph.writtenLabels(n.id).includes('Section')) {
         const at = where(graph, n.id, Number(n.props.startLine ?? n.props.line ?? 1));
         if (seen.has(`${at.file}\0${t}`)) continue;
         seen.add(`${at.file}\0${t}`);

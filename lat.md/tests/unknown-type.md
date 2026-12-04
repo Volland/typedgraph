@@ -24,6 +24,10 @@ A note typed `[Person, Robot]` gets `unknown-type` for `Robot` and is still chec
 
 Abstract types and supertypes named by `is`, `from` and `to` count as declared, and their notes and subtypes raise nothing.
 
+## Built-in types are declared
+
+`Section`, `CodeFile` and `CodeSymbol`, the labels tg gives the nodes it makes, count as declared in endpoints, edge rules, element types and note types without any schema.
+
 ## Edge types alone stay quiet
 
 An ontology of edge types alone reports no `unknown-type`, neither for its endpoints nor for typed notes.
