@@ -1,6 +1,6 @@
 import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, type CodeMode, type QueryResult, type Value } from '@obsigraph/core';
 import { parseYaml } from '@obsigraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, givenFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
@@ -36,7 +36,7 @@ export const cypher = command({
       ctx.err(`usage: ${usageText(cypher)}\n`);
       return EXIT_ERROR;
     }
-    const schema = resolveSchemaFolder(ctx.root, flags.get('schema-folder'));
+    const schema = resolveSchemaFolder(ctx.root, givenFlag(flags, 'schema-folder'));
     if (schema.error) {
       ctx.err(`${schema.error}\n`);
       return EXIT_ERROR;

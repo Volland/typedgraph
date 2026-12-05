@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { validateVault, type VaultFinding, type NoteInput } from '@obsigraph/core';
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, VERSION, type Ctx, type ParsedFlags } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, VERSION, type Ctx, type ParsedFlags, givenFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder } from '../config.mjs';
 
@@ -105,7 +105,7 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
     ctx.err(`${vault} is not a directory\n`);
     return EXIT_ERROR;
   }
-  const schema = resolveSchemaFolder(vault, flags.get('schema-folder'));
+  const schema = resolveSchemaFolder(vault, givenFlag(flags, 'schema-folder'));
   if (schema.error) {
     ctx.err(`${schema.error}\n`);
     return EXIT_ERROR;

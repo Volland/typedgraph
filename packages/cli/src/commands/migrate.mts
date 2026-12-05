@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { DEFAULT_SCHEMA_FOLDER, isSpecTarget, LatIndex, parseMarkdown, readSchemaNote, schemaSetFromNotes, splitFrontmatter, type EdgeTypeSchema, type SchemaSet, type Section, type SpecIndex } from '@obsigraph/core';
 import { parse as parseYaml } from 'yaml';
-import { EXIT_ERROR, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { EXIT_ERROR, EXIT_OK, register, type Command, type Ctx, givenFlag } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { existingDocsDir, type DocsDir } from '../root.mjs';
@@ -488,9 +488,9 @@ export const migrate: Command = {
       ctx.err(`${root} has no lat.md/ or tg.md/ docs folder; nothing to migrate. Run tg init to start one.\n`);
       return EXIT_ERROR;
     }
-    const schemaFlag = flags.get('schema-folder');
+    const schemaFlag = givenFlag(flags, 'schema-folder');
     const schema = resolveSchemaFolder(root, schemaFlag);
-    const templatesFlag = flags.get('templates-folder');
+    const templatesFlag = givenFlag(flags, 'templates-folder');
     const templates = resolveTemplatesFolder(root, templatesFlag);
     const folderError = schema.error ?? templates.error ?? folderClash(schema.folder, templates.folder);
     if (folderError) {

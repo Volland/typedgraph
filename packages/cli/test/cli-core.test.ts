@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { command, flags, register, run, type Command, type Io } from '../src/cli.mjs';
-import { parseArgs } from '../src/cli/args.mjs';
+import { givenFlag, parseArgs, type ParsedFlags } from '../src/cli/args.mjs';
 import { findRoot } from '../src/root.mjs';
 import { help } from '../src/commands/help.mjs';
 
@@ -304,6 +304,30 @@ it('sets a bool option alone or from =true or =1, and leaves it unset for =false
   const bad = await parse('--quiet=maybe');
   expect(bad.code).toBe(2);
   expect(bad.err).toBe('invalid value "maybe" for --quiet; expected one of true, false, 1 or 0\n');
+});
+
+// @lat: [[tests/cli-core#Option parsing#Default values]]
+// @tg: verifies:: [[openspec:tg-cli#Option parsing#Option default]] {level: unit}
+it('returns a parsed default from get for an option not given, while has stays false', () => {
+  const spec = flags({
+    mode: { kind: 'string', choices: ['fast', 'slow'], default: 'fast' },
+    count: { kind: 'int', default: '3' },
+    tags: { kind: 'string', separator: ',', default: 'a, b' },
+    loud: { kind: 'bool', default: 'true' },
+    plain: { kind: 'string' },
+  });
+  const none = parseArgs([], spec).flags as unknown as ParsedFlags<typeof spec>;
+  expect([none.get('mode'), none.get('count'), none.get('tags'), none.get('loud'), none.get('plain')]).toEqual(['fast', 3, ['a', 'b'], true, undefined]);
+  expect(['mode', 'count', 'tags', 'loud', 'plain'].some((k) => none.has(k as keyof typeof spec))).toBe(false);
+  expect(givenFlag(none, 'mode')).toBeUndefined();
+  // Typed as never undefined: a default always gives a value.
+  const mode: 'fast' | 'slow' = none.get('mode');
+  expect(mode).toBe('fast');
+  const given = parseArgs(['--mode', 'slow', '--count=7', '--loud=false'], spec).flags as unknown as ParsedFlags<typeof spec>;
+  expect([given.get('mode'), given.has('mode'), given.get('count'), given.has('count')]).toEqual(['slow', true, 7, true]);
+  // A bool given as false overrides its default, and still reads as not given.
+  expect([given.get('loud'), given.has('loud')]).toEqual([false, false]);
+  expect(() => parseArgs([], { n: { kind: 'int', default: 'many' } })).toThrow('default of --n: invalid value "many" for --n; expected an integer');
 });
 
 // @lat: [[tests/cli-core#Option parsing#Unknown and incomplete options]]

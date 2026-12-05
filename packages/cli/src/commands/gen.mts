@@ -30,7 +30,7 @@ import kiroSteering from '../../templates/specs/kiro-steering.md';
 import adrTemplate from '../../templates/specs/adr-template.md';
 import adrFirst from '../../templates/specs/adr-first.md';
 import { detectSpecs, forSpecs, forStage, SPEC_SETUPS, SPEC_STAGES, specOntology, specSection, type SpecStage } from '../specs.mjs';
-import { command, EXIT_ERROR, EXIT_OK, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, givenFlag } from '../cli.mjs';
 import { detectIntegrations, forIntegrations, INTEGRATION_IDS, parseIntegrations } from '../integrations.mjs';
 import { DEFAULT_TEMPLATES_FOLDER, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { DEFAULT_SCHEMA_FOLDER } from '@obsigraph/core';
@@ -138,8 +138,8 @@ export const gen = command({
       return EXIT_ERROR;
     }
     // Text that names the schema folder is filled for the folder this project uses (`Types/` when none).
-    const schema = resolveSchemaFolder(ctx.cwd, flags.get('schema-folder'));
-    const templates = resolveTemplatesFolder(ctx.cwd, flags.get('templates-folder'));
+    const schema = resolveSchemaFolder(ctx.cwd, givenFlag(flags, 'schema-folder'));
+    const templates = resolveTemplatesFolder(ctx.cwd, givenFlag(flags, 'templates-folder'));
     const error = schema.error ?? templates.error;
     if (error) {
       ctx.err(`${error}\n`);

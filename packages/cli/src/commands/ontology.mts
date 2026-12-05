@@ -1,5 +1,5 @@
 import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema } from '@obsigraph/core';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, givenFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
@@ -17,7 +17,7 @@ const BUILTIN_PROPS = new Set(['id', 'test']);
 const GENERIC_LABELS = new Set(['Section', ELEMENT_LABEL]);
 
 function load(ctx: Ctx, flags: TypedMap<{'schema-folder'?: string}>): { set: SchemaSet; folder: string } | { error: string } {
-  const { folder, error } = resolveSchemaFolder(ctx.root, flags.get('schema-folder'));
+  const { folder, error } = resolveSchemaFolder(ctx.root, givenFlag(flags, 'schema-folder'));
   if (error) return { error };
   const notes = readSchemaNotes(ctx.root, folder);
   return { set: schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter))), folder };

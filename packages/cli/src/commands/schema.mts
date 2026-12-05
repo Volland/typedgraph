@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@obsigraph/core';
 import { exportShacl, importShacl, planImport, type ExistingNote } from '@obsigraph/core/src/shacl.js';
 import { parse as parseYaml } from 'yaml';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo, givenFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
@@ -33,7 +33,7 @@ export function readSchemaNotes(vault: string, folder: string): ExistingNote[] {
 // @lat: [[shacl#Commands]]
 // @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]]
 function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
-  const format = flags.get('format') ?? 'shacl';
+  const format = flags.get('format');
   if (format !== 'shacl') {
     ctx.err(`unknown format "${format}"; expected shacl\n`);
     return EXIT_ERROR;
@@ -160,12 +160,12 @@ function inSchemaFolder<F extends Record<string, FlagInfo> & typeof BASE_FLAGS>(
         ctx.err(`${vault} is not a directory\n`);
         return EXIT_ERROR;
       }
-      const schema = resolveSchemaFolder(vault, flags.get('schema-folder'));
+      const schema = resolveSchemaFolder(vault, givenFlag(flags, 'schema-folder'));
       if (schema.error) {
         ctx.err(`${schema.error}\n`);
         return EXIT_ERROR;
       }
-      return task(ctx, target, vault, schema.folder, flags as ParsedFlags<F>);
+      return task(ctx, target, vault, schema.folder, flags as unknown as ParsedFlags<F>);
     },
   }).run!;
 }

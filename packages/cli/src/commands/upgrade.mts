@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { isMap, isScalar, isSeq, parse as parseYaml, parseDocument, visit, type Document, type Node } from 'yaml';
 import type { SpecFrameworkId } from '@obsigraph/core';
-import { command, EXIT_ERROR, EXIT_OK, register, VERSION, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, VERSION, type Ctx, givenFlag } from '../cli.mjs';
 import { CONFIG_FILE, folderClash, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { existingDocsDir, type DocsDir } from '../root.mjs';
@@ -205,9 +205,9 @@ export const upgrade = command({
   async run(ctx: Ctx, args, flags) {
     const root = resolve(ctx.cwd, args[0] ?? ctx.root);
     const interactive = !!ctx.select && !ctx.json && !flags.has('yes');
-    const schemaFlag = flags.get('schema-folder');
+    const schemaFlag = givenFlag(flags, 'schema-folder');
     const schema = resolveSchemaFolder(root, schemaFlag);
-    const templatesFlag = flags.get('templates-folder');
+    const templatesFlag = givenFlag(flags, 'templates-folder');
     const templates = resolveTemplatesFolder(root, templatesFlag);
     const folderError = schema.error ?? templates.error ?? folderClash(schema.folder, templates.folder);
     if (folderError) {

@@ -134,6 +134,10 @@ A string option with `choices` rejects any other value as `invalid value "value"
 
 An option with a `separator` arrives as an array of trimmed parts, each checked against the choices.
 
+### Default values
+
+An option not given reads as its `default`, parsed like a given value (a number, a split list, a bool), while `has` stays false; a bool given as false overrides a default, and an invalid default throws.
+
 ### Custom error messages
 
 An option's `errorMessage` replaces the default message for a rejected value, and `run()` prints each message on its own line and exits 2.

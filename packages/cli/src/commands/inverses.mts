@@ -2,8 +2,6 @@ import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   applyInverseEdits,
-  DEFAULT_INVERSE_HEADING,
-  DEFAULT_SCHEMA_FOLDER,
   Graph,
   normalizeFolder,
   pathResolver,
@@ -26,9 +24,9 @@ import { usageText } from '../cli/help.mjs';
 // @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]]
 // @lat: [[cli#Inverse edges]]
 async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>): Promise<number> {
-  const placement: InversePlacement | null = flags.get('placement') ?? 'heading';
-  const propertyWinner: SourceOfTruth | null = flags.get('property-winner') ?? 'declared';
-  const deletionWinner: DeletionPolicy | null = flags.get('deletion-winner') ?? 'keep';
+  const placement: InversePlacement | null = flags.get('placement');
+  const propertyWinner: SourceOfTruth | null = flags.get('property-winner');
+  const deletionWinner: DeletionPolicy | null = flags.get('deletion-winner');
   if (!placement || !propertyWinner || !deletionWinner) return EXIT_ERROR;
   const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
@@ -40,11 +38,11 @@ async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>):
   // Frontmatter placement writes links there, so they must be read as edges to count as written.
   const graph = new Graph(pathResolver(() => paths), undefined, { frontmatterEdges: placement === 'frontmatter' || flags.has('frontmatter-edges'), parseYaml });
   for (const n of notes) graph.upsertNote(n);
-  const set = schemasFromGraph(graph, normalizeFolder(flags.get('schema-folder') ?? DEFAULT_SCHEMA_FOLDER));
+  const set = schemasFromGraph(graph, normalizeFolder(flags.get('schema-folder')));
   const texts = new Map(notes.map((n) => [n.path, n.text]));
   const plan = planInverseSync(graph, set, (p) => texts.get(p) ?? null, {
     placement,
-    heading: flags.get('heading') ?? DEFAULT_INVERSE_HEADING,
+    heading: flags.get('heading'),
     propertyWinner,
     deletionWinner,
     mtime: (p) => {

@@ -6,7 +6,7 @@ import { globalRegistry } from './cli/registry.mjs';
 import { Ctx, Io } from './cli/context.mjs';
 import { Command } from './cli/command.mjs';
 
-export { flag, flags, type ArgInfo, type FlagInfo, type ParsedFlags, type ParsedArgs } from './cli/args.mjs';
+export { flag, flags, givenFlag, type ArgInfo, type FlagInfo, type ParsedFlags, type ParsedArgs } from './cli/args.mjs';
 export { command, type Command } from './cli/command.mjs';
 export type { Ctx, Io } from './cli/context.mjs';
 export { commands, register } from './cli/registry.mjs';
