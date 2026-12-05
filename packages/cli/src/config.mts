@@ -1,8 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { flag } from './cli/args.mjs';
 import { configFolder, DEFAULT_SCHEMA_FOLDER, normalizeFolder, schemaFolderProblem } from '@obsigraph/core';
 
 export { configFolder, schemaFolderProblem };
+
+/** `--schema-folder`, shared by every command that reads or writes the ontology. */
+export const SCHEMA_FOLDER_FLAG = flag({
+  kind: 'string',
+  default: 'Types',
+  description: 'folder of the schema notes (else schemaFolder in .tg/config.json)',
+});
+
+/** `--templates-folder`, shared by every command that writes the type templates. */
+export const TEMPLATES_FOLDER_FLAG = flag({
+  kind: 'string',
+  default: 'Templates',
+  description: 'folder of the type template notes (else templatesFolder in .tg/config.json)',
+});
 
 export interface TgConfig {
   /** Globs, relative to the project root, of `.adoc` files read as notes. */

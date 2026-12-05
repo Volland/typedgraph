@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { lookupSymbol, type FindMatch, type LatIndex, type Section } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
+import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 
 function open(ctx: Ctx): Project | null {
@@ -53,16 +54,16 @@ function around(project: Project, file: string, line: number): string[] {
 }
 
 // @tg: implements:: [[openspec:tg-check#Locate and section]]
-export const locate: Command = {
+export const locate = command({
   name: 'locate',
   summary: 'Find sections by id, short id or fuzzy name',
-  usage: 'locate <query>',
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section id, short id or name (words are joined)' }],
   run(ctx, args) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
     const query = strip(args.join(' '));
     if (!query) {
-      ctx.err('usage: tg locate <query>\n');
+      ctx.err(`usage: ${usageText(locate)}\n`);
       return EXIT_ERROR;
     }
     const matches = project.index().find(query);
@@ -77,17 +78,17 @@ export const locate: Command = {
     ctx.out(`## Sections matching "${query}":\n\n${matches.map((m) => preview(m)).join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 function refsOfSection(index: LatIndex, s: Section) {
   return index.refs().filter((r) => r.fromSection === s.id);
 }
 
 // @tg: implements:: [[openspec:tg-check#Locate and section]]
-export const section: Command = {
+export const section = command({
   name: 'section',
   summary: 'Show a section with its content, outgoing references and incoming references',
-  usage: 'section <query>',
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section id, short id or name (words are joined)' }],
   run(ctx, args) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
@@ -137,18 +138,20 @@ export const section: Command = {
     ctx.out(`${parts.join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 // @tg: implements:: [[openspec:tg-check#Refs and expand]]
-export const refs: Command = {
+export const refs = command({
   name: 'refs',
   summary: 'Find sections and code that reference a section',
-  usage: 'refs [--scope md|code|md+code] <query>',
-  flags: { scope: 'string' },
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section whose references to find (words are joined)' }],
+  flags: {
+    scope: { kind: 'string', choices: ['md', 'code', 'md+code'], description: 'where to look for references (default: md+code)' },
+  },
   run(ctx, args, flags) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
-    const scope = typeof flags.get('scope') === 'string' ? (flags.get('scope') as string) : 'md+code';
+    const scope = flags.get('scope') ?? 'md+code';
     if (!['md', 'code', 'md+code'].includes(scope)) {
       ctx.err(`unknown scope "${scope}"; expected md, code or md+code\n`);
       return EXIT_ERROR;
@@ -178,18 +181,20 @@ export const refs: Command = {
     ctx.out(`${out.join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 // @tg: implements:: [[openspec:tg-check#Refs and expand]]
-export const expand: Command = {
+export const expand = command({
   name: 'expand',
   summary: 'Expand [[refs]] in text to section locations',
-  usage: 'expand [--stdin] [text]',
-  flags: { stdin: 'bool' },
+  args: [{ name: 'text', kind: 'string', variadic: true, description: 'text with [[refs]] to expand (words are joined; or --stdin)' }],
+  flags: {
+    stdin: { kind: 'bool', description: 'read the text from standard input' },
+  },
   run(ctx, args, flags) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
-    const text = flags.has('stdin') ? readFileSync(0, 'utf8') : args.join(' ');
+    const text = flags.get('stdin') ? readFileSync(0, 'utf8') : args.join(' ');
     const index = project.index();
     const found: { raw: string; section: Section }[] = [];
     const failed: string[] = [];
@@ -223,6 +228,6 @@ export const expand: Command = {
     ctx.out(`${replaced}\n\n${ctxLines.join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 register(locate, section, refs, expand);

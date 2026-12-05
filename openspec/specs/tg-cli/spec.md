@@ -73,11 +73,111 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 - **THEN** no edge is listed and the exit code is 1
 
 ### Requirement: Help, version and usage errors
-The CLI SHALL print its version with `--version` or `-V`, general usage with `--help` or `-h`, a command's usage with `tg <command> --help`, and SHALL exit 2 naming the problem for an unknown command, an unknown option or an option missing its value.
+The CLI SHALL print its version with `--version` or `-V`, general usage with `--help` or `-h`, a command's usage and options with `tg <command> --help` or `tg help <command>`, and SHALL exit 2 naming the problem for an unknown command, an unknown option or an option missing its value. In help, an option SHALL be labeled `--name` when it takes no value; a string option SHALL add its placeholder in angle brackets when it declares one, else its choices joined with `|` without brackets, else its default as is, else `<value>`, followed by `[,...]` (with its separator) when several values may be given in one; names that share one declaration SHALL share a line, single-letter names first as `-x`; and a command's own declaration of a global option SHALL replace the global one in its help. Descriptions SHALL wrap at 80 columns, continuing under the description column, and a label wider than 30 characters SHALL stand on its own line with its description below. A command's help SHALL list its sub-commands and its positional arguments before its options, an argument labeled `<name>` when required, else `[name]`, with its placeholder in place of the name, an argument with choices and no placeholder labeled by its choices joined with `|`, bare when required, else in square brackets, `...` after a variadic one and its default added to the description; `tg help` and `--help` SHALL follow sub-command names to the sub-command's help. An option declared deprecated SHALL still be accepted, SHALL be listed under `Deprecated options:` after the command's options, or under `Deprecated global options:` after the global options when it is a global one, and SHALL be left out of usage lines. A command's usage lines SHALL be generated from its declarations: one for the command when it has no sub-commands or also runs without one, then one per sub-command, each giving the path, the argument labels and every option of the command, in brackets unless required, aliases joined with `|`; usage errors SHALL print the same lines.
 
 #### Scenario: Unknown command
 - **WHEN** `tg frobnicate` runs
 - **THEN** stderr names the unknown command and suggests `tg --help`, and the exit code is 2
+
+#### Scenario: Command options
+- **WHEN** `tg search --help` or `tg help search` runs
+- **THEN** stdout shows the command's summary and usage, each of its options with a description, then the global options, in the layout of `tg --help`, and the exit code is 0
+
+#### Scenario: Unknown command help
+- **WHEN** `tg help frobnicate` or `tg frobnicate --help` runs
+- **THEN** stderr names the unknown command, nothing is printed on stdout, and the exit code is 2
+
+#### Scenario: Option values in help
+- **WHEN** a command declares a bool option `quiet`, a string option `limit` with default `5` and placeholder `n`, a string option `level` with default `low` and choices `low` and `high`, a string option `size` with default `5`, a string option `mode` with choices `fast` and `full`, a string option `parts` with choices `a` and `b` and separator `,`, and a string option `raw` with none of these
+- **THEN** its help labels them `--quiet`, `--limit <n>`, `--level low|high`, `--size 5`, `--mode fast|full`, `--parts a|b[,...]` and `--raw <value>`
+
+#### Scenario: Option aliases in help
+- **WHEN** the names `quiet` and `q` share one option declaration
+- **THEN** help shows them on one line as `-q, --quiet`
+
+#### Scenario: Option without a description
+- **WHEN** a command declares an option without a description
+- **THEN** its help line shows the label alone, and the label still counts toward the column width
+
+#### Scenario: Overridden global option
+- **WHEN** a command declares its own `json` option
+- **THEN** its help lists `--json` with the command's description under `Options:` and not under `Global options:`
+
+#### Scenario: Wrapped option help
+- **WHEN** an option's label is wider than 30 characters, or its description would run past 80 columns
+- **THEN** the label stands on a line of its own with its description starting on the next line under the description column, descriptions wrap at word boundaries under that column, and the column is as wide as the widest label that fits
+
+#### Scenario: Argument labels in help
+- **WHEN** a command declares a required variadic argument `query`, an optional argument `dir` with default `.`, a required argument `out` with placeholder `out.ttl`, an optional argument `scope` with choices `md` and `index`, a required argument `format` with choices `json` and `yaml`, and an optional variadic argument `capability`
+- **THEN** its help lists under `Arguments:` the labels `<query...>`, `[dir]` with `(default: .)` after its description, `<out.ttl>`, `[md|index]`, `json|yaml` and `[capability...]`
+
+#### Scenario: Sub-command help
+- **WHEN** `tg help schema export` or `tg schema export --help` runs
+- **THEN** stdout shows `tg schema export`, its usage, its `<out.ttl>` argument and only the options of `schema export`, while `tg help schema` lists `export` and `import` under `Commands:`
+
+#### Scenario: Deprecated options in help
+- **WHEN** `init` declares the option `dry-run` and the deprecated options `write` and `no-ontology`, and the global option `legacy` is deprecated
+- **THEN** its help lists `--dry-run` under `Options:`, `--write` and `--no-ontology` under `Deprecated options:` between `Options:` and `Global options:`, and `--legacy` under `Deprecated global options:` after `Global options:`, and its usage line names only `--dry-run`
+
+#### Scenario: Usage from declarations
+- **WHEN** `search` declares the required variadic argument `query`, the option `limit` with default `5` and the bool option `lexical`
+- **THEN** its help shows `Usage: tg search <query...> [--limit 5] [--lexical]`, and `tg help ontology`, which also runs alone, shows a line for `tg ontology` and one per sub-command
+
+#### Scenario: Unknown sub-command help
+- **WHEN** `tg help schema frobnicate` runs
+- **THEN** stderr names `schema frobnicate` as an unknown command and the exit code is 2, while `tg search frobnicate --help` shows the help of `search`
+
+### Requirement: Option parsing
+
+The CLI SHALL read a command's options, and the global options, from the declarations of the command that runs, as `--name value`, `--name=value` or `-x`, and SHALL treat every word after `--` as an argument. A bool option given alone SHALL be true without taking the next word, `--name=true` or `1` SHALL set it, and `--name=false` or `0` SHALL leave it unset, as if not given. An integer option SHALL accept only an integer. A string option that declares choices SHALL accept only those and its hidden choices; one that declares a separator SHALL be split at it, each part trimmed and checked. An unknown option, a missing value or a rejected value SHALL be reported, with the option's own message when it declares one, and the CLI SHALL exit 2 without running the command.
+
+#### Scenario: Option value forms
+- **WHEN** a command declares a string option `format` and a user gives `--format json` or `--format=json`
+- **THEN** the command reads `json` either way
+
+#### Scenario: End of options
+- **WHEN** a user gives `-- --format`
+- **THEN** `--format` is an argument, not an option
+
+#### Scenario: Bool option
+- **WHEN** a command declares a bool option `quiet` and a user gives `--quiet x`
+- **THEN** `quiet` is true and `x` is an argument, and `--quiet=false` leaves `quiet` unset, also after an earlier `--quiet`
+
+#### Scenario: Unknown or incomplete option
+- **WHEN** a user gives an option the command does not declare, or a string option as the last word
+- **THEN** the CLI prints `unknown option --name` or `option --name needs a value` and exits 2
+
+#### Scenario: Integer option
+- **WHEN** a command declares an integer option `limit` and a user gives `--limit 5`
+- **THEN** the command reads the number 5, and `--limit five` prints `invalid value "five" for --limit; expected an integer` and exits 2
+
+#### Scenario: Option choices
+- **WHEN** a command declares a string option `format` with choices `json` and `yaml` and the hidden choice `yml`, and a user gives `--format xml`
+- **THEN** the CLI prints `invalid value "xml" for --format; expected one of json, yaml` and exits 2, while `--format yml` is accepted
+
+#### Scenario: Separated values
+- **WHEN** a command declares a string option `agent` with separator `,` and choices `claude` and `cursor`, and a user gives `--agent "claude, cursor"`
+- **THEN** the command reads the list `claude`, `cursor`, and `--agent claude,vim` is rejected for `vim`
+
+#### Scenario: Custom error message
+- **WHEN** an option with choices declares its own error message and a user gives a value it rejects
+- **THEN** the CLI prints that message instead of the default one and exits 2
+
+### Requirement: Sub-command dispatch
+
+The CLI SHALL select a command's sub-commands from the words that follow it, nested while they match, and SHALL run the deepest selected one with only its own options and the arguments after its name. When the words select no sub-command, the nearest enclosing command that runs on its own SHALL receive them; when there is none, the CLI SHALL print the usage lines and exit 2.
+
+#### Scenario: Sub-command selected
+- **WHEN** a user runs `tg schema --vault v export out.ttl`
+- **THEN** the `schema export` sub-command runs with the argument `out.ttl` and the option `--vault v`
+
+#### Scenario: Option of a sibling sub-command
+- **WHEN** a user runs `tg schema import shapes.ttl --base x`, and only `schema export` declares `--base`
+- **THEN** the CLI reports `unknown option --base` and exits 2
+
+#### Scenario: No sub-command selected
+- **WHEN** a user runs `tg schema frobnicate`, and `schema` does not run on its own
+- **THEN** the CLI prints the usage lines of `schema export` and `schema import` and exits 2
 
 ### Requirement: Docs folder
 The system SHALL read a project's documentation from `lat.md/` when that folder exists and from `tg.md/` otherwise, for every command, hook and MCP tool. Section ids SHALL start with the folder's name, the root index file SHALL be named after the folder (`lat.md/lat.md` or `tg.md/tg.md`), files under the docs folder SHALL NOT be scanned as source code, and messages SHALL name the folder in use.

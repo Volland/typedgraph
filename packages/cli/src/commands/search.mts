@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { buildSearchDocs, exactMatches, LexicalIndex, rankSections, vectorRank, type RankedHit } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
+import { usageText } from '../cli/help.mjs';
 import { embedConfig, VectorCache, type EmbedConfig } from '../embed.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 
@@ -19,20 +20,23 @@ function open(ctx: Ctx): Project | null {
 }
 
 // @tg: implements:: [[openspec:tg-search#Hybrid ranking]]
-export const search: Command = {
+export const search = command({
   name: 'search',
   summary: 'Search sections: lexical by default, hybrid when embeddings are configured',
-  usage: 'search [--limit N] [--lexical] <query>',
-  flags: { limit: 'string', lexical: 'bool' },
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'what to search for (words are joined)' }],
+  flags: {
+    limit: { kind: 'int', placeholder: 'N', description: 'number of results' },
+    lexical: { kind: 'bool', description: 'skip embeddings and rank lexically only' },
+  },
   async run(ctx, args, flags) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
     const query = args.join(' ').trim();
     if (!query) {
-      ctx.err('usage: tg search <query>\n');
+      ctx.err(`usage: ${usageText(search)}\n`);
       return EXIT_ERROR;
     }
-    const limit = Math.max(1, Number(flags.get('limit') ?? 5) || 5);
+    const limit = Math.max(1, flags.get('limit') ?? 5);
     const docs = buildSearchDocs(project.index(), (p) => project.text(p));
     const lexical = new LexicalIndex(docs).search(query, 50);
 
@@ -78,13 +82,12 @@ export const search: Command = {
     ctx.out(`${lines.join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 // @tg: implements:: [[openspec:tg-search#Derived cache]]
-export const reindex: Command = {
+export const reindex = command({
   name: 'reindex',
   summary: 'Rebuild the derived embedding cache in .tg/',
-  usage: 'reindex',
   async run(ctx) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
@@ -109,6 +112,6 @@ export const reindex: Command = {
       return EXIT_ERROR;
     }
   },
-};
+});
 
 register(search, reindex);

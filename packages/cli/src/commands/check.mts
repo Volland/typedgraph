@@ -1,5 +1,5 @@
 import { checkLattice, type CheckScope } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
 import { checkNotes } from '../notes.mjs';
 import { countByExt, NoLatDir, Project } from '../project.mjs';
 
@@ -7,10 +7,17 @@ const SCOPES: Record<string, CheckScope> = { md: 'md', 'code-refs': 'code-refs',
 
 // @tg: implements:: [[openspec:tg-annotations#Annotation validation]]
 // @tg: implements:: [[openspec:tg-check#Check]]
-export const check: Command = {
+export const check = command({
   name: 'check',
   summary: 'Validate links, code references, index files and section structure',
-  usage: 'check [md|code-refs|index|sections]',
+  args: [
+    {
+      name: 'scope',
+      kind: 'string',
+      choices: Object.keys(SCOPES),
+      description: 'run one check only: links (md), code references and coverage (code-refs), index files (index) or leading paragraphs (sections); default: all',
+    },
+  ],
   run(ctx, args) {
     const started = Date.now();
     let project: Project;
@@ -25,7 +32,8 @@ export const check: Command = {
     }
     const scope = args[0];
     if (scope && !SCOPES[scope]) {
-      ctx.err(`unknown check "${scope}"; expected md, code-refs, index or sections\n`);
+      const names = Object.keys(SCOPES);
+      ctx.err(`unknown check "${scope}"; expected ${names.slice(0, -1).join(', ')} or ${names.at(-1)}\n`);
       return EXIT_ERROR;
     }
     const scopes = scope ? [SCOPES[scope]!] : undefined;
@@ -71,6 +79,6 @@ export const check: Command = {
     ctx.out(`${lines.join('\n')}\n`);
     return EXIT_OK;
   },
-};
+});
 
 register(check);
