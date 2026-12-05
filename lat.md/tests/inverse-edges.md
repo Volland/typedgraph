@@ -109,7 +109,7 @@ A type's details list an inverse name as an outgoing edge of the declared target
 
 ## TGS 0.7 published with inverse edges
 
-TGS 0.7 documents `inverseEdge`, the JSON Schema and site builder name 0.7, 0.6 stays unchanged in the archive, and every 0.6 example reads the same.
+Archived TGS 0.7 documents `inverseEdge` and its JSON Schema names 0.7, 0.6 stays unchanged in the archive, and every 0.6 example reads the same.
 
 ## Inverse edges on inherited types
 

@@ -1,0 +1,162 @@
+{
+  "invalidAgainstJsonSchema": [],
+  "types": [
+    {
+      "name": "Constraint",
+      "note": "Types/Other.md",
+      "iri": "urn:tgs:Constraint",
+      "properties": [],
+      "edges": null,
+      "template": null,
+      "description": "A rule nobody here chose."
+    },
+    {
+      "name": "Decision",
+      "note": "Types/Decision.md",
+      "iri": "urn:tgs:Decision",
+      "properties": [
+        {
+          "name": "status",
+          "iri": "urn:tgs:status",
+          "kind": "text",
+          "required": true,
+          "many": false,
+          "values": [
+            "proposed",
+            "accepted"
+          ],
+          "default": null
+        }
+      ],
+      "edges": [
+        {
+          "type": "supersedes",
+          "targets": [
+            "Decision"
+          ],
+          "many": true,
+          "required": false
+        }
+      ],
+      "template": null,
+      "description": "A choice that was made, with its reason.",
+      "aliases": [
+        "ADR",
+        "Choice"
+      ]
+    },
+    {
+      "name": "Option",
+      "note": "Types/Other.md",
+      "iri": "urn:tgs:Option",
+      "properties": [],
+      "edges": null,
+      "template": null,
+      "aliases": [
+        "Pick"
+      ]
+    },
+    {
+      "name": "Proposal",
+      "note": "Types/Other.md",
+      "iri": "urn:tgs:Proposal",
+      "properties": [
+        {
+          "name": "status",
+          "iri": "urn:tgs:status",
+          "kind": "text",
+          "required": true,
+          "many": false,
+          "values": [
+            "proposed",
+            "accepted"
+          ],
+          "default": null
+        }
+      ],
+      "edges": [
+        {
+          "type": "supersedes",
+          "targets": [
+            "Decision"
+          ],
+          "many": true,
+          "required": false
+        }
+      ],
+      "template": null,
+      "description": "A decision not yet taken; `is` names Decision by its alias.",
+      "is": [
+        "Decision"
+      ],
+      "supertypes": [
+        "Decision"
+      ]
+    },
+    {
+      "name": "Record",
+      "note": "Types/Other.md",
+      "iri": "urn:tgs:Record",
+      "properties": [],
+      "edges": null,
+      "template": null,
+      "description": "A declared type; it wins over the alias Record of Decision, although Decision sorts first."
+    }
+  ],
+  "edgeTypes": [
+    {
+      "name": "constrains",
+      "note": "Types/Other.md",
+      "iri": "urn:tgs:constrains",
+      "from": [
+        "Constraint"
+      ],
+      "to": [
+        "Decision"
+      ],
+      "properties": []
+    }
+  ],
+  "diagnostics": [
+    {
+      "path": "Decisions/Use MySQL.md",
+      "line": null,
+      "diagnostic": "value-not-allowed"
+    },
+    {
+      "path": "Limits/Budget.md",
+      "line": 5,
+      "diagnostic": "wrong-target-type"
+    },
+    {
+      "path": "Types/Decision.md",
+      "line": null,
+      "diagnostic": "duplicate-declaration"
+    },
+    {
+      "path": "Types/Decision.md",
+      "line": null,
+      "diagnostic": "invalid-declaration"
+    },
+    {
+      "path": "Types/Decision.md",
+      "line": null,
+      "diagnostic": "type-alias"
+    },
+    {
+      "path": "Types/Other.md",
+      "line": null,
+      "diagnostic": "duplicate-declaration"
+    },
+    {
+      "path": "Types/Other.md",
+      "line": null,
+      "diagnostic": "type-alias"
+    },
+    {
+      "path": "Types/Other.md",
+      "line": null,
+      "diagnostic": "type-alias"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 type: Scenario
-openspec: ["schema-notes#Schema folder from the project config"]
+openspec: ["schema-notes#Schema folder from the project config", "schema-notes#Type aliases", "schema-notes#Type alias conflicts", "schema-notes#Aliases in type references", "graph-model#Type aliases resolve to the primary name"]
 lat:
   require-code-mention: true
 ---
@@ -123,3 +123,35 @@ The watch gets `.tg/config.json` with `Vault.getFileByPath`, adds its user to th
 ### Sync toggle in the settings
 
 "Sync settings with .tg/config.json" follows "Schema folder" in the settings list, is off by default and goes through the plugin's `setTgConfigSync`.
+
+## Type aliases
+
+Tests for `aliases`: other names for a type, which the graph and every check replace with the primary name.
+
+### Aliases read
+
+`aliases` takes one name or a list; repeats are dropped, and an alias equal to the type's own name is ignored with a diagnostic.
+
+### Note typed with an alias validated
+
+A note whose `type` is an alias is validated against the primary type's schema, including edge endpoint checks.
+
+### Alias conflicts reported
+
+Declared type names win over aliases wherever they are declared; of two equal aliases the first by path wins. A dropped alias is reported naming both notes.
+
+### Aliases in declarations resolved
+
+An alias used in `is`, as an edge target, an edge type endpoint or an element type is replaced by the primary name before inheritance resolves, and reported as a `type-alias` warning.
+
+### Graph labels use the primary name
+
+A note typed with an alias gets the primary type's label and `type` property, keeping the written shape; changing the aliases relabels nodes and notifies listeners.
+
+### Aliases follow the schema folder
+
+A vault graph that tracks its schema folder relabels nodes as soon as an alias is added or removed there.
+
+### Lattice files typed with an alias
+
+Sections of a `lat.md` file whose `type:` is an alias get the primary type's label, and its edge and document rules apply to them.

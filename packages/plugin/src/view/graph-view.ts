@@ -312,7 +312,7 @@ export class GraphView extends ItemView {
     const styler = this.plugin.makeStyler();
     const schemas = this.plugin.index.schemas();
     const node = sel.kind === 'node' ? graph.node(sel.id) : undefined;
-    const schema = node ? mergeSchemas(node.labels, schemas.schemas) : null;
+    const schema = node ? mergeSchemas(node.labels, schemas.schemas, schemas.aliases) : null;
     if (node) {
       d = nodeDetails(node, styler.resolveNode(node.labels), schema ? new Set(schema.properties.map((p) => p.name)) : undefined);
     } else if (sel.kind === 'edge') {
@@ -452,6 +452,7 @@ export class GraphView extends ItemView {
       }
       for (const tr of body) tr.toggleClass('obsigraph-hidden', folded);
     };
+    if (info.aliases.length) section('Aliases', '', [{ name: 'type', lines: [info.aliases.join(', ')] }]);
     section(
       'Note properties',
       'No declared properties',

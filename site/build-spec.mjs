@@ -4,11 +4,15 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { marked } from 'marked';
 
-const VERSION = '0.7';
+const VERSION = '0.8';
+// A draft is rendered at v<VERSION>/ with a notice; spec/tgs/ keeps pointing at the latest published version.
+const DRAFT = true;
 const src = 'spec/tgs';
 const out = `site/spec/tgs/v${VERSION}`;
 // Earlier versions are immutable copies kept in spec/tgs/archive/v<version>/.
 const archived = existsSync(`${src}/archive`) ? readdirSync(`${src}/archive`).sort() : [];
+/** The version `spec/tgs/` redirects to: the current one, or while it is a draft the newest archived one. */
+const LATEST = DRAFT ? archived.map((v) => v.replace(/^v/, '')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1) : VERSION;
 
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '');
@@ -67,7 +71,8 @@ renderer.heading = ({ tokens, depth }) => {
 
 /** Copy one version's files from `from` to `to` and render its page. */
 // @tg: implements:: [[openspec:tgs-spec#Published specification]]
-function publish(from, to, version, treeUrl) {
+// @tg: implements:: [[openspec:tgs-spec#TGS 0.8 draft]]
+function publish(from, to, version, treeUrl, draft = false) {
   mkdirSync(to, { recursive: true });
   for (const f of ['SPEC.md', 'tgs.schema.json', 'namespace.json']) cpSync(`${from}/${f}`, `${to}/${f}`);
   cpSync(`${from}/examples`, `${to}/examples`, { recursive: true });
@@ -76,11 +81,14 @@ function publish(from, to, version, treeUrl) {
   const moved = /\*\*This version\*\* \| `https:\/\/volland\.github\.io\/obsigraph\//.test(readFileSync(`${from}/SPEC.md`, 'utf8'))
     ? `<div class="callout">This version was published with addresses under <code>https://volland.github.io/obsigraph/</code>, which no longer resolve. It is the same text, served here at <code>https://typedgraph.org/spec/tgs/v${version}/</code>. Its <code>tgs:</code> namespace is now <code>https://typedgraph.org/ns/tgs#</code>; importers read the former one as the same terms. The <a href="../">latest version</a> uses the new addresses.</div>\n`
     : '';
-  const files = `${moved}<div class="callout">Files: <a href="SPEC.md">SPEC.md</a> · <a href="tgs.schema.json">tgs.schema.json</a> · <a href="namespace.json">namespace.json</a> · <a href="${treeUrl}">conformance examples</a></div>`;
+  const notice = draft
+    ? `<div class="callout">This is a draft of TGS ${version}. It is not yet published and may still change. The <a href="../">latest published version</a> is ${LATEST}.</div>\n`
+    : '';
+  const files = `${moved}${notice}<div class="callout">Files: <a href="SPEC.md">SPEC.md</a> · <a href="tgs.schema.json">tgs.schema.json</a> · <a href="namespace.json">namespace.json</a> · <a href="${treeUrl}">conformance examples</a></div>`;
   writeFileSync(
     `${to}/index.html`,
     page({
-      title: `Typed Graph Schema (TGS) ${version}`,
+      title: `Typed Graph Schema (TGS) ${version}${draft ? ' (draft)' : ''}`,
       description: 'An open specification for typing markdown knowledge graphs with YAML schema notes that map to and from W3C SHACL.',
       depth: 4,
       body: spec.replace('</h1>\n', `</h1>\n${files}\n`),
@@ -88,12 +96,12 @@ function publish(from, to, version, treeUrl) {
   );
 }
 
-publish(src, out, VERSION, 'https://github.com/Volland/typedgraph/tree/main/spec/tgs/examples');
+publish(src, out, VERSION, 'https://github.com/Volland/typedgraph/tree/main/spec/tgs/examples', DRAFT);
 for (const v of archived) publish(`${src}/archive/${v}`, `site/spec/tgs/${v}`, v.replace(/^v/, ''), `https://github.com/Volland/typedgraph/tree/main/spec/tgs/archive/${v}/examples`);
 
 writeFileSync(
   'site/spec/tgs/index.html',
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Typed Graph Schema</title><meta http-equiv="refresh" content="0; url=v${VERSION}/"><link rel="canonical" href="v${VERSION}/"></head><body><a href="v${VERSION}/">Typed Graph Schema ${VERSION}</a></body></html>\n`,
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Typed Graph Schema</title><meta http-equiv="refresh" content="0; url=v${LATEST}/"><link rel="canonical" href="v${LATEST}/"></head><body><a href="v${LATEST}/">Typed Graph Schema ${LATEST}</a></body></html>\n`,
 );
 
 const ns = JSON.parse(readFileSync(`${src}/namespace.json`, 'utf8'));
@@ -108,7 +116,7 @@ writeFileSync(
     description: `Terms of the Typed Graph Schema namespace ${ns.namespace}, used as annotations in SHACL exports.`,
     depth: 2,
     body: `    <h1>TGS namespace</h1>
-    <p class="standfirst"><code>${escape(ns.namespace)}</code> (prefix <code>${ns.prefix}:</code>) names the annotations a <a href="../../spec/tgs/v${VERSION}/">Typed Graph Schema</a> SHACL export adds for what SHACL cannot express. SHACL engines ignore them.</p>
+    <p class="standfirst"><code>${escape(ns.namespace)}</code> (prefix <code>${ns.prefix}:</code>) names the annotations a <a href="../../spec/tgs/v${VERSION}/">Typed Graph Schema</a> SHACL export adds for what SHACL cannot express. SHACL engines ignore them.${DRAFT ? ` Terms marked TGS ${VERSION} belong to the draft and may still change.` : ''}</p>
     <table>
       <thead><tr><th>Term</th><th>On</th><th>Value</th><th>Meaning</th></tr></thead>
       <tbody>
@@ -119,4 +127,4 @@ ${rows}
     <p>Formerly ${(ns.formerly ?? []).map((f) => `<code>${escape(f)}</code>`).join(', ')}, used by TGS 0.1 to 0.5. Importers read terms in a former namespace as the same terms.</p>`,
   }),
 );
-console.log(`Published TGS ${VERSION} to ${out}/ and site/ns/tgs/`);
+console.log(`Published TGS ${VERSION}${DRAFT ? ' (draft)' : ''} to ${out}/ and site/ns/tgs/; spec/tgs/ points to ${LATEST}`);

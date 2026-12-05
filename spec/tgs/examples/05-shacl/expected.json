@@ -81,7 +81,11 @@
           "required": false
         }
       ],
-      "template": "[[Templates/Person]]"
+      "template": "[[Templates/Person]]",
+      "aliases": [
+        "Human",
+        "Individual"
+      ]
     }
   ],
   "edgeTypes": [

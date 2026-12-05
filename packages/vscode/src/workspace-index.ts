@@ -1,6 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join, posix } from 'node:path';
-import { buildCodeLayer, Graph, langOfFile, pathResolver, scanAnnotations, splitTarget, upsertCodeNode, type Annotation } from '@obsigraph/core';
+import { buildCodeLayer, DEFAULT_SCHEMA_FOLDER, Graph, langOfFile, pathResolver, scanAnnotations, splitTarget, trackTypeAliases, upsertCodeNode, type Annotation } from '@obsigraph/core';
 import { isNotePath, listFiles, listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
 
 const MAX_SOURCE_BYTES = 1_500_000;
@@ -16,6 +16,8 @@ export interface IndexOptions {
   asciidoc?: boolean;
   /** Also read links in frontmatter properties as edges; on when inverse edges are written to frontmatter. */
   frontmatterEdges?: boolean;
+  /** Schema folder whose type aliases relabel notes to the primary type; default `Types/`. */
+  schemaFolder?: string;
 }
 
 const clean = (p: string): string => posix.normalize(p.replace(/\\/g, '/')).replace(/^\.\/?/, '').replace(/\/+$/, '');
@@ -41,6 +43,7 @@ export class WorkspaceIndex {
     this.asciidoc = opts.asciidoc ?? true;
     this.roots = [...new Set((opts.roots.length ? opts.roots : ['.']).map(clean))];
     this.graph = new Graph(pathResolver(() => this.notes), (link, sub) => (this.inserted.has(`${link}#${sub}`) ? `${link}#${sub}` : null), { parseYaml, frontmatterEdges: opts.frontmatterEdges ?? false });
+    trackTypeAliases(this.graph, () => opts.schemaFolder ?? DEFAULT_SCHEMA_FOLDER);
   }
 
   /** True when a workspace-relative path lies under a root and outside dot and ignored folders. */

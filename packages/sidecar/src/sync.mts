@@ -65,7 +65,7 @@ export class VaultSync {
     private readonly vaultDir: string,
     private readonly data: DataDir,
     private readonly processors: Processor[] = [],
-    private readonly opts: { debounceMs: number; pollMs: number; linkEdges?: boolean; /** Index `.adoc` notes; on by default. */ asciidoc?: boolean; /** Schema folder whose `is` declarations add supertype labels; default `Types/`. */ schemaFolder?: string } = { debounceMs: 300, pollMs: 0 },
+    private readonly opts: { debounceMs: number; pollMs: number; linkEdges?: boolean; /** Index `.adoc` notes; on by default. */ asciidoc?: boolean; /** Schema folder whose `is` declarations add supertype labels and whose type aliases relabel notes; default `Types/`. */ schemaFolder?: string } = { debounceMs: 300, pollMs: 0 },
   ) {
     this.asciidoc = opts.asciidoc ?? true;
     this.graph = new Graph(pathResolver(() => this.known), undefined, { linkEdges: opts.linkEdges ?? false, parseYaml });
@@ -233,10 +233,16 @@ export class VaultSync {
     return this.opts.schemaFolder ?? DEFAULT_SCHEMA_FOLDER;
   }
 
-  /** Give every node the supertypes of its types (TGS 0.7 `is`); the mirror picks the new labels up on its next diff. */
+  /**
+   * Label every node by the primary names of its types (TGS 0.8 `aliases`) and give it their supertypes
+   * (TGS 0.7 `is`); the mirror picks the new labels up on its next diff.
+   */
   // @tg: implements:: [[openspec:schema-notes#Base type queries]]
+  // @tg: implements:: [[openspec:graph-model#Type aliases resolve to the primary name]]
   private applyTypeHierarchy(): void {
-    this.graph.setTypeHierarchy(schemasFromGraph(this.graph, this.schemaFolder).supertypes);
+    const set = schemasFromGraph(this.graph, this.schemaFolder);
+    this.graph.setTypeAliases(set.aliases);
+    this.graph.setTypeHierarchy(set.supertypes);
   }
 
   private persist(): Promise<void> {

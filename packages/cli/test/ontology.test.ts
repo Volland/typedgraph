@@ -215,3 +215,22 @@ it('matches an inverse name in tg cypher', async () => {
   const r = await tg(dir, ['cypher', '--json', 'MATCH (w)-[:part_of]->(c) RETURN w.title, c.title']);
   expect(rows(r.out)).toEqual([['Wheel', 'Car']]);
 });
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology listing#Type aliases listed and resolved]] {since: "0.33.0", level: unit}
+// @lat: [[tests/tg-ontology#Ontology listing#Type aliases listed and resolved]]
+it('lists type aliases and checks and queries docs typed with an alias as the primary type', async () => {
+  const ontology = ONTOLOGY['Types/code-types.md'].replace('  Decision:\n', '  Decision:\n    aliases: [ADR, Choice]\n');
+  const dir = project({ ...DOCS, 'Types/code-types.md': ontology, 'lat.md/decisions.md': doc('ADR', 'Decisions', '## Regional storage\n\nWe store data in Frankfurt.\n\n- motivated_by:: [[constraints#GDPR]] {weight: primary}\n') });
+  const json = JSON.parse((await tg(dir, ['ontology', '--json'])).out) as { types: { type: string; aliases: string[] }[] };
+  expect(json.types.map((t) => [t.type, t.aliases])).toEqual([
+    ['Decision', ['ADR', 'Choice']],
+    ['Constraint', []],
+    ['Concept', []],
+  ]);
+  expect((await tg(dir, ['ontology'])).out).toContain("  Decision  (Types/code-types.md)\n    aliases: ADR, Choice — accepted in a note's type:; declarations name Decision\n");
+  const check = await tg(dir, ['ontology', 'check']);
+  expect(check.out).toContain('All typed edges agree with the ontology');
+  expect(check.code).toBe(0);
+  const r = await tg(dir, ['cypher', '--json', 'MATCH (d:Decision)-[:motivated_by]->(c:Constraint) RETURN d.title, c.title']);
+  expect(rows(r.out)).toEqual([['Regional storage', 'GDPR']]);
+});

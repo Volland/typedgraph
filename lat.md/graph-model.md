@@ -24,6 +24,8 @@ A `types` list adds labels after those from `type`, deduplicated; the [[okf]] ex
 
 The supertypes of those types follow them as labels too ([[graph-model#Type inheritance]]), so a `Person` note also has the label `LegalEntity` when the ontology says `Person` is a `LegalEntity`.
 
+A type alias in `type` or `types` becomes the primary type's label, and the `type` and `types` properties show the primary names too; see [[graph-model#Schema notes#Type aliases]].
+
 ## Schema notes
 
 A schema note such as `Types/Person.md` declares a type's properties, defaults, allowed edge types and visualization, in the spirit of typed templates.
@@ -38,6 +40,8 @@ Validation is advisory and never removes anything from the graph ([[packages/cor
 
 A type's `id` key (TGS 0.2) lists the identifiers a new note gets: `uuid`, a time-ordered `uuid7` that sorts as a string, a local `timestamp` (`YYYYMMDDHHmm`) or a branching `luhmann` id (`1`, `1a`, `1a1`, `2`), each stored in its own property, optionally also as a file name prefix, and automatic except Luhmann ids, which are placed under a parent note as a child or sibling or taken as the next top-level number ([[packages/core/src/schema/ids.ts#generateId]], [[packages/core/src/schema/newnote.ts#planNewNote]]).
 
+A type's `aliases` (TGS 0.8 draft) are other names notes may use for it, described in [[graph-model#Schema notes#Type aliases]].
+
 Templates come from the note a type's `template` links to, else the body of a `schema:` note, else one generated from the schema ([[packages/core/src/schema/schema.ts#chooseTemplate]], [[packages/core/src/schema/schema.ts#renderNoteFromType]]); generated edge lines are empty `- type::` placeholders that create no edges. Template text may use `{{title}}`, `{{date}}`, `{{time}}`, `{{id}}`, `{{<id property>}}` and, under a parent, `{{parent}}`, `{{parent-id}}` and `{{parent-link}}`; a line that names the parent disappears when there is none, and other braces such as edge embeds are untouched. The Obsidian plugin offers all of this through a type menu (ribbon, folder context menu and command), and Luhmann child, sibling and top-level commands; VS Code has the same creation commands ([[vscode#Creating notes]]). Schemas are exchanged with RDF tools through [[shacl]].
 
 ### Schema folder from tg config
@@ -45,6 +49,16 @@ Templates come from the note a type's `template` links to, else the body of a `s
 With "Sync settings with .tg/config.json" on, the plugin's schema folder and `schemaFolder` in the vault's `.tg/config.json` stay the same, so the plugin and the `tg` CLI read one folder.
 
 [[packages/plugin/src/tg-config.ts#TgConfigSync]] pulls the file's folder when settings load and when the file changes, and pushes the setting into the file once saving pauses, keeping its other keys and leaving a file that is not a JSON object alone. Obsidian does not index dot folders, so [[packages/plugin/src/tg-config.ts#TgConfigWatch]] gets the file with `Vault.getFileByPath` and, while sync is on, holds it as a user of the `TExternalFile` (`addUser`, released with `removeUser`; typed in `packages/plugin/src/obsidian-external.d.ts`). Obsidian then monitors it for external changes and reports them as vault `modify` events, on which the plugin pulls. A missing file is picked up after the plugin's next write creates it. The `modify` event for the plugin's own write pulls the folder it just wrote, which changes nothing. [[packages/plugin/src/tg-config.ts#syncOnLoad]] turns sync on for a new configuration (no saved plugin data) when the vault has the file; a saved configuration without the setting keeps it off. Turning it on adopts the file's folder, or writes the setting's when the file names none. The toggle sits after "Schema folder" in both settings UIs. Values are checked like the CLI's ([[cli#Code ontology#Schema folder]]). See [[tests/schema-notes#Schema folder from tg config]].
+
+### Type aliases
+
+Other names for a type, `aliases: ADR` or `aliases: [ADR, Choice]`: whichever of them a note uses, the graph labels and validates it under the primary name.
+
+[[packages/core/src/schema/schema.ts#readSchemaNote]] reads the list, dropping repeats and the type's own name. [[packages/core/src/schema/schema.ts#schemaSetFromNotes]] puts type names and aliases in one namespace in which declared type names win ([[architecture#Declared type names win over aliases]]): an alias that names a declared type is dropped, of two equal aliases the first by note path (then by order in the note) is kept, and each dropped alias is a `duplicate-declaration` naming both notes. The result is `SchemaSet.aliases`, alias to primary name. An alias written where a declaration names a type (`is`, edge targets, edge type `from` and `to`, element `type`) is replaced by the primary name before inheritance resolves and reported as `type-alias`, because declarations are read by tools and people who should see one name.
+
+The graph applies the map itself ([[packages/core/src/graph/graph.ts#Graph#setTypeAliases]]): labels and the `type` and `types` properties name the primary type, keeping a string a string and a list a list. The graph keeps what was written, so a later change of the aliases relabels exactly the affected nodes and reports them as changed. Aliases resolve before supertypes are added, so `Graph.writtenLabels` gives primary names and a note typed `ADR` also carries the supertypes of `Decision`. Hosts that apply the type hierarchy (the Obsidian index, the sidecar, `tg validate`) apply the aliases in the same place; VS Code calls [[packages/core/src/schema/schema.ts#trackTypeAliases]], which re-reads them whenever a note in the schema folder changes; the lattice graph takes them from the project ontology. Schema lookups ([[packages/core/src/schema/schema.ts#mergeSchemas]], `validateSchemas`, document checks, new-note planning) resolve aliases too, so a graph built without them is still validated by the primary type. `tg ontology` lists the aliases, and SHACL keeps them as `tgs:alias` ([[shacl#Export]]).
+
+- defines:: [[packages/core/src/schema/schema.ts#primaryType]] {note: "alias to primary name, the one place the rule lives"}
 
 ## Type inheritance
 

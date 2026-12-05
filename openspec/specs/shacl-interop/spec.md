@@ -46,11 +46,15 @@ The system SHALL export each edge type that declares `from`, `to` or properties 
 - **THEN** the document has a shape constraining `rdf:predicate` to `worksAt`, `rdf:subject` to Person, `rdf:object` to Company, and `since` to `xsd:date`
 
 ### Requirement: Typed Graph annotations
-The system SHALL keep what SHACL cannot express as annotations in the `tgs:` namespace, as defined by the published TGS namespace: on node shapes the source note (`tgs:note`), the template link (`tgs:template`), the body of a `schema:` note that serves as the type's template (`tgs:templateBody`), the visualization block (`tgs:visualization`, a JSON literal with sorted keys) and `tgs:edgesClosed`; on property shapes `tgs:edge`, `tgs:kind` and `tgs:default`; and on edge-type shapes `tgs:note` and `tgs:visualization`. Every such annotation SHALL be a non-SHACL predicate so other SHACL consumers can ignore it.
+The system SHALL keep what SHACL cannot express as annotations in the `tgs:` namespace, as defined by the published TGS namespace: on node shapes the source note (`tgs:note`), the template link (`tgs:template`), the body of a `schema:` note that serves as the type's template (`tgs:templateBody`), the visualization block (`tgs:visualization`, a JSON literal with sorted keys), `tgs:edgesClosed` and one `tgs:alias` per type alias in declaration order; on property shapes `tgs:edge`, `tgs:kind` and `tgs:default`; and on edge-type shapes `tgs:note` and `tgs:visualization`. Every such annotation SHALL be a non-SHACL predicate so other SHACL consumers can ignore it.
 
 #### Scenario: Visualization preserved
 - **WHEN** `Person` declares `visualization: {color: "#3b82f6"}`
 - **THEN** the Person shape carries a `tgs:visualization` literal containing that color
+
+#### Scenario: Aliases preserved
+- **WHEN** `Decision` declares `aliases: [ADR, Choice]`
+- **THEN** the Decision shape carries `tgs:alias "ADR"` and `tgs:alias "Choice"`, and importing it declares the same aliases
 
 #### Scenario: Template link and body kept apart
 - **WHEN** `Person` declares `template: "[[Templates/Person]]"` and `Note` is declared by a `schema:` note with a body
@@ -90,7 +94,7 @@ The system SHALL list every SHACL construct outside the supported subset (such a
 - **THEN** the report names the shape and `sh:or`, and the rest of that shape is imported
 
 ### Requirement: Lossless round trip
-The system SHALL reproduce, for schemas written in the Typed Graph Schema format, the same types, edge types, properties, edges, identifiers, templates and visualization after an export followed by an import, and the same Turtle after a second export.
+The system SHALL reproduce, for schemas written in the Typed Graph Schema format, the same types, edge types, properties, edges, identifiers, templates, visualization and aliases after an export followed by an import, and the same Turtle after a second export.
 
 #### Scenario: Export import export
 - **WHEN** a vault's schemas are exported, imported into an empty vault and exported again

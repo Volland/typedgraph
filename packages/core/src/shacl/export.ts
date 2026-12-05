@@ -84,6 +84,8 @@ export function exportShacl(set: SchemaSet, opts: ShaclExportOptions = {}): stri
     ];
     if (t.description) e.push([term(`${SH}description`), literal(t.description)]);
     if (t.abstract) e.push([term(`${TGS}abstract`), 'true']);
+    // Declaration order, one literal per alias.
+    for (const a of t.aliases ?? []) e.push([term(`${TGS}alias`), literal(a)]);
     if (t.edges) e.push([term(`${TGS}edgesClosed`), 'true']);
     if (t.template) e.push([term(`${TGS}template`), literal(t.template)]);
     const body = t.bodyIsTemplate ? opts.body?.(t.path)?.trim() : '';

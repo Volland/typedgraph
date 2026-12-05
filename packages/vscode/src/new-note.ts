@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { concreteTypes, findLuhmannParent, planNewNote, schemasFromGraph, splitFrontmatter, templatePath, type LuhmannParent, type NewNotePlan, type TypeSchema } from '@obsigraph/core';
+import { primaryType, concreteTypes, findLuhmannParent, planNewNote, schemasFromGraph, splitFrontmatter, templatePath, type LuhmannParent, type NewNotePlan, type TypeSchema } from '@obsigraph/core';
 import type { WorkspaceIndex } from './workspace-index';
 
 /** Characters that cannot be part of a note title (they break file names and links). */
@@ -42,7 +42,8 @@ async function bodyAt(workspace: string, path: string | null): Promise<string | 
 // @tg: implements:: [[vscode#Creating notes]] {since: "2026-10-08"}
 // @lat: [[vscode#Creating notes]]
 export async function planWorkspaceNote(index: WorkspaceIndex, workspace: string, opts: NewNoteOptions): Promise<NewNotePlan & { path: string }> {
-  const schema = schemasFromGraph(index.graph, opts.schemaFolder).schemas.get(opts.type);
+  const set = schemasFromGraph(index.graph, opts.schemaFolder);
+  const schema = set.schemas.get(primaryType(opts.type, set.aliases));
   if (!schema) throw new Error(`No type '${opts.type}' in ${opts.schemaFolder}`);
   if (schema.abstract) throw new Error(`Type '${opts.type}' is abstract; create a note of one of its subtypes`);
   if (!opts.title.trim() || BAD_TITLE.test(opts.title)) throw new Error(`"${opts.title}" cannot be used as a note title`);

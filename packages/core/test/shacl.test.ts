@@ -93,6 +93,30 @@ describe('SHACL export', () => {
   });
 });
 
+describe('SHACL aliases', () => {
+  // @tg: verifies:: [[tests/shacl-interop#Aliases preserved]] {since: "0.33.0", level: unit}
+  // @lat: [[tests/shacl-interop#Aliases preserved]]
+  // @tg: verifies:: [[openspec:shacl-interop#Typed Graph annotations#Aliases preserved]]
+  it('writes one tgs:alias per alias and imports them back in order', () => {
+    const texts = new Map([
+      ['Types/Decision.md', '---\nschema:\n  aliases: [ADR, Choice]\n---\n'],
+      ['Types/Note.md', '---\nschema:\n  aliases: Memo\n---\n'],
+    ]);
+    const ttl = exportShacl(setFromTexts(texts));
+    expect(ttl).toContain('tgs:alias "ADR" ;\n    tgs:alias "Choice"');
+    const imp = importShacl(ttl);
+    expect(imp.dropped).toEqual([]);
+    expect(imp.types.map((t) => [t.type, t.aliases])).toEqual([
+      ['Decision', ['ADR', 'Choice']],
+      ['Note', ['Memo']],
+    ]);
+    const written = apply(new Map(), planImport(imp, [], {}));
+    expect(written.get('Types/Decision.md')).toBe('---\nschema: {aliases: [ADR, Choice]}\n---\n');
+    expect(written.get('Types/Note.md')).toBe('---\nschema: {aliases: Memo}\n---\n');
+    expect(exportShacl(setFromTexts(written))).toBe(ttl);
+  });
+});
+
 describe('SHACL import', () => {
   const ttl = exportShacl(setOf({ 'Types/Person.md': { schema: { properties: { name: 'text' } } }, 'Types/Company.md': { schema: {} } }));
 

@@ -60,6 +60,8 @@ export interface NoteInput {
 export interface GraphOptions extends ParseOptions {
   /** YAML parser for AsciiDoc property blocks and `:tg-*:` values; without one a small flat reader is used. */
   parseYaml?: YamlParser;
+  /** Type alias -> primary type name; labels and `type` properties use the primary name. See {@link Graph.setTypeAliases}. */
+  typeAliases?: ReadonlyMap<string, string>;
 }
 
 /** Resolve link text written in `sourcePath` to an existing note path, or null. */
@@ -107,17 +109,54 @@ export class Graph implements GraphView {
   private readonly adocSections = new Map<string, AsciidocSection[]>();
   /** Headings and XML elements of Markdown notes, for checking documents against their type. */
   private readonly outlines = new Map<string, NoteOutline>();
-  /** Labels as written in each note, before supertypes are added. */
+  /** Labels as written in each note, before aliases are resolved and supertypes added. */
   private readonly written = new Map<string, string[]>();
   /** Type name -> its supertypes, nearest first (TGS 0.7 `is`). */
   private supertypes: ReadonlyMap<string, readonly string[]> = new Map();
+  /** `type` and `types` as written, for nodes that have them, so labels can be recomputed when the aliases change. */
+  private readonly writtenTypes = new Map<string, Record<string, unknown>>();
+  private typeAliases: ReadonlyMap<string, string> = new Map();
 
   constructor(
     private readonly resolve: LinkResolver,
     private readonly resolveSub?: SubpathResolver,
     /** `linkEdges` also turns plain links in prose into `links_to` edges; `frontmatterEdges` turns links in frontmatter properties into edges. */
     private readonly options: GraphOptions = {},
-  ) {}
+  ) {
+    if (options.typeAliases) this.typeAliases = new Map(options.typeAliases);
+  }
+
+  /**
+   * Use these type aliases (alias -> primary name, TGS 0.8) from now on: every
+   * node's labels and its `type` and `types` properties name the primary type,
+   * and supertypes are added to the primary names. Nodes whose labels or types
+   * change are reported to listeners; an unchanged map is a no-op.
+   */
+  // @tg: implements:: [[openspec:graph-model#Type aliases resolve to the primary name]]
+  // @tg: implements:: [[architecture#^canonical-labels]] {since: "0.33.0"}
+  setTypeAliases(aliases: ReadonlyMap<string, string> | null): void {
+    const next = aliases ?? new Map<string, string>();
+    if (sameMap(next, this.typeAliases)) return;
+    this.typeAliases = new Map(next);
+    const touched = new Set<string>();
+    for (const [id, written] of this.written) {
+      const node = this.nodeMap.get(id);
+      if (!node) continue;
+      const labels = this.expandLabels(this.canonicalLabels(written));
+      const types = this.writtenTypes.get(id);
+      const props = types ? { ...node.props, ...canonicalTypeProps(types, this.typeAliases) } : node.props;
+      if (JSON.stringify([labels, props.type, props.types]) === JSON.stringify([node.labels, node.props.type, node.props.types])) continue;
+      node.labels = labels;
+      node.props = props;
+      touched.add(id);
+    }
+    if (touched.size) this.emit(touched);
+  }
+
+  /** The type aliases in use (alias -> primary name). */
+  aliases(): ReadonlyMap<string, string> {
+    return this.typeAliases;
+  }
 
   // ---- queries -----------------------------------------------------------
 
@@ -126,9 +165,10 @@ export class Graph implements GraphView {
     return this.outlines.get(path);
   }
 
-  /** The labels a note was written with, without the supertypes inferred from `is` declarations. */
+  /** The labels a note was written with, aliases replaced by primary names, without the supertypes inferred from `is` declarations. */
   writtenLabels(id: string): string[] {
-    return this.written.get(id) ?? this.nodeMap.get(id)?.labels ?? [];
+    const written = this.written.get(id);
+    return written ? this.canonicalLabels(written) : (this.nodeMap.get(id)?.labels ?? []);
   }
 
   /**
@@ -145,12 +185,18 @@ export class Graph implements GraphView {
     for (const [id, labels] of this.written) {
       const node = this.nodeMap.get(id);
       if (!node) continue;
-      const expanded = this.expandLabels(labels);
+      const expanded = this.expandLabels(this.canonicalLabels(labels));
       if (expanded.length === node.labels.length && expanded.every((l, i) => l === node.labels[i])) continue;
       node.labels = expanded;
       touched.add(id);
     }
     if (touched.size) this.emit(touched);
+  }
+
+  /** Labels with each alias replaced by its primary name, without repeats. */
+  private canonicalLabels(labels: string[]): string[] {
+    if (this.typeAliases.size === 0) return labels;
+    return [...new Set(labels.map((l) => this.typeAliases.get(l) ?? l))];
   }
 
   private expandLabels(labels: string[]): string[] {
@@ -255,11 +301,14 @@ export class Graph implements GraphView {
     const frontmatter = note.frontmatter ?? adoc?.meta ?? null;
     const written = labelsOf(frontmatter);
     this.written.set(note.path, written);
+    const types = writtenTypesOf(frontmatter);
+    if (types) this.writtenTypes.set(note.path, types);
+    else this.writtenTypes.delete(note.path);
     this.nodeMap.set(note.path, {
       id: note.path,
-      labels: this.expandLabels(written),
+      labels: this.expandLabels(this.canonicalLabels(written)),
       // A frontmatter `title` (OKF's display name) wins over the document title and the file name.
-      props: { ...(frontmatter ?? {}), path: note.path, title: frontmatterTitle(frontmatter) ?? adoc?.title ?? titleOf(note.path) },
+      props: { ...(frontmatter ?? {}), ...canonicalTypeProps(types, this.typeAliases), path: note.path, title: frontmatterTitle(frontmatter) ?? adoc?.title ?? titleOf(note.path) },
       stub: false,
     });
     const { edges: parsed, diagnostics } = adoc ? { edges: adoc.edges, diagnostics: adoc.warnings } : parseEdges(note.text, note.path, this.options);
@@ -284,6 +333,7 @@ export class Graph implements GraphView {
     const wasNode = this.nodeMap.has(note.path);
     this.nodeMap.delete(note.path);
     this.written.delete(note.path);
+    this.writtenTypes.delete(note.path);
     const from = endpointLink(fm.from, note.path);
     const to = endpointLink(fm.to, note.path);
     const rawType = typeof fm.edgeType === 'string' ? fm.edgeType.trim() : '';
@@ -323,6 +373,7 @@ export class Graph implements GraphView {
     this.outlines.delete(path);
     this.nodeMap.delete(path);
     this.written.delete(path);
+    this.writtenTypes.delete(path);
     this.incompleteEdgeNotes.delete(path);
     this.adocSections.delete(path);
     const touched = new Set([path]);
@@ -501,11 +552,42 @@ function sameHierarchy(a: ReadonlyMap<string, readonly string[]>, b: ReadonlyMap
 // @lat: [[graph-model#Node types]]
 // @tg: implements:: [[openspec:graph-model#Frontmatter title]]
 // @tg: implements:: [[openspec:graph-model#Node labels from frontmatter]]
-export function labelsOf(frontmatter: Record<string, unknown> | null | undefined): string[] {
+// @tg: implements:: [[openspec:graph-model#Type aliases resolve to the primary name]]
+export function labelsOf(frontmatter: Record<string, unknown> | null | undefined, aliases?: ReadonlyMap<string, string> | null): string[] {
   const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : v == null ? [] : [v]);
   // `types` is where an OKF export keeps the full list, since OKF's `type` is a single string.
   const raw = [...list(frontmatter?.type), ...list(frontmatter?.types)];
-  return [...new Set(raw.filter((x): x is string | number => typeof x === 'string' || typeof x === 'number').map(String).map((s) => s.trim()).filter(Boolean))];
+  const names = raw.filter((x): x is string | number => typeof x === 'string' || typeof x === 'number').map(String).map((s) => s.trim()).filter(Boolean);
+  return [...new Set(aliases?.size ? names.map((n) => aliases.get(n) ?? n) : names)];
+}
+
+/** `type` and `types` as written, or null when the frontmatter has neither. */
+function writtenTypesOf(frontmatter: Record<string, unknown> | null | undefined): Record<string, unknown> | null {
+  if (!frontmatter || (frontmatter.type === undefined && frontmatter.types === undefined)) return null;
+  const out: Record<string, unknown> = {};
+  if (frontmatter.type !== undefined) out.type = frontmatter.type;
+  if (frontmatter.types !== undefined) out.types = frontmatter.types;
+  return out;
+}
+
+/**
+ * `type` and `types` with each alias replaced by its primary name, keeping the
+ * shape as written: a string stays a string, a list stays a list (without the
+ * repeats an alias and its primary name would make).
+ */
+function canonicalTypeProps(written: Record<string, unknown> | null, aliases: ReadonlyMap<string, string>): Record<string, unknown> {
+  if (!written) return {};
+  const one = (v: unknown) => (typeof v === 'string' ? (aliases.get(v.trim()) ?? v) : v);
+  const fix = (v: unknown): unknown => (Array.isArray(v) ? [...new Set(v.map(one))] : one(v));
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(written)) out[k] = aliases.size ? fix(v) : v;
+  return out;
+}
+
+function sameMap(a: ReadonlyMap<string, string>, b: ReadonlyMap<string, string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const [k, v] of a) if (b.get(k) !== v) return false;
+  return true;
 }
 
 /** Frontmatter keys an edge note uses itself; all others become edge properties. */
