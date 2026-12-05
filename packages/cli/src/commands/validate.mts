@@ -115,8 +115,8 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
   const ignore = codes(flags.get('ignore')) ?? new Set<string>();
   const findings = validateVault(notes, {
     schemaFolder: schema.folder,
-    schemaOnly: flags.get('schema-only') ?? false,
-    frontmatterEdges: flags.get('frontmatter-edges') ?? false,
+    schemaOnly: flags.get('schema-only'),
+    frontmatterEdges: flags.get('frontmatter-edges'),
     parseYaml,
   }).filter((f) => (!only || only.has(f.code)) && !ignore.has(f.code));
   const errors = findings.filter((f) => f.severity === 'error').length;

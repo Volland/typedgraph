@@ -14,7 +14,7 @@ export interface FlagInfo {
   separator?: string;
   /**
    * Value an option takes when omitted, written as on the command line and parsed like a given value, so `flags.get`
-   * returns it while `flags.has` stays false; shown as is in help (`--schema-folder Types`) when there is no placeholder
+   * returns it while `flags.has` stays false; a bool option without one defaults to `false`. Shown as is in help (`--schema-folder Types`) when there is no placeholder
    * or choices. Arguments: documentation only.
    */
   default?: string;
@@ -57,14 +57,14 @@ type ParsedFlagKind<F extends Pick<FlagInfo, 'choices' | 'hiddenChoices' | 'kind
 type ParsedFlagSeparator<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator'>> = F extends { separator: string } ? ParsedFlagKind<F>[] : ParsedFlagKind<F>;
 type ParsedFlagVariadic<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator' | 'variadic'>> = F['variadic'] extends true ? ParsedFlagSeparator<F>[] : ParsedFlagSeparator<F>;
 type ParsedFlagRequired<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator' | 'variadic' | 'required'>> = F['required'] extends true ? ParsedFlagVariadic<F> : ParsedFlagVariadic<F> | undefined;
-/** Whether `flags.get` always has a value for the flag: it is required, or it has a `default`. */
-type HasFlagValue<F extends Pick<FlagInfo, 'required' | 'default'>> = F extends { required: true } ? true : F extends { default: string } ? true : false;
+/** Whether `flags.get` always has a value for the flag: it is required, has a `default`, or is a bool (default `false`). */
+type HasFlagValue<F extends Pick<FlagInfo, 'kind' | 'required' | 'default'>> = F extends { required: true } ? true : F extends { default: string } ? true : F['kind'] extends 'bool' ? true : false;
 type ParsedFlagDefault<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator' | 'variadic' | 'required' | 'default'>> = HasFlagValue<F> extends true ? ParsedFlagVariadic<F> : ParsedFlagVariadic<F> | undefined;
 
 /** Determines the final parsed type of a flag, taking into account its `kind`, `required`, `default` and `separator` properties. */
 export type ParsedFlag<F extends FlagInfo> = ParsedFlagDefault<F>;
 
-/** Determines the parsed types of all flags in a mapping, based on their individual specifications; a flag with a `required` or `default` value is never `undefined`. */
+/** Determines the parsed types of all flags in a mapping, based on their individual specifications; a required flag, a flag with a `default` and a bool flag are never `undefined`. */
 export type ParsedFlagsMapping<T extends Record<string, FlagInfo>> = Resolve<{
   -readonly [K in keyof T as HasFlagValue<T[K]> extends true ? K : never]: ParsedFlagVariadic<T[K]>;
 } & {
@@ -75,7 +75,7 @@ export type ParsedFlagsMapping<T extends Record<string, FlagInfo>> = Resolve<{
 export type ParsedFlags<F extends Record<string, FlagInfo>> = TypedMap<Resolve<ParsedFlagsMapping<F>>>;
 
 export interface TypedMap<Mapping extends Record<string, any>> {
-  /** The flag's value from the command line, else its parsed `default`, else `undefined`. */
+  /** The flag's value from the command line, else its parsed `default` (`false` for a bool without one), else `undefined`. */
   get<K extends keyof Mapping>(key: K): Mapping[K];
   /** Whether the flag was given on the command line (a bool given as false counts as not given); a `default` does not count. */
   has<K extends keyof Mapping>(key: K): boolean;
@@ -100,7 +100,8 @@ export type ParsedArgs<T extends ArgInfo[]> = ParsedArgsMapping<T>;
 
 /**
  * Parsed options: as a `Map`, only the options given on the command line (`has`, `size`, iteration); `get` falls back
- * to an option's parsed `default`. A bool given as false is left out but still overrides a default.
+ * to an option's parsed `default`, and a bool without one defaults to false. A bool given as false is left out but
+ * still overrides a default.
  */
 export class FlagValues extends Map<string, any> {
   readonly #defaults = new Map<string, any>();
@@ -109,7 +110,10 @@ export class FlagValues extends Map<string, any> {
   constructor(spec: Record<string, FlagInfo> = {}) {
     super();
     for (const [name, info] of Object.entries(spec)) {
-      if (info.default === undefined) continue;
+      if (info.default === undefined) {
+        if (info.kind === 'bool') this.#defaults.set(name, false);
+        continue;
+      }
       const errors: string[] = [];
       const value = parseValue(info.default, info, name, errors);
       if (errors.length) throw new Error(`default of --${name}: ${errors.join('; ')}`);

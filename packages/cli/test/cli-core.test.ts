@@ -308,16 +308,20 @@ it('sets a bool option alone or from =true or =1, and leaves it unset for =false
 
 // @lat: [[tests/cli-core#Option parsing#Default values]]
 // @tg: verifies:: [[openspec:tg-cli#Option parsing#Option default]] {level: unit}
-it('returns a parsed default from get for an option not given, while has stays false', () => {
+it('returns a parsed default (false for a bool) from get for an option not given, while has stays false', () => {
   const spec = flags({
     mode: { kind: 'string', choices: ['fast', 'slow'], default: 'fast' },
     count: { kind: 'int', default: '3' },
     tags: { kind: 'string', separator: ',', default: 'a, b' },
     loud: { kind: 'bool', default: 'true' },
     plain: { kind: 'string' },
+    dry: { kind: 'bool' },
   });
   const none = parseArgs([], spec).flags as unknown as ParsedFlags<typeof spec>;
   expect([none.get('mode'), none.get('count'), none.get('tags'), none.get('loud'), none.get('plain')]).toEqual(['fast', 3, ['a', 'b'], true, undefined]);
+  // A bool without a default defaults to false, typed as never undefined.
+  const dry: boolean = none.get('dry');
+  expect([dry, none.has('dry')]).toEqual([false, false]);
   expect(['mode', 'count', 'tags', 'loud', 'plain'].some((k) => none.has(k as keyof typeof spec))).toBe(false);
   expect(givenFlag(none, 'mode')).toBeUndefined();
   // Typed as never undefined: a default always gives a value.

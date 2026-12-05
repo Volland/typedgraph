@@ -136,7 +136,7 @@ An option with a `separator` arrives as an array of trimmed parts, each checked 
 
 ### Default values
 
-An option not given reads as its `default`, parsed like a given value (a number, a split list, a bool), while `has` stays false; a bool given as false overrides a default, and an invalid default throws.
+An option not given reads as its `default`, parsed like a given value (a number, a split list, a bool), and a bool without one as false, while `has` stays false; a bool given as false overrides a default, and an invalid default throws.
 
 ### Custom error messages
 
