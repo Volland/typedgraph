@@ -1,5 +1,5 @@
 import { qualifiedGroup, specEntries, traceRequirements, type RequirementTrace, type TraceLink } from '@obsigraph/core';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 
 const loc = (l: TraceLink): string => `${l.file}${l.symbol ? `#${l.symbol}` : ''}:${l.line}${l.test ? ` "${l.test}"` : ''}`;
@@ -17,11 +17,14 @@ function gaps(r: RequirementTrace): string[] {
 // @lat: [[cli#Requirement trace]]
 // @tg: implements:: [[openspec:tg-trace#Trace command]]
 // @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]]
-export const trace: Command = {
+export const trace = command({
   name: 'trace',
   summary: 'Show which code implements, which tests verify and which lat.md files explain each requirement of the project\'s spec frameworks (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs)',
-  usage: 'trace [capability...] [--gaps] [--strict]',
-  flags: { gaps: 'bool', strict: 'bool' },
+  args: [{ name: 'capability', kind: 'string', variadic: true, description: 'capabilities to trace (default: all)' }],
+  flags: {
+    gaps: { kind: 'bool', description: 'list only requirements that are unimplemented or unverified' },
+    strict: { kind: 'bool', description: 'exit 1 on any unimplemented or unverified requirement' },
+  },
   run(ctx, args, flags) {
     let project: Project;
     try {
@@ -84,6 +87,6 @@ export const trace: Command = {
     ctx.out(`${lines.join('\n').replace(/^\n/, '')}\n`);
     return exit;
   },
-};
+});
 
 register(trace);

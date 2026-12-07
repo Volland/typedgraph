@@ -38,8 +38,8 @@ export function agentById(id: string): Agent | undefined {
 }
 
 /** Parse a comma-separated `--agent` value; unknown ids are returned separately. */
-export function parseAgents(value: string): { agents: Agent[]; unknown: string[] } {
-  const ids = value.split(',').map((s) => s.trim()).filter(Boolean);
+export function parseAgents(value: string[]): { agents: Agent[]; unknown: string[] } {
+  const ids = value.map((s) => s.trim()).filter(Boolean);
   const unknown = ids.filter((id) => !agentById(id));
   return { agents: AGENTS.filter((a) => ids.includes(a.id)), unknown };
 }

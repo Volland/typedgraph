@@ -1,4 +1,5 @@
 import { VERSION, type Ctx } from './cli.mjs';
+import { TypedMap } from './cli/args.mjs';
 
 /** The npm package `tg` ships in. */
 export const PACKAGE = '@typedgraph/cli';
@@ -62,11 +63,11 @@ export interface UpdateOutcome {
  */
 // @tg: implements:: [[openspec:tg-upgrade#Update check]]
 // @tg: implements:: [[openspec:tg-upgrade#Install with consent]]
-export async function offerUpdate(ctx: Ctx, name: string, args: readonly string[], flags: Map<string, string | true>, interactive: boolean): Promise<UpdateOutcome> {
+export async function offerUpdate(ctx: Ctx, name: string, args: readonly string[], flags: TypedMap<{'no-update-check'?: boolean, 'dry-run'?: boolean}>, interactive: boolean): Promise<UpdateOutcome> {
   const none: UpdateOutcome = { latest: null, relaunched: null, notes: [] };
   const current = ctx.version ?? VERSION;
   // Scripts, `--yes` and `--json` runs never wait on the network or install anything.
-  if (!interactive || ctx.json || flags.has('no-update-check') || flags.has('dry-run') || ctx.env.TG_NO_UPDATE_CHECK === '1' || ctx.env.CI || !ctx.latestVersion || !parse(current)) return none;
+  if (!interactive || ctx.json || flags.get('no-update-check') || flags.get('dry-run') || ctx.env.TG_NO_UPDATE_CHECK === '1' || ctx.env.CI || !ctx.latestVersion || !parse(current)) return none;
   const latest = await ctx.latestVersion();
   if (!latest || !isNewer(latest, current)) return none;
   const viaNpx = ctx.env.npm_command === 'exec';
@@ -83,7 +84,7 @@ export async function offerUpdate(ctx: Ctx, name: string, args: readonly string[
     const code = await ctx.exec(install, ctx.cwd);
     if (code !== 0) return { latest, relaunched: null, notes: [`${install.join(' ')} exited with ${code}; continuing with tg ${current}.`] };
   }
-  const again = viaNpx ? ['npx', '-y', `${PACKAGE}@${latest}`, ...argvOf(name, args, flags, ['--no-update-check'])] : ['tg', ...argvOf(name, args, flags, ['--no-update-check'])];
+  const again = viaNpx ? ['npx', '-y', `${PACKAGE}@${latest}`, ...argvOf(name, args, flags as Map<string, any>, ['--no-update-check'])] : ['tg', ...argvOf(name, args, flags as Map<string, any>, ['--no-update-check'])];
   ctx.err(`$ ${again.join(' ')}\n`);
   return { latest, relaunched: await ctx.exec(again, ctx.cwd), notes: [] };
 }

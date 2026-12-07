@@ -48,6 +48,116 @@ A command that reports findings exits 1, distinct from exit 2 for usage and inte
 
 Under `--json`, `section`, `refs`, `locate`, `expand`, `search` and `edges` print exactly one JSON document when nothing matches or a ref fails, and still exit 1.
 
+## Help
+
+`tg --help`, `tg <command> --help` and `tg help <command>` describe the commands and their options, as [[cli#Help]] says.
+
+### Command options
+
+`tg <command> --help` and `tg help <command>` print the summary, the usage, the command's described options, then the global options, in one aligned column.
+
+Aliases share a line, and a string option shows `<placeholder>`, else `choice|choice` without brackets, else its default without brackets, else `<value>`.
+
+### Unknown command help
+
+`tg help <unknown>` and `tg <unknown> --help` name the unknown command on stderr and exit 2.
+
+### Main help layout
+
+`helpText` prints the global options and then every command with its summary, names padded to the longest (at least eight characters).
+
+### Command help layout
+
+`commandHelpText` aligns the command's options and the global options in one column, and leaves out the `Options:` section for a command without options.
+
+### Option labels
+
+Aliases share a label with short names first; a string option shows `<placeholder>`, else `choice|choice` bare, else its default bare, else `<value>`, plus `[,...]` with a separator; a bool shows none.
+
+An option without a description is printed as its label alone.
+
+### Overridden global options
+
+A global option that the command declares itself is listed only among the command's options.
+
+### Wrapped descriptions
+
+`optionLines` wraps descriptions at `LINE_WIDTH` under the description column, and a label wider than `MAX_LABEL_WIDTH` stands alone with its description on the next line.
+
+### Argument labels
+
+A required argument reads `<name>`, an optional one `[name]`, with the placeholder in place of the name; choices read `a|b` when required, else `[a|b]`; `...` after a variadic one and its default in the description.
+
+### Sub-commands in help
+
+A command's help lists its sub-commands, then its arguments, then its options, in the one column; a sub-command's header names its whole path.
+
+### Sub-command help lookup
+
+`tg help <command> <sub-command>` and `tg <command> <sub-command> --help` show the sub-command; `tg help` refuses an unknown sub-command, `--help` treats it as an argument.
+
+### Deprecated options
+
+An option with `deprecated: true` is listed under `Deprecated options:` after the command's options, a global one under `Deprecated global options:` after the global options, and usage lines leave it out.
+
+All sections share one column, and the main help lists deprecated global options under `Deprecated options:`.
+
+### Generated usage
+
+`usageLines` writes the path, the argument labels and every option, bracketed unless required with aliases joined by `|`, one line per sub-command and one for the parent when it runs alone.
+
+## Option parsing
+
+`parseArgs` and `run()` read options from the declarations of the command that runs, as [[cli#Typed options]] describes; a rejected option stops the run with exit 2.
+
+### Value forms
+
+`--name value` and `--name=value` give the same value, a single-letter `-x` works like a long name, and every word after `--` is an argument.
+
+### Bool values
+
+A bool option given alone is true and leaves the next word an argument; `--name=true` and `1` set it, `--name=false` and `0` leave it unset (dropping an earlier `--name`), anything else is rejected.
+
+### Unknown and incomplete options
+
+An undeclared option is `unknown option --name`, and a string option without a value is `option --name needs a value`; both exit 2 before the command runs.
+
+### Integer values
+
+An `int` option arrives as a number; a value that is not an integer is `invalid value "value" for --name; expected an integer`.
+
+### Choices
+
+A string option with `choices` rejects any other value as `invalid value "value" for --name; expected one of a, b`, listing only the visible choices, and accepts its `hiddenChoices`.
+
+### Separated values
+
+An option with a `separator` arrives as an array of trimmed parts, each checked against the choices.
+
+### Custom error messages
+
+An option's `errorMessage` replaces the default message for a rejected value, and `run()` prints each message on its own line and exits 2.
+
+### Commands declared with command()
+
+`command()` fills in empty `args` and `flags`, so help and dispatch work for a command that declares neither.
+
+## Sub-command dispatch
+
+`run()` in `cli.mts` picks the sub-command from the declared `subCommands`, as described in [[cli#Sub-command dispatch]].
+
+### Runs the selected sub-command
+
+The words after a command select nested sub-commands while they match; the deepest one runs with its own options and the arguments after its name, even when an option comes before the name.
+
+### Options of another sub-command
+
+An option only a sibling sub-command declares is an unknown option (exit 2), since only the selected sub-command's options are parsed.
+
+### No sub-command selected
+
+When the words name no sub-command, the nearest command on the path with a `run` gets them; when there is none, the usage lines are printed and the exit code is 2.
+
 ## Single bundled package
 
 The package ships as one npm package.

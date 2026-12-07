@@ -2,10 +2,10 @@ import { existsSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { validateVault, type VaultFinding, type NoteInput } from '@obsigraph/core';
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, VERSION, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, VERSION, type Ctx, type ParsedFlags } from '../cli.mjs';
+import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder } from '../config.mjs';
 
-const USAGE = 'validate [--vault dir] [--schema-folder Types] [--only codes] [--ignore codes] [--schema-only] [--frontmatter-edges] [--strict] [--format text|json|sarif]';
 
 /** Short descriptions for SARIF rules, from the TGS specification's diagnostics table. */
 const RULES: Record<string, string> = {
@@ -93,14 +93,14 @@ function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
 // @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]]
 // @tg: implements:: [[openspec:tg-validate#Selecting findings]]
 // @tg: implements:: [[openspec:tg-validate#Output formats]]
-async function runValidate(ctx: Ctx, flags: Map<string, string | true>): Promise<number> {
+async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>): Promise<number> {
   const started = Date.now();
-  const format = str(flags, 'format') ?? (ctx.json ? 'json' : 'text');
+  const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');
   if (format !== 'text' && format !== 'json' && format !== 'sarif') {
     ctx.err(`unknown format "${format}"; expected text, json or sarif\n`);
     return EXIT_ERROR;
   }
-  const vault = resolve(ctx.cwd, str(flags, 'vault') ?? '.');
+  const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
     ctx.err(`${vault} is not a directory\n`);
     return EXIT_ERROR;
@@ -111,17 +111,17 @@ async function runValidate(ctx: Ctx, flags: Map<string, string | true>): Promise
     return EXIT_ERROR;
   }
   const notes = await readVault(vault);
-  const only = codes(str(flags, 'only'));
-  const ignore = codes(str(flags, 'ignore')) ?? new Set<string>();
+  const only = codes(flags.get('only'));
+  const ignore = codes(flags.get('ignore')) ?? new Set<string>();
   const findings = validateVault(notes, {
     schemaFolder: schema.folder,
-    schemaOnly: flags.has('schema-only'),
-    frontmatterEdges: flags.has('frontmatter-edges'),
+    schemaOnly: flags.get('schema-only') ?? false,
+    frontmatterEdges: flags.get('frontmatter-edges') ?? false,
     parseYaml,
   }).filter((f) => (!only || only.has(f.code)) && !ignore.has(f.code));
   const errors = findings.filter((f) => f.severity === 'error').length;
   const warnings = findings.length - errors;
-  const failed = errors > 0 || (flags.has('strict') && warnings > 0);
+  const failed = errors > 0 || (flags.get('strict') && warnings > 0);
 
   if (format === 'json') ctx.out(`${JSON.stringify({ ok: !failed, notes: notes.length, counts: { error: errors, warning: warnings }, findings }, null, 2)}\n`);
   else if (format === 'sarif') ctx.out(sarif(findings, vault, ctx.cwd));
@@ -130,19 +130,29 @@ async function runValidate(ctx: Ctx, flags: Map<string, string | true>): Promise
   return failed ? EXIT_FINDINGS : EXIT_OK;
 }
 
-export const validate: Command = {
+const VALIDATE_FLAGS = flags({
+  vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+  'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json)' },
+  only: { kind: 'string', placeholder: 'codes', description: 'report only these comma-separated finding codes' },
+  ignore: { kind: 'string', placeholder: 'codes', description: 'skip these comma-separated finding codes' },
+  'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
+  'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
+  strict: { kind: 'bool', description: 'exit 1 on warnings too' },
+  format: { kind: 'string', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)' },
+});
+
+export const validate = command({
   name: 'validate',
   summary: 'Validate a vault against its schema notes: edge syntax, schema, style and embed findings',
-  usage: USAGE,
-  flags: { vault: 'string', 'schema-folder': 'string', only: 'string', ignore: 'string', 'schema-only': 'bool', 'frontmatter-edges': 'bool', strict: 'bool', format: 'string' },
+  flags: VALIDATE_FLAGS,
   noProject: true,
   run(ctx, args, flags) {
     if (args.length) {
-      ctx.err(`usage: tg ${USAGE}\n`);
+      ctx.err(`usage: ${usageText(validate)}\n`);
       return EXIT_ERROR;
     }
     return runValidate(ctx, flags);
   },
-};
+});
 
 register(validate);

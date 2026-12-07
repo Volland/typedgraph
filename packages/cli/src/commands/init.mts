@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { CONFIG_FILE, configFolder, DEFAULT_TEMPLATES_FOLDER, folderClash, readConfig, resolveSchemaFolder, resolveTemplatesFolder, TG_GITIGNORE, withConfig } from '../config.mjs';
+import { CONFIG_FILE, configFolder, DEFAULT_TEMPLATES_FOLDER, folderClash, readConfig, resolveSchemaFolder, resolveTemplatesFolder, TG_GITIGNORE, withConfig, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { walkProject } from '../walk.mjs';
-import { EXIT_ERROR, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
 import { DEFAULT_SCHEMA_FOLDER, type SpecFrameworkId } from '@obsigraph/core';
@@ -132,7 +132,9 @@ export const PARTS = [
 export type Part = (typeof PARTS)[number]['id'];
 export const PART_IDS: Part[] = PARTS.map((p) => p.id);
 /** Older part names still accepted on the command line. */
-const PART_ALIASES: Record<string, Part> = { openspec: 'specs' };
+const PART_ALIASES_TYPED = { openspec: 'specs' } satisfies Record<string, Part>;
+const PART_ALIASES = PART_ALIASES_TYPED as Record<string, Part>;
+const PART_ALIAS_IDS = Object.keys(PART_ALIASES_TYPED) as (keyof typeof PART_ALIASES)[];
 
 export interface InitOptions {
   /** Parts to set up (default all). */
@@ -382,11 +384,11 @@ function planOntology(root: string, docs: DocsDir, folder: string, templates: st
 
 /** Agents from `--agent`, else ticked in the terminal, else detected, else Claude Code; null after reporting a bad `--agent`. */
 // @tg: implements:: [[openspec:tg-agent-integration#Agent selection]]
-async function chooseAgents(ctx: Ctx, root: string, flag: string | true | undefined, interactive: boolean): Promise<Agent[] | null> {
+async function chooseAgents(ctx: Ctx, root: string, flag: string[] | undefined, interactive: boolean): Promise<Agent[] | null> {
   if (flag !== undefined) {
-    const { agents, unknown } = parseAgents(flag === true ? '' : flag);
+    const { agents, unknown } = parseAgents(flag ?? []);
     if (unknown.length || !agents.length) {
-      ctx.err(`unknown agent "${unknown.join(', ') || flag}"; expected one or more of ${AGENT_IDS.join(', ')}, comma-separated\n`);
+      ctx.err(`unknown agent "${unknown.join(', ') || flag.join(', ')}"; expected one or more of ${AGENT_IDS.join(', ')}, comma-separated\n`);
       return null;
     }
     return agents;
@@ -400,11 +402,11 @@ async function chooseAgents(ctx: Ctx, root: string, flag: string | true | undefi
 
 /** Parts from `--only`, `--skip` and the older opt-out flags, else ticked in the terminal, else all; null after reporting a bad name. */
 // @tg: implements:: [[openspec:tg-agent-integration#Setup parts]]
-async function chooseParts(ctx: Ctx, flags: Map<string, string | true>, interactive: boolean): Promise<Part[] | null> {
-  const list = (name: string): Part[] | null => {
+async function chooseParts(ctx: Ctx, flags: ParsedFlags<typeof INIT_FLAGS>, interactive: boolean): Promise<Part[] | null> {
+  const list = (name: 'only' | 'skip'): Part[] | null => {
     const v = flags.get(name);
     if (v === undefined) return [];
-    const ids = (v === true ? '' : v).split(',').map((x) => x.trim()).filter(Boolean).map((x) => PART_ALIASES[x] ?? x);
+    const ids = v.map((x) => x.trim()).filter(Boolean).map((x) => PART_ALIASES[x] ?? x);
     const bad = ids.filter((id) => !(PART_IDS as string[]).includes(id));
     if (bad.length || !ids.length) {
       ctx.err(`unknown part "${bad.join(', ') || v}" for --${name}; expected ${PART_IDS.join(', ')}, comma-separated\n`);
@@ -418,7 +420,7 @@ async function chooseParts(ctx: Ctx, flags: Map<string, string | true>, interact
   if (flags.has('skills-only')) only.push('skills', 'specs');
   if (flags.has('no-ontology')) skip.push('ontology');
   if (flags.has('no-openspec')) skip.push('specs');
-  const given = flags.has('only') || flags.has('skip') || flags.has('skills-only') || flags.has('no-ontology') || flags.has('no-openspec');
+  const given = flags.has('only') || flags.has('skip') || flags.get('skills-only') || flags.get('no-ontology') || flags.get('no-openspec');
   if (given) return (only.length ? only : PART_IDS).filter((p) => !skip.includes(p));
   if (!interactive) return [...PART_IDS];
   // Every part is offered ticked: the spec frameworks step that follows asks which framework, or none.
@@ -431,7 +433,7 @@ async function chooseParts(ctx: Ctx, flags: Map<string, string | true>, interact
  * generated files already use, which is none for a new project; null after reporting a bad name.
  */
 // @tg: implements:: [[openspec:tg-agent-integration#Integrations]]
-async function chooseIntegrations(ctx: Ctx, root: string, flag: string | true | undefined, interactive: boolean): Promise<IntegrationId[] | null> {
+async function chooseIntegrations(ctx: Ctx, root: string, flag: string[] | undefined, interactive: boolean): Promise<IntegrationId[] | null> {
   if (flag !== undefined) {
     const r = parseIntegrations(flag);
     if ('error' in r) {
@@ -465,10 +467,10 @@ export function recommendSpec(root: string): { id: SpecFrameworkId; reason: stri
  * after reporting a bad name.
  */
 // @tg: implements:: [[openspec:spec-frameworks#Framework choice]]
-async function chooseSpecs(ctx: Ctx, root: string, flag: string | true | undefined, interactive: boolean): Promise<SpecFrameworkId[] | null> {
+async function chooseSpecs(ctx: Ctx, root: string, flag: string[] | undefined, interactive: boolean): Promise<SpecFrameworkId[] | null> {
   const detected = detectSpecs(root);
   if (flag !== undefined) {
-    const ids = (flag === true ? '' : flag).split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+    const ids = flag.map((x) => x.trim().toLowerCase()).filter(Boolean);
     if (ids.length === 1 && ids[0] === 'none') return [];
     const bad = ids.filter((id) => !specSetup(id));
     if (bad.length || !ids.length) {
@@ -546,9 +548,9 @@ async function installSpecs(ctx: Ctx, root: string, specs: readonly SpecFramewor
  * reporting a bad `--docs`.
  */
 // @tg: implements:: [[openspec:tg-agent-integration#Docs folder choice]]
-async function chooseDocs(ctx: Ctx, root: string, flag: string | true | undefined, ask: boolean): Promise<{ dir: DocsDir; notes: string[] } | null> {
-  if (flag !== undefined && !(DOCS_DIRS as readonly unknown[]).includes(flag)) {
-    ctx.err(`unknown docs folder "${flag === true ? '' : flag}"; expected ${DOCS_DIRS.join(' or ')}\n`);
+async function chooseDocs(ctx: Ctx, root: string, flag: string | undefined, ask: boolean): Promise<{ dir: DocsDir; notes: string[] } | null> {
+  if (flag !== undefined && !(DOCS_DIRS as readonly string[]).includes(flag)) {
+    ctx.err(`unknown docs folder "${flag}"; expected ${DOCS_DIRS.join(' or ')}\n`);
     return null;
   }
   const existing = existingDocsDir(root);
@@ -562,15 +564,35 @@ async function chooseDocs(ctx: Ctx, root: string, flag: string | true | undefine
   return { dir, notes: [] };
 }
 
+const INIT_FLAGS = flags({
+  agent: { kind: 'string', separator: ',', choices: AGENT_IDS, description: 'comma-separated agents to set up (default: detected)', errorMessage: (v, f) => `unknown agent "${v}"; expected one or more of ${f.choices?.join(', ')}` },
+  only: { kind: 'string', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up only these comma-separated parts', errorMessage: (v) => `unknown part "${v}" for --only; expected ${PART_IDS.join(', ')}, comma-separated` },
+  skip: { kind: 'string', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up every part except these comma-separated ones', errorMessage: (v) => `unknown part "${v}" for --skip; expected ${PART_IDS.join(', ')}, comma-separated`  },
+  spec: { kind: 'string', separator: ',', choices: [...SPEC_IDS, 'none'], description: `comma-separated spec frameworks, or none`, errorMessage: (v) => `unknown spec framework "${v}"; expected one or more of ${SPEC_IDS.join(', ')}, comma-separated, or none` },
+  'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking' },
+  docs: { kind: 'string', choices: DOCS_DIRS, description: 'docs folder to create when there is none (default: lat.md)' },
+  'schema-folder': SCHEMA_FOLDER_FLAG,
+  'templates-folder': TEMPLATES_FOLDER_FLAG,
+  'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
+  write: { kind: 'bool', deprecated: true, description: 'no effect: tg init writes unless --dry-run is given' },
+  yes: { kind: 'bool', description: 'write without asking, also in a terminal' },
+  migrate: { kind: 'bool', description: 'replace an existing lat.md setup (lat:begin block, lat hooks and MCP entry)' },
+  'no-ontology': { kind: 'bool', deprecated: true, description: 'same as --skip ontology' },
+  'no-openspec': { kind: 'bool', deprecated: true, description: 'same as --skip specs' },
+  'skills-only': { kind: 'bool', deprecated: true, description: 'same as --only skills,specs' },
+  integrations: { kind: 'string', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: 'comma-separated integrations, or none (default: those in use)', errorMessage: (v) => `unknown integration "${v}"` },
+  'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
+});
+
 // @tg: implements:: [[openspec:tg-agent-integration#Safe init]]
 // @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]]
 // @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]]
 // @tg: implements:: [[openspec:spec-frameworks#Framework choice]]
-export const init: Command = {
+export const init = command({
   name: 'init',
   summary: 'Set up the docs folder (lat.md/ or tg.md/), the code ontology, agent instructions, hooks, MCP, skills and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; --dry-run only prints the diff)',
-  usage: `init [dir] [--agent ${AGENT_IDS.join('|')}[,...]] [--only|--skip ${PART_IDS.join('|')}[,...]] [--spec ${SPEC_IDS.join('|')}[,...]|none] [--install-spec] [--docs ${DOCS_DIRS.join('|')}] [--schema-folder Types] [--templates-folder Templates] [--dry-run] [--yes] [--migrate] [--no-ontology] [--no-openspec] [--skills-only] [--integrations ${INTEGRATION_IDS.join('|')}[,...]|none] [--no-update-check]`,
-  flags: { docs: 'string', 'schema-folder': 'string', 'templates-folder': 'string', 'dry-run': 'bool', write: 'bool', yes: 'bool', 'no-update-check': 'bool', migrate: 'bool', agent: 'string', only: 'string', skip: 'string', spec: 'string', 'install-spec': 'bool', 'no-ontology': 'bool', 'no-openspec': 'bool', 'skills-only': 'bool', integrations: 'string' },
+  args: [{ name: 'dir', kind: 'string', default: '.', description: 'folder to set up' }],
+  flags: INIT_FLAGS,
   noProject: true,
   async run(ctx, args, flags) {
     // Init sets up the folder it is pointed at, never a parent: a stray docs folder higher up must not capture it.
@@ -633,6 +655,6 @@ export const init: Command = {
     }
     return EXIT_OK;
   },
-};
+});
 
 register(init);

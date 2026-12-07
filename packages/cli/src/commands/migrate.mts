@@ -11,9 +11,8 @@ import { AGENTS, detectAgents } from './agents.mjs';
 import { forTemplates, TEMPLATES } from './gen.mjs';
 import { planInit, type Change } from './init.mjs';
 import { readSchemaNotes } from './schema.mjs';
-import { folderClash, resolveSchemaFolder, resolveTemplatesFolder } from '../config.mjs';
+import { folderClash, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 
-const USAGE = 'migrate [dir] [--dry-run] [--json] [--infer] [--keep-lat] [--no-setup] [--no-since] [--schema-folder Types] [--templates-folder Templates] [--force]';
 // Split so tg check does not read these patterns in this file as annotations.
 const LAT = '@' + 'lat:';
 const TG = '@' + 'tg:';
@@ -471,8 +470,17 @@ function summary(plan: MigrationPlan): string[] {
 export const migrate: Command = {
   name: 'migrate',
   summary: 'Migrate a lat.md project to an ontology-aware tg project: type files, turn links into typed edges with metadata, upgrade @lat comments, swap the agent setup',
-  usage: USAGE,
-  flags: { 'dry-run': 'bool', infer: 'bool', 'keep-lat': 'bool', 'no-setup': 'bool', 'no-since': 'bool', 'schema-folder': 'string', 'templates-folder': 'string', force: 'bool' },
+  args: [{ name: 'dir', kind: 'string', default: '.', description: 'project to migrate' }],
+  flags: {
+    'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
+    infer: { kind: 'bool', description: 'also type a link that has a single candidate edge type but no cue word' },
+    'keep-lat': { kind: 'bool', description: 'keep the original @lat: comments next to the new @tg: ones' },
+    'no-setup': { kind: 'bool', description: 'leave the agent setup (instructions, hooks, MCP) alone' },
+    'no-since': { kind: 'bool', description: 'do not add since properties from git blame' },
+    'schema-folder': SCHEMA_FOLDER_FLAG,
+    'templates-folder': TEMPLATES_FOLDER_FLAG,
+    force: { kind: 'bool', description: 'write even to files with uncommitted changes' },
+  },
   noProject: true,
   run(ctx: Ctx, args, flags) {
     const root = resolve(ctx.cwd, args[0] ?? '.');
@@ -499,7 +507,7 @@ export const migrate: Command = {
       }
       throw e;
     }
-    const plan = planMigration(project, { setup: !flags.has('no-setup'), since: !flags.has('no-since'), keepLat: flags.has('keep-lat'), infer: flags.has('infer'), schemaFolder: typeof schemaFlag === 'string' ? schema.folder : undefined, templatesFolder: typeof templatesFlag === 'string' ? templates.folder : undefined });
+    const plan = planMigration(project, { setup: !flags.get('no-setup'), since: !flags.get('no-since'), keepLat: flags.has('keep-lat'), infer: flags.has('infer'), schemaFolder: typeof schemaFlag === 'string' ? schema.folder : undefined, templatesFolder: typeof templatesFlag === 'string' ? templates.folder : undefined });
     const write = !flags.has('dry-run');
     const escaping = outsideRoot(root, plan.changes.map((c) => c.path));
     if (escaping.length) {

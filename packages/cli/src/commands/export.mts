@@ -2,7 +2,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, sym
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@obsigraph/core';
 import { existingDocsDir } from '../root.mjs';
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
+import { usageText } from '../cli/help.mjs';
 import { readOkfNotes } from '../okf.mjs';
 import { Project } from '../project.mjs';
 import { walkProject } from '../walk.mjs';
@@ -29,20 +30,18 @@ function verify(out: string): Finding[] {
   });
 }
 
-const USAGE = 'export <outDir> [--format lat|okf] [--vault dir] [--folder sub] [--default-type T] [--title T] [--force]';
 
 /** Write an OKF v0.2 bundle into `out`, copy embedded attachments, then verify it with the OKF check. */
 // @tg: implements:: [[okf#Export]] {since: "2026-10-06"}
 // @lat: [[okf#Export]]
 // @tg: implements:: [[openspec:okf-compat#OKF change report]]
-function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: Map<string, string | true>): number {
+function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const { notes, others } = readOkfNotes(base);
   if (!notes.length) {
     ctx.err(`no markdown notes found under ${base}\n`);
     return EXIT_ERROR;
   }
-  const str = (k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
-  const { files, attachments, report } = exportOkf(notes, { defaultType: str('default-type'), title: str('title'), attachments: others });
+  const { files, attachments, report } = exportOkf(notes, { defaultType: flags.get('default-type'), title: flags.get('title'), attachments: others });
   for (const f of files) {
     const full = join(out, f.path);
     mkdirSync(dirname(full), { recursive: true });
@@ -69,28 +68,38 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: Map<string,
   return errors.length ? EXIT_FINDINGS : EXIT_OK;
 }
 
+const EXPORT_FLAGS = flags({
+  format: { kind: 'string', choices: ['lat', 'okf'], description: 'a lat.md folder or an OKF bundle (default: lat)' },
+  vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+  folder: { kind: 'string', placeholder: 'sub', description: 'export only this subfolder of the vault' },
+  force: { kind: 'bool', description: 'write into a target directory that is not empty' },
+  'default-type': { kind: 'string', placeholder: 'type', description: 'okf: type for notes that declare none' },
+  title: { kind: 'string', placeholder: 'title', description: 'okf: title of the bundle' },
+});
+
 // @tg: implements:: [[openspec:lat-vault-integration#Export projection]]
 // @tg: implements:: [[openspec:lat-vault-integration#Safe export target]]
-export const exportCmd: Command = {
+export const exportCmd = command({
   name: 'export',
   summary: 'Project vault notes into a lat.md folder (lossy) or an OKF bundle, with a report',
-  usage: USAGE,
-  flags: { vault: 'string', folder: 'string', force: 'bool', format: 'string', 'default-type': 'string', title: 'string' },
+  args: [{ name: 'outDir', kind: 'string', required: true, description: 'folder to write the export into' }],
+  flags: EXPORT_FLAGS,
   noProject: true,
-  run(ctx: Ctx, args, flags) {
+  run(ctx: Ctx, args, flags): number {
     const outArg = args[0];
     if (!outArg) {
-      ctx.err(`usage: tg ${USAGE}\n`);
+      ctx.err(`usage: ${usageText(exportCmd)}\n`);
       return EXIT_ERROR;
     }
-    const format = typeof flags.get('format') === 'string' ? (flags.get('format') as string) : 'lat';
+    const format = flags.get('format') ?? 'lat';
     if (format !== 'lat' && format !== 'okf') {
       ctx.err(`unknown format "${format}"; expected lat or okf\n`);
       return EXIT_ERROR;
     }
     const out = resolve(ctx.cwd, outArg);
-    const vault = resolve(ctx.cwd, typeof flags.get('vault') === 'string' ? (flags.get('vault') as string) : '.');
-    const base = typeof flags.get('folder') === 'string' ? join(vault, flags.get('folder') as string) : vault;
+    const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
+    const relativeFolder = flags.get('folder');
+    const base = relativeFolder ? join(vault, relativeFolder) : vault;
     if (!existsSync(base) || !statSync(base).isDirectory()) {
       ctx.err(`${base} is not a directory\n`);
       return EXIT_ERROR;
@@ -133,19 +142,22 @@ export const exportCmd: Command = {
     ctx.out(`${lines.join('\n')}\n`);
     return findings.length ? EXIT_FINDINGS : EXIT_OK;
   },
-};
+});
 
 // @tg: implements:: [[openspec:lat-vault-integration#Import]]
-export const importCmd: Command = {
+export const importCmd = command({
   name: 'import',
   summary: 'Adopt an existing lat.md/ folder into the current vault or project, by copy or mount',
-  usage: 'import <path-to-lat.md-or-project> [--mount] [--into name]',
-  flags: { mount: 'bool', into: 'string' },
+  args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', description: 'a lat.md/ folder, or a project that has one' }],
+  flags: {
+    mount: { kind: 'bool', description: 'symlink the folder instead of copying it' },
+    into: { kind: 'string', placeholder: 'dir', description: 'destination folder in the current vault or project' },
+  },
   noProject: true,
   run(ctx: Ctx, args, flags) {
     const srcArg = args[0];
     if (!srcArg) {
-      ctx.err('usage: tg import <path-to-lat.md-or-project> [--mount] [--into name]\n');
+      ctx.err(`usage: ${usageText(importCmd)}\n`);
       return EXIT_ERROR;
     }
     let src = resolve(ctx.cwd, srcArg);
@@ -156,7 +168,7 @@ export const importCmd: Command = {
       ctx.err(`${src} is not a lat.md directory\n`);
       return EXIT_ERROR;
     }
-    const dest = join(ctx.root, typeof flags.get('into') === 'string' ? (flags.get('into') as string) : 'lat.md');
+    const dest = join(ctx.root, flags.get('into') ?? 'lat.md');
     if (inside(dest, src) || inside(src, dest)) {
       ctx.err('source and destination overlap\n');
       return EXIT_ERROR;
@@ -171,6 +183,6 @@ export const importCmd: Command = {
     ctx.out(`${flags.has('mount') ? 'Mounted' : 'Copied'} ${src} -> ${dest}. The source is unchanged. Run tg check to validate it here.\n`);
     return EXIT_OK;
   },
-};
+});
 
 register(exportCmd, importCmd);
