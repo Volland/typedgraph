@@ -565,12 +565,12 @@ async function chooseDocs(ctx: Ctx, root: string, flag: string | undefined, ask:
 }
 
 const INIT_FLAGS = flags({
-  agent: { kind: 'string', separator: ',', choices: AGENT_IDS, description: 'comma-separated agents to set up (default: detected)', errorMessage: (v, f) => `unknown agent "${v}"; expected one or more of ${f.choices?.join(', ')}` },
-  only: { kind: 'string', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up only these comma-separated parts', errorMessage: (v) => `unknown part "${v}" for --only; expected ${PART_IDS.join(', ')}, comma-separated` },
-  skip: { kind: 'string', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up every part except these comma-separated ones', errorMessage: (v) => `unknown part "${v}" for --skip; expected ${PART_IDS.join(', ')}, comma-separated`  },
-  spec: { kind: 'string', separator: ',', choices: [...SPEC_IDS, 'none'], description: `comma-separated spec frameworks, or none`, errorMessage: (v) => `unknown spec framework "${v}"; expected one or more of ${SPEC_IDS.join(', ')}, comma-separated, or none` },
+  agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: 'comma-separated agents to set up (default: detected)', errorMessage: (v, f) => `unknown agent "${v}"; expected one or more of ${f.choices?.join(', ')}` },
+  only: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up only these comma-separated parts', errorMessage: (v) => `unknown part "${v}" for --only; expected ${PART_IDS.join(', ')}, comma-separated` },
+  skip: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up every part except these comma-separated ones', errorMessage: (v) => `unknown part "${v}" for --skip; expected ${PART_IDS.join(', ')}, comma-separated`  },
+  spec: { kind: 'choice', separator: ',', choices: [...SPEC_IDS, 'none'], description: `comma-separated spec frameworks, or none`, errorMessage: (v) => `unknown spec framework "${v}"; expected one or more of ${SPEC_IDS.join(', ')}, comma-separated, or none` },
   'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking' },
-  docs: { kind: 'string', choices: DOCS_DIRS, description: 'docs folder to create when there is none (default: lat.md)' },
+  docs: { kind: 'choice', choices: DOCS_DIRS, description: 'docs folder to create when there is none (default: lat.md)' },
   'schema-folder': SCHEMA_FOLDER_FLAG,
   'templates-folder': TEMPLATES_FOLDER_FLAG,
   'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
@@ -580,7 +580,7 @@ const INIT_FLAGS = flags({
   'no-ontology': { kind: 'bool', deprecated: true, description: 'same as --skip ontology' },
   'no-openspec': { kind: 'bool', deprecated: true, description: 'same as --skip specs' },
   'skills-only': { kind: 'bool', deprecated: true, description: 'same as --only skills,specs' },
-  integrations: { kind: 'string', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: 'comma-separated integrations, or none (default: those in use)', errorMessage: (v) => `unknown integration "${v}"` },
+  integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: 'comma-separated integrations, or none (default: those in use)', errorMessage: (v) => `unknown integration "${v}"` },
   'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
 });
 

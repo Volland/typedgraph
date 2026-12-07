@@ -76,10 +76,10 @@ const INVERSES_FLAGS = flags({
   vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
   'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes in the vault' },
   write: { kind: 'bool', description: 'apply the edits (default: dry run)' },
-  placement: { kind: 'string', choices: ['heading', 'end', 'frontmatter'], default: 'heading', description: 'where a missing end is written (default: heading)' },
+  placement: { kind: 'choice', choices: ['heading', 'end', 'frontmatter'], default: 'heading', description: 'where a missing end is written (default: heading)' },
   heading: { kind: 'string', default: 'Relations', description: 'heading that collects written ends (default: Relations)' },
-  'property-winner': { kind: 'string', choices: ['declared', 'last-edited'], default: 'declared', description: 'which end wins when properties disagree (default: declared)' },
-  'deletion-winner': { kind: 'string', choices: ['keep', 'declared', 'last-edited'], default: 'keep', description: 'what happens when one end was removed (default: keep)' },
+  'property-winner': { kind: 'choice', choices: ['declared', 'last-edited'], default: 'declared', description: 'which end wins when properties disagree (default: declared)' },
+  'deletion-winner': { kind: 'choice', choices: ['keep', 'declared', 'last-edited'], default: 'keep', description: 'what happens when one end was removed (default: keep)' },
   'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
 });
 

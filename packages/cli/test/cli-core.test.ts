@@ -249,12 +249,12 @@ it('falls back to the nearest command that runs, else prints usage and exits 2',
 });
 
 const PARSING_FLAGS = flags({
-  format: { kind: 'string', choices: ['json', 'yaml'], hiddenChoices: ['yml'] },
+  format: { kind: 'choice', choices: ['json', 'yaml'], hiddenChoices: ['yml'] },
   quiet: { kind: 'bool' },
   q: { kind: 'bool' },
   limit: { kind: 'int' },
-  agent: { kind: 'string', separator: ',', choices: ['claude', 'cursor'] },
-  level: { kind: 'string', choices: ['low', 'high'], errorMessage: (v, f) => `no level "${v}"; try ${f.choices?.join(' or ')}` },
+  agent: { kind: 'choice', separator: ',', choices: ['claude', 'cursor'] },
+  level: { kind: 'choice', choices: ['low', 'high'], errorMessage: (v, f) => `no level "${v}"; try ${f.choices?.join(' or ')}` },
   name: { kind: 'string' },
 });
 
@@ -310,7 +310,7 @@ it('sets a bool option alone or from =true or =1, and leaves it unset for =false
 // @tg: verifies:: [[openspec:tg-cli#Option parsing#Option default]] {level: unit}
 it('returns a parsed default (false for a bool) from get for an option not given, while has stays false', () => {
   const spec = flags({
-    mode: { kind: 'string', choices: ['fast', 'slow'], default: 'fast' },
+    mode: { kind: 'choice', choices: ['fast', 'slow'], default: 'fast' },
     count: { kind: 'int', default: '3' },
     tags: { kind: 'string', separator: ',', default: 'a, b' },
     loud: { kind: 'bool', default: 'true' },
@@ -362,6 +362,14 @@ it('accepts only the declared and hidden choices, and names only the declared on
   expect((await parse('--format', 'yaml')).got?.flags).toEqual({ format: 'yaml' });
   expect((await parse('--format', 'yml')).got?.flags).toEqual({ format: 'yml' });
   expect(await parse('--format', 'xml')).toEqual({ code: 2, got: undefined, err: 'invalid value "xml" for --format; expected one of json, yaml\n' });
+});
+
+// @lat: [[tests/cli-core#Option parsing#Choice declarations]]
+it('refuses a choice option without choices, and choices on any other kind', () => {
+  expect(() => parseArgs([], { mode: { kind: 'choice' } })).toThrow("--mode: kind 'choice' needs choices");
+  expect(() => parseArgs([], { mode: { kind: 'choice', choices: [] } })).toThrow("--mode: kind 'choice' needs choices");
+  expect(() => parseArgs([], { mode: { kind: 'string', choices: ['a'] } })).toThrow("--mode: choices need kind 'choice', not 'string'");
+  expect(() => parseArgs([], { mode: { kind: 'int', hiddenChoices: ['a'] } })).toThrow("--mode: choices need kind 'choice', not 'int'");
 });
 
 // @lat: [[tests/cli-core#Option parsing#Separated values]]

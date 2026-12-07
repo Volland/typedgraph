@@ -20,12 +20,12 @@ function repeats(info: FlagInfo): string {
 }
 
 /**
- * A string option's value in help and usage: `<placeholder>`, else `choice|choice`, else its default as is,
+ * A string or choice option's value in help and usage: `<placeholder>`, else `choice|choice`, else its default as is,
  * else `<value>`, followed by `[,...]` when it has a separator; nothing for a bool. The value of an option is
  * always required once the option is given, so choices are never bracketed.
  */
 function optionValue(info: FlagInfo): string {
-  if (info.kind !== 'string') return '';
+  if (info.kind !== 'string' && info.kind !== 'choice') return '';
   const value =
     info.placeholder !== undefined ? `<${info.placeholder}>` : info.choices ? info.choices.join('|') : (info.default ?? '<value>');
   return ` ${value}${repeats(info)}`;
@@ -33,7 +33,7 @@ function optionValue(info: FlagInfo): string {
 
 /**
  * Help rows for an option table: aliases sharing one `FlagInfo` share a row
- * (short names first), and a string option shows `<placeholder>`, else its
+ * (short names first), and a string or choice option shows `<placeholder>`, else its
  * choices as `a|b`, else its default as is, else `<value>`.
  */
 export function optionRows(flags: Record<string, FlagInfo>): { label: string; description: string }[] {

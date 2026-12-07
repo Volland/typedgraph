@@ -128,7 +128,11 @@ An `int` option arrives as a number; a value that is not an integer is `invalid 
 
 ### Choices
 
-A string option with `choices` rejects any other value as `invalid value "value" for --name; expected one of a, b`, listing only the visible choices, and accepts its `hiddenChoices`.
+A `choice` option rejects any other value as `invalid value "value" for --name; expected one of a, b`, listing only the visible choices, and accepts its `hiddenChoices`.
+
+### Choice declarations
+
+A `choice` option must declare non-empty `choices`, and no other kind may declare `choices` or `hiddenChoices`; parsing against such a table throws, naming the option.
 
 ### Separated values
 

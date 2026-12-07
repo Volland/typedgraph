@@ -34,10 +34,6 @@ export function readSchemaNotes(vault: string, folder: string): ExistingNote[] {
 // @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]]
 function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const format = flags.get('format');
-  if (format !== 'shacl') {
-    ctx.err(`unknown format "${format}"; expected shacl\n`);
-    return EXIT_ERROR;
-  }
   const notes = readSchemaNotes(vault, folder);
   const set = schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter)));
   const bodies = new Map(notes.map((n) => [n.path, splitFrontmatter(n.text).body]));
@@ -121,7 +117,7 @@ const BASE_FLAGS = flags({
 });
 
 const EXPORT_FLAGS = flags({
-  format: { kind: 'string', default: 'shacl', description: 'export format' },
+  format: { kind: 'choice', choices: ['shacl'], default: 'shacl', description: 'export format', errorMessage: (v) => `unknown format "${v}"; expected shacl` },
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
   base: BASE_FLAG,
@@ -130,7 +126,7 @@ const EXPORT_FLAGS = flags({
 const IMPORT_FLAGS = flags({
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
-  layout: { kind: 'string', choices: ['auto', 'per-type', 'single'], description: 'one schema note per type, a single note, or auto (default: auto)' },
+  layout: { kind: 'choice', choices: ['auto', 'per-type', 'single'], description: 'one schema note per type, a single note, or auto (default: auto)' },
   into: { kind: 'string', placeholder: 'name', description: 'note that receives new declarations (default: Shapes)' },
   force: { kind: 'bool', description: 'also rewrite notes that declare types missing from the import' },
   base: BASE_FLAG,

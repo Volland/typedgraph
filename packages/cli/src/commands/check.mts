@@ -13,7 +13,7 @@ export const check = command({
   args: [
     {
       name: 'scope',
-      kind: 'string',
+      kind: 'choice',
       choices: Object.keys(SCOPES),
       description: 'run one check only: links (md), code references and coverage (code-refs), index files (index) or leading paragraphs (sections); default: all',
     },

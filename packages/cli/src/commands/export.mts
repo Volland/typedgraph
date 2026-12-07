@@ -69,7 +69,7 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
 }
 
 const EXPORT_FLAGS = flags({
-  format: { kind: 'string', choices: ['lat', 'okf'], description: 'a lat.md folder or an OKF bundle (default: lat)' },
+  format: { kind: 'choice', choices: ['lat', 'okf'], description: 'a lat.md folder or an OKF bundle (default: lat)' },
   vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
   folder: { kind: 'string', placeholder: 'sub', description: 'export only this subfolder of the vault' },
   force: { kind: 'bool', description: 'write into a target directory that is not empty' },

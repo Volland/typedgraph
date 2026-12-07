@@ -1,4 +1,5 @@
-export type FlagKind = 'bool' | 'int' | 'string';
+/** How a value parses: `bool` takes none, `int` an integer, `string` any text, `choice` one of its `choices`. */
+export type FlagKind = 'bool' | 'int' | 'string' | 'choice';
 
 /** A command-line option: how it parses, and how `--help` shows it. */
 export interface FlagInfo {
@@ -6,11 +7,11 @@ export interface FlagInfo {
   description?: string;
   /** Name of a string option's value in help, shown as `<placeholder>` (default `value`). */
   placeholder?: string;
-  /** The values a string option or argument accepts; shown as `a|b|c` in help when there is no placeholder. The parser rejects any other value of an option. */
+  /** The values a `choice` option or argument accepts, required for that kind and only allowed on it; shown as `a|b|c` in help when there is no placeholder. The parser rejects any other value of an option. */
   choices?: readonly string[];
-  /** Additional choices that are valid but hidden from help output. */
+  /** Additional values a `choice` option accepts that help does not show. */
   hiddenChoices?: readonly string[];
-  /** Separates several values in one string option or argument (`--agent claude,cursor`); shown as `[,...]` after the value in help. The parser splits an option's value at it, trims and checks each part and returns an array. */
+  /** Separates several values in one string or choice option or argument (`--agent claude,cursor`); shown as `[,...]` after the value in help. The parser splits an option's value at it, trims and checks each part and returns an array. */
   separator?: string;
   /**
    * Value an option takes when omitted, written as on the command line and parsed like a given value, so `flags.get`
@@ -50,9 +51,10 @@ type Resolve<T> = T extends Function
 type ParsedFlagKind<F extends Pick<FlagInfo, 'choices' | 'hiddenChoices' | 'kind'>> =
   F['kind'] extends 'bool' ? boolean
   : F['kind'] extends 'int' ? number
-  : F extends ({ choices: readonly (infer U)[], hiddenChoices: readonly (infer V)[] }) ? U | V
-  : F extends ({ choices: readonly (infer U)[] }) ? U
-  : F extends ({ hiddenChoices: readonly (infer V)[] }) ? V
+  : F['kind'] extends 'choice'
+    ? F extends ({ choices: readonly (infer U)[], hiddenChoices: readonly (infer V)[] }) ? U | V
+    : F extends ({ choices: readonly (infer U)[] }) ? U
+    : string
   : string;
 type ParsedFlagSeparator<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator'>> = F extends { separator: string } ? ParsedFlagKind<F>[] : ParsedFlagKind<F>;
 type ParsedFlagVariadic<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator' | 'variadic'>> = F['variadic'] extends true ? ParsedFlagSeparator<F>[] : ParsedFlagSeparator<F>;
@@ -110,6 +112,8 @@ export class FlagValues extends Map<string, any> {
   constructor(spec: Record<string, FlagInfo> = {}) {
     super();
     for (const [name, info] of Object.entries(spec)) {
+      const problem = declarationProblem(info);
+      if (problem) throw new Error(`--${name}: ${problem}`);
       if (info.default === undefined) {
         if (info.kind === 'bool') this.#defaults.set(name, false);
         continue;
@@ -145,9 +149,17 @@ export interface Parsed {
   errors: string[];
 }
 
+/** What is wrong with a declaration: a `choice` without `choices`, or `choices` on another kind; `undefined` when nothing is. */
+export function declarationProblem(info: FlagInfo): string | undefined {
+  if (info.kind === 'choice') return info.choices?.length ? undefined : "kind 'choice' needs choices";
+  if (info.choices || info.hiddenChoices) return `choices need kind 'choice', not '${info.kind}'`;
+  return undefined;
+}
+
 function parseSingleValue(value: string, flag: FlagInfo, name: string, errors: string[]): any {
-  if (flag.choices && !flag.choices.includes(value) && !(flag.hiddenChoices && flag.hiddenChoices.includes(value))) {
-    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected one of ${flag.choices.join(', ')}`);
+  if (flag.kind === 'choice') {
+    if (flag.choices!.includes(value) || flag.hiddenChoices?.includes(value)) return value;
+    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected one of ${flag.choices!.join(', ')}`);
     return undefined;
   } else if (flag.kind === 'bool') {
     if (value === 'true' || value === '1') return true;
@@ -171,7 +183,7 @@ function parseValue(value: string, flag: FlagInfo, name: string, errors: string[
 
 /**
  * Parse `--name value`, `--name=value` and `-x` against `spec`; `--` ends the options. Values are parsed by their
- * `kind`, checked against `choices` and split at a `separator`; unknown options, missing and rejected values are errors.
+ * `kind` (a `choice` checked against its `choices`) and split at a `separator`; unknown options, missing and rejected values are errors.
  */
 // @tg: implements:: [[openspec:tg-cli#Option parsing]]
 // @tg: implements:: [[cli#Typed options]]
