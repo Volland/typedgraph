@@ -2,13 +2,21 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
-## Unreleased
+## 0.33.0 — 2026-12-07
 
-Types can have aliases, specified in a draft of TGS 0.8. TGS 0.7 stays the latest published specification.
+Types can have aliases, specified in a draft of TGS 0.8, and every `tg` command explains itself with `--help`. TGS 0.7 stays the latest published specification.
+
+Both pull requests in this release come from [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski), with their specs, tests and docs. Thank you, Lukas, for type aliases ([#29](https://github.com/Volland/typedgraph/pull/29)) and for rebuilding the CLI's option handling so the help can never drift from what a command accepts ([#30](https://github.com/Volland/typedgraph/pull/30)).
 
 ### Added
 
-- **Type aliases (TGS 0.8 draft).** A type declaration may list other names, `aliases: ADR` or `aliases: [ADR, Choice]`, and a note may name its type by any of them in `type:`. Such a note is the primary type in every respect:
+- **Help for every `tg` command and sub-command.** ([#30](https://github.com/Volland/typedgraph/pull/30))
+  - `tg <command> --help` and `tg help <command> [sub-command...]` print the summary, a usage line, then `Commands`, `Arguments`, `Options`, `Deprecated options`, `Global options` and `Deprecated global options`, each only when it has entries. For example, `tg help schema export` shows the export's argument and every option.
+  - **Usage lines are generated** from each command's declared options, arguments and sub-commands, one line per sub-command. The help and a command's usage errors print the same lines, so they cannot drift from what the command accepts.
+  - An option shows its placeholder, else its choices (`text|json|sarif`), else its default (`--schema-folder Types`), else `<value>`; aliases share a line (`-h, --help`). Descriptions wrap at 80 columns.
+  - **Deprecated options** are still accepted but listed in their own section and left out of usage lines. `tg init` marks `--write`, `--no-ontology`, `--no-openspec` and `--skills-only` this way, and their descriptions name the option that replaces them.
+  - An unknown command or sub-command exits with code 2, and `tg help` rejects a word that names no sub-command.
+- **Type aliases (TGS 0.8 draft).** ([#29](https://github.com/Volland/typedgraph/pull/29)) A type declaration may list other names, `aliases: ADR` or `aliases: [ADR, Choice]`, and a note may name its type by any of them in `type:`. Such a note is the primary type in every respect:
   - **Graph.** Its label, and its `type` and `types` properties, name the primary type (a string stays a string, a list a list), so `MATCH (d:Decision)` also finds notes typed `ADR`. Its supertypes follow from the primary type, so `MATCH (r:Record)` finds it when `Decision` is a `Record`. Schema validation, document checks, `tg ontology check`, styles and new-note commands all see the primary type, in vaults (plugin, VS Code, sidecar, `tg validate`) and in `lat.md/` files alike. Editing an alias in a schema note relabels the affected notes at once.
   - **Conflicts.** Type names and aliases share one namespace, and declared type names win: an alias that names a declared type is dropped, wherever either is declared, and of two types declaring the same alias the first by note path keeps it. Each dropped alias is reported as `duplicate-declaration` naming both notes.
   - **Declarations.** An alias used where a declaration names a type (`is`, an edge's targets, an edge type's `from` and `to`, an element's `type`) is resolved before inheritance, and reported as the new `type-alias` warning recommending the primary name.
@@ -16,6 +24,17 @@ Types can have aliases, specified in a draft of TGS 0.8. TGS 0.7 stays the lates
   - **For library users:** `SchemaSet.aliases` maps each alias to its primary name, and `primaryType`/`primaryTypes` apply it. `Graph.setTypeAliases` (or the `typeAliases` option) applies the map to a graph; hosts call it beside `setTypeHierarchy`, or use `trackTypeAliases`. `Graph.writtenLabels` now gives primary names.
   - **SHACL.** Each alias is exported as a `tgs:alias` literal on the type's node shape and imported back, keeping export, import and export byte-identical.
   - **Specification.** The TGS 0.8 draft adds `aliases` (section 4.11), the shared namespace (section 3.1), `type-alias` and `tgs:alias`; the JSON Schema accepts `aliases`, and the new conformance example `11-type-aliases` covers them. TGS 0.7 is archived unchanged and remains the latest published version; every 0.7 note is a valid 0.8 note. The site renders the draft at `spec/tgs/v0.8/` with a draft notice, and `spec/tgs/` still redirects to 0.7.
+
+### Changed
+
+- **Options are parsed and checked in one place.** ([#30](https://github.com/Volland/typedgraph/pull/30)) Before a command runs, the CLI parses `int` options as numbers, enforces each option's allowed values, and splits comma-separated values and checks each one. It also accepts `--flag=true|false|1|0`. An unknown option, a missing value or a rejected value prints the error and exits with code 2. Sub-commands of `schema`, `okf`, `ontology` and `hook` are dispatched from their declarations.
+- **For contributors:** commands are declared with `command({...})` and their option tables with `flags({...})`, so `run` receives typed option values: numbers for `int` options, a union of the allowed values for options with `choices`, and arrays for options with a `separator`. The CLI code lives in `packages/cli/src/cli/`. `lat.md/cli.md` explains how to declare a command. Positional arguments are declared but still reach `run` as strings. ([#30](https://github.com/Volland/typedgraph/pull/30))
+
+### Fixed
+
+- `tg help mcp` no longer crashes. ([#30](https://github.com/Volland/typedgraph/pull/30))
+- `--limit x` and other non-numeric values for number options are now errors, where before they silently became `NaN`. ([#30](https://github.com/Volland/typedgraph/pull/30))
+- `--flag=false` no longer turns the option on. ([#30](https://github.com/Volland/typedgraph/pull/30))
 
 ## 0.32.0 — 2026-12-02
 

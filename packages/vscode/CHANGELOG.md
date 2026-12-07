@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0
+
+Thanks to [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski) for this release.
+
+- **Type aliases.** Picks up Typed Graph 0.33.0 and the TGS 0.8 draft. A schema type can declare other names (`aliases: [ADR, Choice]`), and a note typed with an alias counts as the primary type. New Typed Note, New Child Note and New Sibling Note show each type's aliases and find a type by any of them. ([#29](https://github.com/Volland/typedgraph/pull/29))
+
 ## 0.16.0
 
 Every change in this release is by [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski). Thank you, Lukas!
