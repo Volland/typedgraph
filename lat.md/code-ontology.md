@@ -97,7 +97,7 @@ Leave blank lines inside an element so its Markdown and links are read. `tg onto
 
 The table above is the bundled vocabulary, not a limit: run `tg ontology` before writing, and use the project's own types where they fit.
 
-The project may have added types (a `Service`, a `Risk`, an `Incident`) or edge types (`owned_by`, `mitigates`) to `Types/`, and a domain type that fits beats a generic one. When a relation you need has no name, add it to `Types/` as an edge type with `from`, `to`, its properties and a `description`, then use it; never write a one-off synonym of an existing edge. A part that keeps recurring inside one type of section, such as a Risk's `<mitigation>`, is an element to declare under that type's `elements`, with a description that tells the next writer what goes in it. `tg ontology check` catches the misspelling, the wrong direction and the undeclared property.
+The project may have added types (a `Service`, a `Risk`, an `Incident`) or edge types (`owned_by`, `mitigates`) to `Types/`, and a domain type that fits beats a generic one. When a relation you need has no name, add it to `Types/` as an edge type with `from`, `to`, its properties and a `description`, then use it; never write a one-off synonym of an existing edge. A part that keeps recurring inside one type of section, such as a Risk's `<mitigation>`, is an element to declare under that type's `elements`, with a description that tells the next writer what goes in it. `tg ontology check` catches the misspelling, the wrong direction and the undeclared property. A type's `aliases` (shown by `tg ontology`) are accepted in a file's `type:`, but declarations and queries use the primary name, which is what the graph shows.
 
 ## Rules of use
 

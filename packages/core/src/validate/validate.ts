@@ -94,6 +94,8 @@ export function validateVault(notes: readonly NoteInput[], options: ValidateOpti
     graph.upsertNote(n);
   }
   const schemas = schemasFromGraph(graph, folder);
+  // Notes typed with an alias are checked as their primary type, and carry its supertypes.
+  graph.setTypeAliases(schemas.aliases);
   graph.setTypeHierarchy(schemas.supertypes);
   const style = styleSourcesFromSchemas(schemas.schemas, options.iconExists, schemas.edgeTypes).diagnostics;
   return toFindings(vaultDiagnostics({ graph, schemas, style, embeds }));

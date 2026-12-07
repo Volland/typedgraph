@@ -100,7 +100,8 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
   const graph = new Graph(
     (link) => (known.has(link) ? link : noteNames.get(link.toLowerCase()) ?? null),
     (link, sub) => (known.has(`${link}#${sub}`) ? `${link}#${sub}` : null),
-    { linkEdges: true, parseYaml: options.parseYaml },
+    // A file typed with an alias gets the primary type's label.
+    { linkEdges: true, parseYaml: options.parseYaml, typeAliases: options.schemas?.aliases },
   );
 
   /** A link target written in a doc: a section, an OpenSpec requirement or scenario, or a code node in the graph. */

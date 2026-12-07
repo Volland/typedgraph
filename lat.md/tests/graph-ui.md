@@ -104,6 +104,10 @@ While a link property is edited, notes of the edge type's allowed target types w
 
 The info view of a type lists each property with its data type, cardinality, allowed values and default, the edge types it may have and which types may point at it, read from type rules and edge type declarations.
 
+### Aliases shown
+
+The info view also lists the type's aliases; for a note with several types, the aliases of each.
+
 ## Value filter display
 
 A link value is shown without its brackets in the filter lists, and Clear filters removes only the property value filters, keeping hidden types.

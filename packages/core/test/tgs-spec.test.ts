@@ -75,6 +75,7 @@ function declarations(set: SchemaSet) {
         ...(t.sections?.length ? { sections: t.sections } : {}),
         ...(t.abstract ? { abstract: true } : {}),
         ...(t.is?.length ? { is: t.is, supertypes: set.supertypes.get(t.type) ?? [] } : {}),
+        ...(t.aliases?.length ? { aliases: t.aliases } : {}),
       })),
     edgeTypes: [...set.edgeTypes.values()]
       .sort((a, b) => a.type.localeCompare(b.type))
@@ -97,6 +98,8 @@ describe('TGS conformance examples', () => {
     const notes = loadVault(join(dir, 'vault'));
     const graph = graphOf(notes);
     const set = schemasFromGraph(graph, 'Types/');
+    // A reader labels notes typed with an alias by the type's name (section 2).
+    graph.setTypeAliases(set.aliases);
     const actual = { ...declarations(set), diagnostics: diagnosticsOf([...set.diagnostics, ...validateSchemas(graph, set), ...noteDocumentDiagnostics(graph, set)]) };
     const expectedPath = join(dir, 'expected.json');
     const shapesPath = join(dir, 'shapes.ttl');
@@ -224,16 +227,14 @@ describe('TGS AsciiDoc notes', () => {
 
   // @tg: verifies:: [[openspec:tgs-spec#TGS 0.7 published#Published 0.7 with type inheritance]] {level: unit}
   // @lat: [[tests/tgs-spec#Version 0.7 adds type inheritance]]
-  it('publishes 0.7 with is and abstract, and archives 0.6 unchanged', () => {
-    const spec = readFileSync(join(SPEC, 'SPEC.md'), 'utf8');
+  it('published 0.7 with is and abstract, and archived 0.6 unchanged', () => {
+    const spec = readFileSync(join(SPEC, 'archive/v0.7/SPEC.md'), 'utf8');
     expect(spec).toContain('# Typed Graph Schema (TGS) 0.7');
     expect(spec).toContain('| **This version** | `https://typedgraph.org/spec/tgs/v0.7/` |');
     expect(spec).toContain('### 4.10 Inheritance');
-    const schema = JSON.parse(readFileSync(join(SPEC, 'tgs.schema.json'), 'utf8'));
+    const schema = JSON.parse(readFileSync(join(SPEC, 'archive/v0.7/tgs.schema.json'), 'utf8'));
     expect(schema.$id).toBe('https://typedgraph.org/spec/tgs/v0.7/tgs.schema.json');
     expect(Object.keys(schema.$defs.typeDeclaration.properties)).toEqual(expect.arrayContaining(['is', 'abstract']));
-    expect(TGS_VERSION).toBe('0.7');
-    expect(readFileSync(join(__dirname, '../../../site/build-spec.mjs'), 'utf8')).toContain("const VERSION = '0.7'");
     // 0.6 notes are 0.7 notes, and the 0.6 JSON Schema rejects the new keys.
     const v06 = ajv.compile({ ...JSON.parse(readFileSync(join(SPEC, 'archive/v0.6/tgs.schema.json'), 'utf8')), $id: 'urn:test:v0.6' });
     expect(v06({ schemas: { A: { abstract: true }, B: { is: 'A' } } })).toBe(false);
@@ -243,13 +244,12 @@ describe('TGS AsciiDoc notes', () => {
   // @tg: verifies:: [[openspec:tgs-spec#TGS 0.7 published#0.6 note under 0.7]] {level: unit}
   // @tg: verifies:: [[tests/inverse-edges#TGS 0.7 published with inverse edges]] {level: unit}
   // @lat: [[tests/inverse-edges#TGS 0.7 published with inverse edges]]
-  it('publishes 0.7 with inverse edges, keeping 0.6 unchanged in the archive', () => {
-    const spec = readFileSync(join(SPEC, 'SPEC.md'), 'utf8');
+  it('published 0.7 with inverse edges, keeping 0.6 unchanged in the archive', () => {
+    const spec = readFileSync(join(SPEC, 'archive/v0.7/SPEC.md'), 'utf8');
     expect(spec).toContain('# Typed Graph Schema (TGS) 0.7');
     expect(spec).toContain('| **This version** | `https://typedgraph.org/spec/tgs/v0.7/` |');
     expect(spec).toContain('### 6.1 Inverse and symmetric edge types');
-    expect(JSON.parse(readFileSync(join(SPEC, 'tgs.schema.json'), 'utf8')).$id).toBe('https://typedgraph.org/spec/tgs/v0.7/tgs.schema.json');
-    expect(readFileSync(join(__dirname, '../../../site/build-spec.mjs'), 'utf8')).toContain("const VERSION = '0.7'");
+    expect(JSON.parse(readFileSync(join(SPEC, 'archive/v0.7/tgs.schema.json'), 'utf8')).$id).toBe('https://typedgraph.org/spec/tgs/v0.7/tgs.schema.json');
     expect(readFileSync(join(SPEC, 'archive/v0.6/SPEC.md'), 'utf8')).not.toContain('inverseEdge');
     // Every 0.6 conformance example reads the same under 0.7.
     for (const name of readdirSync(join(SPEC, 'archive/v0.6/examples'))) {
@@ -257,6 +257,34 @@ describe('TGS AsciiDoc notes', () => {
       const expected = JSON.parse(readFileSync(join(SPEC, 'archive/v0.6/examples', name, 'expected.json'), 'utf8')) as { edgeTypes: unknown };
       expect(declarations(set).edgeTypes, name).toEqual(expected.edgeTypes);
     }
+  });
+
+  // @tg: verifies:: [[openspec:tgs-spec#TGS 0.8 draft#Draft 0.8 with type aliases]] {level: unit}
+  // @tg: verifies:: [[tests/tgs-spec#Version 0.8 drafted with type aliases]] {since: "0.33.0", level: unit}
+  // @lat: [[tests/tgs-spec#Version 0.8 drafted with type aliases]]
+  it('drafts 0.8 with type aliases, keeping 0.7 the latest published version', () => {
+    const spec = readFileSync(join(SPEC, 'SPEC.md'), 'utf8');
+    expect(spec).toContain('# Typed Graph Schema (TGS) 0.8 (draft)');
+    expect(spec).toContain('| **Version** | 0.8 (draft;');
+    expect(spec).not.toMatch(/\| \*\*Version\*\* \| 0\.8 \(published/);
+    expect(spec).toContain('| **This version** | `https://typedgraph.org/spec/tgs/v0.8/` |');
+    expect(spec).toContain('### 4.11 Aliases');
+    expect(spec).toContain('| `type-alias` |');
+    const schema = JSON.parse(readFileSync(join(SPEC, 'tgs.schema.json'), 'utf8'));
+    expect(schema.$id).toBe('https://typedgraph.org/spec/tgs/v0.8/tgs.schema.json');
+    expect(validateJson({ schema: { aliases: 'ADR' } })).toBe(true);
+    expect(validateJson({ schemas: { Decision: { aliases: ['ADR', 'Choice'], is: 'Record' }, Record: { abstract: true } } })).toBe(true);
+    expect(validateJson({ schema: { aliases: [] } })).toBe(false);
+    expect(validateJson({ schema: { aliases: [3] } })).toBe(false);
+    expect(TGS_VERSION).toBe('0.8');
+    const site = readFileSync(join(__dirname, '../../../site/build-spec.mjs'), 'utf8');
+    expect(site).toContain("const VERSION = '0.8'");
+    expect(site).toContain('const DRAFT = true;');
+    // 0.7 stays as published: no aliases, and its JSON Schema rejects the key.
+    expect(readFileSync(join(SPEC, 'archive/v0.7/SPEC.md'), 'utf8')).not.toContain('aliases');
+    const v07 = ajv.compile({ ...JSON.parse(readFileSync(join(SPEC, 'archive/v0.7/tgs.schema.json'), 'utf8')), $id: 'urn:test:v0.7' });
+    expect(v07({ schema: { aliases: 'ADR' } })).toBe(false);
+    expect(existsSync(join(SPEC, 'archive/v0.7/examples/11-type-aliases'))).toBe(false);
   });
 
   // @tg: verifies:: [[openspec:tgs-spec#Namespace IRI#Former namespace imported]] {level: unit}

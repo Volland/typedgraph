@@ -105,6 +105,7 @@ export function ontologyJson(set: SchemaSet, folder: string) {
     types: [...set.schemas.values()].map((t) => ({
       type: t.type,
       note: t.path,
+      aliases: t.aliases ?? [],
       template: t.template,
       description: t.description ?? null,
       abstract: t.abstract === true,
@@ -153,6 +154,7 @@ function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
       const subs = subtypesOf(t.type, set);
       out.push(`    Only for inheritance: write one of its subtypes as a type${subs.length ? ` (${subs.join(', ')})` : ''}; a query or edge rule on ${t.type} matches them all.`);
     }
+    if (t.aliases?.length) out.push(`    aliases: ${t.aliases.join(', ')} — accepted in a note's type:; declarations name ${t.type}`);
     if (t.properties.length) out.push(...props(t.properties, (p) => inheritedFrom(set, t.type, p.name)));
     if (t.edges) out.push(`    edges: ${t.edges.length ? t.edges.map((e) => `${e.type} → ${e.targets?.join('|') ?? 'any'}`).join('; ') : 'none'}`);
     if (t.sections?.length) out.push('    sections:', ...t.sections.map((h) => `      ## ${h.heading}${h.required ? '  (required)' : ''}${h.description ? ` — ${h.description}` : ''}`));

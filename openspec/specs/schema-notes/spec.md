@@ -98,6 +98,43 @@ The system SHALL report a diagnostic naming both notes when the same type or edg
 - **WHEN** `Types/A.md` and `Types/B.md` both declare `Person` under `schemas:`
 - **THEN** the schema from `Types/A.md` is used and a diagnostic names both notes
 
+### Requirement: Type aliases
+The system SHALL read a type's `aliases` key as one name or a list of names, other than the type's own name, and SHALL accept each alias wherever a note names its type in `type:` (or `types:`), so notes of that type may use either the primary name or an alias. The system SHALL treat a note typed with an alias exactly as a note typed with the primary name.
+
+#### Scenario: Single alias
+- **WHEN** `Types/Decision.md` declares `schema: {aliases: ADR, properties: {status: {required: true}}}` and a note has `type: ADR` and no `status`
+- **THEN** the note is validated as a `Decision` and a missing-property diagnostic names `status`
+
+#### Scenario: List of aliases
+- **WHEN** a schema note declares `schemas: {Decision: {aliases: [ADR, Choice]}}`
+- **THEN** notes typed `ADR` or `Choice` are both validated as `Decision`
+
+#### Scenario: Alias equal to the type's name
+- **WHEN** a type `Decision` declares `aliases: [Decision]`
+- **THEN** the alias is ignored and an invalid-declaration diagnostic names it
+
+### Requirement: Type alias conflicts
+The system SHALL treat type names and aliases as one namespace in which declared type names win. An alias equal to the name of a declared type SHALL be dropped from its type, wherever either is declared. When two types declare the same alias, the system SHALL use the alias from the note whose path sorts first (then the first in declaration order within a note). Each dropped alias SHALL be reported as a `duplicate-declaration` diagnostic naming both notes; the type that declared it keeps its other aliases.
+
+#### Scenario: Alias clashes with a type
+- **WHEN** `Types/A.md` declares type `Decision` with `aliases: ADR` and `Types/B.md` declares a type `ADR`
+- **THEN** the type `ADR` is used, `ADR` is not an alias of `Decision`, and a diagnostic at `Types/A.md` names both notes
+
+#### Scenario: Alias declared by two types
+- **WHEN** `Types/A.md` declares `Decision` with `aliases: Choice` and `Types/B.md` declares `Option` with `aliases: Choice`
+- **THEN** `Choice` is an alias of `Decision` only, `Option` keeps its other aliases, and a diagnostic names both notes
+
+### Requirement: Aliases in type references
+The system SHALL resolve an alias used where a declaration names a type (a type's `is`, the targets of a type's edges, an edge type's `from` and `to`, and an element's `type`) to the primary name before inheritance is resolved, and SHALL report a `type-alias` warning at each such use recommending the primary name.
+
+#### Scenario: Edge target written as an alias
+- **WHEN** `Decision` declares `aliases: ADR` and another type declares `edges: {supersedes: ADR}`
+- **THEN** the edge's target type is `Decision` and a type-alias warning recommends `Decision`
+
+#### Scenario: Supertype written as an alias
+- **WHEN** `Party` declares `aliases: LegalEntity` and `Person` declares `is: LegalEntity`
+- **THEN** `Person` inherits from `Party`, its supertypes are `Party`, and a type-alias warning recommends `Party`
+
 ### Requirement: Edge type declarations
 The system SHALL read edge types declared under `edgeTypes:` as a mapping from edge type name to `{from, to, properties, uri, visualization}`, where `from` and `to` are a type name or list of type names and `properties` uses the same declaration rules as node properties.
 

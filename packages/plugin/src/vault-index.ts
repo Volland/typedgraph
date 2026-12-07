@@ -199,10 +199,16 @@ export class VaultIndex {
     this.styleCache = null;
   }
 
-  /** Give every node the supertypes of its types, so queries and views on a base type find its subtypes' notes. */
+  /**
+   * Give every node the primary names of its types and the supertypes of each, so a note typed with an alias
+   * and queries and views on a base type find the right notes.
+   */
   // @tg: implements:: [[openspec:schema-notes#Base type queries]]
+  // @tg: implements:: [[openspec:graph-model#Type aliases resolve to the primary name]]
   private applyTypeHierarchy(): void {
-    this.graph.setTypeHierarchy(this.schemas().supertypes);
+    const set = this.schemas();
+    this.graph.setTypeAliases(set.aliases);
+    this.graph.setTypeHierarchy(set.supertypes);
   }
 
   /** Index every note in the indexed folders, yielding to the UI between time slices. */

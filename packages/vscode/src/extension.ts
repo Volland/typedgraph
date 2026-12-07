@@ -79,7 +79,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const ensureLoaded = (): Promise<void> => {
     if (!folder) return Promise.resolve();
     if (!loading) {
-      index = new WorkspaceIndex({ workspace: folder.uri.fsPath, ...settings() });
+      index = new WorkspaceIndex({ workspace: folder.uri.fsPath, ...settings(), schemaFolder: schemaFolder() });
       loading = index.load().then(() => changed.fire());
     }
     return loading;
@@ -272,8 +272,8 @@ export function activate(context: vscode.ExtensionContext): void {
     const from = choice.source === 'setting' ? 'from typegraph.schemaFolder' : choice.source === 'config' ? 'from .tg/config.json' : 'the default';
     if (types.length === 0) return void vscode.window.showInformationMessage(`No schema notes found in ${choice.folder} (${from}). Add types there, set schemaFolder in .tg/config.json, or override it with typegraph.schemaFolder.`);
     const pick = await vscode.window.showQuickPick(
-      types.map((t) => ({ label: t.type, description: t.ids.map((r) => `${r.kind}${r.auto ? '' : ' on request'}`).join(', '), detail: t.description ?? t.properties.map((p) => p.name).join(', '), type: t.type })),
-      { placeHolder: 'Choose a type', matchOnDetail: true },
+      types.map((t) => ({ label: t.type, description: [t.aliases?.length ? `also ${t.aliases.join(', ')}` : '', t.ids.map((r) => `${r.kind}${r.auto ? '' : ' on request'}`).join(', ')].filter(Boolean).join(' · '), detail: t.description ?? t.properties.map((p) => p.name).join(', '), type: t.type })),
+      { placeHolder: 'Choose a type', matchOnDetail: true, matchOnDescription: true },
     );
     if (!pick) return;
     const title = await askTitle(`New ${pick.type}`);

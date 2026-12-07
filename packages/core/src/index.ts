@@ -17,6 +17,8 @@ export { NodeRef, PathRef, RelRef } from './cypher/values.js';
 export type { Value } from './cypher/values.js';
 export {
   BUILTIN_PREFIXES,
+  primaryType,
+  primaryTypes,
   chooseTemplate,
   compactElements,
   concreteTypes,
@@ -45,6 +47,7 @@ export {
   schemasFromGraph,
   subtypesOf,
   templatePath,
+  trackTypeAliases,
   TGS_NAMESPACE,
   TGS_FORMER_NAMESPACES,
   TGS_VERSION,

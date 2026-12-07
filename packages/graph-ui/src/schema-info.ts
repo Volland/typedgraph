@@ -1,6 +1,8 @@
 import type { EdgeTypeSchema, TypeSchema } from '@obsigraph/core';
 
 export interface SchemaInfo {
+  /** Other names notes may use for the type (or, for a merged schema, for any of its types). */
+  aliases: string[];
   properties: { name: string; type: string; cardinality: string; values: string[]; default: string | null }[];
   /** Edge types the type may have, with the types they may point at (null: any) and the cardinality (null: not declared by the type). */
   outgoing: { type: string; targets: string[] | null; cardinality: string | null }[];
@@ -58,7 +60,11 @@ export function schemaInfo(schema: TypeSchema, all: Iterable<TypeSchema>, edgeTy
     else for (const f of e.from) add(e.type, f);
   }
 
+  const aliases: string[] = [];
+  for (const t of [schema, ...all]) if (names.includes(t.type)) for (const a of t.aliases ?? []) if (!aliases.includes(a)) aliases.push(a);
+
   return {
+    aliases,
     properties: schema.properties.map((p) => ({
       name: p.name,
       type: p.values && p.values.length > 0 ? 'enum' : p.kind,

@@ -2,7 +2,7 @@ import { noteFormat } from '../asciidoc/parse.js';
 import type { Graph } from '../graph/graph.js';
 import { renderAdocNote } from './adocnote.js';
 import { dateParts, generateId, type IdRule, type RandomBytes } from './ids.js';
-import { chooseTemplate, newNoteProperties, renderNoteFromType, templatePath, type SchemaSet, type TypeSchema } from './schema.js';
+import { primaryType, chooseTemplate, newNoteProperties, renderNoteFromType, templatePath, type SchemaSet, type TypeSchema } from './schema.js';
 
 /** The note a new Luhmann-style note attaches to. */
 export interface LuhmannParent {
@@ -45,7 +45,7 @@ export function findLuhmannParent(graph: Graph, set: SchemaSet, path: string): L
   const node = graph.node(path);
   if (!node || node.stub) return null;
   for (const label of node.labels) {
-    const schema = set.schemas.get(label);
+    const schema = set.schemas.get(primaryType(label, set.aliases));
     if (schema?.abstract) continue;
     const rule = schema && luhmannRule(schema);
     const raw = rule ? node.props[rule.property] : undefined;

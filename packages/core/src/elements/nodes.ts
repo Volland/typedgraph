@@ -29,7 +29,7 @@ export interface ElementNode {
 /** The element declarations a node with these labels has, merged in label order. */
 export function elementDeclarations(labels: string[], set: SchemaSet | null | undefined): ElementSchema[] {
   if (!set) return [];
-  return mergeSchemas(labels, set.schemas)?.elements ?? [];
+  return mergeSchemas(labels, set.schemas, set.aliases)?.elements ?? [];
 }
 
 /** The declaration of `tag` in a list, ignoring case. */

@@ -55,10 +55,11 @@ class TypeSuggestModal extends SuggestModal<TypeSchema> {
   }
   getSuggestions(query: string): TypeSchema[] {
     const q = query.toLowerCase();
-    return this.types.filter((t) => t.type.toLowerCase().includes(q));
+    // A type is found by its name or by any of its aliases.
+    return this.types.filter((t) => [t.type, ...(t.aliases ?? [])].some((n) => n.toLowerCase().includes(q)));
   }
   renderSuggestion(t: TypeSchema, el: HTMLElement): void {
-    el.createDiv({ text: t.type });
+    el.createDiv({ text: t.aliases?.length ? `${t.type} (${t.aliases.join(', ')})` : t.type });
     const ids = t.ids.map((r) => `${r.kind}${r.auto ? '' : ' on request'}`).join(', ');
     el.createEl('small', { text: [t.properties.map((p) => p.name).join(', ') || 'no declared properties', ids && `ids: ${ids}`].filter(Boolean).join(' · '), cls: 'obsigraph-muted' });
   }
