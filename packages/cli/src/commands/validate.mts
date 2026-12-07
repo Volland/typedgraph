@@ -2,9 +2,9 @@ import { existsSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { validateVault, type VaultFinding, type NoteInput } from '@obsigraph/core';
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, VERSION, type Ctx, type ParsedFlags, givenFlag } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, VERSION, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
-import { resolveSchemaFolder } from '../config.mjs';
+import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
 
 /** Short descriptions for SARIF rules, from the TGS specification's diagnostics table. */
@@ -105,7 +105,7 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
     ctx.err(`${vault} is not a directory\n`);
     return EXIT_ERROR;
   }
-  const schema = resolveSchemaFolder(vault, givenFlag(flags, 'schema-folder'));
+  const schema = resolveSchemaFolder(vault, flags.get('schema-folder'));
   if (schema.error) {
     ctx.err(`${schema.error}\n`);
     return EXIT_ERROR;
@@ -132,7 +132,7 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
 
 const VALIDATE_FLAGS = flags({
   vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
-  'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json)' },
+  'schema-folder': { ...SCHEMA_FOLDER_FLAG, description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json, else Types/)' },
   only: { kind: 'string', placeholder: 'codes', description: 'report only these comma-separated finding codes' },
   ignore: { kind: 'string', placeholder: 'codes', description: 'skip these comma-separated finding codes' },
   'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },

@@ -8,15 +8,15 @@ export { configFolder, schemaFolderProblem };
 /** `--schema-folder`, shared by every command that reads or writes the ontology. */
 export const SCHEMA_FOLDER_FLAG = flag({
   kind: 'string',
-  default: 'Types',
-  description: 'folder of the schema notes (else schemaFolder in .tg/config.json)',
+  placeholderRaw: 'Types',
+  description: 'folder of the schema notes (else schemaFolder in .tg/config.json, else Types/)',
 });
 
 /** `--templates-folder`, shared by every command that writes the type templates. */
 export const TEMPLATES_FOLDER_FLAG = flag({
   kind: 'string',
-  default: 'Templates',
-  description: 'folder of the type template notes (else templatesFolder in .tg/config.json)',
+  placeholderRaw: 'Templates',
+  description: 'folder of the type template notes (else templatesFolder in .tg/config.json, else Templates/)',
 });
 
 export interface TgConfig {
@@ -82,7 +82,7 @@ export function readConfig(root: string): { config: TgConfig; error: string | nu
  * project's `.tg/config.json`, else `Types/`. An unusable flag value is an error for the caller to report.
  */
 // @tg: implements:: [[openspec:tg-cli#Schema folder]]
-export function resolveSchemaFolder(root: string, flag: string | true | undefined): { folder: string; error: string | null } {
+export function resolveSchemaFolder(root: string, flag: string | undefined): { folder: string; error: string | null } {
   if (typeof flag === 'string') {
     const problem = schemaFolderProblem(flag);
     return problem ? { folder: DEFAULT_SCHEMA_FOLDER, error: `--schema-folder ${problem}` } : { folder: normalizeFolder(configFolder(flag)), error: null };
@@ -96,7 +96,7 @@ export function resolveSchemaFolder(root: string, flag: string | true | undefine
  * project's `.tg/config.json`, else `Templates/`. An unusable flag value is an error for the caller to report.
  */
 // @tg: implements:: [[openspec:tg-cli#Templates folder]]
-export function resolveTemplatesFolder(root: string, flag: string | true | undefined): { folder: string; error: string | null } {
+export function resolveTemplatesFolder(root: string, flag: string | undefined): { folder: string; error: string | null } {
   if (typeof flag === 'string') {
     const problem = schemaFolderProblem(flag);
     return problem ? { folder: DEFAULT_TEMPLATES_FOLDER, error: `--templates-folder ${problem}` } : { folder: normalizeFolder(configFolder(flag)), error: null };

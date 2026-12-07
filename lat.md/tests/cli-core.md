@@ -56,7 +56,7 @@ Under `--json`, `section`, `refs`, `locate`, `expand`, `search` and `edges` prin
 
 `tg <command> --help` and `tg help <command>` print the summary, the usage, the command's described options, then the global options, in one aligned column.
 
-Aliases share a line, and a string option shows `<placeholder>`, else `choice|choice` without brackets, else its default without brackets, else `<value>`.
+Aliases share a line, and a string or choice option shows its raw placeholder, else `<placeholder>`, else `choice|choice` without brackets, else its default without brackets, else `<value>`.
 
 ### Unknown command help
 
@@ -72,7 +72,7 @@ Aliases share a line, and a string option shows `<placeholder>`, else `choice|ch
 
 ### Option labels
 
-Aliases share a label with short names first; a string option shows `<placeholder>`, else `choice|choice` bare, else its default bare, else `<value>`, plus `[,...]` with a separator; a bool shows none.
+Aliases share a label with short names first; a string or choice option shows its `placeholderRaw` bare, else `<placeholder>`, else `choice|choice` bare, else its default bare, else `<value>`, plus `[,...]` with a separator; a bool shows none.
 
 An option without a description is printed as its label alone.
 
@@ -86,7 +86,7 @@ A global option that the command declares itself is listed only among the comman
 
 ### Argument labels
 
-A required argument reads `<name>`, an optional one `[name]`, with the placeholder in place of the name; choices read `a|b` when required, else `[a|b]`; `...` after a variadic one and its default in the description.
+A required argument reads `<name>`, an optional one `[name]`, with the placeholder in place of the name; a raw placeholder or bare choices read `a|b` when required, else `[a|b]`; `...` after a variadic one and its default in the description.
 
 ### Sub-commands in help
 
@@ -211,6 +211,8 @@ Templates name the schema and type template folders only as `{{schema-folder}}` 
 ### Reading commands
 
 With the config naming `Ontology/`, `ontology` lists its types, `cypher` finds the element node its schema declares (and none with `--schema-folder Nothing`), `validate` and `schema export` read it, and `migrate` types a link from it.
+
+A broken declaration in `Ontology/` fails `validate`, but not with `--schema-folder Types`: `validate` declares no default for the flag, so the config is not hidden.
 
 ### Bad flag value
 

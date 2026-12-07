@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { command, flags, register, run, type Command, type Io } from '../src/cli.mjs';
-import { givenFlag, parseArgs, type ParsedFlags } from '../src/cli/args.mjs';
+import { parseArgs, type ParsedFlags } from '../src/cli/args.mjs';
 import { findRoot } from '../src/root.mjs';
 import { help } from '../src/commands/help.mjs';
 
@@ -323,7 +323,6 @@ it('returns a parsed default (false for a bool) from get for an option not given
   const dry: boolean = none.get('dry');
   expect([dry, none.has('dry')]).toEqual([false, false]);
   expect(['mode', 'count', 'tags', 'loud', 'plain'].some((k) => none.has(k as keyof typeof spec))).toBe(false);
-  expect(givenFlag(none, 'mode')).toBeUndefined();
   // Typed as never undefined: a default always gives a value.
   const mode: 'fast' | 'slow' = none.get('mode');
   expect(mode).toBe('fast');

@@ -104,7 +104,7 @@ describe('commandHelpText', () => {
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option values in help]] {level: unit}
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option aliases in help]] {level: unit}
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option without a description]] {level: unit}
-  it('labels aliases short first and string values by <placeholder>, bare choices, bare default or <value>', () => {
+  it('labels aliases short first and string values by a raw placeholder, <placeholder>, bare choices, bare default or <value>', () => {
     const quiet: FlagInfo = { kind: 'bool', description: 'say less' };
     const cmd = command('probe', {
       flags: {
@@ -115,6 +115,7 @@ describe('commandHelpText', () => {
         mode: { kind: 'choice', choices: ['fast', 'full'], description: 'choices' },
         parts: { kind: 'choice', choices: ['a', 'b'], separator: ',', description: 'list' },
         named: { kind: 'choice', placeholder: 'how', choices: ['a', 'b'], description: 'placeholder wins' },
+        folder: { kind: 'string', placeholderRaw: 'Types', placeholder: 'dir', default: 'x', description: 'raw placeholder wins' },
         raw: { kind: 'string', description: 'no name' },
         bare: { kind: 'string' },
         quiet,
@@ -131,6 +132,7 @@ describe('commandHelpText', () => {
         '  --mode fast|full   choices',
         '  --parts a|b[,...]  list',
         '  --named <how>      placeholder wins',
+        '  --folder Types     raw placeholder wins',
         '  --raw <value>      no name',
         '  --bare <value>',
         '  -q, --quiet        say less',
@@ -232,6 +234,8 @@ describe('argRows', () => {
         { name: 'ids', kind: 'string', separator: ',', required: true },
         { name: 'format', kind: 'choice', choices: ['json', 'yaml'], required: true },
         { name: 'tags', kind: 'choice', choices: ['x', 'y'], separator: ',' },
+        { name: 'path', kind: 'string', placeholderRaw: 'a/b', placeholder: 'p', required: true },
+        { name: 'where', kind: 'string', placeholderRaw: '.' },
       ]),
     ).toEqual([
       { label: '<query...>', description: 'words' },
@@ -243,6 +247,8 @@ describe('argRows', () => {
       { label: '<ids[,...]>', description: '' },
       { label: 'json|yaml', description: '' },
       { label: '[x|y[,...]]', description: '' },
+      { label: 'a/b', description: '' },
+      { label: '[.]', description: '' },
     ]);
   });
 });

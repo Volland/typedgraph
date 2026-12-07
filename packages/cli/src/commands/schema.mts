@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@obsigraph/core';
 import { exportShacl, importShacl, planImport, type ExistingNote } from '@obsigraph/core/src/shacl.js';
 import { parse as parseYaml } from 'yaml';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo, givenFlag } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 
@@ -156,7 +156,7 @@ function inSchemaFolder<F extends Record<string, FlagInfo> & typeof BASE_FLAGS>(
         ctx.err(`${vault} is not a directory\n`);
         return EXIT_ERROR;
       }
-      const schema = resolveSchemaFolder(vault, givenFlag(flags, 'schema-folder'));
+      const schema = resolveSchemaFolder(vault, flags.get('schema-folder'));
       if (schema.error) {
         ctx.err(`${schema.error}\n`);
         return EXIT_ERROR;

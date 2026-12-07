@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { CONFIG_FILE, configFolder, DEFAULT_TEMPLATES_FOLDER, folderClash, readConfig, resolveSchemaFolder, resolveTemplatesFolder, TG_GITIGNORE, withConfig, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { walkProject } from '../walk.mjs';
-import { command, EXIT_ERROR, EXIT_OK, flags, register, type Ctx, type ParsedFlags, givenFlag } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
 import { DEFAULT_SCHEMA_FOLDER, type SpecFrameworkId } from '@obsigraph/core';
@@ -599,8 +599,8 @@ export const init = command({
     const root = resolve(ctx.cwd, args[0] ?? (flags.has('dir') ? ctx.root : '.'));
     // `--yes` and `--json` are for scripts: no checklist, no confirmation.
     const interactive = !!ctx.choose && !!ctx.select && !ctx.json && !flags.has('yes');
-    const schema = resolveSchemaFolder(root, givenFlag(flags, 'schema-folder'));
-    const templates = resolveTemplatesFolder(root, givenFlag(flags, 'templates-folder'));
+    const schema = resolveSchemaFolder(root, flags.get('schema-folder'));
+    const templates = resolveTemplatesFolder(root, flags.get('templates-folder'));
     const folderError = schema.error ?? templates.error ?? folderClash(schema.folder, templates.folder);
     if (folderError) {
       ctx.err(`${folderError}\n`);

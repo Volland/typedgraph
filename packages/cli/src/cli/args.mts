@@ -7,6 +7,8 @@ export interface FlagInfo {
   description?: string;
   /** Name of a string option's value in help, shown as `<placeholder>` (default `value`). */
   placeholder?: string;
+  /** Names the value in help as is, without angle brackets (`--schema-folder Types`); wins over `placeholder`, `choices` and `default`. For help only: the parser never applies it. */
+  placeholderRaw?: string;
   /** The values a `choice` option or argument accepts, required for that kind and only allowed on it; shown as `a|b|c` in help when there is no placeholder. The parser rejects any other value of an option. */
   choices?: readonly string[];
   /** Additional values a `choice` option accepts that help does not show. */
@@ -15,8 +17,8 @@ export interface FlagInfo {
   separator?: string;
   /**
    * Value an option takes when omitted, written as on the command line and parsed like a given value, so `flags.get`
-   * returns it while `flags.has` stays false; a bool option without one defaults to `false`. Shown as is in help (`--schema-folder Types`) when there is no placeholder
-   * or choices. Arguments: documentation only.
+   * returns it while `flags.has` stays false; a bool option without one defaults to `false`.
+   * Shown as is in help (`--schema-folder Types`) when there is no placeholder or choices.
    */
   default?: string;
   /** Whether the option or argument must be given (default `false`). Documentation only: the parser does not enforce it. */
@@ -81,11 +83,6 @@ export interface TypedMap<Mapping extends Record<string, any>> {
   get<K extends keyof Mapping>(key: K): Mapping[K];
   /** Whether the flag was given on the command line (a bool given as false counts as not given); a `default` does not count. */
   has<K extends keyof Mapping>(key: K): boolean;
-}
-
-/** The flag's value if it was given on the command line, ignoring its `default`: for options whose fallback is not the default alone (such as a config file). */
-export function givenFlag<Mapping extends Record<string, any>, K extends keyof Mapping>(flags: TypedMap<Mapping>, key: K): Mapping[K] | undefined {
-  return flags.has(key) ? flags.get(key) : undefined;
 }
 
 /** Determines the final parsed type of a positional argument, taking into account its `kind`, `required`, `variadic`, and `separator` properties (an argument's `default` is not applied by the parser). */

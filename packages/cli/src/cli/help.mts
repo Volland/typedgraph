@@ -8,9 +8,9 @@ function optionGroups(flags: Record<string, FlagInfo>): [FlagInfo, string[]][] {
   return [...groups].map(([info, names]) => [info, [...names].sort((a, b) => a.length - b.length).map((n) => (n.length === 1 ? `-${n}` : `--${n}`))]);
 }
 
-/** What names a value in help: the placeholder, else the choices joined with `|`. */
+/** What names a value in help: the raw placeholder, else the placeholder, else the choices joined with `|`. */
 function valueName(info: FlagInfo): string | undefined {
-  return info.placeholder ?? info.choices?.join('|');
+  return info.placeholderRaw ?? info.placeholder ?? info.choices?.join('|');
 }
 
 
@@ -20,20 +20,19 @@ function repeats(info: FlagInfo): string {
 }
 
 /**
- * A string or choice option's value in help and usage: `<placeholder>`, else `choice|choice`, else its default as is,
+ * A string or choice option's value in help and usage: `placeholderRaw` as is, else `<placeholder>`, else `choice|choice`, else its default as is,
  * else `<value>`, followed by `[,...]` when it has a separator; nothing for a bool. The value of an option is
  * always required once the option is given, so choices are never bracketed.
  */
 function optionValue(info: FlagInfo): string {
   if (info.kind !== 'string' && info.kind !== 'choice') return '';
-  const value =
-    info.placeholder !== undefined ? `<${info.placeholder}>` : info.choices ? info.choices.join('|') : (info.default ?? '<value>');
+  const value = info.placeholderRaw ?? (info.placeholder !== undefined ? `<${info.placeholder}>` : info.choices ? info.choices.join('|') : (info.default ?? '<value>'));
   return ` ${value}${repeats(info)}`;
 }
 
 /**
  * Help rows for an option table: aliases sharing one `FlagInfo` share a row
- * (short names first), and a string or choice option shows `<placeholder>`, else its
+ * (short names first), and a string or choice option shows its `placeholderRaw` as is, else `<placeholder>`, else its
  * choices as `a|b`, else its default as is, else `<value>`.
  */
 export function optionRows(flags: Record<string, FlagInfo>): { label: string; description: string }[] {
@@ -114,7 +113,8 @@ export function helpText(commands: readonly Command[], globalFlags: Record<strin
 
 /**
  * Help rows for positional arguments: `<name>` when required, else `[name]`, with the placeholder in place of
- * the name, and `...` after a variadic one. Choices without a placeholder read `a|b` when required, else `[a|b]`.
+ * the name, and `...` after a variadic one. A raw placeholder, and choices without a placeholder, read as is (`a|b`) when required,
+ * else in brackets (`[a|b]`).
  * A default is added to the description.
  */
 export function argRows(args: readonly ArgInfo[]): { label: string; description: string }[] {
@@ -127,7 +127,7 @@ export function argRows(args: readonly ArgInfo[]): { label: string; description:
 function argLabel(a: ArgInfo): string {
   const inner = `${valueName(a) ?? a.name}${repeats(a)}${a.variadic ? '...' : ''}`;
   if (!a.required) return `[${inner}]`;
-  return a.placeholder === undefined && a.choices ? inner : `<${inner}>`;
+  return a.placeholderRaw !== undefined || (a.placeholder === undefined && a.choices) ? inner : `<${inner}>`;
 }
 
 /**
