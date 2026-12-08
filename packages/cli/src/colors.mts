@@ -1,5 +1,6 @@
 import { WriteStream } from "node:tty";
 import type { MessagePart, MessageRole } from "@obsigraph/core";
+import { readFileSync } from "node:fs";
 import { InspectColor, styleText } from "node:util";
 import brightTheme from "./themes/bright.json" with { type: "json" };
 import daylightTheme from "./themes/daylight.json" with { type: "json" };
@@ -220,6 +221,59 @@ export function parseThemeFromJson(theme: PartialThemeInfo): Omit<ThemeInfo, "ke
       ...theme.styles,
     }
   };
+}
+
+/** Whether a `--theme` value is the path of a theme file rather than a theme name: it contains `/`, `\` or `:`. */
+export function isThemePath(value: string): boolean {
+  return /[\\/:]/.test(value);
+}
+
+/** Whether the running Node's `styleText` takes `style` as a format; it checks formats even with color off. */
+function isTextStyle(style: string): boolean {
+  try {
+    styleText(style as InspectColor, "", { validateStream: false });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Why `isTextStyle` rejected a format, for the error message. */
+function formatProblem(key: string, style: string): string {
+  const hex = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(style);
+  return `style of "${key}": ${hex ? `hex colors such as "${style}" need Node 26.1 or later (this is ${process.version})` : `unknown format or style key "${style}"`}`;
+}
+
+/**
+ * Reads a theme file, JSON in the shape of the predefined themes in `themes/`: `{ name?, description?, styles }`,
+ * where `styles` maps style keys to a format, another key's name, or an array of those. Keys it leaves out take
+ * the base styles, as in a predefined theme. Throws an error that says what is wrong with the file.
+ */
+// @tg: implements:: [[openspec:tg-cli#Color themes]]
+export function loadThemeFile(path: string): Omit<ThemeInfo, "key"> {
+  let json: unknown;
+  try {
+    json = JSON.parse(readFileSync(path, "utf8"));
+  } catch (e) {
+    const err = e as NodeJS.ErrnoException;
+    throw new Error(err.code === "ENOENT" ? "no such file" : err.code === "EISDIR" ? "is a directory" : err instanceof SyntaxError ? `not valid JSON: ${err.message}` : err.message);
+  }
+  if (typeof json !== "object" || json === null || Array.isArray(json)) throw new Error("not a JSON object");
+  const { name, description, styles } = json as Record<string, unknown>;
+  if (name !== undefined && typeof name !== "string") throw new Error(`"name" is not a string`);
+  if (description !== undefined && typeof description !== "string") throw new Error(`"description" is not a string`);
+  if (typeof styles !== "object" || styles === null || Array.isArray(styles)) throw new Error(`"styles" is missing or not an object`);
+  for (const [key, value] of Object.entries(styles)) {
+    if (!Object.hasOwn(STYLE_KEYS, key)) throw new Error(`unknown style key "${key}"`);
+    const parts: unknown[] = Array.isArray(value) ? value : [value];
+    for (const part of parts) {
+      if (typeof part !== "string") throw new Error(`style of "${key}" is not a string or an array of strings`);
+      if (!Object.hasOwn(STYLE_KEYS, part) && !isTextStyle(part)) throw new Error(formatProblem(key, part));
+    }
+  }
+  const theme = parseThemeFromJson({ name, description, styles: styles as Partial<StyleOptions> });
+  resolveStyleOptions(theme.styles); // throws on a cycle of key references
+  return theme;
 }
 
 export function resolveStyleOption(styleOptions: StyleOptions, key: StyleKey): TextStyle[] {

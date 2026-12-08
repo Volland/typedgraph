@@ -252,7 +252,17 @@ How `--theme` picks the styles of the colored output, described in [[cli#Color o
 
 ### Unknown theme
 
-`--theme neon` after the command exits 2 with an error listing the themes, and the command does not run.
+`--theme neon` after the command exits 2 with an error listing the themes and recommending `./`, `../` or `/` for a theme file, and the command does not run; a bare `mine.json` gets the same error, suggesting `./mine.json`.
+
+### Theme file
+
+`--theme` with an absolute or a relative path to a JSON theme file styles the output with the file's styles, unset keys taking the base styles, and the stripped text equals the default theme's.
+
+### Bad theme file
+
+A theme file that cannot be read or used exits 2 before the command runs, with an error naming the file and the problem.
+
+The cases: a missing file, invalid JSON, a non-object, missing `styles`, an unknown style key or format, a non-string style, a cycle of key references and, on a Node older than 26.1, a hex color.
 
 ### Theme without color
 
