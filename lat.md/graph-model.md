@@ -86,6 +86,18 @@ These apply the hierarchy:
 
 `validateSchemas` also expands labels from the schema set, so its diagnostics are right on any graph. The choice of inferred labels over query rewriting is [[architecture#Inferred supertype labels]].
 
+
+## Unknown type names
+
+A type name that no schema declares is reported as the warning `unknown-type` (TGS 0.8), wherever a declaration or a note names it, and is kept as written.
+
+- defines:: [[packages/core/src/schema/schema.ts#checkTypeNames]] {note: "names in from, to, edge rule targets and element types"}
+- defines:: [[packages/core/src/schema/schema.ts#validateSchemas]] {note: "a note's written types"}
+
+A name counts as declared when a schema note declares it under `schemas`, abstract or not, or when it is one of the built-in types `Section`, `CodeFile` and `CodeSymbol` that tg gives the nodes it makes ([[packages/core/src/schema/schema.ts#BUILTIN_TYPES]], checked by [[packages/core/src/schema/schema.ts#isKnownType]]); `unknown-base-type` covers `is` ([[graph-model#Type inheritance]]). `schemaSetFromNotes` reports the names in an edge type's `from` and `to`, in a type's edge rule targets and in an element's `type`, nested elements included, at the schema note. `validateSchemas` reports each written type of a note once. Nothing is reported while no schema declares a type (the built-in types do not count), so the shared core, which declares only edge types, stays quiet on its own.
+
+The name is not dropped: an endpoint of unknown types still accepts no typed node, and a note keeps the label and the schemas of its declared types ([[architecture#Unknown type names are warnings]]). The code, requirements and team ontologies name `CodeSymbol` and `CodeFile` as endpoints without declaring them ([[cli#Code ontology]]); as built-in types they raise nothing.
+
 ## Edges
 
 Edges carry a type, optional label, sign, properties, a derived or pinned ID and the heading they were written under.

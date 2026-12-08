@@ -43,6 +43,10 @@ Archived 0.7 `SPEC.md` has section 4.10 Inheritance. Its JSON Schema `$id` is th
 
 `SPEC.md` is a draft of 0.8 that documents `aliases` and `type-alias`, and the JSON Schema `$id` is the 0.8 address and accepts `aliases`. The site renders the draft with a notice, the latest redirect stays on 0.7, and 0.7 is archived unchanged.
 
+## Version 0.8 adds unknown-type
+
+`SPEC.md` is the 0.8 draft and lists `unknown-type`; its JSON Schema `$id`, `TGS_VERSION` and the site build say 0.8. The archived 0.7 has no `unknown-type`, and its conformance examples read the same declarations under 0.8.
+
 ## Former namespace imports unchanged
 
 A SHACL export rewritten to the former `tgs:` namespace imports to the same types, edge types, prefixes and dropped constructs as the current one, and keeps no `tgs` vault prefix.

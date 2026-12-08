@@ -229,7 +229,7 @@ A typed edge line in a section of the docs folder, of the form `type:: [[target]
 - **THEN** it reports that no ontology is declared, names `tg init` to install one, and exits 0
 
 ### Requirement: Ontology check
-`tg ontology check [--schema-folder Types] [--json]` SHALL report every typed edge in docs and in code annotations whose type the ontology does not declare, with the closest declared name as a suggestion; every edge whose source or target carries types and none of them is allowed by the edge type's `from` or `to`; and every edge property the edge type does not declare or whose value is outside its allowed values. `references`, `contains` and edges written by `@lat:` comments SHALL NOT be reported. It SHALL exit 0 without findings and 1 with findings, and SHALL report nothing when the project declares no ontology.
+`tg ontology check [--schema-folder Types] [--json]` SHALL report every typed edge in docs and in code annotations whose type the ontology does not declare, with the closest declared name as a suggestion; every edge whose source or target carries types and none of them is allowed by the edge type's `from` or `to`; every edge property the edge type does not declare or whose value is outside its allowed values; every `unknown-type` in the schema notes; and every doc file typed with a type the ontology does not declare, once per file and type, with the closest declared name as a suggestion. `references`, `contains` and edges written by `@lat:` comments SHALL NOT be reported. It SHALL exit 0 without findings and 1 with findings, and SHALL report nothing when the project declares no ontology.
 
 #### Scenario: Unknown edge name
 - **WHEN** a doc section contains `- motivatedBy:: [[constraints#GDPR]]`
@@ -242,6 +242,10 @@ A typed edge line in a section of the docs folder, of the form `type:: [[target]
 #### Scenario: Clean ontology use
 - **WHEN** every typed edge uses a declared type with allowed endpoints and properties
 - **THEN** the check prints that the edges agree with the ontology and exits 0
+
+#### Scenario: Unknown type
+- **WHEN** a doc file is typed `Constriant` and the ontology declares `Constraint`, or an edge type's `to` names the undeclared `Decison`
+- **THEN** the check reports each as an unknown type, suggests `Constraint` for the doc, and exits 1
 
 ### Requirement: Schema folder
 Every `tg` command that reads or writes the project ontology (`ontology`, `ontology check`, `cypher`, `validate`, `schema export`, `schema import`, `migrate`, `init` and `upgrade`) SHALL take `--schema-folder <dir>`. Without the flag it SHALL use `schemaFolder` from the project's `.tg/config.json` (the `--vault` folder for `validate` and `schema`), else `Types/`. The value SHALL name a folder below the project root: an absolute path, a `..` segment or the root itself SHALL be a usage error with exit 2 for the flag, and reported as a config error for the key, which then falls back to `Types/`. A broken `schemaFolder` SHALL NOT discard the config's `notes` globs.

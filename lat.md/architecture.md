@@ -140,3 +140,36 @@ The plugin re-reads and re-parses every indexed note at startup instead of persi
 - motivated_by:: [[architecture#Stub re-resolution by name]] {weight: secondary, note: "with linear indexing the remaining startup cost is reading files"}
 
 Revisit this when startup on a large vault, measured after the linear fix, is still slow. The cache would need to cover edges, diagnostics, embeds and AsciiDoc sections, and be rebuilt whenever an edge setting or the cache format changes.
+
+## Unknown type names are warnings
+
+`unknown-type` is a warning, and the unknown name stays in the declaration or on the note, unlike `unknown-base-type`, which is an error whose supertype is ignored.
+
+- motivated_by:: [[graph-model#Unknown type names]] {weight: primary, since: "0.34.0", note: "a misspelled type went unnoticed everywhere but in is"}
+- motivated_by:: [[architecture#Any type can be a supertype]] {weight: secondary, note: "a supertype changes what a type is, an endpoint only narrows a check"}
+
+An unknown supertype changes what a type inherits, so it must not take effect. An unknown endpoint, rule target, element type or note type changes nothing else: validation is advisory, and the name may be declared by an ontology that is not installed yet. Keeping it means the typo still shows as `wrong-target-type` on the edges it rejects. The check needs at least one declared type, so that an ontology of edge types alone, like the shared core, can name the types of others.
+
+<option id="error" outcome="rejected">
+
+Report it as an error, like `unknown-base-type`. It would fail CI for a name that an ontology not yet installed may declare, for a mistake that breaks no declaration.
+
+</option>
+
+<option id="drop" outcome="rejected">
+
+Drop the unknown name from `from`, `to` or the targets. An endpoint that named only unknown types would then accept any type, hiding the typo instead of showing it.
+
+</option>
+
+<option id="host-labels" outcome="chosen">
+
+tg treats the labels it gives the nodes it makes itself, `Section`, `CodeFile` and `CodeSymbol`, as declared. Those nodes exist in every tg graph whatever the ontology says, so a project whose own schema or code ontology names them without declaring them gets no warning. TGS lets a host do this with a MAY. The built-in types do not switch the check on: an ontology of edge types alone stays quiet.
+
+</option>
+
+<option id="declare-only" outcome="rejected">
+
+Rely only on the code ontology declaring `CodeSymbol` and `CodeFile`. Every project with an older `code-types.md` or its own ontology would see warnings for nodes tg itself made, and `Section` would need a declaration nobody writes.
+
+</option>

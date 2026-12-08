@@ -24,6 +24,8 @@ Mark a file with `type:` in its frontmatter and every section below its title ge
 - `Concept` is a domain term with one exact meaning.
 - `Change` is a unit of work that moves intent and code together, with a lifecycle.
 
+The schema also declares `CodeSymbol` and `CodeFile`, the labels `tg` gives the code nodes it derives. Edge types such as `implements` name them as endpoints; never write them as a doc's `type`. A type the schema does not declare is reported by `tg ontology check` as an unknown type.
+
 Suggested files: `decisions.md` with `type: Decision`, `requirements.md` with `type: Requirement`, `constraints.md`, `glossary.md` with `type: Concept`. A file may hold several types: `type: [Requirement, Scenario]`.
 
 ## Edge types

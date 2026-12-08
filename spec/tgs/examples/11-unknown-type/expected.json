@@ -1,0 +1,125 @@
+{
+  "invalidAgainstJsonSchema": [],
+  "types": [
+    {
+      "name": "Company",
+      "note": "Types/People.md",
+      "iri": "urn:tgs:Company",
+      "properties": [
+        {
+          "name": "name",
+          "iri": "urn:tgs:name",
+          "kind": "text",
+          "required": false,
+          "many": false,
+          "values": null,
+          "default": null
+        }
+      ],
+      "edges": null,
+      "template": null
+    },
+    {
+      "name": "Person",
+      "note": "Types/People.md",
+      "iri": "urn:tgs:Person",
+      "properties": [
+        {
+          "name": "name",
+          "iri": "urn:tgs:name",
+          "kind": "text",
+          "required": false,
+          "many": false,
+          "values": null,
+          "default": null
+        }
+      ],
+      "edges": [
+        {
+          "type": "worksAt",
+          "targets": [
+            "Company",
+            "Organisation"
+          ],
+          "many": true,
+          "required": false
+        },
+        {
+          "type": "knows",
+          "targets": null,
+          "many": true,
+          "required": false
+        }
+      ],
+      "template": null,
+      "elements": [
+        {
+          "tag": "role",
+          "description": "A role the person holds.",
+          "types": [
+            "Duty"
+          ],
+          "required": false,
+          "many": true,
+          "node": null,
+          "attributes": [],
+          "elements": []
+        }
+      ]
+    }
+  ],
+  "edgeTypes": [
+    {
+      "name": "employs",
+      "note": "Types/People.md",
+      "iri": "urn:tgs:employs",
+      "from": [
+        "Company"
+      ],
+      "to": [
+        "Person"
+      ],
+      "properties": []
+    },
+    {
+      "name": "knows",
+      "note": "Types/People.md",
+      "iri": "urn:tgs:knows",
+      "from": [
+        "Person"
+      ],
+      "to": [
+        "Person",
+        "Persn"
+      ],
+      "properties": []
+    }
+  ],
+  "diagnostics": [
+    {
+      "path": "Bob.md",
+      "line": null,
+      "diagnostic": "unknown-type"
+    },
+    {
+      "path": "R2.md",
+      "line": null,
+      "diagnostic": "unknown-type"
+    },
+    {
+      "path": "Types/People.md",
+      "line": null,
+      "diagnostic": "unknown-type"
+    },
+    {
+      "path": "Types/People.md",
+      "line": null,
+      "diagnostic": "unknown-type"
+    },
+    {
+      "path": "Types/People.md",
+      "line": null,
+      "diagnostic": "unknown-type"
+    }
+  ]
+}

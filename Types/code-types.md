@@ -97,6 +97,22 @@ schemas:
       status: {values: [proposed, applied, archived], default: proposed, description: Where the change is in its life.}
       date: {kind: date, description: When it was applied.}
     visualization: {color: "#64748b", shape: tag}
+  CodeFile:
+    description: A source file in the code layer. tg makes these nodes from the code it scans, so nobody writes a note of this type; edge types name it as an endpoint.
+    properties:
+      lang: {kind: text, description: The programming language.}
+      lines: {kind: number, description: How many lines the file has.}
+    visualization: {color: "#78716c", shape: rectangle}
+  CodeSymbol:
+    description: A declaration in a source file, such as a function, class or method. tg makes these nodes from the code it scans, so nobody writes a note of this type; edge types name it as an endpoint.
+    properties:
+      name: {kind: text, description: The declared name.}
+      kind: {kind: text, description: "What was declared, such as function, class or method."}
+      lang: {kind: text, description: The programming language.}
+      path: {kind: text, description: The file that declares it.}
+      symbol: {kind: text, description: "Its path inside the file, such as App#listen."}
+      signature: {kind: text, description: The declaration line.}
+    visualization: {color: "#78716c", shape: rectangle}
 edgeTypes:
   implements:
     description: Code realizes this requirement or decision.
@@ -168,7 +184,7 @@ edgeTypes:
 ---
 # Code Ontology Schema
 
-The Typed Graph Schema (TGS) declaration of the code ontology: six intent types and eleven edge types, readable by the Obsidian plugin, `tg schema` and any TGS or SHACL tool.
+The Typed Graph Schema (TGS) declaration of the code ontology: six intent types, the two code types tg generates, and eleven edge types, readable by the Obsidian plugin, `tg schema` and any TGS or SHACL tool.
 
 The vocabulary and its rules of use are in `lat.md/code-ontology.md`; this note is its machine-readable form, so edit both together. It lives in `Types/`, the schema folder the Obsidian plugin, the VS Code extension and `tg validate` read by default, and outside `lat.md/` because every note directly in a schema folder declares a type. Each type's `template` links a note in `Templates/` that new notes of the type start from.
 

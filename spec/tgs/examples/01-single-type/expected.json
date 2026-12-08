@@ -77,5 +77,11 @@
     }
   ],
   "edgeTypes": [],
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "path": "Types/Person.md",
+      "line": null,
+      "diagnostic": "unknown-type"
+    }
+  ]
 }

@@ -287,6 +287,25 @@ describe('TGS AsciiDoc notes', () => {
     expect(existsSync(join(SPEC, 'archive/v0.7/examples/11-type-aliases'))).toBe(false);
   });
 
+  // @tg: verifies:: [[openspec:tgs-spec#TGS 0.8 draft#Draft 0.8 with unknown-type]] {level: unit}
+  // @lat: [[tests/tgs-spec#Version 0.8 adds unknown-type]]
+  it('drafts 0.8 with unknown-type, and archives 0.7 unchanged', () => {
+    const spec = readFileSync(join(SPEC, 'SPEC.md'), 'utf8');
+    expect(spec).toContain('# Typed Graph Schema (TGS) 0.8');
+    expect(spec).toContain('| **This version** | `https://typedgraph.org/spec/tgs/v0.8/` |');
+    expect(spec).toContain('| `unknown-type` |');
+    expect(JSON.parse(readFileSync(join(SPEC, 'tgs.schema.json'), 'utf8')).$id).toBe('https://typedgraph.org/spec/tgs/v0.8/tgs.schema.json');
+    expect(TGS_VERSION).toBe('0.8');
+    expect(readFileSync(join(__dirname, '../../../site/build-spec.mjs'), 'utf8')).toContain("const VERSION = '0.8'");
+    expect(readFileSync(join(SPEC, 'archive/v0.7/SPEC.md'), 'utf8')).not.toContain('unknown-type');
+    // Every 0.7 conformance example reads the same declarations under 0.8.
+    for (const name of readdirSync(join(SPEC, 'archive/v0.7/examples'))) {
+      const set = schemasFromGraph(graphOf(loadVault(join(SPEC, 'archive/v0.7/examples', name, 'vault'))), 'Types/');
+      const expected = JSON.parse(readFileSync(join(SPEC, 'archive/v0.7/examples', name, 'expected.json'), 'utf8')) as { types: unknown; edgeTypes: unknown };
+      expect(declarations(set), name).toEqual({ types: expected.types, edgeTypes: expected.edgeTypes });
+    }
+  });
+
   // @tg: verifies:: [[openspec:tgs-spec#Namespace IRI#Former namespace imported]] {level: unit}
   // @lat: [[tests/tgs-spec#Former namespace imports unchanged]]
   it('imports an export written with the former tgs: namespace as the same declarations', () => {
