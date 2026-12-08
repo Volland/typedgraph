@@ -2,15 +2,28 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
-## Unreleased
+## 0.34.0 — 2026-12-08
 
-Unknown type names are marked with a new `unknown-type` diagnostic to catch typos.
+`tg` speaks in color, a misspelled type name no longer goes unnoticed, and a Markdown note with broken frontmatter says so instead of silently losing its type. The TGS 0.8 draft gains the `unknown-type` and `frontmatter-yaml` diagnostics; TGS 0.7 stays the latest published specification.
+
+All three pull requests in this release come from [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski), with their specs, tests and docs. Thank you, Lukas, for reporting invalid frontmatter ([#33](https://github.com/Volland/typedgraph/pull/33)), for colored output with themes and the tools to preview them ([#34](https://github.com/Volland/typedgraph/pull/34)), and for the `unknown-type` diagnostic with built-in node types ([#35](https://github.com/Volland/typedgraph/pull/35)).
 
 ### Added
 
-- **`unknown-type` warning (TGS 0.8 draft).** A type name that no schema declares is reported wherever it is named: an edge type's `from` or `to`, a type's edge rule targets, an element's `type` and a note's `type`. The name is kept, so a misspelled endpoint still rejects the nodes it should have accepted. Nothing is reported while the ontology declares no type, so the shared core of edge types stays quiet on its own. `tg validate` and the plugin's diagnostics show it, and `tg ontology check` reports both the declarations and lat.md files typed with an undeclared type, with the closest declared name.
-  - **Built-in types.** tg treats `Section`, `CodeFile` and `CodeSymbol`, the labels of the nodes it makes itself, as declared types that never raise `unknown-type`. The code, requirements and team ontologies name the two code types as endpoints without declaring them, and get no warning for them.
-  - **Specification.** The 0.8 draft adds the `unknown-type` diagnostic and conformance example `11-unknown-type`.
+- **Colored `tg` output.** ([#34](https://github.com/Volland/typedgraph/pull/34)) In a terminal, `tg ontology`, `tg check`, `tg ontology check`, `tg okf check`, `tg validate`, `tg trace`, the diffs of `tg init --dry-run`, `tg upgrade` and `tg migrate --dry-run`, and the interactive pickers color names, locations, links, severities and results. Without color the text is exactly what it was, and `--json` does not change.
+  - Color follows Node's `styleText`: off with `--no-color`, `NO_COLOR` (any value, empty included), `FORCE_COLOR=0`, `TERM=dumb` or when piped; on with `FORCE_COLOR`, even when piped. The MCP server always runs commands without color.
+  - **Themes.** `--theme <name>` picks `signal` (default), `monochrome`, `bright`, `nocturne`, `pastel` or `daylight`, or a JSON file of your own styles, checked before the command runs.
+  - **For contributors:** `npm run cli-color-preview` renders every command's colored output into one HTML page, and `npm run cli-color-schemes` builds a playground to edit and compare themes.
+- **`unknown-type` warning (TGS 0.8 draft).** ([#35](https://github.com/Volland/typedgraph/pull/35)) A type name that no schema declares is reported wherever it is named: an edge type's `from` or `to`, a type's edge rule targets, an element's `type` and a note's `type`. The name is kept, so a misspelled endpoint still rejects the nodes it should have accepted. Nothing is reported while the ontology declares no type, so the shared core of edge types stays quiet on its own. `tg validate` and the plugin's diagnostics show it, and `tg ontology check` reports both the declarations and lat.md files typed with an undeclared type, with the closest declared name.
+  - **Built-in types.** tg treats `Section`, `CodeFile` and `CodeSymbol`, the labels of the nodes it makes itself, as declared types that never raise `unknown-type`.
+  - **Specification.** The 0.8 draft adds the `unknown-type` diagnostic and conformance example `11-unknown-type`; example `01-single-type` now expects one `unknown-type`.
+  - **Upgrading:** schema notes that name a type they never declare now get warnings. Fix the name or declare the type; only `tg validate --strict` fails on them.
+
+### Fixed
+
+- **Invalid frontmatter in Markdown notes is reported.** ([#33](https://github.com/Volland/typedgraph/pull/33)) A Markdown note whose frontmatter is not valid YAML, or not a mapping, used to lose its properties and type without a word. It is now a `frontmatter-yaml` warning in `tg validate`, VS Code and the sidecar, as it already was for an AsciiDoc note's leading `////` block, and each error is reported exactly once. The message says `not valid YAML` only when the YAML does not parse, and `not a YAML mapping` when it parses to a list or a scalar; `tg okf check` uses the same messages. The Obsidian plugin reads frontmatter through Obsidian's parser, which reports no error, so it does not show this warning yet.
+- **`NO_COLOR` set to an empty string turns color off on Node 26 too**, where Node's own color detection ignores an empty value.
+- **For library users:** ([#33](https://github.com/Volland/typedgraph/pull/33)) `NoteInput.frontmatterError` carries a host's frontmatter error to the graph, which reports it unless the AsciiDoc parser already did. `@obsigraph/node-vault` adds `parseNote(path, text, format)`, which `readNote` and the OKF commands use; `ReadNote.frontmatterError` moved to `ReadNote.note.frontmatterError`. `NoteFormat` and `noteFormat` moved to `packages/core/src/notes.ts`, still exported from `@obsigraph/core`.
 
 ## 0.33.2 — 2026-12-08
 

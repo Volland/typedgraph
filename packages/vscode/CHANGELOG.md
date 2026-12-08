@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.0
+
+Thanks to [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski) for this release.
+
+- **Invalid frontmatter is reported.** Picks up Typed Graph 0.34.0: a Markdown note whose frontmatter is not valid YAML, or not a mapping, gets a `frontmatter-yaml` warning instead of silently losing its type and properties. ([#33](https://github.com/Volland/typedgraph/pull/33))
+- **Misspelled type names are reported.** A type name that no schema declares, in an edge type's `from` or `to`, a type's edges, an element's `type` or a note's `type`, gets an `unknown-type` warning (TGS 0.8 draft). ([#35](https://github.com/Volland/typedgraph/pull/35))
+
 ## 0.17.1
 
 - Picks up Typed Graph 0.33.2. Inverse edges on save still wait for saves to pause and now use Node's timers directly. Nothing changes for users.
