@@ -288,6 +288,15 @@ describe('usageLines', () => {
     expect(usageLines(cmd)).toEqual(['tg search <query...> [--limit 5] --scope <md|code> [--raw <value>] [--mode fast|full] [-q|--quiet]']);
   });
 
+  // @lat: [[tests/cli-core#Help#Optional bool labels]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Optional bool in help]] {level: unit}
+  it('labels an optional-bool --[no-]name, in usage and in the option table, with a short alias unchanged', () => {
+    const color: FlagInfo = { kind: 'optional-bool', description: 'colour the output' };
+    const cmd = command('paint', { flags: { 'my-flag': { kind: 'optional-bool' }, color, c: color } });
+    expect(usageLines(cmd)).toEqual(['tg paint [--[no-]my-flag] [-c|--[no-]color]']);
+    expect(commandHelpText(cmd, {}).split('Options:\n')[1]!.trimEnd()).toBe(['  --[no-]my-flag', '  -c, --[no-]color  colour the output'].join('\n'));
+  });
+
   // @lat: [[tests/cli-core#Help#Generated usage]]
   it('gives each sub-command a line, and the parent one only when it runs alone', () => {
     const leaf = (name: string, extra: Partial<Command> = {}) => command(name, extra);
