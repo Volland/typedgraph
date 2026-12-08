@@ -6,7 +6,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ### Changed
 
-- **Bool options accept `on` and `off`.** `--flag=on` and `--flag=off` work like `--flag=true` and `--flag=false`.
+- **Bool options accept `on`/`off` and `yes`/`no`.** `--flag=on` and `--flag=yes` work like `--flag=true`, and `--flag=off` and `--flag=no` like `--flag=false`.
 
 ## 0.37.0 — 2026-12-09
 ### Added

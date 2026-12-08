@@ -296,27 +296,30 @@ it('reads --name value, --name=value and -x alike, and takes words after -- as a
 
 // @lat: [[tests/cli-core#Option parsing#Bool values]]
 // @tg: verifies:: [[openspec:tg-cli#Option parsing#Bool option]] {level: unit}
-it('sets a bool option alone or from =true, =on or =1, and leaves it unset for =false, =off or =0', async () => {
+it('sets a bool option alone or from =true, =on, =yes or =1, and leaves it unset for =false, =off, =no or =0', async () => {
   expect((await parse('--quiet', 'x')).got).toEqual({ args: ['x'], flags: { quiet: true } });
   expect((await parse('--quiet=false')).got?.flags).toEqual({});
   expect((await parse('--quiet=0')).got?.flags).toEqual({});
   expect((await parse('--quiet=off')).got?.flags).toEqual({});
   expect((await parse('--quiet', '--quiet=off')).got?.flags).toEqual({});
   expect((await parse('--quiet=on')).got?.flags).toEqual({ quiet: true });
+  expect((await parse('--quiet=yes')).got?.flags).toEqual({ quiet: true });
+  expect((await parse('--quiet=no')).got?.flags).toEqual({});
+  expect((await parse('--quiet', '--quiet=no')).got?.flags).toEqual({});
   expect((await parse('--quiet', '--quiet=false')).got?.flags).toEqual({});
   expect(parseArgs(['--quiet=false'], PARSING_FLAGS).flags.has('quiet')).toBe(false);
   expect((await parse('--quiet=1')).got?.flags).toEqual({ quiet: true });
   expect((await parse('--quiet=true')).got?.flags).toEqual({ quiet: true });
-  // Only the lower-case words: `On` and `yes` are rejected.
-  for (const v of ['On', 'OFF', 'yes']) expect((await parse(`--quiet=${v}`)).code, v).toBe(2);
+  // Only the lower-case words, and no abbreviations: `On`, `YES` and `y` are rejected.
+  for (const v of ['On', 'OFF', 'YES', 'No', 'y', 'n']) expect((await parse(`--quiet=${v}`)).code, v).toBe(2);
   const bad = await parse('--quiet=maybe');
   expect(bad.code).toBe(2);
-  expect(bad.err).toBe('invalid value "maybe" for --quiet; expected one of true, false, on, off, 1 or 0\n');
+  expect(bad.err).toBe('invalid value "maybe" for --quiet; expected one of true, false, on, off, yes, no, 1 or 0\n');
 });
 
 // @lat: [[tests/cli-core#Option parsing#Optional bool values]]
 // @tg: verifies:: [[openspec:tg-cli#Option parsing#Optional bool option]] {level: unit}
-it('reads an optional-bool as true, false or not given, from --name, --no-name and their =values, on and off included', () => {
+it('reads an optional-bool as true, false or not given, from --name, --no-name and their =values, on, off, yes and no included', () => {
   const spec = flags({ 'my-flag': { kind: 'optional-bool' }, 'no-cache': { kind: 'bool' }, quiet: { kind: 'bool' } });
   const got = (...argv: string[]) => {
     const p = parseArgs(argv, spec);
@@ -337,6 +340,10 @@ it('reads an optional-bool as true, false or not given, from --name, --no-name a
     ['--my-flag=on', true],
     ['--my-flag=off', false],
     ['--no-my-flag=on', false],
+    ['--my-flag=yes', true],
+    ['--my-flag=no', false],
+    ['--no-my-flag=yes', false],
+    ['--no-my-flag=no', true],
     ['--no-my-flag=off', true],
     ['--my-flag=false', false],
     ['--my-flag=0', false],
@@ -350,8 +357,8 @@ it('reads an optional-bool as true, false or not given, from --name, --no-name a
   expect(got('--my-flag', '--no-my-flag').value).toBe(false);
   expect(got('--no-my-flag', '--my-flag').value).toBe(true);
   // Rejected values name the option as written.
-  expect(got('--no-my-flag=maybe').errors).toEqual(['invalid value "maybe" for --no-my-flag; expected one of true, false, on, off, 1 or 0']);
-  expect(got('--my-flag=maybe').errors).toEqual(['invalid value "maybe" for --my-flag; expected one of true, false, on, off, 1 or 0']);
+  expect(got('--no-my-flag=maybe').errors).toEqual(['invalid value "maybe" for --no-my-flag; expected one of true, false, on, off, yes, no, 1 or 0']);
+  expect(got('--my-flag=maybe').errors).toEqual(['invalid value "maybe" for --my-flag; expected one of true, false, on, off, yes, no, 1 or 0']);
   // Only optional-bool options take `--no-`, an option named `no-…` keeps its name, and `-no-` is not a negation.
   expect(parseArgs(['--no-quiet'], spec).errors).toEqual(['unknown option --no-quiet']);
   expect(parseArgs(['--no-cache'], spec).flags.get('no-cache')).toBe(true);

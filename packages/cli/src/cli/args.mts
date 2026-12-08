@@ -165,9 +165,9 @@ function parseSingleValue(value: string, flag: FlagInfo, name: string, errors: s
     errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected one of ${flag.choices!.join(', ')}`);
     return undefined;
   } else if (flag.kind === 'bool' || flag.kind === 'optional-bool') {
-    if (value === 'true' || value === 'on' || value === '1') return true;
-    if (value === 'false' || value === 'off' || value === '0') return false;
-    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected one of true, false, on, off, 1 or 0`);
+    if (value === 'true' || value === 'on' || value === 'yes' || value === '1') return true;
+    if (value === 'false' || value === 'off' || value === 'no' || value === '0') return false;
+    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected one of true, false, on, off, yes, no, 1 or 0`);
   } else if (flag.kind === 'int') {
     if (/^[+-]?\d+$/.test(value.trim())) return Number(value);
     errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected an integer`);
@@ -220,7 +220,7 @@ export function parseArgs(argv: string[], spec: Record<string, FlagInfo>): Parse
       const value = eq === -1 ? true : parseValue(a.slice(eq + 1), spec[bare]!, written, errors);
       if (typeof value === 'boolean') flags.set(bare, negated ? !value : value);
     } else if (kind === 'bool') {
-      // `--flag` alone is true; `--flag=false` (or `off`, `0`) spells the value out, and never takes the next word.
+      // `--flag` alone is true; `--flag=false` (or `off`, `no`, `0`) spells the value out, and never takes the next word.
       // A false bool is left out of `flags` (and drops an earlier true), so commands that test `flags.has` see it unset;
       // `flags.get` still returns false for it rather than a default.
       const value = eq === -1 ? true : parseValue(a.slice(eq + 1), spec[bare]!, bare, errors);
