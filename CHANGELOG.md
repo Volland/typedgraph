@@ -2,12 +2,23 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
-## Unreleased
+## 0.33.1 — 2026-12-08
+
+One settings layout for every Obsidian version, with code shown as code, and a tidier `tg help`. The rest is cleanup that makes the plugin's settings and the CLI's options each defined once.
+
+Both pull requests in this release come from [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski), with their specs, tests and docs. Thank you, Lukas, for building the old settings tab from the same definitions as the new one ([#31](https://github.com/Volland/typedgraph/pull/31)) and for finishing the option handling started in 0.33.0 ([#32](https://github.com/Volland/typedgraph/pull/32)).
 
 ### Changed
 
-- **One settings layout for every Obsidian version.** The settings tab used before Obsidian 1.13 is now built from the 1.13+ setting definitions, so it has the same headings, settings, order, descriptions and control types. Numbers are entered in number boxes, and the schema folder suggests vault folders. The style settings show their JSON examples in both. The schema folder and sidecar URL are trimmed in both, as the old tab did.
-- **Setting descriptions show code as code.** Names such as `inverseEdge`, `@lat`, `@tg`, the style keys and line styles appear in code font instead of with backticks, and the style examples are code blocks.
+- **One settings layout for every Obsidian version.** ([#31](https://github.com/Volland/typedgraph/pull/31)) The settings tab used before Obsidian 1.13 is now built from the 1.13+ setting definitions, so it has the same headings, settings, order, descriptions and control types. Numbers are entered in number boxes, and the schema folder suggests vault folders. The style settings show their JSON examples in both. The schema folder and sidecar URL are trimmed in both, as the old tab did. "Maximum graph elements" is capped at 100,000 in the old tab too.
+- **Setting descriptions show code as code.** ([#31](https://github.com/Volland/typedgraph/pull/31)) Names such as `inverseEdge`, `@lat`, `@tg`, the style keys and line styles appear in code font instead of with backticks, and the style examples are code blocks.
+- **`tg help` layout.** ([#32](https://github.com/Volland/typedgraph/pull/32)) Command summaries wrap at 80 columns like option descriptions, and options and commands share one description column. The `--schema-folder` and `--templates-folder` descriptions name their last fallback (`else Types/`, `else Templates/`), and `tg validate --schema-folder` says it reads the vault's `.tg/config.json`.
+- **For contributors:** ([#32](https://github.com/Volland/typedgraph/pull/32)) each option is described once, in its declaration.
+  - The parser applies an option's `default`, so `flags.get` returns it, and bool options read as `false` when not given; `flags.has` only tells whether an option was given.
+  - Options with a fixed set of values use the new `choice` kind; `choices` on any other kind, or a `choice` without them, is a declaration error. The `--format` checks in `tg export`, `tg validate` and `tg schema export` moved from `run` into their declarations, keeping their error messages through `errorMessage`.
+  - `placeholderRaw` shows a value in help without making it a default, so `--schema-folder` and `--templates-folder` keep their `.tg/config.json` fallback.
+  - A shared `VAULT_FLAG` replaces four copies of `--vault`, `tg validate` uses `SCHEMA_FOLDER_FLAG` and lets the parser split `--only` and `--ignore`, and `tg migrate` is declared with `command(...)`.
+- **For contributors:** ([#31](https://github.com/Volland/typedgraph/pull/31)) the plugin's settings are defined once in `getSettingDefinitions()`; `display()` renders them for older Obsidian, and both tabs save through `setControlValue()`. `htmlToFragment()` turns HTML descriptions into fragments. `jsdom` is a new devDependency of the plugin's tests.
 
 ## 0.33.0 — 2026-12-07
 
