@@ -252,6 +252,17 @@ When color is on (see Color opt-out and Color by default), `tg ontology check`, 
 - **WHEN** `tg validate` finds an error and a warning in a terminal that shows color
 - **THEN** `error` is red, `warning` is yellow, the codes are gray, the summary is red, and the text without escape sequences equals `tg validate --no-color`
 
+### Requirement: Colored diffs
+When color is on (see Color opt-out and Color by default), the diffs that `tg init --dry-run`, `tg upgrade` (dry run, or "Show the diff first") and `tg migrate --dry-run` print SHALL show the `---` and `+++` header lines in bold, added lines in green, removed lines in red and `@@` breaks between hunks in cyan, leaving context lines plain. With the escape sequences removed, the text SHALL be exactly the diff printed without color. Colored diffs SHALL only be printed, never written to a file.
+
+#### Scenario: Diff lines
+- **WHEN** a diff with a changed line, a removed line and two hunks is formatted with color on
+- **THEN** the headers are bold, `+` lines green, `-` lines red, the `@@` break cyan, context lines plain, and the text without escape sequences equals the plain diff
+
+#### Scenario: Dry runs
+- **WHEN** `tg init --dry-run` and `tg migrate --dry-run` run in a terminal that shows color
+- **THEN** their diffs are colored that way, and the text without escape sequences equals the same command with `--no-color`
+
 ### Requirement: Docs folder
 The system SHALL read a project's documentation from `lat.md/` when that folder exists and from `tg.md/` otherwise, for every command, hook and MCP tool. Section ids SHALL start with the folder's name, the root index file SHALL be named after the folder (`lat.md/lat.md` or `tg.md/tg.md`), files under the docs folder SHALL NOT be scanned as source code, and messages SHALL name the folder in use.
 

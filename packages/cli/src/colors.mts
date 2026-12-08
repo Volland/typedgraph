@@ -52,6 +52,10 @@ export type StyledType =
   | "diagnosticCode"
   | "heading"
   | "muted"
+  | "diffHeader"
+  | "diffAdded"
+  | "diffRemoved"
+  | "diffHunk"
 
 export type StyleOptions = Record<StyledType, TextStyle | TextStyle[] | StyledType>;
 
@@ -85,6 +89,10 @@ export const DEFAULT_STYLE_OPTIONS: StyleOptions = {
   diagnosticCode: ['gray'],
   heading: ['bold'],
   muted: ['gray'],
+  diffHeader: ['bold'],
+  diffAdded: 'success',
+  diffRemoved: 'error',
+  diffHunk: ['cyan'],
 };
 
 export function resolveStyleOption(styleOptions: StyleOptions, key: StyledType): TextStyle[] {

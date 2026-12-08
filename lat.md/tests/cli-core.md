@@ -242,6 +242,18 @@ The severities are red and yellow, the codes gray and the summary red, and the s
 
 `formatMessage` styles each marked name of a message by its role and highlights links in the plain runs; without color, or when the parts do not spell the message, it prints the plain message.
 
+## Colored diffs
+
+How the diffs of `init`, `upgrade` and `migrate` are colored, described in [[cli#Color output]].
+
+### Diff lines
+
+`unifiedDiff` with a formatter makes headers bold, `+` lines green, `-` lines red and `@@` cyan, leaves context plain, and strips to the plain diff; with color off it changes nothing.
+
+### Dry runs
+
+`init --dry-run` and `migrate --dry-run` print colored diffs that strip to their `--no-color` text.
+
 ## Single bundled package
 
 The package ships as one npm package.

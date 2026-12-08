@@ -5,6 +5,7 @@ import type { SpecFrameworkId } from '@obsigraph/core';
 import { command, EXIT_ERROR, EXIT_OK, register, VERSION, type Ctx } from '../cli.mjs';
 import { CONFIG_FILE, folderClash, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { unifiedDiff } from '../diff.mjs';
+import { createFormatter, DEFAULT_STYLE_OPTIONS } from '../colors.mjs';
 import { existingDocsDir, type DocsDir } from '../root.mjs';
 import { detectSpecs, SPEC_ONTOLOGY_FILE } from '../specs.mjs';
 import { CORE_ONTOLOGY_FILE } from '../core-ontology.mjs';
@@ -239,8 +240,9 @@ export const upgrade = command({
       for (const c of plan.changes) ctx.out(`  ${c.before === null ? '+ new    ' : '~ updated'} ${c.path}\n`);
       if (plan.ontology.length) ctx.out(`  ${inSchemaFolder(ONTOLOGY_SCHEMA, setup.schemaFolder)} gains ${plan.ontology.length} description${plan.ontology.length === 1 ? '' : 's'} or declaration${plan.ontology.length === 1 ? '' : 's'}; nothing in it is overwritten.\n`);
       for (const n of notes) ctx.out(`Note: ${n}\n`);
+      const fmt = createFormatter(DEFAULT_STYLE_OPTIONS, ctx.color);
       if (dryRun) {
-        for (const c of plan.changes) ctx.out(`\n${unifiedDiff(c.path, c.before, c.after)}\n`);
+        for (const c of plan.changes) ctx.out(`\n${unifiedDiff(c.path, c.before, c.after, fmt)}\n`);
         ctx.out(`\nDry run: ${plan.changes.length} file${plan.changes.length === 1 ? '' : 's'} would change. Run tg upgrade without --dry-run to apply.\n`);
       } else if (interactive) {
         let pick = await ctx.select!('Apply these changes?', [
@@ -249,7 +251,7 @@ export const upgrade = command({
           { id: 'cancel', label: 'Cancel' },
         ]);
         if (pick === 'diff') {
-          for (const c of plan.changes) ctx.out(`\n${unifiedDiff(c.path, c.before, c.after)}\n`);
+          for (const c of plan.changes) ctx.out(`\n${unifiedDiff(c.path, c.before, c.after, fmt)}\n`);
           pick = await ctx.select!('Apply these changes?', [
             { id: 'apply', label: 'Apply' },
             { id: 'cancel', label: 'Cancel' },
