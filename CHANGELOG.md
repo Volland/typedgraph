@@ -9,6 +9,11 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 - **One settings layout for every Obsidian version.** The settings tab used before Obsidian 1.13 is now built from the 1.13+ setting definitions, so it has the same headings, settings, order, descriptions and control types. Numbers are entered in number boxes, and the schema folder suggests vault folders. The style settings show their JSON examples in both. The schema folder and sidecar URL are trimmed in both, as the old tab did.
 - **Setting descriptions show code as code.** Names such as `inverseEdge`, `@lat`, `@tg`, the style keys and line styles appear in code font instead of with backticks, and the style examples are code blocks.
 
+### Fixed
+
+- **Invalid frontmatter in Markdown notes is reported.** A Markdown note whose frontmatter is not valid YAML, or not a mapping, used to lose its properties and type without a word. It is now a `frontmatter-yaml` warning in `tg validate`, VS Code and the sidecar, as it already was for an AsciiDoc note's leading `////` block, and each error is reported exactly once. The message says `not valid YAML` only when the YAML does not parse, and `not a YAML mapping` when it parses to a list or a scalar; `tg okf check` uses the same messages.
+- **For library users:** `NoteInput.frontmatterError` carries a host's frontmatter error to the graph, which reports it unless the AsciiDoc parser already did. `@obsigraph/node-vault` adds `parseNote(path, text, format)`, which `readNote` and the OKF commands use; `ReadNote.frontmatterError` moved to `ReadNote.note.frontmatterError`. `NoteFormat` and `noteFormat` moved to `packages/core/src/notes.ts`, still exported from `@obsigraph/core`.
+
 ## 0.33.0 — 2026-12-07
 
 Types can have aliases, specified in a draft of TGS 0.8, and every `tg` command explains itself with `--help`. TGS 0.7 stays the latest published specification.

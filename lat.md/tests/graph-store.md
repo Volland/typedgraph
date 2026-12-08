@@ -54,3 +54,7 @@ Creating `Beta.md` re-resolves the notes linking to `Beta` or `sub/Beta` and no 
 ## Build is linear in links
 
 Adding notes whose links are mostly unresolved resolves each written link a bounded number of times, and links between the notes end at real nodes.
+
+## Invalid frontmatter reported once
+
+A Markdown note handed over with a frontmatter error has one `frontmatter-yaml` diagnostic, gone once fixed; an AsciiDoc block error is reported once, by the parser, even when the host also hands it over.

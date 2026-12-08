@@ -209,3 +209,26 @@ it('reports edge type and inverse names no edge line can carry as invalid-name w
   ]);
   expect((await tg(dir, 'validate', '--strict')).code).toBe(1);
 });
+
+// @tg: verifies:: [[tests/tg-validate#Invalid frontmatter]] {level: unit}
+// @lat: [[tests/tg-validate#Invalid frontmatter]]
+// @tg: verifies:: [[openspec:tg-validate#Finding codes and severities#Invalid frontmatter]]
+it('reports invalid YAML once per note, for Markdown and AsciiDoc alike', async () => {
+  const dir = folder({
+    'Broken.md': '---\ntype: [unclosed\n---\nbody\n',
+    'List.md': '---\n- a\n- b\n---\n',
+    'Fine.md': '---\ntype: Person\n---\n',
+    'ch.adoc': '////\nCopyright 2024 Someone\n////\n= T\n',
+  });
+  const r = await tg(dir, 'validate', '--json');
+  expect(r.code).toBe(0);
+  const found = json(r.out).findings.filter((f) => f.code === 'frontmatter-yaml');
+  expect(found.map((f) => [f.path, f.severity])).toEqual([
+    ['Broken.md', 'warning'],
+    ['ch.adoc', 'warning'],
+    ['List.md', 'warning'],
+  ]);
+  expect(found[0]!.message).toMatch(/^Frontmatter is not valid YAML: .+; the note is read without properties\.$/);
+  expect(found[2]!.message).toBe('Frontmatter is not a YAML mapping; the note is read without properties.');
+  expect(found[1]!.message).toContain('leading //// block');
+});
