@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { BuiltinEngine, concreteTypes, findEmbeds, Graph, pathResolver, resolveEmbed, schemasFromGraph, splitFrontmatter, validateSchemas, viewEmbed } from '@obsigraph/core';
+import { BuiltinEngine, concreteTypes, findEmbeds, Graph, pathResolver, resolveEmbed, schemasFromGraph, splitFrontmatter, validateSchemas, viewEmbed } from '@typedgraph/core';
 import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import { parseBlock } from '../src/query/block';

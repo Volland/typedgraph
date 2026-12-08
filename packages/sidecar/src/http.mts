@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { CypherError } from '@obsigraph/core';
+import { CypherError } from '@typedgraph/core';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { Config } from './config.mjs';
 import { BackendUnavailable } from './ladybug/backend.mjs';

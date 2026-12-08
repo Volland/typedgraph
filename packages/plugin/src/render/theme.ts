@@ -1,4 +1,4 @@
-import type { Theme } from '@obsigraph/graph-ui';
+import type { Theme } from '@typedgraph/graph-ui';
 
 /** Read Obsidian theme colors so the graph matches light and dark mode. */
 export function themeFrom(el: HTMLElement): Theme {

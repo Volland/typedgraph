@@ -1,5 +1,5 @@
-import { concreteTypes, findLuhmannParent, isSchemaPath, luhmannRule, luhmannTypes, normalizeFolder, planNewNote, scaffoldSchemaNote, splitFrontmatter, templatePath, type Diagnostic, type LuhmannParent, type TypeSchema } from '@obsigraph/core';
-import { exportShacl, importShacl, planImport, type ExistingNote, type ImportPlan, type ShaclImport } from '@obsigraph/core/src/shacl.js';
+import { concreteTypes, findLuhmannParent, isSchemaPath, luhmannRule, luhmannTypes, normalizeFolder, planNewNote, scaffoldSchemaNote, splitFrontmatter, templatePath, type Diagnostic, type LuhmannParent, type TypeSchema } from '@typedgraph/core';
+import { exportShacl, importShacl, planImport, type ExistingNote, type ImportPlan, type ShaclImport } from '@typedgraph/core/src/shacl.js';
 import { App, getIcon, Menu, Modal, Notice, normalizePath, Setting, SuggestModal, TFile, TFolder } from 'obsidian';
 import type ObsigraphPlugin from './main';
 

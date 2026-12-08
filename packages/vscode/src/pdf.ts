@@ -65,7 +65,7 @@ export function buildGraphPdf(scene: Scene, meta: PdfMeta): Buffer {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const edges = scene.edges.filter((e) => byId.has(e.source) && byId.has(e.target));
 
-  const heading = `TypeGraph - ${scopeName(meta.scope)}`;
+  const heading = `Typed Graph - ${scopeName(meta.scope)}`;
   const summary = sizeSummary(nodes.length, edges.length, meta);
   const caption = `${summary}  |  ${meta.date.toISOString().slice(0, 10)}`;
 
@@ -121,7 +121,7 @@ export function buildGraphPdf(scene: Scene, meta: PdfMeta): Buffer {
   }
 
   const stream = c.join('\n');
-  const info = `<< /Title ${str(heading)} /Subject ${str(summary)} /Creator ${str('TypeGraph for VS Code')} /Producer ${str('TypeGraph')} /CreationDate (${pdfDate(meta.date)}) >>`;
+  const info = `<< /Title ${str(heading)} /Subject ${str(summary)} /Creator ${str('Typed Graph for VS Code')} /Producer ${str('Typed Graph')} /CreationDate (${pdfDate(meta.date)}) >>`;
   const bodies = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',

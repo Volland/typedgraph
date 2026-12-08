@@ -19,7 +19,7 @@ import {
   type SchemaSet,
   type StyleSource,
   type YamlParser,
-} from '@obsigraph/core';
+} from '@typedgraph/core';
 import { TFile, type App, type EventRef } from 'obsidian';
 import { CodeLayer } from './code-layer';
 import { inLatFolder, latDiagnostics } from './lat-links';

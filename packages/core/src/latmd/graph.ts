@@ -121,7 +121,9 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
     if (!ref.fromSection) continue;
     const res = index.resolve(ref.target);
     let target: string | null = null;
-    if (res.kind === 'section') target = res.id;
+    // A plain link to a spec requirement, scenario or element is a `references` edge to that node, as a typed edge line is.
+    if (isSpecTarget(ref.target)) target = resolveSection(ref.target);
+    else if (res.kind === 'section') target = res.id;
     else if (res.kind === 'element') target = elementIds.get(res.id.toLowerCase()) ?? null;
     else if (res.kind === 'code') target = known.has(res.symbol ? `${res.file}#${res.symbol}` : res.file) ? (res.symbol ? `${res.file}#${res.symbol}` : res.file) : null;
     if (!target) continue;

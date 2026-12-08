@@ -1,4 +1,4 @@
-import type { GraphNode, QueryResult } from '@obsigraph/core';
+import type { GraphNode, QueryResult } from '@typedgraph/core';
 import { elementCount, excludeCode, toElements, type GraphElements } from '../render/elements';
 import { chooseView, selectColumns, type BlockOptions } from './block';
 

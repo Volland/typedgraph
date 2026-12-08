@@ -1,4 +1,4 @@
-import { CypherError, lex, type Token } from '@obsigraph/core';
+import { CypherError, lex, type Token } from '@typedgraph/core';
 
 /** Statements and clauses that write, change schema or escape the query sandbox. */
 const FORBIDDEN = new Set([

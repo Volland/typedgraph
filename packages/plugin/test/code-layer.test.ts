@@ -1,4 +1,4 @@
-import { BuiltinEngine, LatIndex, buildLatGraph } from '@obsigraph/core';
+import { BuiltinEngine, LatIndex, buildLatGraph } from '@typedgraph/core';
 import { expect, it } from 'vitest';
 import { parseBlock } from '../src/query/block';
 import { planRender } from '../src/query/plan';

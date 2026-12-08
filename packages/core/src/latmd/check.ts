@@ -54,6 +54,13 @@ function checkLinks(input: CheckInput): Finding[] {
   const { index } = input;
   for (const ref of index.refs()) {
     const file = `${ref.file}.md`;
+    // A spec requirement, scenario or element is checked against the spec index, as a `@tg:` target is.
+    if (isSpecTarget(ref.target)) {
+      if (input.specs === undefined) continue;
+      const err = specTargetError(input.specs, ref.target);
+      if (err) out.push({ kind: 'link', file, line: ref.line, target: ref.target, message: `broken link [[${ref.target}]] — ${err}` });
+      continue;
+    }
     const r = index.resolve(ref.target);
     switch (r.kind) {
       case 'section':

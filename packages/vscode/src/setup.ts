@@ -5,7 +5,7 @@ import { join } from 'node:path';
 export const SETUP_FILES = ['lat.md/lat.md', 'CLAUDE.md', '.claude/settings.json', '.mcp.json', '.claude/skills/tg-docs/SKILL.md', '.claude/skills/tg-graph/SKILL.md', '.claude/skills/tg-trace/SKILL.md', '.claude/skills/tg-impact/SKILL.md', '.claude/skills/tg-audit/SKILL.md', '.claude/skills/tg-migrate/SKILL.md', '.claude/skills/tg-team/SKILL.md', 'lat.md/code-ontology.md', 'Types/code-types.md', 'Types/core-types.md', 'Templates/Decision.md', 'Templates/Requirement.md', 'Templates/Scenario.md', 'Templates/Constraint.md', 'Templates/Concept.md', 'Templates/Change.md'] as const;
 
 /** True when the workspace lacks a docs folder (`lat.md/` or `tg.md/`) or any tg-managed instruction block. */
-// @tg: implements:: [[openspec:vscode-extension#Set up TypeGraph]]
+// @tg: implements:: [[openspec:vscode-extension#Set up Typed Graph]]
 export function needsSetup(workspace: string): boolean {
   if (!existsSync(join(workspace, 'lat.md')) && !existsSync(join(workspace, 'tg.md'))) return true;
   for (const doc of ['CLAUDE.md', 'AGENTS.md']) {
@@ -31,9 +31,9 @@ export interface SetupDeps {
 }
 
 /** Ask first, then run in a visible terminal; declining runs nothing. Returns whether a command was started. */
-// @tg: implements:: [[vscode#Set up TypeGraph]] {since: "2026-10-04"}
-// @lat: [[vscode#Set up TypeGraph]]
-// @tg: implements:: [[openspec:vscode-extension#Set up TypeGraph]]
+// @tg: implements:: [[vscode#Set up Typed Graph]] {since: "2026-10-04"}
+// @lat: [[vscode#Set up Typed Graph]]
+// @tg: implements:: [[openspec:vscode-extension#Set up Typed Graph]]
 export async function runSetup(deps: SetupDeps): Promise<boolean> {
   const command = setupCommand(deps.hasGlobalTg());
   if (!(await deps.confirm(SETUP_FILES, command))) return false;

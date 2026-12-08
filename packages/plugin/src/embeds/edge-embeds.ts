@@ -1,4 +1,4 @@
-import { findEmbeds, parseEmbed, resolveEmbed, viewEmbed, EMBED_PATTERN, type EdgeEmbed, type EmbedView } from '@obsigraph/core';
+import { findEmbeds, parseEmbed, resolveEmbed, viewEmbed, EMBED_PATTERN, type EdgeEmbed, type EmbedView } from '@typedgraph/core';
 import { RangeSetBuilder, StateEffect, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { editorInfoField, editorLivePreviewField, MarkdownRenderChild, type MarkdownPostProcessorContext } from 'obsidian';

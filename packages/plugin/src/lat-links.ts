@@ -1,4 +1,4 @@
-import { checkLattice, type Diagnostic, type LatIndex } from '@obsigraph/core';
+import { checkLattice, type Diagnostic, type LatIndex } from '@typedgraph/core';
 
 /** Where a lat.md link should go when clicked. */
 export type LatLinkTarget = { kind: 'open'; path: string; line: number } | { kind: 'code'; file: string; symbol: string | null } | { kind: 'ambiguous'; candidates: string[] } | null;

@@ -11,8 +11,8 @@ import {
   type InversePlacement,
   type SourceOfTruth,
   type NoteInput,
-} from '@obsigraph/core';
-import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
+} from '@typedgraph/core';
+import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { VAULT_FLAG } from '../config.mjs';

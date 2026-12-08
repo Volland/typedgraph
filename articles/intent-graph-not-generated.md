@@ -1,6 +1,6 @@
 # The graph you can generate and the graph you can't
 
-*Graphify maps what your code is. TypeGraph records what it is for. A code graph can be built by a parser in seconds. An intent graph cannot be built by anything, and the research on why is more specific than "models hallucinate". This is the case for owning both, and for knowing which one is which.*
+*Graphify maps what your code is. Typed Graph records what it is for. A code graph can be built by a parser in seconds. An intent graph cannot be built by anything, and the research on why is more specific than "models hallucinate". This is the case for owning both, and for knowing which one is which.*
 
 ---
 
@@ -133,7 +133,7 @@ The division of labor comes out as a rule you can apply to any piece of knowledg
 
 In practice:
 
-1. **Derive structure, always.** Use a code graph. Graphify is built for this: local, deterministic, cheap, regenerated on every commit. Let your agent ask it who calls what instead of reading forty files. TypeGraph does the same job internally and keeps the code nodes in memory, never on disk, because anything you can regenerate should not be committed.
+1. **Derive structure, always.** Use a code graph. Graphify is built for this: local, deterministic, cheap, regenerated on every commit. Let your agent ask it who calls what instead of reading forty files. Typed Graph does the same job internally and keeps the code nodes in memory, never on disk, because anything you can regenerate should not be committed.
 
 2. **Observe behavior, and label it as observation.** Traces, test results and coverage tell you what the system does. Keep them as evidence. Do not promote them to requirements without a person.
 

@@ -1,4 +1,4 @@
-import { checkLattice, type CheckScope } from '@obsigraph/core';
+import { checkLattice, type CheckScope } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson } from '../cli.mjs';
 import { formatFinding, formatLocation, highlightLinks } from '../colors.mjs';
 import { checkNotes } from '../notes.mjs';

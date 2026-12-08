@@ -1,5 +1,5 @@
 import { Menu } from 'obsidian';
-import type { GraphContextEvent, GraphRenderer } from '@obsigraph/graph-ui';
+import type { GraphContextEvent, GraphRenderer } from '@typedgraph/graph-ui';
 
 export interface GraphMenuActions {
   open: (path: string) => void;

@@ -1,4 +1,4 @@
-import { NodeRef, PathRef, RelRef, type GraphNode, type QueryResult, type Value } from '@obsigraph/core';
+import { NodeRef, PathRef, RelRef, type GraphNode, type QueryResult, type Value } from '@typedgraph/core';
 
 export interface NodeElement {
   id: string;

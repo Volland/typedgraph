@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
-import { DEFAULT_SCHEMA_FOLDER, isSpecTarget, LatIndex, parseMarkdown, readSchemaNote, schemaSetFromNotes, splitFrontmatter, type EdgeTypeSchema, type SchemaSet, type Section, type SpecIndex } from '@obsigraph/core';
+import { DEFAULT_SCHEMA_FOLDER, isSpecTarget, LatIndex, parseMarkdown, readSchemaNote, schemaSetFromNotes, splitFrontmatter, type EdgeTypeSchema, type SchemaSet, type Section, type SpecIndex } from '@typedgraph/core';
 import { parse as parseYaml } from 'yaml';
 import { command, EXIT_ERROR, EXIT_OK, register, type Ctx } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';

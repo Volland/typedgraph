@@ -1,4 +1,4 @@
-import { BuiltinEngine, Graph } from '@obsigraph/core';
+import { BuiltinEngine, Graph } from '@typedgraph/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { GraphElements } from '../src/render/elements';
 

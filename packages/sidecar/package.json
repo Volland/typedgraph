@@ -1,6 +1,6 @@
 {
-  "name": "@obsigraph/sidecar",
-  "version": "0.34.0",
+  "name": "@typedgraph/sidecar",
+  "version": "0.35.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,8 +9,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",
-    "@obsigraph/core": "*",
-    "@obsigraph/node-vault": "*",
+    "@typedgraph/core": "*",
+    "@typedgraph/node-vault": "*",
     "yaml": "^2.9.1",
     "zod": "^4.6.5"
   },

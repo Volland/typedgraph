@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Graph } from '@obsigraph/core';
+import type { Graph } from '@typedgraph/core';
 
 /** Typed property column kinds: number, string, boolean, string list, number list, JSON text. */
 export type ColType = 'n' | 's' | 'b' | 'ls' | 'ln' | 'j';

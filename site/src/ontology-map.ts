@@ -2,7 +2,7 @@
 // ontology notes: a schema map per ontology and a step-through of a Zettelkasten.
 import cytoscape from 'cytoscape';
 import { parse as parseYaml } from 'yaml';
-import { Graph, pathResolver, schemasFromGraph, splitFrontmatter, styleSourcesFromSchemas, type SchemaSet } from '@obsigraph/core';
+import { Graph, pathResolver, schemasFromGraph, splitFrontmatter, styleSourcesFromSchemas, type SchemaSet } from '@typedgraph/core';
 import { buildStylesheet } from '../../packages/plugin/src/render/styles';
 import { makeStyler } from '../../packages/plugin/src/render/styler';
 import { nodeElement, type EdgeElement, type NodeElement } from '../../packages/plugin/src/render/elements';

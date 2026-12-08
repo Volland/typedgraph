@@ -1,4 +1,4 @@
-import type { EdgeTypeSchema, TypeSchema } from '@obsigraph/core';
+import type { EdgeTypeSchema, TypeSchema } from '@typedgraph/core';
 
 export interface SchemaInfo {
   /** Other names notes may use for the type (or, for a merged schema, for any of its types). */

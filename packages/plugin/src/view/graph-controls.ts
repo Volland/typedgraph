@@ -1,6 +1,6 @@
 import { setIcon } from 'obsidian';
 import { renderNodeTypes, type FilterHost } from './graph-filters';
-import { DISPLAY_RANGES, FORCE_RANGES, formatLayoutOptions, type ControlsMode, type GraphRenderer } from '@obsigraph/graph-ui';
+import { DISPLAY_RANGES, FORCE_RANGES, formatLayoutOptions, type ControlsMode, type GraphRenderer } from '@typedgraph/graph-ui';
 
 /**
  * Gear button and panel over a graph, in the spirit of Obsidian's graph settings: Display, Edge types,

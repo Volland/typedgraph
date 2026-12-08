@@ -1,4 +1,4 @@
-import type { Graph } from '@obsigraph/core';
+import type { Graph } from '@typedgraph/core';
 import type { VectorIndex } from '../vectors/vector-index.mjs';
 
 export interface RetrieveOptions {

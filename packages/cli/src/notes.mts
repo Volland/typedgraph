@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { Graph, isSourceTarget, noteFrontmatter, parseAsciidoc, pathResolver, type Diagnostic, type Finding } from '@obsigraph/core';
-import { parseYaml } from '@obsigraph/node-vault';
+import { Graph, isSourceTarget, noteFrontmatter, parseAsciidoc, pathResolver, type Diagnostic, type Finding } from '@typedgraph/core';
+import { parseYaml } from '@typedgraph/node-vault';
 import type { Project } from './project.mjs';
 
 /** Diagnostic codes of AsciiDoc notes that fail `tg check`; every other code is a warning. */

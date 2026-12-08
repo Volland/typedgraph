@@ -1,6 +1,6 @@
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { checkOkf } from '@obsigraph/core';
+import { checkOkf } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, type Ctx } from '../cli.mjs';
 import { formatFinding } from '../colors.mjs';
 import { readOkfNotes } from '../okf.mjs';

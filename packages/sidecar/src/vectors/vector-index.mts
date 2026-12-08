@@ -9,7 +9,7 @@ import {
   type Graph,
   type NoteInput,
   type ScoreMode,
-} from '@obsigraph/core';
+} from '@typedgraph/core';
 import type { DataDir } from '../data-dir.mjs';
 import { EmbeddingError, identityMismatch, type EmbeddingIdentity, type EmbeddingProvider } from './provider.mjs';
 import type { Processor } from '../sync.mjs';

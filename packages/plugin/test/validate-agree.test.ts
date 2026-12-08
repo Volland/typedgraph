@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { pathResolver, splitFrontmatter, toFindings } from '@obsigraph/core';
+import { pathResolver, splitFrontmatter, toFindings } from '@typedgraph/core';
 import type { App } from 'obsidian';
 import { expect, it, vi } from 'vitest';
 import { parse as parseYaml } from 'yaml';

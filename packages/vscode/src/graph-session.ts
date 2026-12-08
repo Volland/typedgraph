@@ -1,5 +1,5 @@
-import { mergeElements, neighborhood, projectElements, type GraphElements } from '@obsigraph/graph-ui';
-import type { Graph } from '@obsigraph/core';
+import { mergeElements, neighborhood, projectElements, type GraphElements } from '@typedgraph/graph-ui';
+import type { Graph } from '@typedgraph/core';
 
 export type GraphScope = 'file' | 'project';
 

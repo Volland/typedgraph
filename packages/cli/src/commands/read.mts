@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { lookupSymbol, type FindMatch, type LatIndex, type Section } from '@obsigraph/core';
+import { lookupSymbol, type FindMatch, type LatIndex, type Section } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';

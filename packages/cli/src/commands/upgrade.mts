@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { isMap, isScalar, isSeq, parse as parseYaml, parseDocument, visit, type Document, type Node } from 'yaml';
-import type { SpecFrameworkId } from '@obsigraph/core';
+import type { SpecFrameworkId } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_OK, register, VERSION, type Ctx } from '../cli.mjs';
 import { CONFIG_FILE, folderClash, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { unifiedDiff } from '../diff.mjs';
@@ -83,7 +83,14 @@ const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'obj
  * Types, edges and values the project added, changed or removed stay as they
  * are, and no declaration is added back. Null when there is nothing to add.
  */
+/**
+ * Edge properties a tg version introduced on edge types every project shares. Enrichment adds them where the
+ * project's declaration lacks them; no other property is ever added back.
+ */
+const INTRODUCED_PROPERTIES: Record<string, readonly string[]> = { implements: ['reviewed'] };
+
 // @tg: implements:: [[openspec:tg-upgrade#Ontology enrichment]]
+// @tg: implements:: [[openspec:tg-upgrade#Introduced edge properties]]
 export function enrichOntology(existing: string, bundled: string): { text: string; added: string[] } | null {
   const mine = FRONTMATTER.exec(existing);
   const theirs = FRONTMATTER.exec(bundled);
@@ -128,6 +135,10 @@ export function enrichOntology(existing: string, bundled: string): { text: strin
       addKey(target, 'description', decl.description, name, true);
       for (const k of keys) addKey(target, k, decl[k], name);
       enrichProps(target.get('properties', true), decl.properties, `${name}.properties`);
+      const introduced = group === 'edgeTypes' ? INTRODUCED_PROPERTIES[name] : undefined;
+      const props = target.get('properties', true);
+      if (introduced && isMap(props) && isRecord(decl.properties))
+        for (const prop of introduced) addKey(props, prop, decl.properties[prop], `${name}.properties`);
     }
   };
   enrich('schemas', ['sections', 'elements']);

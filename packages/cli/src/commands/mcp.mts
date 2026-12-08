@@ -1,13 +1,32 @@
-import { command, register } from '../cli.mjs';
+import { command, EXIT_ERROR, register } from '../cli.mjs';
+import { NoLatDir, Project } from '../project.mjs';
+import { bareTarget, proposerProblem } from '../write.mjs';
 
 export const mcp = command({
   name: 'mcp',
   summary: 'Start the MCP server over stdio',
-  async run(ctx) {
+  flags: {
+    'proposed-by': { kind: 'string', placeholder: 'target', description: 'the TeamAgent section of this agent; every tg_record write adds proposed_by:: to it' },
+  },
+  async run(ctx, _args, flags) {
+    const proposedBy = flags.get('proposed-by');
+    if (proposedBy !== undefined) {
+      let problem: string | null;
+      try {
+        problem = proposerProblem(new Project(ctx.root), proposedBy);
+      } catch (e) {
+        if (!(e instanceof NoLatDir)) throw e;
+        problem = e.message;
+      }
+      if (problem) {
+        ctx.err(`${problem}\n`);
+        return EXIT_ERROR;
+      }
+    }
     // Loaded on demand so the SDK costs nothing for every other command.
     const { createTgMcpServer } = await import('./mcp-server.mjs');
     const { StdioServerTransport } = await import('@modelcontextprotocol/sdk/server/stdio.js');
-    await createTgMcpServer(ctx.root, ctx).connect(new StdioServerTransport());
+    await createTgMcpServer(ctx.root, ctx, { proposedBy: proposedBy === undefined ? undefined : `[[${bareTarget(proposedBy)}]]` }).connect(new StdioServerTransport());
     await new Promise<void>((resolve) => process.stdin.once('close', resolve));
     return 0;
   },

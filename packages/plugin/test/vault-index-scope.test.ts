@@ -1,4 +1,4 @@
-import { pathResolver } from '@obsigraph/core';
+import { pathResolver } from '@typedgraph/core';
 import type { App } from 'obsidian';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { noteScope } from '../src/note-scope';

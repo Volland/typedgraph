@@ -122,6 +122,7 @@ edgeTypes:
       since: {kind: text, description: Version or date from which it holds.}
       confidence: {values: [full, partial], description: partial when only part is realized.}
       note: text
+      reviewed: {kind: text, description: "Fingerprint (fp: and 12 hex digits) of the declaration someone re-read against this intent; tg drift does not report it as stale while the code keeps that fingerprint."}
   verifies:
     description: A test proves this requirement or scenario.
     from: [CodeSymbol, CodeFile]

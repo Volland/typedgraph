@@ -1,7 +1,7 @@
 // Ranking evaluation for `tg search` over this repository's lat.md/.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { exactMatches, fuseRanks, LexicalIndex, rankSections, vectorRank, type SearchDoc } from '@obsigraph/core';
+import { exactMatches, fuseRanks, LexicalIndex, rankSections, vectorRank, type SearchDoc } from '@typedgraph/core';
 
 export type Kind = 'identifier' | 'keyword' | 'meaning' | 'nonsense';
 export type Split = 'tune' | 'holdout';

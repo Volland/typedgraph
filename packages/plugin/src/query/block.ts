@@ -1,5 +1,5 @@
-import type { QueryResult } from '@obsigraph/core';
-import { parseControls, parseDisplay, parseForces, parsePin, type ControlsMode, type DisplaySettings, type ForceSettings } from '@obsigraph/graph-ui';
+import type { QueryResult } from '@typedgraph/core';
+import { parseControls, parseDisplay, parseForces, parsePin, type ControlsMode, type DisplaySettings, type ForceSettings } from '@typedgraph/graph-ui';
 
 export type ViewMode = 'auto' | 'table' | 'graph';
 

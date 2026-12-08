@@ -1,4 +1,4 @@
-import { nodeLabelText, resolveEdgeStyle, resolveNodeStyle, type ResolvedEdgeStyle, type ResolvedNodeStyle, type StyleSource } from '@obsigraph/core';
+import { nodeLabelText, resolveEdgeStyle, resolveNodeStyle, type ResolvedEdgeStyle, type ResolvedNodeStyle, type StyleSource } from '@typedgraph/core';
 import type { EdgeElement, NodeElement } from './elements';
 
 export interface NodeVisual {

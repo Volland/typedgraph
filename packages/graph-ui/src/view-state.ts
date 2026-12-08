@@ -1,4 +1,4 @@
-import { markdownTarget, type Graph, type GraphEdge, type GraphNode, type ResolvedEdgeStyle, type ResolvedNodeStyle } from '@obsigraph/core';
+import { markdownTarget, type Graph, type GraphEdge, type GraphNode, type ResolvedEdgeStyle, type ResolvedNodeStyle } from '@typedgraph/core';
 import { nodeCaption, nodeElement, type EdgeElement, type GraphElements } from './elements';
 
 /** A node, its incident edges in both directions, and its direct neighbors. */

@@ -1,6 +1,6 @@
 import { accessSync, constants, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { DEFAULT_MAX_PATH_DEPTH, DEFAULT_SCHEMA_FOLDER } from '@obsigraph/core';
+import { DEFAULT_MAX_PATH_DEPTH, DEFAULT_SCHEMA_FOLDER } from '@typedgraph/core';
 
 export interface Config {
   vaultDir: string;

@@ -1,4 +1,4 @@
-import { Graph } from '@obsigraph/core';
+import { Graph } from '@typedgraph/core';
 import { describe, expect, it } from 'vitest';
 
 /** Options object shaped like the one `VaultIndex` hands to `Graph`: each flag is read when a note is indexed. */

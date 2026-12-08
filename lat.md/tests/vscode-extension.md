@@ -111,7 +111,7 @@ The page is white with black labels from element colors alone, and a graph wider
 
 The manifest contributes the full-graph and both export commands, a title-bar button for each, the limit setting, and ships the viewer bundle in the package.
 
-## Set up TypeGraph
+## Set up Typed Graph
 
 The funnel to `tg init`.
 

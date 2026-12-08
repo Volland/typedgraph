@@ -12,3 +12,4 @@ export { buildLatGraph } from './latmd/graph.js';
 export type { LatGraphOptions } from './latmd/graph.js';
 export { exportLattice, LOSS_DESCRIPTIONS } from './latmd/export.js';
 export type { ExportFile, ExportNote, ExportResult, LossEntry, LossKind } from './latmd/export.js';
+export { appendBlock, EDGE_LIST_LINE, edgeInsertion, insertLines, isEdgeOrHeadingLine, keepsEveryLine, pluralFileStem, sectionBlock, shapeTemplate } from './latmd/write.js';

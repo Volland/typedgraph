@@ -1,4 +1,4 @@
-import { edgeSemantics, nameFrom, titleOf, type Graph, type GraphEdge, type SchemaSet } from '@obsigraph/core';
+import { edgeSemantics, nameFrom, titleOf, type Graph, type GraphEdge, type SchemaSet } from '@typedgraph/core';
 import type { WorkspaceIndex } from './workspace-index';
 
 export interface BacklinkItem {
@@ -89,10 +89,10 @@ export interface ActiveFile {
  * The top-level rows of the Backlinks view. A file outside `typegraph.roots`
  * gets its own message. While setup is needed the offer is appended as a row,
  * except with no active file, where no rows are returned so VS Code shows the
- * welcome content with its "Set up TypeGraph" link.
+ * welcome content with its "Set up Typed Graph" link.
  */
 // @tg: implements:: [[openspec:vscode-extension#Empty and unsupported states]]
-// @tg: implements:: [[openspec:vscode-extension#Set up TypeGraph]]
+// @tg: implements:: [[openspec:vscode-extension#Set up Typed Graph]]
 export function panelRows(index: WorkspaceIndex, file: ActiveFile | null, needsSetup: boolean, schemas?: SchemaSet): PanelRow[] {
   if (!file) return needsSetup ? [] : [{ kind: 'message', text: 'Open a markdown or source file.' }];
   const name = file.path.split(/[\\/]/).pop() ?? file.path;

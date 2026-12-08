@@ -1,4 +1,4 @@
-import { LatIndex } from '@obsigraph/core';
+import { LatIndex } from '@typedgraph/core';
 import { expect, it } from 'vitest';
 import { inLatFolder, latDiagnostics, latLinkTarget } from '../src/lat-links';
 

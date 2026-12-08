@@ -1,0 +1,52 @@
+import { command, EXIT_ERROR, EXIT_OK, register } from '../cli.mjs';
+import { computeContext, contextMarkdown, ContextInputError, type Context } from '../context.mjs';
+import { NoLatDir, Project } from '../project.mjs';
+
+// @tg: implements:: [[openspec:tg-context#Context command]]
+export const context = command({
+  name: 'context',
+  summary: 'Show the intent that binds code: requirements, decisions, constraints, debt, tests and owners, ranked, cited and cut to a token budget',
+  args: [{ name: 'target', kind: 'string', variadic: true, description: 'a file, path#symbol, lat.md section or spec requirement' }],
+  flags: {
+    since: { kind: 'string', placeholder: 'ref', description: 'use the declarations changed since the merge base of <ref> and HEAD' },
+    budget: { kind: 'int', placeholder: 'tokens', description: 'estimated tokens to fill, four characters each (default 1500)' },
+    format: { kind: 'choice', choices: ['md', 'json'], description: 'md (default) or json' },
+  },
+  run(ctx, args, flags) {
+    let project: Project;
+    try {
+      project = new Project(ctx.root);
+    } catch (e) {
+      if (e instanceof NoLatDir) {
+        ctx.err(`${e.message}\n`);
+        return EXIT_ERROR;
+      }
+      throw e;
+    }
+    const since = flags.get('since');
+    if (!args.length && since === undefined) {
+      ctx.err('tg context needs a target or --since <ref>\n');
+      return EXIT_ERROR;
+    }
+    const budget = flags.get('budget');
+    if (budget !== undefined && (typeof budget !== 'number' || budget < 1)) {
+      ctx.err('--budget must be a positive number of tokens\n');
+      return EXIT_ERROR;
+    }
+    let c: Context;
+    try {
+      c = computeContext(project, { targets: args, since: typeof since === 'string' ? since : undefined, budget: typeof budget === 'number' ? budget : undefined });
+    } catch (e) {
+      if (e instanceof ContextInputError) {
+        ctx.err(`${e.message}\n`);
+        return EXIT_ERROR;
+      }
+      throw e;
+    }
+    const json = ctx.json || flags.get('format') === 'json';
+    ctx.out(json ? `${JSON.stringify(c, null, 2)}\n` : contextMarkdown(c, c.targets));
+    return EXIT_OK;
+  },
+});
+
+register(context);

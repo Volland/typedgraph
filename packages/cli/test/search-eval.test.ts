@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildSearchDocs } from '@obsigraph/core';
+import { buildSearchDocs } from '@typedgraph/core';
 import { expect, it } from 'vitest';
 import { evaluate, lexicalConfigs, loadQueries } from '../../../eval/search/evaluate.mjs';
 import { Project } from '../src/project.mjs';

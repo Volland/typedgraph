@@ -1,4 +1,4 @@
-import { buildCodeLayer, langOfFile, splitTarget, upsertCodeNode, type CodeMode, type Graph } from '@obsigraph/core';
+import { buildCodeLayer, langOfFile, splitTarget, upsertCodeNode, type CodeMode, type Graph } from '@typedgraph/core';
 import { TFile, type App } from 'obsidian';
 
 const MAX_BYTES = 1_500_000;

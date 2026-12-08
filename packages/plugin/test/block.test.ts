@@ -1,4 +1,4 @@
-import { BuiltinEngine, colorFor, Graph, styleSource } from '@obsigraph/core';
+import { BuiltinEngine, colorFor, Graph, styleSource } from '@typedgraph/core';
 import { describe, expect, it } from 'vitest';
 import { chooseView, parseBlock } from '../src/query/block';
 import { planRender } from '../src/query/plan';

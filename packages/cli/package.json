@@ -1,6 +1,6 @@
 {
   "name": "@typedgraph/cli",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "tg: keep docs, OpenSpec requirements and code linked as one typed graph, checked in CI and queryable by coding agents; a drop-in replacement for lat.md",
   "type": "module",
   "license": "MIT",
@@ -45,8 +45,8 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",
-    "@obsigraph/core": "*",
-    "@obsigraph/node-vault": "*",
+    "@typedgraph/core": "*",
+    "@typedgraph/node-vault": "*",
     "esbuild": "^0.28.2",
     "zod": "^4.6.5"
   }

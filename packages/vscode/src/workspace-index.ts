@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join, posix } from 'node:path';
-import { buildCodeLayer, DEFAULT_SCHEMA_FOLDER, Graph, langOfFile, pathResolver, scanAnnotations, splitTarget, trackTypeAliases, upsertCodeNode, type Annotation } from '@obsigraph/core';
-import { isNotePath, listFiles, listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
+import { buildCodeLayer, DEFAULT_SCHEMA_FOLDER, Graph, langOfFile, pathResolver, scanAnnotations, splitTarget, trackTypeAliases, upsertCodeNode, type Annotation } from '@typedgraph/core';
+import { isNotePath, listFiles, listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
 
 const MAX_SOURCE_BYTES = 1_500_000;
 

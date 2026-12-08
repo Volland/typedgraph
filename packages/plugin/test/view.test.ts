@@ -1,9 +1,9 @@
-import { Graph } from '@obsigraph/core';
+import { Graph } from '@typedgraph/core';
 import { describe, expect, it } from 'vitest';
 import { toElements } from '../src/render/elements';
 import { makeStyler } from '../src/render/styler';
 import { edgeDetails, mergeElements, neighborhood, nodeDetails, valueLines } from '../src/view/view-state';
-import { BuiltinEngine } from '@obsigraph/core';
+import { BuiltinEngine } from '@typedgraph/core';
 
 function fixture() {
   const notes: Record<string, [string, Record<string, unknown>]> = {

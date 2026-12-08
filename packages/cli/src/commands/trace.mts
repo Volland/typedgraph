@@ -1,4 +1,4 @@
-import { qualifiedGroup, specEntries, traceRequirements, type RequirementTrace, type TraceLink } from '@obsigraph/core';
+import { qualifiedGroup, specEntries, traceRequirements, type RequirementTrace, type TraceLink } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
 import { type Formatter, type StyleOptions } from '../colors.mjs';
 import { NoLatDir, Project } from '../project.mjs';

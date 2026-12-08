@@ -42,7 +42,7 @@ it('imports no host module', () => {
 // @lat: [[tests/graph-ui#Edge note drawn as an edge]]
 // @tg: verifies:: [[openspec:graph-ui#Edge note neighborhood#Active edge note]]
 it('shows an edge note as its edge between both endpoints', async () => {
-  const { Graph } = await import('@obsigraph/core');
+  const { Graph } = await import('@typedgraph/core');
   const { neighborhood } = await import('../src/index');
   const graph = new Graph((l) => (['Alice', 'Bob'].includes(l) ? `${l}.md` : null));
   graph.upsertNote({ path: 'Alice.md', text: '' });

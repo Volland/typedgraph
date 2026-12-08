@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, wr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { schemasFromGraph } from '@obsigraph/core';
+import { schemasFromGraph } from '@typedgraph/core';
 import { backlinksFor, panelRows } from '../src/backlinks';
 import { GraphSession } from '../src/graph-session';
 import { WorkspaceIndex } from '../src/workspace-index';
@@ -176,7 +176,7 @@ it('says a file is outside the configured roots, apart from the no-edges message
 
 // @tg: verifies:: [[tests/vscode-extension#Backlinks#Setup offer]] {since: "2026-10-08", level: unit}
 // @lat: [[tests/vscode-extension#Backlinks#Setup offer]]
-// @tg: verifies:: [[openspec:vscode-extension#Set up TypeGraph#Value first]]
+// @tg: verifies:: [[openspec:vscode-extension#Set up Typed Graph#Value first]]
 it('leaves the view empty for the welcome content and appends the setup offer to backlinks', async () => {
   const { idx } = await index();
   expect(panelRows(idx, null, true)).toEqual([]);

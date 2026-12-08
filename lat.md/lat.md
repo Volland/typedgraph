@@ -14,7 +14,7 @@ This directory defines the high-level concepts, business logic, and architecture
 - [[okf]] — Open Knowledge Format: reading bundles, OKF export and conformance check
 - [[shacl]] — SHACL export and import of schema notes and the open Typed Graph Schema spec
 - [[vscode]] — VS Code extension: typed backlinks, graph webview, tg init funnel
-- [[roadmap]] — shipped releases v0.1 to v0.11, assessment, focus and the phased plan from 0.12
+- [[roadmap]] — shipped releases v0.1 to v0.34, the Dec 8, 2026 assessment and the phased plan from Phase 0 (clean up) and Phase A (agent write path)
 - [[tests]] — test specifications tied to test code
 - [[publishing]] — releases, store submission and the website
 - [[code-ontology]] — shared vocabulary of intent types and typed edges between intent and code

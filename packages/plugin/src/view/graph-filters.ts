@@ -1,5 +1,5 @@
 import { Menu, setIcon } from 'obsidian';
-import { EMPTY_VALUE, propertyValues, typeCounts, typesOf, valueLabel, type GraphElements, type NodeElement, type ViewFilters } from '@obsigraph/graph-ui';
+import { EMPTY_VALUE, propertyValues, typeCounts, typesOf, valueLabel, type GraphElements, type NodeElement, type ViewFilters } from '@typedgraph/graph-ui';
 
 /** What the Graph view lends the controls panel so it can filter the nodes it shows. */
 export interface FilterHost {

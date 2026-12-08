@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { primaryType, concreteTypes, findLuhmannParent, planNewNote, schemasFromGraph, splitFrontmatter, templatePath, type LuhmannParent, type NewNotePlan, type TypeSchema } from '@obsigraph/core';
+import { primaryType, concreteTypes, findLuhmannParent, planNewNote, schemasFromGraph, splitFrontmatter, templatePath, type LuhmannParent, type NewNotePlan, type TypeSchema } from '@typedgraph/core';
 import type { WorkspaceIndex } from './workspace-index';
 
 /** Characters that cannot be part of a note title (they break file names and links). */

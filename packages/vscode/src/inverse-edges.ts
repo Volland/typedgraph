@@ -1,4 +1,4 @@
-import { DEFAULT_INVERSE_HEADING, type DeletionPolicy, type InversePlacement, type InverseSettings, type SourceOfTruth } from '@obsigraph/core';
+import { DEFAULT_INVERSE_HEADING, type DeletionPolicy, type InversePlacement, type InverseSettings, type SourceOfTruth } from '@typedgraph/core';
 
 /** Reads one `typegraph.*` setting, with a fallback; `vscode.WorkspaceConfiguration#get` in the extension. */
 export type ConfigGet = <T>(key: string, fallback: T) => T;

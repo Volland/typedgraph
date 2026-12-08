@@ -1,5 +1,5 @@
-import type { GraphNode, PropertySchema } from '@obsigraph/core';
-import { candidateName, chosenOptions, coerceInput, fieldSpec, formatInput, fromLinkItems, linkItems, suggestLinks, type FieldSpec } from '@obsigraph/graph-ui';
+import type { GraphNode, PropertySchema } from '@typedgraph/core';
+import { candidateName, chosenOptions, coerceInput, fieldSpec, formatInput, fromLinkItems, linkItems, suggestLinks, type FieldSpec } from '@typedgraph/graph-ui';
 import { AbstractInputSuggest, TFile, setIcon, type App } from 'obsidian';
 import { valueLines } from './view-state';
 

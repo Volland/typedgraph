@@ -1,4 +1,4 @@
-import { BuiltinEngine, resultToJson, schemasFromGraph, type Graph, type JsonQueryResult, type SchemaSet } from '@obsigraph/core';
+import { BuiltinEngine, resultToJson, schemasFromGraph, type Graph, type JsonQueryResult, type SchemaSet } from '@typedgraph/core';
 import { EmbeddingError } from './vectors/provider.mjs';
 import type { Config } from './config.mjs';
 import { BackendUnavailable, type LadybugBackend } from './ladybug/backend.mjs';

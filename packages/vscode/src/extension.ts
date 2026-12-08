@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { clearTimeout, setTimeout } from 'node:timers';
 import * as vscode from 'vscode';
-import { OnSaveSync, schemasFromGraph, syncInverseEdges, syncSummary, type SyncFiles, type SyncResult } from '@obsigraph/core';
+import { OnSaveSync, schemasFromGraph, syncInverseEdges, syncSummary, type SyncFiles, type SyncResult } from '@typedgraph/core';
 import { panelRows, type ActiveFile, type BacklinkGroup, type BacklinkItem } from './backlinks';
 import { buildHtml, exportFileName } from './export';
 import { GraphSession, type GraphScope, type SessionView } from './graph-session';
@@ -24,7 +24,7 @@ type Node = { kind: 'group'; group: BacklinkGroup } | { kind: 'item'; item: Back
 // @tg: implements:: [[openspec:vscode-extension#Graph webview]]
 // @tg: implements:: [[openspec:vscode-extension#Index the workspace in process]]
 // @tg: implements:: [[openspec:vscode-extension#No telemetry]]
-// @tg: implements:: [[openspec:vscode-extension#Set up TypeGraph]]
+// @tg: implements:: [[openspec:vscode-extension#Set up Typed Graph]]
 // @tg: implements:: [[openspec:vscode-extension#Whole project graph]]
 // @tg: implements:: [[openspec:vscode-extension#Write missing inverse edges]]
 // @tg: implements:: [[openspec:graph-export#Export commands from the editor and the panel]]
@@ -54,7 +54,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const schemaChoice = () => workspaceSchemaFolder(folder!.uri.fsPath, overrideOf(vscode.workspace.getConfiguration('typegraph').inspect<string>('schemaFolder')));
   const schemaFolder = () => {
     const choice = schemaChoice();
-    if (choice.problem) void vscode.window.showWarningMessage(`TypeGraph: ${choice.problem}; using ${choice.folder}.`);
+    if (choice.problem) void vscode.window.showWarningMessage(`Typed Graph: ${choice.problem}; using ${choice.folder}.`);
     return choice.folder;
   };
 
@@ -112,9 +112,9 @@ export function activate(context: vscode.ExtensionContext): void {
     getTreeItem(n) {
       if (n.kind === 'message') return new vscode.TreeItem(n.text);
       if (n.kind === 'setup') {
-        const t = new vscode.TreeItem('Set up TypeGraph');
+        const t = new vscode.TreeItem('Set up Typed Graph');
         t.iconPath = new vscode.ThemeIcon('tools');
-        t.command = { command: 'typegraph.setup', title: 'Set up TypeGraph' };
+        t.command = { command: 'typegraph.setup', title: 'Set up Typed Graph' };
         return t;
       }
       if (n.kind === 'group') {
@@ -159,7 +159,7 @@ export function activate(context: vscode.ExtensionContext): void {
     // The new panel takes focus, so no text editor is active when it reports ready; let the session see the file now.
     session.view(activePath());
     const dist = vscode.Uri.joinPath(context.extensionUri, 'dist');
-    panel = vscode.window.createWebviewPanel('typegraph.graph', 'TypeGraph', vscode.ViewColumn.Beside, { enableScripts: true, localResourceRoots: [dist], retainContextWhenHidden: true });
+    panel = vscode.window.createWebviewPanel('typegraph.graph', 'Typed Graph', vscode.ViewColumn.Beside, { enableScripts: true, localResourceRoots: [dist], retainContextWhenHidden: true });
     const script = panel.webview.asWebviewUri(vscode.Uri.joinPath(dist, 'webview.js'));
     const nonce = Math.random().toString(36).slice(2);
     panel.webview.html = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';"><style>#bar{display:flex;align-items:center;gap:6px;height:34px;padding:0 8px;box-sizing:border-box;font:12px var(--vscode-font-family);color:var(--vscode-foreground)}#bar button{background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground);border:0;padding:3px 9px;border-radius:2px;cursor:pointer}#bar button.on{background:var(--vscode-button-background);color:var(--vscode-button-foreground)}#bar .spacer{flex:1}#bar .note{margin-left:8px;color:var(--vscode-descriptionForeground)}</style></head><body style="margin:0"><div id="bar"></div><div id="graph"></div><script nonce="${nonce}" src="${script}"></script></body></html>`;
@@ -228,7 +228,7 @@ export function activate(context: vscode.ExtensionContext): void {
         return pick === 'Run';
       },
       runInTerminal: (command) => {
-        const t = vscode.window.createTerminal({ name: 'TypeGraph setup', cwd: folder.uri.fsPath });
+        const t = vscode.window.createTerminal({ name: 'Typed Graph setup', cwd: folder.uri.fsPath });
         t.show();
         t.sendText(command);
       },

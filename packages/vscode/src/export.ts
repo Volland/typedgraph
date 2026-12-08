@@ -1,4 +1,4 @@
-import type { GraphElements } from '@obsigraph/graph-ui';
+import type { GraphElements } from '@typedgraph/graph-ui';
 import { sizeSummary } from './pdf';
 
 export interface ExportTheme {
@@ -46,7 +46,7 @@ export function buildHtml(x: HtmlExport): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
-<title>TypeGraph - ${esc(summary)}</title>
+<title>Typed Graph - ${esc(summary)}</title>
 <style>
 html,body{margin:0;height:100%;background:${t.background};color:${t.text};font:13px system-ui,sans-serif}
 header{position:absolute;top:0;left:0;right:0;padding:10px 14px;z-index:2;pointer-events:none}
@@ -57,7 +57,7 @@ aside h2{margin:0 0 6px;font-size:14px}aside dt{color:${t.muted};font-size:11px;
 </style>
 </head>
 <body>
-<header><b>TypeGraph</b><span>${esc(summary)} - ${esc(x.date.toISOString().slice(0, 10))}</span></header>
+<header><b>Typed Graph</b><span>${esc(summary)} - ${esc(x.date.toISOString().slice(0, 10))}</span></header>
 <div id="graph"></div>
 <aside id="details"></aside>
 <script id="data" type="application/json">${safeJson(data)}</script>

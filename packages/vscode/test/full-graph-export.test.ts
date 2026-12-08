@@ -185,7 +185,7 @@ it('contributes the three commands, their title-bar buttons and the limit settin
     expect(cmds).toContain(c);
     expect(pkg.contributes.menus['view/title'].some((m) => m.command === c && m.when === 'view == typegraph.backlinks')).toBe(true);
   }
-  expect(pkg.contributes.commands.find((c) => c.command === 'typegraph.openFullGraph')!.title).toBe('TypeGraph: Open Full Graph');
+  expect(pkg.contributes.commands.find((c) => c.command === 'typegraph.openFullGraph')!.title).toBe('Typed Graph: Open Full Graph');
   expect(pkg.contributes.configuration.properties['typegraph.fullGraphLimit']!.default).toBe(2000);
   expect(readFileSync(join(import.meta.dirname, '..', '.vscodeignore'), 'utf8')).toContain('!dist/viewer.js');
 });

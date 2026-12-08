@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { configFolder, DEFAULT_SCHEMA_FOLDER, normalizeFolder, schemaFolderProblem } from '@obsigraph/core';
+import { configFolder, DEFAULT_SCHEMA_FOLDER, normalizeFolder, schemaFolderProblem } from '@typedgraph/core';
 
 /** The tg CLI's committed project config, relative to the workspace folder. */
 export const TG_CONFIG_PATH = '.tg/config.json';

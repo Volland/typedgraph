@@ -5,7 +5,7 @@ edgeTypes:
     description: Knowingly in conflict, written with a leading minus. Named debt, with a reason, a ticket and a deadline.
     properties:
       reason: {kind: text, description: Why the conflict is accepted for now.}
-      until: {kind: text, description: Version or date by which the conflict must be gone.}
+      until: {kind: text, description: "Deadline for the conflict to be gone: a date (YYYY-MM-DD), a month (YYYY-MM) or a quarter (YYYY-Qn). tg drift reports it as an error once it has passed."}
       ticket: {kind: text, description: The issue that tracks it.}
     visualization: {color: "#e5484d", line: dashed}
   derived_from:

@@ -33,7 +33,7 @@ import { detectSpecs, forSpecs, forStage, SPEC_SETUPS, SPEC_STAGES, specOntology
 import { command, EXIT_ERROR, EXIT_OK, register } from '../cli.mjs';
 import { detectIntegrations, forIntegrations, INTEGRATION_IDS, parseIntegrations } from '../integrations.mjs';
 import { DEFAULT_TEMPLATES_FOLDER, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
-import { DEFAULT_SCHEMA_FOLDER } from '@obsigraph/core';
+import { DEFAULT_SCHEMA_FOLDER } from '@typedgraph/core';
 
 /**
  * Template text for a project whose schema folder is `folder` (with a trailing slash): the bundled text names

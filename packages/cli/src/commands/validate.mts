@@ -1,10 +1,11 @@
 import { existsSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
-import { validateVault, type VaultFinding, type NoteInput } from '@obsigraph/core';
-import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, VERSION, type Ctx, type ParsedFlags, toJson } from '../cli.mjs';
+import { validateVault, type VaultFinding, type NoteInput } from '@typedgraph/core';
+import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson } from '../cli.mjs';
 import { formatLocation, type Formatter, type StyleOptions, formatMessage } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
+import { sarifLog } from '../sarif.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 
 
@@ -66,31 +67,8 @@ function text(findings: VaultFinding[], notes: number, fmt: Formatter<StyleOptio
 /** SARIF 2.1.0 for GitHub code scanning; locations are relative to the working directory. */
 // @tg: implements:: [[openspec:tg-validate#Output formats]]
 function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
-  const used = [...new Set(findings.map((f) => f.code))].sort();
   const uri = (p: string) => relative(cwd, join(vault, p)).split(sep).join('/');
-  const log = {
-    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
-    version: '2.1.0',
-    runs: [
-      {
-        tool: {
-          driver: {
-            name: 'tg',
-            version: VERSION,
-            informationUri: 'https://typedgraph.org',
-            rules: used.map((id) => ({ id, shortDescription: { text: RULES[id] ?? id } })),
-          },
-        },
-        results: findings.map((f) => ({
-          ruleId: f.code,
-          level: f.severity,
-          message: { text: f.message },
-          locations: f.path === null ? [] : [{ physicalLocation: { artifactLocation: { uri: uri(f.path) }, region: { startLine: f.line ?? 1 } } }],
-        })),
-      },
-    ],
-  };
-  return `${JSON.stringify(log, null, 2)}\n`;
+  return sarifLog(findings.map((f) => ({ code: f.code, severity: f.severity, message: f.message, uri: f.path === null ? null : uri(f.path), line: f.line })), RULES);
 }
 
 // @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09"}

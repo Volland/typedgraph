@@ -1,4 +1,4 @@
-import type { TypeSchema } from '@obsigraph/core';
+import type { TypeSchema } from '@typedgraph/core';
 import { describe, expect, it } from 'vitest';
 import { schemaInfo } from '../src';
 

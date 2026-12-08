@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { compileIgnore, LatIndex, lookupSymbol, readSchemaNote, scanAnnotations, schemaSetFromNotes, SpecIndex, splitFrontmatter, type Annotation, type Diagnostic, type SchemaSet, type SpecFrameworkId } from '@obsigraph/core';
+import { compileIgnore, LatIndex, lookupSymbol, readSchemaNote, scanAnnotations, schemaSetFromNotes, SpecIndex, splitFrontmatter, type Annotation, type Diagnostic, type SchemaSet, type SpecFrameworkId } from '@typedgraph/core';
 import { parse as parseYaml } from 'yaml';
 import { detectSpecs, specFiles } from './specs.mjs';
 import { readConfig, resolveSchemaFolder, type TgConfig } from './config.mjs';
@@ -54,6 +54,17 @@ export class Project {
       this.textCache.set(rel, t);
     }
     return this.textCache.get(rel) ?? null;
+  }
+
+  /**
+   * Read `text` for a project file instead of what is on disk, for checking an edit before it is written. A docs
+   * file that does not exist yet joins the docs listing.
+   */
+  overlay(rel: string, text: string): void {
+    this.textCache.set(rel, text);
+    const prefix = `${this.latDirName}/`;
+    if (rel.startsWith(prefix) && !this.latEntries().includes(rel.slice(prefix.length))) this.latEntriesCache = [...this.latEntries(), rel.slice(prefix.length)].sort();
+    this.indexCache = null;
   }
 
   /** Files under the docs folder, relative to it, sorted. */

@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { buildSearchDocs, exactMatches, LexicalIndex, rankSections, vectorRank, type RankedHit } from '@obsigraph/core';
+import { buildSearchDocs, exactMatches, LexicalIndex, rankSections, vectorRank, type RankedHit } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { embedConfig, VectorCache, type EmbedConfig } from '../embed.mjs';

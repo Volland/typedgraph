@@ -1,4 +1,4 @@
-import { GraphRenderer, makeStyler, type GraphElements } from '@obsigraph/graph-ui';
+import { GraphRenderer, makeStyler, type GraphElements } from '@typedgraph/graph-ui';
 import type { Scene } from '../pdf';
 
 interface Vscode {

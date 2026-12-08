@@ -59,6 +59,10 @@ How `tg check` treats OpenSpec references.
 
 A `@tg:` target `openspec:cap#Misspelled` is reported with file, line and a did-you-mean suggestion.
 
+### Spec links in docs
+
+A `[[openspec:cap#Req]]` or `[[openspec:cap#Req#Scenario]]` link in a lattice file passes `tg check`, a misspelled one is reported with a suggestion, and a plain one is a `references` edge in the graph.
+
 ### Unknown frontmatter capability
 
 An `openspec:` frontmatter entry naming no capability is reported against the file.

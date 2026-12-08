@@ -50,6 +50,10 @@ The system SHALL report every broken wiki link, broken code reference (including
 - **WHEN** a requirement has no `implements` annotation
 - **THEN** `tg check` does not report it
 
+#### Scenario: Spec link in docs
+- **WHEN** a lat.md file links `[[openspec:cap#Req]]` or `[[openspec:cap#Req#Scenario]]`, as a plain link or a typed edge line
+- **THEN** `tg check` resolves it against the spec index like a `@tg:` target, reporting only a link that names no requirement or scenario, and a plain link is a `references` edge to that node in the graph
+
 ### Requirement: Colored check output
 When color is allowed (see the tg-cli Color opt-out requirement), `tg check` SHALL show each finding's location in gray, every `[[wiki link]]` in a message in cyan, the error count in red, the success line in green, the word `warning` in yellow and the scan summary in gray. The text with the escape sequences removed SHALL be exactly the text printed without color, so the findings still compare with `lat check`.
 

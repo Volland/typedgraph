@@ -44,7 +44,7 @@ Devices share embeddings through a vector pack: content-addressed files of float
 
 Measured Nov 3, 2026 with `npm run eval:search` over 44 labeled queries and 974 sections of this repository: the exact tier lifts identifier queries and leaves the others unchanged.
 
-- changed_by:: [[roadmap#Roadmap#Phase 3 grow the Obsidian side#Embedded search in two steps]] {date: 2026-11-03}
+- changed_by:: [[roadmap#Roadmap#Phase D grow the ontology platform#Embedded search in two steps]] {date: 2026-11-03}
 
 MRR@10 per configuration and query kind; *nonsense empty* is the share of the four nonsense queries that return nothing. Hybrid uses a local Ollama `nomic-embed-text`.
 

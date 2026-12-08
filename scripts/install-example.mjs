@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 const out = resolve('example/.obsidian/plugins/typed-graph');
-const r = spawnSync('npm', ['run', 'build', '-w', '@obsigraph/plugin'], {
+const r = spawnSync('npm', ['run', 'build', '-w', '@typedgraph/plugin'], {
   stdio: 'inherit',
   shell: process.platform === 'win32',
   env: { ...process.env, OBSIGRAPH_OUT: out },

@@ -1,0 +1,420 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import {
+  appendBlock,
+  buildLatGraph,
+  checkDocuments,
+  checkLattice,
+  edgeInsertion,
+  formatProps,
+  insertLines,
+  isEdgeOrHeadingLine,
+  isEdgeTypeName,
+  isKnownType,
+  keepsEveryLine,
+  parseEdges,
+  parseMarkdown,
+  pluralFileStem,
+  sectionBlock,
+  shapeTemplate,
+  type Graph,
+  type Props,
+  type Section,
+} from '@typedgraph/core';
+import { parseYaml } from '@typedgraph/node-vault';
+import { z } from 'zod';
+import { checkOntology } from './commands/ontology.mjs';
+import { resolveTemplatesFolder } from './config.mjs';
+import { unifiedDiff } from './diff.mjs';
+import { Project } from './project.mjs';
+
+// ---- output schema ------------------------------------------------------------------------------------------------
+
+const fileOut = z.object({ path: z.string(), created: z.boolean(), base: z.string(), diff: z.string() });
+const edgeOut = z.object({ type: z.string(), sign: z.number(), source: z.string(), target: z.string(), props: z.record(z.string(), z.unknown()) });
+const findingOut = z.object({ kind: z.string(), file: z.string(), line: z.number(), message: z.string() });
+
+/** The `--json` output of `tg record` and `tg link`, version 1; the MCP tools publish it as `outputSchema`. */
+export const writeShape = {
+  version: z.literal(1),
+  command: z.enum(['record', 'link']),
+  /** Whether the files were written; false for a dry run, a finding or a no-op. */
+  applied: z.boolean(),
+  /** Why nothing needed writing, such as an edge that is already there. */
+  noop: z.string().nullable(),
+  /** The section recorded or linked from. */
+  section: z.string().nullable(),
+  files: z.array(fileOut),
+  /** Every typed edge the parser finds in the edited files and not in the originals. */
+  added: z.array(edgeOut),
+  findings: z.array(findingOut),
+};
+export const writeSchema = z.object(writeShape);
+export type WriteResult = z.infer<typeof writeSchema>;
+type Finding = z.infer<typeof findingOut>;
+
+/** Bad input: exit 2, nothing written. */
+export class WriteInputError extends Error {}
+
+export const sha256 = (text: string | null): string => createHash('sha256').update(text ?? '').digest('hex');
+
+// ---- inputs -------------------------------------------------------------------------------------------------------
+
+const MAX_TITLE = 120;
+
+/** Strip `[[` `]]` and whitespace from a link target as given. */
+export const bareTarget = (t: string): string => t.trim().replace(/^\[\[/, '').replace(/\]\]$/, '').trim();
+
+// @tg: implements:: [[openspec:tg-write#Hardened inputs]]
+export function checkTitle(title: string): string {
+  const t = title.trim();
+  if (!t) throw new WriteInputError('the title is empty');
+  if (/[\r\n]/.test(title)) throw new WriteInputError('the title must be one line');
+  if (t.length > MAX_TITLE) throw new WriteInputError(`the title has ${t.length} characters; at most ${MAX_TITLE}`);
+  if (t.includes('[[') || t.includes(']]')) throw new WriteInputError('the title may not contain [[ or ]]');
+  if (t.startsWith('#')) throw new WriteInputError('the title may not start with #');
+  return t;
+}
+
+// @tg: implements:: [[openspec:tg-write#Hardened inputs]]
+export function checkSummary(summary: string): string {
+  const s = summary.trim();
+  if (!s) throw new WriteInputError('the summary is empty');
+  const lines = s.split(/\r?\n/);
+  if (lines.some((l) => !l.trim()) || lines.some(isEdgeOrHeadingLine)) throw new WriteInputError('the summary must be one paragraph without edge lines or headings');
+  return s;
+}
+
+/** `--props` as a flat YAML (or JSON) mapping of scalars and lists of scalars. */
+// @tg: implements:: [[openspec:tg-write#Hardened inputs]]
+export function parseProps(text: string | undefined): Props {
+  if (text === undefined || !text.trim()) return {};
+  let v: unknown;
+  try {
+    v = parseYaml(text);
+  } catch (e) {
+    throw new WriteInputError(`props are not valid YAML: ${(e as Error).message.split('\n')[0]}`);
+  }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new WriteInputError('props must be a mapping, such as {since: "2.3"}');
+  const scalar = (x: unknown) => x === null || ['string', 'number', 'boolean'].includes(typeof x);
+  for (const [k, x] of Object.entries(v)) {
+    if (!scalar(x) && !(Array.isArray(x) && x.every(scalar))) throw new WriteInputError(`props must be flat: '${k}' holds a ${Array.isArray(x) ? 'nested list' : 'mapping'}`);
+  }
+  return v as Props;
+}
+
+/** One `--edge` value: a single typed edge in edge-line syntax, returned as a list line. */
+function edgeLine(spec: string): string {
+  const text = spec.trim().replace(/^[-*+]\s+/, '');
+  if (/[\r\n]/.test(text)) throw new WriteInputError(`an edge must be one line: ${JSON.stringify(spec)}`);
+  const r = parseEdges(`- ${text}\n`);
+  if (r.edges.length !== 1 || r.diagnostics.length) throw new WriteInputError(`not one typed edge: ${JSON.stringify(spec)}; write it as type:: [[target]] {props}`);
+  return `- ${text}`;
+}
+
+// ---- scope --------------------------------------------------------------------------------------------------------
+
+/** A project-relative docs path that is safe to write: markdown, inside the docs folder after resolving symlinks. */
+// @tg: implements:: [[openspec:tg-write#Write scope]]
+export function checkScope(project: Project, rel: string): void {
+  const docs = project.latDirName;
+  if (!rel.endsWith('.md')) throw new WriteInputError(`writes are limited to markdown files in the docs folder ${docs}/: ${rel}`);
+  const abs = resolve(project.root, rel);
+  const lexical = relative(resolve(project.latDir), abs);
+  if (!lexical || lexical.startsWith('..') || isAbsolute(lexical)) throw new WriteInputError(`writes are limited to the docs folder ${docs}/: ${rel}`);
+  const realDocs = realpathSync(project.latDir);
+  let real: string;
+  if (existsSync(abs)) real = realpathSync(abs);
+  else if (existsSync(dirname(abs))) real = join(realpathSync(dirname(abs)), basename(abs));
+  else throw new WriteInputError(`the folder of ${rel} does not exist`);
+  if (!real.startsWith(realDocs + sep)) throw new WriteInputError(`the resolved path of ${rel} is outside the docs folder ${docs}/`);
+  for (const folder of [project.schemaFolder(), resolveTemplatesFolder(project.root, undefined).folder]) {
+    const f = resolve(project.root, folder);
+    if (real.startsWith(realpathOr(f) + sep)) throw new WriteInputError(`writes never touch the schema or templates folder: ${rel}`);
+  }
+}
+
+const realpathOr = (p: string) => (existsSync(p) ? realpathSync(p) : p);
+
+// ---- plans --------------------------------------------------------------------------------------------------------
+
+interface PlannedFile {
+  path: string;
+  before: string | null;
+  after: string;
+}
+
+interface Plan {
+  command: 'record' | 'link';
+  files: PlannedFile[];
+  findings: Finding[];
+  noop: string | null;
+  /** Section heading (record) or id (link), resolved to an id once the edit is parsed. */
+  title: string | null;
+  section: string | null;
+}
+
+export interface RecordOptions {
+  type: string;
+  title: string;
+  summary: string;
+  body?: string;
+  edges?: string[];
+  file?: string;
+  proposedBy?: string;
+}
+
+const typesOf = (path: string, text: string): string[] => parseMarkdown(path, text).frontmatter.types ?? [];
+const indexPath = (project: Project) => `${project.latDirName}/${project.latDirName}`;
+
+/** The file a type's sections go in: `--file`, else the one file typed with it, else `<docs>/<plural>.md`. */
+// @tg: implements:: [[openspec:tg-write#Section placement]]
+function placeRecord(project: Project, type: string, file: string | undefined): string {
+  if (file !== undefined) {
+    const rel = file.replace(/^\.\//, '');
+    const text = project.text(rel);
+    if (text !== null && !typesOf(rel, text).includes(type)) throw new WriteInputError(`${rel} is not typed ${type}; its type list must include it`);
+    return rel;
+  }
+  const index = indexPath(project);
+  const typed = project.mdFiles().filter((p) => p !== index && typesOf(p, project.text(p) ?? '').includes(type));
+  if (typed.length > 1) throw new WriteInputError(`several files are typed ${type}; choose one with --file: ${typed.join(', ')}`);
+  return typed[0] ?? `${project.latDirName}/${pluralFileStem(type)}.md`;
+}
+
+/** The new file's line in the docs index, the one edit of an existing file besides the target. */
+// @tg: implements:: [[openspec:tg-write#Docs index entry]]
+function indexEntry(project: Project, path: string, type: string): PlannedFile {
+  const index = indexPath(project);
+  const before = project.text(index);
+  const stem = path.slice(project.latDirName.length + 1).replace(/\.md$/, '');
+  const line = `- [[${stem}]] — ${type} sections`;
+  const base = (before ?? '').replace(/\s*$/, '');
+  const lastLine = base.split('\n').at(-1) ?? '';
+  const after = !base ? `${line}\n` : /^\s*[-*+]\s/.test(lastLine) ? `${base}\n${line}\n` : `${base}\n\n${line}\n`;
+  return { path: index, before, after };
+}
+
+// @tg: implements:: [[openspec:tg-write#Record command]]
+// @tg: implements:: [[openspec:tg-write#Section placement]]
+export function planRecord(project: Project, o: RecordOptions): Plan {
+  const title = checkTitle(o.title);
+  const summary = checkSummary(o.summary);
+  const edges = (o.edges ?? []).map(edgeLine);
+  if (o.proposedBy !== undefined) edges.push(`- proposed_by:: [[${bareTarget(o.proposedBy)}]]`);
+  const type = o.type.trim();
+  const path = placeRecord(project, type, o.file);
+  checkScope(project, path);
+  const findings: Finding[] = [];
+  if (!isKnownType(type, project.schemas())) findings.push({ kind: 'unknown-type', file: path, line: 1, message: `type '${type}' is not in the ontology; run tg ontology to see the declared types` });
+
+  const before = project.text(path);
+  const sections = before === null ? [] : parseMarkdown(path, before).flat;
+  const depths = sections.map((s) => s.depth).filter((d) => d >= 2);
+  const depth = depths.length ? Math.min(...depths) : 2;
+  const same = sections.find((s) => s.depth === depth && s.heading.trim().toLowerCase() === title.toLowerCase());
+  if (same) findings.push({ kind: 'duplicate-title', file: path, line: same.startLine, message: `${path} already has a section titled '${title}'` });
+
+  const template = project.text(`${resolveTemplatesFolder(project.root, undefined).folder}${type}.md`);
+  const body = o.body !== undefined ? o.body : template ? shapeTemplate(template, title, depth) : '';
+  const block = sectionBlock(depth, title, summary, edges, body);
+  const files: PlannedFile[] = [];
+  if (before === null) {
+    const stem = basename(path, '.md');
+    const heading = stem.charAt(0).toUpperCase() + stem.slice(1).replace(/[-_]/g, ' ');
+    files.push({ path, before: null, after: `---\ntype: ${type}\n---\n# ${heading}\n\nThe project's ${type} sections.\n\n${block}\n` });
+    files.push(indexEntry(project, path, type));
+  } else files.push({ path, before, after: appendBlock(before, block) });
+  return { command: 'record', files, findings, noop: null, title, section: null };
+}
+
+export interface LinkOptions {
+  section: string;
+  edgeType: string;
+  target: string;
+  props?: string;
+  negative?: boolean;
+}
+
+/** The lines a section owns: its heading to the line before its first child section. */
+const ownEnd = (s: Section): number => (s.children.length ? Math.min(...s.children.map((c) => c.startLine)) - 1 : s.endLine);
+
+// @tg: implements:: [[openspec:tg-write#Link command]]
+export function planLink(project: Project, o: LinkOptions): Plan {
+  const type = o.edgeType.trim();
+  if (!isEdgeTypeName(type)) throw new WriteInputError(`not an edge type name: ${JSON.stringify(o.edgeType)}`);
+  const target = bareTarget(o.target);
+  if (!target || /[\r\n]|\[\[|\]\]/.test(target)) throw new WriteInputError(`not a link target: ${JSON.stringify(o.target)}`);
+  const props = parseProps(o.props);
+  const r = project.index().resolve(bareTarget(o.section));
+  if (r.kind !== 'section') throw new WriteInputError(`no section ${JSON.stringify(o.section)}; use the id tg locate prints`);
+  const section = project.index().sections().find((s) => s.id === r.id);
+  if (!section) throw new WriteInputError(`no section ${JSON.stringify(o.section)}`);
+  checkScope(project, section.filePath);
+  const before = project.text(section.filePath) ?? '';
+  const line = `- ${o.negative ? '-' : ''}${type}:: [[${target}]]${Object.keys(props).length ? ` ${formatProps(props)}` : ''}`;
+
+  // An identical edge in the section's own lines is a no-op.
+  const end = ownEnd(section);
+  const own = before.split('\n').slice(section.startLine, end).join('\n');
+  const wanted = parseEdges(`${line}\n`).edges[0]!;
+  const key = (e: { type: string; sign: number; target: string; subpath: string | null; props: Props }) => JSON.stringify([e.type, e.sign, e.target, e.subpath, e.props]);
+  if (parseEdges(own).edges.some((e) => key(e) === key(wanted))) {
+    return { command: 'link', files: [], findings: [], noop: `${section.id} already has ${line.slice(2)}`, title: null, section: section.id };
+  }
+  const ins = edgeInsertion(before, section.startLine, end, line);
+  return { command: 'link', files: [{ path: section.filePath, before, after: insertLines(before, ins.after, ins.lines) }], findings: [], noop: null, title: null, section: section.id };
+}
+
+// ---- validation ---------------------------------------------------------------------------------------------------
+
+interface Checked {
+  findings: Finding[];
+  graph: Graph;
+}
+
+/** What `tg check` (links, index, sections) and `tg ontology check` say about a project. */
+function checkAll(project: Project): Checked {
+  const index = project.index();
+  const lattice = checkLattice(
+    {
+      index,
+      annotations: [],
+      latEntries: project.latEntries(),
+      latDirName: project.latDirName,
+      readLatFile: (rel) => project.text(`${project.latDirName}/${rel}`),
+      checkSourceLink: (f, s) => project.checkSourceLink(f, s),
+      specs: project.specIndex(),
+    },
+    ['md', 'index', 'sections'],
+  );
+  const set = project.schemas();
+  const graph = buildLatGraph(index, { specs: project.specIndex(), schemas: set }).graph;
+  const findings: Finding[] = [
+    ...lattice.map((f) => ({ kind: f.kind, file: f.file, line: f.line, message: f.message })),
+    ...checkOntology(graph, set).map((f) => ({ kind: f.kind, file: f.file, line: f.line, message: f.message })),
+    ...checkDocuments(index, project.specIndex(), set).map((d) => ({ kind: d.kind, file: d.file, line: d.line, message: d.message })),
+  ];
+  return { findings, graph };
+}
+
+const STRUCTURAL = new Set(['contains', 'references']);
+
+/** Typed edges whose source lies in one of the files, keyed so a multiset difference finds the added ones. */
+function edgesIn(graph: Graph, paths: Set<string>) {
+  return [...graph.edges()].filter((e) => !STRUCTURAL.has(e.type) && paths.has(String(graph.node(e.source)?.props.file ?? '')));
+}
+
+/**
+ * Check the project with the edited files in place: every finding the edit adds aborts the write, and the added
+ * edges are what the parser finds in the edited files and not in the originals, wherever they were written.
+ */
+// @tg: implements:: [[openspec:tg-write#Validated before writing]]
+// @tg: implements:: [[openspec:tg-write#Added edges from the parse]]
+// @tg: implements:: [[openspec:tg-write#Proposed by agents]]
+export function validatePlan(root: string, plan: Plan, opts: { refuseDecidedBy?: boolean } = {}): { findings: Finding[]; added: WriteResult['added']; section: string | null } {
+  const original = new Project(root);
+  const edited = new Project(root);
+  for (const f of plan.files) edited.overlay(f.path, f.after);
+  const a = checkAll(original);
+  const b = checkAll(edited);
+
+  const count = new Map<string, number>();
+  const fkey = (f: Finding) => `${f.file}\0${f.kind}\0${f.message}`;
+  for (const f of a.findings) count.set(fkey(f), (count.get(fkey(f)) ?? 0) + 1);
+  const findings = [...plan.findings];
+  for (const f of b.findings) {
+    const n = count.get(fkey(f)) ?? 0;
+    if (n > 0) count.set(fkey(f), n - 1);
+    else findings.push(f);
+  }
+
+  const paths = new Set(plan.files.map((f) => f.path));
+  const ekey = (e: { type: string; sign: number; source: string; target: string; props: Record<string, unknown> }) => JSON.stringify([e.type, e.sign, e.source, e.target, e.props]);
+  const had = new Map<string, number>();
+  for (const e of edgesIn(a.graph, paths)) had.set(ekey(e), (had.get(ekey(e)) ?? 0) + 1);
+  const added: WriteResult['added'] = [];
+  for (const e of edgesIn(b.graph, paths)) {
+    const n = had.get(ekey(e)) ?? 0;
+    if (n > 0) had.set(ekey(e), n - 1);
+    else added.push({ type: e.type, sign: e.sign, source: e.source, target: e.target, props: { ...e.props } });
+  }
+  // Through MCP an agent proposes; only people decide.
+  if (opts.refuseDecidedBy && added.some((e) => e.type === 'decided_by')) throw new WriteInputError('only people decide: an agent may not write decided_by; record who proposed it with proposed_by');
+
+  let section = plan.section;
+  if (plan.title !== null) section = edited.index().sections().find((s) => s.filePath === plan.files[0]!.path && s.heading.trim() === plan.title)?.id ?? null;
+  return { findings: findings.sort((x, y) => x.file.localeCompare(y.file) || x.line - y.line), added, section };
+}
+
+// ---- applying -----------------------------------------------------------------------------------------------------
+
+/** The current text of a project file, or null when it does not exist. */
+const onDisk = (root: string, rel: string): string | null => (existsSync(join(root, rel)) ? readFileSync(join(root, rel), 'utf8') : null);
+
+/**
+ * Write each file through a temporary file in its folder, renamed into place once its text is checked to still be
+ * what the plan was made from. Returns a message when a file changed in between, and writes nothing then.
+ */
+// @tg: implements:: [[openspec:tg-write#Atomic writes]]
+// @tg: implements:: [[openspec:tg-write#Write scope]]
+export function applyPlan(root: string, files: PlannedFile[]): string | null {
+  for (const f of files) {
+    if (f.before !== null && !keepsEveryLine(f.before, f.after)) throw new Error(`internal: the edit of ${f.path} would change existing lines`);
+    if (sha256(onDisk(root, f.path)) !== sha256(f.before)) return `${f.path} changed since dry run; run it again without --write`;
+  }
+  const temps: [string, string][] = [];
+  try {
+    for (const f of files) {
+      const abs = join(root, f.path);
+      const tmp = join(dirname(abs), `.${basename(abs)}.${randomBytes(6).toString('hex')}.tmp`);
+      writeFileSync(tmp, f.after, { flag: 'wx' });
+      temps.push([tmp, abs]);
+    }
+    for (const f of files) if (sha256(onDisk(root, f.path)) !== sha256(f.before)) return `${f.path} changed since dry run; run it again without --write`;
+    for (const [tmp, abs] of temps) renameSync(tmp, abs);
+    temps.length = 0;
+    return null;
+  } finally {
+    for (const [tmp] of temps) rmSync(tmp, { force: true });
+  }
+}
+
+// ---- the run ------------------------------------------------------------------------------------------------------
+
+export interface RunOptions {
+  write?: boolean;
+  base?: string;
+  refuseDecidedBy?: boolean;
+}
+
+/** Plan, validate and, with `write`, apply; the result is what `--json` prints. Throws `WriteInputError` for bad input. */
+// @tg: implements:: [[openspec:tg-write#Dry run and base hash]]
+export function runWrite(project: Project, plan: Plan, o: RunOptions): WriteResult {
+  const files = plan.files.map((f) => ({ path: f.path, created: f.before === null, base: sha256(f.before), diff: unifiedDiff(f.path, f.before, f.after) }));
+  if (plan.noop) return { version: 1, command: plan.command, applied: false, noop: plan.noop, section: plan.section, files: [], added: [], findings: [] };
+  const v = validatePlan(project.root, plan, { refuseDecidedBy: o.refuseDecidedBy });
+  const result: WriteResult = { version: 1, command: plan.command, applied: false, noop: null, section: v.section, files, added: v.added, findings: v.findings };
+  if (!o.write || v.findings.length) return result;
+  const primary = plan.files[0]!;
+  if (o.base !== undefined && o.base !== sha256(primary.before)) {
+    result.findings.push({ kind: 'stale-base', file: primary.path, line: 0, message: `${primary.path} changed since dry run; run it again without --write` });
+    return result;
+  }
+  const stale = applyPlan(project.root, plan.files);
+  if (stale) result.findings.push({ kind: 'stale-base', file: primary.path, line: 0, message: stale });
+  else result.applied = true;
+  return result;
+}
+
+/** Why a `--proposed-by` target cannot name the agent, or null when it is a section typed `TeamAgent`. */
+// @tg: implements:: [[openspec:tg-write#Proposed by agents]]
+export function proposerProblem(project: Project, target: string): string | null {
+  const t = bareTarget(target);
+  const r = project.index().resolve(t);
+  const s = r.kind === 'section' ? project.index().sections().find((x) => x.id === r.id) : undefined;
+  if (!s) return `the --proposed-by target ${JSON.stringify(target)} names no section`;
+  const types = typesOf(s.filePath, project.text(s.filePath) ?? '');
+  return types.includes('TeamAgent') ? null : `the --proposed-by target must be a TeamAgent section; ${t} is ${types.length ? types.join(', ') : 'untyped'}`;
+}

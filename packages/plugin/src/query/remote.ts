@@ -1,4 +1,4 @@
-import { resultFromJson, type JsonQueryResult, type QueryResult } from '@obsigraph/core';
+import { resultFromJson, type JsonQueryResult, type QueryResult } from '@typedgraph/core';
 
 export interface RemoteConfig {
   url: string;

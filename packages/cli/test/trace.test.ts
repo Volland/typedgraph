@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { scanAnnotations, SpecIndex } from '@obsigraph/core';
+import { scanAnnotations, SpecIndex } from '@typedgraph/core';
 import { run } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
 import { useTestTheme } from './support/test-theme.js';
@@ -168,6 +168,23 @@ describe('Docs frontmatter and check', () => {
     const r = await tg(root, 'check');
     expect(r.code).toBe(1);
     expect(r.out).toContain("src/a.ts:1: @tg: [[openspec:auth#Logn]] — no requirement \"Logn\" in capability \"auth\" — did you mean '[[openspec:auth#Login]]'?");
+  });
+
+  // @lat: [[tests/tg-trace#Check#Spec links in docs]]
+  // @tg: verifies:: [[openspec:tg-check#Check#Spec link in docs]] {level: unit}
+  it('accepts doc links to requirements and scenarios, reports a misspelled one, and graphs plain ones', async () => {
+    const notes = '# Notes\n\nNotes.\n\n## Why\n\nLinks a requirement and a scenario.\n\n- [[openspec:auth#Login]]\n- refines:: [[openspec:auth#Login#Expired token]]\n';
+    const root = withSpecs({ 'lat.md/lat.md': '# Project\n\nIndex.\n\n- [[auth]] — auth\n- [[notes]] — notes\n', 'lat.md/notes.md': notes });
+    const r = await tg(root, 'check');
+    expect(r.out).toContain('All checks passed');
+    expect(r.code).toBe(0);
+    const q = await tg(root, 'cypher', 'MATCH (s:Section)-[r]->(q) WHERE q.requirement IS NOT NULL RETURN type(r), q.name ORDER BY q.name');
+    expect(q.out).toMatch(/references\s*\|\s*Login/);
+    expect(q.out).toMatch(/refines\s*\|\s*Expired token/);
+    const bad = withSpecs({ 'lat.md/lat.md': '# Project\n\nIndex.\n\n- [[auth]] — auth\n- [[notes]] — notes\n', 'lat.md/notes.md': notes.replace('auth#Login]]', 'auth#Logn]]') });
+    const b = await tg(bad, 'check');
+    expect(b.code).toBe(1);
+    expect(b.out).toContain("lat.md/notes.md:9: broken link [[openspec:auth#Logn]] — no requirement \"Logn\" in capability \"auth\" — did you mean '[[openspec:auth#Login]]'?");
   });
 
   // @tg: verifies:: [[tests/tg-trace#Check#Unknown frontmatter capability]] {since: "2026-10-08", level: unit}

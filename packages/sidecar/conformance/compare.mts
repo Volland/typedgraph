@@ -1,4 +1,4 @@
-import type { JsonQueryResult } from '@obsigraph/core';
+import type { JsonQueryResult } from '@typedgraph/core';
 
 export interface CorpusEntry {
   id: string;

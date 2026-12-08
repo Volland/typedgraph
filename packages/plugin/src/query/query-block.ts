@@ -1,4 +1,4 @@
-import { CypherError, styleSource, type QueryResult } from '@obsigraph/core';
+import { CypherError, styleSource, type QueryResult } from '@typedgraph/core';
 import { getIcon, requestUrl } from 'obsidian';
 import { runRemote, type Fetcher } from './remote';
 import { MarkdownRenderChild } from 'obsidian';

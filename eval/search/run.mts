@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildSearchDocs } from '@obsigraph/core';
+import { buildSearchDocs } from '@typedgraph/core';
 import { embedConfig, VectorCache } from '../../packages/cli/src/embed.mjs';
 import { Project } from '../../packages/cli/src/project.mjs';
 import { evaluate, hybridConfigs, lexicalConfigs, loadQueries, type Config, type Metrics } from './evaluate.mjs';

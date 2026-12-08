@@ -6,7 +6,7 @@ Provides one shared, host-independent way to list and read markdown files from a
 ## Requirements
 
 ### Requirement: List markdown files
-The loader SHALL list markdown files under a directory with `/`-separated relative paths, sorted, skipping any dot-prefixed folder and any folder named in a caller-supplied ignore list.
+The loader SHALL list note files (`.md`, and `.adoc` unless the caller turns AsciiDoc off) under a directory with `/`-separated relative paths, sorted, skipping any dot-prefixed folder and any folder named in a caller-supplied ignore list.
 
 #### Scenario: Dot folders skipped
 - **WHEN** a directory contains `.obsidian/x.md`, `.trash/y.md` and `a.md`
@@ -16,8 +16,12 @@ The loader SHALL list markdown files under a directory with `/`-separated relati
 - **WHEN** the ignore list contains `node_modules` and a nested `node_modules/pkg/README.md` exists
 - **THEN** that file is not listed
 
+#### Scenario: AsciiDoc listed
+- **WHEN** a directory contains `a.md` and `book/ch01.adoc`
+- **THEN** both are listed, and only `a.md` when AsciiDoc is turned off
+
 ### Requirement: Read a note read-only
-The loader SHALL read a note without modifying it and return its text, parsed YAML frontmatter, a content hash and any frontmatter error message.
+The loader SHALL read a note without modifying it and return its text, parsed YAML frontmatter, a content hash and any frontmatter error message. For an `.adoc` note the frontmatter SHALL be the merged properties of its leading comment block and `:tg-*:` attributes.
 
 #### Scenario: Valid frontmatter
 - **WHEN** a note starts with a YAML block `type: Person`
@@ -31,8 +35,12 @@ The loader SHALL read a note without modifying it and return its text, parsed YA
 - **WHEN** a Markdown note's YAML block is valid but a list or a scalar
 - **THEN** the result has null frontmatter and the error `frontmatter is not a YAML mapping`; an AsciiDoc leading block of that kind gives `not a YAML mapping`
 
+#### Scenario: AsciiDoc metadata
+- **WHEN** an `.adoc` note has a leading `////` block with `type: Chapter` and a `:tg-status: draft` attribute
+- **THEN** the result carries `frontmatter.type` `Chapter` and `frontmatter.status` `draft`
+
 ### Requirement: No host dependencies
-The loader SHALL depend only on Node built-ins, `@obsigraph/core` and the YAML parser, and SHALL NOT import Obsidian, VS Code or any file watcher.
+The loader SHALL depend only on Node built-ins, `@typedgraph/core` and the YAML parser, and SHALL NOT import Obsidian, VS Code or any file watcher.
 
 #### Scenario: Import check
 - **WHEN** the package's sources are scanned for imports

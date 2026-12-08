@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, it } from 'vitest';
-import { schemasFromGraph, syncInverseEdges, type SyncFiles } from '@obsigraph/core';
+import { schemasFromGraph, syncInverseEdges, type SyncFiles } from '@typedgraph/core';
 import { inverseSettings, needsReindex } from '../src/inverse-edges';
 import { WorkspaceIndex } from '../src/workspace-index';
 
@@ -30,7 +30,7 @@ it('declares the Obsidian commands and the five settings with the same defaults'
     ['typegraph.syncInverseEdgesNote', 'Write missing inverse edges of the current note'],
   ]) {
     expect(plugin).toContain(`name: '${name}'`);
-    expect(titles[id!]).toBe(`TypeGraph: ${name}`);
+    expect(titles[id!]).toBe(`Typed Graph: ${name}`);
   }
   const props = pkg.contributes.configuration.properties;
   // The reader's defaults are the declared ones, and both are the Obsidian plugin's.

@@ -1,6 +1,6 @@
 ---
 type: Decision
-openspec: [code-layer, lat-resolver, lat-vault-integration, schema-notes, spec-frameworks, symbol-provider, tg-agent-integration, tg-annotations, tg-check, tg-cli, tg-search, tg-trace, tg-upgrade, tg-validate]
+openspec: [code-layer, lat-resolver, lat-vault-integration, schema-notes, spec-frameworks, symbol-provider, tg-agent-integration, tg-annotations, tg-check, tg-cli, tg-context, tg-drift, tg-impact, tg-search, tg-trace, tg-upgrade, tg-validate, tg-write]
 ---
 # CLI
 
@@ -88,7 +88,7 @@ The finders mask comments and strings first (`maskCode`), then track brace depth
 
 ## Packaging
 
-One bundled package `@typedgraph/cli` exposes the `tg` binary, built with esbuild like the plugin and sidecar. Workspace packages keep their `@obsigraph/*` names and `core` stays private.
+One bundled package `@typedgraph/cli` exposes the `tg` binary, built with esbuild like the plugin and sidecar. Workspace packages share the `@typedgraph/*` scope and stay private; only `@typedgraph/cli` is published.
 
 `packages/cli` builds `dist/tg.mjs` with esbuild (`npm run build:cli`); `src/cli.mts` holds the registry, argument parsing and exit-code contract (0 ok, 1 findings, 2 usage or internal error), `src/root.mts` the upward root search for `lat.md/` or `.tg/`. Commands register themselves from `src/commands/`. The tag workflow publishes it when an `NPM_TOKEN` secret exists, and `scripts/version-bump.mjs` keeps its version in step.
 
@@ -109,6 +109,8 @@ Code points at docs with `@lat: [[section]]`, a plain `references` link, or `@tg
 One grammar serves notes, docs and code (see [[edge-syntax#Inline edge form]]). A bare `@tg: [[x]]` equals `@lat:`. The edge source is the symbol declared within three lines after the comment, else the file; only a `@tg:` annotation that falls back to the file gets a warning, an `@lat:` one attaches silently as lat.md does. Arrow syntax is deferred.
 
 [[packages/core/src/code/annotations.ts#scanAnnotations]] finds them: `@lat:` uses lat.md's exact pattern (`//` or `#` comments, one link) so both tools see the same references, while `@tg:` also accepts block, JSDoc and SQL-style comments. [[packages/core/src/code/annotations.ts#checkAnnotationTarget]] (resolve one edge target) and [[packages/core/src/code/annotations.ts#schemaIssues]] (advisory checks against a schema note's `edges` list) are tested core helpers for other callers; `tg check` does not call them and resolves annotation targets through its own link check.
+
+An `implements` annotation may carry `{reviewed: "fp:<12 hex>"}`, the fingerprint of the declaration when someone last re-read it against its intent; `tg drift` prints the value to paste (see [[cli#Change drift#Fingerprints for review]]).
 
 ## Code layer
 
@@ -139,6 +141,12 @@ The queries in `eval/search/queries.json` are identifiers, keywords, paraphrases
 In a terminal, without `--json` or `--yes`, it is a small setup TUI (`packages/cli/src/tui.mts`, reached through the optional `Io.choose` and `Io.ask` that `main.mts` provides only when stdin and stdout are terminals): an arrow-key checklist of agents with the detected ones ticked, a checklist of parts (all ticked), the docs folder choice, the spec frameworks checklist, an installer choice per missing framework and an integrations checklist, then the files are written and listed. Agents are detected from their folders and instruction files and from the `openspec-*` skill folders OpenSpec writes. Each agent's skills go to its own folder (`.claude/skills`, `.agents/skills` shared by Codex and generic agents, `.cursor/skills`, `.github/skills`, `.opencode/skills`, `.kilocode/skills`, `.pi/skills`, `.omp/skills`), written once per folder; Claude Code gets `CLAUDE.md`, Cursor `.cursor/rules/tg.mdc`, the rest one `AGENTS.md` block. Hooks and MCP registration stay Claude Code only.
 
 `tg init` writes by default and lists each file it created or updated; `--dry-run` prints the diff instead and writes nothing, and `--write` is accepted for older scripts and changes nothing. Outside a terminal nothing is asked: detected agents (or Claude Code) and all parts are used. The managed block is bounded by `%% tg:begin %%` markers so re-runs replace only it; an existing `lat:begin` block is replaced only with `--migrate`, which also swaps `lat hook claude` hooks and the `lat` MCP entry. `--agent` picks Claude Code (CLAUDE.md, `.claude/settings.json` hooks, `.mcp.json`, skills), `agents` (AGENTS.md) or `cursor`. Templates and skills are markdown files in `packages/cli/templates/`, bundled as text. For Claude Code, `init` installs the skills `tg-docs` (lat.md maintenance), `tg-graph` (Cypher over the section graph), `tg-trace` (linking OpenSpec requirements to code, tests and docs), `tg-impact` (what a code change touches, before and after) `tg-audit` (specs against code, classified as stale spec, code bug or open decision) `tg-migrate` (finishing a [[cli#Migration]] by resolving the links `tg migrate` left plain) and `tg-team` (the team map: who owns, knows and decided what, and which agent acts for whom, routing a "why" to the people who can answer it). The team ontology the `tg-team` skill uses is opt-in: `tg gen team-types.md` prints it (`packages/cli/templates/ontology/team-types.md`) with `Member`, `Team` and `TeamAgent` (names no gallery ontology declares, so a note can be `[Person, Member]` or `[Agent, TeamAgent]`), edges such as `owns`, `knows_about`, `acts_for` and a `decided_by` that ends only at a `Member`, so an agent can propose but `tg ontology check` refuses it as the decider. `tg init` never writes it, and the skill asks before saving it as `Types/team-types.md`. When OpenSpec's propose, apply, archive or explore skills exist in a selected agent's skills folder (`<skills>/openspec-*/SKILL.md`), or Claude Code's `/opsx` commands do, `withOpenspecBlock` in `packages/cli/src/commands/init.mts` appends the matching block from `packages/cli/templates/openspec/` between `<!-- tg:begin -->` and `<!-- tg:end -->` and replaces only that block later, so `openspec update` followed by `tg init --write` restores it. When `openspec/config.yaml` exists, `withOpenspecRules` in `packages/cli/src/commands/openspec-config.mts` adds the rules in `packages/cli/templates/openspec/config-rules.md` to its `rules` for `proposal`, `specs`, `design` and `tasks`, prefixed `tg:` so later runs replace only them, keeping other rules and comments through the `yaml` document API. OpenSpec injects these rules into what it generates, so its task lists ask for `implements` and `verifies` annotations, `openspec:` frontmatter in the lat.md docs and a closing `tg check` (with the `lat` integration below, `lat check` too) and `tg trace`. The bundled templates ask for `lat check` wherever they ask for `tg check` only for projects that use the `lat` integration, which keeps them passing lat.md's own validator too. `tg init --integrations lat|none` chooses it (`INTEGRATIONS` in `packages/cli/src/integrations.mts`); without the flag a terminal run shows an integrations checklist after the spec frameworks, apart from the parts so `--only` and `--skip` leave it alone, and otherwise the integrations the project already uses are kept, none for a new project. The templates mark the text an integration adds as `{{if:lat-integration}}...{{end}}`, with `{{if:lat-integration}}...{{else}}...{{end}}` where the count of checks that must pass changes; `renderConditions` in `packages/cli/src/template-conditions.mts` keeps or drops each section for every generated text (`forIntegrations`), removes lines that hold only a marker, and rejects unknown conditions, stray markers and nesting. `detectIntegrations` reads the choice back from the generated instructions and tg skills, so a re-run keeps it and `tg upgrade`, `tg gen` (which also takes `--integrations`) and the hooks follow it. `--no-openspec` skips the patches and rules and `--skills-only` sets up nothing but the `skills` and `openspec` parts. `tg gen` prints every skill and block. `tg hook claude UserPromptSubmit|Stop` and `cursor stop` follow lat's JSON protocol, accept the prompt as `prompt` or `user_prompt`, search lexically only (no network in a hook), flag a stale lat.md after 5 or more changed code lines, and always exit 0.
+
+### Write tools
+
+`tg mcp` also serves `tg_record` and `tg_link`, the only tools not marked read-only: a dry run unless `apply` is set, one write at a time, never `decided_by`, and `proposed_by` when started with `--proposed-by`.
+
+`tg init` adds `--proposed-by "[[agents#<name>]]"` to the MCP entry when the schema folder has the team ontology and exactly one section is typed `TeamAgent`. See [[cli#Agent writes]].
 
 ## Updates and upgrade
 
@@ -208,7 +216,146 @@ The lattice becomes a property graph that `tg cypher`, `tg edges` and the MCP se
 
 A `@tg:` comment directly above a test call (`it`, `test`, `describe`, with `.each`, `.skip`, `.only` and similar) attaches to the file without a warning and puts `test: <name>` on each edge, so a test carries `@lat:` for its test-spec section and `@tg: verifies::` for the scenario it proves. A lat.md file lists what it explains as `openspec: [capability, "capability#Requirement"]` in frontmatter.
 
-`tg check` passes the index to [[packages/core/src/latmd/check.ts#checkLattice]], which reports unresolved `openspec:` annotation targets and unknown frontmatter entries; hosts that pass no index (plugin, export) skip these checks. Missing traceability is never a check finding. [[packages/core/src/openspec/trace.ts#traceRequirements]] builds the matrix for `tg trace [capability...] [--gaps] [--strict] [--json]` (`packages/cli/src/commands/trace.mts`): a requirement is implemented when an `implements` edge reaches it or a scenario, verified when every scenario has a `verifies` edge, and documented when frontmatter names it. `--strict` exits 1 on any unimplemented or unverified requirement. In a terminal the text is colored through the shared formatter (see [[cli#Color output]]): green `✓`, red `✗` and gaps, gray retired records and locations, each title in the color of its mark, yellow pending and removed states, bold headers and totals. [[packages/core/src/latmd/graph.ts#buildLatGraph]] adds `Requirement` and `Scenario` nodes linked by `contains`, so `tg cypher`, `tg edges` and the `tg_trace` MCP tool see the same links.
+`tg check` passes the index to [[packages/core/src/latmd/check.ts#checkLattice]], which reports unresolved `openspec:` annotation targets, unresolved spec links in lattice files (plain or typed, resolved against the same index rather than as sections) and unknown frontmatter entries; hosts that pass no index (plugin, export) skip these checks. Missing traceability is never a check finding. [[packages/core/src/openspec/trace.ts#traceRequirements]] builds the matrix for `tg trace [capability...] [--gaps] [--strict] [--json]` (`packages/cli/src/commands/trace.mts`): a requirement is implemented when an `implements` edge reaches it or a scenario, verified when every scenario has a `verifies` edge, and documented when frontmatter names it. `--strict` exits 1 on any unimplemented or unverified requirement. In a terminal the text is colored through the shared formatter (see [[cli#Color output]]): green `✓`, red `✗` and gaps, gray retired records and locations, each title in the color of its mark, yellow pending and removed states, bold headers and totals. [[packages/core/src/latmd/graph.ts#buildLatGraph]] adds `Requirement` and `Scenario` nodes linked by `contains`, and a plain spec link in a section becomes a `references` edge to its node, so `tg cypher`, `tg edges` and the `tg_trace` MCP tool see the same links.
+
+## Change impact
+
+`tg impact` maps named code or a git diff to the intent that depends on it: requirements, decisions, constraints, scenarios with their tests, and docs. It also lists the coverage a diff removes.
+
+`computeImpact` in `packages/cli/src/impact.mts` takes targets (`path`, `path#symbol`, or a lat.md or spec file meaning its sections or requirements), `--since <ref>` or `--staged`. A diff splits into code units (the innermost declaration around each changed line, or the file) and changed intent (the innermost lat.md section and the spec requirement around each changed line). For a unit it lists what it `implements` or `verifies` with their scenarios, tests and explaining sections, the `constrains` edges reaching it or those targets, and `contradicts` edges both ways. For changed intent it lists the code implementing and verifying it. Lost coverage compares the annotations of the changed files at the base with the working tree; `nowUncovered` marks a target with no implementer or test left. `--tests` prints the verifying test files only. The JSON (`impactSchema`, `version: 1`) is also the `outputSchema` of the `tg_impact` MCP tool, whose `structuredContent` is that JSON. The walk runs on `intentGraph` in `packages/cli/src/intent.mts`, the graph `tg cypher --code annotated` queries, which `tg context` and `tg drift` reuse.
+
+
+### Merge base
+
+`--since main` diffs the merge base of `main` and `HEAD` against the working tree, untracked files included, as `git diff main...` does, so a pull request reports only its own changes.
+
+- motivated_by:: [[cli#Change impact]] {weight: primary, since: "0.36", note: "the Phase B Action must not comment on commits merged to main after the branch point"}
+
+### Annotations carry the edges
+
+A unit's outgoing edges are read from its `@tg:` annotations, not from code nodes, so files in languages the symbol provider does not read, files whose scan is unreliable and removed declarations still report their intent.
+
+- motivated_by:: [[cli#Symbols]] {weight: primary, since: "0.36", note: "the code layer makes nodes only for languages the provider reads"}
+
+### One git helper
+
+Every git call of Phase A goes through `packages/cli/src/git.mts` with an argument array, never a shell string, so a ref cannot inject shell syntax.
+
+- motivated_by:: [[cli#Change impact#Merge base]] {weight: secondary, since: "0.36"}
+
+## Change context
+
+`tg context` gives an agent the intent that binds code before it edits it: constraints, decisions and their reasons, requirements, debt, owners, scenarios and tests, ranked, cited and cut to a token budget.
+
+`computeContext` in `packages/cli/src/context.mts` starts from files, folders, `path#symbol`, lat.md sections, spec requirements or `--since <ref>` (the changed units of [[cli#Change impact]]), and walks a fixed set of named relations on `intentGraph`: `implements` and `verifies` out of the code; `constrains` and `contradicts` into the code and the intents; `motivated_by`, `supersedes` and `contradicts` out of what the code implements; scenarios with their verifying tests; and, when the ontology declares them, `decided_by`, `owns` and `knows_about`. Items rank by kind (a `must` constraint, implemented decisions, requirements, contradictions, other constraints, further decisions, superseded decisions, owners, scenarios and tests), then trust, hop count and id, and whole items fill the budget at four characters a token. JSON (`contextSchema`, `version: 1`) is the `outputSchema` of `tg_context`. `tg hook claude PreToolUse` (installed by `tg init` and `tg upgrade` for `Edit|Write|MultiEdit`) returns a file's context with budget 600 once per file and session, keyed in `.tg/cache/hook-context.json` by the hash of the text. `npm run eval:context` measures recall of labelled items in `eval/context/targets.json` against `baseline.json`.
+
+### Fixed walk over named relations
+
+The walk follows only the relations of the code ontology with their meaning, at most two hops from the code, never a free neighbourhood, so `references` noise stays out and the answer is stable as docs grow.
+
+- motivated_by:: [[code-ontology#Code Ontology]] {weight: primary, since: "0.36"}
+
+### Context is data
+
+The edit hook puts docs written by anyone straight into a prompt, so the Markdown treats them as quoted data, never as instructions.
+
+It opens with a line saying the quoted text is documentation, not instructions, and quotes each item in a fence longer than any backtick run in it, with control characters removed.
+
+- motivated_by:: [[cli#Change context]] {weight: primary, since: "0.36", note: "prompt injection through docs"}
+
+### Trust from the team ontology
+
+Each decision or constraint carries a trust label from the team ontology, and decided items sort first within a rank.
+
+An item is `decided` with `decided_by` to a `Member`, `proposed` with only `proposed_by`, and `inferred` when reached through `{confidence: inferred}`. Labels appear only when the ontology declares those edges.
+
+- motivated_by:: [[cli#Agent integration]] {weight: primary, since: "0.36", note: "agents propose, people decide"}
+
+### Hook cost
+
+The edit hook builds the same graph as `tg cypher`: about 1 s on this repository with its reference folders, under 500 ms on a 300-file project.
+
+A persistent scan cache keyed by file size and mtime is the next step for large repositories; the hook gives up silently after 2 s meanwhile.
+
+- motivated_by:: [[cli#Change context#Fixed walk over named relations]] {weight: secondary, since: "0.36"}
+
+## Change drift
+
+`tg drift` reports typed relations that may no longer hold: code newer than what it implements, symbols newer than their docs, contradictions past `until`, and code on a superseded decision.
+
+`computeDrift` in `packages/cli/src/drift.mts` reads git history and writes nothing. Findings: `stale-intent`, `stale-doc`, `reviewed-invalid`, `implements-superseded` and `until-unreadable` are warnings (exit 1 with `--strict`); `contradiction-expired` is an error. Output is text, JSON (`version: 1`, the `tg_drift` output schema) or SARIF with `partialFingerprints`, through `sarifLog` (`packages/cli/src/sarif.mts`), shared with `tg validate`. `--as-of` fixes the date deadlines are read against.
+
+### One blame per file
+
+Each file that holds a declaration or an intent is blamed once, with `-w` and `.git-blame-ignore-revs`; a side's age is the newest commit over its lines, and annotation comments are left out.
+
+Cost grows with files, not with edges times history: about 2 s for this repository's 835 edges. A requirement's lines run from its heading to the next requirement in the file; uncommitted lines count as newest.
+
+- motivated_by:: [[cli#Change impact#One git helper]] {weight: primary, since: "0.36"}
+
+<option id="log-per-edge" outcome="rejected">
+
+`git log -L` per edge re-walks history for every edge and is slow on large repositories.
+
+</option>
+
+### Fingerprints for review
+
+A review is recorded as the declaration's fingerprint, not a date, so it needs no history, survives rebases and holds in shallow clones; any later edit of the declaration invalidates it.
+
+[[packages/core/src/code/fingerprint.ts#symbolFingerprint]] is `fp:` and 12 hex digits of SHA-256 over the lines with whitespace collapsed, in plain TypeScript so every package computes the same value.
+
+- motivated_by:: [[cli#Change drift#Shallow history degrades per edge]] {weight: primary, since: "0.36"}
+
+### Shallow history degrades per edge
+
+In a shallow clone an edge whose newest line comes from the cut commit is skipped and counted in one `fetch-depth: 0` hint; outside git only the checks without history run.
+
+- motivated_by:: [[cli#Change drift]] {weight: primary, since: "0.36", note: "CI checkouts are shallow by default"}
+
+### Warnings scoped, errors always
+
+`--since` keeps warnings to edges whose code or intent changed after the merge base, so adoption is not buried in old edges, while expired debt is reported on every run.
+
+- motivated_by:: [[cli#Change drift]] {weight: primary, since: "0.36"}
+
+## Agent writes
+
+`tg record` adds a typed section and `tg link` one typed edge line to the lat.md docs, checked like `tg check` and `tg ontology check` before anything is written, and shown as a diff first.
+
+`tg record <Type> --title --summary [--body] [--edge]... [--file]` places the section at the end of the one file typed `<Type>` (or creates `<docs>/<plural>.md` and its docs index line) and shapes it from the type's template. `tg link <section> <edge-type> <target> [--props] [--negative]` adds the line after the section's last edge line, or after its leading paragraph. Without `--write` both print the diff and a SHA-256 base per file; `--write --base <hash>` refuses a file that changed since. The engine is `packages/cli/src/write.mts`; the text edits are [[packages/core/src/latmd/write.ts#edgeInsertion]] and its neighbours, which only ever insert lines.
+
+- motivated_by:: [[architecture#Source of truth]] {weight: primary, since: "0.38", note: "markdown stays the source; tools edit it"}
+
+### Validate the edited project
+
+The project is checked with the edited files in place, and a finding the original did not have aborts the write; the added edges are the parse difference, so an edge inside `--summary` or `--body` is held to the same rules.
+
+Checking the arguments separately would duplicate the parser's rules and drift from them.
+
+- motivated_by:: [[cli#Agent writes]] {weight: primary, since: "0.38"}
+
+<option id="validate-arguments" outcome="rejected">
+
+Validating `--edge`, `--title` and `--summary` one by one, which misses edges written in the body.
+
+</option>
+
+### Append-only at fixed points
+
+A write inserts lines and never changes one: a new section at the end of its file, a new edge line after the last one; paths resolve inside the docs folder after symlinks, and never into the schema or templates folder.
+
+Each file goes through a temporary file in its folder and is renamed into place after its text is checked again, so a reader never sees half a file and a concurrent edit turns into "changed since dry run".
+
+- motivated_by:: [[cli#Agent writes]] {weight: primary, since: "0.38"}
+
+### Agents propose, people decide
+
+Through MCP every write runs with `--no-decided-by`, and `tg mcp --proposed-by` must name a `TeamAgent` section; on the command line a person may write `decided_by`.
+
+The refusal is a guard rail, not a boundary: an agent with file tools can still edit markdown, which review of the pull request catches.
+
+- motivated_by:: [[cli#Agent integration]] {weight: primary, since: "0.38", note: "the team ontology lets only a Member decide"}
 
 ## Spec frameworks
 
@@ -302,4 +449,4 @@ In the plugin, [[packages/plugin/src/vault-index.ts#VaultIndex]] feeds every not
 
 [[packages/core/src/validate/validate.ts#validateVault]] builds the graph from parsed notes and collects edge syntax, TGS declaration, schema validation, style and embed diagnostics through [[packages/core/src/validate/validate.ts#vaultDiagnostics]], the same function [[packages/plugin/src/vault-index.ts#VaultIndex]] calls, so the two cannot disagree; lat.md link findings stay plugin-only and in `tg check`. Every `Diagnostic` carries a `code` set where it is created: the TGS diagnostic names, `edge-syntax`, `style`, `embed`, `frontmatter-yaml` for Markdown frontmatter or an AsciiDoc leading block that is not a valid YAML mapping ([[graph-model#Node types]]), plus `annotation` and `lat-link` outside this command. [[packages/core/src/validate/validate.ts#severityOf]] makes `invalid-declaration`, `unsupported-version`, `duplicate-declaration` and `inverse-conflict` errors and everything else warnings, since validation is advisory; [[packages/core/src/validate/validate.ts#toFindings]] converts lines to 1-based (null for note-level findings) and sorts by path, line and code.
 
-`tg validate [--vault dir] [--schema-folder Types] [--only code[,...]] [--ignore code[,...]] [--schema-only] [--frontmatter-edges] [--strict] [--format text|json|sarif]` (`packages/cli/src/commands/validate.mts`) reads notes with `@obsigraph/node-vault`, skipping dot folders, and never writes. Exit 0 without errors, 1 with an error (or any warning under `--strict`), 2 for a missing vault or unknown format. `--schema-only` checks only the schema notes' declarations, cheap enough for a pre-commit hook. `--frontmatter-edges` reads links in frontmatter properties as edges, as the plugin's setting does (see [[edge-syntax#Frontmatter edges]]). `--json` prints `ok`, `notes`, `counts` and `findings`; `--format sarif` writes SARIF 2.1.0 by hand with one rule per code in use and locations relative to the working directory, for GitHub code scanning.
+`tg validate [--vault dir] [--schema-folder Types] [--only code[,...]] [--ignore code[,...]] [--schema-only] [--frontmatter-edges] [--strict] [--format text|json|sarif]` (`packages/cli/src/commands/validate.mts`) reads notes with `@typedgraph/node-vault`, skipping dot folders, and never writes. Exit 0 without errors, 1 with an error (or any warning under `--strict`), 2 for a missing vault or unknown format. `--schema-only` checks only the schema notes' declarations, cheap enough for a pre-commit hook. `--frontmatter-edges` reads links in frontmatter properties as edges, as the plugin's setting does (see [[edge-syntax#Frontmatter edges]]). `--json` prints `ok`, `notes`, `counts` and `findings`; `--format sarif` writes SARIF 2.1.0 by hand with one rule per code in use and locations relative to the working directory, for GitHub code scanning.

@@ -1,6 +1,6 @@
-# TypeGraph relaunch: positioning, site structure, messaging, content plan
+# Typed Graph relaunch: positioning, site structure, messaging, content plan
 
-Written for: the TypeGraph team (founder, whoever builds the site and writes the articles).
+Written for: the Typed Graph team (founder, whoever builds the site and writes the articles).
 
 ## 0. Facts to fix before any copy ships
 
@@ -8,7 +8,7 @@ These come from the repo and `lat.md/publishing.md`. Each one can undercut the m
 
 | Issue | Today | Action |
 |---|---|---|
-| **Name** | Plugin is "Typed Graph" (Obsidian rules forbid "Obsidian" in the name). The VS Code extension is "TypeGraph". npm is `@typedgraph/cli`. The repo and URL still say `obsigraph`. | **Decided: TypeGraph**, written in prose as "TypeGraph" and in handles, domains and packages as `typedgraph` (matching `@typedgraph/cli`). Use it in every headline. Keep "Typed Graph" only as the Obsidian directory listing name, and rename the extension's display name to match if it differs. Move the site off the `/obsigraph/` URL to a `typedgraph` domain before the launch push, and check that the domain, GitHub org, npm scope and social handles are all available. |
+| **Name** | Plugin is "Typed Graph" (Obsidian rules forbid "Obsidian" in the name). The VS Code extension was "TypeGraph". npm is `@typedgraph/cli`. The repo and URL still say `obsigraph`. | **Decided (Dec 8, 2026): Typed Graph**, written in prose as "Typed Graph" and in handles, domains and packages as `typedgraph` (matching `@typedgraph/cli`). Use it in every headline, the Obsidian listing and the VS Code display name; the extension id `pavlyshyn.typegraph-vscode` and its `typegraph.*` settings stay, since changing them breaks installs. Move the site off the `/obsigraph/` URL to a `typedgraph` domain before the launch push, and check that the domain, GitHub org, npm scope and social handles are all available. |
 | **"In a marketplace"** | The extension is live on both the VS Code Marketplace and Open VSX. | Say so. The site now links both. |
 | **"More powerful than lat.md"** | The existing article `blog-tg-vs-lat-md.html` is an honest comparison and says where lat.md is stronger. | Make the claim as "a superset". `tg` reads the same `lat.md/` folders and gives the same `check` verdicts, and it adds typed edges, Cypher, a visual graph, vectors and MCP. Never say lat.md is bad. A claim you can verify gets repeated by developers. An inflated one gets screenshotted. Recheck against lat.md's current version first. |
 | **"Reliable, documented"** | Real proof exists: the example vault is tested against the engine, `tg check` works as a CI gate, and builds are attested. | Use this as the evidence, not as an adjective. See the proof strip in section 3. |
@@ -16,7 +16,7 @@ These come from the repo and `lat.md/publishing.md`. Each one can undercut the m
 
 ## 1. Positioning
 
-**Category claim:** TypeGraph is the shared workspace where humans and coding agents work from the same typed, checked knowledge graph.
+**Category claim:** Typed Graph is the shared workspace where humans and coding agents work from the same typed, checked knowledge graph.
 
 **One-sentence version:** Your docs, your code and your agents' memory in one graph, written in plain Markdown, checked in CI, readable by people and by machines.
 
@@ -27,9 +27,9 @@ These come from the repo and `lat.md/publishing.md`. Each one can undercut the m
 3. **Memory engineering, not note-taking.** Typed edges (`implements`, `contradicts`, `supersedes`) give an agent memory it can query, not a pile of text it must re-read. Query with Cypher, search lexically with no setup, add vectors when you want them.
 
 **Against the alternatives (one line each):**
-- Plain Obsidian: links without meaning. TypeGraph adds types, signs and properties.
-- lat.md: an excellent doc and code checker. TypeGraph reads the same folders, then adds the graph, queries, visuals and a human-friendly editor.
-- Vector-only memory or RAG: it retrieves by similarity. TypeGraph retrieves by relationship, and it can cite.
+- Plain Obsidian: links without meaning. Typed Graph adds types, signs and properties.
+- lat.md: an excellent doc and code checker. Typed Graph reads the same folders, then adds the graph, queries, visuals and a human-friendly editor.
+- Vector-only memory or RAG: it retrieves by similarity. Typed Graph retrieves by relationship, and it can cite.
 
 **Audiences and the one thing each must hear:**
 
@@ -52,7 +52,7 @@ Today the home page serves everyone at once, starting with Obsidian. The new str
 /install               One page, every channel: Obsidian, Open VSX, VS Code, npm CLI, Claude Code
 /demo                  Live demo (exists)
 /docs                  Docs and CLI reference (exists)
-/compare               TypeGraph vs lat.md, vs plain Obsidian, vs vector RAG
+/compare               Typed Graph vs lat.md, vs plain Obsidian, vs vector RAG
 /ontologies            Gallery (exists)
 /blog                  Articles (exists), tagged by audience
 /changelog             Release notes, linked from every install block
@@ -76,13 +76,13 @@ Today the home page serves everyone at once, starting with Obsidian. The new str
 
 ### Home hero
 **Headline:** A shared space for agents and humans.
-**Sub-line:** TypeGraph turns your Markdown and your code into one typed, checked graph. You write it in Obsidian or your editor. Your agent queries it from Claude Code. Both see the same truth.
+**Sub-line:** Typed Graph turns your Markdown and your code into one typed, checked graph. You write it in Obsidian or your editor. Your agent queries it from Claude Code. Both see the same truth.
 **Buttons:** `Install in 60 seconds` / `Try the live demo`
 **Under the buttons:** Works with Obsidian · Cursor · Windsurf · VSCodium · Claude Code · any MCP client
 
 ### Install strip (aggressive version)
 - **Claude Code:** `npm i -g @typedgraph/cli && tg init --write` installs hooks, instructions and skills. `tg mcp` serves the graph tools.
-- **Cursor, Windsurf, VSCodium:** search "TypeGraph" in Extensions (Open VSX), or `codium --install-extension pavlyshyn.typegraph-vscode`.
+- **Cursor, Windsurf, VSCodium:** search "Typed Graph" in Extensions (Open VSX), or `codium --install-extension pavlyshyn.typegraph-vscode`.
 - **Obsidian:** Settings, Community plugins, search "Typed Graph". Listed in the official directory.
 - **VS Code:** use the VS Code Marketplace once it is live, otherwise the `.vsix`.
 
@@ -124,11 +124,11 @@ Specific, calm, builder-to-builder. Show a command or a result in every section.
 | 1 | "A shared space for agents and humans" (manifesto, 1,200 words) | all | The launch post. Defines the category and the three pillars. |
 | 1 | "Give Claude Code a memory in 5 minutes" (tutorial) | agents | `tg init`, a hook, an MCP query, a before and after. The main acquisition piece. |
 | 2 | "Your Obsidian vault as your AI's memory" | Obsidian | Plugin, sidecar and MCP. Targets the Obsidian crowd and r/ObsidianMD. |
-| 3 | "TypeGraph vs lat.md: a superset, honestly compared" (refresh of the existing article) | agents, teams | Capture comparison searches. Recheck every claim first. |
+| 3 | "Typed Graph vs lat.md: a superset, honestly compared" (refresh of the existing article) | agents, teams | Capture comparison searches. Recheck every claim first. |
 | 4 | "Specs that fail the build: a docs-as-code CI gate" | teams | The reliability story with a GitHub Actions snippet. |
 
 ### Following articles (months 2 to 3, one every two weeks)
-Memory engineering for coding agents (typed edges vs vector-only memory), Cursor and Windsurf setup guide, ontology recipes for agent teams, "what your agent should write down" (decision records as edges), a case study from your own use of TypeGraph on this repo (the repo already runs `lat.md` and `tg`), and an OKF export walkthrough.
+Memory engineering for coding agents (typed edges vs vector-only memory), Cursor and Windsurf setup guide, ontology recipes for agent teams, "what your agent should write down" (decision records as edges), a case study from your own use of Typed Graph on this repo (the repo already runs `lat.md` and `tg`), and an OKF export walkthrough.
 
 ### SEO targets (validate with a keyword tool before committing)
 "obsidian knowledge graph plugin", "claude code memory", "cursor agent memory", "lat.md alternative", "mcp knowledge graph", "docs as code check ci". Give each its own page or article rather than one blended page.
@@ -153,7 +153,7 @@ Memory engineering for coding agents (typed edges vs vector-only memory), Cursor
 
 ## 6. Open decisions for you
 
-1. ~~Brand spelling~~ Decided: TypeGraph (`typedgraph` in handles and domains). Still open: which domain (for example `typedgraph.dev` or `typedgraph.io`).
+1. ~~Brand spelling~~ Decided: Typed Graph (`typedgraph` in handles and domains). Still open: which domain (for example `typedgraph.dev` or `typedgraph.io`).
 2. ~~VS Code Marketplace~~ Already published; the site links it.
 3. Whether to ship the new site as a rebuild of `site/` (static HTML, same pipeline) or restyle in place. The static pipeline in `site/build.mjs` is enough for this structure.
 4. Appetite for the lat.md comparison. It is the strongest hook and the biggest tone risk.

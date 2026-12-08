@@ -13,7 +13,7 @@
 
 - [x] 3.1 Implement `tg validate` with `--vault`, `--schema-folder`, `--only`, `--ignore`, `--schema-only`, `--strict` and exit codes
 - [x] 3.2 Add text, `--json` and `--format sarif` writers
-- [ ] 3.3 Read vault notes with `@obsigraph/node-vault`, sharing the helper with `tg schema` and `tg okf`
+- [x] 3.3 Read vault notes with `@obsigraph/node-vault`, sharing the helper with `tg schema` and `tg okf`
 
 ## 4. Tests
 

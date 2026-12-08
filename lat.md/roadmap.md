@@ -3,7 +3,7 @@ type: Change
 ---
 # Roadmap
 
-Delivery is phased as thin end-to-end slices. v0.1 to v0.11 are shipped; from 0.12 the plan narrows to one wedge and moves through three gated phases.
+Delivery is phased as thin end-to-end slices. v0.1 to v0.34 are shipped; the Dec 8, 2026 plan below replaces the Oct 8 one: clean up, then let agents write to the graph.
 
 ## v0.1 usable core
 
@@ -46,93 +46,131 @@ Shipped between Oct 6 and Oct 8, 2026, after the VS Code extension: the open sch
 - 0.10: `tg trace` from OpenSpec requirements to code, tests and docs.
 - 0.11: the `tg-trace`, `tg-impact` and `tg-audit` skills, and tg-aware OpenSpec skills.
 
+## Releases 0.12 to 0.34
+
+Shipped between Oct 11 and Dec 8, 2026, mostly in response to outside issues and pull requests rather than the Oct 8 plan. Details are in `CHANGELOG.md`.
+
+- 0.12 to 0.20: `tg validate` with SARIF, edge notes, frontmatter edges, edge settings, `tg migrate`, the docs folder choice and the full graph in VS Code.
+- 0.21 and 0.22: AsciiDoc notes ([[asciidoc]]), spec frameworks beyond OpenSpec (Spec Kit, Kiro, BMAD, GSD) and the manuscript ontology.
+- 0.23 to 0.28: exact-identifier search with an evaluation, `$activeFile`, linear indexing for large vaults, TGS 0.4 to 0.6 with descriptions and document elements, `tg upgrade`, identifiers on typedgraph.org.
+- 0.29 to 0.31: the team ontology and `tg-team` skill, one owner per ontology name, OpenFlow.
+- 0.32 to 0.34: TGS 0.7 type inheritance and inverse edges, the 0.8 draft with type aliases, typed CLI options and help, colored output, `unknown-type` and invalid frontmatter diagnostics.
+
+## Oct 8 plan and outcome
+
+The Oct 8 plan bet on a developer wedge (agent write tools, a GitHub Action, `tg init --infer`) and froze new formats. Users pulled elsewhere, and most of its Phase 1 and 2 did not ship.
+
+It found five gaps: breadth ahead of adoption, no write path for agent memory, too many audiences, setup cost before value, and housekeeping debt in the name. Of its features only `tg validate` shipped. The MCP write tools, the `typedgraph/check` Action, `tg impact --since`, `tg init --infer`, `tg trace --html` and the Cypher gaps did not. The freeze on new formats was broken on request by AsciiDoc.
+
 ## Assessment
 
-As of Oct 8, 2026 the product is technically deep but has almost no outside users, so features are pushed rather than pulled. The plan below responds to five gaps.
+As of Dec 8, 2026 the project has outside users and contributors, and they pull toward ontology modelling and framework-neutral traceability. The agent write path is still missing.
 
-Traction: 5 GitHub stars, 0 forks, 0 issues; about 423 npm downloads of `@typedgraph/cli` from Sep 5 to Oct 4; 3 downloads of the latest plugin release assets.
+| Metric | Oct 8, 2026 | Dec 8, 2026 | Source |
+| --- | --- | --- | --- |
+| npm downloads of `@typedgraph/cli` | about 423 a month | 2,556 a month (688 in the last week) | npm downloads API |
+| GitHub stars and forks | 5 and 0 | 29 and 7 | GitHub |
+| Issues opened by outside users | 0 | 7, all closed | GitHub |
+| Outside contributors | 0 | 6, one with 101 commits | git history |
+| Spec requirements traced | not measured | 520: 375 implemented, 354 verified | `tg trace` |
 
-1. **Breadth ahead of adoption.** Seven surfaces (plugin, CLI, sidecar, VS Code extension, TGS spec, ontology gallery, website) and seven releases in five days, with no outside issues to steer them.
-2. **"Agent memory" has no write path.** Every MCP tool of `tg mcp` and the [[sidecar]] is read-only. An agent can query its memory but cannot record a decision or an edge into it.
-3. **Too many audiences.** `marketing/relaunch-plan.md` targets Obsidian users, agent developers, product engineers and AI coders: four funnels for one maintainer.
-4. **Setup costs before value.** Traceability pays off only after code is annotated by hand with `@tg:` comments.
-5. **Housekeeping debt.** The name is split across obsigraph, Typed Graph and TypeGraph (the site now serves from `typedgraph.org`, but the repository is still `obsigraph`), and the 0.9 ontology break has no migration notes.
+The pull came from two groups. Ontology modellers asked for type inheritance (#21), inverse edges (#20) and large-vault performance (#11). Spec-driven AI coders asked to decouple from OpenSpec (#7), which became seven spec frameworks. Both need the same core: graph, schema and checks.
+
+Risks: TGS moved from 0.4 to a 0.8 draft in four weeks, which deters anyone building an ontology on it; releases came several a day against the weekly rule; search exists in three stacks (plugin, CLI, sidecar).
 
 ## Focus
 
-The wedge is "specs and docs that know where their code is" for teams building with AI: `tg`, OpenSpec traceability and a CI gate, where neither lat.md nor OpenSpec competes.
+The product is the intent layer that agents maintain and CI enforces: typed decisions, constraints and requirements in plain markdown, linked to code. Obsidian is its human editor.
 
-- **Primary audience:** developers using Claude Code, Cursor or Windsurf with OpenSpec or lat.md. They install from npm and work in pull requests.
-- **Obsidian's role:** the human editor and viewer for the same graph, not a separate product line with its own funnel.
-- **Frozen:** new hosts and note formats, until Phase 1 ships and outside users exist.
+- **Primary audience:** developers using Claude Code, Cursor or similar agents with a spec framework or lat.md, and the ontology modellers already contributing.
+- **Frozen:** new hosts, note formats and spec framework adapters in core, until Phase A ships.
 
-## Phase 1 close the loop
+## Phase 0 clean up
 
-Planned for 0.12 to 0.13, about two to three weeks. Agents can write to the graph, and traceability appears in the pull request.
+Done Dec 8, 2026, as release 0.35. The project's own traceability is current, the package scope is one name, and the rules below hold from now on.
 
-| Feature | What it is | Why |
+- **Archived shipped changes:** add-active-file-query-parameter, add-document-elements, add-inverse-edges, add-tg-upgrade, add-tg-validate, asciidoc-notes, move-tgs-identifiers and speed-up-vault-indexing, with their deltas merged into `openspec/specs/`.
+- **One package scope:** the private workspace packages moved from `@obsigraph/*` to `@typedgraph/*`, and the root package is `typedgraph`. None was published, so no re-export is needed.
+- **Identifiers kept on purpose:** the VS Code extension id `pavlyshyn.typegraph-vscode` and its `typegraph.*` settings, the Obsidian plugin id `typed-graph`, the `obsigraph-*` CSS classes users style, the `OBSIGRAPH_*` sidecar variables, the Ladybug `obsigraph_none` table and the former TGS namespace. Renaming them would break installs, settings, snippets or stored data.
+- **Product name:** Typed Graph, decided Dec 8, 2026, in prose, the Obsidian listing and the VS Code display name and command titles; `typedgraph` in packages, domains and handles.
+
+### TGS 1.0 plan
+
+TGS stops adding keys at the 0.8 draft. 1.0 publishes the keys of 0.8 with a stability promise, and new keys wait in a `next` draft.
+
+1. Publish 0.8 as is; no new key until 1.0.
+2. Freeze 1.0 from 0.8 after a review of open diagnostics and the conformance examples, with no breaking change.
+3. Publish the conformance suite as a kit other readers (lat.md, OKF tools) can run.
+4. After 1.0, minor versions only add optional keys; a key moves from `next` to a release only with a conformance example and one outside user.
+
+## Phase A agents write to the graph
+
+Planned for 0.36 to 0.38, about four weeks. Agents read the intent that binds the code they edit and record decisions and edges back, reviewed in the pull request. Specified as four OpenSpec changes.
+
+Status: all four changes are implemented and wait for release, unarchived.
+
+| Change | What it adds | Depends on |
 | --- | --- | --- |
-| Agent write tools | MCP tools `tg_record` (a decision, constraint or concept as a typed note) and `tg_link` (a typed edge), each with a dry run returning a diff | Makes the memory claim true; writes stay plain Markdown reviewed in the PR |
-| `tg validate` | The open OpenSpec change add-tg-validate: schema, edge and embed diagnostics outside Obsidian, with SARIF output | Schema checks in CI and GitHub code scanning |
-| GitHub Action `typedgraph/check` | Runs `tg check`, `tg trace --gaps` and `tg validate`; comments on the PR with the requirements the diff touches and coverage it lost | Visible to every reviewer, so it spreads inside teams |
-| `tg impact --since <ref>` | The `tg-impact` skill as a deterministic CLI command | One call for the Action and the editors |
-| Housekeeping | Finish the rename (repository, README links, extension display name); migration notes for the 0.9 ontology change | Credibility before the launch push |
+| add-tg-impact | `tg impact` from a diff or symbol to requirements, decisions, constraints, tests and docs; lost coverage; `--tests`; `tg_impact` | none |
+| add-tg-context | `tg context`: the intent binding code, ranked, cited and cut to a token budget; `tg_context`; an edit hook for Claude Code | add-tg-impact |
+| add-tg-drift | `tg drift`: stale intent, a `reviewed` marker, expired `-contradicts` deadlines, code implementing superseded decisions; SARIF | add-tg-impact |
+| add-agent-write-tools | `tg record` and `tg link`: validated, dry-run first, append-only writes with `proposed_by`; `tg_record` and `tg_link`; agents never `decided_by` | none |
 
-Gate: the Action runs green on this repository and on one outside project, and an agent records a decision through MCP that a human merges.
+Gate: an agent records a decision through MCP that a person merges, and the edit hook gives context on this repository in under 500 ms.
 
-## Phase 2 lower the entry cost
+## Phase B pull request
 
-Planned for 0.14 to 0.16, about one month. It cuts the time from install to the first useful trace, now blocked by annotating code by hand.
+Planned for 0.39 and 0.40. The results of Phase A appear where teams review: in the pull request. Specified as three OpenSpec changes.
 
-| Feature | What it is | Why |
+| Change | What it adds | Depends on |
 | --- | --- | --- |
-| `tg init --infer` | Proposes `@tg: implements` annotations by matching OpenSpec requirements and lat.md sections to symbols, as a reviewable change | Value on an existing repo on day one |
-| Coverage dashboard | `tg trace --html`: a static page per capability showing implemented, tested and documented, published from CI | Something to link in a README or show a manager |
-| Editor help | Autocomplete of edge types and targets from the schema in VS Code and Obsidian, and inline `tg validate` diagnostics | Lowers the syntax barrier |
-| Cypher gaps | `UNWIND`, `CASE` and `shortestPath` in the built-in engine ([[query-engine#Supported subset]]) | Fewer queries need the sidecar |
+| add-tg-review | `tg review --since <ref>`: one report of intent touched, lost coverage, drift, expired debt, trace gaps and doc edges the diff adds; `decided_by` must point at an approver; a Markdown comment with a size cap; `tg_review` | add-tg-impact, add-tg-drift, add-agent-write-tools |
+| add-github-action | Composite action `action/check`: fetches the merge base, runs the checks, keeps one comment, uploads SARIF, passes approvers, fails only on blocking findings; dogfood workflow and `tg init --integrations github-action` | add-tg-review |
+| add-trace-html | `tg trace --html <dir>`: a static, script-free coverage site per capability, published with Pages | none |
 
-Gate: a new user gets a first useful `tg trace` on an existing repository in under 10 minutes, measured with at least three outside testers.
+The comment logic lives in `tg review`, not in the Action, so it is tested like any command and works on any CI. The approver check turns the MCP refusal of `decided_by` from a guard rail into a gate.
 
-## Phase 3 grow the Obsidian side
+Gate: the Action runs green on this repository and on two outside projects.
 
-Planned for 0.17 and later. Once the developer wedge works, it brings in Obsidian users who already write `key:: value` fields.
+## Phase C lower the entry cost
 
-| Feature | What it is | Why |
-| --- | --- | --- |
-| Dataview, Breadcrumbs and Juggl import | Converts their fields and queries to typed edges and Cypher, with a report of what did not convert | Dataview already uses `key:: value`: "Dataview fields with meaning" |
-| Embeddings in the plugin | On demand after a first CLI iteration, see below | Semantic search on mobile without the [[sidecar]] |
-| AsciiDoc notes | `.adoc` files as typed notes in every host, see [[asciidoc]] | Implemented on request (Oct 14, 2026), release pending |
+Planned for 0.41 and later. It cuts the time from install to the first useful trace, still blocked by annotating code by hand.
 
-Gate: the GitHub Action has steady outside users before anything under Later starts.
+- **`tg infer`:** deterministic candidate `implements` edges from symbol and requirement names, reviewed by a skill and written with `{confidence: inferred}` through `tg link`.
+- **`tg lsp`:** one language server for VS Code, Cursor, Zed and Neovim, with completion of edge types and targets, ontology descriptions on hover and `tg validate` diagnostics.
+
+Gate: a new user gets a first useful `tg trace` on an existing repository in under 10 minutes, with three outside testers.
+
+## Phase D grow the ontology platform
+
+Follows the modellers' pull once TGS 1.0 is out. It gives the ontology more power, reaches Obsidian users who already write `key:: value`, and links repositories.
+
+- **Rules:** Cypher constraints declared in the schema folder and checked by `tg validate`, the next step after inheritance and inverse edges.
+- **Query engine:** `UNWIND`, `CASE` and `shortestPath` in the built-in engine ([[query-engine#Supported subset]]).
+- **Imports:** Dataview, Breadcrumbs and Juggl fields to typed edges, with a report of what did not convert.
+- **Cross-repository links:** `[[repo:platform#Decision]]`, so decisions in a platform repository can constrain service repositories.
 
 ### Embedded search in two steps
 
-Revised Oct 9, 2026: only a first iteration ships now; the rest of [[embedded-search]] waits for demand, since it serves the Phase 3 audience and does not move the Phase 1 or 2 gates.
+Revised Dec 8, 2026: search grows only where the evaluation shows a gain; the rest of [[embedded-search]] waits for demand from the Phase D audience.
 
-Now: improve-tg-search-ranking, a few days inside today's in-memory `tg search`: an exact-identifier tier, section chunks for vectors, a similarity floor and a ranking evaluation with lat.md as reference. Later, when Phase 2's `tg init --infer` needs a local model or Obsidian users ask for semantic search: add-embedded-graph-store, add-local-embedding and add-hybrid-ranking, then add-plugin-search once the mobile spike passes, converge-sidecar-vectors last. No new host or note format is added, so the freeze holds.
+Done in 0.23 from improve-tg-search-ranking: the exact-identifier tier and the ranking evaluation. Still open in that change: section chunks for vectors, the similarity floor and the chunk vector cache. Later, only when `npm run eval:search` shows a gain or Obsidian users ask for semantic search: add-embedded-graph-store, add-local-embedding and add-hybrid-ranking, then add-plugin-search once the mobile spike passes, converge-sidecar-vectors last.
 
 ## Later
 
-A hosted MCP endpoint for team repositories and vaults, a read-only graph and trace behind a GitHub app, is the obvious paid tier. It starts only after the Phase 3 gate.
+A hosted MCP endpoint for team repositories and vaults, a read-only graph, trace and drift behind a GitHub app, is the paid tier. It builds on cross-repository links and starts after the Phase B gate.
 
 ## Operating rules
 
-For the next quarter, every feature answers an outside request or fixes a step in the funnel, and progress is tracked weekly against the Oct 8, 2026 baseline.
+Every feature answers an outside request or moves a phase gate, and progress is tracked weekly against the Dec 8, 2026 baseline in [[roadmap#Roadmap#Assessment]].
 
-- **Cadence:** release weekly or every two weeks, not several times a day.
-- **Freeze:** no new host or note format until Phase 1 ships.
-- **Checkpoint:** if outside issues are still at 0 after the launch push, fix onboarding before adding features.
-
-| Metric | Baseline (Oct 8, 2026) | Source |
-| --- | --- | --- |
-| npm downloads of `@typedgraph/cli` | about 423 a month | npm downloads API |
-| Obsidian plugin installs | not yet measured | Community directory page |
-| GitHub stars | 5 | GitHub |
-| Issues opened by outside users | 0 | GitHub |
-| Repositories running the Action | 0, not built yet | GitHub code search |
+- **Cadence:** one release a week; fixes wait for it unless they unblock a user.
+- **Close out:** a change is archived in the release that ships it, so `tg trace` stays true.
+- **Freeze:** no new host, note format or spec framework adapter in core until Phase A ships; new frameworks come as contributed adapters.
+- **Spec stability:** no new TGS key before 1.0.
 
 ## Open questions
 
 Sign semantics (v0.1 assumes prefix-only polarity) and exact Graph Link Types compatibility beyond the inline-field form remain unresolved. The v0.1 Cypher subset is pinned in [[query-engine#Supported subset]]; config precedence is settled in [[visualization#Styling]].
 
-The `@typedgraph` npm scope is in use (`@typedgraph/cli` 0.11.0 is published); see [[cli#Packaging]]. The site and spec are served from `typedgraph.org`; whether a `typedgraph` GitHub organization and social handles are available is still unchecked.
+The `@typedgraph` npm scope is in use (`@typedgraph/cli` is published and the private workspace packages share the scope); see [[cli#Packaging]]. The site and spec are served from `typedgraph.org`; whether a `typedgraph` GitHub organization and social handles are available is still unchecked.

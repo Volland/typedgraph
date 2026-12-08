@@ -1,5 +1,5 @@
-import { CypherError, mergeSchemas, type SchemaSet, type TypeSchema } from '@obsigraph/core';
-import { applyFilters, collapseTargets, schemaInfo, isEmptyValue, nodeElement, removalTargets, typesOf, ViewFilters } from '@obsigraph/graph-ui';
+import { CypherError, mergeSchemas, type SchemaSet, type TypeSchema } from '@typedgraph/core';
+import { applyFilters, collapseTargets, schemaInfo, isEmptyValue, nodeElement, removalTargets, typesOf, ViewFilters } from '@typedgraph/graph-ui';
 import { ItemView, Notice, Scope, TFile, setIcon, type WorkspaceLeaf } from 'obsidian';
 import type ObsigraphPlugin from '../main';
 import { DEFAULT_OPTIONS } from '../query/block';

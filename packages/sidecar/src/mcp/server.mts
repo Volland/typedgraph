@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { CypherError } from '@obsigraph/core';
+import { CypherError } from '@typedgraph/core';
 import { z } from 'zod';
 import { BackendUnavailable } from '../ladybug/backend.mjs';
 import { InputError, type Ops } from '../ops.mjs';

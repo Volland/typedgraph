@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { splitFrontmatter } from '@obsigraph/core';
+import { splitFrontmatter } from '@typedgraph/core';
 import type { App } from 'obsidian';
 import { expect, it, vi } from 'vitest';
 import { parse as parseYaml } from 'yaml';

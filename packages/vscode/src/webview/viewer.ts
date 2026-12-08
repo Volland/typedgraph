@@ -1,4 +1,4 @@
-import { GraphRenderer, makeStyler, type EdgeElement, type GraphElements, type NodeElement } from '@obsigraph/graph-ui';
+import { GraphRenderer, makeStyler, type EdgeElement, type GraphElements, type NodeElement } from '@typedgraph/graph-ui';
 
 /** The standalone page's script: draws the embedded graph at its saved positions and shows details on selection. */
 const data = JSON.parse(document.getElementById('data')!.textContent) as {

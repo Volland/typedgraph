@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@obsigraph/core';
-import { exportShacl, importShacl, planImport, type ExistingNote } from '@obsigraph/core/src/shacl.js';
+import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@typedgraph/core';
+import { exportShacl, importShacl, planImport, type ExistingNote } from '@typedgraph/core/src/shacl.js';
 import { parse as parseYaml } from 'yaml';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';

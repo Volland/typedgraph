@@ -1,0 +1,70 @@
+import { relative, join, sep } from 'node:path';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
+import type { Formatter, StyleOptions } from '../colors.mjs';
+import { computeDrift, DRIFT_RULES, DriftInputError, findingFingerprint, type Drift } from '../drift.mjs';
+import { NoLatDir, Project } from '../project.mjs';
+import { sarifLog } from '../sarif.mjs';
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** Text rendering of a drift run; colors only wrap pieces, so the plain text is the same without them. */
+export function driftText(fmt: Formatter<StyleOptions>, r: Drift): string {
+  const lines: string[] = [];
+  for (const f of r.findings) {
+    const level = f.severity === 'error' ? fmt.error('error') : fmt.warning('warning');
+    const where = f.file ? `${fmt.location(`${f.file}${f.line ? `:${f.line}` : ''}`)}  ` : '';
+    lines.push(`${where}${level} ${f.code}  ${f.message}`);
+    if (f.suggestion && (f.code === 'stale-intent' || f.code === 'reviewed-invalid')) lines.push(`  ${fmt.muted('once re-read:')} ${f.suggestion}`);
+  }
+  if (r.history === 'none') lines.push(fmt.muted('Not a git work tree: stale-intent and stale-doc need history and were skipped.'));
+  if (r.skipped) lines.push(fmt.muted(`${plural(r.skipped, 'edge')} skipped: this clone is shallow; fetch full history (fetch-depth: 0) to check them.`));
+  const c = r.checked;
+  const scope = `${plural(c.implements, 'implements edge')}, ${plural(c.docLinks, 'doc link')} and ${plural(c.contradictions, 'deadline')} checked${r.base ? ` since ${r.base.slice(0, 7)}` : ''}`;
+  if (!r.findings.length) lines.push(fmt.success(`No drift: ${scope}.`));
+  else lines.push(`${plural(r.counts.error, 'error')}, ${plural(r.counts.warning, 'warning')}: ${scope}.`);
+  return `${lines.join('\n')}\n`;
+}
+
+// @tg: implements:: [[openspec:tg-drift#Drift command]]
+export const drift = command({
+  name: 'drift',
+  summary: 'Find typed relations that may no longer hold: code newer than its intent, symbols newer than their docs, expired contradictions, code on superseded decisions',
+  flags: {
+    since: { kind: 'string', placeholder: 'ref', description: 'report warnings only for edges whose code or target changed since the merge base of <ref> and HEAD' },
+    'as-of': { kind: 'string', placeholder: 'date', description: 'the date deadlines are checked against, YYYY-MM-DD (default: today, UTC)' },
+    strict: { kind: 'bool', description: 'exit 1 on warnings too' },
+    format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)', errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
+  },
+  async run(ctx, _args, flags) {
+    let project: Project;
+    try {
+      project = new Project(ctx.root);
+    } catch (e) {
+      if (e instanceof NoLatDir) {
+        ctx.err(`${e.message}\n`);
+        return EXIT_ERROR;
+      }
+      throw e;
+    }
+    const str = (k: 'since' | 'as-of') => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
+    let r: Drift;
+    try {
+      r = await computeDrift(project, { since: str('since'), asOf: str('as-of') });
+    } catch (e) {
+      if (e instanceof DriftInputError) {
+        ctx.err(`${e.message}\n`);
+        return EXIT_ERROR;
+      }
+      throw e;
+    }
+    const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');
+    if (format === 'json') ctx.out(`${JSON.stringify(r, null, 2)}\n`);
+    else if (format === 'sarif') {
+      const uri = (p: string) => relative(ctx.cwd, join(project.root, p)).split(sep).join('/');
+      ctx.out(sarifLog(r.findings.map((f) => ({ code: f.code, severity: f.severity, message: f.message, uri: f.file === null ? null : uri(f.file), line: f.line, fingerprint: findingFingerprint(f) })), DRIFT_RULES));
+    } else ctx.out(driftText(ctx.fmt, r));
+    return r.counts.error || (flags.get('strict') && r.counts.warning) ? EXIT_FINDINGS : EXIT_OK;
+  },
+});
+
+register(drift);

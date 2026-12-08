@@ -16,7 +16,7 @@ import {
   styleSourcesFromSchemas,
   type QueryResult,
   type Value,
-} from '@obsigraph/core';
+} from '@typedgraph/core';
 import { parseBlock } from '../../packages/plugin/src/query/block';
 import { planRender } from '../../packages/plugin/src/query/plan';
 import { buildStylesheet } from '../../packages/plugin/src/render/styles';

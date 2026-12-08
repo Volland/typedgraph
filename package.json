@@ -1,5 +1,5 @@
 {
-  "name": "obsigraph",
+  "name": "typedgraph",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -8,8 +8,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p packages/core && tsc -p packages/plugin && tsc -p packages/sidecar && tsc -p packages/cli && tsc -p packages/node-vault && tsc -p packages/graph-ui && tsc -p packages/vscode",
-    "build": "npm run build -w @obsigraph/plugin",
-    "build:sidecar": "npm run build -w @obsigraph/sidecar",
+    "build": "npm run build -w @typedgraph/plugin",
+    "build:sidecar": "npm run build -w @typedgraph/sidecar",
     "build:cli": "npm run build -w @typedgraph/cli",
     "verify": "npm run -s typecheck && vitest run --reporter=dot && lat check",
     "version:bump": "node scripts/version-bump.mjs",
@@ -22,6 +22,7 @@
     "release:vscode": "node scripts/release-vscode.mjs",
     "check:install": "node scripts/check-plugin-install.mjs",
     "eval:search": "node eval/search/build.mjs",
+    "eval:context": "vitest run packages/cli/test/context-eval.test.ts --silent=false",
     "cli-color-preview": "npm run build:cli && scripts/color-preview/make-fixtures.sh . .color-preview/fixtures && node scripts/color-preview/render.mjs . .color-preview/fixtures .color-preview/tg-colors.html",
     "cli-color-schemes": "node scripts/color-schemes/generate.mjs . .color-preview/tg-color-schemes.html"
   },
@@ -34,7 +35,7 @@
     "typescript": "^7.0.2",
     "vitest": "^5.0.3"
   },
-  "version": "0.34.0",
+  "version": "0.35.0",
   "dependencies": {
     "yaml": "^2.9.1"
   }

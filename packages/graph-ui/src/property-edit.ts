@@ -1,4 +1,4 @@
-import type { PropertySchema } from '@obsigraph/core';
+import type { PropertySchema } from '@typedgraph/core';
 
 /** How a property is edited in the details pane. */
 export type FieldKind = 'text' | 'longtext' | 'number' | 'boolean' | 'date' | 'datetime' | 'list' | 'enum' | 'enum-list';

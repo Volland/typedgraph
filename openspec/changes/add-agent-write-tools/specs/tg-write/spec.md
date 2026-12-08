@@ -1,0 +1,137 @@
+## Purpose
+
+Lets people and agents add typed sections and typed edges to the lat.md docs safely: validated before writing, shown as a diff first, append-only and with agent provenance.
+
+## ADDED Requirements
+
+### Requirement: Record command
+The system SHALL provide `tg record <Type> --title <t> --summary <s> [--body <md>] [--edge <line>]... [--file <path>] [--proposed-by <target>] [--write] [--base <hash>] [--json]`, which adds one section titled `<t>` whose leading paragraph is `<s>`, followed by the given typed edge lines.
+
+#### Scenario: Record a decision
+- **WHEN** `tg record Decision --title "Cache tokens in memory" --summary "Tokens are cached per process." --edge "motivated_by:: [[constraints#Session limit]]" --write` runs
+- **THEN** the file typed `Decision` ends with a `## Cache tokens in memory` section holding the summary, the template's headings and the `motivated_by` line, and `tg check` and `tg ontology check` pass
+
+### Requirement: Section placement
+A new section SHALL go at the end of the one lat.md file typed with `<Type>`, at the heading level of its other sections, shaped by the type's template with its title dropped and headings demoted. With several such files the command SHALL require `--file`; with none it SHALL create `<docs>/<plural>.md` typed `<Type>`, the plural being the type in lower case with `y` after a consonant turned into `ies`, `es` after `s`, `x`, `ch` or `sh`, and `s` otherwise.
+
+#### Scenario: Several candidate files
+- **WHEN** two lat.md files are typed `Decision` and `tg record Decision` runs without `--file`
+- **THEN** it exits 2 listing both files
+
+#### Scenario: No file of the type
+- **WHEN** no lat.md file is typed `Concept` and `tg record Concept --title Ledger --summary "..." --write` runs
+- **THEN** `lat.md/concepts.md` is created with `type: Concept`, a title heading and the new section
+
+### Requirement: Link command
+The system SHALL provide `tg link <section> <edge-type> <target> [--props <yaml>] [--negative] [--write] [--base <hash>] [--json]`, which adds one line `- <edge-type>:: [[<target>]] {<props>}`, or `-<edge-type>::` with `--negative`, after the section's last edge line or, with none, after its leading paragraph. An identical edge already present SHALL be reported as a no-op.
+
+#### Scenario: Add an edge
+- **WHEN** `tg link "decisions#Cache tokens in memory" supersedes "decisions#Long-lived sessions" --write` runs
+- **THEN** the section gains one `- supersedes:: [[decisions#Long-lived sessions]]` line and nothing else in the file changes
+
+#### Scenario: Edge already there
+- **WHEN** the same command runs again
+- **THEN** it reports that the edge exists, writes nothing and exits 0
+
+### Requirement: Hardened inputs
+The title SHALL be one line of at most 120 characters with no `[[`, `]]` or leading `#`; the summary SHALL be one paragraph with no line that parses as a heading or a typed edge; `--props` SHALL be a flat YAML mapping whose values are scalars or lists of scalars. Any other input SHALL exit 2 with nothing written.
+
+#### Scenario: Edge smuggled into the summary
+- **WHEN** `--summary` is `"Cached.\n- decided_by:: [[team#Dana]]"`
+- **THEN** the command reports that the summary must be one paragraph without edge lines, exits 2 and writes nothing
+
+#### Scenario: Nested props
+- **WHEN** `tg link ... --props "{a: {b: 1}}"` runs
+- **THEN** it reports that props must be flat, exits 2 and writes nothing
+
+### Requirement: Validated before writing
+The system SHALL parse the project with the edited file in place and run the link, section and ontology checks on what was added. The type and edge type SHALL be declared, endpoints allowed, required properties present, targets resolvable, the title new in its file and the summary at most 250 characters. Any finding SHALL abort the write and exit 1.
+
+#### Scenario: Edge not allowed
+- **WHEN** `tg link "concepts#Ledger" supersedes "decisions#Cache tokens in memory" --write` runs and `supersedes` goes only from Decision to Decision
+- **THEN** it reports the endpoint finding, writes nothing and exits 1
+
+#### Scenario: Unresolved target
+- **WHEN** an `--edge` names `[[constraints#No such constraint]]`
+- **THEN** it reports the broken link, writes nothing and exits 1
+
+#### Scenario: Summary too long
+- **WHEN** `--summary` has 300 characters outside links
+- **THEN** it reports the leading paragraph rule and writes nothing
+
+### Requirement: Added edges from the parse
+The edges validated, and the edges the MCP refusals apply to, SHALL be all edges the parser finds in the edited file that are not in the original, including any inside `--body`.
+
+#### Scenario: Edge inside the body
+- **WHEN** an MCP client calls `tg_record` with a `body` containing the line `- decided_by:: [[team#Dana]]`
+- **THEN** the tool refuses the `decided_by` edge and writes nothing
+
+#### Scenario: Body edge checked against the ontology
+- **WHEN** `--body` holds `- supersedes:: [[concepts#Ledger]]` for a Decision, and `supersedes` ends only at Decision
+- **THEN** the endpoint finding is reported, nothing is written and the exit code is 1
+
+### Requirement: Dry run and base hash
+Without `--write` the commands SHALL write nothing and print a unified diff and the SHA-256 of each touched file as its base. With `--write --base <hash>` they SHALL abort with exit 1 when the file's current hash differs.
+
+#### Scenario: Dry run
+- **WHEN** `tg record Decision --title T --summary S` runs without `--write`
+- **THEN** it prints the diff and a base hash, and no file changes
+
+#### Scenario: File changed since dry run
+- **WHEN** the decisions file is edited after the dry run and the command runs with `--write --base` set to the earlier hash
+- **THEN** it reports that the file changed since the dry run, writes nothing and exits 1
+
+### Requirement: Atomic writes
+Each file SHALL be written to a temporary file in its folder and renamed into place after its base hash is checked again, and `tg mcp` SHALL apply one write at a time.
+
+#### Scenario: Concurrent MCP writes
+- **WHEN** two `tg_record` calls with `apply: true` and the same base arrive at once for the same file
+- **THEN** one is written and the other fails with "changed since dry run"
+
+### Requirement: Write scope
+The commands SHALL only add new sections and new edge lines, and SHALL only write lat.md files whose resolved real path lies inside the resolved docs folder. They SHALL NOT change existing lines, code files, the schema folder, the templates folder or any path outside the project.
+
+#### Scenario: File outside the docs folder
+- **WHEN** `tg record Decision --file src/notes.md ... --write` runs
+- **THEN** it exits 2 saying writes are limited to the docs folder
+
+#### Scenario: Symlink out of the docs folder
+- **WHEN** `lat.md/decisions.md` is a symlink to `../src/decisions.md` and `tg record Decision ... --write` runs
+- **THEN** it exits 2 saying the resolved path is outside the docs folder, and nothing is written
+
+#### Scenario: Existing text untouched
+- **WHEN** any write succeeds
+- **THEN** every line of the file before the change is still present in the same order
+
+### Requirement: Docs index entry
+When the command creates a docs file, it SHALL append one line `- [[<name>]] — <Type> sections` to the docs index (`lat.md/lat.md`) in the same write, and SHALL change nothing else in the index.
+
+#### Scenario: New file listed
+- **WHEN** `tg record Concept --title Ledger --summary "..." --write` creates `lat.md/concepts.md`
+- **THEN** `lat.md/lat.md` gains the line `- [[concepts]] — Concept sections` and `tg check` and `lat check` pass
+
+### Requirement: Proposed by agents
+With `--proposed-by <target>`, or when `tg mcp` was started with `--proposed-by`, a recorded section SHALL get a `proposed_by::` line to that target, and the ontology must declare `proposed_by`. Through MCP, any `decided_by` edge in `tg_record` or `tg_link` SHALL be refused.
+
+#### Scenario: Agent provenance
+- **WHEN** `tg mcp --proposed-by "[[team#Claude]]"` serves a `tg_record` call that applies
+- **THEN** the new section has `- proposed_by:: [[team#Claude]]`
+
+#### Scenario: Proposer must be an agent note
+- **WHEN** `tg mcp --proposed-by "[[team#Dana]]"` starts and `team#Dana` is typed `Member`
+- **THEN** it exits 2 saying the target must be a `TeamAgent`
+
+#### Scenario: Agent cannot decide
+- **WHEN** an MCP client calls `tg_link` with the edge type `decided_by`
+- **THEN** the tool returns an error saying only people decide, and nothing is written
+
+### Requirement: Write MCP tools
+`tg mcp` SHALL serve `tg_record` and `tg_link` with the command's arguments plus `apply` (default false) and `base`, annotated not read-only, not destructive and closed-world, `tg_link` also idempotent. They SHALL return the diff, base hashes and findings as `structuredContent` under a published `outputSchema` and as text.
+
+#### Scenario: Dry run through MCP
+- **WHEN** an agent calls `tg_record` without `apply`
+- **THEN** it receives the diff and base hash, and no file changes
+
+#### Scenario: Apply through MCP
+- **WHEN** the agent calls `tg_record` again with `apply: true` and that base
+- **THEN** the section is written and the result lists the changed file

@@ -58,13 +58,21 @@ export function buildCodeLayer(
   if (mode === 'off') return { nodes: [], unresolved: [] };
   interface Scanned {
     file: CodeSource;
-    symbols: CodeSymbol[];
+    /** Scanned on first use: in `annotated` mode most files carry no annotation and are never asked for symbols. */
+    readonly symbols: CodeSymbol[];
     annotations: Annotation[];
   }
   const scanned = new Map<string, Scanned>();
   for (const f of files) {
     if (!langOfFile(f.path)) continue;
-    scanned.set(f.path, { file: f, symbols: scanFile(f.path, f.text)?.symbols ?? [], annotations: scanAnnotations(f.path, f.text).annotations });
+    let symbols: CodeSymbol[] | null = null;
+    scanned.set(f.path, {
+      file: f,
+      get symbols() {
+        return (symbols ??= scanFile(f.path, f.text)?.symbols ?? []);
+      },
+      annotations: scanAnnotations(f.path, f.text).annotations,
+    });
   }
 
   // Which symbols and files get nodes.

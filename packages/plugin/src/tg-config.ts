@@ -1,4 +1,4 @@
-import { configFolder, normalizeFolder, schemaFolderProblem } from '@obsigraph/core';
+import { configFolder, normalizeFolder, schemaFolderProblem } from '@typedgraph/core';
 import { TExternalFile, type TAbstractFile, type TFile, type Vault } from 'obsidian';
 
 /** The tg CLI's committed project config, relative to the vault root. */

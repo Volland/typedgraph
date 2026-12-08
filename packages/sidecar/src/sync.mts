@@ -1,7 +1,7 @@
 import { watch, type FSWatcher } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { DEFAULT_SCHEMA_FOLDER, Graph, isSchemaPath, pathResolver, schemasFromGraph, type NoteInput } from '@obsigraph/core';
+import { DEFAULT_SCHEMA_FOLDER, Graph, isSchemaPath, pathResolver, schemasFromGraph, type NoteInput } from '@typedgraph/core';
 import type { DataDir } from './data-dir.mjs';
 import { isNotePath, listNotes, parseYaml, readNote } from './vault.mjs';
 

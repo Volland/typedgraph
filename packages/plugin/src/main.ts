@@ -1,4 +1,4 @@
-import { OnSaveSync, syncInverseEdges, syncSummary, type CodeMode, type StyleSource, type SyncFiles, type SyncResult } from '@obsigraph/core';
+import { OnSaveSync, syncInverseEdges, syncSummary, type CodeMode, type StyleSource, type SyncFiles, type SyncResult } from '@typedgraph/core';
 import { getIcon, Keymap, MarkdownView, Notice, parseYaml, Plugin, type WorkspaceLeaf } from 'obsidian';
 import { latLinkTarget } from './lat-links';
 import { makeStyler, type Styler } from './render/styler';

@@ -1,9 +1,13 @@
 import { execSync } from 'node:child_process';
-import { buildSearchDocs, checkLattice, exactMatches, LexicalIndex, rankSections, SOURCE_EXTENSIONS } from '@obsigraph/core';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join, relative, sep } from 'node:path';
+import { buildSearchDocs, checkLattice, exactMatches, LexicalIndex, rankSections, SOURCE_EXTENSIONS } from '@typedgraph/core';
 import { command, EXIT_OK, register, run, type Ctx, type Io } from '../cli.mjs';
 import { Project } from '../project.mjs';
 import { existingDocsDir, findRoot } from '../root.mjs';
 import { detectIntegrations } from '../integrations.mjs';
+import { computeContext, contextMarkdown } from '../context.mjs';
 
 const reminder = (docs: string, lat: boolean): string[] => [
   "Before starting work, run `tg search` with one or more queries describing the user's intent.",
@@ -52,6 +56,82 @@ async function promptSubmit(ctx: Ctx, root: string | null): Promise<string> {
     }
   }
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: parts.join('\n') } });
+}
+
+/** Tools whose edits get the edited file's context. */
+const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit']);
+const EDIT_BUDGET = 600;
+const HOOK_CACHE = '.tg/cache/hook-context.json';
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** A hook that runs longer than this gives up silently rather than slow the agent down. */
+const HOOK_GIVE_UP_MS = 2000;
+
+type HookCache = Record<string, Record<string, { hash: string; at: number }>>;
+
+function readCache(root: string): HookCache {
+  try {
+    const c = JSON.parse(readFileSync(join(root, HOOK_CACHE), 'utf8')) as unknown;
+    return c && typeof c === 'object' && !Array.isArray(c) ? (c as HookCache) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeCache(root: string, cache: HookCache): void {
+  try {
+    mkdirSync(join(root, '.tg/cache'), { recursive: true });
+    const tmp = join(root, `${HOOK_CACHE}.${process.pid}.tmp`);
+    writeFileSync(tmp, JSON.stringify(cache));
+    renameSync(tmp, join(root, HOOK_CACHE));
+  } catch {
+    // Without a cache the context is only sent again.
+  }
+}
+
+/**
+ * Before an agent edits a file, give it the intent that binds that file, once per file and session unless the
+ * context changed since. It never decides permission and never writes to stderr.
+ */
+// @tg: implements:: [[openspec:tg-context#Edit hook]]
+export function preToolUse(ctx: Ctx, root: string | null, now: number = Date.now()): string {
+  if (!root) return '';
+  let input: { session_id?: unknown; tool_name?: unknown; tool_input?: { file_path?: unknown } };
+  try {
+    input = JSON.parse(ctx.stdin?.() ?? '{}') as typeof input;
+  } catch {
+    return '';
+  }
+  if (typeof input.tool_name !== 'string' || !EDIT_TOOLS.has(input.tool_name)) return '';
+  const filePath = input.tool_input?.file_path;
+  if (typeof filePath !== 'string' || !filePath) return '';
+  const rel = relative(root, isAbsolute(filePath) ? filePath : join(ctx.cwd, filePath));
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return '';
+  const target = rel.split(sep).join('/');
+  const started = Date.now();
+  let text: string;
+  try {
+    const project = new Project(root);
+    const c = computeContext(project, { targets: [target], budget: EDIT_BUDGET });
+    if (!c.items.length) return '';
+    text = contextMarkdown(c, [target]);
+  } catch {
+    return '';
+  }
+  if (Date.now() - started > HOOK_GIVE_UP_MS) return '';
+  const session = typeof input.session_id === 'string' && input.session_id ? input.session_id : 'unknown';
+  const hash = createHash('sha256').update(text).digest('hex');
+  const cache = readCache(root);
+  for (const [s, files] of Object.entries(cache)) {
+    for (const [f, e] of Object.entries(files ?? {})) if (!e || now - e.at > DAY_MS) delete files[f];
+    if (!Object.keys(files ?? {}).length) delete cache[s];
+  }
+  if (cache[session]?.[target]?.hash === hash) {
+    writeCache(root, cache);
+    return '';
+  }
+  cache[session] = { ...(cache[session] ?? {}), [target]: { hash, at: now } };
+  writeCache(root, cache);
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: text } });
 }
 
 function diffLines(root: string, docs: string): { code: number; latmd: number } {
@@ -111,6 +191,20 @@ export const hook = command({
           name: 'UserPromptSubmit',
           summary: 'Add the sections that match the prompt as context',
           run: hookEvent(async (ctx, root) => ctx.out(await promptSubmit(ctx, root))),
+        },
+        PreToolUse: {
+          name: 'PreToolUse',
+          summary: 'Before an edit, add the intent that binds the edited file as context',
+          run: async (ctx: Ctx) => {
+            // Silent on every path: no stderr, exit 0, no permission decision.
+            try {
+              const out = preToolUse(ctx, findRoot(ctx.cwd));
+              if (out) ctx.out(out);
+            } catch {
+              // An edit is never blocked or slowed by a failing hook.
+            }
+            return EXIT_OK;
+          },
         },
         Stop: {
           name: 'Stop',

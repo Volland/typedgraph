@@ -1,4 +1,4 @@
-import { BuiltinEngine, Graph } from '@obsigraph/core';
+import { BuiltinEngine, Graph } from '@typedgraph/core';
 import { describe, expect, it } from 'vitest';
 import { parseBlock } from '../src/query/block';
 import { noteContext, substituteVariables } from '../src/query/variables';

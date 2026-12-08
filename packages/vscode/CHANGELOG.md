@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Renamed to Typed Graph.** The extension's display name, activity bar, command titles (`Typed Graph: Open Graph`, ...) and graph export and PDF titles say Typed Graph instead of TypeGraph. Command ids and `typegraph.*` settings are unchanged, so keybindings and settings keep working.
+
 ## 0.18.0
 
 Thanks to [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski) for this release.

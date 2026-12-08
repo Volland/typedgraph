@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
-import { ADR_DIRS, SPEC_FRAMEWORKS, type SpecFile, type SpecFrameworkId } from '@obsigraph/core';
+import { ADR_DIRS, SPEC_FRAMEWORKS, type SpecFile, type SpecFrameworkId } from '@typedgraph/core';
 import { Document, isMap, isScalar, isSeq, visit } from 'yaml';
 import type { Agent } from './commands/agents.mjs';
 import openspecSection from '../templates/specs/openspec.md';

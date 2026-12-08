@@ -1,4 +1,4 @@
-import { NodeRef, PathRef, RelRef, type QueryResult, type Value } from '@obsigraph/core';
+import { NodeRef, PathRef, RelRef, type QueryResult, type Value } from '@typedgraph/core';
 
 /** Plain-text form of a value for table cells. */
 export function cellText(v: Value): string {

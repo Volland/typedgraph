@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BuiltinEngine, Graph, NodeRef, pathResolver, RelRef, resultToJson } from '@obsigraph/core';
+import { BuiltinEngine, Graph, NodeRef, pathResolver, RelRef, resultToJson } from '@typedgraph/core';
 import { describe, expect, it } from 'vitest';
 import { startSidecar } from '../../sidecar/src/main.mjs';
 import { loadLadybug } from '../../sidecar/src/mirror/store.mjs';

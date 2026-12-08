@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { OllamaProvider, OpenAIProvider, type EmbeddingProvider } from '../../sidecar/src/vectors/provider.mjs';
-import type { SearchDoc } from '@obsigraph/core';
+import type { SearchDoc } from '@typedgraph/core';
 import { TG_GITIGNORE } from './config.mjs';
 
 export interface EmbedConfig {

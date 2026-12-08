@@ -75,7 +75,7 @@ The system SHALL give each edge the ID `source#type#target#n`, where `n` is its 
 - **THEN** its ID is `met-2020`
 
 ### Requirement: Incremental updates
-The system SHALL update the graph when a note is created, modified, renamed or deleted, touching only that note's contributions and the affected stubs.
+The system SHALL update the graph when a note is created, modified, renamed or deleted, touching only that note's contributions and the affected stubs. A created note SHALL re-resolve only the links whose stubs carry its file name, so building a graph note by note takes time linear in the number of notes and edges.
 
 #### Scenario: Note edited
 - **WHEN** a note's edge line is changed
@@ -84,6 +84,10 @@ The system SHALL update the graph when a note is created, modified, renamed or d
 #### Scenario: Note deleted
 - **WHEN** a note that other notes link to is deleted
 - **THEN** edges pointing to it now point to a stub node
+
+#### Scenario: New note re-resolves only its name
+- **WHEN** notes link to the missing notes `Alpha` and `Beta`, and `Beta.md` is created
+- **THEN** only the notes linking to `Beta` are re-resolved, and their edges now point to `Beta.md`
 
 ### Requirement: Plain link edges
 The system SHALL, when built with the link-edges option, turn every plain wikilink or markdown link to a note outside edge lines, code and frontmatter into an untyped edge of type `links_to` with sign +1, and SHALL NOT do so when the option is off.
@@ -195,3 +199,51 @@ The Obsidian plugin SHALL show the same settings in its legacy settings tab (`di
 #### Scenario: Control types
 - **WHEN** the legacy tab is rendered
 - **THEN** every setting has the control type of its declarative definition: a toggle, dropdown, text box or text area as declared, a number-only text box for a `number` control, a folder-suggesting search box for a `folder` control, and for a custom-rendered setting the controls its `render` adds
+
+### Requirement: Indexed folders
+The Obsidian plugin SHALL offer a list of folders to index (empty means the whole vault), a list of folders to exclude, and an option to also leave out Obsidian's "Excluded files", off by default. A note outside the indexed folders is not a node; a link to it becomes a stub, as for a missing note, and adds no diagnostic. Notes in the schema folder SHALL always be indexed. Changing any of these settings SHALL re-index the vault.
+
+#### Scenario: Excluded folder
+- **WHEN** `Scratch` is an excluded folder and `Scratch/Draft.md` exists
+- **THEN** the graph has no node `Scratch/Draft.md` and a link `[[Draft]]` from an indexed note ends at a stub
+
+#### Scenario: Include list
+- **WHEN** the indexed folders are `Records` only
+- **THEN** notes outside `Records` are not nodes, while notes in the schema folder still are
+
+#### Scenario: Obsidian excluded files
+- **WHEN** the option is on and Obsidian's "Excluded files" lists `Archive/`
+- **THEN** notes under `Archive/` are not indexed
+
+#### Scenario: Setting changed
+- **WHEN** a folder is added to the excluded folders
+- **THEN** the vault is re-indexed and that folder's notes leave the graph
+
+### Requirement: Responsive indexing
+The Obsidian plugin SHALL index notes at startup and on re-index in time slices, yielding to the UI after each slice of about 12 ms of indexing work, and SHALL report progress in the status bar.
+
+#### Scenario: Yields by time
+- **WHEN** indexing a slice of notes takes longer than the slice budget
+- **THEN** the index yields to the UI before indexing the next note
+
+### Requirement: Deferred diagnostics count
+The Obsidian plugin's status bar SHALL show node and edge counts at once after a change, and SHALL recount diagnostics only once changes have paused for a short delay, not after every change.
+
+#### Scenario: Burst of changes
+- **WHEN** several notes change in quick succession
+- **THEN** whole-vault diagnostics are computed once, after the last change settles
+
+### Requirement: Canonical edge view
+Given a schema set, the system SHALL provide a read-only canonical view of the graph. In the view, every edge written with an inverse name becomes the declared edge type with its source and target swapped. The two written ends of one edge are merged into one edge: the declared direction and the inverse name, or the two directions of a symmetric edge type, with equal sign, paired in written order. A merged edge SHALL keep the id and properties of the declared direction, filled up from the other end, and SHALL record what was written. The graph built from markdown SHALL stay as written. Without inverse declarations the view SHALL hold exactly the graph's edges.
+
+#### Scenario: Inverse name turned around
+- **WHEN** Acme writes `hasEmployee:: [[Ada]]` and `worksAt` declares `inverseEdge: hasEmployee`
+- **THEN** the view holds one `worksAt` edge from Ada to Acme, and the graph still holds `hasEmployee` from Acme to Ada
+
+#### Scenario: Both ends merged
+- **WHEN** Ada writes `worksAt:: [[Acme]]` and Acme writes `hasEmployee:: [[Ada]]`
+- **THEN** the view holds one edge
+
+#### Scenario: Symmetric ends merged
+- **WHEN** Ada writes `friendsWith:: [[Bob]]`, Bob writes `friendsWith:: [[Ada]]`, and `friendsWith` is symmetric
+- **THEN** the view holds one edge

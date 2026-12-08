@@ -1,4 +1,4 @@
-import { pathResolver } from '@obsigraph/core';
+import { pathResolver } from '@typedgraph/core';
 import type { App } from 'obsidian';
 import { afterEach, expect, it, vi } from 'vitest';
 import { parse as parseYaml } from 'yaml';

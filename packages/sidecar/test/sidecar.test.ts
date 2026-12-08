@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BuiltinEngine, Graph, pathResolver, resultToJson } from '@obsigraph/core';
+import { BuiltinEngine, Graph, pathResolver, resultToJson } from '@typedgraph/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from '../src/config.mjs';
 import { tokenMatches } from '../src/http.mjs';

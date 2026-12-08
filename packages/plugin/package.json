@@ -1,11 +1,11 @@
 {
-  "name": "@obsigraph/plugin",
-  "version": "0.34.0",
+  "name": "@typedgraph/plugin",
+  "version": "0.35.0",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@obsigraph/core": "*",
-    "@obsigraph/graph-ui": "*"
+    "@typedgraph/core": "*",
+    "@typedgraph/graph-ui": "*"
   },
   "devDependencies": {
     "@codemirror/state": "^6.5.0",

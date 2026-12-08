@@ -199,4 +199,16 @@ describe('tg upgrade', () => {
     expect(r.text.endsWith('---\n# Types\n\nOurs.\n')).toBe(true);
     expect(enrichOntology(r.text, bundled)).toBeNull();
   });
+
+  // @lat: [[tests/tg-upgrade#Upgrade#Introduced edge properties]]
+  // @tg: verifies:: [[openspec:tg-upgrade#Introduced edge properties#Reviewed added to implements]] {level: unit}
+  it('adds the reviewed property tg introduced on implements, and no other property', () => {
+    const mine = '---\ntgs: "0.4"\nedgeTypes:\n  implements:\n    description: Code realizes it.\n    properties:\n      since: {kind: text, description: Since.}\n      confidence: {values: [full, partial], description: Partial.}\n      note: text\n---\n# Types\n';
+    const bundled = '---\ntgs: "0.4"\nedgeTypes:\n  implements:\n    description: Code realizes it.\n    properties:\n      since: {kind: text, description: Since.}\n      confidence: {values: [full, partial], description: Partial.}\n      note: text\n      owner: {kind: text, description: Not introduced, so never added.}\n      reviewed: {kind: text, description: The reviewed fingerprint.}\n---\n# Bundled\n';
+    const r = enrichOntology(mine, bundled)!;
+    expect(r.added).toEqual(['implements.properties.reviewed']);
+    expect(r.text).toContain('reviewed: {kind: text, description: The reviewed fingerprint.}');
+    expect(r.text).not.toContain('owner');
+    expect(enrichOntology(r.text, bundled)).toBeNull();
+  });
 });

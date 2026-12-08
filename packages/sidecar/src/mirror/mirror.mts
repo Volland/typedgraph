@@ -1,4 +1,4 @@
-import type { Graph } from '@obsigraph/core';
+import type { Graph } from '@typedgraph/core';
 import type { DataDir } from '../data-dir.mjs';
 import type { Processor } from '../sync.mjs';
 import { applyToState, diffMirror, graphRows, isEmptyDiff, type MirrorState } from './rows.mjs';

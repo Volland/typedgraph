@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { compileIgnore, type IgnoreRules } from '@obsigraph/core';
+import { compileIgnore, type IgnoreRules } from '@typedgraph/core';
 
 const ALWAYS_SKIP = new Set(['.git', 'node_modules']);
 

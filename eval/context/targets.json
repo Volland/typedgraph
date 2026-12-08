@@ -1,0 +1,12 @@
+{
+  "description": "Labelled context targets in this repository: each lists the items its tg context must include within the default budget. Recall is the share of these items present; the baseline is in baseline.json.",
+  "targets": [
+    { "target": "packages/cli/src/commands/trace.mts#trace", "must": ["lat.md/cli#CLI#Requirement trace", "openspec:tg-trace#Trace command", "openspec:spec-frameworks#Trace across frameworks"] },
+    { "target": "packages/core/src/code/layer.ts#buildCodeLayer", "must": ["lat.md/cli#CLI#Code layer", "openspec:code-layer#Code mode setting", "openspec:code-layer#Derived code nodes"] },
+    { "target": "packages/cli/src/commands/mcp-server.mts#createTgMcpServer", "must": ["lat.md/cli#CLI#Agent integration", "openspec:tg-agent-integration#MCP server"] },
+    { "target": "packages/core/src/openspec/trace.ts#traceRequirements", "must": ["openspec:tg-trace#Trace command"] },
+    { "target": "packages/core/src/code/annotations.ts#scanAnnotations", "must": ["lat.md/cli#CLI#Annotations", "openspec:tg-annotations#tg annotations"] },
+    { "target": "packages/cli/src/impact.mts#computeImpact", "must": ["openspec:tg-impact#Impact without git", "openspec:tg-impact#Test selection"] },
+    { "target": "packages/cli/src/context.mts#walk", "must": ["openspec:tg-context#Intent walk", "openspec:tg-context#Superseded decisions", "openspec:tg-context#Trust labels"] }
+  ]
+}

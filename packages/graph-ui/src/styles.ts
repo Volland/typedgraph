@@ -1,5 +1,5 @@
 import type { DisplaySettings } from './layout-options';
-import { readEdgeStyle, readNodeStyle, type Diagnostic, type EdgeStyle, type NodeStyle } from '@obsigraph/core';
+import { readEdgeStyle, readNodeStyle, type Diagnostic, type EdgeStyle, type NodeStyle } from '@typedgraph/core';
 
 export interface Theme {
   text: string;

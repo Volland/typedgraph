@@ -1,4 +1,4 @@
-import { CypherError, parseQuery, type JsonQueryResult, type JsonValue, type Query } from '@obsigraph/core';
+import { CypherError, parseQuery, type JsonQueryResult, type JsonValue, type Query } from '@typedgraph/core';
 import type { LadybugMirror } from '../mirror/mirror.mjs';
 import { propertyTypes } from '../mirror/rows.mjs';
 import type { LadybugStore } from '../mirror/store.mjs';

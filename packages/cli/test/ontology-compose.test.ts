@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
-import { Graph, schemasFromGraph, splitFrontmatter, validateSchemas, type NoteInput } from '@obsigraph/core';
+import { Graph, schemasFromGraph, splitFrontmatter, validateSchemas, type NoteInput } from '@typedgraph/core';
 import { run, type Io } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
 import { moveToCore } from '../src/core-ontology.mjs';

@@ -1,4 +1,4 @@
-import type { ColumnKind, JsonNode, JsonPath, JsonRelationship, JsonValue } from '@obsigraph/core';
+import type { ColumnKind, JsonNode, JsonPath, JsonRelationship, JsonValue } from '@typedgraph/core';
 import { typeOfTable } from '../mirror/rows.mjs';
 
 type Raw = Record<string, unknown>;

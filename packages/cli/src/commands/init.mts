@@ -5,7 +5,7 @@ import { walkProject } from '../walk.mjs';
 import { command, EXIT_ERROR, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
-import { DEFAULT_SCHEMA_FOLDER, type SpecFrameworkId } from '@obsigraph/core';
+import { DEFAULT_SCHEMA_FOLDER, parseMarkdown, type SpecFrameworkId } from '@typedgraph/core';
 import { AGENT_IDS, AGENTS, detectAgents, parseAgents, type Agent } from './agents.mjs';
 import { CORE_ONTOLOGY_FILE, moveToCore } from '../core-ontology.mjs';
 import { forSchema, forTemplates, ONTOLOGY_TEMPLATES, OPENSPEC_PATCHES, SKILLS, SPEC_TEMPLATES, STAGE_PATCHES, TEMPLATES } from './gen.mjs';
@@ -65,15 +65,23 @@ export function withBlock(existing: string | null, migrate: boolean, docs: DocsD
 }
 
 interface HookEntry {
+  matcher?: string;
   hooks?: { type?: string; command?: string }[];
 }
+
+/** Claude Code hook events tg handles, with the tool matcher of those that take one. */
+const CLAUDE_HOOKS: readonly [string, string, string | undefined][] = [
+  ['UserPromptSubmit', 'tg hook claude UserPromptSubmit', undefined],
+  ['PreToolUse', 'tg hook claude PreToolUse', 'Edit|Write|MultiEdit'],
+  ['Stop', 'tg hook claude Stop', undefined],
+];
 
 /** Merge tg hooks into a Claude Code settings object without disturbing other entries. */
 // @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]]
 export function withHooks(settings: Record<string, unknown>, migrate: boolean): Record<string, unknown> {
   const out = JSON.parse(JSON.stringify(settings)) as { hooks?: Record<string, HookEntry[]> };
   out.hooks ??= {};
-  for (const [event, command] of [['UserPromptSubmit', 'tg hook claude UserPromptSubmit'], ['Stop', 'tg hook claude Stop']] as const) {
+  for (const [event, command, matcher] of CLAUDE_HOOKS) {
     let entries = out.hooks[event] ?? [];
     if (migrate) {
       entries = entries
@@ -81,18 +89,37 @@ export function withHooks(settings: Record<string, unknown>, migrate: boolean): 
         .filter((e) => (e.hooks?.length ?? 0) > 0);
     }
     const present = entries.some((e) => e.hooks?.some((h) => h.command === command));
-    if (!present) entries.push({ hooks: [{ type: 'command', command }] });
+    if (!present) entries.push({ ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command }] });
     out.hooks[event] = entries;
   }
   return out;
 }
 
-export function withMcp(config: Record<string, unknown>, migrate: boolean): Record<string, unknown> {
+export function withMcp(config: Record<string, unknown>, migrate: boolean, proposedBy: string | null = null): Record<string, unknown> {
   const out = JSON.parse(JSON.stringify(config)) as { mcpServers?: Record<string, unknown> };
   out.mcpServers ??= {};
-  out.mcpServers.tg = { command: 'tg', args: ['mcp'] };
+  out.mcpServers.tg = { command: 'tg', args: proposedBy ? ['mcp', '--proposed-by', `[[${proposedBy}]]`] : ['mcp'] };
   if (migrate) delete out.mcpServers.lat;
   return out;
+}
+
+/**
+ * The agent the MCP server writes for: with the team ontology in the schema folder and exactly one section typed
+ * `TeamAgent` in the docs, its id (`agents#Claude`); otherwise null, and writes carry no `proposed_by`.
+ */
+// @tg: implements:: [[openspec:tg-write#Proposed by agents]]
+export function teamAgent(root: string, docs: string, schemaFolder: string): string | null {
+  if (!existsSync(join(root, schemaFolder, 'team-types.md')) || !existsSync(join(root, docs))) return null;
+  const found: string[] = [];
+  for (const rel of walkProject(join(root, docs)).filter((p) => p.endsWith('.md'))) {
+    const path = `${docs}/${rel}`;
+    const parsed = parseMarkdown(path, read(join(root, path)) ?? '');
+    if (!parsed.frontmatter.types?.includes('TeamAgent')) continue;
+    const depths = parsed.flat.map((x) => x.depth).filter((d) => d >= 2);
+    const depth = depths.length ? Math.min(...depths) : 2;
+    for (const x of parsed.flat) if (x.depth === depth) found.push(`${rel.replace(/\.md$/, '')}#${x.heading.trim()}`);
+  }
+  return found.length === 1 ? found[0]! : null;
 }
 
 export const OPENSPEC_BEGIN = '<!-- tg:begin -->';
@@ -226,7 +253,7 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   }
   if (parts.has('hooks') && ids.has('claude')) {
     add('.claude/settings.json', `${JSON.stringify(withHooks(readJson(join(root, '.claude/settings.json')), migrate), null, 2)}\n`);
-    add('.mcp.json', `${JSON.stringify(withMcp(readJson(join(root, '.mcp.json')), migrate), null, 2)}\n`);
+    add('.mcp.json', `${JSON.stringify(withMcp(readJson(join(root, '.mcp.json')), migrate, teamAgent(root, docs, schemaFolder)), null, 2)}\n`);
   }
   if (parts.has('skills')) {
     for (const dir of skillDirs) for (const [name, skill] of Object.entries(SKILLS)) add(`${dir}/${name}/SKILL.md`, text(skill));

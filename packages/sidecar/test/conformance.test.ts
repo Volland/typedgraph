@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { AGGREGATE_FUNCTIONS, BINARY_OPERATORS, BuiltinEngine, CLAUSES, CypherError, FUNCTIONS, parseQuery, PATTERN_FEATURES, queryConstructs, UNARY_OPERATORS } from '@obsigraph/core';
+import { AGGREGATE_FUNCTIONS, BINARY_OPERATORS, BuiltinEngine, CLAUSES, CypherError, FUNCTIONS, parseQuery, PATTERN_FEATURES, queryConstructs, UNARY_OPERATORS } from '@typedgraph/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { checkRegistry, compare, formatReport, summarize, type EngineOutcome } from '../conformance/compare.mjs';
 import { CORPUS_FILE, loadCorpus, loadDifferences, runCorpus, type RunReport } from '../conformance/runner.mjs';

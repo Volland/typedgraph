@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BuiltinEngine, CypherError, resultToJson, type JsonQueryResult } from '@obsigraph/core';
+import { BuiltinEngine, CypherError, resultToJson, type JsonQueryResult } from '@typedgraph/core';
 import { startSidecar, type Sidecar } from '../src/main.mjs';
 import { loadLadybug } from '../src/mirror/store.mjs';
 import { classify, formatReport, type CorpusEntry, type Difference, type EngineOutcome, type Outcome } from './compare.mjs';

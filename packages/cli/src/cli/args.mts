@@ -15,6 +15,8 @@ export interface FlagInfo {
   hiddenChoices?: readonly string[];
   /** Separates several values in one string or choice option or argument (`--agent claude,cursor`); shown as `[,...]` after the value in help. The parser splits an option's value at it, trims and checks each part and returns an array. */
   separator?: string;
+  /** The option may be given more than once (`--edge a --edge b`); the parser collects the values in order into an array. Not with `separator`. */
+  repeatable?: boolean;
   /**
    * Value an option takes when omitted, written as on the command line and parsed like a given value, so `flags.get`
    * returns it while `flags.has` stays false; a bool option without one defaults to `false`.
@@ -58,7 +60,7 @@ type ParsedFlagKind<F extends Pick<FlagInfo, 'choices' | 'hiddenChoices' | 'kind
     : F extends ({ choices: readonly (infer U)[] }) ? U
     : string
   : string;
-type ParsedFlagSeparator<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator'>> = F extends { separator: string } ? ParsedFlagKind<F>[] : ParsedFlagKind<F>;
+type ParsedFlagSeparator<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator'>> = F extends { separator: string } ? ParsedFlagKind<F>[] : F extends { repeatable: true } ? ParsedFlagKind<F>[] : ParsedFlagKind<F>;
 type ParsedFlagVariadic<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator' | 'variadic'>> = F['variadic'] extends true ? ParsedFlagSeparator<F>[] : ParsedFlagSeparator<F>;
 type ParsedFlagRequired<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator' | 'variadic' | 'required'>> = F['required'] extends true ? ParsedFlagVariadic<F> : ParsedFlagVariadic<F> | undefined;
 /** Whether `flags.get` always has a value for the flag: it is required, has a `default`, or is a bool (default `false`). */
@@ -212,10 +214,9 @@ export function parseArgs(argv: string[], spec: Record<string, FlagInfo>): Parse
       const value = eq === -1 ? true : parseValue(a.slice(eq + 1), spec[bare]!, bare, errors);
       if (value === true) flags.set(bare, true);
       else if (value === false) flags.unset(bare);
-    } else if (eq !== -1) {
-      flags.set(bare, parseValue(a.slice(eq + 1), spec[bare]!, bare, errors));
-    } else if (i + 1 < argv.length) {
-      flags.set(bare, parseValue(argv[++i]!, spec[bare]!, bare, errors));
+    } else if (eq !== -1 || i + 1 < argv.length) {
+      const value = parseValue(eq !== -1 ? a.slice(eq + 1) : argv[++i]!, spec[bare]!, bare, errors);
+      flags.set(bare, spec[bare]!.repeatable ? [...((flags.has(bare) ? flags.get(bare) : []) as unknown[]), value] : value);
     } else {
       errors.push(`option --${bare} needs a value`);
       continue;

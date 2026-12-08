@@ -1,6 +1,6 @@
 {
   "name": "typegraph-vscode",
-  "displayName": "TypeGraph",
+  "displayName": "Typed Graph",
   "description": "Typed backlinks and a graph view for your markdown and code, with no Obsidian required.",
   "version": "0.18.0",
   "private": true,
@@ -16,7 +16,7 @@
   "activationEvents": ["workspaceContains:**/*.md", "workspaceContains:**/*.adoc", "onStartupFinished"],
   "contributes": {
     "configuration": {
-      "title": "TypeGraph",
+      "title": "Typed Graph",
       "properties": {
         "typegraph.schemaFolder": {
           "type": "string",
@@ -80,7 +80,7 @@
       }
     },
     "viewsContainers": {
-      "activitybar": [{ "id": "typegraph", "title": "TypeGraph", "icon": "media/activity.svg" }]
+      "activitybar": [{ "id": "typegraph", "title": "Typed Graph", "icon": "media/activity.svg" }]
     },
     "views": {
       "typegraph": [
@@ -90,22 +90,22 @@
     "viewsWelcome": [
       {
         "view": "typegraph.backlinks",
-        "contents": "Open a markdown or source file to see its typed backlinks.\n[Set up TypeGraph](command:typegraph.setup)",
+        "contents": "Open a markdown or source file to see its typed backlinks.\n[Set up Typed Graph](command:typegraph.setup)",
         "when": "typegraph.needsSetup"
       }
     ],
     "commands": [
-      { "command": "typegraph.openGraph", "title": "TypeGraph: Open Graph", "icon": "$(graph)" },
-      { "command": "typegraph.openFullGraph", "title": "TypeGraph: Open Full Graph", "icon": "$(type-hierarchy)" },
-      { "command": "typegraph.exportGraphHtml", "title": "TypeGraph: Export Graph as HTML", "icon": "$(file-code)" },
-      { "command": "typegraph.exportGraphPdf", "title": "TypeGraph: Export Graph as PDF", "icon": "$(file-pdf)" },
-      { "command": "typegraph.setup", "title": "TypeGraph: Set Up TypeGraph" },
-      { "command": "typegraph.refresh", "title": "TypeGraph: Refresh Index", "icon": "$(refresh)" },
-      { "command": "typegraph.newNote", "title": "TypeGraph: New Typed Note", "icon": "$(new-file)" },
-      { "command": "typegraph.newChildNote", "title": "TypeGraph: New Child Note (Luhmann id)" },
-      { "command": "typegraph.newSiblingNote", "title": "TypeGraph: New Sibling Note (Luhmann id)" },
-      { "command": "typegraph.syncInverseEdges", "title": "TypeGraph: Write missing inverse edges in the vault" },
-      { "command": "typegraph.syncInverseEdgesNote", "title": "TypeGraph: Write missing inverse edges of the current note" }
+      { "command": "typegraph.openGraph", "title": "Typed Graph: Open Graph", "icon": "$(graph)" },
+      { "command": "typegraph.openFullGraph", "title": "Typed Graph: Open Full Graph", "icon": "$(type-hierarchy)" },
+      { "command": "typegraph.exportGraphHtml", "title": "Typed Graph: Export Graph as HTML", "icon": "$(file-code)" },
+      { "command": "typegraph.exportGraphPdf", "title": "Typed Graph: Export Graph as PDF", "icon": "$(file-pdf)" },
+      { "command": "typegraph.setup", "title": "Typed Graph: Set Up Typed Graph" },
+      { "command": "typegraph.refresh", "title": "Typed Graph: Refresh Index", "icon": "$(refresh)" },
+      { "command": "typegraph.newNote", "title": "Typed Graph: New Typed Note", "icon": "$(new-file)" },
+      { "command": "typegraph.newChildNote", "title": "Typed Graph: New Child Note (Luhmann id)" },
+      { "command": "typegraph.newSiblingNote", "title": "Typed Graph: New Sibling Note (Luhmann id)" },
+      { "command": "typegraph.syncInverseEdges", "title": "Typed Graph: Write missing inverse edges in the vault" },
+      { "command": "typegraph.syncInverseEdgesNote", "title": "Typed Graph: Write missing inverse edges of the current note" }
     ],
     "menus": {
       "view/title": [
@@ -122,9 +122,9 @@
     }
   },
   "dependencies": {
-    "@obsigraph/core": "*",
-    "@obsigraph/graph-ui": "*",
-    "@obsigraph/node-vault": "*"
+    "@typedgraph/core": "*",
+    "@typedgraph/graph-ui": "*",
+    "@typedgraph/node-vault": "*"
   },
   "devDependencies": {
     "@types/vscode": "^1.90.0",

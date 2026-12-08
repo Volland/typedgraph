@@ -1,7 +1,7 @@
 import { AbstractInputSuggest, App, PluginSettingTab, Setting, type SettingControl, type SettingDefinitionItem, type SettingGroup, type SettingGroupItem, type TFolder } from 'obsidian';
 import type ObsigraphPlugin from './main';
 import { htmlToFragment } from './utils/html-utils';
-import { DEFAULT_BASE_IRI, DEFAULT_INVERSE_HEADING, DEFAULT_MAX_PATH_DEPTH, DEFAULT_SCHEMA_FOLDER, type CodeMode, type DeletionPolicy, type EdgeStyle, type InversePlacement, type NodeStyle, type SourceOfTruth } from '@obsigraph/core';
+import { DEFAULT_BASE_IRI, DEFAULT_INVERSE_HEADING, DEFAULT_MAX_PATH_DEPTH, DEFAULT_SCHEMA_FOLDER, type CodeMode, type DeletionPolicy, type EdgeStyle, type InversePlacement, type NodeStyle, type SourceOfTruth } from '@typedgraph/core';
 import { parseEdgeStyles, parseTypeStyles } from './render/styles';
 
 export interface ObsigraphSettings {

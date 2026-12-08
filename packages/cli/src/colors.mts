@@ -1,5 +1,5 @@
 import { WriteStream } from "node:tty";
-import type { MessagePart, MessageRole } from "@obsigraph/core";
+import type { MessagePart, MessageRole } from "@typedgraph/core";
 import { readFileSync } from "node:fs";
 import { InspectColor, styleText } from "node:util";
 import brightTheme from "./themes/bright.json" with { type: "json" };
