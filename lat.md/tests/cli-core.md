@@ -66,6 +66,10 @@ Aliases share a line, and a string or choice option shows its raw placeholder, e
 
 `helpText` prints the global options and then every command with its summary, names padded to the longest (at least eight characters).
 
+### Wrapped command summaries
+
+A command summary that would run past 80 columns in the main help wraps at word boundaries, continued under the summary column, like an option description.
+
 ### Command help layout
 
 `commandHelpText` aligns the command's options and the global options in one column, and leaves out the `Options:` section for a command without options.

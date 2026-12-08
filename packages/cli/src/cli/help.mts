@@ -81,16 +81,19 @@ export function optionLines(rows: readonly Row[], width = labelWidth(rows)): str
   });
 }
 
-/** The main help: global options, then every command with its summary. */
 /** Split an option table into the current options and the deprecated ones, keeping declaration order. */
 function byDeprecation(flags: Record<string, FlagInfo>): [current: Record<string, FlagInfo>, deprecated: Record<string, FlagInfo>] {
   const entries = Object.entries(flags);
   return [Object.fromEntries(entries.filter(([, f]) => !f.deprecated)), Object.fromEntries(entries.filter(([, f]) => f.deprecated))];
 }
 
+/**
+ * The main help: global options, then every command with its summary. The commands get a column of their own,
+ * at least eight characters wide, and their summaries wrap like option descriptions.
+ */
 export function helpText(commands: readonly Command[], globalFlags: Record<string, FlagInfo>): string {
-  const width = Math.max(...commands.map((c) => c.name.length), 8);
-  const lines = commands.map((c) => `  ${c.name.padEnd(width)}  ${c.summary}`);
+  const commandList = commands.map((c) => ({ label: c.name, description: c.summary }));
+  const lines = optionLines(commandList, Math.max(labelWidth(commandList), 8));
   const [current, deprecated] = byDeprecation(globalFlags);
   const rows = [optionRows(current), optionRows(deprecated)];
   const column = labelWidth(rows.flat());

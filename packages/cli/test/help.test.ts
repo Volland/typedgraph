@@ -47,6 +47,18 @@ describe('helpText', () => {
     expect(text).toContain('\n  ab        ab things\n  c         c things\n');
   });
 
+  // @lat: [[tests/cli-core#Help#Wrapped command summaries]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Wrapped command summaries]] {level: unit}
+  it('wraps command summaries at the line width, continued under the summary column', () => {
+    const summary = 'Find the things a project declares, then check each of them against the schema notes it names';
+    const text = helpText([command('check', { summary }), command('ab')], GLOBALS);
+    const indent = ' '.repeat(12);
+    expect(text).toContain(
+      ['Commands:', '  check     Find the things a project declares, then check each of them against', `${indent}the schema notes it names`, '  ab        ab things', ''].join('\n'),
+    );
+    for (const line of text.split('\n')) expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);
+  });
+
   // @lat: [[tests/cli-core#Help#Deprecated options]]
   it('lists deprecated global options in a section of their own, in the same column', () => {
     const text = helpText([command('check')], { ...GLOBALS, 'old-flag': { kind: 'bool', deprecated: true, description: 'same as --json' } });
