@@ -70,7 +70,7 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
 }
 
 const EXPORT_FLAGS = flags({
-  format: { kind: 'choice', choices: ['lat', 'okf'], description: 'a lat.md folder or an OKF bundle (default: lat)' },
+  format: { kind: 'choice', choices: ['lat', 'okf'], default: 'lat', description: 'a lat.md folder or an OKF bundle (default: lat)', errorMessage: (v) => `unknown format "${v}"; expected lat or okf` },
   vault: VAULT_FLAG,
   folder: { kind: 'string', placeholder: 'sub', description: 'export only this subfolder of the vault' },
   force: { kind: 'bool', description: 'write into a target directory that is not empty' },
@@ -92,11 +92,7 @@ export const exportCmd = command({
       ctx.err(`usage: ${usageText(exportCmd)}\n`);
       return EXIT_ERROR;
     }
-    const format = flags.get('format') ?? 'lat';
-    if (format !== 'lat' && format !== 'okf') {
-      ctx.err(`unknown format "${format}"; expected lat or okf\n`);
-      return EXIT_ERROR;
-    }
+    const format = flags.get('format');
     const out = resolve(ctx.cwd, outArg);
     const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
     const relativeFolder = flags.get('folder');

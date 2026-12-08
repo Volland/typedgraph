@@ -96,10 +96,6 @@ function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
 async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>): Promise<number> {
   const started = Date.now();
   const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');
-  if (format !== 'text' && format !== 'json' && format !== 'sarif') {
-    ctx.err(`unknown format "${format}"; expected text, json or sarif\n`);
-    return EXIT_ERROR;
-  }
   const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
     ctx.err(`${vault} is not a directory\n`);
@@ -138,7 +134,7 @@ const VALIDATE_FLAGS = flags({
   'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
   'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
   strict: { kind: 'bool', description: 'exit 1 on warnings too' },
-  format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)' },
+  format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)', errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
 });
 
 export const validate = command({

@@ -106,7 +106,7 @@ describe('tg validate', () => {
     const m = await tg(v, 'validate', '--vault', 'nope');
     expect(m.code).toBe(2);
     expect(m.err).toContain('is not a directory');
-    expect((await tg(v, 'validate', '--format', 'xml')).code).toBe(2);
+    expect(await tg(v, 'validate', '--format', 'xml')).toEqual({ code: 2, out: '', err: 'unknown format "xml"; expected text, json or sarif\n' });
   });
 
   // @tg: verifies:: [[tests/tg-validate#Selecting findings]] {since: "2026-10-09", level: unit}
