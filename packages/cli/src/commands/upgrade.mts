@@ -239,8 +239,9 @@ export const upgrade = command({
       for (const c of plan.changes) ctx.out(`  ${c.before === null ? '+ new    ' : '~ updated'} ${c.path}\n`);
       if (plan.ontology.length) ctx.out(`  ${inSchemaFolder(ONTOLOGY_SCHEMA, setup.schemaFolder)} gains ${plan.ontology.length} description${plan.ontology.length === 1 ? '' : 's'} or declaration${plan.ontology.length === 1 ? '' : 's'}; nothing in it is overwritten.\n`);
       for (const n of notes) ctx.out(`Note: ${n}\n`);
+      const { fmt } = ctx;
       if (dryRun) {
-        for (const c of plan.changes) ctx.out(`\n${unifiedDiff(c.path, c.before, c.after)}\n`);
+        for (const c of plan.changes) ctx.out(`\n${unifiedDiff(c.path, c.before, c.after, fmt)}\n`);
         ctx.out(`\nDry run: ${plan.changes.length} file${plan.changes.length === 1 ? '' : 's'} would change. Run tg upgrade without --dry-run to apply.\n`);
       } else if (interactive) {
         let pick = await ctx.select!('Apply these changes?', [
@@ -249,7 +250,7 @@ export const upgrade = command({
           { id: 'cancel', label: 'Cancel' },
         ]);
         if (pick === 'diff') {
-          for (const c of plan.changes) ctx.out(`\n${unifiedDiff(c.path, c.before, c.after)}\n`);
+          for (const c of plan.changes) ctx.out(`\n${unifiedDiff(c.path, c.before, c.after, fmt)}\n`);
           pick = await ctx.select!('Apply these changes?', [
             { id: 'apply', label: 'Apply' },
             { id: 'cancel', label: 'Cancel' },

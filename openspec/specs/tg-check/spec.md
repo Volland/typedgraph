@@ -50,6 +50,17 @@ The system SHALL report every broken wiki link, broken code reference (including
 - **WHEN** a requirement has no `implements` annotation
 - **THEN** `tg check` does not report it
 
+### Requirement: Colored check output
+When color is allowed (see the tg-cli Color opt-out requirement), `tg check` SHALL show each finding's location in gray, every `[[wiki link]]` in a message in cyan, the error count in red, the success line in green, the word `warning` in yellow and the scan summary in gray. The text with the escape sequences removed SHALL be exactly the text printed without color, so the findings still compare with `lat check`.
+
+#### Scenario: Colored findings
+- **WHEN** `tg check` finds a broken link in a terminal that shows color
+- **THEN** the location, the link and the error count are colored, and stripping the escape sequences gives the same findings as `tg check --no-color`
+
+#### Scenario: Colored success
+- **WHEN** `tg check` passes in a terminal that shows color
+- **THEN** `All checks passed` is printed in green
+
 ### Requirement: Parity with lat.md
 The system SHALL produce the same set of findings as `lat check` on every fixture project in the parity suite, except for differences recorded as intentional.
 

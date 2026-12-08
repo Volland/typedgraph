@@ -1,3 +1,4 @@
+import { edgeName, joinParts, msg, propertyName, propertyValue, type Message } from '../message.js';
 import type { Diagnostic } from '../edges/parse.js';
 import type { Props } from '../edges/props.js';
 import type { Graph, GraphEdge, GraphNode, GraphView } from '../graph/graph.js';
@@ -106,7 +107,7 @@ export function loneEnds(view: CanonicalView): Diagnostic[] {
       line: e.line,
       column: 0,
       code: 'missing-inverse',
-      message: `Edge '${e.written?.type ?? e.type}' to ${title(to)} is written only here; ${title(to)} has no '${e.sign < 0 ? '-' : ''}${back}:: [[${title(from)}]]' (tg inverses --write adds it)`,
+      ...marked(msg`Edge '${edgeName(e.written?.type ?? e.type)}' to ${title(to)} is written only here; ${title(to)} has no '${e.sign < 0 ? '-' : ''}${edgeName(back)}:: [[${title(from)}]]' (tg inverses --write adds it)`),
     });
   }
   return out;
@@ -183,7 +184,7 @@ export function buildView(graph: GraphView, sem: EdgeSemantics): CanonicalView {
           line: other.line,
           column: 0,
           code: 'inverse-mismatch',
-          message: `Edge '${g.type}' from ${String(label(keep.source))} to ${String(label(keep.target))} is written on both ends with different properties (${diff.join('; ')}); both ends must agree`,
+          ...marked(msg`Edge '${edgeName(g.type)}' from ${String(label(keep.source))} to ${String(label(keep.target))} is written on both ends with different properties (${joinParts(diff, '; ')}); both ends must agree`),
         });
       }
       replace.set(keep.id, { ...keep, props: { ...other.props, ...keep.props }, merged: [...(keep.merged ?? []), other.id] });
@@ -208,7 +209,7 @@ export function buildView(graph: GraphView, sem: EdgeSemantics): CanonicalView {
         line: other.line,
         column: 0,
         code: 'inverse-mismatch',
-        message: `Edge '${g.type}' between ${String(label(g.ends[0]))} and ${String(label(g.ends[1]))} is asserted on one end and denied on the other; both ends must agree`,
+        ...marked(msg`Edge '${edgeName(g.type)}' between ${String(label(g.ends[0]))} and ${String(label(g.ends[1]))} is asserted on one end and denied on the other; both ends must agree`),
       });
     }
   }
@@ -262,12 +263,15 @@ function push(m: Map<string, GraphEdge[]>, k: string, e: GraphEdge): void {
 }
 
 /** Properties the two ends of one edge disagree on; `id` is each written edge's own and is not compared. */
-function propDiff(a: Props, b: Props): string[] {
-  const out: string[] = [];
+function propDiff(a: Props, b: Props): Message[] {
+  const out: Message[] = [];
   const show = (v: unknown) => (v === undefined ? '(none)' : JSON.stringify(v));
   for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
     if (k === 'id') continue;
-    if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out.push(`${k}: ${show(a[k])} vs ${show(b[k])}`);
+    if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out.push(msg`${propertyName(k)}: ${propertyValue(show(a[k]))} vs ${propertyValue(show(b[k]))}`);
   }
   return out;
 }
+
+/** A diagnostic's `message` and `messageParts` from one message. */
+const marked = (m: Message) => ({ message: m.text, messageParts: m.parts });

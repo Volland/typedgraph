@@ -9,7 +9,8 @@ const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: 
 async function call(root: string, io: Io, args: string[]): Promise<{ text: string; isError: boolean }> {
   let out = '';
   let err = '';
-  const code = await run(['--dir', root, ...args], { ...io, out: (t) => (out += t), err: (t) => (err += t) });
+  // Tool results go to agents, so they are never colored, whatever FORCE_COLOR says.
+  const code = await run(['--dir', root, '--no-color', ...args], { ...io, out: (t) => (out += t), err: (t) => (err += t) });
   return { text: out || err, isError: code === EXIT_ERROR };
 }
 

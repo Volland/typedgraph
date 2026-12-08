@@ -1,5 +1,12 @@
-/** Unified-style diff of two texts, enough to review what `tg init` would change. */
-export function unifiedDiff(path: string, before: string | null, after: string): string {
+import type { Formatter, StyleOptions } from './colors.mjs';
+
+/**
+ * Unified-style diff of two texts, enough to review what `tg init`, `tg upgrade` and `tg migrate` would change.
+ * With a formatter its lines are colored (`---`/`+++` bold, `+` green, `-` red, `@@` cyan), so the result is for
+ * printing only: every caller passes it to `ctx.out`, never to a file.
+ */
+// @tg: implements:: [[openspec:tg-cli#Colored diffs]]
+export function unifiedDiff(path: string, before: string | null, after: string, fmt?: Formatter<StyleOptions>): string {
   const a = before === null ? [] : before.split('\n');
   const b = after.split('\n');
   const head = [`--- ${before === null ? '/dev/null' : `a/${path}`}`, `+++ b/${path}`];
@@ -34,5 +41,7 @@ export function unifiedDiff(path: string, before: string | null, after: string):
     out.push(l);
     last = idx;
   });
-  return [...head, ...out].join('\n');
+  if (!fmt) return [...head, ...out].join('\n');
+  const color = (l: string) => (l === '@@' ? fmt.diffHunk(l) : l[0] === '+' ? fmt.diffAdded(l) : l[0] === '-' ? fmt.diffRemoved(l) : fmt.diffUnchanged(l));
+  return [...head.map((h) => fmt.diffHeader(h)), ...out.map(color)].join('\n');
 }

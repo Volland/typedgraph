@@ -203,8 +203,16 @@ describe('canonical edge view', () => {
 
     const differ = vault([ontology, note('Ada.md', 'Person', '- worksAt:: [[Acme]] {role: engineer}'), note('Acme.md', 'Company', '\n- hasEmployee:: [[Ada]] {role: manager}')]);
     const set = schemasFromGraph(differ, 'Types/');
-    expect(canonicalView(differ, set).diagnostics).toEqual([
+    const diagnostics = canonicalView(differ, set).diagnostics;
+    expect(diagnostics.map(({ messageParts: _, ...d }) => d)).toEqual([
       { path: 'Acme.md', line: 1, column: 0, code: 'inverse-mismatch', message: `Edge 'worksAt' from Ada to Acme is written on both ends with different properties (role: "engineer" vs "manager"); both ends must agree` },
+    ]);
+    // The names in the message are marked for colored output.
+    expect(diagnostics[0]!.messageParts!.filter((p) => typeof p !== 'string')).toEqual([
+      { role: 'edge', text: 'worksAt' },
+      { role: 'property', text: 'role' },
+      { role: 'value', text: '"engineer"' },
+      { role: 'value', text: '"manager"' },
     ]);
     expect(validateSchemas(differ, set).map((d) => d.code)).toEqual(['inverse-mismatch']);
   });

@@ -170,6 +170,124 @@ An option only a sibling sub-command declares is an unknown option (exit 2), sin
 
 When the words name no sub-command, the nearest command on the path with a `run` gets them; when there is none, the usage lines are printed and the exit code is 2.
 
+## Color opt-out
+
+How `--no-color` and `NO_COLOR` reach output that commands do not print themselves, described in [[cli#Color output]].
+
+### Picker without color
+
+The terminal checklist and single choice draw their title, hint line and markers with no SGR sequence when color is off and with them when it is on, and still move the cursor to redraw.
+
+### Pickers get the color setting
+
+`run` hands the pickers of `tg init` the same color setting as the command: off under `--no-color`, on without it.
+
+### No-color flag
+
+`--no-color` turns color off, whatever the environment holds.
+
+### NO_COLOR set
+
+A `NO_COLOR` with any value, `false` included, turns color off; it is read from the environment `run` is given, not from the process.
+
+### NO_COLOR empty
+
+A `NO_COLOR` set to the empty string turns color off too, as Node's `styleText` does.
+
+## Color by default
+
+When `tg` colors without an opt-out, mirroring Node's `styleText` for stdout, described in [[cli#Color output]].
+
+### Piped output
+
+A terminal that supports color gets color; the same command writing to a pipe, or to a host that does not say it is a terminal, does not.
+
+### FORCE_COLOR to a pipe
+
+`FORCE_COLOR` set to empty, `1`, `true`, `2` or `3` colors output that is not a terminal.
+
+### FORCE_COLOR off
+
+`FORCE_COLOR` set to `0` or `false` turns color off even in a terminal.
+
+### Dumb terminal
+
+A terminal with `TERM=dumb`, without `TERM` (outside Windows) or with `NODE_DISABLE_COLORS` is not colored.
+
+### No-color flag beats FORCE_COLOR
+
+`--no-color` turns color off even with `FORCE_COLOR=1`.
+
+### FORCE_COLOR beats NO_COLOR
+
+`FORCE_COLOR=1` colors even with `NO_COLOR` set, empty or not, and with output that is not a terminal, as in Node's `styleText`.
+
+## Colored findings
+
+How `ontology check`, `okf check` and `validate` color their findings through the shared helpers, described in [[cli#Color output]].
+
+### Colored ontology check
+
+Locations are gray; edge names (the unknown one and its suggestion), type names, property names and values have the `tg ontology` styles; the count is red; the stripped text equals the `--no-color` text; JSON has plain messages only.
+
+### Colored OKF check
+
+Locations and the path of an unresolved link are gray, `description` has the property name style, the error count is red and the warning count yellow, and the stripped text equals the `--no-color` text.
+
+### Colored validate
+
+The severities are red and yellow, the codes gray and the summary red, and the stripped text equals the `--no-color` text.
+
+### Marked names
+
+`formatMessage` styles each marked name of a message by its role and highlights links in the plain runs; without color, or when the parts do not spell the message, it prints the plain message.
+
+## Color themes
+
+How `--theme` picks the styles of the colored output, described in [[cli#Color output]].
+
+### Monochrome theme
+
+`--theme monochrome` before the command gives the monochrome styles, and the stripped text equals the default theme's.
+
+### Unknown theme
+
+`--theme neon` after the command exits 2 with an error listing the themes and recommending `./`, `../` or `/` for a theme file, and the command does not run; a bare `mine.json` gets the same error, suggesting `./mine.json`.
+
+### Theme file
+
+`--theme` with an absolute or a relative path to a JSON theme file styles the output with the file's styles, unset keys taking the base styles, and the stripped text equals the default theme's.
+
+### Bad theme file
+
+A theme file that cannot be read or used exits 2 before the command runs, with an error naming the file and the problem.
+
+The cases: a missing file, invalid JSON, a non-object, missing `styles`, an unknown style key or format, a non-string style, a cycle of key references and, on a Node older than 26.1, a hex color.
+
+### Theme without color
+
+`--theme monochrome` with `--no-color` prints no escape sequences.
+
+## Colored ontology listing
+
+How the headings and labels of `tg ontology` are styled, described in [[cli#Color output]].
+
+### Heading keys
+
+`Types`, `Edge types` and the `properties:`, `attributes:`, `elements:`, `edges:` and `sections:` labels each take their own style key, and the output strips to the `--no-color` text.
+
+## Colored diffs
+
+How the diffs of `init`, `upgrade` and `migrate` are colored, described in [[cli#Color output]].
+
+### Diff lines
+
+`unifiedDiff` with a formatter makes headers bold, `+` lines green, `-` lines red and `@@` cyan, leaves context plain unless `diffUnchanged` is styled, and strips to the plain diff; with color off it changes nothing.
+
+### Dry runs
+
+`init --dry-run` and `migrate --dry-run` print colored diffs that strip to their `--no-color` text.
+
 ## Single bundled package
 
 The package ships as one npm package.

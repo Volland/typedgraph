@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { flag, flags, parseArgs, type FlagInfo } from './cli/args.mjs';
 import { commandHelpText, helpText, usageText } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
+import { createFormatter, isThemePath, loadThemeFile, resolveTheme, shouldColorize, THEME_NAMES, type StyleOptions } from './colors.mjs';
 import { globalRegistry } from './cli/registry.mjs';
 import { Ctx, Io } from './cli/context.mjs';
 import { Command } from './cli/command.mjs';
@@ -15,6 +16,12 @@ declare const __TG_VERSION__: string;
 export const VERSION = typeof __TG_VERSION__ === 'string' ? __TG_VERSION__ : 'dev';
 
 /** Exit codes: findings are not errors in the tool itself. */
+/**
+ * A value as indented JSON for `--json` output, without the `messageParts` that findings carry for colored text,
+ * so JSON output is the same whether or not a message was marked.
+ */
+export const toJson = (value: unknown): string => JSON.stringify(value, (key, v: unknown) => (key === 'messageParts' ? undefined : v), 2);
+
 export const EXIT_OK = 0;
 // @tg: implements:: [[openspec:tg-cli#Output and exit codes]]
 export const EXIT_FINDINGS = 1;
@@ -27,6 +34,7 @@ export const GLOBAL_FLAGS = flags({
   dir: { kind: 'string', placeholder: 'path', description: 'project root (default: nearest lat.md/, tg.md/ or .tg/ above the cwd)' },
   json: { kind: 'bool', description: 'machine-readable output' },
   'no-color': { kind: 'bool', description: 'disable color' },
+  theme: { kind: 'string', placeholder: 'name', default: 'default', description: `color theme: ${THEME_NAMES.join(', ')} (default: default), or the path of a theme file (./my-theme.json)` },
   verbose: { kind: 'bool', description: 'extra diagnostics' },
   version: VERSION_FLAG,
   V: VERSION_FLAG,
@@ -84,7 +92,36 @@ export async function run(argv: string[], io: Io): Promise<number> {
         return EXIT_ERROR;
       }
     }
-    const ctx: Ctx = { ...io, root: root ?? resolve(io.cwd), json: parsed.flags.get('json'), verbose: parsed.flags.get('verbose') };
+    const theme = parsed.flags.get('theme');
+    let styles: StyleOptions;
+    if (typeof theme === 'string' && isThemePath(theme)) {
+      // A value with a path separator or drive colon is a theme file, relative to the working directory.
+      try {
+        styles = loadThemeFile(resolve(io.cwd, theme)).styles;
+      } catch (e) {
+        io.err(`cannot use theme file "${theme}": ${e instanceof Error ? e.message : String(e)}\n`);
+        return EXIT_ERROR;
+      }
+    } else if (typeof theme === 'string' && THEME_NAMES.includes(theme)) {
+      styles = resolveTheme(theme);
+    } else {
+      const named = typeof theme === 'string' ? `"${theme}"` : '(none given)';
+      const file = typeof theme === 'string' && theme ? theme : 'my-theme.json';
+      io.err(`unknown theme ${named}; choose one of: ${THEME_NAMES.join(', ')}, or give a theme file as a path starting with ./, ../ or / (such as ./${file})\n`);
+      return EXIT_ERROR;
+    }
+    const color = shouldColorize(parsed.flags.has('no-color'), io.isTTY === true, io.env);
+    const ctx: Ctx = {
+      ...io,
+      root: root ?? resolve(io.cwd),
+      json: parsed.flags.get('json'),
+      verbose: parsed.flags.get('verbose'),
+      color,
+      fmt: createFormatter(styles, color),
+      // Pickers draw their own styling, so they get the same color decision as the command's output.
+      ...(io.choose ? { choose: (title, items) => io.choose!(title, items, { color }) } : {}),
+      ...(io.select ? { select: (title, items) => io.select!(title, items, { color }) } : {}),
+    };
     return await command.run(ctx, parsed.positionals.slice(runs + 1), parsed.flags);
   } catch (e) {
     io.err(`tg: ${e instanceof Error ? e.message : String(e)}\n`);
@@ -139,8 +176,8 @@ function treeFlags(cmd: Command): Record<string, FlagInfo> {
   return Object.assign({}, ...Object.values(cmd.subCommands ?? {}).map(treeFlags), cmd.flags);
 }
 
-// `--dir x check`: x is a flag value, not the command.
+// `--dir x check`, `--theme x check`: x is a flag value, not the command.
 function isFlagValue(argv: string[], a: string): boolean {
   const i = argv.indexOf(a);
-  return i > 0 && argv[i - 1] === '--dir';
+  return i > 0 && (argv[i - 1] === '--dir' || argv[i - 1] === '--theme');
 }

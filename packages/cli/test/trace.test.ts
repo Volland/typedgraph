@@ -1,10 +1,12 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { stripVTControlCharacters } from 'node:util';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { scanAnnotations, SpecIndex } from '@obsigraph/core';
 import { run } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
+import { useTestTheme } from './support/test-theme.js';
 
 const TG = '@' + 'tg:';
 
@@ -187,6 +189,8 @@ describe('Docs frontmatter and check', () => {
 });
 
 describe('Trace command', () => {
+  // Colored output is checked against the fixed test palette, not the shipped default theme.
+  useTestTheme();
   const traced = () =>
     withSpecs({
       'src/auth.ts': `// ${TG} implements:: [[openspec:auth#Login]]\nexport function login() {}\n`,
@@ -203,6 +207,46 @@ describe('Trace command', () => {
     expect(r.out).toContain('implements  src/auth.ts#login:1');
     expect(r.out).toContain('✓ scenario  Expired token  test/auth.test.ts:3 "rejects expired tokens"');
     expect(r.out).toContain('✗ Logout  — unimplemented, unverified, undocumented');
+  });
+
+  // @lat: [[tests/tg-trace#Trace command#Colored trace]]
+  // @tg: verifies:: [[openspec:tg-trace#Colored trace output#Colored marks and states]] {level: unit}
+  it('colors marks with their titles, states, locations, headers and totals, and strips to the plain text', async () => {
+    // Output is not a terminal here: FORCE_COLOR in the tg environment turns Ctx.color on, and in the process
+    // environment makes node:util styleText color too.
+    vi.stubEnv('FORCE_COLOR', '1');
+    vi.stubEnv('NO_COLOR', undefined);
+    const adr = (title: string, status: string) => `---\nstatus: ${status}\ndate: 2026-01-01\n---\n# ${title}\n\n## Decision Outcome\n\nWe do it.\n`;
+    const root = withSpecs({
+      'src/auth.ts': `// ${TG} implements:: [[openspec:auth#Login]]\nexport function login() {}\n`,
+      'test/auth.test.ts': `// ${TG} verifies:: [[openspec:auth#Login#Valid password]]\nit('accepts a valid password', () => {});\n`,
+      'openspec/changes/add-2fa/specs/auth/spec.md': CHANGE_SPEC,
+      'docs/adr/0001-use-postgres.md': adr('Use Postgres', 'superseded by ADR-0002'),
+      'docs/adr/0002-use-sqlite.md': adr('Use SQLite', 'accepted'),
+    });
+    const io = (env: Record<string, string>) => {
+      let out = '';
+      return { io: { cwd: root, out: (t: string) => (out += t), err: (t: string) => (out += t), env }, out: () => out };
+    };
+    const colored = io({ FORCE_COLOR: '1' });
+    const plain = io({ FORCE_COLOR: '1' });
+    expect(await run(['trace'], colored.io)).toBe(0);
+    expect(await run(['trace', '--no-color'], plain.io)).toBe(0);
+    vi.unstubAllEnvs();
+    const out = colored.out();
+    const color = (code: number, close: number) => (text: string) => `\x1b[${code}m${text}\x1b[${close}m`;
+    const [green, red, yellow, gray, bold] = [color(32, 39), color(31, 39), color(33, 39), color(90, 39), color(1, 22)];
+    expect(plain.out()).not.toMatch(/\x1b\[/);
+    expect(stripVTControlCharacters(out)).toBe(plain.out());
+    expect(out).toContain(`\n${bold('auth')}  `);
+    expect(out).toContain(`  ${red('✗')} ${red('Login')}  — ${red('unverified, undocumented')}`);
+    expect(out).toContain(`      implements  ${gray('src/auth.ts#login:1')}`);
+    expect(out).toContain(`      ${green('✓')} scenario  ${green('Valid password')}  ${gray('test/auth.test.ts:1')} "accepts a valid password"`);
+    expect(out).toContain(`      ${red('✗')} scenario  ${red('Expired token')}`);
+    expect(out).toContain(`(${yellow('pending in add-2fa')})`);
+    expect(out).toContain(`(${yellow('removed by add-2fa')})`);
+    expect(out).toContain(`  ${gray('·')} ${gray('0001 Use Postgres')} (${gray('retired: superseded')})`);
+    expect(out).toMatch(/\x1b\[1m\d+ requirements: \d+ implemented, \d+ verified, \d+ documented\x1b\[22m/);
   });
 
   // @tg: verifies:: [[tests/tg-trace#Trace command#Strict gap]] {since: "2026-10-08", level: unit}

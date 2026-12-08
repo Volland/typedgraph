@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tg color schemes</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #667085; --line: #e3e6eb;
+  --accent: #3b5bdb; --bad: #c92a2a; --chip: #eef1f5; --flash: #fff3bf;
+  --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111318; --panel: #1a1d24; --text: #e4e7ec; --muted: #98a2b3; --line: #2c313b;
+    --accent: #7c95ff; --bad: #ff8787; --chip: #262a33; --flash: #4a3f12;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111318; --panel: #1a1d24; --text: #e4e7ec; --muted: #98a2b3; --line: #2c313b;
+  --accent: #7c95ff; --bad: #ff8787; --chip: #262a33; --flash: #4a3f12;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header.top { padding: 16px 20px 8px; }
+h1 { font-size: 18px; margin: 0 0 4px; }
+.sub { color: var(--muted); margin: 0; max-width: 900px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; padding: 10px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; }
+.field { display: flex; flex-direction: column; gap: 2px; }
+.field > span { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+select, input[type=text], textarea, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+/* The scheme selectors grow with their longest name, but never past the Name input. */
+.bar { --name-width: 218px; }
+#name { box-sizing: border-box; width: var(--name-width); }
+#scheme, #compare { box-sizing: border-box; max-width: var(--name-width); text-overflow: ellipsis; }
+input[type=text][readonly] { color: var(--muted); background: var(--bg); border-style: dashed; cursor: default; }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.group { display: flex; gap: 4px; }
+/* The outputs take one column each (the scheme, and the one it is compared with) beside the editor; with the editor collapsed they share the full width. */
+main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); gap: 16px; padding: 16px 20px 40px; }
+main.comparing { grid-template-columns: minmax(0, 2.4fr) minmax(360px, 1fr); }
+main.collapsed { grid-template-columns: minmax(0, 1fr); }
+main.collapsed .editor { display: none; }
+@media (max-width: 980px) { main, main.comparing { grid-template-columns: minmax(0, 1fr); } }
+.terms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-items: start; }
+.terms.side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1200px) { main:not(.collapsed) .terms.side { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .terms.side { grid-template-columns: minmax(0, 1fr); } }
+#toggle-editor { position: fixed; right: 20px; bottom: 20px; z-index: 6; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); border-radius: 999px; padding: 7px 14px; }
+.termwrap h2 { font-size: 12px; margin: 0 0 4px; color: var(--muted); font-weight: 600; }
+.term { border-radius: 8px; padding: 12px 14px; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; max-height: 75vh; overflow: auto; border: 1px solid var(--line); }
+.term span[data-k] { cursor: pointer; }
+.term span[data-k]:hover { outline: 1px dashed currentColor; outline-offset: 1px; }
+.term .invalid { text-decoration: underline wavy #ff6b6b; }
+@keyframes blink { 50% { opacity: 0; } }
+.editor { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; align-self: start; position: sticky; top: 70px; max-height: calc(100vh - 86px); overflow: auto; }
+.editor h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 6px; }
+.editor h3:first-child { margin-top: 0; }
+.row { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 3px 4px; border-radius: 6px; }
+.row.flash { background: var(--flash); transition: background .2s; }
+.row .key { font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; }
+.row .key small { color: var(--muted); }
+.row input { font: 12px var(--mono); width: 100%; padding: 4px 6px; }
+.row input.bad { border-color: var(--bad); }
+.row .chipview { font: 12px var(--mono); padding: 2px 6px; border-radius: 4px; white-space: nowrap; min-width: 92px; }
+.row .err { grid-column: 2 / 4; color: var(--bad); font-size: 12px; }
+.row .alias { grid-column: 2 / 4; color: var(--muted); font-size: 11.5px; }
+.formats { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
+.formats button { font: 11.5px var(--mono); padding: 2px 6px; background: var(--chip); border-color: transparent; }
+.formats button.on { border-color: var(--accent); }
+.hexrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; font-size: 12px; }
+.hexrow label { display: flex; align-items: center; gap: 4px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; background: var(--chip); font: 11.5px var(--mono); }
+.hexrow label.on { border-color: var(--accent); }
+.hexrow input[type=color] { width: 28px; height: 20px; padding: 0; border: none; background: none; }
+.hexrow button { font-size: 11.5px; padding: 2px 6px; }
+.hexrow .hint { margin: 0; }
+.hint { color: var(--muted); font-size: 12px; margin: 4px 0; }
+details.io { margin-top: 12px; }
+details.io textarea { width: 100%; min-height: 220px; font: 12px/1.4 var(--mono); }
+.notes { padding: 0 20px 24px; max-width: 1100px; }
+.notes li { margin: 4px 0; }
+code { font-family: var(--mono); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Color schemes for <code>tg</code></h1>
+  <p class="sub">Real output of the colored <code>tg</code> commands (<code>ontology</code>, <code>ontology check</code>, <code>check</code>, <code>validate</code>, <code>okf check</code>, <code>trace</code> and the diffs of <code>migrate</code>, <code>upgrade</code> and <code>init</code>) on the typedgraph repository and small fixtures, each run tagged with the style key that colored it. Pick a scheme, edit any key in the <code>styleText</code> syntax (space-separated formats, or another key's name to reuse its style, or empty for plain), and click a word in the output to jump to its key.</p>
+</header>
+
+<div class="bar">
+  <label class="field"><span>Scheme</span><select id="scheme"></select></label>
+  <label class="field"><span>Name</span><input type="text" id="name" size="18"></label>
+  <div class="field"><span>&nbsp;</span><div class="group">
+    <button id="add" title="New scheme from the current tg defaults">Add</button>
+    <button id="dup" title="Copy the selected scheme">Duplicate</button>
+    <button id="del" title="Delete the selected scheme">Delete</button>
+    <button id="restore" title="Put the built-in schemes back as they shipped">Restore built-ins</button>
+  </div></div>
+  <label class="field"><span>Compare with</span><select id="compare"></select></label>
+  <label class="field"><span>Terminal</span><select id="palette"></select></label>
+  <label class="field"><span>Output</span><select id="sample"></select></label>
+</div>
+
+<main>
+  <div class="terms" id="terms"></div>
+  <aside class="editor" id="editor">
+    <div id="desc" class="hint"></div>
+    <h3>Formats</h3>
+    <p class="hint">Click to add or remove a format on the focused key, or type a hex color such as <code>#ff8800</code> or <code>#f80</code>. Unknown names make <code>styleText</code> throw, so they are flagged.</p>
+    <div class="formats" id="formats"></div>
+    <div class="hexrow"><label id="hexpick" title="Set a #rrggbb foreground on the focused key">Hex color <input type="color" id="hex" value="#808080"></label><button id="hexoff" title="Remove the hex color from the focused key">Remove</button><span class="hint">24-bit, the same on every terminal palette; needs Node 26.1+.</span></div>
+    <div id="rows"></div>
+    <details class="io">
+      <summary>Export / import</summary>
+      <p class="hint">The scheme as a <code>StyleOptions</code> object for <code>packages/cli/src/colors.mts</code>. Paste JSON or this object literal here and press Import to load it into the selected scheme.</p>
+      <textarea id="io" spellcheck="false"></textarea>
+      <div class="group"><button id="copy">Copy</button><button id="import">Import</button><span id="iomsg" class="hint"></span></div>
+    </details>
+  </aside>
+</main>
+<button id="toggle-editor" aria-controls="editor"></button>
+</section>
+
+<script>
+const SAMPLES = /*DATA*/null;
+// themes() of packages/cli/src/colors.mts at generation time: [{ key, name, description, styles }].
+const THEMES = /*THEMES*/null;
+const DEFAULTS = (THEMES.find((t) => t.key === 'default') ?? THEMES[0]).styles;
+
+// Formats node:util styleText accepts: 'none' (a no-op, Node 22.17+) and Object.keys(util.inspect.colors).
+const FORMATS = 'none reset bold dim italic underline blink inverse hidden strikethrough doubleunderline framed overlined black red green yellow blue magenta cyan white gray redBright greenBright yellowBright blueBright magentaBright cyanBright whiteBright bgBlack bgRed bgGreen bgYellow bgBlue bgMagenta bgCyan bgWhite bgGray bgRedBright bgGreenBright bgYellowBright bgBlueBright bgMagentaBright bgCyanBright bgWhiteBright'.split(' ');
+const FORMAT_SET = new Set(FORMATS);
+// Hex colors, written as 24-bit (TrueColor) foreground colors: styleText takes them from Node 26.1 on.
+const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+const isFormat = (w) => FORMAT_SET.has(w) || HEX.test(w);
+/** #rgb or #rrggbb as #rrggbb. */
+const hex6 = (h) => (h.length === 4 ? '#' + [...h.slice(1)].map((c) => c + c).join('') : h).toLowerCase();
+const HEX_NOTE = 'hex colors need Node 26.1 or later; older Node throws on them';
+
+// DEFAULT_STYLE_OPTIONS of packages/cli/src/colors.mts at generation time; its keys are the page's keys.
+const KEYS = Object.keys(DEFAULTS);
+// Where each known key shows up; keys colors.mts adds later land in "Other keys" until they are placed here.
+const KNOWN_GROUPS = [
+  ['tg ontology: headings and labels', ['header', 'nodeTypeHeading', 'edgeTypeHeading', 'subHeader', 'propertyHeading', 'attributeHeading', 'elementHeading', 'edgeHeading', 'sectionHeading', 'number']],
+  ['tg ontology: names', ['nodeType', 'nodeTypeRef', 'nodeTypeAny', 'edgeType', 'edgeTypeRef', 'elementName', 'elementNameRef', 'propertyName', 'propertyType', 'propertyValue', 'propertyRequired', 'sectionPrefix', 'sectionName']],
+  ['tg ontology: text', ['description', 'instructions']],
+  ['Findings (check, ontology check, validate, okf check, trace)', ['location', 'wikiLink', 'success', 'error', 'warning', 'summary', 'diagnosticCode', 'heading', 'muted']],
+  ['Diffs (init, upgrade, migrate)', ['diffHeader', 'diffAdded', 'diffRemoved', 'diffUnchanged', 'diffHunk']],
+];
+const GROUPS = [
+  ...KNOWN_GROUPS.map(([title, keys]) => [title, keys.filter((k) => KEYS.includes(k))]),
+  ['Other keys', KEYS.filter((k) => !KNOWN_GROUPS.some(([, keys]) => keys.includes(k)))],
+].filter(([, keys]) => keys.length);
+
+/** A StyleOptions value as the page writes it: formats space-separated, an alias as the key's name. */
+const asText = (v) => (Array.isArray(v) ? v.join(' ') : String(v ?? ''));
+const CURRENT = Object.fromEntries(KEYS.map((k) => [k, asText(DEFAULTS[k])]));
+/** A full scheme: the current defaults with `overrides` on top, limited to the keys colors.mts has. */
+const scheme_ = (overrides) => Object.fromEntries(KEYS.map((k) => [k, k in overrides ? overrides[k] : CURRENT[k]]));
+
+/** tg's themes as schemes, with their styles as the page writes them. */
+const themeId = (key) => `tg:${key}`;
+const TG_SCHEMES = THEMES.map((t) => ({
+  id: themeId(t.key),
+  name: `${t.name} (built-in)`,
+  desc: [
+    t.description ? `${t.description[0].toUpperCase()}${t.description.slice(1).replace(/\.?$/, '.')}` : '',
+    `tg's ${t.key} theme as it ships.`,
+    // A theme still being written may set only some keys; the page shows the others plain rather than guess.
+    KEYS.some((k) => !(k in t.styles)) ? `It sets ${KEYS.filter((k) => k in t.styles).length} of the ${KEYS.length} keys; the rest show as plain here.` : '',
+  ].filter(Boolean).join(' '),
+  styles: Object.fromEntries(KEYS.map((k) => [k, k in t.styles ? asText(t.styles[k]) : ''])),
+}));
+const BUILTINS = [
+  ...TG_SCHEMES,
+];
+/** The built-in a scheme is, by id, or undefined for the viewer's own schemes. */
+const builtinOf = (sch) => BUILTINS.find((b) => b.id === sch?.id);
+const PALETTES = {
+  'VS Code Dark+': { bg: '#1e1e1e', fg: '#cccccc', c: ['#000000', '#cd3131', '#0dbc79', '#e5e510', '#2472c8', '#bc3fbc', '#11a8cd', '#e5e5e5', '#666666', '#f14c4c', '#23d18b', '#f5f543', '#3b8eea', '#d670d6', '#29b8db', '#e5e5e5'] },
+  'VS Code Light+': { bg: '#ffffff', fg: '#333333', c: ['#000000', '#cd3131', '#00bc00', '#949800', '#0451a5', '#bc05bc', '#0598bc', '#555555', '#666666', '#cd3131', '#14ce14', '#b5ba00', '#0451a5', '#bc05bc', '#0598bc', '#a5a5a5'] },
+  'xterm light': { bg: '#ffffff', fg: '#000000', c: ['#000000', '#cd0000', '#00cd00', '#cdcd00', '#0000ee', '#cd00cd', '#00cdcd', '#e5e5e5', '#7f7f7f', '#ff0000', '#00ff00', '#ffff00', '#5c5cff', '#ff00ff', '#00ffff', '#ffffff'] },
+  'Solarized Dark': { bg: '#002b36', fg: '#839496', c: ['#073642', '#dc322f', '#859900', '#b58900', '#268bd2', '#d33682', '#2aa198', '#eee8d5', '#002b36', '#cb4b16', '#586e75', '#657b83', '#839496', '#6c71c4', '#93a1a1', '#fdf6e3'] },
+};
+const HUES = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'];
+/** Palette index of a color format without its bg prefix, or -1. */
+function hueIndex(name) {
+  if (name === 'gray') return 8;
+  const bright = name.endsWith('Bright');
+  const i = HUES.indexOf(bright ? name.slice(0, -6) : name);
+  return i < 0 ? -1 : i + (bright ? 8 : 0);
+}
+
+// ---- state ----
+const STORE = 'tg-color-schemes-v1';
+/** Whether a built-in scheme's styles differ from those it shipped with (spacing aside). */
+const norm = (v) => String(v ?? '').trim().split(/\s+/).join(' ');
+const isModified = (sch) => { const b = builtinOf(sch); return !!b && KEYS.some((k) => norm(sch.styles[k]) !== norm(b.styles[k])); };
+/** The name shown for a scheme: a built-in one gets " (modified)" once its styles differ from the shipped ones. */
+const label = (sch) => (isModified(sch) ? `${sch.name} (modified)` : sch.name);
+/** Brings every place that shows the current scheme's name up to date, without rebuilding the bar. */
+function renderLabel() {
+  document.querySelectorAll(`option[value="${scheme().id}"]`).forEach((o) => (o.textContent = label(scheme())));
+  if (builtinOf(scheme())) $('name').value = label(scheme());
+}
+const clone = (b) => ({ id: b.id, name: b.name, desc: b.desc, styles: { ...b.styles } });
+let state = load() ?? { schemes: BUILTINS.map(clone), current: BUILTINS[0].id, compare: '', editor: true, palette: 'VS Code Dark+', sample: 'ontology' };
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE));
+    if (!s || !Array.isArray(s.schemes) || !s.schemes.length) return null;
+    // Saved schemes follow colors.mts: keys it dropped go, keys it added start from its defaults.
+    for (const sch of s.schemes) sch.styles = Object.fromEntries(KEYS.map((k) => [k, k in (sch.styles ?? {}) ? sch.styles[k] : CURRENT[k]]));
+    for (const b of BUILTINS) if (!s.schemes.some((sch) => sch.id === b.id)) s.schemes.push(clone(b));
+    // Built-in themes keep their own names, even where an older version of the page let the viewer rename them.
+    for (const sch of s.schemes) { const b = builtinOf(sch); if (b) sch.name = b.name; }
+    if (!s.schemes.some((sch) => sch.id === s.current)) s.current = BUILTINS[0].id;
+    if (typeof s.editor !== 'boolean') s.editor = true;
+    if (s.compare && !s.schemes.some((sch) => sch.id === s.compare)) s.compare = '';
+    return s;
+  } catch { return null; }
+}
+const sampleId = () => (SAMPLES[state.sample] ? state.sample : 'ontology');
+const segments = () => SAMPLES[sampleId()].segments;
+function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} }
+const scheme = (id = state.current) => state.schemes.find((s) => s.id === id) ?? state.schemes[0];
+const newId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// ---- styles ----
+/** Resolves a key like resolveStyleOption: follows aliases, then splits the formats. */
+function resolve(styles, key) {
+  const seen = [];
+  let k = key;
+  for (let i = 0; i < 10; i++) {
+    const raw = (styles[k] ?? '').trim();
+    const words = raw ? raw.split(/\s+/) : [];
+    if (words.length === 1 && KEYS.includes(words[0])) {
+      if (seen.includes(words[0]) || words[0] === key) return { formats: [], error: `alias cycle: ${[key, ...seen, words[0]].join(' → ')}` };
+      seen.push(words[0]); k = words[0]; continue;
+    }
+    const unknown = words.filter((w) => !isFormat(w));
+    const hexHint = unknown.some((w) => w.startsWith('#')) ? ' (hex is #rgb or #rrggbb)' : '';
+    if (unknown.length) return { formats: [], via: seen, error: `${seen.length ? `${k}: ` : ''}not a styleText format: ${unknown.join(', ')}${hexHint}` };
+    return { formats: words, via: seen };
+  }
+  return { formats: [], error: 'alias chain longer than 10' };
+}
+
+/** CSS for formats applied in order, as a terminal would show them. */
+function css(formats, pal) {
+  const s = { fg: null, bg: null, bold: false, dim: false, italic: false, under: false, double: false, strike: false, over: false, inverse: false, hidden: false, blink: false, framed: false };
+  for (const f of formats) {
+    if (f === 'none') continue;
+    else if (HEX.test(f)) s.fg = hex6(f);
+    else if (f === 'reset') Object.assign(s, { fg: null, bg: null, bold: false, dim: false, italic: false, under: false, double: false, strike: false, over: false, inverse: false, hidden: false, blink: false, framed: false });
+    else if (f === 'bold') s.bold = true;
+    else if (f === 'dim') s.dim = true;
+    else if (f === 'italic') s.italic = true;
+    else if (f === 'underline') s.under = true;
+    else if (f === 'doubleunderline') s.double = true;
+    else if (f === 'strikethrough') s.strike = true;
+    else if (f === 'overlined') s.over = true;
+    else if (f === 'inverse') s.inverse = true;
+    else if (f === 'hidden') s.hidden = true;
+    else if (f === 'blink') s.blink = true;
+    else if (f === 'framed') s.framed = true;
+    else if (f.startsWith('bg')) s.bg = pal.c[hueIndex(f[2].toLowerCase() + f.slice(3))];
+    else s.fg = pal.c[hueIndex(f)];
+  }
+  let fg = s.fg ?? pal.fg, bg = s.bg;
+  if (s.inverse) [fg, bg] = [bg ?? pal.bg, fg];
+  const out = [`color:${fg}`];
+  if (bg) out.push(`background:${bg}`);
+  if (s.bold) out.push('font-weight:700');
+  if (s.dim) out.push('opacity:.55');
+  if (s.italic) out.push('font-style:italic');
+  const deco = [s.under || s.double ? 'underline' : '', s.strike ? 'line-through' : '', s.over ? 'overline' : ''].filter(Boolean);
+  if (deco.length) out.push(`text-decoration:${deco.join(' ')}${s.double ? ' double' : ''}`);
+  if (s.hidden) out.push('color:transparent');
+  if (s.blink) out.push('animation:blink 1s step-end infinite');
+  if (s.framed) out.push('outline:1px solid currentColor;outline-offset:1px');
+  return out.join(';');
+}
+
+// ---- render ----
+const $ = (id) => document.getElementById(id);
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+let focusedKey = null;
+
+function renderTerm(sch, pal) {
+  const cache = {};
+  const html = segments().map(({ t, k }) => {
+    if (!k) return esc(t);
+    const r = (cache[k] ??= resolve(sch.styles, k));
+    const tip = `${k}: ${r.error ? r.error : r.formats.join(' ') || '(plain)'}${r.via?.length ? ` (via ${r.via.join(' → ')})` : ''}`;
+    return `<span data-k="${k}" class="${r.error ? 'invalid' : ''}" style="${css(r.formats, pal)}" title="${esc(tip)}">${esc(t)}</span>`;
+  }).join('');
+  return `<pre class="term" style="background:${pal.bg};color:${pal.fg}">${html}</pre>`;
+}
+
+/**
+ * Runs `rebuild`, which replaces part of the page, and puts back the scroll positions it would reset: the page's,
+ * the editor's and each output pane's (unless `resetTerms`, when the output itself changed).
+ */
+function keepScroll(rebuild, resetTerms = false) {
+  const page = window.scrollY, editor = document.querySelector('.editor').scrollTop;
+  const terms = [...document.querySelectorAll('.term')].map((t) => [t.scrollTop, t.scrollLeft]);
+  rebuild();
+  if (!resetTerms) document.querySelectorAll('.term').forEach((t, i) => { if (terms[i]) [t.scrollTop, t.scrollLeft] = terms[i]; });
+  document.querySelector('.editor').scrollTop = editor;
+  window.scrollTo(window.scrollX, page);
+}
+
+let shownSample = null;
+function renderTerms() {
+  const pal = PALETTES[state.palette];
+  const shown = [scheme()];
+  if (state.compare && state.compare !== state.current && scheme(state.compare)) shown.push(scheme(state.compare));
+  // A different output starts at its top; anything else (a style, a scheme, the palette) keeps the place.
+  const newSample = shownSample !== sampleId();
+  shownSample = sampleId();
+  $('terms').classList.toggle('side', shown.length > 1);
+  document.querySelector('main').classList.toggle('comparing', shown.length > 1);
+  keepScroll(() => {
+    $('terms').innerHTML = shown.map((s) => `<div class="termwrap">${shown.length > 1 ? `<h2>${esc(label(s))}</h2>` : ''}${renderTerm(s, pal)}</div>`).join('');
+  }, newSample);
+}
+
+function renderBar() {
+  // Built-in themes first, in the order themes() lists them, then the viewer's own schemes in the order they made them.
+  const isBuiltin = (sch) => BUILTINS.some((b) => b.id === sch.id);
+  const builtins = BUILTINS.map((b) => state.schemes.find((sch) => sch.id === b.id)).filter(Boolean);
+  const own = state.schemes.filter((sch) => !isBuiltin(sch));
+  const option = (sch, sel) => `<option value="${sch.id}"${sch.id === sel ? ' selected' : ''}>${esc(label(sch))}</option>`;
+  const group = (label, list, sel) => (list.length ? `<optgroup label="${label}">${list.map((sch) => option(sch, sel)).join('')}</optgroup>` : '');
+  const opts = (sel) => group('Built-in themes', builtins, sel) + group('Your schemes', own, sel);
+  $('scheme').innerHTML = opts(state.current);
+  $('compare').innerHTML = `<option value="">(none)</option>` + opts(state.compare);
+  $('palette').innerHTML = Object.keys(PALETTES).map((p) => `<option${p === state.palette ? ' selected' : ''}>${p}</option>`).join('');
+  $('sample').innerHTML = Object.entries(SAMPLES).map(([id, s]) => `<option value="${id}"${id === sampleId() ? ' selected' : ''}>${esc(s.title)}</option>`).join('');
+  const builtin = !!builtinOf(scheme());
+  $('name').value = label(scheme());
+  $('name').readOnly = builtin;
+  $('name').title = builtin ? 'Built-in themes keep their name. Duplicate the theme to get a copy you can rename.' : '';
+  $('desc').textContent = scheme().desc ?? '';
+  $('del').disabled = !builtin && state.schemes.length < 2;
+  $('del').title = builtin ? 'Built-in themes cannot be deleted; this offers to restore the theme to its original state.' : 'Delete the selected scheme';
+}
+
+function counts() {
+  const n = {};
+  for (const { k } of segments()) if (k) n[k] = (n[k] ?? 0) + 1;
+  return n;
+}
+
+function renderRow(key) {
+  const sch = scheme(), pal = PALETTES[state.palette];
+  const row = document.querySelector(`.row[data-key="${key}"]`);
+  const r = resolve(sch.styles, key);
+  row.querySelector('input').classList.toggle('bad', !!r.error);
+  const chip = row.querySelector('.chipview');
+  chip.style.cssText = `background:${pal.bg};` + css(r.formats, pal);
+  chip.textContent = key;
+  row.querySelector('.err').textContent = r.error ?? '';
+  const notes = [];
+  if (!r.error && r.via?.length) notes.push(`same as ${r.via.join(' → ')}: ${r.formats.join(' ') || '(plain)'}`);
+  if (!r.error && r.formats.some((f) => HEX.test(f))) notes.push(HEX_NOTE);
+  row.querySelector('.alias').textContent = notes.join('; ');
+}
+
+function renderRows() { keepScroll(buildRows); }
+function buildRows() {
+  const sch = scheme(), n = counts();
+  $('rows').innerHTML = GROUPS.map(([title, keys]) => `<h3>${esc(title)}</h3>` + keys.map((k) => `
+    <div class="row" data-key="${k}">
+      <div class="key" title="${n[k] ? `${n[k]} runs in this output` : 'not in this output'}">${k}${n[k] ? ` <small>${n[k]}</small>` : ''}</div>
+      <input type="text" value="${esc(sch.styles[k] ?? '')}" spellcheck="false" autocomplete="off" aria-label="${k}">
+      <span class="chipview"></span>
+      <div class="err"></div><div class="alias"></div>
+    </div>`).join('')).join('');
+  for (const k of KEYS) renderRow(k);
+  renderFormats();
+}
+
+function renderFormats() {
+  const cur = focusedKey ? (scheme().styles[focusedKey] ?? '').trim().split(/\s+/) : [];
+  $('formats').innerHTML = FORMATS.map((f) => `<button data-f="${f}" class="${cur.includes(f) ? 'on' : ''}" title="${focusedKey ? `toggle on ${focusedKey}` : 'focus a key first'}">${f}</button>`).join('');
+  const h = cur.find((w) => HEX.test(w));
+  $('hex').value = h ? hex6(h) : '#808080';
+  $('hex').disabled = !focusedKey;
+  $('hexoff').disabled = !h;
+  $('hexpick').classList.toggle('on', !!h);
+}
+
+function renderIo() {
+  const sch = scheme();
+  const lines = KEYS.map((k) => {
+    const words = (sch.styles[k] ?? '').trim().split(/\s+/).filter(Boolean);
+    const v = words.length === 1 && KEYS.includes(words[0]) ? `'${words[0]}'` : `[${words.map((w) => `'${w}'`).join(', ')}]`;
+    return `    ${k}: ${v},`;
+  });
+  $('io').value = `export const DEFAULT_STYLE_OPTIONS: StyleOptions = {\n${lines.join('\n')}\n};\n`;
+}
+
+/** Shows or collapses the editor; collapsed, the outputs take the full width. */
+function setEditor(open) {
+  state.editor = open;
+  document.querySelector('main').classList.toggle('collapsed', !open);
+  const b = $('toggle-editor');
+  b.textContent = open ? 'Hide editor ⟩' : '⟨ Show editor';
+  b.title = open ? 'Collapse the editor so the outputs take the full width' : 'Show the editor again';
+  b.setAttribute('aria-expanded', String(open));
+  save();
+}
+$('toggle-editor').onclick = () => setEditor(!state.editor);
+function renderAll() { renderBar(); renderRows(); renderTerms(); renderIo(); save(); }
+
+// ---- events ----
+$('scheme').onchange = (e) => { state.current = e.target.value; renderAll(); };
+$('compare').onchange = (e) => { state.compare = e.target.value; renderTerms(); save(); };
+$('palette').onchange = (e) => { state.palette = e.target.value; renderRows(); renderTerms(); save(); };
+$('sample').onchange = (e) => { state.sample = e.target.value; renderRows(); renderTerms(); save(); };
+$('name').oninput = (e) => { if (builtinOf(scheme())) return; scheme().name = e.target.value || 'Untitled'; const o = [...document.querySelectorAll(`option[value="${scheme().id}"]`)]; o.forEach((x) => (x.textContent = scheme().name)); renderTerms(); save(); };
+$('add').onclick = () => { const s = { id: newId(), name: 'New scheme', desc: 'Starts from the current tg defaults.', styles: { ...CURRENT } }; state.schemes.push(s); state.current = s.id; renderAll(); $('name').select(); };
+$('dup').onclick = () => {
+  const c = scheme();
+  // A copy is the viewer's own scheme: it drops the built-in suffix and goes after the schemes made before it.
+  const s = { id: newId(), name: `${c.name.replace(/ \(built-in\)$/, '')} copy`, desc: c.desc, styles: { ...c.styles } };
+  state.schemes.push(s);
+  state.current = s.id;
+  renderAll();
+  $('name').select();
+};
+$('del').onclick = () => {
+  const b = builtinOf(scheme());
+  if (b) {
+    if (!confirm(`Built-in themes cannot be deleted. Restore “${b.name.replace(/ \(built-in\)$/, '')}” to its original state instead?`)) return;
+    state.schemes[state.schemes.indexOf(scheme())] = clone(b);
+    renderAll();
+    return;
+  }
+  if (state.schemes.length < 2 || !confirm(`Delete “${scheme().name}”?`)) return;
+  const i = state.schemes.indexOf(scheme());
+  state.schemes.splice(i, 1);
+  if (state.compare === state.current) state.compare = '';
+  state.current = state.schemes[Math.max(0, i - 1)].id;
+  renderAll();
+};
+$('restore').onclick = () => {
+  if (!confirm(`Put the ${BUILTINS.length} built-in schemes back as they shipped? Your edits to them are lost; your own schemes stay.`)) return;
+  for (const b of BUILTINS) {
+    const i = state.schemes.findIndex((s) => s.id === b.id);
+    if (i >= 0) state.schemes[i] = clone(b); else state.schemes.push(clone(b));
+  }
+  renderAll();
+};
+
+$('rows').addEventListener('input', (e) => {
+  const key = e.target.closest('.row')?.dataset.key;
+  if (!key) return;
+  scheme().styles[key] = e.target.value;
+  for (const k of KEYS) renderRow(k); // aliases may depend on this key
+  renderLabel(); renderFormats(); renderTerms(); renderIo(); save();
+});
+$('rows').addEventListener('focusin', (e) => { focusedKey = e.target.closest('.row')?.dataset.key ?? focusedKey; renderFormats(); });
+$('formats').addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the input
+$('formats').addEventListener('click', (e) => {
+  const f = e.target.dataset?.f;
+  if (!f || !focusedKey) return;
+  const input = document.querySelector(`.row[data-key="${focusedKey}"] input`);
+  let words = input.value.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 1 && KEYS.includes(words[0])) words = resolve(scheme().styles, focusedKey).formats.slice(); // editing an alias detaches it
+  words = words.includes(f) ? words.filter((w) => w !== f) : [...words, f];
+  input.value = words.join(' ');
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.focus();
+});
+/** Replaces the focused key's hex color with `h`, or removes it when `h` is null. */
+function setHex(h) {
+  if (!focusedKey) return;
+  const input = document.querySelector(`.row[data-key="${focusedKey}"] input`);
+  let words = input.value.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 1 && KEYS.includes(words[0])) words = resolve(scheme().styles, focusedKey).formats.slice();
+  const i = words.findIndex((w) => HEX.test(w));
+  if (h === null) { if (i >= 0) words.splice(i, 1); }
+  else if (i >= 0) words[i] = h;
+  else words.push(h);
+  input.value = words.join(' ');
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+$('hex').addEventListener('input', (e) => setHex(e.target.value));
+$('hexoff').addEventListener('click', () => { setHex(null); document.querySelector(`.row[data-key="${focusedKey}"] input`)?.focus(); });
+$('terms').addEventListener('click', (e) => {
+  const k = e.target.closest('[data-k]')?.dataset.k;
+  if (!k) return;
+  if (!state.editor) setEditor(true); // the key to edit is in the editor
+  const row = document.querySelector(`.row[data-key="${k}"]`);
+  row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  row.querySelector('input').focus({ preventScroll: true });
+  row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 900);
+});
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('io').value); $('iomsg').textContent = 'Copied.'; } catch { $('io').select(); $('iomsg').textContent = 'Press Ctrl+C to copy.'; } };
+$('import').onclick = () => {
+  let text = $('io').value.trim();
+  const body = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+  try {
+    let obj;
+    try { obj = JSON.parse(body); } catch {
+      // The object literal form: quote keys, turn single quotes into double ones, drop trailing commas.
+      obj = JSON.parse(body.replace(/'/g, '"').replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":').replace(/,\s*([}\]])/g, '$1'));
+    }
+    let n = 0;
+    for (const [k, v] of Object.entries(obj)) {
+      if (!KEYS.includes(k)) continue;
+      scheme().styles[k] = Array.isArray(v) ? v.join(' ') : String(v);
+      n++;
+    }
+    renderAll();
+    $('iomsg').textContent = `Imported ${n} keys.`;
+  } catch (err) { $('iomsg').textContent = `Could not read it: ${err.message}`; }
+};
+
+setEditor(state.editor);
+renderAll();
+</script>
+</body>
+</html>

@@ -530,7 +530,8 @@ export const migrate = command({
     } else if (!plan.changes.length) {
       ctx.out(`Nothing to migrate.${plan.unresolved.length ? ` ${plan.unresolved.length} link${plan.unresolved.length === 1 ? '' : 's'} left plain; see tg migrate --dry-run --json or the tg-migrate skill.` : ''}\n`);
     } else {
-      if (!write) for (const c of plan.changes) ctx.out(`${unifiedDiff(c.path, c.before, c.after)}\n\n`);
+      const { fmt } = ctx;
+      if (!write) for (const c of plan.changes) ctx.out(`${unifiedDiff(c.path, c.before, c.after, fmt)}\n\n`);
       else for (const c of plan.changes) ctx.out(`  ${c.before === null ? '+ created' : '~ updated'} ${c.path}\n`);
       for (const n of plan.notes) ctx.out(`Note: ${n}\n`);
       ctx.out(`\n${summary(plan).join('\n')}\n`);

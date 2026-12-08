@@ -13,6 +13,7 @@ const code = await run(process.argv.slice(2), {
   out: (t) => void process.stdout.write(t),
   err: (t) => void process.stderr.write(t),
   env: process.env,
+  isTTY: process.stdout.isTTY === true,
   stdin: () => {
     try {
       return readFileSync(0, 'utf8');
@@ -25,6 +26,12 @@ const code = await run(process.argv.slice(2), {
   // Asked only by init and upgrade, and only once they know a person is at a terminal or `--yes` was given.
   latestVersion: () => fetchLatestVersion(),
   exec: async (argv: string[], cwd: string) => spawnSync(argv[0]!, argv.slice(1), { cwd, stdio: [0, 2, 2], shell: process.platform === 'win32' }).status ?? 1,
-  ...(tty ? { ask: (q: string) => askLine(q), choose: (title: string, items: ChoiceItem[]) => checklist(title, items), select: (title: string, items: { id: string; label: string }[]) => select(title, items) } : {}),
+  ...(tty
+    ? {
+        ask: (q: string) => askLine(q),
+        choose: (title: string, items: ChoiceItem[], options?: { color: boolean }) => checklist(title, items, options),
+        select: (title: string, items: { id: string; label: string }[], options?: { color: boolean }) => select(title, items, options),
+      }
+    : {}),
 });
 process.exitCode = code;

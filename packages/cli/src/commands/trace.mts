@@ -1,8 +1,10 @@
 import { qualifiedGroup, specEntries, traceRequirements, type RequirementTrace, type TraceLink } from '@obsigraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
+import { type Formatter, type StyleOptions } from '../colors.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 
-const loc = (l: TraceLink): string => `${l.file}${l.symbol ? `#${l.symbol}` : ''}:${l.line}${l.test ? ` "${l.test}"` : ''}`;
+/** A code or test location in the location style, the test name after it plain. */
+const loc = (fmt: Formatter<StyleOptions>, l: TraceLink): string => `${fmt.location(`${l.file}${l.symbol ? `#${l.symbol}` : ''}:${l.line}`)}${l.test ? ` "${l.test}"` : ''}`;
 
 function gaps(r: RequirementTrace): string[] {
   const out: string[] = [];
@@ -17,6 +19,7 @@ function gaps(r: RequirementTrace): string[] {
 // @lat: [[cli#Requirement trace]]
 // @tg: implements:: [[openspec:tg-trace#Trace command]]
 // @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]]
+// @tg: implements:: [[openspec:tg-trace#Colored trace output]]
 export const trace = command({
   name: 'trace',
   summary: 'Show which code implements, which tests verify and which lat.md files explain each requirement of the project\'s spec frameworks (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs)',
@@ -62,6 +65,12 @@ export const trace = command({
       ctx.out(`${JSON.stringify(rows.map((r) => ({ ...r, requirement: { ...r.requirement, scenarios: undefined } })), null, 2)}\n`);
       return exit;
     }
+    // Colors only wrap pieces of each line, so without them the text is unchanged.
+    const { fmt } = ctx;
+    // A title takes the color of the mark before it: green when done, red with gaps, gray when retired.
+    const pass = (title: string) => `${fmt.success('✓')} ${fmt.success(title)}`;
+    const fail = (title: string) => `${fmt.error('✗')} ${fmt.error(title)}`;
+    const retired = (title: string) => `${fmt.muted('·')} ${fmt.muted(title)}`;
     const lines: string[] = [];
     let cap = '';
     for (const r of rows) {
@@ -69,21 +78,27 @@ export const trace = command({
       if (qualifiedGroup(q) !== cap) {
         cap = qualifiedGroup(q);
         const of = all.filter((x) => qualifiedGroup(x.requirement) === cap);
-        lines.push('', `${cap}  ${of.length} req · ${of.filter((x) => x.implemented).length} implemented · ${of.filter((x) => x.verified).length} verified · ${of.filter((x) => x.documented).length} documented`);
+        lines.push('', `${fmt.heading(cap)}  ${of.length} req · ${of.filter((x) => x.implemented).length} implemented · ${of.filter((x) => x.verified).length} verified · ${of.filter((x) => x.documented).length} documented`);
       }
       const g = gaps(r);
-      const status = [q.status === 'pending' ? (q.change ? `pending in ${q.change}` : 'pending') : '', q.status === 'retired' ? `retired${q.props?.adrStatus ? `: ${q.props.adrStatus}` : ''}` : '', q.removedBy.length ? `removed by ${q.removedBy.join(', ')}` : ''].filter(Boolean).join(', ');
-      lines.push(`  ${r.implemented && r.verified ? '✓' : q.status === 'retired' ? '·' : '✗'} ${q.name}${q.props?.title && q.props.title !== q.name ? ` ${q.props.title}` : ''}${status ? ` (${status})` : ''}${g.length ? `  — ${g.join(', ')}` : ''}`);
-      for (const l of r.implementedBy) lines.push(`      implements  ${loc(l)}`);
-      for (const l of r.verifiedBy) lines.push(`      verifies    ${loc(l)}`);
+      // Pending and removed requirements are work in flight (yellow); retired ones are settled (gray).
+      const status = [
+        q.status === 'pending' ? fmt.warning(q.change ? `pending in ${q.change}` : 'pending') : '',
+        q.status === 'retired' ? fmt.muted(`retired${q.props?.adrStatus ? `: ${q.props.adrStatus}` : ''}`) : '',
+        q.removedBy.length ? fmt.warning(`removed by ${q.removedBy.join(', ')}`) : '',
+      ].filter(Boolean).join(', ');
+      const mark = r.implemented && r.verified ? pass : q.status === 'retired' ? retired : fail;
+      lines.push(`  ${mark(`${q.name}${q.props?.title && q.props.title !== q.name ? ` ${q.props.title}` : ''}`)}${status ? ` (${status})` : ''}${g.length ? `  — ${fmt.error(g.join(', '))}` : ''}`);
+      for (const l of r.implementedBy) lines.push(`      implements  ${loc(fmt, l)}`);
+      for (const l of r.verifiedBy) lines.push(`      verifies    ${loc(fmt, l)}`);
       for (const s of r.scenarios) {
-        if (!s.verifiedBy.length) lines.push(`      ✗ scenario  ${s.scenario.name}`);
-        else for (const l of s.verifiedBy) lines.push(`      ✓ scenario  ${s.scenario.name}  ${loc(l)}`);
+        if (!s.verifiedBy.length) lines.push(`      ${fmt.error('✗')} scenario  ${fmt.error(s.scenario.name)}`);
+        else for (const l of s.verifiedBy) lines.push(`      ${fmt.success('✓')} scenario  ${fmt.success(s.scenario.name)}  ${loc(fmt, l)}`);
       }
-      for (const f of r.documentedIn) lines.push(`      doc         ${f}`);
+      for (const f of r.documentedIn) lines.push(`      doc         ${fmt.location(f)}`);
     }
     const n = all.length;
-    lines.push('', `${n} requirement${n === 1 ? '' : 's'}: ${all.filter((x) => x.implemented).length} implemented, ${all.filter((x) => x.verified).length} verified, ${all.filter((x) => x.documented).length} documented`);
+    lines.push('', fmt.heading(`${n} requirement${n === 1 ? '' : 's'}: ${all.filter((x) => x.implemented).length} implemented, ${all.filter((x) => x.verified).length} verified, ${all.filter((x) => x.documented).length} documented`));
     ctx.out(`${lines.join('\n').replace(/^\n/, '')}\n`);
     return exit;
   },

@@ -636,7 +636,8 @@ export const init = command({
     } else if (!changes.length) {
       ctx.out(`${basename(root)} is already set up; nothing to change.\n`);
     } else if (!write) {
-      for (const c of changes) ctx.out(`${unifiedDiff(c.path, c.before, c.after)}\n\n`);
+      const { fmt } = ctx;
+      for (const c of changes) ctx.out(`${unifiedDiff(c.path, c.before, c.after, fmt)}\n\n`);
       for (const n of notes) ctx.out(`Note: ${n}\n`);
       ctx.out(`Dry run: ${files} would change. Run tg init without --dry-run to apply.\n`);
     } else {

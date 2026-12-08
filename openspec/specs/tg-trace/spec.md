@@ -53,6 +53,13 @@ The system SHALL print, with `tg trace [capability...]`, each requirement's impl
 - **WHEN** `tg trace no-such-cap` runs
 - **THEN** it reports the unknown name and exits 2
 
+### Requirement: Colored trace output
+When color is on (see the tg-cli Color opt-out and Color by default requirements), `tg trace` SHALL show a `✓` in green, a `✗` in red and the `·` of a retired record in gray, each with the requirement or scenario title after it in the same color; `pending in <change>` and `removed by <change>` in yellow and `retired` in gray; the list of gaps after `—` in red; code, test and doc locations in gray; and each spec header's name and the totals line in bold. With the escape sequences removed, the text SHALL be exactly the text printed without color, and `--json` SHALL be unchanged.
+
+#### Scenario: Colored marks and states
+- **WHEN** `tg trace` runs in a terminal that shows color on a project with a verified and an unverified scenario, a pending change that also removes a requirement, and a superseded ADR
+- **THEN** the marks and their titles, states, gaps, locations, header and totals have those colors, and the text without escape sequences equals `tg trace --no-color`
+
 ### Requirement: Requirement nodes
 The system SHALL add `Requirement` and `Scenario` nodes with `contains` edges between them to the section graph used by `tg cypher`, `tg edges` and the MCP server, and annotation and frontmatter edges SHALL end at those nodes; the MCP server SHALL expose `tg_trace`.
 

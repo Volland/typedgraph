@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { stripVTControlCharacters } from 'node:util';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { run } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
+import { useTestTheme } from './support/test-theme.js';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures');
 const SEEDED = join(FIXTURES, 'seeded');
@@ -10,9 +12,14 @@ const UPSTREAM = join(FIXTURES, 'upstream-lat-md');
 const REPO = join(import.meta.dirname, '..', '..', '..');
 
 async function tg(cwd: string, ...args: string[]): Promise<{ code: number; out: string; err: string }> {
+  return tgIn({}, cwd, ...args);
+}
+
+/** Run tg with this environment, its stdout not a terminal. */
+async function tgIn(env: Record<string, string>, cwd: string, ...args: string[]): Promise<{ code: number; out: string; err: string }> {
   let out = '';
   let err = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {} });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env });
   return { code, out, err };
 }
 
@@ -111,6 +118,50 @@ it('check passes a clean project', async () => {
   expect(r.code).toBe(0);
 });
 
+// ---- colored output ----------------------------------------------------------------
+
+const SGR = /\x1b\[[0-9;]*m/;
+
+describe('colored check output', () => {
+  // The colors below are those of the fixed test palette, not of the shipped default theme.
+  useTestTheme();
+  // Output is not a terminal here, so FORCE_COLOR turns color on: in the tg environment for Ctx.color, and in the
+  // process environment for node:util styleText, which checks vitest's own stdout.
+  afterEach(() => void vi.unstubAllEnvs());
+  const colorOn = () => {
+    vi.stubEnv('FORCE_COLOR', '1');
+    vi.stubEnv('NO_COLOR', undefined);
+  };
+  const FORCED = { FORCE_COLOR: '1' };
+
+  // @tg: verifies:: [[tests/tg-check#Colored output#Colored findings]] {level: unit}
+  // @lat: [[tests/tg-check#Colored output#Colored findings]]
+  // @tg: verifies:: [[openspec:tg-check#Colored check output#Colored findings]]
+  it('colors locations, links and the error count, and strips to the plain findings', async () => {
+    colorOn();
+    const colored = await tgIn(FORCED, SEEDED, 'check');
+    const plain = await tgIn(FORCED, SEEDED, 'check', '--no-color');
+    expect(colored.code).toBe(1);
+    expect(plain.out).not.toMatch(SGR);
+    expect(colored.out).toMatch(/\x1b\[90mlat\.md\/[^\x1b]*:\d+\x1b\[39m: /);
+    expect(colored.out).toMatch(/\x1b\[36m\[\[[^\]]*\]\]\x1b\[39m/);
+    expect(colored.out).toMatch(/\x1b\[31m\d+ errors? found\x1b\[39m/);
+    const stripped = stripVTControlCharacters(colored.out);
+    expect(findings(stripped)).toEqual(findings(plain.out));
+    expect(stripped.trimEnd().split('\n').at(-1)).toBe(plain.out.trimEnd().split('\n').at(-1));
+  });
+
+  // @tg: verifies:: [[tests/tg-check#Colored output#Colored success]] {level: unit}
+  // @lat: [[tests/tg-check#Colored output#Colored success]]
+  // @tg: verifies:: [[openspec:tg-check#Colored check output#Colored success]]
+  it('prints the success line in green', async () => {
+    colorOn();
+    const r = await tgIn(FORCED, REPO, 'check');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('\x1b[32mAll checks passed\x1b[39m');
+  });
+});
+
 // ---- parity with lat.md -------------------------------------------------------------
 
 const hasLat = spawnSync('lat', ['--version'], { encoding: 'utf8' }).status === 0;
@@ -151,7 +202,7 @@ describe.skipIf(!hasLat)('parity with lat check', () => {
   // @lat: [[tests/tg-check#Parity with lat.md#This repository]]
   // @tg: verifies:: [[openspec:tg-check#Parity with lat.md#This repository]]
   it('agrees on this repository', async () => {
-    const mine = findings((await tg(REPO, 'check')).out);
+    const mine = findings((await tg(REPO, 'check', '--no-color')).out);
     expect(latFindings(REPO)).toEqual(mine);
     expect(mine).toEqual([]);
   });
@@ -162,7 +213,7 @@ describe.skipIf(!hasLat)('parity with lat check', () => {
   it('reports the same findings on a seeded project', async () => {
     const lat = latFindings(SEEDED);
     expect(lat.length).toBeGreaterThanOrEqual(7);
-    expect(findings((await tg(SEEDED, 'check')).out)).toEqual(lat);
+    expect(findings((await tg(SEEDED, 'check', '--no-color')).out)).toEqual(lat);
   });
 
   // @tg: verifies:: [[tests/tg-check#Parity with lat.md#Upstream project]] {since: "2026-10-04", level: unit}
@@ -170,7 +221,7 @@ describe.skipIf(!hasLat)('parity with lat check', () => {
   it('reports the same findings on a snapshot of the upstream lat.md project', async () => {
     const lat = latFindings(UPSTREAM);
     expect(lat.length).toBeGreaterThan(100);
-    expect(findings((await tg(UPSTREAM, 'check')).out)).toEqual(lat);
+    expect(findings((await tg(UPSTREAM, 'check', '--no-color')).out)).toEqual(lat);
   }, 60_000);
 });
 

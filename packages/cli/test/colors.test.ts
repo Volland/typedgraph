@@ -1,0 +1,65 @@
+import { expect, it, vi } from 'vitest';
+import { createFormatter, EMPTY_STYLE_OPTIONS, formatMessage, shouldColorize } from '../src/colors.mjs';
+
+const TERMINAL = { TERM: 'xterm-256color' };
+
+// @lat: [[tests/cli-core#Color by default#Piped output]]
+// @tg: verifies:: [[openspec:tg-cli#Color by default#Piped output]] {level: unit}
+it('colors a terminal that supports color but not a pipe', () => {
+  expect(shouldColorize(false, true, TERMINAL)).toBe(true);
+  expect(shouldColorize(false, false, TERMINAL)).toBe(false);
+  expect(shouldColorize(false, false, {})).toBe(false);
+});
+
+// @lat: [[tests/cli-core#Color by default#FORCE_COLOR to a pipe]]
+// @tg: verifies:: [[openspec:tg-cli#Color by default#FORCE_COLOR to a pipe]] {level: unit}
+it('colors a pipe when FORCE_COLOR asks for color, as styleText does', () => {
+  for (const value of ['', '1', 'true', '2', '3']) expect(shouldColorize(false, false, { FORCE_COLOR: value }), value).toBe(true);
+});
+
+// @lat: [[tests/cli-core#Color by default#FORCE_COLOR off]]
+// @tg: verifies:: [[openspec:tg-cli#Color by default#FORCE_COLOR off]] {level: unit}
+it('turns color off for FORCE_COLOR 0 or false, even in a terminal', () => {
+  for (const value of ['0', 'false']) expect(shouldColorize(false, true, { ...TERMINAL, FORCE_COLOR: value }), value).toBe(false);
+});
+
+// @lat: [[tests/cli-core#Color by default#Dumb terminal]]
+// @tg: verifies:: [[openspec:tg-cli#Color by default#Dumb terminal]] {level: unit}
+it('does not color a dumb terminal, one without TERM or one with NODE_DISABLE_COLORS', () => {
+  expect(shouldColorize(false, true, { TERM: 'dumb' })).toBe(false);
+  expect(shouldColorize(false, true, { ...TERMINAL, NODE_DISABLE_COLORS: '1' })).toBe(false);
+  if (process.platform !== 'win32') expect(shouldColorize(false, true, {})).toBe(false);
+});
+
+// @lat: [[tests/cli-core#Color by default#No-color flag beats FORCE_COLOR]]
+// @tg: verifies:: [[openspec:tg-cli#Color by default#--no-color beats FORCE_COLOR]] {level: unit}
+it('lets --no-color win over FORCE_COLOR', () => {
+  expect(shouldColorize(true, true, { ...TERMINAL, FORCE_COLOR: '1' })).toBe(false);
+  expect(shouldColorize(true, false, { FORCE_COLOR: '3' })).toBe(false);
+});
+
+// @lat: [[tests/cli-core#Color by default#FORCE_COLOR beats NO_COLOR]]
+// @tg: verifies:: [[openspec:tg-cli#Color by default#FORCE_COLOR beats NO_COLOR]] {level: unit}
+it('lets FORCE_COLOR win over NO_COLOR, empty or not, as styleText does', () => {
+  expect(shouldColorize(false, true, { ...TERMINAL, FORCE_COLOR: '1', NO_COLOR: '1' })).toBe(true);
+  expect(shouldColorize(false, false, { FORCE_COLOR: '1', NO_COLOR: '' })).toBe(true);
+  expect(shouldColorize(false, false, { FORCE_COLOR: '0', NO_COLOR: '1' })).toBe(false);
+  // Without FORCE_COLOR, NO_COLOR still turns a color terminal off.
+  expect(shouldColorize(false, true, { ...TERMINAL, NO_COLOR: '' })).toBe(false);
+});
+
+// @lat: [[tests/cli-core#Colored findings#Marked names]]
+it('styles the marked names of a message and falls back to the plain message when the parts do not spell it', () => {
+  vi.stubEnv('FORCE_COLOR', '1');
+  vi.stubEnv('NO_COLOR', undefined);
+  const fmt = createFormatter({ ...EMPTY_STYLE_OPTIONS, edgeTypeRef: ['bold'], propertyName: ['italic'], wikiLink: ['underline'] }, true);
+  const parts = ["edge '", { role: 'edge' as const, text: 'owns' }, "' has no property '", { role: 'property' as const, text: 'since' }, "' in [[x]]"];
+  const message = "edge 'owns' has no property 'since' in [[x]]";
+  const out = formatMessage(fmt, message, parts);
+  expect(out).toContain('\x1b[1mowns\x1b[22m');
+  expect(out).toContain('\x1b[3msince\x1b[23m');
+  expect(out).toContain('\x1b[4m[[x]]\x1b[24m');
+  expect(formatMessage(fmt, 'something else [[x]]', parts)).toBe('something else \x1b[4m[[x]]\x1b[24m');
+  expect(formatMessage(createFormatter(EMPTY_STYLE_OPTIONS, false), message, parts)).toBe(message);
+  vi.unstubAllEnvs();
+});

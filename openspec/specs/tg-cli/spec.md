@@ -191,6 +191,108 @@ The CLI SHALL select a command's sub-commands from the words that follow it, nes
 - **WHEN** a user runs `tg schema frobnicate`, and `schema` does not run on its own
 - **THEN** the CLI prints the usage lines of `schema export` and `schema import` and exits 2
 
+### Requirement: Color opt-out
+Every command SHALL write no ANSI color or text-style escape sequences to stdout or stderr when the `--no-color` flag is given, or when the `NO_COLOR` environment variable is present, whatever its value, the empty string included, and `FORCE_COLOR` is not. `--no-color` SHALL win over `FORCE_COLOR`; `FORCE_COLOR` SHALL win over `NO_COLOR`, as in Node's `styleText`.
+
+#### Scenario: --no-color flag
+- **WHEN** `tg ontology --no-color` runs in a terminal in a project with an ontology
+- **THEN** the listing contains no ANSI escape sequence
+
+#### Scenario: NO_COLOR set
+- **WHEN** `tg ontology` runs in a terminal with `NO_COLOR=1` in the environment
+- **THEN** the listing contains no ANSI escape sequence
+
+#### Scenario: NO_COLOR empty
+- **WHEN** `tg ontology` runs in a terminal that supports color with `NO_COLOR` set to the empty string
+- **THEN** the listing contains no ANSI escape sequence
+
+#### Scenario: Interactive picker
+- **WHEN** `tg init --no-color` shows its checklist or single choice in a terminal
+- **THEN** the title, hint line and markers are drawn without color or text-style escape sequences, and the picker still redraws in place
+
+### Requirement: Color by default
+Unless color is opted out (see Color opt-out), the system SHALL color its output exactly when Node's `styleText` would color text written to stdout: when `FORCE_COLOR` is present, if its value asks for color (empty, `1`, `true`, `2` or `3`, but not `0` or `false`), whether or not stdout is a terminal; otherwise only when stdout is an interactive terminal whose environment supports color, so not when `TERM` is `dumb` or `NODE_DISABLE_COLORS` is set. MCP tool results SHALL never be colored.
+
+#### Scenario: Piped output
+- **WHEN** `tg check | less` runs without `FORCE_COLOR`
+- **THEN** the output contains no ANSI escape sequence
+
+#### Scenario: FORCE_COLOR to a pipe
+- **WHEN** `FORCE_COLOR=1 tg check | less` runs
+- **THEN** the output is colored
+
+#### Scenario: FORCE_COLOR off
+- **WHEN** `tg check` runs in a terminal that supports color with `FORCE_COLOR=0`
+- **THEN** the output contains no ANSI escape sequence
+
+#### Scenario: Dumb terminal
+- **WHEN** `tg check` runs in a terminal with `TERM=dumb`
+- **THEN** the output contains no ANSI escape sequence
+
+#### Scenario: --no-color beats FORCE_COLOR
+- **WHEN** `tg check --no-color` runs with `FORCE_COLOR=1`
+- **THEN** the output contains no ANSI escape sequence
+
+#### Scenario: FORCE_COLOR beats NO_COLOR
+- **WHEN** `tg check` runs with `FORCE_COLOR=1` and `NO_COLOR=1`, or with `FORCE_COLOR=1` and an empty `NO_COLOR`
+- **THEN** the output is colored, even when it is not a terminal
+
+### Requirement: Colored findings
+When color is on (see Color opt-out and Color by default), `tg ontology check`, `tg okf check` and `tg validate` SHALL print each finding's `file:line` location in gray and every `[[wiki link]]` in a message in cyan, as `tg check` does. In the messages of `tg ontology check`, `tg okf check` and `tg export`, and in the document-shape and inverse-edge findings of `tg validate`, edge type names, node type names, property names and property values SHALL be shown in the styles of the `tg ontology` listing, and file paths in the location style. `tg ontology check` SHALL show the finding count in red and the success line in green. `tg okf check` SHALL show the error count in red, the warning count in yellow and the conformance line in green. `tg validate` SHALL show the severity `error` in red and `warning` in yellow, the finding code in gray, and the summary in red when there are errors, yellow when there are only warnings and green when there are none. With the escape sequences removed, the text SHALL be exactly the text printed without color, and `--json` output SHALL be unchanged by the marking of names.
+
+#### Scenario: Colored ontology check
+- **WHEN** `tg ontology check` finds the undeclared edge `motivatedBy`, an undeclared edge property, a wrong source type and a value outside the allowed ones, in a terminal that shows color
+- **THEN** the location is gray, `motivatedBy` and the suggestion `motivated_by` have the edge type color, type names, property names and values have their listing styles, the finding count is red, the text without escape sequences equals `tg ontology check --no-color`, and `--json` findings carry plain messages only
+
+#### Scenario: Colored OKF check
+- **WHEN** `tg okf check` finds a conformance error and a warning in a terminal that shows color
+- **THEN** the locations and the path of an unresolved link are gray, the property name `description` has its listing style, the error count is red and the warning count yellow, and the text without escape sequences equals `tg okf check --no-color`
+
+#### Scenario: Colored validate
+- **WHEN** `tg validate` finds an error and a warning in a terminal that shows color
+- **THEN** `error` is red, `warning` is yellow, the codes are gray, the summary is red, and the text without escape sequences equals `tg validate --no-color`
+
+### Requirement: Color themes
+`tg` SHALL take a global `--theme <name>` option, before or after the command, that picks the styles of the colored output from the predefined themes `default`, `monochrome`, `bright`, `nocturne`, `daylight`, `pastel` and `signal`; without it, `default` applies. A value that contains `/`, `\` or `:` SHALL instead be the path of a theme file, relative to the working directory unless absolute: a JSON object in the shape of the predefined themes, `{ "name", "description", "styles" }`, whose `styles` map style keys to a `styleText` format, another style key, or an array of those, with unset keys taking the base styles. A file that cannot be read, is not such an object, names an unknown style key or a format the running Node's `styleText` does not take (such as a hex color before Node 26.1), or whose key references form a cycle SHALL exit 2 before the command runs, with an error that names the file and the problem. An unknown name SHALL exit 2 before the command runs, with an error that lists the themes and recommends a path starting with `./`, `../` or `/` for a theme file. Where a requirement names a color (a gray location, a cyan link, a red error count, ...), it names the style key that colors that text (`location`, `wikiLink`, `error`, ...) by its look in the reference palette the tests use; the theme in use decides the actual escape sequences. A theme SHALL change only the escape sequences: with them removed, the text SHALL be the same for every theme, and `--theme` SHALL NOT turn color on when Color opt-out or Color by default turn it off.
+
+#### Scenario: Monochrome theme
+- **WHEN** `tg --theme monochrome ontology` runs with color on
+- **THEN** the output has the monochrome styles (the `Types` header bold and underlined, type names bold), and the text without escape sequences equals that of `tg ontology`
+
+#### Scenario: Unknown theme
+- **WHEN** `tg check --theme neon` runs
+- **THEN** it exits 2, prints an error that names `neon`, lists every predefined theme and recommends `./`, `../` or `/` for a theme file, and runs no check
+
+#### Scenario: Theme file
+- **WHEN** `tg --theme ./my-theme.json ontology` runs with color on, or the file is given by an absolute path
+- **THEN** the output has the file's styles, with the base styles for keys it leaves out, and the text without escape sequences equals that of `tg ontology`
+
+#### Scenario: Bad theme file
+- **WHEN** `tg check --theme <path>` runs and the file is missing, is not valid JSON, is not an object with `styles`, names an unknown style key or format, or has a cycle of key references
+- **THEN** it exits 2, prints an error that names the file and the problem, and runs no check
+
+#### Scenario: Theme without color
+- **WHEN** `tg --theme monochrome ontology --no-color` runs
+- **THEN** the output has no escape sequences
+
+### Requirement: Colored ontology listing
+When color is on (see Color opt-out and Color by default), `tg ontology` SHALL style each heading and label of its listing with a style key of its own: `Types` with `nodeTypeHeading`, `Edge types` with `edgeTypeHeading`, and the `properties:`, `attributes:`, `elements:`, `edges:` and `sections:` labels with `propertyHeading`, `attributeHeading`, `elementHeading`, `edgeHeading` and `sectionHeading`, so a theme can style each one on its own. With the escape sequences removed, the text SHALL be exactly the text printed without color.
+
+#### Scenario: Heading keys
+- **WHEN** each of those keys has a style of its own and `tg ontology` runs with color on a project whose ontology declares a type with properties, edges, sections and an element with attributes, and an edge type with described properties
+- **THEN** each heading and label has its own key's style, and the text without escape sequences equals `tg ontology --no-color`
+
+### Requirement: Colored diffs
+When color is on (see Color opt-out and Color by default), the diffs that `tg init --dry-run`, `tg upgrade` (dry run, or "Show the diff first") and `tg migrate --dry-run` print SHALL show the `---` and `+++` header lines in bold, added lines in green, removed lines in red and `@@` breaks between hunks in cyan, and context lines in the theme's `diffUnchanged` style, which the predefined themes dim and a theme may leave plain. With the escape sequences removed, the text SHALL be exactly the diff printed without color. Colored diffs SHALL only be printed, never written to a file.
+
+#### Scenario: Diff lines
+- **WHEN** a diff with a changed line, a removed line and two hunks is formatted with color on
+- **THEN** the headers are bold, `+` lines green, `-` lines red, the `@@` break cyan, context lines in the `diffUnchanged` style (plain when the theme leaves it empty), and the text without escape sequences equals the plain diff
+
+#### Scenario: Dry runs
+- **WHEN** `tg init --dry-run` and `tg migrate --dry-run` run in a terminal that shows color
+- **THEN** their diffs are colored that way, and the text without escape sequences equals the same command with `--no-color`
+
 ### Requirement: Docs folder
 The system SHALL read a project's documentation from `lat.md/` when that folder exists and from `tg.md/` otherwise, for every command, hook and MCP tool. Section ids SHALL start with the folder's name, the root index file SHALL be named after the folder (`lat.md/lat.md` or `tg.md/tg.md`), files under the docs folder SHALL NOT be scanned as source code, and messages SHALL name the folder in use.
 

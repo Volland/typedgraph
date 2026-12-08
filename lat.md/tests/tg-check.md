@@ -43,6 +43,18 @@ A leaf section in a file with `require-code-mention: true` that no annotation ta
 
 A project with no findings prints a success line and exits 0.
 
+## Colored output
+
+How `tg check` colors its lat-style lines, described in [[cli#Color output]].
+
+### Colored findings
+
+With color on, the location, each `[[link]]` and the error count carry color codes, and removing them gives the same findings and count as `--no-color`, which prints none.
+
+### Colored success
+
+With color on, a clean project's success line is green.
+
 ## Parity with lat.md
 
 Differential tests against the real `lat check`, skipped when `lat` is not installed and run in CI where it is.
