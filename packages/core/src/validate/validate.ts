@@ -1,3 +1,4 @@
+import type { MessagePart } from '../message.js';
 import type { YamlParser } from '../asciidoc/meta.js';
 import type { Diagnostic } from '../edges/parse.js';
 import { EmbedIndex } from '../embeds/embeds.js';
@@ -18,6 +19,8 @@ export interface VaultFinding {
   /** 1-based line, or null for a note-level finding. */
   line: number | null;
   message: string;
+  /** `message` with its names marked, for colored output; absent when nobody marked it. */
+  messageParts?: MessagePart[];
 }
 
 /** Declaration problems make the schema unusable; everything else is advisory. */
@@ -38,7 +41,7 @@ export function toFindings(diagnostics: readonly Diagnostic[]): VaultFinding[] {
   return diagnostics
     .map((d): VaultFinding => {
       const code = d.code ?? 'invalid-declaration';
-      return { code, severity: severityOf(code), path: d.path, line: d.line > 0 || LINE_CODES.has(code) ? d.line + 1 : null, message: d.message };
+      return { code, severity: severityOf(code), path: d.path, line: d.line > 0 || LINE_CODES.has(code) ? d.line + 1 : null, message: d.message, ...(d.messageParts ? { messageParts: d.messageParts } : {}) };
     })
     .sort(
       (a, b) =>

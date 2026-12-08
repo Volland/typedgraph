@@ -2,7 +2,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, sym
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@obsigraph/core';
 import { existingDocsDir } from '../root.mjs';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson } from '../cli.mjs';
+import { createFormatter, DEFAULT_STYLE_OPTIONS, formatFinding } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
 import { readOkfNotes } from '../okf.mjs';
 import { Project } from '../project.mjs';
@@ -54,15 +55,17 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
   }
   const errors = checkOkf(readOkfNotes(out).notes).filter((f) => f.severity === 'error');
   if (ctx.json) {
-    ctx.out(`${JSON.stringify({ out, format: 'okf', files: files.length, attachments: attachments.length, report, errors }, null, 2)}\n`);
+    ctx.out(`${toJson({ out, format: 'okf', files: files.length, attachments: attachments.length, report, errors })}\n`);
     return errors.length ? EXIT_FINDINGS : EXIT_OK;
   }
   const lines = [`Exported ${notes.length} notes to ${relative(ctx.cwd, out) || '.'} as an OKF v0.2 bundle (${files.length} files${attachments.length ? `, ${attachments.length} attachments` : ''}).`, ''];
   lines.push(report.length ? 'Change report:' : 'Change report: nothing was added or changed.');
   for (const e of report) lines.push(`  ${String(e.count).padStart(4)}  ${OKF_CHANGE_DESCRIPTIONS[e.kind]}${e.examples.length ? ` (e.g. ${e.examples.join(', ')})` : ''}`);
   if (errors.length) {
-    lines.push('', `${errors.length} conformance error${errors.length === 1 ? '' : 's'} remain:`);
-    for (const f of errors.slice(0, 20)) lines.push(`  - ${f.file}:${f.line}: ${f.message}`);
+    // The same findings as `tg okf check`, colored the same way.
+    const fmt = createFormatter(DEFAULT_STYLE_OPTIONS, ctx.color);
+    lines.push('', `${fmt.error(`${errors.length} conformance error${errors.length === 1 ? '' : 's'}`)} remain:`);
+    for (const f of errors.slice(0, 20)) lines.push(`  - ${formatFinding(fmt, f.file, f.line, f.message, f.messageParts)}`);
     if (errors.length > 20) lines.push(`  ... and ${errors.length - 20} more`);
   } else lines.push('', 'Verified: tg okf check passes on the output.');
   ctx.out(`${lines.join('\n')}\n`);

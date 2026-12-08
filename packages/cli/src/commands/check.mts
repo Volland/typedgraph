@@ -1,11 +1,8 @@
 import { checkLattice, type CheckScope } from '@obsigraph/core';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
-import { createFormatter, DEFAULT_STYLE_OPTIONS, type Formatter, type StyleOptions } from '../colors.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson } from '../cli.mjs';
+import { createFormatter, DEFAULT_STYLE_OPTIONS, formatFinding, formatLocation, highlightLinks } from '../colors.mjs';
 import { checkNotes } from '../notes.mjs';
 import { countByExt, NoLatDir, Project } from '../project.mjs';
-
-/** Highlights every `[[wiki link]]` in a message line, so the broken target stands out. */
-const links = (fmt: Formatter<StyleOptions>, text: string) => text.replace(/\[\[[^\]\n]*\]\]/g, (l) => fmt.wikiLink(l));
 
 const SCOPES: Record<string, CheckScope> = { md: 'md', 'code-refs': 'code-refs', index: 'index', sections: 'sections' };
 
@@ -63,7 +60,7 @@ export const check = command({
     const elapsed = Date.now() - started;
     const warnings = [...annotations.diagnostics, ...notes.warnings];
     if (ctx.json) {
-      ctx.out(`${JSON.stringify({ ok: findings.length === 0, findings, warnings, files, elapsedMs: elapsed }, null, 2)}\n`);
+      ctx.out(`${toJson({ ok: findings.length === 0, findings, warnings, files, elapsedMs: elapsed })}\n`);
       return findings.length ? EXIT_FINDINGS : EXIT_OK;
     }
     // Colors only wrap pieces of the lat-style lines, so the text without them is unchanged (see the parity suite).
@@ -72,11 +69,11 @@ export const check = command({
     const lines = [fmt.summary(`Scanned ${stats} in ${elapsed < 1000 ? `${elapsed}ms` : `${(elapsed / 1000).toFixed(1)}s`}`)];
     for (const f of findings) {
       const [first, ...rest] = f.message.split('\n');
-      lines.push('', `- ${fmt.location(`${f.file}${f.line ? `:${f.line}` : ''}`)}: ${links(fmt, first!)}`, ...rest.map((l) => `  ${links(fmt, l)}`));
+      lines.push('', `- ${formatFinding(fmt, f.file, f.line || null, first!)}`, ...rest.map((l) => `  ${highlightLinks(fmt, l)}`));
     }
     // Note warnings tell the author what will not become an edge, so they always print; annotation warnings need --verbose.
-    for (const w of notes.warnings) lines.push('', `${fmt.warning('warning')} ${fmt.location(`${w.path ?? ''}${w.line > 0 ? `:${w.line + 1}` : ''}`)}: ${links(fmt, w.message)}`);
-    if (ctx.verbose) for (const w of annotations.diagnostics) lines.push('', `${fmt.warning('warning')} ${fmt.location(`${w.path ?? ''}:${w.line}`)}: ${links(fmt, w.message)}`);
+    for (const w of notes.warnings) lines.push('', `${fmt.warning('warning')} ${formatFinding(fmt, w.path ?? '', w.line > 0 ? w.line + 1 : null, w.message, w.messageParts)}`);
+    if (ctx.verbose) for (const w of annotations.diagnostics) lines.push('', `${fmt.warning('warning')} ${formatFinding(fmt, w.path ?? '', w.line, w.message, w.messageParts)}`);
     if (findings.length) {
       lines.push('', fmt.error(`${findings.length} error${findings.length === 1 ? '' : 's'} found`));
       ctx.out(`${lines.join('\n')}\n`);
