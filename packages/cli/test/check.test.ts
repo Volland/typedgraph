@@ -205,7 +205,8 @@ describe.skipIf(!hasLat)('parity with lat check', () => {
     const mine = findings((await tg(REPO, 'check', '--no-color')).out);
     expect(latFindings(REPO)).toEqual(mine);
     expect(mine).toEqual([]);
-  });
+    // Two full checks of this repository exceed the 5 s default on CI runners.
+  }, 60_000);
 
   // @tg: verifies:: [[tests/tg-check#Parity with lat.md#Seeded breakage]] {since: "2026-10-04", level: unit}
   // @lat: [[tests/tg-check#Parity with lat.md#Seeded breakage]]
