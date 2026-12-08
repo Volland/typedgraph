@@ -7,6 +7,7 @@ import { usageText } from '../cli/help.mjs';
 import { readOkfNotes } from '../okf.mjs';
 import { Project } from '../project.mjs';
 import { walkProject } from '../walk.mjs';
+import { VAULT_FLAG } from '../config.mjs';
 
 const isEmptyDir = (p: string): boolean => {
   try {
@@ -70,7 +71,7 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
 
 const EXPORT_FLAGS = flags({
   format: { kind: 'choice', choices: ['lat', 'okf'], description: 'a lat.md folder or an OKF bundle (default: lat)' },
-  vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+  vault: VAULT_FLAG,
   folder: { kind: 'string', placeholder: 'sub', description: 'export only this subfolder of the vault' },
   force: { kind: 'bool', description: 'write into a target directory that is not empty' },
   'default-type': { kind: 'string', placeholder: 'type', description: 'okf: type for notes that declare none' },

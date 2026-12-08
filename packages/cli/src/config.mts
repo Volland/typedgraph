@@ -5,6 +5,13 @@ import { configFolder, DEFAULT_SCHEMA_FOLDER, normalizeFolder, schemaFolderProbl
 
 export { configFolder, schemaFolderProblem };
 
+/** `--vault`, shared by every command that reads a vault folder (`validate`, `inverses`, `export`, `schema`). */
+export const VAULT_FLAG = flag({
+  kind: 'string',
+  placeholder: 'dir',
+  description: 'vault folder to read (default: the current directory)',
+});
+
 /** `--schema-folder`, shared by every command that reads or writes the ontology. */
 export const SCHEMA_FOLDER_FLAG = flag({
   kind: 'string',

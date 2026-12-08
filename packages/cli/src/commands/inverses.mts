@@ -15,6 +15,7 @@ import {
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
+import { VAULT_FLAG } from '../config.mjs';
 
 /**
  * Keep both ends of inverse and symmetric edges written in a vault: list what is missing or differs,
@@ -73,7 +74,7 @@ async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>):
 }
 
 const INVERSES_FLAGS = flags({
-  vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+  vault: VAULT_FLAG,
   'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes in the vault' },
   write: { kind: 'bool', description: 'apply the edits (default: dry run)' },
   placement: { kind: 'choice', choices: ['heading', 'end', 'frontmatter'], default: 'heading', description: 'where a missing end is written (default: heading)' },

@@ -4,7 +4,7 @@ import { validateVault, type VaultFinding, type NoteInput } from '@obsigraph/cor
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, VERSION, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
-import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
+import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 
 
 /** Short descriptions for SARIF rules, from the TGS specification's diagnostics table. */
@@ -131,7 +131,7 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
 }
 
 const VALIDATE_FLAGS = flags({
-  vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+  vault: VAULT_FLAG,
   'schema-folder': { ...SCHEMA_FOLDER_FLAG, description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json, else Types/)' },
   only: { kind: 'string', placeholder: 'codes', description: 'report only these comma-separated finding codes' },
   ignore: { kind: 'string', placeholder: 'codes', description: 'skip these comma-separated finding codes' },

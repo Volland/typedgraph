@@ -5,7 +5,7 @@ import { exportShacl, importShacl, planImport, type ExistingNote } from '@obsigr
 import { parse as parseYaml } from 'yaml';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
-import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
+import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 
 
 /** Markdown notes directly in the schema folder, with parsed frontmatter. */
@@ -107,7 +107,6 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
   return code;
 }
 
-const VAULT_FLAG = flag({ kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' });
 const BASE_FLAG = flag({ kind: 'string', placeholder: 'iri', description: 'base IRI for declarations without a uri (default: urn:tgs:)' });
 
 const BASE_FLAGS = flags({
