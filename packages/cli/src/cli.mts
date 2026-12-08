@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { env } from 'node:process';
 import { flag, flags, parseArgs, type FlagInfo } from './cli/args.mjs';
 import { commandHelpText, helpText, usageText } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
@@ -84,7 +85,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
         return EXIT_ERROR;
       }
     }
-    const ctx: Ctx = { ...io, root: root ?? resolve(io.cwd), json: parsed.flags.get('json'), verbose: parsed.flags.get('verbose') };
+    const ctx: Ctx = { ...io, root: root ?? resolve(io.cwd), json: parsed.flags.get('json'), verbose: parsed.flags.get('verbose'), color: !parsed.flags.get('no-color') && (env.NO_COLOR ?? '').length === 0 };
     return await command.run(ctx, parsed.positionals.slice(runs + 1), parsed.flags);
   } catch (e) {
     io.err(`tg: ${e instanceof Error ? e.message : String(e)}\n`);

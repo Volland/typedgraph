@@ -27,4 +27,5 @@ export interface Ctx extends Io {
   root: string;
   json: boolean;
   verbose: boolean;
+  color: boolean;
 }
