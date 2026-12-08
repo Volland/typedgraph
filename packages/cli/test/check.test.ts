@@ -4,6 +4,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { run } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
+import { useTestTheme } from './support/test-theme.js';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures');
 const SEEDED = join(FIXTURES, 'seeded');
@@ -122,6 +123,8 @@ it('check passes a clean project', async () => {
 const SGR = /\x1b\[[0-9;]*m/;
 
 describe('colored check output', () => {
+  // The colors below are those of the fixed test palette, not of the shipped default theme.
+  useTestTheme();
   // Output is not a terminal here, so FORCE_COLOR turns color on: in the tg environment for Ctx.color, and in the
   // process environment for node:util styleText, which checks vitest's own stdout.
   afterEach(() => void vi.unstubAllEnvs());

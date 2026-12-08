@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { flag, flags, parseArgs, type FlagInfo } from './cli/args.mjs';
 import { commandHelpText, helpText, usageText } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
-import { shouldColorize } from './colors.mjs';
+import { createFormatter, resolveTheme, shouldColorize, THEME_NAMES } from './colors.mjs';
 import { globalRegistry } from './cli/registry.mjs';
 import { Ctx, Io } from './cli/context.mjs';
 import { Command } from './cli/command.mjs';
@@ -34,6 +34,7 @@ export const GLOBAL_FLAGS = flags({
   dir: { kind: 'string', placeholder: 'path', description: 'project root (default: nearest lat.md/, tg.md/ or .tg/ above the cwd)' },
   json: { kind: 'bool', description: 'machine-readable output' },
   'no-color': { kind: 'bool', description: 'disable color' },
+  theme: { kind: 'string', placeholder: 'name', default: 'default', description: `color theme: ${THEME_NAMES.join(', ')} (default: default)` },
   verbose: { kind: 'bool', description: 'extra diagnostics' },
   version: VERSION_FLAG,
   V: VERSION_FLAG,
@@ -91,13 +92,19 @@ export async function run(argv: string[], io: Io): Promise<number> {
         return EXIT_ERROR;
       }
     }
-    const color = shouldColorize(parsed.flags.get('no-color'), io.isTTY === true, io.env);
+    const theme = parsed.flags.get('theme');
+    if (typeof theme !== 'string' || !THEME_NAMES.includes(theme)) {
+      io.err(`unknown theme ${typeof theme === 'string' ? `"${theme}"` : '(none given)'}; choose one of: ${THEME_NAMES.join(', ')}\n`);
+      return EXIT_ERROR;
+    }
+    const color = shouldColorize(parsed.flags.has('no-color'), io.isTTY === true, io.env);
     const ctx: Ctx = {
       ...io,
       root: root ?? resolve(io.cwd),
       json: parsed.flags.get('json'),
       verbose: parsed.flags.get('verbose'),
       color,
+      fmt: createFormatter(resolveTheme(theme), color),
       // Pickers draw their own styling, so they get the same color decision as the command's output.
       ...(io.choose ? { choose: (title, items) => io.choose!(title, items, { color }) } : {}),
       ...(io.select ? { select: (title, items) => io.select!(title, items, { color }) } : {}),
@@ -156,8 +163,8 @@ function treeFlags(cmd: Command): Record<string, FlagInfo> {
   return Object.assign({}, ...Object.values(cmd.subCommands ?? {}).map(treeFlags), cmd.flags);
 }
 
-// `--dir x check`: x is a flag value, not the command.
+// `--dir x check`, `--theme x check`: x is a flag value, not the command.
 function isFlagValue(argv: string[], a: string): boolean {
   const i = argv.indexOf(a);
-  return i > 0 && argv[i - 1] === '--dir';
+  return i > 0 && (argv[i - 1] === '--dir' || argv[i - 1] === '--theme');
 }

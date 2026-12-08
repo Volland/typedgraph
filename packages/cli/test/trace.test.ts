@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { scanAnnotations, SpecIndex } from '@obsigraph/core';
 import { run } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
+import { useTestTheme } from './support/test-theme.js';
 
 const TG = '@' + 'tg:';
 
@@ -188,6 +189,8 @@ describe('Docs frontmatter and check', () => {
 });
 
 describe('Trace command', () => {
+  // Colored output is checked against the fixed test palette, not the shipped default theme.
+  useTestTheme();
   const traced = () =>
     withSpecs({
       'src/auth.ts': `// ${TG} implements:: [[openspec:auth#Login]]\nexport function login() {}\n`,

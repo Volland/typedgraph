@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createFormatter, DEFAULT_STYLE_OPTIONS, formatMessage, shouldColorize } from '../src/colors.mjs';
+import { createFormatter, EMPTY_STYLE_OPTIONS, formatMessage, shouldColorize } from '../src/colors.mjs';
 
 const TERMINAL = { TERM: 'xterm-256color' };
 
@@ -52,7 +52,7 @@ it('lets FORCE_COLOR win over NO_COLOR, empty or not, as styleText does', () => 
 it('styles the marked names of a message and falls back to the plain message when the parts do not spell it', () => {
   vi.stubEnv('FORCE_COLOR', '1');
   vi.stubEnv('NO_COLOR', undefined);
-  const fmt = createFormatter({ ...DEFAULT_STYLE_OPTIONS, edgeType: ['bold'], propertyName: ['italic'], wikiLink: ['underline'] }, true);
+  const fmt = createFormatter({ ...EMPTY_STYLE_OPTIONS, edgeTypeRef: ['bold'], propertyName: ['italic'], wikiLink: ['underline'] }, true);
   const parts = ["edge '", { role: 'edge' as const, text: 'owns' }, "' has no property '", { role: 'property' as const, text: 'since' }, "' in [[x]]"];
   const message = "edge 'owns' has no property 'since' in [[x]]";
   const out = formatMessage(fmt, message, parts);
@@ -60,6 +60,6 @@ it('styles the marked names of a message and falls back to the plain message whe
   expect(out).toContain('\x1b[3msince\x1b[23m');
   expect(out).toContain('\x1b[4m[[x]]\x1b[24m');
   expect(formatMessage(fmt, 'something else [[x]]', parts)).toBe('something else \x1b[4m[[x]]\x1b[24m');
-  expect(formatMessage(createFormatter(DEFAULT_STYLE_OPTIONS, false), message, parts)).toBe(message);
+  expect(formatMessage(createFormatter(EMPTY_STYLE_OPTIONS, false), message, parts)).toBe(message);
   vi.unstubAllEnvs();
 });

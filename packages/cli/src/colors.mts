@@ -1,6 +1,12 @@
 import { WriteStream } from "node:tty";
 import type { MessagePart, MessageRole } from "@obsigraph/core";
 import { InspectColor, styleText } from "node:util";
+import brightTheme from "./themes/bright.json" with { type: "json" };
+import daylightTheme from "./themes/daylight.json" with { type: "json" };
+import monochromeTheme from "./themes/monochrome.json" with { type: "json" };
+import nocturneTheme from "./themes/nocturne.json" with { type: "json" };
+import pastelTheme from "./themes/pastel.json" with { type: "json" };
+import signalTheme from "./themes/signal.json" with { type: "json" };
 
 /**
  * Whether tg colors its output. `--no-color` turns it off whatever the environment says. Otherwise
@@ -111,6 +117,8 @@ const DIFF_STYLE_KEYS = {
   diffAdded: {},
   /** Diff: The line removed in a diff */
   diffRemoved: {},
+  /** Diff: An unchanged context line in a diff; plain unless a theme styles it */
+  diffUnchanged: {},
   /** Diff: The header for a diff hunk */
   diffHunk: {}
 } as const;
@@ -126,7 +134,7 @@ export type StyleKeys = typeof STYLE_KEYS;
 
 export type StyleKey = keyof typeof STYLE_KEYS;
 
-export type StyleOptions = { [Key in keyof typeof STYLE_KEYS]: TextStyle | TextStyle[] | keyof typeof STYLE_KEYS };
+export type StyleOptions = { [Key in keyof typeof STYLE_KEYS]: TextStyle | keyof typeof STYLE_KEYS | (TextStyle | keyof typeof STYLE_KEYS)[] };
 
 export const EMPTY_STYLE_OPTIONS: StyleOptions = Object.fromEntries(
   Object.keys(STYLE_KEYS).map((key) => [key, []])
@@ -145,54 +153,94 @@ export const BASE_STYLE_OPTIONS: StyleOptions = {
   diffRemoved: 'error',
 };
 
-export const DEFAULT_STYLE_OPTIONS: StyleOptions = {
-  ...BASE_STYLE_OPTIONS,
-  description: ['white', 'italic'],
-  instructions: ['gray'],
-  header: ['green', 'bold'],
-  subHeader: ['green'],
-  number: ['blue'],
-  elementName: ['magenta'],
-  elementNameRef: ['magenta'],
-  nodeType: ['bold', 'red'],
-  nodeTypeRef: ['white'],
-  nodeTypeAny: ['gray'],
-  edgeType: ['yellow'],
-  edgeTypeRef: 'edgeType',
-  propertyName: ['blue'],
-  propertyType: ['cyan'],
-  propertyValue: ['gray'],
-  propertyRequired: ['blue'],
-  sectionPrefix: ['gray'],
-  sectionName: ['white'],
-  location: ['gray'],
-  wikiLink: ['cyan'],
-  success: ['green'],
-  error: ['red'],
-  warning: ['yellow'],
-  summary: ['gray'],
-  diagnosticCode: ['gray'],
-  heading: ['bold'],
-  muted: ['gray'],
-  diffHeader: ['bold'],
-  diffHunk: ['cyan'],
+export interface ThemeInfo {
+  key: string;
+  styles: StyleOptions;
+  name?: string;
+  description?: string;
+}
+
+export interface PartialThemeInfo {
+  name?: string;
+  description?: string;
+  styles: Partial<StyleOptions>;
+}
+
+export const DEFAULT_STYLE_OPTIONS: StyleOptions = parseThemeFromJson(signalTheme).styles;
+
+const DEFAULT_THEMES: Record<string, Omit<ThemeInfo, "key">> = {
+  default: { styles: DEFAULT_STYLE_OPTIONS, name: "Default", description: `The default "Signal" theme.` },
+  monochrome: parseThemeFromJson(monochromeTheme),
+  bright: parseThemeFromJson(brightTheme),
+  nocturne: parseThemeFromJson(nocturneTheme),
+  daylight: parseThemeFromJson(daylightTheme),
+  pastel: parseThemeFromJson(pastelTheme),
+  signal: parseThemeFromJson(signalTheme),
 };
+
+/** The names `--theme` accepts, in the order help and errors list them. */
+export const THEME_NAMES = Object.keys(DEFAULT_THEMES) as readonly string[];
+
+/** Returns an array of all predefined themes. */
+export function themes(): ThemeInfo[] {
+  return Object.entries(DEFAULT_THEMES).map(([key, value]) => ({ key, ...value }));
+}
+
+/** Styles `setMockTheme` put in place of predefined themes, by theme name. */
+const MOCK_THEMES = new Map<string, StyleOptions>();
+
+/**
+ * For tests: makes `resolveTheme(name)` return `styles` instead of the predefined theme, so output that tg styles
+ * with that theme (`default` unless `--theme` names another) uses a fixed palette whatever the shipped themes look
+ * like. `undefined` removes the override. Returns a function that puts back what was in place before the call.
+ */
+export function setMockTheme(styles: StyleOptions | undefined, name = 'default'): () => void {
+  const previous = MOCK_THEMES.get(name);
+  if (styles) MOCK_THEMES.set(name, styles);
+  else MOCK_THEMES.delete(name);
+  return () => void (previous ? MOCK_THEMES.set(name, previous) : MOCK_THEMES.delete(name));
+}
+
+/** The style options of a predefined theme; throws on a name that is not in `THEME_NAMES`. */
+// @tg: implements:: [[openspec:tg-cli#Color themes]]
+export function resolveTheme(theme: string): StyleOptions {
+  const mock = MOCK_THEMES.get(theme);
+  if (mock) return mock;
+  if (Object.hasOwn(DEFAULT_THEMES, theme)) {
+    return DEFAULT_THEMES[theme as keyof typeof DEFAULT_THEMES]!.styles;
+  }
+  throw new Error(`Unknown theme: ${theme}`);
+}
+
+export function parseThemeFromJson(theme: PartialThemeInfo): Omit<ThemeInfo, "key"> {
+  return {
+    ...theme,
+    styles: {
+      ...BASE_STYLE_OPTIONS,
+      ...theme.styles,
+    }
+  };
+}
 
 export function resolveStyleOption(styleOptions: StyleOptions, key: StyleKey): TextStyle[] {
   const recursionLimit = 10;
-  for (let i = 0; i < recursionLimit; i++) {
-    const value = styleOptions[key];
-    if (typeof value === "string" && value in styleOptions) {
-      key = value as StyleKey;
-      continue;
-    } else if (typeof value === "string") {
-      return [value];
-    } else if (Array.isArray(value)) {
-      return value;
+  const resolve = (value: StyleOptions[keyof StyleOptions], currentKey: StyleKey, currentRecursion: number): TextStyle[] => {
+    if (currentRecursion > recursionLimit) {
+      throw new Error(`Failed to resolve style for key '${key}' within recursion limit`);
     }
-    throw new Error(`Invalid style for key '${key}': ${JSON.stringify(styleOptions[key])}`);
-  }
-  throw new Error(`Failed to resolve style for key '${key}' within recursion limit`);
+    if (typeof value === "string") {
+      if (value in styleOptions) {
+        return resolve(styleOptions[value as StyleKey], value as StyleKey, currentRecursion + 1);
+      } else {
+        return [value];
+      }
+    } else if (Array.isArray(value)) {
+      return value.flatMap((v) => resolve(v, currentKey, currentRecursion + 1));
+    } else {
+      throw new Error(`Invalid style for key '${currentKey}'${currentKey !== key ? ` (while resolving request for '${key}')` : ''}: ${value}`);
+    }
+  };
+  return resolve(styleOptions[key], key, 0);
 }
 
 export function resolveStyleOptions(styleOptions: StyleOptions): Record<StyleKey, TextStyle[]> {

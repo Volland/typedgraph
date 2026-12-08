@@ -242,6 +242,22 @@ The severities are red and yellow, the codes gray and the summary red, and the s
 
 `formatMessage` styles each marked name of a message by its role and highlights links in the plain runs; without color, or when the parts do not spell the message, it prints the plain message.
 
+## Color themes
+
+How `--theme` picks the styles of the colored output, described in [[cli#Color output]].
+
+### Monochrome theme
+
+`--theme monochrome` before the command gives the monochrome styles, and the stripped text equals the default theme's.
+
+### Unknown theme
+
+`--theme neon` after the command exits 2 with an error listing the themes, and the command does not run.
+
+### Theme without color
+
+`--theme monochrome` with `--no-color` prints no escape sequences.
+
 ## Colored ontology listing
 
 How the headings and labels of `tg ontology` are styled, described in [[cli#Color output]].
@@ -256,7 +272,7 @@ How the diffs of `init`, `upgrade` and `migrate` are colored, described in [[cli
 
 ### Diff lines
 
-`unifiedDiff` with a formatter makes headers bold, `+` lines green, `-` lines red and `@@` cyan, leaves context plain, and strips to the plain diff; with color off it changes nothing.
+`unifiedDiff` with a formatter makes headers bold, `+` lines green, `-` lines red and `@@` cyan, leaves context plain unless `diffUnchanged` is styled, and strips to the plain diff; with color off it changes nothing.
 
 ### Dry runs
 

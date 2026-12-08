@@ -4,12 +4,17 @@ import { dirname, join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { run } from '../src/cli.mjs';
-import { createFormatter, DEFAULT_STYLE_OPTIONS } from '../src/colors.mjs';
+import { createFormatter } from '../src/colors.mjs';
 import { unifiedDiff } from '../src/diff.mjs';
 import '../src/commands/index.mjs';
+import { TEST_STYLE_OPTIONS, useTestTheme } from './support/test-theme.js';
 
-const color = (open: number, close: number) => (text: string) => `\x1b[${open}m${text}\x1b[${close}m`;
-const [bold, green, red, cyan] = [color(1, 22), color(32, 39), color(31, 39), color(36, 39)];
+// The fixed test palette, also the default theme of the commands run here, so a change to a shipped theme does not
+// break these tests. It leaves context lines (diffUnchanged) plain.
+const diffStyles = TEST_STYLE_OPTIONS;
+useTestTheme();
+const fmt = createFormatter(diffStyles, true);
+const [header, added, removed, hunk] = [fmt.diffHeader, fmt.diffAdded, fmt.diffRemoved, fmt.diffHunk];
 
 function folder(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), 'tg-diff-color-'));
@@ -40,16 +45,21 @@ it('colors headers, added and removed lines and hunk breaks, and strips to the p
   const before = ['keep 1', 'old', ...Array.from({ length: 10 }, (_, i) => `same ${i}`), 'gone'].join('\n');
   const after = ['keep 1', 'new', ...Array.from({ length: 10 }, (_, i) => `same ${i}`)].join('\n');
   const plain = unifiedDiff('a.md', before, after);
-  const colored = unifiedDiff('a.md', before, after, createFormatter(DEFAULT_STYLE_OPTIONS, true));
+  const colored = unifiedDiff('a.md', before, after, createFormatter(diffStyles, true));
   expect(plain).not.toMatch(/\x1b\[/);
   expect(stripVTControlCharacters(colored)).toBe(plain);
-  expect(colored.split('\n').slice(0, 2)).toEqual([bold('--- a/a.md'), bold('+++ b/a.md')]);
-  expect(colored).toContain(`\n${red('-old')}\n${green('+new')}\n`);
-  expect(colored).toContain(`\n${cyan('@@')}\n`);
-  expect(colored).toContain(`\n${red('-gone')}`);
+  expect(colored.split('\n').slice(0, 2)).toEqual([header('--- a/a.md'), header('+++ b/a.md')]);
+  expect(colored).toContain(`\n${removed('-old')}\n${added('+new')}\n`);
+  expect(colored).toContain(`\n${hunk('@@')}\n`);
+  expect(colored).toContain(`\n${removed('-gone')}`);
   expect(colored).toContain('\n same 0\n');
+  // Context lines take diffUnchanged, plain in this palette; a theme that sets it styles only them.
+  const dimmed = unifiedDiff('a.md', before, after, createFormatter({ ...diffStyles, diffUnchanged: ['dim'] }, true));
+  expect(dimmed).toContain('\n\x1b[2m same 0\x1b[22m\n');
+  expect(dimmed).toContain(`\n${removed('-old')}\n${added('+new')}\n`);
+  expect(stripVTControlCharacters(dimmed)).toBe(plain);
   // Without color the formatter changes nothing.
-  expect(unifiedDiff('a.md', before, after, createFormatter(DEFAULT_STYLE_OPTIONS, false))).toBe(plain);
+  expect(unifiedDiff('a.md', before, after, createFormatter(diffStyles, false))).toBe(plain);
 });
 
 // @lat: [[tests/cli-core#Colored diffs#Dry runs]]
@@ -61,8 +71,8 @@ it('colors the diffs of init --dry-run and migrate --dry-run, and strips to the 
   expect(init.code).toBe(0);
   expect(initPlain.out).not.toMatch(/\x1b\[/);
   expect(stripVTControlCharacters(init.out)).toBe(initPlain.out);
-  expect(init.out).toContain(`${bold('--- a/CLAUDE.md')}\n${bold('+++ b/CLAUDE.md')}\n # Notes\n`);
-  expect(init.out).toContain(green('+%% tg:begin %%'));
+  expect(init.out).toContain(`${header('--- a/CLAUDE.md')}\n${header('+++ b/CLAUDE.md')}\n # Notes\n`);
+  expect(init.out).toContain(added('+%% tg:begin %%'));
 
   const lat = folder({
     'lat.md/lat.md': '# Project\n\nIndex.\n\n- [[decisions]] — decisions\n',
@@ -72,6 +82,6 @@ it('colors the diffs of init --dry-run and migrate --dry-run, and strips to the 
   const migratePlain = await tg(lat, 'migrate', '--dry-run', '--no-color');
   expect(migrate.code).toBe(migratePlain.code);
   expect(stripVTControlCharacters(migrate.out)).toBe(migratePlain.out);
-  expect(migrate.out).toContain(bold('+++ b/lat.md/decisions.md'));
-  expect(migrate.out).toMatch(/\x1b\[32m\+/);
+  expect(migrate.out).toContain(header('+++ b/lat.md/decisions.md'));
+  expect(migrate.out).toContain(added('+type: Decision'));
 });

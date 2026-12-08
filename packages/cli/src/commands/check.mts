@@ -1,6 +1,6 @@
 import { checkLattice, type CheckScope } from '@obsigraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson } from '../cli.mjs';
-import { createFormatter, DEFAULT_STYLE_OPTIONS, formatFinding, formatLocation, highlightLinks } from '../colors.mjs';
+import { formatFinding, formatLocation, highlightLinks } from '../colors.mjs';
 import { checkNotes } from '../notes.mjs';
 import { countByExt, NoLatDir, Project } from '../project.mjs';
 
@@ -64,7 +64,7 @@ export const check = command({
       return findings.length ? EXIT_FINDINGS : EXIT_OK;
     }
     // Colors only wrap pieces of the lat-style lines, so the text without them is unchanged (see the parity suite).
-    const fmt = createFormatter(DEFAULT_STYLE_OPTIONS, ctx.color);
+    const { fmt } = ctx;
     const stats = Object.entries(files).sort(([a], [b]) => a.localeCompare(b)).map(([e, n]) => `${n} ${e}`).join(', ');
     const lines = [fmt.summary(`Scanned ${stats} in ${elapsed < 1000 ? `${elapsed}ms` : `${(elapsed / 1000).toFixed(1)}s`}`)];
     for (const f of findings) {

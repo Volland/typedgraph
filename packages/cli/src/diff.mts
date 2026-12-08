@@ -42,6 +42,6 @@ export function unifiedDiff(path: string, before: string | null, after: string, 
     last = idx;
   });
   if (!fmt) return [...head, ...out].join('\n');
-  const color = (l: string) => (l === '@@' ? fmt.diffHunk(l) : l[0] === '+' ? fmt.diffAdded(l) : l[0] === '-' ? fmt.diffRemoved(l) : l);
+  const color = (l: string) => (l === '@@' ? fmt.diffHunk(l) : l[0] === '+' ? fmt.diffAdded(l) : l[0] === '-' ? fmt.diffRemoved(l) : fmt.diffUnchanged(l));
   return [...head.map((h) => fmt.diffHeader(h)), ...out.map(color)].join('\n');
 }

@@ -1,3 +1,5 @@
+import type { Formatter, StyleOptions } from '../colors.mjs';
+
 
 export interface Io {
   cwd: string;
@@ -30,4 +32,9 @@ export interface Ctx extends Io {
   json: boolean;
   verbose: boolean;
   color: boolean;
+  /**
+   * Styles text with the theme chosen with `--theme` (`default` when none is), built once by `run()`. With
+   * `color` off every style returns its text unchanged, so commands style through it unconditionally.
+   */
+  fmt: Formatter<StyleOptions>;
 }

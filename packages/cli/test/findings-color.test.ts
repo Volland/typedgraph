@@ -4,13 +4,38 @@ import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { run } from '../src/cli.mjs';
-import { createFormatter, DEFAULT_STYLE_OPTIONS } from '../src/colors.mjs';
+import { createFormatter, EMPTY_STYLE_OPTIONS, resolveStyleOption, type StyleKey, type StyleOptions } from '../src/colors.mjs';
 import '../src/commands/index.mjs';
+import { useTestTheme } from './support/test-theme.js';
 
 const SGR = /\x1b\[[0-9;]*m/;
-const GRAY = (text: string) => `\x1b[90m${text}\x1b[39m`;
-const RED = (text: string) => `\x1b[31m${text}\x1b[39m`;
-const YELLOW = (text: string) => `\x1b[33m${text}\x1b[39m`;
+
+/**
+ * An artificial palette: every key these tests look at has a style no other one has, so an assertion fails when
+ * output uses the wrong key, and a change to a shipped theme does not break the tests. Keys they do not look at
+ * stay plain, from EMPTY_STYLE_OPTIONS.
+ */
+const TESTED = {
+  location: ['blue'],
+  wikiLink: ['cyan'],
+  error: ['red'],
+  warning: ['yellow'],
+  diagnosticCode: ['magenta'],
+  instructions: ['white'],
+  edgeTypeRef: ['magentaBright'],
+  nodeTypeRef: ['cyanBright'],
+  propertyName: ['blueBright'],
+  propertyValue: ['greenBright'],
+  nodeTypeHeading: ['underline'],
+  edgeTypeHeading: ['overlined'],
+  propertyHeading: ['italic'],
+  attributeHeading: ['strikethrough'],
+  elementHeading: ['inverse'],
+  edgeHeading: ['doubleunderline'],
+  sectionHeading: ['framed'],
+} satisfies Partial<Record<StyleKey, string[]>>;
+const PALETTE: StyleOptions = { ...EMPTY_STYLE_OPTIONS, ...TESTED };
+const F = createFormatter(PALETTE, true);
 
 function folder(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), 'tg-findings-color-'));
@@ -39,18 +64,20 @@ async function both(cwd: string, ...args: string[]) {
   return colored;
 }
 
-// node:util styleText checks vitest's own stdout, which is not a terminal, so it needs FORCE_COLOR in the process too.
+// Commands take their styles from the default theme: the palette stands in for it during each test.
+useTestTheme(PALETTE);
 beforeEach(() => {
+  // node:util styleText checks vitest's own stdout, which is not a terminal, so it needs FORCE_COLOR in the process too.
   vi.stubEnv('FORCE_COLOR', '1');
   vi.stubEnv('NO_COLOR', undefined);
 });
 afterEach(() => void vi.unstubAllEnvs());
 
-// The styles of the `tg ontology` listing: edge types yellow, type names white, property names blue, values gray.
-const EDGE = YELLOW;
-const TYPE = (text: string) => `\x1b[37m${text}\x1b[39m`;
-const PROPERTY = (text: string) => `\x1b[34m${text}\x1b[39m`;
-const VALUE = GRAY;
+it('uses a palette in which every tested key looks different', () => {
+  const styles = Object.keys(TESTED).map((k) => resolveStyleOption(PALETTE, k as StyleKey).join(' '));
+  expect(new Set(styles).size).toBe(styles.length);
+  expect(styles.every(Boolean)).toBe(true);
+});
 
 // @lat: [[tests/cli-core#Colored findings#Colored ontology check]]
 // @tg: verifies:: [[openspec:tg-cli#Colored findings#Colored ontology check]] {level: unit}
@@ -61,11 +88,11 @@ it('colors locations, edge, type and property names, values and the count of ont
   writeFileSync(join(dir, 'lat.md/rules.md'), '---\ntype: Concept\n---\n# Rules\n\nIntro.\n\n## Limit\n\nL.\n\n- constrains:: [[dec#A]] {strength: medium}\n');
   const r = await both(dir, 'ontology', 'check');
   expect(r.code).toBe(1);
-  expect(r.out).toContain(`- ${GRAY('lat.md/dec.md:12')}: edge type '${EDGE('motivatedBy')}' is not in the ontology; did you mean '${EDGE('motivated_by')}'?`);
-  expect(r.out).toContain(`'${EDGE('supersedes')}' declares no property '${PROPERTY('ticket')}' (declared: ${PROPERTY('since')}, ${PROPERTY('reason')})`);
-  expect(r.out).toContain(`'${EDGE('constrains')}' starts at ${TYPE('Constraint')}, not ${TYPE('Concept')}`);
-  expect(r.out).toContain(`'${EDGE('constrains')}' property '${PROPERTY('strength')}' is ${VALUE('medium')}; allowed: ${VALUE('must')}, ${VALUE('should')}`);
-  expect(r.out).toMatch(/\x1b\[31m\d findings\.\x1b\[39m/);
+  expect(r.out).toContain(`- ${F.location('lat.md/dec.md:12')}: edge type '${F.edgeTypeRef('motivatedBy')}' is not in the ontology; did you mean '${F.edgeTypeRef('motivated_by')}'?`);
+  expect(r.out).toContain(`'${F.edgeTypeRef('supersedes')}' declares no property '${F.propertyName('ticket')}' (declared: ${F.propertyName('since')}, ${F.propertyName('reason')})`);
+  expect(r.out).toContain(`'${F.edgeTypeRef('constrains')}' starts at ${F.nodeTypeRef('Constraint')}, not ${F.nodeTypeRef('Concept')}`);
+  expect(r.out).toContain(`'${F.edgeTypeRef('constrains')}' property '${F.propertyName('strength')}' is ${F.propertyValue('medium')}; allowed: ${F.propertyValue('must')}, ${F.propertyValue('should')}`);
+  expect(r.out).toContain(`${F.error('4 findings.')} ${F.instructions('Run tg ontology to see the declared types and edges.')}`);
   // JSON keeps its shape: plain messages, no marked parts.
   const json = JSON.parse((await tg(dir, 'ontology', 'check', '--json')).out) as { findings: Record<string, unknown>[] };
   expect(json.findings.every((f) => !('messageParts' in f) && typeof f.message === 'string')).toBe(true);
@@ -77,11 +104,11 @@ it('colors locations, paths, property names and the error and warning counts of 
   const dir = folder({ 'a.md': '# No frontmatter\n', 'b.md': '---\ntype: T\n---\n# B\n\nSee [x](missing.md).\n' });
   const r = await both(dir, 'okf', 'check');
   expect(r.code).toBe(1);
-  expect(r.out).toContain(`- ${GRAY('a.md:1')}: concept has no YAML frontmatter block`);
-  expect(r.out).toContain(`${YELLOW('2 warnings')} (consumers must tolerate these):`);
-  expect(r.out).toContain(`  ${GRAY('b.md:6')}: link to ${GRAY('missing.md')} does not resolve in the bundle`);
-  expect(r.out).toContain(`no ${PROPERTY('description')}; index files and search snippets use it`);
-  expect(r.out).toContain(RED('1 conformance error'));
+  expect(r.out).toContain(`- ${F.location('a.md:1')}: concept has no YAML frontmatter block`);
+  expect(r.out).toContain(`${F.warning('2 warnings')} (consumers must tolerate these):`);
+  expect(r.out).toContain(`  ${F.location('b.md:6')}: link to ${F.location('missing.md')} does not resolve in the bundle`);
+  expect(r.out).toContain(`no ${F.propertyName('description')}; index files and search snippets use it`);
+  expect(r.out).toContain(F.error('1 conformance error'));
 });
 
 // @lat: [[tests/cli-core#Colored findings#Colored validate]]
@@ -94,9 +121,9 @@ it('colors severities, codes and the summary of validate', async () => {
   });
   const r = await both(dir, 'validate');
   expect(r.code).toBe(1);
-  expect(r.out).toContain(`${GRAY('Types/Thing.md')}: ${RED('error')} ${GRAY('invalid-declaration')}: `);
-  expect(r.out).toContain(`${GRAY('Bob.md')}: ${YELLOW('warning')} ${GRAY('missing-property')}: `);
-  expect(r.out).toContain(RED('1 error and 1 warning in 3 notes.'));
+  expect(r.out).toContain(`${F.location('Types/Thing.md')}: ${F.error('error')} ${F.diagnosticCode('invalid-declaration')}: `);
+  expect(r.out).toContain(`${F.location('Bob.md')}: ${F.warning('warning')} ${F.diagnosticCode('missing-property')}: `);
+  expect(r.out).toContain(F.error('1 error and 1 warning in 3 notes.'));
 });
 
 // @lat: [[tests/cli-core#Colored ontology listing#Heading keys]]
@@ -111,23 +138,14 @@ it('styles each heading and label of the tg ontology listing with its own style 
       '    properties: {page: {type: text, description: Where in it.}}', '---', '',
     ].join('\n'),
   });
-  // Give each key a style of its own, so the output shows which key styled which label.
-  const own = { nodeTypeHeading: ['underline'], edgeTypeHeading: ['overlined'], propertyHeading: ['italic'], attributeHeading: ['strikethrough'], elementHeading: ['inverse'], edgeHeading: ['doubleunderline'], sectionHeading: ['framed'] } as const;
-  const saved = Object.fromEntries(Object.keys(own).map((k) => [k, DEFAULT_STYLE_OPTIONS[k as keyof typeof own]]));
-  Object.assign(DEFAULT_STYLE_OPTIONS, own);
-  try {
-    const f = createFormatter(DEFAULT_STYLE_OPTIONS, true);
-    const r = await both(dir, 'ontology');
-    expect(r.code).toBe(0);
-    expect(r.out).toContain(`\n${f.nodeTypeHeading('Types')}\n`);
-    expect(r.out).toContain(`\n${f.edgeTypeHeading('Edge types')}\n`);
-    expect(r.out).toContain(`    ${f.propertyHeading('properties:')} `);
-    expect(r.out).toContain(`    ${f.propertyHeading('properties:')}\n`);
-    expect(r.out).toContain(`    ${f.edgeHeading('edges:')} `);
-    expect(r.out).toContain(`    ${f.sectionHeading('sections:')}\n`);
-    expect(r.out).toContain(`    ${f.elementHeading('elements:')}\n`);
-    expect(r.out).toContain(`${f.attributeHeading('attributes:')}`);
-  } finally {
-    Object.assign(DEFAULT_STYLE_OPTIONS, saved);
-  }
+  const r = await both(dir, 'ontology');
+  expect(r.code).toBe(0);
+  expect(r.out).toContain(`\n${F.nodeTypeHeading('Types')}\n`);
+  expect(r.out).toContain(`\n${F.edgeTypeHeading('Edge types')}\n`);
+  expect(r.out).toContain(`    ${F.propertyHeading('properties:')} `);
+  expect(r.out).toContain(`    ${F.propertyHeading('properties:')}\n`);
+  expect(r.out).toContain(`    ${F.edgeHeading('edges:')} `);
+  expect(r.out).toContain(`    ${F.sectionHeading('sections:')}\n`);
+  expect(r.out).toContain(`    ${F.elementHeading('elements:')}\n`);
+  expect(r.out).toContain(`${F.attributeHeading('attributes:')}`);
 });

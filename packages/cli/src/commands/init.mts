@@ -4,7 +4,6 @@ import { CONFIG_FILE, configFolder, DEFAULT_TEMPLATES_FOLDER, folderClash, readC
 import { walkProject } from '../walk.mjs';
 import { command, EXIT_ERROR, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
-import { createFormatter, DEFAULT_STYLE_OPTIONS } from '../colors.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
 import { DEFAULT_SCHEMA_FOLDER, type SpecFrameworkId } from '@obsigraph/core';
 import { AGENT_IDS, AGENTS, detectAgents, parseAgents, type Agent } from './agents.mjs';
@@ -637,7 +636,7 @@ export const init = command({
     } else if (!changes.length) {
       ctx.out(`${basename(root)} is already set up; nothing to change.\n`);
     } else if (!write) {
-      const fmt = createFormatter(DEFAULT_STYLE_OPTIONS, ctx.color);
+      const { fmt } = ctx;
       for (const c of changes) ctx.out(`${unifiedDiff(c.path, c.before, c.after, fmt)}\n\n`);
       for (const n of notes) ctx.out(`Note: ${n}\n`);
       ctx.out(`Dry run: ${files} would change. Run tg init without --dry-run to apply.\n`);

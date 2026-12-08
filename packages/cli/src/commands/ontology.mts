@@ -5,7 +5,7 @@ import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { TypedMap } from '../cli/args.mjs';
-import { createFormatter, DEFAULT_STYLE_OPTIONS, Formatter, formatFinding, StyleOptions } from '../colors.mjs';
+import { Formatter, formatFinding, StyleOptions } from '../colors.mjs';
 
 // Split so tg check does not read the help text as an annotation.
 const TG = '@' + 'tg:';
@@ -177,7 +177,7 @@ function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
     ctx.out(`No ontology declared: ${folder} has no schema notes. Run tg init to install the code ontology, or add schema notes to ${folder}.\n`);
     return EXIT_OK;
   }
-  const fmt = createFormatter(DEFAULT_STYLE_OPTIONS, ctx.color);
+  const { fmt } = ctx;
   const out: string[] = [];
   out.push(`Ontology from ${fmt.location(folder)}: ${fmt.number(set.schemas.size.toString())} type${set.schemas.size === 1 ? '' : 's'}, ${fmt.number(set.edgeTypes.size.toString())} edge type${set.edgeTypes.size === 1 ? '' : 's'}`);
   out.push('', fmt.nodeTypeHeading('Types'));
@@ -343,7 +343,7 @@ function runCheck(ctx: Ctx, set: SchemaSet, folder: string): number {
   }
   const graph = buildLatGraph(project.index(), { code: { mode: 'annotated', files: project.codeSources() }, specs: project.specIndex(), schemas: set }).graph;
   const documents = checkDocuments(project.index(), project.specIndex(), set).map((d): OntologyFinding => ({ kind: d.kind, file: d.file, line: d.line, edge: '', message: d.message, ...(d.messageParts ? { messageParts: d.messageParts } : {}) }));
-  const fmt = createFormatter(DEFAULT_STYLE_OPTIONS, ctx.color);
+  const { fmt } = ctx;
   const findings = [...checkOntology(graph, set), ...documents].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.message.localeCompare(b.message));
   if (ctx.json) {
     ctx.out(`${toJson({ folder, findings })}\n`);

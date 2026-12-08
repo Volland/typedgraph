@@ -165,6 +165,8 @@ it('prints a command\'s options and the global options for --help and tg help', 
       '                  the cwd)',
       '  --json          machine-readable output',
       '  --no-color      disable color',
+      '  --theme <name>  color theme: default, monochrome, bright, nocturne, daylight,',
+      '                  pastel, signal (default: default)',
       '  --verbose       extra diagnostics',
       '  -V, --version   print the version',
       '  -h, --help      show help',
@@ -208,7 +210,7 @@ it('follows sub-command names in tg help and --help', async () => {
   expect(text).not.toContain('for import');
   const top = io(dir);
   expect(await run(['help', 'parent'], top)).toBe(0);
-  expect(top.outs.join('')).toContain('Commands:\n  export         export things\n  import         import things\n');
+  expect(top.outs.join('')).toContain('Commands:\n  export          export things\n  import          import things\n');
   const unknown = io(dir);
   expect(await run(['help', 'parent', 'frobnicate'], unknown)).toBe(2);
   expect(unknown.errs.join('')).toContain('unknown command "parent frobnicate"');
