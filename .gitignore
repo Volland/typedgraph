@@ -24,3 +24,6 @@ eval/search/.out/
 
 # tg derived vector cache (tg search, npm run eval:search)
 /.tg/
+
+# Output of npm run cli-color-preview
+.color-preview/

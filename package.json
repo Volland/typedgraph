@@ -21,7 +21,8 @@
     "package:vscode": "npm run package -w typegraph-vscode",
     "release:vscode": "node scripts/release-vscode.mjs",
     "check:install": "node scripts/check-plugin-install.mjs",
-    "eval:search": "node eval/search/build.mjs"
+    "eval:search": "node eval/search/build.mjs",
+    "cli-color-preview": "npm run build:cli && scripts/color-preview/make-fixtures.sh . .color-preview/fixtures && node scripts/color-preview/render.mjs . .color-preview/fixtures .color-preview/tg-colors.html"
   },
   "devDependencies": {
     "@asciidoctor/core": "^4.1.1",
