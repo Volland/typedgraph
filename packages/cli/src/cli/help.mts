@@ -88,15 +88,15 @@ function byDeprecation(flags: Record<string, FlagInfo>): [current: Record<string
 }
 
 /**
- * The main help: global options, then every command with its summary. The commands get a column of their own,
- * at least eight characters wide, and their summaries wrap like option descriptions.
+ * The main help: global options, then every command with its summary. Options, deprecated options and commands
+ * share one label column, at least eight characters wide, and summaries wrap like option descriptions.
  */
 export function helpText(commands: readonly Command[], globalFlags: Record<string, FlagInfo>): string {
   const commandList = commands.map((c) => ({ label: c.name, description: c.summary }));
-  const lines = optionLines(commandList, Math.max(labelWidth(commandList), 8));
   const [current, deprecated] = byDeprecation(globalFlags);
   const rows = [optionRows(current), optionRows(deprecated)];
-  const column = labelWidth(rows.flat());
+  const column = Math.max(labelWidth([...rows.flat(), ...commandList]), 8);
+  const lines = optionLines(commandList, column);
   return [
     'tg: map, check and query docs and code as a typed graph',
     '',

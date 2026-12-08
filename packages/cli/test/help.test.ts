@@ -18,8 +18,9 @@ function command(name: string, extra: Partial<Command> = {}): Command {
 
 describe('helpText', () => {
   // @lat: [[tests/cli-core#Help#Main help layout]]
-  it('lists the global options and the commands, padded to the longest name', () => {
-    const text = helpText([command('check'), command('reindexing'), command('mcp')], GLOBALS);
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#One column in the general usage]] {level: unit}
+  it('lists the global options and the commands with their descriptions in one column, padded to the longest label', () => {
+    const text = helpText([command('check'), command('reindexing-all'), command('mcp')], GLOBALS);
     expect(text).toBe(
       [
         'tg: map, check and query docs and code as a typed graph',
@@ -27,14 +28,14 @@ describe('helpText', () => {
         'Usage: tg [options] <command> [args]',
         '',
         'Options:',
-        '  --dir <path>  project root',
-        '  --json        machine-readable output',
-        '  -h, --help    show help',
+        '  --dir <path>    project root',
+        '  --json          machine-readable output',
+        '  -h, --help      show help',
         '',
         'Commands:',
-        '  check       check things',
-        '  reindexing  reindexing things',
-        '  mcp         mcp things',
+        '  check           check things',
+        '  reindexing-all  reindexing-all things',
+        '  mcp             mcp things',
         '',
         'Run tg help <command> or tg <command> --help for its options.',
         '',
@@ -42,9 +43,11 @@ describe('helpText', () => {
     );
   });
 
-  it('pads short command names to eight characters', () => {
-    const text = helpText([command('ab'), command('c')], GLOBALS);
-    expect(text).toContain('\n  ab        ab things\n  c         c things\n');
+  it('aligns the commands with a wider option label, and pads short labels to eight characters', () => {
+    expect(helpText([command('ab'), command('c')], GLOBALS)).toContain('\n  ab            ab things\n  c             c things\n');
+    const short = helpText([command('ab'), command('c')], { json: GLOBALS.json! });
+    expect(short).toContain('\n  --json    machine-readable output\n');
+    expect(short).toContain('\n  ab        ab things\n  c         c things\n');
   });
 
   // @lat: [[tests/cli-core#Help#Wrapped command summaries]]
@@ -52,9 +55,10 @@ describe('helpText', () => {
   it('wraps command summaries at the line width, continued under the summary column', () => {
     const summary = 'Find the things a project declares, then check each of them against the schema notes it names';
     const text = helpText([command('check', { summary }), command('ab')], GLOBALS);
-    const indent = ' '.repeat(12);
+    // The column is as wide as --dir <path>, the widest global option label.
+    const indent = ' '.repeat(16);
     expect(text).toContain(
-      ['Commands:', '  check     Find the things a project declares, then check each of them against', `${indent}the schema notes it names`, '  ab        ab things', ''].join('\n'),
+      ['Commands:', '  check         Find the things a project declares, then check each of them', `${indent}against the schema notes it names`, '  ab            ab things', ''].join('\n'),
     );
     for (const line of text.split('\n')) expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);
   });

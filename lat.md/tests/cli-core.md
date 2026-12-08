@@ -64,7 +64,7 @@ Aliases share a line, and a string or choice option shows its raw placeholder, e
 
 ### Main help layout
 
-`helpText` prints the global options and then every command with its summary, names padded to the longest (at least eight characters).
+`helpText` prints the global options and then every command with its summary; options and commands share one column, padded to the longest label (at least eight characters).
 
 ### Wrapped command summaries
 
