@@ -75,6 +75,10 @@ A directed Cypher pattern on a symmetric edge type gets one notice per type, nam
 
 The maintainer adds the missing end of an inverse or symmetric edge to the other note, under a heading, at the end or in frontmatter, limited to given notes, and a second run changes nothing.
 
+## Frontmatter ends keep their properties
+
+A missing end written in frontmatter carries the edge's properties as a mapping, whatever shape the property already has, a second run changes nothing, and a mismatch with a frontmatter end is reported, never rewritten.
+
 ## Mismatches are fixed
 
 The losing end's property block is rewritten with the winner's properties, the winner being the declared end or the more recently edited note; this choice is independent of the one for deletions.

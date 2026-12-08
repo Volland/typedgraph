@@ -48,9 +48,55 @@ describe('maintaining inverse edges', () => {
 
     const fm = vault({ 'Ada.md': '- worksAt:: [[Acme]] {role: engineer}\n', 'Cy.md': '- worksAt:: [[Acme]]\n', 'Acme.md': '---\ntype: Company\n---\nText.\n' }, true);
     const plan = fm.sync({ placement: 'frontmatter' });
-    expect(fm.texts.get('Acme.md')).toBe('---\ntype: Company\nhasEmployee:\n  - "[[Ada]]"\n  - "[[Cy]]"\n---\nText.\n');
-    expect(plan.actions[0]!.text).toContain('properties are not kept in frontmatter');
+    expect(fm.texts.get('Acme.md')).toBe('---\ntype: Company\nhasEmployee:\n  - hasEmployee: "[[Ada]]"\n    role: engineer\n  - "[[Cy]]"\n---\nText.\n');
+    expect(plan.actions.map((a) => a.text)).toEqual(['hasEmployee: {hasEmployee: "[[Ada]]", role: engineer}', 'hasEmployee: "[[Cy]]"']);
     expect(fm.sync({ placement: 'frontmatter' }).actions).toEqual([]);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Frontmatter ends keep their properties]] {level: unit}
+  // @lat: [[tests/inverse-edges#Frontmatter ends keep their properties]]
+  // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Properties written in frontmatter]]
+  it('writes properties into frontmatter for every shape the property can already have, and reads them back', () => {
+    const ada = '- worksAt:: [[Acme]] {role: engineer, since: 2020, tags: [core, "on call"], note: "yes", id: ada-acme}\n';
+    const ITEM = ['hasEmployee: "[[Ada]]"', 'role: engineer', 'since: 2020', 'tags: [core, "on call"]', 'note: "yes"'];
+    const item = (indent: string) => ITEM.map((l, n) => `${indent}${n ? '  ' : '- '}${l}`).join('\n');
+    const cases: [string, string][] = [
+      ['Text.\n', `---\nhasEmployee:\n${item('  ')}\n---\nText.\n`],
+      ['---\ntype: Company\n---\n', `---\ntype: Company\nhasEmployee:\n${item('  ')}\n---\n`],
+      ['---\nhasEmployee: "[[Bo]]"\n---\n', `---\nhasEmployee:\n  - "[[Bo]]"\n${item('  ')}\n---\n`],
+      ['---\nhasEmployee:\n- "[[Bo]]"\nother: 1\n---\n', `---\nhasEmployee:\n- "[[Bo]]"\n${item('')}\nother: 1\n---\n`],
+      ['---\nhasEmployee: ["[[Bo]]"]\n---\n', `---\nhasEmployee: ["[[Bo]]", {hasEmployee: "[[Ada]]", role: engineer, since: 2020, tags: [core, "on call"], note: "yes"}]\n---\n`],
+      ['---\nhasEmployee:\n    hasEmployee: "[[Bo]]"\n    role: cto\n---\n', `---\nhasEmployee:\n  - hasEmployee: "[[Bo]]"\n    role: cto\n${item('  ')}\n---\n`],
+    ];
+    for (const [acme, expected] of cases) {
+      const v = vault({ 'Ada.md': ada, 'Bo.md': '', 'Acme.md': acme }, true);
+      const plan = v.sync({ placement: 'frontmatter', only: new Set(['Ada.md']) });
+      expect(plan.actions.map((a) => [a.kind, a.path, a.text])).toEqual([['add', 'Acme.md', 'hasEmployee: {hasEmployee: "[[Ada]]", role: engineer, since: 2020, tags: [core, "on call"], note: "yes"}']]);
+      expect(v.texts.get('Acme.md')).toBe(expected);
+      expect(v.sync({ placement: 'frontmatter', only: new Set(['Ada.md']) }).actions).toEqual([]);
+    }
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Frontmatter ends keep their properties]] {level: unit}
+  // @lat: [[tests/inverse-edges#Frontmatter ends keep their properties]]
+  // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Properties written in frontmatter]]
+  it('puts the target under `_` when a property is named like the edge type', () => {
+    const v = vault({ 'Ada.md': '- friendsWith:: [[Bob]] {friendsWith: since-school}\n', 'Bob.md': '' }, true);
+    v.sync({ placement: 'frontmatter' });
+    expect(v.texts.get('Bob.md')).toBe('---\nfriendsWith:\n  - _: "[[Ada]]"\n    friendsWith: "since-school"\n---\n');
+    expect(v.sync({ placement: 'frontmatter' }).actions).toEqual([]);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Frontmatter ends keep their properties]] {level: unit}
+  // @lat: [[tests/inverse-edges#Frontmatter ends keep their properties]]
+  // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Frontmatter end disagrees]]
+  it('reports, and never rewrites, a pair whose ends differ when one end is in frontmatter', () => {
+    const v = vault({ 'Ada.md': '- worksAt:: [[Acme]] {role: engineer}\n', 'Acme.md': '---\nhasEmployee: "[[Ada]]"\n---\n' }, true);
+    const before = new Map(v.texts);
+    const plan = v.sync({ placement: 'frontmatter' });
+    expect(plan.actions.map((a) => [a.kind, a.path, a.text])).toEqual([['skip', 'Acme.md', 'properties differ, but one end is in frontmatter; make them agree by hand']]);
+    expect(plan.edits.size).toBe(0);
+    expect(v.texts).toEqual(before);
   });
 
   // @tg: verifies:: [[tests/inverse-edges#Mismatches are fixed]] {level: unit}

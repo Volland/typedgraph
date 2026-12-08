@@ -20,6 +20,19 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
   - A target without a link, or a property whose value is a mapping, gives an `edge-syntax` finding.
   - Mappings with neither key are left alone, as before.
   - The example vault declares `extends` between papers.
+- **`tg inverses --placement frontmatter` keeps edge properties.** The missing end is written as a mapping:
+
+  ```yaml
+  hasEmployee:
+    - hasEmployee: "[[Ada]]"
+      role: engineer
+  ```
+
+  Before, it was written as a plain link and its properties were dropped.
+  - The edge goes into whatever the property already holds: nothing, a link, a block or flow list, or a single mapping.
+  - The target goes under `_` when a property has the edge's name.
+  - The Obsidian and VS Code "Write missing inverse edges" commands and on-save sync do the same.
+  - When one end of a pair is in frontmatter and the properties differ, the sync reports a `skip` instead of passing over it silently. Frontmatter is never rewritten.
 
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.

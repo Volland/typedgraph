@@ -39,7 +39,8 @@ export type InverseEdit =
   | { op: 'replace'; line: number; expect: string; text: string }
   | { op: 'remove'; line: number; expect: string }
   | { op: 'append'; placement: 'heading' | 'end'; heading: string; text: string }
-  | { op: 'frontmatter'; key: string; value: string };
+  /** Add the edge to the frontmatter property `key`: a plain link without properties, otherwise a mapping (see `frontmatterItem`). */
+  | { op: 'frontmatter'; key: string; link: string; props: Props };
 
 /** What a sync does, or would do, for people to read. */
 export interface InverseAction {
@@ -119,10 +120,14 @@ export function planInverseSync(graph: Graph, set: SchemaSet, text: (path: strin
       // A mismatch is fixed once per pair, from its declared side.
       if (!declaredSide.has(w.id)) continue;
       const o = graph.edge(other)!;
-      // Frontmatter edges hold no properties, so a pair with a frontmatter end has nothing to fix.
-      if (inFrontmatter(w, written) || inFrontmatter(o, lineOf(o.source, o.line))) continue;
       if (samePropsBut(w.props, o.props)) continue;
       if (!inScope(w.source) && !inScope(o.source)) continue;
+      // A frontmatter end is never rewritten, and a frontmatter edge without properties may predate edge
+      // properties in frontmatter, so a pair with a frontmatter end is reported instead of fixed.
+      if (inFrontmatter(w, written) || inFrontmatter(o, lineOf(o.source, o.line))) {
+        act({ kind: 'skip', path: o.source, line: o.line, text: 'properties differ, but one end is in frontmatter; make them agree by hand', cause });
+        continue;
+      }
       let [win, lose] = [w, o];
       if (propertyWinner === 'last-edited') {
         const tw = opts.mtime?.(w.source) ?? null;
@@ -162,8 +167,9 @@ export function planInverseSync(graph: Graph, set: SchemaSet, text: (path: strin
         act({ kind: 'skip', path: w.target, line: null, text: 'a denied edge cannot be written in frontmatter', cause });
         continue;
       }
-      edit(w.target, { op: 'frontmatter', key: name, value: `"${link}"` });
-      act({ kind: 'add', path: w.target, line: null, text: `${name}: "${link}"${Object.keys(stripId(w.props)).length ? ' (properties are not kept in frontmatter)' : ''}`, cause });
+      const props = stripId(w.props);
+      edit(w.target, { op: 'frontmatter', key: name, link, props });
+      act({ kind: 'add', path: w.target, line: null, text: `${yamlKey(name)}: ${frontmatterItem(name, link, props).flow}`, cause });
       continue;
     }
     const props = formatProps(stripId(w.props));
@@ -193,7 +199,7 @@ export function applyInverseEdits(text: string, edits: readonly InverseEdit[]): 
   }
   let out = lines.filter((l): l is string => l !== null);
   for (const e of edits) if (e.op === 'append') out = e.placement === 'end' ? appendAtEnd(out, e.text) : appendUnderHeading(out, e.heading, e.text);
-  for (const e of edits) if (e.op === 'frontmatter') out = addFrontmatterLink(out, e.key, e.value);
+  for (const e of edits) if (e.op === 'frontmatter') out = addFrontmatterEdge(out, e.key, frontmatterItem(e.key, e.link, e.props));
   return { text: out.join(eol), stale };
 }
 
@@ -326,31 +332,78 @@ function appendUnderHeading(lines: string[], heading: string, item: string): str
   return out;
 }
 
-/** Add `value` to the frontmatter property `key`: a new key, a scalar turned into a list, or one more list item. */
-function addFrontmatterLink(lines: string[], key: string, value: string): string[] {
+/** YAML for an edge property value: bare words where YAML reads them back as text, otherwise JSON, which YAML reads too. */
+function yamlValue(v: PropValue): string {
+  if (Array.isArray(v)) return `[${v.map(yamlValue).join(', ')}]`;
+  if (typeof v === 'string') return BARE.test(v) && !YAML_WORDS.test(v) ? v : JSON.stringify(v);
+  return String(v);
+}
+const YAML_WORDS = /^(?:true|false|null|yes|no|on|off|y|n)$/i;
+const yamlKey = (k: string) => (BARE.test(k) && !YAML_WORDS.test(k) ? k : JSON.stringify(k));
+
+/** One frontmatter edge as a list item: block lines (the first follows `- `) and the same item in flow style. */
+interface FrontmatterItem {
+  block: string[];
+  flow: string;
+}
+
+/**
+ * A frontmatter edge to `link`: the quoted link alone without properties, otherwise a mapping with
+ * the target under the edge type's own key, or under `_` when a property has that name.
+ */
+function frontmatterItem(key: string, link: string, props: Props): FrontmatterItem {
+  const target = JSON.stringify(link);
+  const entries = Object.entries(props);
+  if (!entries.length) return { block: [target], flow: target };
+  const pairs = [[key in props ? '_' : yamlKey(key), target] as const, ...entries.map(([k, v]) => [yamlKey(k), yamlValue(v)] as const)];
+  return { block: pairs.map(([k, v]) => `${k}: ${v}`), flow: `{${pairs.map(([k, v]) => `${k}: ${v}`).join(', ')}}` };
+}
+
+/**
+ * Add an edge to the frontmatter property `key`: a new key (a scalar link, or a one-item list for a
+ * mapping), a scalar or single mapping turned into a list, one more block list item, or one more
+ * flow list item.
+ */
+function addFrontmatterEdge(lines: string[], key: string, item: FrontmatterItem): string[] {
+  const k = yamlKey(key);
+  const fresh = item.block.length === 1 ? [`${k}: ${item.flow}`] : [`${k}:`, ...listItem(item.block, '  ')];
   const out = [...lines];
-  if (out[0] !== '---') return ['---', `${key}: ${value}`, '---', ...out];
-  let close = out.findIndex((l, i) => i > 0 && (l === '---' || l === '...'));
+  if (out[0] !== '---') return ['---', ...fresh, '---', ...out];
+  const close = out.findIndex((l, i) => i > 0 && /^(?:---|\.\.\.)[ \t]*$/.test(l));
   if (close < 0) return out;
-  const k = new RegExp(`^${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:(.*)$`);
-  const i = out.findIndex((l, n) => n > 0 && n < close && k.test(l));
+  const keyLine = new RegExp(`^(${escape(key)}|${escape(JSON.stringify(key))}|'${escape(key)}'):(.*)$`);
+  const i = out.findIndex((l, n) => n > 0 && n < close && keyLine.test(l));
   if (i < 0) {
-    out.splice(close, 0, `${key}: ${value}`);
+    out.splice(close, 0, ...fresh);
     return out;
   }
-  const rest = k.exec(out[i]!)![1]!.trim();
+  const [, written, value] = keyLine.exec(out[i]!)!;
+  const rest = value!.trim();
   if (rest === '') {
+    // The block value: indented lines, or list items at column 0.
     let j = i + 1;
-    while (j < close && /^\s+-\s/.test(out[j]!)) j++;
-    out.splice(j, 0, `  - ${value}`);
+    while (j < close && (/^[ \t]+\S/.test(out[j]!) || /^-(?:\s|$)/.test(out[j]!))) j++;
+    const block = out.slice(i + 1, j);
+    if (block.length && !/^\s*-(?:\s|$)/.test(block[0]!)) {
+      // A single mapping (`key:` then `key: "[[X]]"` and its properties) becomes the first list item.
+      const indent = Math.min(...block.map((l) => l.length - l.trimStart().length));
+      out.splice(i + 1, block.length, ...listItem(block.map((l) => l.slice(indent)), '  '), ...listItem(item.block, '  '));
+      return out;
+    }
+    const indent = block.length ? /^\s*/.exec(block[0]!)![0] : '  ';
+    out.splice(j, 0, ...listItem(item.block, indent));
   } else if (rest.startsWith('[') && rest.endsWith(']')) {
     const inner = rest.slice(1, -1).trim();
-    out[i] = `${key}: [${inner ? `${inner}, ` : ''}${value}]`;
+    out[i] = `${written}: [${inner ? `${inner}, ` : ''}${item.flow}]`;
   } else {
-    out.splice(i, 1, `${key}:`, `  - ${rest}`, `  - ${value}`);
-    close += 2;
+    // A scalar or a flow mapping: the first item of a new list.
+    out.splice(i, 1, `${written}:`, `  - ${rest}`, ...listItem(item.block, '  '));
   }
   return out;
 }
+
+/** Block lines as one list item at `indent`: `- ` before the first line, two spaces before the rest. */
+const listItem = (block: string[], indent: string) => block.map((l, n) => `${indent}${n ? '  ' : '- '}${l}`);
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 

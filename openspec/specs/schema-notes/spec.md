@@ -354,7 +354,7 @@ Validation SHALL check endpoints, edge properties and edge counts on the canonic
 - **THEN** `missing-inverse` is reported at Ada's line
 
 ### Requirement: Maintain inverse edges
-The system SHALL offer to write the missing end of each inverse or symmetric edge into the Markdown note at its other end, with the edge's properties, under a configurable heading (default `Relations`, created when missing), at the end of the note, or as a frontmatter link (without properties), as chosen at run time. A source of truth is either `declared`, the end written with the declared name, or `last-edited`, the end in the more recently modified note. Two sources of truth SHALL be chosen independently. When the two ends differ in properties, the end chosen by `propertyWinner` SHALL keep its properties and the other end's property block SHALL be rewritten. `deletionWinner` is `keep`, `declared` or `last-edited`. With `declared` or `last-edited`, deletions are mirrored: a lone end that this source of truth finds left over SHALL be removed instead of completed, under `declared` an end written with the inverse name, and under `last-edited` an end whose other note was modified after its own. With the default `keep`, nothing SHALL be removed. Written lines SHALL carry no marker, and a run on a consistent vault SHALL change nothing.
+The system SHALL offer to write the missing end of each inverse or symmetric edge into the Markdown note at its other end, with the edge's properties, under a configurable heading (default `Relations`, created when missing), at the end of the note, or in its frontmatter, as chosen at run time. In frontmatter, an end without properties SHALL be a quoted link, and an end with properties a mapping with the target under the edge name, or under `_` when a property has that name, and its properties as the other keys; it SHALL be added to whatever the frontmatter property already holds (nothing, a link, a block or flow list, or a single mapping). A source of truth is either `declared`, the end written with the declared name, or `last-edited`, the end in the more recently modified note. Two sources of truth SHALL be chosen independently. When the two ends differ in properties, the end chosen by `propertyWinner` SHALL keep its properties and the other end's property block SHALL be rewritten; when either end is written in frontmatter, the pair SHALL be reported and neither end rewritten. `deletionWinner` is `keep`, `declared` or `last-edited`. With `declared` or `last-edited`, deletions are mirrored: a lone end that this source of truth finds left over SHALL be removed instead of completed, under `declared` an end written with the inverse name, and under `last-edited` an end whose other note was modified after its own. With the default `keep`, nothing SHALL be removed. Written lines SHALL carry no marker, and a run on a consistent vault SHALL change nothing.
 
 #### Scenario: Missing end written under a heading
 - **WHEN** Ada writes `worksAt:: [[Acme]] {role: engineer}` and Acme's note has no `hasEmployee` line
@@ -363,6 +363,14 @@ The system SHALL offer to write the missing end of each inverse or symmetric edg
 #### Scenario: Placement chosen at run time
 - **WHEN** the placement is `end` or `frontmatter`
 - **THEN** the line is appended at the end of the note, or `hasEmployee: "[[Ada]]"` is added to its frontmatter
+
+#### Scenario: Properties written in frontmatter
+- **WHEN** the placement is `frontmatter`, Ada writes `worksAt:: [[Acme]] {role: engineer}` and Acme's frontmatter has `hasEmployee: "[[Bo]]"`
+- **THEN** Acme's frontmatter becomes a list of `"[[Bo]]"` and the mapping `{hasEmployee: "[[Ada]]", role: engineer}`, and a second run changes nothing
+
+#### Scenario: Frontmatter end disagrees
+- **WHEN** Ada writes `worksAt:: [[Acme]] {role: engineer}` and Acme's frontmatter has `hasEmployee: "[[Ada]]"`
+- **THEN** the sync reports a skip at Acme and changes neither note
 
 #### Scenario: Declared direction wins
 - **WHEN** Ada writes `{role: engineer}` and Acme writes `{role: manager}` and `propertyWinner` is `declared`

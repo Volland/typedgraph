@@ -93,7 +93,7 @@ const DELETION_OPTIONS = { keep: 'Keep lone ends', declared: 'Mirror deletions, 
 /** Inverse-edge setting descriptions, as HTML where they hold markup (see htmlToFragment()). */
 const INVERSE_DESCS = {
   onSave: 'When a note is saved, write the missing end of its inverse and symmetric edges (as declared with <code>inverseEdge</code>) into the notes they point at. The "Write missing inverse edges" command does the same for the whole vault.',
-  placement: 'Where a missing end goes in the other note: under the heading below (created at the end when missing), at the end of the note, or as a frontmatter link. Frontmatter links carry no properties and need "Frontmatter links as edges".',
+  placement: 'Where a missing end goes in the other note: under the heading below (created at the end when missing), at the end of the note, or in frontmatter. A frontmatter end with properties is written as a mapping, such as <code>{hasEmployee: "[[Ada]]", role: engineer}</code>. Frontmatter ends need "Frontmatter links as edges".',
   heading: 'Heading the missing ends are written under.',
   propertyWinner: 'When the two ends of an edge have different properties, whose are kept. Declared: the end written with the declared name (worksAt, not hasEmployee). Last edited: the end in the more recently modified note.',
   deletionWinner: 'What happens to a lone end, an edge written at one end only. Keep: its other end is always written. Declared: deletions are mirrored, so an end written with the inverse name lost its declared end and is removed, and one written with the declared name is completed. Last edited: deletions are mirrored, so an end is removed when the note at its other end changed after its own note.',
@@ -323,7 +323,7 @@ export class ObsigraphSettingTab extends PluginSettingTab {
         heading: 'Inverse edges',
         items: [
           { name: 'Write inverse edges on save', desc: htmlToFragment(INVERSE_DESCS.onSave), control: { type: 'toggle', key: 'inverseOnSave' } },
-          { name: 'Inverse edge placement', desc: INVERSE_DESCS.placement, control: { type: 'dropdown', key: 'inversePlacement', options: { heading: 'Under a heading', end: 'End of the note', frontmatter: 'Frontmatter' } } },
+          { name: 'Inverse edge placement', desc: htmlToFragment(INVERSE_DESCS.placement), control: { type: 'dropdown', key: 'inversePlacement', options: { heading: 'Under a heading', end: 'End of the note', frontmatter: 'Frontmatter' } } },
           { name: 'Inverse edge heading', desc: INVERSE_DESCS.heading, control: { type: 'text', key: 'inverseHeading', placeholder: DEFAULT_INVERSE_HEADING } },
           { name: 'Inverse edge properties: source of truth', desc: INVERSE_DESCS.propertyWinner, control: { type: 'dropdown', key: 'inversePropertyWinner', options: { declared: 'Declared end', 'last-edited': 'Last edited note' } } },
           { name: 'Inverse edge deletions', desc: INVERSE_DESCS.deletionWinner, control: { type: 'dropdown', key: 'inverseDeletionWinner', options: DELETION_OPTIONS } },
