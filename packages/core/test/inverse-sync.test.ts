@@ -38,7 +38,7 @@ describe('inverse edge sync in the plugin', () => {
   it('runs once the saves pause, for the saved notes only, and not for its own writes', async () => {
     vi.useFakeTimers();
     const run = vi.fn(async (only: ReadonlySet<string>) => ({ actions: [], written: only.has('Ada.md') ? ['Acme.md'] : [] }));
-    const sync = new OnSaveSync(run, () => 1000);
+    const sync = new OnSaveSync(run, () => 1000, { set: (f, ms) => setTimeout(f, ms), clear: (id) => clearTimeout(id as ReturnType<typeof setTimeout>) });
     sync.changed(['Ada.md']);
     sync.changed(['Ada.md', 'Bob.md']);
     await vi.advanceTimersByTimeAsync(1000);

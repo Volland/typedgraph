@@ -164,8 +164,8 @@ export class ObsigraphSettingTab extends PluginSettingTab {
     const { key } = control;
     const value = this.getControlValue(key);
     const save = async (v: unknown) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if (control.validate && (await (control.validate as (v: any) => unknown)(v))) return;
+      // Each control's validate() takes its own value type; v comes from that control's component.
+      if (control.validate && (await (control.validate as (v: unknown) => unknown)(v))) return;
       await this.setControlValue(key, v);
     };
     switch (control.type) {

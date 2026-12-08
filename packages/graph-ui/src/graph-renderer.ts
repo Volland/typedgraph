@@ -279,7 +279,7 @@ export class GraphRenderer {
     this.dead = true;
     this.resizeObserver?.disconnect();
     for (const cb of this.disposers.splice(0)) cb();
-    if (this.raf) cancelAnimationFrame(this.raf);
+    if (this.raf) window.cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.cy.destroy();
   }
@@ -367,7 +367,7 @@ export class GraphRenderer {
     this.sim.autoPin(this.opts.layout?.pins?.() ?? []);
     const saved = this.opts.positions;
     const restored = fresh && !!saved && nodes.length > 0 && nodes.every((n) => !!saved[n.id]);
-    if (restored) for (const s of this.sim.all) Object.assign(s, { x: saved![s.id]!.x, y: saved![s.id]!.y, vx: 0, vy: 0 });
+    if (restored) for (const s of this.sim.all) Object.assign(s, { x: saved[s.id]!.x, y: saved[s.id]!.y, vx: 0, vy: 0 });
     this.apply();
     this.markPins();
     this.markTypes();
@@ -387,7 +387,7 @@ export class GraphRenderer {
 
   private heat(alpha: number): void {
     this.sim.reheat(alpha);
-    if (!this.raf && !this.dead) this.raf = requestAnimationFrame(() => this.frame());
+    if (!this.raf && !this.dead) this.raf = window.requestAnimationFrame(() => this.frame());
   }
 
   private frame(): void {
@@ -395,7 +395,7 @@ export class GraphRenderer {
     if (this.dead || this.cy.destroyed()) return;
     const running = this.sim.tick();
     this.apply();
-    if (running) this.raf = requestAnimationFrame(() => this.frame());
+    if (running) this.raf = window.requestAnimationFrame(() => this.frame());
     else if (this.autoFit) this.fit();
   }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.1
+
+- Picks up Typed Graph 0.33.2. Inverse edges on save still wait for saves to pause and now use Node's timers directly. Nothing changes for users.
+
 ## 0.17.0
 
 Thanks to [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski) for this release.

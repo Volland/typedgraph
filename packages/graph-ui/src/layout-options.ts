@@ -82,13 +82,13 @@ export interface OptionResult<T> {
 // @lat: [[visualization#Forces and pinning]]
 // @tg: implements:: [[openspec:graph-ui#Forces, pinning and controls]]
 export function parseForces(value: string): OptionResult<Partial<ForceSettings>> {
-  return parseSettings('forces', value, FORCE_SPEC, FORCE_RANGES as Record<string, readonly [number, number]>) as OptionResult<Partial<ForceSettings>>;
+  return parseSettings('forces', value, FORCE_SPEC, FORCE_RANGES);
 }
 
 /** Parse the `display:` header line; `hide=a|b` lists edge types. */
 // @tg: implements:: [[openspec:graph-ui#Forces, pinning and controls]]
 export function parseDisplay(value: string): OptionResult<Partial<DisplaySettings>> {
-  return parseSettings('display', value, DISPLAY_SPEC, DISPLAY_RANGES as Record<string, readonly [number, number]>) as OptionResult<Partial<DisplaySettings>>;
+  return parseSettings('display', value, DISPLAY_SPEC, DISPLAY_RANGES);
 }
 
 function parseSettings(

@@ -2,6 +2,17 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## 0.33.2 — 2026-12-08
+
+Fixes what Obsidian's community review reported for 0.33.1. Nothing changes for users.
+
+### Fixed
+
+- **Setting descriptions are parsed without `innerHTML`.** `htmlToFragment()` reads the HTML with `DOMParser`, which runs no scripts, instead of assigning it to a template's `innerHTML`, which the review reports as an error.
+- **No disabled lint rule in the settings tab.** The legacy controls validate a value without an `eslint-disable` comment for `no-explicit-any`, which the review does not allow.
+- **Timers work in popout windows.** The status bar's diagnostics count and the graph's layout animation use `window.setTimeout` and `window.requestAnimationFrame`. `OnSaveSync` takes its timers from the host, so the plugin passes `window`'s and Node hosts their own.
+- **For contributors:** unnecessary type assertions and comma expressions flagged by the review are gone from `core`, `graph-ui` and the plugin. The review's remaining warnings are Node built-in imports and `document.createElement` in `node-vault` and the VS Code extension, which the plugin does not bundle.
+
 ## 0.33.1 — 2026-12-08
 
 One settings layout for every Obsidian version, with code shown as code, and a tidier `tg help`. The rest is cleanup that makes the plugin's settings and the CLI's options each defined once.

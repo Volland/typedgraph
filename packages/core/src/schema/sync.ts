@@ -73,6 +73,12 @@ export function syncSummary(r: SyncResult): string {
   return `Inverse edges: ${changes} change${changes === 1 ? '' : 's'} in ${r.written.length} note${r.written.length === 1 ? '' : 's'}${skipped ? `, ${skipped} skipped` : ''}.`;
 }
 
+/** Starts and clears the pause timer of `OnSaveSync`. */
+export interface SyncTimers {
+  set(callback: () => void, ms: number): unknown;
+  clear(id: unknown): void;
+}
+
 /**
  * Runs a sync for the notes saved since the last run, after a pause, and never for its own writes,
  * so saving a note keeps the notes it links to in step without a loop.
@@ -80,11 +86,13 @@ export function syncSummary(r: SyncResult): string {
 export class OnSaveSync {
   private pending = new Set<string>();
   private own = new Set<string>();
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  private timer: unknown = null;
 
+  /** `timers` come from the host: the plugin passes `window`'s, for popout windows, and Node hosts their own. */
   constructor(
     private readonly run: (only: ReadonlySet<string>) => Promise<SyncResult>,
     private readonly delayMs: () => number,
+    private readonly timers: SyncTimers,
   ) {}
 
   /** A note changed in the graph. */
@@ -94,8 +102,8 @@ export class OnSaveSync {
       this.pending.add(p);
     }
     if (!this.pending.size) return;
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.flush(), this.delayMs());
+    if (this.timer) this.timers.clear(this.timer);
+    this.timer = this.timers.set(() => void this.flush(), this.delayMs());
   }
 
   async flush(): Promise<SyncResult | null> {
@@ -109,7 +117,7 @@ export class OnSaveSync {
   }
 
   cancel(): void {
-    if (this.timer) clearTimeout(this.timer);
+    if (this.timer) this.timers.clear(this.timer);
     this.timer = null;
     this.pending.clear();
   }

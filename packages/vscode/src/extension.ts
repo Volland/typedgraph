@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { clearTimeout, setTimeout } from 'node:timers';
 import * as vscode from 'vscode';
 import { OnSaveSync, schemasFromGraph, syncInverseEdges, syncSummary, type SyncFiles, type SyncResult } from '@obsigraph/core';
 import { panelRows, type ActiveFile, type BacklinkGroup, type BacklinkItem } from './backlinks';
@@ -333,7 +334,10 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.window.showInformationMessage(syncSummary(await runInverseSync(path ? new Set([path]) : undefined)));
   };
   // Own writes are filtered by `writing` above, so the debouncer is not told about them.
-  const onSave = new OnSaveSync(async (only) => ({ ...(await runInverseSync(only)), written: [] }), () => 1000);
+  const onSave = new OnSaveSync(async (only) => ({ ...(await runInverseSync(only)), written: [] }), () => 1000, {
+    set: (f, ms) => setTimeout(f, ms),
+    clear: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
+  });
 
   const watcher = vscode.workspace.createFileSystemWatcher(SOURCE_GLOB);
   context.subscriptions.push(

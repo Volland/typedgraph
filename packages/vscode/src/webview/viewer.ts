@@ -1,7 +1,7 @@
 import { GraphRenderer, makeStyler, type EdgeElement, type GraphElements, type NodeElement } from '@obsigraph/graph-ui';
 
 /** The standalone page's script: draws the embedded graph at its saved positions and shows details on selection. */
-const data = JSON.parse(document.getElementById('data')!.textContent!) as {
+const data = JSON.parse(document.getElementById('data')!.textContent) as {
   elements: GraphElements;
   positions: Record<string, { x: number; y: number }>;
   theme: { text: string; muted: string; background: string };

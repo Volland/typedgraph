@@ -1,7 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { statusCount } from '../src/status-count';
 
-afterEach(() => vi.useRealTimers());
+// The count uses window's timers, for popout windows; under Node, window is the global object.
+beforeEach(() => vi.stubGlobal('window', globalThis));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('status bar count', () => {
   // @tg: verifies:: [[openspec:graph-model#Deferred diagnostics count#Burst of changes]] {since: "0.25.0", level: unit}

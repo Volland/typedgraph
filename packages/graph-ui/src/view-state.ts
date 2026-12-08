@@ -126,12 +126,12 @@ function valueParts(v: unknown, source: string | null): ValuePart[] {
           : null
         : (() => {
             const t = markdownTarget(m[5]!, source);
-            return t ? { ...t, label: m[4]!.trim() || t.target } : null;
+            return t ? { ...t, label: m[4].trim() || t.target } : null;
           })();
     if (!link) continue;
-    if (m.index! > last) parts.push({ text: v.slice(last, m.index) });
+    if (m.index > last) parts.push({ text: v.slice(last, m.index) });
     parts.push({ link });
-    last = m.index! + m[0].length;
+    last = m.index + m[0].length;
   }
   if (last < v.length) parts.push({ text: v.slice(last) });
   return parts.length ? parts : [{ text: v }];
@@ -171,7 +171,12 @@ export function nodeDetails(n: GraphNode, style?: ResolvedNodeStyle, declared?: 
     values[k] = v;
     if (isTechnical(k, declared)) technical.add(k);
   }
-  if (style) for (const r of styleRows(style)) (rows.push(r), technical.add(r[0]));
+  if (style) {
+    for (const r of styleRows(style)) {
+      rows.push(r);
+      technical.add(r[0]);
+    }
+  }
   return { title: nodeCaption(n), rows, technical, values, source: n.stub ? null : n.id };
 }
 
@@ -192,15 +197,26 @@ export function edgeDetails(e: GraphEdge, graph: Graph, style?: ResolvedEdgeStyl
   ];
   const technical = new Set(['sign', 'id']);
   const values: Record<string, unknown> = {};
-  if (e.file) (rows.push(['note', e.file]), technical.add('note'));
-  if (e.heading) (rows.push(['heading', e.heading]), technical.add('heading'));
+  if (e.file) {
+    rows.push(['note', e.file]);
+    technical.add('note');
+  }
+  if (e.heading) {
+    rows.push(['heading', e.heading]);
+    technical.add('heading');
+  }
   for (const [k, v] of Object.entries(e.props)) {
     if (k === 'id') continue;
     rows.push([k, show(v)]);
     values[k] = v;
     if (isTechnical(k, declared)) technical.add(k);
   }
-  if (style) for (const r of styleRows(style)) (rows.push(r), technical.add(r[0]));
+  if (style) {
+    for (const r of styleRows(style)) {
+      rows.push(r);
+      technical.add(r[0]);
+    }
+  }
   return { title: `${title(e.source)} ${e.sign < 0 ? '−' : ''}${e.type} → ${title(e.target)}`, rows, technical, values, source: e.file ?? e.source };
 }
 

@@ -20,7 +20,7 @@ export function statusCount(
   delayMs = DIAGNOSTICS_DELAY_MS,
 ): StatusCount {
   let issues = 0;
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let timer: number | null = null;
   const render = () => {
     const { nodes, edges } = size();
     setText(`Typed Graph: ${nodes} nodes, ${edges} edges${issues ? ` · ${issues} issues` : ''}`);
@@ -34,11 +34,11 @@ export function statusCount(
     update() {
       if (!showIssues()) issues = 0;
       render();
-      if (timer !== null) clearTimeout(timer);
-      timer = showIssues() ? setTimeout(recount, delayMs) : null;
+      if (timer !== null) window.clearTimeout(timer);
+      timer = showIssues() ? window.setTimeout(recount, delayMs) : null;
     },
     dispose() {
-      if (timer !== null) clearTimeout(timer);
+      if (timer !== null) window.clearTimeout(timer);
       timer = null;
     },
   };

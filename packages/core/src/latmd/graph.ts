@@ -205,7 +205,7 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
     const typedTargets = new Set(typed.map((e) => e.target));
     const links = [...(linksBySection.get(n.id) ?? [])].filter(([t]) => t !== n.id && !typedTargets.has(t)).map(([t, line]) => edge('references', t, line));
     graph.upsertNote({ path: n.id, text: '', edges: [...(containsByOwner.get(n.id) ?? []), ...typed, ...links], frontmatter: { ...n.props, type: n.labels } });
-    graph.node(n.id)!.props.title = n.props.title as string;
+    graph.node(n.id)!.props.title = n.props.title;
   }
 
   for (const n of code.nodes) upsertCodeNode(graph, n);

@@ -12,7 +12,7 @@ import { DiagnosticsModal, registerSchemaCommands } from './schema-commands';
 import { registerTgIcon, TG_ICON } from './icon';
 import { noteScope, obsidianIgnored } from './note-scope';
 import { statusCount, type StatusCount } from './status-count';
-import { syncOnLoad, TgConfigSync, TgConfigWatch, type ConfigAdapter } from './tg-config';
+import { syncOnLoad, TgConfigSync, TgConfigWatch } from './tg-config';
 
 /** Pause after the last folder-setting edit before the vault is re-indexed. */
 const REINDEX_DELAY_MS = 800;
@@ -40,7 +40,7 @@ export default class ObsigraphPlugin extends Plugin {
   // @tg: implements:: [[openspec:graph-query-block#Block structure]]
   async onload(): Promise<void> {
     this.tgConfig = new TgConfigSync(
-      this.app.vault.adapter as unknown as ConfigAdapter,
+      this.app.vault.adapter,
       () => this.settings.schemaFolder,
       (folder) => this.applySchemaFolder(folder),
     );
@@ -144,7 +144,10 @@ export default class ObsigraphPlugin extends Plugin {
       await this.index.build((done, total) => status.setText(`Typed Graph: indexing ${done}/${total}`));
       counts.update();
       // Saved notes keep the other ends of their inverse edges written, once the vault is indexed.
-      const onSave = (this.onSave = new OnSaveSync((only) => this.runInverseSync(only), () => Math.max(1000, this.settings.refreshDebounceMs)));
+      const onSave = (this.onSave = new OnSaveSync((only) => this.runInverseSync(only), () => Math.max(1000, this.settings.refreshDebounceMs), {
+        set: (f, ms) => window.setTimeout(f, ms),
+        clear: (id) => window.clearTimeout(id as number),
+      }));
       this.register(() => onSave.cancel());
       this.register(
         this.index.graph.onChange((paths) => {
