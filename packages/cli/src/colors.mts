@@ -50,6 +50,8 @@ export type StyledType =
   | "warning"
   | "summary"
   | "diagnosticCode"
+  | "heading"
+  | "muted"
 
 export type StyleOptions = Record<StyledType, TextStyle | TextStyle[] | StyledType>;
 
@@ -81,6 +83,8 @@ export const DEFAULT_STYLE_OPTIONS: StyleOptions = {
   warning: ['yellow'],
   summary: ['gray'],
   diagnosticCode: ['gray'],
+  heading: ['bold'],
+  muted: ['gray'],
 };
 
 export function resolveStyleOption(styleOptions: StyleOptions, key: StyledType): TextStyle[] {
