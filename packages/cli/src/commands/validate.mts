@@ -40,6 +40,7 @@ const RULES: Record<string, string> = {
   'adoc-visible-edge': 'Edge syntax in AsciiDoc outside a comment renders as a description list',
   'adoc-meta-conflict': 'A property is set by both the leading block and a :tg-*: attribute',
   'frontmatter-yaml': 'The frontmatter of a Markdown note or the leading comment block of an AsciiDoc note is not a valid YAML mapping',
+  'missing-ontology': 'No ontology declared: the schema folder is missing or holds no schema notes',
 };
 
 const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
@@ -76,6 +77,7 @@ function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
 // @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]]
 // @tg: implements:: [[openspec:tg-validate#Selecting findings]]
 // @tg: implements:: [[openspec:tg-validate#Output formats]]
+// @tg: implements:: [[openspec:tg-validate#Missing ontology]]
 async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>): Promise<number> {
   const started = Date.now();
   const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');

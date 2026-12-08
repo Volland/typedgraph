@@ -3,6 +3,17 @@
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
 ## Unreleased
+
+Commands that need the ontology no longer pass silently when there is none.
+
+### Fixed
+
+- **No schema notes is an error.** When the schema folder (`Types/`, `--schema-folder` or `schemaFolder` in `.tg/config.json`) is missing, is not a directory or holds no `*.md` schema note, the commands that need the ontology now fail instead of carrying on with an empty one. They use the message `tg ontology` already prints: `No ontology declared: Types/ has no schema notes. Run tg init to install one of the packaged ontologies, or add schema notes to Types/.` Before, a typo in `--schema-folder`, the wrong working directory or a project without `tg init` looked like a clean result, in CI too.
+  - `tg validate` reports a `missing-ontology` finding with severity error on the folder, so it exits 1 even without `--strict`; `--ignore missing-ontology` validates a vault that has no schemas on purpose. The finding is in text, JSON and SARIF output, and `--schema-only` reports it too.
+  - `tg schema export` and `tg cypher` (and the MCP tool `tg_cypher`) print the message to stderr, write nothing to stdout even with `--json`, and exit 2. `tg schema export` then writes no file. Both take `--ignore missing-ontology` to carry on as before: export writes prefixes only, and cypher queries a graph without types.
+  - The check is in the core library: `validateVault` puts the `missing-ontology` error first when no parsed note is a schema note directly in the schema folder, and `MISSING_ONTOLOGY` and `noOntologyMessage` are exported for other hosts.
+  - `tg ontology` and `tg ontology check` are unchanged and still say no ontology is declared. `tg schema import` is unchanged, since it creates the folder, and so are `tg check` and the other commands that do not read `Types/`.
+
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
 
@@ -45,12 +56,15 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 - The OpenSpec changes add-tg-impact, add-tg-context, add-tg-drift, add-agent-write-tools and add-tg-review are archived; their requirements are in `openspec/specs/`.
 
 ## 0.35.0 — 2026-12-08
+
 ### Changed
+
 - **The product name is Typed Graph everywhere.** The VS Code extension's display name, its command titles (`Typed Graph: Open Graph`, ...), panel, export and PDF titles, the site, READMEs and docs now say Typed Graph instead of TypeGraph. Command ids, the extension id `pavlyshyn.typegraph-vscode` and the `typegraph.*` settings are unchanged, so keybindings and settings keep working.
 - **For contributors:** the private workspace packages moved from `@obsigraph/*` to `@typedgraph/*` (`@typedgraph/core`, `@typedgraph/node-vault`, `@typedgraph/graph-ui`, `@typedgraph/plugin`, `@typedgraph/sidecar`), and the root package is `typedgraph`. None was published, so nothing changes for users. Run `npm install` after pulling to relink the workspaces. Extension and plugin ids, `typegraph.*` settings, `obsigraph-*` CSS classes and `OBSIGRAPH_*` variables are unchanged.
 - **Roadmap:** rewritten for Dec 8, 2026 in `lat.md/roadmap.md`. Eight shipped OpenSpec changes are archived, and Phase A (agent write path) is specified as `add-tg-impact`, `add-tg-context`, `add-tg-drift` and `add-agent-write-tools`.
 
 ### Added
+
 - **`tg impact`.** `tg impact <file|path#symbol>`, `--since <ref>` or `--staged` shows what code or a diff touches: the requirements and decisions each changed declaration implements, their scenarios and tests, binding constraints, contradictions and the docs that explain them. It also lists changed docs sections and requirements with the code that points at them, the coverage the diff removes, and the test files to run (`--tests`). `--json` output is versioned, and `tg_impact` serves the same result over MCP with an output schema.
 - **`tg context`.** `tg context <targets>` or `--since <ref>` returns the intent that binds code before you edit it: must-constraints first, then decisions and their reasons, requirements, known debt with tickets and deadlines, owners, scenarios and tests. Every item is cited with its file and line, ranked and cut to a token budget (`--budget`, default 1500). Quoted docs are marked as data, not instructions. `tg init` and `tg upgrade` install a Claude Code `PreToolUse` hook that adds this context to the first edit of a bound file in a session. The MCP tool is `tg_context`.
 - **`tg drift`.** It reports typed relations that may no longer hold:

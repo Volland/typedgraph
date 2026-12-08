@@ -59,6 +59,16 @@ A doc file typed `Constriant` is reported with the suggestion `Constraint`, and 
 
 Declared edges with allowed endpoints and properties pass with exit 0, plain wiki links and `@lat:` comments are ignored, and a project with no ontology has nothing to check.
 
+## Missing ontology
+
+Commands that need the ontology to build the graph refuse to run without one.
+
+### Cypher without an ontology
+
+With no schema notes, because `Types/` is missing or holds no `*.md` note, `tg cypher` prints the "No ontology declared" message of `tg ontology` to stderr, prints nothing to stdout and exits 2.
+
+`--ignore missing-ontology` runs the query anyway, and a `schemaFolder` in `.tg/config.json` is the folder checked.
+
 ## Ontology-aware guidance
 
 The instructions, skills and OpenSpec guidance teach the ontology.

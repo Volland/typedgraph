@@ -1,4 +1,4 @@
-import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, edgeName, joinParts, msg, propertyName, propertyValue, typeName, type Message, type MessagePart } from '@typedgraph/core';
+import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, edgeName, joinParts, msg, propertyName, propertyValue, typeName, type Message, type MessagePart } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
@@ -174,7 +174,7 @@ function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
     return EXIT_OK;
   }
   if (set.schemas.size + set.edgeTypes.size === 0) {
-    ctx.out(`No ontology declared: ${folder} has no schema notes. Run tg init to install the code ontology, or add schema notes to ${folder}.\n`);
+    ctx.out(`${noOntologyMessage(folder)}\n`);
     return EXIT_OK;
   }
   const { fmt } = ctx;

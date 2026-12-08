@@ -6,6 +6,7 @@ import { parse as parseYaml } from 'yaml';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
+import { MISSING_ONTOLOGY, missingOntology } from '../schema-folder.mjs';
 
 
 /** Markdown notes directly in the schema folder, with parsed frontmatter. */
@@ -32,8 +33,14 @@ export function readSchemaNotes(vault: string, folder: string): ExistingNote[] {
 // @tg: implements:: [[shacl#Commands]] {since: "2026-10-06"}
 // @lat: [[shacl#Commands]]
 // @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]]
+// @tg: implements:: [[openspec:tg-cli#Schema folder required]]
 function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const format = flags.get('format');
+  const noOntology = flags.get('ignore')?.includes(MISSING_ONTOLOGY) ? null : missingOntology(vault, folder);
+  if (noOntology) {
+    ctx.err(`${noOntology}\n`);
+    return EXIT_ERROR;
+  }
   const notes = readSchemaNotes(vault, folder);
   const set = schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter)));
   const bodies = new Map(notes.map((n) => [n.path, splitFrontmatter(n.text).body]));
@@ -120,6 +127,7 @@ const EXPORT_FLAGS = flags({
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
   base: BASE_FLAG,
+  ignore: { kind: 'choice', separator: ',', choices: [MISSING_ONTOLOGY], description: 'codes to ignore (comma-separated)' },
 });
 
 const IMPORT_FLAGS = flags({

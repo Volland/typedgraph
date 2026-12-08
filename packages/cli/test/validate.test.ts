@@ -69,16 +69,38 @@ describe('tg validate', () => {
     expect(await tg(v, 'validate')).toEqual({ code: 0, out: 'No findings in 2 notes.\n', err: '' });
   });
 
-  // @tg: verifies:: [[tests/tg-validate#Vault without schemas]] {since: "2026-10-09", level: unit}
+  // @tg: verifies:: [[tests/tg-validate#Vault without schemas]] {since: "2026-11-26", level: unit}
   // @lat: [[tests/tg-validate#Vault without schemas]]
-  // @tg: verifies:: [[openspec:tg-validate#Validate a vault#Vault without schemas]]
-  it('reports only syntax and embed findings when there are no schema notes', async () => {
+  // @tg: verifies:: [[openspec:tg-validate#Missing ontology#Vault without schemas]]
+  it('reports a missing-ontology error, then only syntax and embed findings, when there are no schema notes', async () => {
     const v = folder({ 'Alice.md': '---\ntype: Person\n---\nknows:: [[Bob]] {since: }\n\n{{ edge:  }}\n', 'Bob.md': '# Bob\n' });
-    const r = json((await tg(v, 'validate', '--json')).out);
-    expect(r.findings.map((f) => [f.code, f.line])).toEqual([
-      ['edge-syntax', 4],
-      ['embed', 6],
+    const res = await tg(v, 'validate', '--json');
+    expect(res.code).toBe(1);
+    const r = json(res.out);
+    expect(r.ok).toBe(false);
+    expect(r.findings.map((f) => [f.code, f.severity, f.path, f.line])).toEqual([
+      ['missing-ontology', 'error', 'Types', null],
+      ['edge-syntax', 'warning', 'Alice.md', 4],
+      ['embed', 'warning', 'Alice.md', 6],
     ]);
+    expect(r.findings[0]!.message).toBe('No ontology declared: Types/ has no schema notes. Run tg init to install one of the packaged ontologies, or add schema notes to Types/.');
+    const ignored = await tg(v, 'validate', '--json', '--ignore', 'missing-ontology');
+    expect(ignored.code).toBe(0);
+    expect(json(ignored.out).findings.map((f) => f.code)).toEqual(['edge-syntax', 'embed']);
+  });
+
+  // @tg: verifies:: [[tests/tg-validate#Empty schema folder]] {since: "2026-11-26", level: unit}
+  // @lat: [[tests/tg-validate#Empty schema folder]]
+  // @tg: verifies:: [[openspec:tg-validate#Missing ontology#Schema folder without schema notes]]
+  it('reports missing-ontology for a schema folder without schema notes, also with --schema-only and in text', async () => {
+    const v = folder({ 'Types/README.txt': 'later\n', 'Types/sub/Person.md': PERSON, 'Bob.md': '# Bob\n' });
+    const text = await tg(v, 'validate');
+    expect(text.code).toBe(1);
+    expect(text.out).toContain('Types: error missing-ontology: No ontology declared: Types/ has no schema notes. Run tg init to install one of the packaged ontologies, or add schema notes to Types/.');
+    expect(text.out).toContain('1 error and 0 warnings');
+    expect((await tg(v, 'validate', '--schema-only')).code).toBe(1);
+    const other = json((await tg(folder({ 'Types/Person.md': PERSON }), 'validate', '--json', '--schema-folder', 'Schemas')).out);
+    expect(other.findings.map((f) => [f.code, f.path])).toEqual([['missing-ontology', 'Schemas']]);
   });
 
   // @tg: verifies:: [[tests/tg-validate#Finding codes]] {since: "2026-10-09", level: unit}
@@ -220,7 +242,7 @@ it('reports invalid YAML once per note, for Markdown and AsciiDoc alike', async 
     'Fine.md': '---\ntype: Person\n---\n',
     'ch.adoc': '////\nCopyright 2024 Someone\n////\n= T\n',
   });
-  const r = await tg(dir, 'validate', '--json');
+  const r = await tg(dir, 'validate', '--json', '--ignore', 'missing-ontology');
   expect(r.code).toBe(0);
   const found = json(r.out).findings.filter((f) => f.code === 'frontmatter-yaml');
   expect(found.map((f) => [f.path, f.severity])).toEqual([
