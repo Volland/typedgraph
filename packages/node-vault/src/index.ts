@@ -93,7 +93,8 @@ export interface ReadNote {
 /**
  * Parse a note's text like Obsidian does. A Markdown note's frontmatter is its YAML block; an AsciiDoc
  * note's is the merged properties of its leading comment block and `:tg-*:` attributes. `frontmatterError`
- * is a one-line message when that YAML is invalid or not a mapping, else null.
+ * is a one-line message when that YAML is invalid or not a mapping, else null: for Markdown,
+ * `frontmatter is not valid YAML: <reason>` or `frontmatter is not a YAML mapping`.
  */
 // @tg: implements:: [[openspec:node-vault-loader#No host dependencies]]
 export function parseNote(path: string, text: string, format: NoteFormat): NoteInput & Required<Pick<NoteInput, 'frontmatter' | 'frontmatterError'>> {
@@ -110,7 +111,7 @@ export function parseNote(path: string, text: string, format: NoteFormat): NoteI
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) frontmatter = parsed as Record<string, unknown>;
       else if (parsed !== null && parsed !== undefined) frontmatterError = 'frontmatter is not a YAML mapping';
     } catch (e) {
-      frontmatterError = (e as Error).message.split('\n')[0]!;
+      frontmatterError = `frontmatter is not valid YAML: ${(e as Error).message.split('\n')[0]!}`;
     }
   }
   return { path, text, frontmatter, frontmatterError };

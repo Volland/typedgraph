@@ -62,7 +62,7 @@ The system SHALL report as errors a non-reserved markdown file without parseable
 
 #### Scenario: Frontmatter that is not a mapping
 - **WHEN** a concept's frontmatter is valid YAML but a list
-- **THEN** `tg okf check` reports `invalid-frontmatter` and exits 1
+- **THEN** `tg okf check` reports `invalid-frontmatter` with `frontmatter is not a YAML mapping`, not `frontmatter is not valid YAML`, and exits 1
 
 #### Scenario: Wikilink warned
 - **WHEN** a concept with a string `type` contains `[[Bob]]`

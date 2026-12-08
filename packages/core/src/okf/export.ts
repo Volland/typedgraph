@@ -14,7 +14,7 @@ export interface OkfNote {
   text: string;
   /** Parsed YAML frontmatter, or null when there is none or it is empty. */
   frontmatter: Record<string, unknown> | null;
-  /** Parse error of the frontmatter, when it is not valid YAML. */
+  /** One-line message, reported as is, when the frontmatter is not valid YAML or not a mapping. */
   frontmatterError?: string | null;
 }
 

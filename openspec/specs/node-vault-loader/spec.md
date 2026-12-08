@@ -25,7 +25,7 @@ The loader SHALL read a note without modifying it and return its text, parsed YA
 
 #### Scenario: Broken frontmatter
 - **WHEN** a note's YAML block is invalid
-- **THEN** the result has null frontmatter and a one-line error, and the note text is still returned
+- **THEN** the result has null frontmatter and a one-line error starting `frontmatter is not valid YAML:`, and the note text is still returned
 
 #### Scenario: Frontmatter that is not a mapping
 - **WHEN** a Markdown note's YAML block is valid but a list or a scalar

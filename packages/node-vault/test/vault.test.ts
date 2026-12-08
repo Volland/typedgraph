@@ -55,7 +55,7 @@ it('keeps the text and reports a one-line error for invalid YAML', async () => {
   const dir = vault({ 'p.md': '---\ntype: [unclosed\n---\nbody\n' });
   const r = await readNote(dir, 'p.md');
   expect(r.note.frontmatter).toBeNull();
-  expect(r.note.frontmatterError).toMatch(/\S/);
+  expect(r.note.frontmatterError).toMatch(/^frontmatter is not valid YAML: \S/);
   expect(r.note.frontmatterError).not.toContain('\n');
   expect(r.note.text).toContain('body');
 });

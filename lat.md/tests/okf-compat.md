@@ -89,7 +89,7 @@ A concept without frontmatter, with unparseable frontmatter, without `type` or w
 
 ### Frontmatter that is not a mapping rejected
 
-A concept whose frontmatter is valid YAML but a list is `invalid-frontmatter`, read through the shared `parseNote` of the Node loader.
+A concept whose frontmatter is valid YAML but a list is `invalid-frontmatter` with `frontmatter is not a YAML mapping`; only YAML that does not parse says `not valid YAML`.
 
 ### Index and log structure
 
