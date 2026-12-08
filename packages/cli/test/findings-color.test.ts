@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { run } from '../src/cli.mjs';
+import { createFormatter, DEFAULT_STYLE_OPTIONS } from '../src/colors.mjs';
 import '../src/commands/index.mjs';
 
 const SGR = /\x1b\[[0-9;]*m/;
@@ -96,4 +97,37 @@ it('colors severities, codes and the summary of validate', async () => {
   expect(r.out).toContain(`${GRAY('Types/Thing.md')}: ${RED('error')} ${GRAY('invalid-declaration')}: `);
   expect(r.out).toContain(`${GRAY('Bob.md')}: ${YELLOW('warning')} ${GRAY('missing-property')}: `);
   expect(r.out).toContain(RED('1 error and 1 warning in 3 notes.'));
+});
+
+// @lat: [[tests/cli-core#Colored ontology listing#Heading keys]]
+// @tg: verifies:: [[openspec:tg-cli#Colored ontology listing#Heading keys]] {level: unit}
+it('styles each heading and label of the tg ontology listing with its own style key', async () => {
+  const dir = folder({
+    'lat.md/lat.md': '# Project\n\nIndex.\n',
+    'Types/record-types.md': [
+      '---', 'tgs: "0.4"', 'schemas:', '  Record:', '    description: A record.', '    properties: {title: text}', '    edges: {cites_record: Record}',
+      '    sections:', '      Summary: What it says.', '    elements:', '      note:', '        description: A note.', '        attributes: {id: text}',
+      'edgeTypes:', '  cites_record:', '    description: Cites another record.', '    from: [Record]', '    to: [Record]',
+      '    properties: {page: {type: text, description: Where in it.}}', '---', '',
+    ].join('\n'),
+  });
+  // Give each key a style of its own, so the output shows which key styled which label.
+  const own = { nodeTypeHeading: ['underline'], edgeTypeHeading: ['overlined'], propertyHeading: ['italic'], attributeHeading: ['strikethrough'], elementHeading: ['inverse'], edgeHeading: ['doubleunderline'], sectionHeading: ['framed'] } as const;
+  const saved = Object.fromEntries(Object.keys(own).map((k) => [k, DEFAULT_STYLE_OPTIONS[k as keyof typeof own]]));
+  Object.assign(DEFAULT_STYLE_OPTIONS, own);
+  try {
+    const f = createFormatter(DEFAULT_STYLE_OPTIONS, true);
+    const r = await both(dir, 'ontology');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain(`\n${f.nodeTypeHeading('Types')}\n`);
+    expect(r.out).toContain(`\n${f.edgeTypeHeading('Edge types')}\n`);
+    expect(r.out).toContain(`    ${f.propertyHeading('properties:')} `);
+    expect(r.out).toContain(`    ${f.propertyHeading('properties:')}\n`);
+    expect(r.out).toContain(`    ${f.edgeHeading('edges:')} `);
+    expect(r.out).toContain(`    ${f.sectionHeading('sections:')}\n`);
+    expect(r.out).toContain(`    ${f.elementHeading('elements:')}\n`);
+    expect(r.out).toContain(`${f.attributeHeading('attributes:')}`);
+  } finally {
+    Object.assign(DEFAULT_STYLE_OPTIONS, saved);
+  }
 });

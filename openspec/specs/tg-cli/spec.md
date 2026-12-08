@@ -252,6 +252,13 @@ When color is on (see Color opt-out and Color by default), `tg ontology check`, 
 - **WHEN** `tg validate` finds an error and a warning in a terminal that shows color
 - **THEN** `error` is red, `warning` is yellow, the codes are gray, the summary is red, and the text without escape sequences equals `tg validate --no-color`
 
+### Requirement: Colored ontology listing
+When color is on (see Color opt-out and Color by default), `tg ontology` SHALL style each heading and label of its listing with a style key of its own: `Types` with `nodeTypeHeading`, `Edge types` with `edgeTypeHeading`, and the `properties:`, `attributes:`, `elements:`, `edges:` and `sections:` labels with `propertyHeading`, `attributeHeading`, `elementHeading`, `edgeHeading` and `sectionHeading`, so a theme can style each one on its own. With the escape sequences removed, the text SHALL be exactly the text printed without color.
+
+#### Scenario: Heading keys
+- **WHEN** each of those keys has a style of its own and `tg ontology` runs with color on a project whose ontology declares a type with properties, edges, sections and an element with attributes, and an edge type with described properties
+- **THEN** each heading and label has its own key's style, and the text without escape sequences equals `tg ontology --no-color`
+
 ### Requirement: Colored diffs
 When color is on (see Color opt-out and Color by default), the diffs that `tg init --dry-run`, `tg upgrade` (dry run, or "Show the diff first") and `tg migrate --dry-run` print SHALL show the `---` and `+++` header lines in bold, added lines in green, removed lines in red and `@@` breaks between hunks in cyan, leaving context lines plain. With the escape sequences removed, the text SHALL be exactly the diff printed without color. Colored diffs SHALL only be printed, never written to a file.
 

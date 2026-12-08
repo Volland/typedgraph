@@ -242,6 +242,14 @@ The severities are red and yellow, the codes gray and the summary red, and the s
 
 `formatMessage` styles each marked name of a message by its role and highlights links in the plain runs; without color, or when the parts do not spell the message, it prints the plain message.
 
+## Colored ontology listing
+
+How the headings and labels of `tg ontology` are styled, described in [[cli#Color output]].
+
+### Heading keys
+
+`Types`, `Edge types` and the `properties:`, `attributes:`, `elements:`, `edges:` and `sections:` labels each take their own style key, and the output strips to the `--no-color` text.
+
 ## Colored diffs
 
 How the diffs of `init`, `upgrade` and `migrate` are colored, described in [[cli#Color output]].

@@ -22,45 +22,131 @@ export function shouldColorize(noColorFlag: boolean, isTTY: boolean, env: Record
 
 export type TextStyle = string;
 
-export type StyledType =
-  | "description"
-  | "instructions"
-  | "placeholder"
-  | "header"
-  | "subHeader"
-  | "number"
-  | "elementName"
-  | "elementNameRef"
-  | "nodeType"
-  | "nodeTypeRef"
-  | "nodeTypeAny"
-  | "edgeType"
-  | "edgeTypeRef"
-  | "propertyName"
-  | "propertyType"
-  | "propertyValue"
-  | "propertyRequired"
-  | "sectionPrefix"
-  | "sectionHeading"
-  | "filePath"
-  | "location"
-  | "wikiLink"
-  | "success"
-  | "error"
-  | "warning"
-  | "summary"
-  | "diagnosticCode"
-  | "heading"
-  | "muted"
-  | "diffHeader"
-  | "diffAdded"
-  | "diffRemoved"
-  | "diffHunk"
+const GENERIC_STYLE_KEYS = {
+  /** Generic: A file path, or a location within a file. */
+  location: {},
+  /** Generic: A wikilink. */
+  wikiLink: {},
+  /** Generic: A numeric value that should be highlighted. */
+  number: {},
+  /** Generic: A block of instructions for the user. */
+  instructions: {},
+  /** Generic: A summary message, like `Scanned 5 files in 230 ms`. */
+  summary: {},
+  /** Generic: A diagnostic code. */
+  diagnosticCode: {},
+  /** Status/Success: A success message, a successful test or similar. */
+  success: {},
+  /** Status/Error: An error message, a failed test, or similar. */
+  error: {},
+  /** Status/Warning: A warning message. */
+  warning: {},
+  /** Status/Muted: A skipped or disabled test. */
+  muted: {},
+} as const;
 
-export type StyleOptions = Record<StyledType, TextStyle | TextStyle[] | StyledType>;
+const TRACE_STYLE_KEYS = {
+  /** Generic: A heading text. */
+  heading: {},
+} as const;
+
+const ONTOLOGY_STYLE_KEYS = {
+  /** Ontology: The `Types` and `Edge types` headers. */
+  header: {},
+  /** Ontology: The `properties:`, `elements:` etc. sub-headers. */
+  subHeader: {},
+  /** Ontology: The description of an element, node type, edge type, property or section. */
+  description: {},
+
+  /** Ontology: The `elements:` heading in an ontology. */
+  elementHeading: {},
+  /** Ontology: The name of an element at its declaration site */
+  elementName: {},
+  /** Ontology: A reference to an element */
+  elementNameRef: {},
+
+  /** Ontology: The `Types` heading in an ontology. */
+  nodeTypeHeading: {},
+  /** Ontology: The name of a node type at its declaration site */
+  nodeType: {},
+  /** Ontology: A reference to a node type */
+  nodeTypeRef: {},
+  /** Ontology: A keyword representing `any` node type. */
+  nodeTypeAny: {},
+
+  /** Ontology: The `Edge types` heading in an ontology. */
+  edgeTypeHeading: {},
+  /** The `edges:` heading in an ontology. */
+  edgeHeading: {},
+  /** Ontology: The name of an edge type at its declaration site */
+  edgeType: {},
+  /** Ontology: A reference to an edge type */
+  edgeTypeRef: {},
+
+  /** The `properties:` heading in an ontology. */
+  propertyHeading: {},
+  /** The `attributes:` heading in an ontology. */
+  attributeHeading: {},
+  /** Ontology: The name of a property. */
+  propertyName: {},
+  /** Ontology: The type of a property. */
+  propertyType: {},
+  /** Ontology: A value of a property. */
+  propertyValue: {},
+  /** Ontology: Keyword marking that a property is required. */
+  propertyRequired: {},
+
+  /** Ontology: The `sections:` heading in an ontology. */
+  sectionHeading: {},
+  /** Ontology: The prefix for a section (i.e. `##`). */
+  sectionPrefix: {},
+  /** Ontology: The heading for a section. */
+  sectionName: {},
+} as const;
+
+const DIFF_STYLE_KEYS = {
+  /** Diff: The header for a diff */
+  diffHeader: {},
+  /** Diff: A line added in a diff */
+  diffAdded: {},
+  /** Diff: The line removed in a diff */
+  diffRemoved: {},
+  /** Diff: The header for a diff hunk */
+  diffHunk: {}
+} as const;
+
+export const STYLE_KEYS = {
+  ...GENERIC_STYLE_KEYS,
+  ...ONTOLOGY_STYLE_KEYS,
+  ...TRACE_STYLE_KEYS,
+  ...DIFF_STYLE_KEYS,
+} as const;
+
+export type StyleKeys = typeof STYLE_KEYS;
+
+export type StyleKey = keyof typeof STYLE_KEYS;
+
+export type StyleOptions = { [Key in keyof typeof STYLE_KEYS]: TextStyle | TextStyle[] | keyof typeof STYLE_KEYS };
+
+export const EMPTY_STYLE_OPTIONS: StyleOptions = Object.fromEntries(
+  Object.keys(STYLE_KEYS).map((key) => [key, []])
+) as {} as StyleOptions;
+
+export const BASE_STYLE_OPTIONS: StyleOptions = {
+  ...EMPTY_STYLE_OPTIONS,
+  nodeTypeHeading: 'header',
+  edgeTypeHeading: 'header',
+  elementHeading: 'subHeader',
+  edgeHeading: 'subHeader',
+  propertyHeading: 'subHeader',
+  attributeHeading: 'subHeader',
+  sectionHeading: 'subHeader',
+  diffAdded: 'success',
+  diffRemoved: 'error',
+};
 
 export const DEFAULT_STYLE_OPTIONS: StyleOptions = {
-  placeholder: ['gray'],
+  ...BASE_STYLE_OPTIONS,
   description: ['white', 'italic'],
   instructions: ['gray'],
   header: ['green', 'bold'],
@@ -70,7 +156,7 @@ export const DEFAULT_STYLE_OPTIONS: StyleOptions = {
   elementNameRef: ['magenta'],
   nodeType: ['bold', 'red'],
   nodeTypeRef: ['white'],
-  nodeTypeAny: 'placeholder',
+  nodeTypeAny: ['gray'],
   edgeType: ['yellow'],
   edgeTypeRef: 'edgeType',
   propertyName: ['blue'],
@@ -78,9 +164,8 @@ export const DEFAULT_STYLE_OPTIONS: StyleOptions = {
   propertyValue: ['gray'],
   propertyRequired: ['blue'],
   sectionPrefix: ['gray'],
-  sectionHeading: ['white'],
-  filePath: ['gray'],
-  location: 'filePath',
+  sectionName: ['white'],
+  location: ['gray'],
   wikiLink: ['cyan'],
   success: ['green'],
   error: ['red'],
@@ -90,17 +175,15 @@ export const DEFAULT_STYLE_OPTIONS: StyleOptions = {
   heading: ['bold'],
   muted: ['gray'],
   diffHeader: ['bold'],
-  diffAdded: 'success',
-  diffRemoved: 'error',
   diffHunk: ['cyan'],
 };
 
-export function resolveStyleOption(styleOptions: StyleOptions, key: StyledType): TextStyle[] {
+export function resolveStyleOption(styleOptions: StyleOptions, key: StyleKey): TextStyle[] {
   const recursionLimit = 10;
   for (let i = 0; i < recursionLimit; i++) {
     const value = styleOptions[key];
     if (typeof value === "string" && value in styleOptions) {
-      key = value as StyledType;
+      key = value as StyleKey;
       continue;
     } else if (typeof value === "string") {
       return [value];
@@ -112,17 +195,17 @@ export function resolveStyleOption(styleOptions: StyleOptions, key: StyledType):
   throw new Error(`Failed to resolve style for key '${key}' within recursion limit`);
 }
 
-export function resolveStyleOptions(styleOptions: StyleOptions): Record<StyledType, TextStyle[]> {
-  const resolved: Record<StyledType, TextStyle[]> = {} as Record<StyledType, TextStyle[]>;
+export function resolveStyleOptions(styleOptions: StyleOptions): Record<StyleKey, TextStyle[]> {
+  const resolved: Record<StyleKey, TextStyle[]> = {} as Record<StyleKey, TextStyle[]>;
   for (const key in styleOptions) {
-    const resolvedValue = resolveStyleOption(styleOptions, key as StyledType);
-    resolved[key as StyledType] = resolvedValue;
+    const resolvedValue = resolveStyleOption(styleOptions, key as StyleKey);
+    resolved[key as StyleKey] = resolvedValue;
   }
   return resolved;
 }
 
 export type Formatter<Options extends Record<string, TextStyle | TextStyle[]>> = {
-  [Key in keyof Options]: {
+  -readonly [Key in keyof Options]: {
     (text: string): string;
     (text: string | null): string | null;
   };
@@ -132,7 +215,7 @@ export function createFormatter(styleOptions: StyleOptions, color: boolean): For
   const resolved = resolveStyleOptions(styleOptions as StyleOptions);
   const formatter: Partial<Formatter<StyleOptions>> = {};
   for (const key in resolved) {
-    const styles = resolved[key as StyledType];
+    const styles = resolved[key as StyleKey];
     formatter[key as keyof StyleOptions] = (styles.length == 0 || !color ? (text: string | null) => text : (text: string | null) => {
       return text ? styleText(styles as InspectColor[], text) : text;
     }) as {
@@ -154,14 +237,14 @@ export function formatLocation(fmt: Formatter<StyleOptions>, file: string, line?
 }
 
 /** The style of each kind of name a message marks (see `msg` in core). */
-const ROLE_STYLES: Record<MessageRole, StyledType> = {
+const ROLE_STYLES: Record<MessageRole, StyleKey> = {
   edge: 'edgeTypeRef',
   type: 'nodeTypeRef',
   property: 'propertyName',
   value: 'propertyValue',
   path: 'location',
   element: 'elementNameRef',
-  section: 'sectionHeading',
+  section: 'sectionName',
 };
 
 /**

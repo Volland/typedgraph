@@ -78,8 +78,8 @@ const elementLines = (fmt: Formatter<StyleOptions>, list: ElementSchema[], inden
     const rules = elementRules(fmt, e);
     return [
       `${indent}${fmt.elementName(`<${e.tag}>`)}${rules.length ? `  (${rules.join(', ')})` : ''}${descriptionSuffix(fmt, e)}`,
-      ...(e.attributes.length ? [`${indent}  ${fmt.subHeader('attributes:')}`, ...attributeLines(fmt, e.attributes, `${indent}    `)] : []),
-      ...(e.elements.length ? [`${indent}  ${fmt.subHeader('elements:')}`, ...elementLines(fmt, e.elements, `${indent}    `)] : []),
+      ...(e.attributes.length ? [`${indent}  ${fmt.attributeHeading('attributes:')}`, ...attributeLines(fmt, e.attributes, `${indent}    `)] : []),
+      ...(e.elements.length ? [`${indent}  ${fmt.elementHeading('elements:')}`, ...elementLines(fmt, e.elements, `${indent}    `)] : []),
     ];
   });
 }
@@ -87,22 +87,26 @@ const elementLines = (fmt: Formatter<StyleOptions>, list: ElementSchema[], inden
 // @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
 const propertyLines = (fmt: Formatter<StyleOptions>, list: PropertySchema[], from: (p: PropertySchema) => string | null = () => null) => {
   const propertyLine = (p: PropertySchema) => `${describeProperty(fmt, p)}${from(p) ? ` from ${fmt.nodeTypeRef(from(p))}` : ''}`;
-  return list.some((p) => p.description) ? [`    ${fmt.subHeader('properties')}:`, ...list.map((p) => `      ${propertyLine(p)}${p.description ? ` — ${fmt.description(p.description)}` : ''}`)] : [`    ${fmt.subHeader('properties:')} ${list.map(propertyLine).join('; ')}`];
+  return list.some((p) => p.description) ? [`    ${fmt.propertyHeading('properties:')}`, ...list.map((p) => `      ${propertyLine(p)}${p.description ? ` — ${fmt.description(p.description)}` : ''}`)] : [`    ${fmt.propertyHeading('properties:')} ${list.map(propertyLine).join('; ')}`];
 };
 
 // @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
 const attributeLines = (fmt: Formatter<StyleOptions>, list: PropertySchema[], indent: string) => {
   return list.map((a) => `${indent}${describeAttribute(fmt, a)}${descriptionSuffix(fmt, a)}`);
-}
+};
 
 // @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
 const sectionLines = (fmt: Formatter<StyleOptions>, list: SectionSchema[], indent: string) => {
-  return list.map((h) => `${indent}${fmt.sectionPrefix('## ')}${fmt.sectionHeading(h.heading)}${h.required ? '  (required)' : ''}${descriptionSuffix(fmt, h)}`);
-}
+  return list.map((h) => `${indent}${fmt.sectionPrefix('## ')}${fmt.sectionName(h.heading)}${h.required ? '  (required)' : ''}${descriptionSuffix(fmt, h)}`);
+};
+
+const nodeTypeRefs = (fmt: Formatter<StyleOptions>, from: string[] | null) => {
+  return from?.map(fmt.nodeTypeRef)?.join('|') ?? fmt.nodeTypeAny('any');
+};
 
 const edgeTypes = (fmt: Formatter<StyleOptions>, from: string[] | null, to: string[] | null): string => {
-  return `${from?.map(fmt.nodeTypeRef)?.join('|') ?? fmt.nodeTypeAny('any')} → ${to?.map(fmt.nodeTypeRef)?.join('|') ?? fmt.nodeTypeAny('any')}`;
-}
+  return `${nodeTypeRefs(fmt, from)} → ${nodeTypeRefs(fmt, to)}`;
+};
 
 function declaredEdgeNames(set: SchemaSet): Set<string> {
   const names = new Set(set.edgeTypes.keys());
@@ -163,6 +167,7 @@ export function ontologyJson(set: SchemaSet, folder: string) {
 
 // @tg: implements:: [[openspec:tg-cli#Ontology listing]]
 // @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
+// @tg: implements:: [[openspec:tg-cli#Colored ontology listing]]
 function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
   if (ctx.json) {
     ctx.out(`${JSON.stringify(ontologyJson(set, folder), null, 2)}\n`);
@@ -174,12 +179,12 @@ function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
   }
   const fmt = createFormatter(DEFAULT_STYLE_OPTIONS, ctx.color);
   const out: string[] = [];
-  out.push(`Ontology from ${fmt.filePath(folder)}: ${fmt.number(set.schemas.size.toString())} type${set.schemas.size === 1 ? '' : 's'}, ${fmt.number(set.edgeTypes.size.toString())} edge type${set.edgeTypes.size === 1 ? '' : 's'}`);
-  out.push('', fmt.header('Types'));
+  out.push(`Ontology from ${fmt.location(folder)}: ${fmt.number(set.schemas.size.toString())} type${set.schemas.size === 1 ? '' : 's'}, ${fmt.number(set.edgeTypes.size.toString())} edge type${set.edgeTypes.size === 1 ? '' : 's'}`);
+  out.push('', fmt.nodeTypeHeading('Types'));
   let documents = false;
   for (const t of set.schemas.values()) {
     const kind = [t.abstract ? 'abstract' : '', t.is?.length ? `is ${t.is.map(fmt.nodeTypeRef).join(', ')}` : ''].filter(Boolean).join(', ');
-    out.push(`  ${fmt.nodeType(t.type)}  ${fmt.filePath(`(${t.path})`)}${kind ? `  ${kind}` : ''}`);
+    out.push(`  ${fmt.nodeType(t.type)}  ${fmt.location(`(${t.path})`)}${kind ? `  ${kind}` : ''}`);
     if (t.description) out.push(`    ${fmt.description(t.description)}`);
     if (t.abstract) {
       const subs = subtypesOf(t.type, set);
@@ -187,14 +192,14 @@ function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
     }
     if (t.aliases?.length) out.push(`    aliases: ${t.aliases.join(', ')} — accepted in a note's type:; declarations name ${t.type}`);
     if (t.properties.length) out.push(...propertyLines(fmt, t.properties, (p) => inheritedFrom(set, t.type, p.name)));
-    if (t.edges) out.push(`    ${fmt.subHeader('edges:')} ${t.edges.length ? t.edges.map((e) => edgeTypes(fmt, [e.type], e.targets)).join('; ') : 'none'}`);
-    if (t.sections?.length) out.push(`    ${fmt.subHeader('sections:')}`, ...sectionLines(fmt, t.sections, '      '));
-    if (t.elements?.length) out.push(`    ${fmt.subHeader('elements:')}`, ...elementLines(fmt, t.elements, '      '));
+    if (t.edges) out.push(`    ${fmt.edgeHeading('edges:')} ${t.edges.length ? t.edges.map((e) => `${fmt.edgeTypeRef(e.type)} → ${nodeTypeRefs(fmt, e.targets)}`).join('; ') : 'none'}`);
+    if (t.sections?.length) out.push(`    ${fmt.sectionHeading('sections:')}`, ...sectionLines(fmt, t.sections, '      '));
+    if (t.elements?.length) out.push(`    ${fmt.elementHeading('elements:')}`, ...elementLines(fmt, t.elements, '      '));
     documents ||= !!(t.sections?.length || t.elements?.length);
   }
-  out.push('', fmt.header('Edge types'));
+  out.push('', fmt.edgeTypeHeading('Edge types'));
   for (const e of set.edgeTypes.values()) {
-    out.push(`  ${fmt.edgeType(e.type)}: ${edgeTypes(fmt, e.from, e.to)}  ${fmt.filePath(`(${e.path})`)}`);
+    out.push(`  ${fmt.edgeType(e.type)}: ${edgeTypes(fmt, e.from, e.to)}  ${fmt.location(`(${e.path})`)}`);
     const inv = e.inverseEdge;
     if (inv) out.push(inv.name === e.type ? '    symmetric: holds in both directions' : `    inverse: ${inv.name} (${edgeTypes(fmt, e.to, e.from)}), the same edge written from the other end${inv.uri ? `, uri ${inv.uri}` : ''}${inv.description ? ` — ${inv.description}` : ''}`);
     if (e.description) out.push(`    ${fmt.description(e.description)}`);
@@ -224,6 +229,13 @@ export interface OntologyFinding {
   message: string;
   /** `message` with its names marked, for colored output; left out of `--json`. */
   messageParts?: MessagePart[];
+}
+
+class OntologyError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'OntologyError';
+  }
 }
 
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
