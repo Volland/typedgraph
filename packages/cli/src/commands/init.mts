@@ -417,9 +417,9 @@ async function chooseParts(ctx: Ctx, flags: ParsedFlags<typeof INIT_FLAGS>, inte
   const only = list('only');
   const skip = list('skip');
   if (!only || !skip) return null;
-  if (flags.has('skills-only')) only.push('skills', 'specs');
-  if (flags.has('no-ontology')) skip.push('ontology');
-  if (flags.has('no-openspec')) skip.push('specs');
+  if (flags.get('skills-only')) only.push('skills', 'specs');
+  if (flags.get('no-ontology')) skip.push('ontology');
+  if (flags.get('no-openspec')) skip.push('specs');
   const given = flags.has('only') || flags.has('skip') || flags.get('skills-only') || flags.get('no-ontology') || flags.get('no-openspec');
   if (given) return (only.length ? only : PART_IDS).filter((p) => !skip.includes(p));
   if (!interactive) return [...PART_IDS];
@@ -598,7 +598,7 @@ export const init = command({
     // Init sets up the folder it is pointed at, never a parent: a stray docs folder higher up must not capture it.
     const root = resolve(ctx.cwd, args[0] ?? (flags.has('dir') ? ctx.root : '.'));
     // `--yes` and `--json` are for scripts: no checklist, no confirmation.
-    const interactive = !!ctx.choose && !!ctx.select && !ctx.json && !flags.has('yes');
+    const interactive = !!ctx.choose && !!ctx.select && !ctx.json && !flags.get('yes');
     const schema = resolveSchemaFolder(root, flags.get('schema-folder'));
     const templates = resolveTemplatesFolder(root, flags.get('templates-folder'));
     const folderError = schema.error ?? templates.error ?? folderClash(schema.folder, templates.folder);
@@ -625,11 +625,11 @@ export const init = command({
     const texts = parts.includes('instructions') || parts.includes('skills') || parts.includes('specs');
     const integrations = await chooseIntegrations(ctx, root, flags.get('integrations'), interactive && texts);
     if (!integrations) return EXIT_ERROR;
-    const install = parts.includes('specs') ? await installSpecs(ctx, root, specs, agents, { interactive, run: flags.has('install-spec'), dryRun: flags.has('dry-run') }) : { notes: [], installed: [] };
-    const { changes, notes } = planInit(root, agents, flags.has('migrate'), { parts, integrations, docs: docs.dir, specs, schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
+    const install = parts.includes('specs') ? await installSpecs(ctx, root, specs, agents, { interactive, run: flags.get('install-spec'), dryRun: flags.get('dry-run') }) : { notes: [], installed: [] };
+    const { changes, notes } = planInit(root, agents, flags.get('migrate'), { parts, integrations, docs: docs.dir, specs, schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
     notes.unshift(...update.notes, ...docs.notes, ...install.notes);
     // Writing is the default; `--dry-run` only prints the diff. `--write` is accepted for older scripts and changes nothing.
-    const write = !flags.has('dry-run');
+    const write = !flags.get('dry-run');
     const files = `${changes.length} file${changes.length === 1 ? '' : 's'}`;
     if (ctx.json) {
       ctx.out(`${JSON.stringify({ root, write, agents: agents.map((a) => a.id), parts, integrations, docs: docs.dir, schemaFolder: schema.folder, templatesFolder: templates.folder, specs, installed: install.installed, changes: changes.map((c) => ({ path: c.path, created: c.before === null })), notes })}\n`);

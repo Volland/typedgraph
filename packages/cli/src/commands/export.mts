@@ -109,7 +109,7 @@ export const exportCmd = command({
       ctx.err(`refusing to export into ${out}: it is inside the notes being exported (${base})\n`);
       return EXIT_ERROR;
     }
-    if (!isEmptyDir(out) && !flags.has('force')) {
+    if (!isEmptyDir(out) && !flags.get('force')) {
       ctx.err(`refusing to overwrite ${out}: it is not empty (use --force to write into it)\n`);
       return EXIT_ERROR;
     }
@@ -179,9 +179,9 @@ export const importCmd = command({
       return EXIT_ERROR;
     }
     mkdirSync(dirname(dest), { recursive: true });
-    if (flags.has('mount')) symlinkSync(src, dest, 'dir');
+    if (flags.get('mount')) symlinkSync(src, dest, 'dir');
     else cpSync(src, dest, { recursive: true, errorOnExist: true, force: false });
-    ctx.out(`${flags.has('mount') ? 'Mounted' : 'Copied'} ${src} -> ${dest}. The source is unchanged. Run tg check to validate it here.\n`);
+    ctx.out(`${flags.get('mount') ? 'Mounted' : 'Copied'} ${src} -> ${dest}. The source is unchanged. Run tg check to validate it here.\n`);
     return EXIT_OK;
   },
 });

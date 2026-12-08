@@ -45,12 +45,12 @@ export async function run(argv: string[], io: Io): Promise<number> {
     let runs = path.length - 1;
     while (runs >= 0 && !path[runs]!.run) runs--;
     const parsed = parseArgs(argv, { ...GLOBAL_FLAGS, ...(path[runs === -1 ? path.length - 1 : runs]?.flags ?? {}) });
-    if (parsed.flags.has('version') || parsed.flags.has('V')) {
+    if (parsed.flags.get('version') || parsed.flags.get('V')) {
       io.out(`${VERSION}\n`);
       return EXIT_OK;
     }
     const name = parsed.positionals[0];
-    if (!name || parsed.flags.has('help') || parsed.flags.has('h')) {
+    if (!name || parsed.flags.get('help') || parsed.flags.get('h')) {
       // Words after the command select sub-commands while they match; the rest are its arguments.
       return printHelp(parsed.positionals, io, false);
     }
@@ -84,7 +84,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
         return EXIT_ERROR;
       }
     }
-    const ctx: Ctx = { ...io, root: root ?? resolve(io.cwd), json: parsed.flags.has('json'), verbose: parsed.flags.has('verbose') };
+    const ctx: Ctx = { ...io, root: root ?? resolve(io.cwd), json: parsed.flags.get('json'), verbose: parsed.flags.get('verbose') };
     return await command.run(ctx, parsed.positionals.slice(runs + 1), parsed.flags);
   } catch (e) {
     io.err(`tg: ${e instanceof Error ? e.message : String(e)}\n`);

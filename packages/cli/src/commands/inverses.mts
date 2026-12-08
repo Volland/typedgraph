@@ -37,7 +37,7 @@ async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>):
   const notes: NoteInput[] = await Promise.all((await listNotes(vault)).map(async (f) => (await readNote(vault, f.path)).note));
   const paths = notes.map((n) => n.path);
   // Frontmatter placement writes links there, so they must be read as edges to count as written.
-  const graph = new Graph(pathResolver(() => paths), undefined, { frontmatterEdges: placement === 'frontmatter' || flags.has('frontmatter-edges'), parseYaml });
+  const graph = new Graph(pathResolver(() => paths), undefined, { frontmatterEdges: placement === 'frontmatter' || flags.get('frontmatter-edges'), parseYaml });
   for (const n of notes) graph.upsertNote(n);
   const set = schemasFromGraph(graph, normalizeFolder(flags.get('schema-folder')));
   const texts = new Map(notes.map((n) => [n.path, n.text]));
@@ -54,7 +54,7 @@ async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>):
       }
     },
   });
-  const write = flags.has('write');
+  const write = flags.get('write');
   let stale = 0;
   if (write)
     for (const [path, edits] of plan.edits) {

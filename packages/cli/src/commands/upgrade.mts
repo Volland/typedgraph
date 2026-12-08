@@ -204,7 +204,7 @@ export const upgrade = command({
   // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]]
   async run(ctx: Ctx, args, flags) {
     const root = resolve(ctx.cwd, args[0] ?? ctx.root);
-    const interactive = !!ctx.select && !ctx.json && !flags.has('yes');
+    const interactive = !!ctx.select && !ctx.json && !flags.get('yes');
     const schemaFlag = flags.get('schema-folder');
     const schema = resolveSchemaFolder(root, schemaFlag);
     const templatesFlag = flags.get('templates-folder');
@@ -224,7 +224,7 @@ export const upgrade = command({
     }
     const plan = planUpgrade(root, setup, { record: typeof schemaFlag === 'string', recordTemplates: typeof templatesFlag === 'string' });
     const notes = [...update.notes, ...plan.notes];
-    const dryRun = flags.has('dry-run');
+    const dryRun = flags.get('dry-run');
     let write = !dryRun;
     if (ctx.json) {
       ctx.out(

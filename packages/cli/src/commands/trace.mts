@@ -54,9 +54,9 @@ export const trace = command({
     // Retired records (superseded or rejected decisions, out-of-scope requirements) are shown but never a gap.
     const gap = (r: RequirementTrace) => r.requirement.status !== 'retired' && (!r.implemented || !r.verified);
     const all = traceRequirements(specs, project.annotations().annotations, docs).filter((r) => !wanted.size || wanted.has(r.requirement.id));
-    const rows = flags.has('gaps') ? all.filter(gap) : all;
+    const rows = flags.get('gaps') ? all.filter(gap) : all;
     const failing = all.some(gap);
-    const exit = flags.has('strict') && failing ? EXIT_FINDINGS : EXIT_OK;
+    const exit = flags.get('strict') && failing ? EXIT_FINDINGS : EXIT_OK;
 
     if (ctx.json) {
       ctx.out(`${JSON.stringify(rows.map((r) => ({ ...r, requirement: { ...r.requirement, scenarios: undefined } })), null, 2)}\n`);
