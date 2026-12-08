@@ -41,7 +41,7 @@ export const search = command({
     const lexical = new LexicalIndex(docs).search(query, 50);
 
     let config: EmbedConfig | null = null;
-    if (!flags.has('lexical')) {
+    if (!flags.get('lexical')) {
       try {
         config = embedConfig(ctx.env, ctx.fetch);
       } catch (e) {

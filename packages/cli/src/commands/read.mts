@@ -146,7 +146,7 @@ export const refs = command({
   summary: 'Find sections and code that reference a section',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section whose references to find (words are joined)' }],
   flags: {
-    scope: { kind: 'string', choices: ['md', 'code', 'md+code'], description: 'where to look for references (default: md+code)' },
+    scope: { kind: 'choice', choices: ['md', 'code', 'md+code'], description: 'where to look for references (default: md+code)' },
   },
   run(ctx, args, flags) {
     const project = open(ctx);

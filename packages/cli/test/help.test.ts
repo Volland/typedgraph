@@ -18,8 +18,9 @@ function command(name: string, extra: Partial<Command> = {}): Command {
 
 describe('helpText', () => {
   // @lat: [[tests/cli-core#Help#Main help layout]]
-  it('lists the global options and the commands, padded to the longest name', () => {
-    const text = helpText([command('check'), command('reindexing'), command('mcp')], GLOBALS);
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#One column in the general usage]] {level: unit}
+  it('lists the global options and the commands with their descriptions in one column, padded to the longest label', () => {
+    const text = helpText([command('check'), command('reindexing-all'), command('mcp')], GLOBALS);
     expect(text).toBe(
       [
         'tg: map, check and query docs and code as a typed graph',
@@ -27,14 +28,14 @@ describe('helpText', () => {
         'Usage: tg [options] <command> [args]',
         '',
         'Options:',
-        '  --dir <path>  project root',
-        '  --json        machine-readable output',
-        '  -h, --help    show help',
+        '  --dir <path>    project root',
+        '  --json          machine-readable output',
+        '  -h, --help      show help',
         '',
         'Commands:',
-        '  check       check things',
-        '  reindexing  reindexing things',
-        '  mcp         mcp things',
+        '  check           check things',
+        '  reindexing-all  reindexing-all things',
+        '  mcp             mcp things',
         '',
         'Run tg help <command> or tg <command> --help for its options.',
         '',
@@ -42,9 +43,24 @@ describe('helpText', () => {
     );
   });
 
-  it('pads short command names to eight characters', () => {
-    const text = helpText([command('ab'), command('c')], GLOBALS);
-    expect(text).toContain('\n  ab        ab things\n  c         c things\n');
+  it('aligns the commands with a wider option label, and pads short labels to eight characters', () => {
+    expect(helpText([command('ab'), command('c')], GLOBALS)).toContain('\n  ab            ab things\n  c             c things\n');
+    const short = helpText([command('ab'), command('c')], { json: GLOBALS.json! });
+    expect(short).toContain('\n  --json    machine-readable output\n');
+    expect(short).toContain('\n  ab        ab things\n  c         c things\n');
+  });
+
+  // @lat: [[tests/cli-core#Help#Wrapped command summaries]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Wrapped command summaries]] {level: unit}
+  it('wraps command summaries at the line width, continued under the summary column', () => {
+    const summary = 'Find the things a project declares, then check each of them against the schema notes it names';
+    const text = helpText([command('check', { summary }), command('ab')], GLOBALS);
+    // The column is as wide as --dir <path>, the widest global option label.
+    const indent = ' '.repeat(16);
+    expect(text).toContain(
+      ['Commands:', '  check         Find the things a project declares, then check each of them', `${indent}against the schema notes it names`, '  ab            ab things', ''].join('\n'),
+    );
+    for (const line of text.split('\n')) expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);
   });
 
   // @lat: [[tests/cli-core#Help#Deprecated options]]
@@ -104,17 +120,18 @@ describe('commandHelpText', () => {
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option values in help]] {level: unit}
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option aliases in help]] {level: unit}
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option without a description]] {level: unit}
-  it('labels aliases short first and string values by <placeholder>, bare choices, bare default or <value>', () => {
+  it('labels aliases short first and string values by a raw placeholder, <placeholder>, bare choices, bare default or <value>', () => {
     const quiet: FlagInfo = { kind: 'bool', description: 'say less' };
     const cmd = command('probe', {
       flags: {
         limit: { kind: 'string', default: '5', placeholder: 'n', description: 'placeholder over default' },
-        level: { kind: 'string', default: 'low', choices: ['low', 'high'], description: 'choices over default' },
+        level: { kind: 'choice', default: 'low', choices: ['low', 'high'], description: 'choices over default' },
         size: { kind: 'string', default: '5', description: 'default' },
         out: { kind: 'string', placeholder: 'file', description: 'placeholder' },
-        mode: { kind: 'string', choices: ['fast', 'full'], description: 'choices' },
-        parts: { kind: 'string', choices: ['a', 'b'], separator: ',', description: 'list' },
-        named: { kind: 'string', placeholder: 'how', choices: ['a', 'b'], description: 'placeholder wins' },
+        mode: { kind: 'choice', choices: ['fast', 'full'], description: 'choices' },
+        parts: { kind: 'choice', choices: ['a', 'b'], separator: ',', description: 'list' },
+        named: { kind: 'choice', placeholder: 'how', choices: ['a', 'b'], description: 'placeholder wins' },
+        folder: { kind: 'string', placeholderRaw: 'Types', placeholder: 'dir', default: 'x', description: 'raw placeholder wins' },
         raw: { kind: 'string', description: 'no name' },
         bare: { kind: 'string' },
         quiet,
@@ -131,6 +148,7 @@ describe('commandHelpText', () => {
         '  --mode fast|full   choices',
         '  --parts a|b[,...]  list',
         '  --named <how>      placeholder wins',
+        '  --folder Types     raw placeholder wins',
         '  --raw <value>      no name',
         '  --bare <value>',
         '  -q, --quiet        say less',
@@ -228,10 +246,12 @@ describe('argRows', () => {
         { name: 'out', kind: 'string', placeholder: 'out.ttl', required: true },
         { name: 'capability', kind: 'string', variadic: true },
         { name: 'root', kind: 'string', default: '.' },
-        { name: 'scope', kind: 'string', choices: ['md', 'index'] },
+        { name: 'scope', kind: 'choice', choices: ['md', 'index'] },
         { name: 'ids', kind: 'string', separator: ',', required: true },
-        { name: 'format', kind: 'string', choices: ['json', 'yaml'], required: true },
-        { name: 'tags', kind: 'string', choices: ['x', 'y'], separator: ',' },
+        { name: 'format', kind: 'choice', choices: ['json', 'yaml'], required: true },
+        { name: 'tags', kind: 'choice', choices: ['x', 'y'], separator: ',' },
+        { name: 'path', kind: 'string', placeholderRaw: 'a/b', placeholder: 'p', required: true },
+        { name: 'where', kind: 'string', placeholderRaw: '.' },
       ]),
     ).toEqual([
       { label: '<query...>', description: 'words' },
@@ -243,6 +263,8 @@ describe('argRows', () => {
       { label: '<ids[,...]>', description: '' },
       { label: 'json|yaml', description: '' },
       { label: '[x|y[,...]]', description: '' },
+      { label: 'a/b', description: '' },
+      { label: '[.]', description: '' },
     ]);
   });
 });
@@ -258,7 +280,7 @@ describe('usageLines', () => {
         limit: { kind: 'string', default: '5' },
         scope: { kind: 'string', placeholder: 'md|code', required: true },
         raw: { kind: 'string' },
-        mode: { kind: 'string', choices: ['fast', 'full'] },
+        mode: { kind: 'choice', choices: ['fast', 'full'] },
         quiet,
         q: quiet,
       },

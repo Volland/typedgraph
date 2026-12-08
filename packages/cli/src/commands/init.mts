@@ -417,9 +417,9 @@ async function chooseParts(ctx: Ctx, flags: ParsedFlags<typeof INIT_FLAGS>, inte
   const only = list('only');
   const skip = list('skip');
   if (!only || !skip) return null;
-  if (flags.has('skills-only')) only.push('skills', 'specs');
-  if (flags.has('no-ontology')) skip.push('ontology');
-  if (flags.has('no-openspec')) skip.push('specs');
+  if (flags.get('skills-only')) only.push('skills', 'specs');
+  if (flags.get('no-ontology')) skip.push('ontology');
+  if (flags.get('no-openspec')) skip.push('specs');
   const given = flags.has('only') || flags.has('skip') || flags.get('skills-only') || flags.get('no-ontology') || flags.get('no-openspec');
   if (given) return (only.length ? only : PART_IDS).filter((p) => !skip.includes(p));
   if (!interactive) return [...PART_IDS];
@@ -565,12 +565,12 @@ async function chooseDocs(ctx: Ctx, root: string, flag: string | undefined, ask:
 }
 
 const INIT_FLAGS = flags({
-  agent: { kind: 'string', separator: ',', choices: AGENT_IDS, description: 'comma-separated agents to set up (default: detected)', errorMessage: (v, f) => `unknown agent "${v}"; expected one or more of ${f.choices?.join(', ')}` },
-  only: { kind: 'string', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up only these comma-separated parts', errorMessage: (v) => `unknown part "${v}" for --only; expected ${PART_IDS.join(', ')}, comma-separated` },
-  skip: { kind: 'string', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up every part except these comma-separated ones', errorMessage: (v) => `unknown part "${v}" for --skip; expected ${PART_IDS.join(', ')}, comma-separated`  },
-  spec: { kind: 'string', separator: ',', choices: [...SPEC_IDS, 'none'], description: `comma-separated spec frameworks, or none`, errorMessage: (v) => `unknown spec framework "${v}"; expected one or more of ${SPEC_IDS.join(', ')}, comma-separated, or none` },
+  agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: 'comma-separated agents to set up (default: detected)', errorMessage: (v, f) => `unknown agent "${v}"; expected one or more of ${f.choices?.join(', ')}` },
+  only: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up only these comma-separated parts', errorMessage: (v) => `unknown part "${v}" for --only; expected ${PART_IDS.join(', ')}, comma-separated` },
+  skip: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up every part except these comma-separated ones', errorMessage: (v) => `unknown part "${v}" for --skip; expected ${PART_IDS.join(', ')}, comma-separated`  },
+  spec: { kind: 'choice', separator: ',', choices: [...SPEC_IDS, 'none'], description: `comma-separated spec frameworks, or none`, errorMessage: (v) => `unknown spec framework "${v}"; expected one or more of ${SPEC_IDS.join(', ')}, comma-separated, or none` },
   'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking' },
-  docs: { kind: 'string', choices: DOCS_DIRS, description: 'docs folder to create when there is none (default: lat.md)' },
+  docs: { kind: 'choice', choices: DOCS_DIRS, description: 'docs folder to create when there is none (default: lat.md)' },
   'schema-folder': SCHEMA_FOLDER_FLAG,
   'templates-folder': TEMPLATES_FOLDER_FLAG,
   'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
@@ -580,7 +580,7 @@ const INIT_FLAGS = flags({
   'no-ontology': { kind: 'bool', deprecated: true, description: 'same as --skip ontology' },
   'no-openspec': { kind: 'bool', deprecated: true, description: 'same as --skip specs' },
   'skills-only': { kind: 'bool', deprecated: true, description: 'same as --only skills,specs' },
-  integrations: { kind: 'string', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: 'comma-separated integrations, or none (default: those in use)', errorMessage: (v) => `unknown integration "${v}"` },
+  integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: 'comma-separated integrations, or none (default: those in use)', errorMessage: (v) => `unknown integration "${v}"` },
   'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
 });
 
@@ -598,7 +598,7 @@ export const init = command({
     // Init sets up the folder it is pointed at, never a parent: a stray docs folder higher up must not capture it.
     const root = resolve(ctx.cwd, args[0] ?? (flags.has('dir') ? ctx.root : '.'));
     // `--yes` and `--json` are for scripts: no checklist, no confirmation.
-    const interactive = !!ctx.choose && !!ctx.select && !ctx.json && !flags.has('yes');
+    const interactive = !!ctx.choose && !!ctx.select && !ctx.json && !flags.get('yes');
     const schema = resolveSchemaFolder(root, flags.get('schema-folder'));
     const templates = resolveTemplatesFolder(root, flags.get('templates-folder'));
     const folderError = schema.error ?? templates.error ?? folderClash(schema.folder, templates.folder);
@@ -625,11 +625,11 @@ export const init = command({
     const texts = parts.includes('instructions') || parts.includes('skills') || parts.includes('specs');
     const integrations = await chooseIntegrations(ctx, root, flags.get('integrations'), interactive && texts);
     if (!integrations) return EXIT_ERROR;
-    const install = parts.includes('specs') ? await installSpecs(ctx, root, specs, agents, { interactive, run: flags.has('install-spec'), dryRun: flags.has('dry-run') }) : { notes: [], installed: [] };
-    const { changes, notes } = planInit(root, agents, flags.has('migrate'), { parts, integrations, docs: docs.dir, specs, schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
+    const install = parts.includes('specs') ? await installSpecs(ctx, root, specs, agents, { interactive, run: flags.get('install-spec'), dryRun: flags.get('dry-run') }) : { notes: [], installed: [] };
+    const { changes, notes } = planInit(root, agents, flags.get('migrate'), { parts, integrations, docs: docs.dir, specs, schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
     notes.unshift(...update.notes, ...docs.notes, ...install.notes);
     // Writing is the default; `--dry-run` only prints the diff. `--write` is accepted for older scripts and changes nothing.
-    const write = !flags.has('dry-run');
+    const write = !flags.get('dry-run');
     const files = `${changes.length} file${changes.length === 1 ? '' : 's'}`;
     if (ctx.json) {
       ctx.out(`${JSON.stringify({ root, write, agents: agents.map((a) => a.id), parts, integrations, docs: docs.dir, schemaFolder: schema.folder, templatesFolder: templates.folder, specs, installed: install.installed, changes: changes.map((c) => ({ path: c.path, created: c.before === null })), notes })}\n`);

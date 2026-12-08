@@ -116,7 +116,7 @@ export const gen = command({
   summary: 'Print agent instructions, skills, spec framework patch blocks and the spec ontology (tg gen <target>; an unknown target lists them all)',
   args: [{ name: 'target', kind: 'string', required: true, description: 'file to print; an unknown target lists them all' }],
   flags: {
-    integrations: { kind: 'string', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: 'comma-separated integrations, or none (default: those in use)' },
+    integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: 'comma-separated integrations, or none (default: those in use)' },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,
   },

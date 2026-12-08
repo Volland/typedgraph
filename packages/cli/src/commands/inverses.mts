@@ -2,8 +2,6 @@ import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   applyInverseEdits,
-  DEFAULT_INVERSE_HEADING,
-  DEFAULT_SCHEMA_FOLDER,
   Graph,
   normalizeFolder,
   pathResolver,
@@ -17,6 +15,7 @@ import {
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
+import { VAULT_FLAG } from '../config.mjs';
 
 /**
  * Keep both ends of inverse and symmetric edges written in a vault: list what is missing or differs,
@@ -26,9 +25,9 @@ import { usageText } from '../cli/help.mjs';
 // @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]]
 // @lat: [[cli#Inverse edges]]
 async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>): Promise<number> {
-  const placement: InversePlacement | null = flags.get('placement') ?? 'heading';
-  const propertyWinner: SourceOfTruth | null = flags.get('property-winner') ?? 'declared';
-  const deletionWinner: DeletionPolicy | null = flags.get('deletion-winner') ?? 'keep';
+  const placement: InversePlacement | null = flags.get('placement');
+  const propertyWinner: SourceOfTruth | null = flags.get('property-winner');
+  const deletionWinner: DeletionPolicy | null = flags.get('deletion-winner');
   if (!placement || !propertyWinner || !deletionWinner) return EXIT_ERROR;
   const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
@@ -38,13 +37,13 @@ async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>):
   const notes: NoteInput[] = await Promise.all((await listNotes(vault)).map(async (f) => (await readNote(vault, f.path)).note));
   const paths = notes.map((n) => n.path);
   // Frontmatter placement writes links there, so they must be read as edges to count as written.
-  const graph = new Graph(pathResolver(() => paths), undefined, { frontmatterEdges: placement === 'frontmatter' || flags.has('frontmatter-edges'), parseYaml });
+  const graph = new Graph(pathResolver(() => paths), undefined, { frontmatterEdges: placement === 'frontmatter' || flags.get('frontmatter-edges'), parseYaml });
   for (const n of notes) graph.upsertNote(n);
-  const set = schemasFromGraph(graph, normalizeFolder(flags.get('schema-folder') ?? DEFAULT_SCHEMA_FOLDER));
+  const set = schemasFromGraph(graph, normalizeFolder(flags.get('schema-folder')));
   const texts = new Map(notes.map((n) => [n.path, n.text]));
   const plan = planInverseSync(graph, set, (p) => texts.get(p) ?? null, {
     placement,
-    heading: flags.get('heading') ?? DEFAULT_INVERSE_HEADING,
+    heading: flags.get('heading'),
     propertyWinner,
     deletionWinner,
     mtime: (p) => {
@@ -55,7 +54,7 @@ async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>):
       }
     },
   });
-  const write = flags.has('write');
+  const write = flags.get('write');
   let stale = 0;
   if (write)
     for (const [path, edits] of plan.edits) {
@@ -75,13 +74,13 @@ async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>):
 }
 
 const INVERSES_FLAGS = flags({
-  vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+  vault: VAULT_FLAG,
   'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes in the vault' },
   write: { kind: 'bool', description: 'apply the edits (default: dry run)' },
-  placement: { kind: 'string', choices: ['heading', 'end', 'frontmatter'], default: 'heading', description: 'where a missing end is written (default: heading)' },
+  placement: { kind: 'choice', choices: ['heading', 'end', 'frontmatter'], default: 'heading', description: 'where a missing end is written (default: heading)' },
   heading: { kind: 'string', default: 'Relations', description: 'heading that collects written ends (default: Relations)' },
-  'property-winner': { kind: 'string', choices: ['declared', 'last-edited'], default: 'declared', description: 'which end wins when properties disagree (default: declared)' },
-  'deletion-winner': { kind: 'string', choices: ['keep', 'declared', 'last-edited'], default: 'keep', description: 'what happens when one end was removed (default: keep)' },
+  'property-winner': { kind: 'choice', choices: ['declared', 'last-edited'], default: 'declared', description: 'which end wins when properties disagree (default: declared)' },
+  'deletion-winner': { kind: 'choice', choices: ['keep', 'declared', 'last-edited'], default: 'keep', description: 'what happens when one end was removed (default: keep)' },
   'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
 });
 

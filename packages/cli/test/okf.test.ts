@@ -76,5 +76,6 @@ it('exports a vault as a verified OKF bundle with a change report', async () => 
   const text = await tg(v, 'export', mkdtempSync(join(tmpdir(), 'tg-okf-out-')), '--format', 'okf');
   expect(text.out).toContain('Verified: tg okf check passes on the output.');
   expect((await tg(v, 'export', out, '--format', 'okf')).code).toBe(2);
-  expect((await tg(v, 'export', out, '--format', 'json')).code).toBe(2);
+  const unknown = await tg(v, 'export', out, '--format', 'json');
+  expect([unknown.code, unknown.err]).toEqual([2, 'unknown format "json"; expected lat or okf\n']);
 });

@@ -4,7 +4,7 @@ import { validateVault, type VaultFinding, type NoteInput } from '@obsigraph/cor
 import { listNotes, parseYaml, readNote } from '@obsigraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, VERSION, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
-import { resolveSchemaFolder } from '../config.mjs';
+import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 
 
 /** Short descriptions for SARIF rules, from the TGS specification's diagnostics table. */
@@ -41,7 +41,8 @@ const RULES: Record<string, string> = {
 };
 
 const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
-const codes = (v: string | undefined) => (v === undefined ? null : new Set(v.split(',').map((c) => c.trim()).filter(Boolean)));
+/** The finding codes of `--only` or `--ignore`, already split and trimmed by the parser; `null` when the option is not given. */
+const codes = (v: string[] | undefined) => (v === undefined ? null : new Set(v.filter(Boolean)));
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Every markdown and AsciiDoc note under the vault (dot folders skipped), read-only, with parsed frontmatter. */
@@ -96,10 +97,6 @@ function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
 async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>): Promise<number> {
   const started = Date.now();
   const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');
-  if (format !== 'text' && format !== 'json' && format !== 'sarif') {
-    ctx.err(`unknown format "${format}"; expected text, json or sarif\n`);
-    return EXIT_ERROR;
-  }
   const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
     ctx.err(`${vault} is not a directory\n`);
@@ -115,8 +112,8 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
   const ignore = codes(flags.get('ignore')) ?? new Set<string>();
   const findings = validateVault(notes, {
     schemaFolder: schema.folder,
-    schemaOnly: flags.get('schema-only') ?? false,
-    frontmatterEdges: flags.get('frontmatter-edges') ?? false,
+    schemaOnly: flags.get('schema-only'),
+    frontmatterEdges: flags.get('frontmatter-edges'),
     parseYaml,
   }).filter((f) => (!only || only.has(f.code)) && !ignore.has(f.code));
   const errors = findings.filter((f) => f.severity === 'error').length;
@@ -131,14 +128,14 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
 }
 
 const VALIDATE_FLAGS = flags({
-  vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
-  'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json)' },
-  only: { kind: 'string', placeholder: 'codes', description: 'report only these comma-separated finding codes' },
-  ignore: { kind: 'string', placeholder: 'codes', description: 'skip these comma-separated finding codes' },
+  vault: VAULT_FLAG,
+  'schema-folder': { ...SCHEMA_FOLDER_FLAG, description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json, else Types/)' },
+  only: { kind: 'string', separator: ',', placeholder: 'code', description: 'report only these comma-separated finding codes' },
+  ignore: { kind: 'string', separator: ',', placeholder: 'code', description: 'skip these comma-separated finding codes' },
   'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
   'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
   strict: { kind: 'bool', description: 'exit 1 on warnings too' },
-  format: { kind: 'string', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)' },
+  format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)', errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
 });
 
 export const validate = command({

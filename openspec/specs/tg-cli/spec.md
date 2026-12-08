@@ -73,7 +73,7 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 - **THEN** no edge is listed and the exit code is 1
 
 ### Requirement: Help, version and usage errors
-The CLI SHALL print its version with `--version` or `-V`, general usage with `--help` or `-h`, a command's usage and options with `tg <command> --help` or `tg help <command>`, and SHALL exit 2 naming the problem for an unknown command, an unknown option or an option missing its value. In help, an option SHALL be labeled `--name` when it takes no value; a string option SHALL add its placeholder in angle brackets when it declares one, else its choices joined with `|` without brackets, else its default as is, else `<value>`, followed by `[,...]` (with its separator) when several values may be given in one; names that share one declaration SHALL share a line, single-letter names first as `-x`; and a command's own declaration of a global option SHALL replace the global one in its help. Descriptions SHALL wrap at 80 columns, continuing under the description column, and a label wider than 30 characters SHALL stand on its own line with its description below. A command's help SHALL list its sub-commands and its positional arguments before its options, an argument labeled `<name>` when required, else `[name]`, with its placeholder in place of the name, an argument with choices and no placeholder labeled by its choices joined with `|`, bare when required, else in square brackets, `...` after a variadic one and its default added to the description; `tg help` and `--help` SHALL follow sub-command names to the sub-command's help. An option declared deprecated SHALL still be accepted, SHALL be listed under `Deprecated options:` after the command's options, or under `Deprecated global options:` after the global options when it is a global one, and SHALL be left out of usage lines. A command's usage lines SHALL be generated from its declarations: one for the command when it has no sub-commands or also runs without one, then one per sub-command, each giving the path, the argument labels and every option of the command, in brackets unless required, aliases joined with `|`; usage errors SHALL print the same lines.
+The CLI SHALL print its version with `--version` or `-V`, general usage with `--help` or `-h`, a command's usage and options with `tg <command> --help` or `tg help <command>`, and SHALL exit 2 naming the problem for an unknown command, an unknown option or an option missing its value. In help, an option SHALL be labeled `--name` when it takes no value; a string or choice option SHALL add its raw placeholder as is when it declares one, else its placeholder in angle brackets when it declares one, else its choices joined with `|` without brackets, else its default as is, else `<value>`, followed by `[,...]` (with its separator) when several values may be given in one; names that share one declaration SHALL share a line, single-letter names first as `-x`; and a command's own declaration of a global option SHALL replace the global one in its help. Descriptions, and the command summaries of the general usage, SHALL wrap at 80 columns, continuing under the description column, and a label wider than 30 characters SHALL stand on its own line with its description below. In the general usage the global options and the commands SHALL share one description column. A command's help SHALL list its sub-commands and its positional arguments before its options, an argument labeled `<name>` when required, else `[name]`, with its placeholder in place of the name, an argument with a raw placeholder labeled by it as is, an argument with choices and no placeholder labeled by its choices joined with `|`, bare when required, else in square brackets, `...` after a variadic one and its default added to the description; `tg help` and `--help` SHALL follow sub-command names to the sub-command's help. An option declared deprecated SHALL still be accepted, SHALL be listed under `Deprecated options:` after the command's options, or under `Deprecated global options:` after the global options when it is a global one, and SHALL be left out of usage lines. A command's usage lines SHALL be generated from its declarations: one for the command when it has no sub-commands or also runs without one, then one per sub-command, each giving the path, the argument labels and every option of the command, in brackets unless required, aliases joined with `|`; usage errors SHALL print the same lines.
 
 #### Scenario: Unknown command
 - **WHEN** `tg frobnicate` runs
@@ -88,8 +88,8 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 - **THEN** stderr names the unknown command, nothing is printed on stdout, and the exit code is 2
 
 #### Scenario: Option values in help
-- **WHEN** a command declares a bool option `quiet`, a string option `limit` with default `5` and placeholder `n`, a string option `level` with default `low` and choices `low` and `high`, a string option `size` with default `5`, a string option `mode` with choices `fast` and `full`, a string option `parts` with choices `a` and `b` and separator `,`, and a string option `raw` with none of these
-- **THEN** its help labels them `--quiet`, `--limit <n>`, `--level low|high`, `--size 5`, `--mode fast|full`, `--parts a|b[,...]` and `--raw <value>`
+- **WHEN** a command declares a bool option `quiet`, a string option `limit` with default `5` and placeholder `n`, a choice option `level` with default `low` and choices `low` and `high`, a string option `size` with default `5`, a choice option `mode` with choices `fast` and `full`, a choice option `parts` with choices `a` and `b` and separator `,`, a string option `folder` with raw placeholder `Types`, placeholder `dir` and default `x`, and a string option `raw` with none of these
+- **THEN** its help labels them `--quiet`, `--limit <n>`, `--level low|high`, `--size 5`, `--mode fast|full`, `--parts a|b[,...]`, `--folder Types` and `--raw <value>`
 
 #### Scenario: Option aliases in help
 - **WHEN** the names `quiet` and `q` share one option declaration
@@ -103,13 +103,21 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 - **WHEN** a command declares its own `json` option
 - **THEN** its help lists `--json` with the command's description under `Options:` and not under `Global options:`
 
+#### Scenario: One column in the general usage
+- **WHEN** the general usage lists global options whose widest label is `--dir <path>` and a command named `reindexing-all`
+- **THEN** the option descriptions and the command summaries start in the same column, after the wider label `reindexing-all`
+
+#### Scenario: Wrapped command summaries
+- **WHEN** a command's summary would run past 80 columns in the general usage
+- **THEN** it wraps at word boundaries, each continuation line indented to the summary column, and no line is wider than 80 columns
+
 #### Scenario: Wrapped option help
 - **WHEN** an option's label is wider than 30 characters, or its description would run past 80 columns
 - **THEN** the label stands on a line of its own with its description starting on the next line under the description column, descriptions wrap at word boundaries under that column, and the column is as wide as the widest label that fits
 
 #### Scenario: Argument labels in help
-- **WHEN** a command declares a required variadic argument `query`, an optional argument `dir` with default `.`, a required argument `out` with placeholder `out.ttl`, an optional argument `scope` with choices `md` and `index`, a required argument `format` with choices `json` and `yaml`, and an optional variadic argument `capability`
-- **THEN** its help lists under `Arguments:` the labels `<query...>`, `[dir]` with `(default: .)` after its description, `<out.ttl>`, `[md|index]`, `json|yaml` and `[capability...]`
+- **WHEN** a command declares a required variadic argument `query`, an optional argument `dir` with default `.`, a required argument `out` with placeholder `out.ttl`, an optional argument `scope` with choices `md` and `index`, a required argument `format` with choices `json` and `yaml`, a required argument `path` with raw placeholder `a/b`, an optional argument `where` with raw placeholder `.`, and an optional variadic argument `capability`
+- **THEN** its help lists under `Arguments:` the labels `<query...>`, `[dir]` with `(default: .)` after its description, `<out.ttl>`, `[md|index]`, `json|yaml`, `a/b`, `[.]` and `[capability...]`
 
 #### Scenario: Sub-command help
 - **WHEN** `tg help schema export` or `tg schema export --help` runs
@@ -129,7 +137,7 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 
 ### Requirement: Option parsing
 
-The CLI SHALL read a command's options, and the global options, from the declarations of the command that runs, as `--name value`, `--name=value` or `-x`, and SHALL treat every word after `--` as an argument. A bool option given alone SHALL be true without taking the next word, `--name=true` or `1` SHALL set it, and `--name=false` or `0` SHALL leave it unset, as if not given. An integer option SHALL accept only an integer. A string option that declares choices SHALL accept only those and its hidden choices; one that declares a separator SHALL be split at it, each part trimmed and checked. An unknown option, a missing value or a rejected value SHALL be reported, with the option's own message when it declares one, and the CLI SHALL exit 2 without running the command.
+The CLI SHALL read a command's options, and the global options, from the declarations of the command that runs, as `--name value`, `--name=value` or `-x`, and SHALL treat every word after `--` as an argument. A bool option given alone SHALL be true without taking the next word, `--name=true` or `1` SHALL set it, and `--name=false` or `0` SHALL leave it unset, as if not given. An integer option SHALL accept only an integer. A choice option SHALL accept only its declared choices and its hidden choices; a string or choice option that declares a separator SHALL be split at it, each part trimmed and checked. An option that declares a default and is not given SHALL read as its default, parsed like a given value, and a bool option without one SHALL read as false, while the command can still tell that it was not given. An unknown option, a missing value or a rejected value SHALL be reported, with the option's own message when it declares one, and the CLI SHALL exit 2 without running the command.
 
 #### Scenario: Option value forms
 - **WHEN** a command declares a string option `format` and a user gives `--format json` or `--format=json`
@@ -152,12 +160,16 @@ The CLI SHALL read a command's options, and the global options, from the declara
 - **THEN** the command reads the number 5, and `--limit five` prints `invalid value "five" for --limit; expected an integer` and exits 2
 
 #### Scenario: Option choices
-- **WHEN** a command declares a string option `format` with choices `json` and `yaml` and the hidden choice `yml`, and a user gives `--format xml`
+- **WHEN** a command declares a choice option `format` with choices `json` and `yaml` and the hidden choice `yml`, and a user gives `--format xml`
 - **THEN** the CLI prints `invalid value "xml" for --format; expected one of json, yaml` and exits 2, while `--format yml` is accepted
 
 #### Scenario: Separated values
-- **WHEN** a command declares a string option `agent` with separator `,` and choices `claude` and `cursor`, and a user gives `--agent "claude, cursor"`
+- **WHEN** a command declares a choice option `agent` with separator `,` and choices `claude` and `cursor`, and a user gives `--agent "claude, cursor"`
 - **THEN** the command reads the list `claude`, `cursor`, and `--agent claude,vim` is rejected for `vim`
+
+#### Scenario: Option default
+- **WHEN** a command declares an integer option `count` with default `3` and a user does not give `--count`
+- **THEN** the command reads the number 3 for `count`, and `count` counts as not given; `--count 7` reads 7 and counts as given
 
 #### Scenario: Custom error message
 - **WHEN** an option with choices declares its own error message and a user gives a value it rejects

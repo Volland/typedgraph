@@ -5,7 +5,7 @@ import { exportShacl, importShacl, planImport, type ExistingNote } from '@obsigr
 import { parse as parseYaml } from 'yaml';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
-import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
+import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 
 
 /** Markdown notes directly in the schema folder, with parsed frontmatter. */
@@ -33,11 +33,7 @@ export function readSchemaNotes(vault: string, folder: string): ExistingNote[] {
 // @lat: [[shacl#Commands]]
 // @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]]
 function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
-  const format = flags.get('format') ?? 'shacl';
-  if (format !== 'shacl') {
-    ctx.err(`unknown format "${format}"; expected shacl\n`);
-    return EXIT_ERROR;
-  }
+  const format = flags.get('format');
   const notes = readSchemaNotes(vault, folder);
   const set = schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter)));
   const bodies = new Map(notes.map((n) => [n.path, splitFrontmatter(n.text).body]));
@@ -111,7 +107,6 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
   return code;
 }
 
-const VAULT_FLAG = flag({ kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' });
 const BASE_FLAG = flag({ kind: 'string', placeholder: 'iri', description: 'base IRI for declarations without a uri (default: urn:tgs:)' });
 
 const BASE_FLAGS = flags({
@@ -121,7 +116,7 @@ const BASE_FLAGS = flags({
 });
 
 const EXPORT_FLAGS = flags({
-  format: { kind: 'string', default: 'shacl', description: 'export format' },
+  format: { kind: 'choice', choices: ['shacl'], default: 'shacl', description: 'export format', errorMessage: (v) => `unknown format "${v}"; expected shacl` },
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
   base: BASE_FLAG,
@@ -130,7 +125,7 @@ const EXPORT_FLAGS = flags({
 const IMPORT_FLAGS = flags({
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
-  layout: { kind: 'string', choices: ['auto', 'per-type', 'single'], description: 'one schema note per type, a single note, or auto (default: auto)' },
+  layout: { kind: 'choice', choices: ['auto', 'per-type', 'single'], description: 'one schema note per type, a single note, or auto (default: auto)' },
   into: { kind: 'string', placeholder: 'name', description: 'note that receives new declarations (default: Shapes)' },
   force: { kind: 'bool', description: 'also rewrite notes that declare types missing from the import' },
   base: BASE_FLAG,
@@ -165,7 +160,7 @@ function inSchemaFolder<F extends Record<string, FlagInfo> & typeof BASE_FLAGS>(
         ctx.err(`${schema.error}\n`);
         return EXIT_ERROR;
       }
-      return task(ctx, target, vault, schema.folder, flags as ParsedFlags<F>);
+      return task(ctx, target, vault, schema.folder, flags as unknown as ParsedFlags<F>);
     },
   }).run!;
 }

@@ -7,6 +7,7 @@ import { usageText } from '../cli/help.mjs';
 import { readOkfNotes } from '../okf.mjs';
 import { Project } from '../project.mjs';
 import { walkProject } from '../walk.mjs';
+import { VAULT_FLAG } from '../config.mjs';
 
 const isEmptyDir = (p: string): boolean => {
   try {
@@ -69,8 +70,8 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
 }
 
 const EXPORT_FLAGS = flags({
-  format: { kind: 'string', choices: ['lat', 'okf'], description: 'a lat.md folder or an OKF bundle (default: lat)' },
-  vault: { kind: 'string', placeholder: 'dir', description: 'vault folder to read (default: the current directory)' },
+  format: { kind: 'choice', choices: ['lat', 'okf'], default: 'lat', description: 'a lat.md folder or an OKF bundle (default: lat)', errorMessage: (v) => `unknown format "${v}"; expected lat or okf` },
+  vault: VAULT_FLAG,
   folder: { kind: 'string', placeholder: 'sub', description: 'export only this subfolder of the vault' },
   force: { kind: 'bool', description: 'write into a target directory that is not empty' },
   'default-type': { kind: 'string', placeholder: 'type', description: 'okf: type for notes that declare none' },
@@ -91,11 +92,7 @@ export const exportCmd = command({
       ctx.err(`usage: ${usageText(exportCmd)}\n`);
       return EXIT_ERROR;
     }
-    const format = flags.get('format') ?? 'lat';
-    if (format !== 'lat' && format !== 'okf') {
-      ctx.err(`unknown format "${format}"; expected lat or okf\n`);
-      return EXIT_ERROR;
-    }
+    const format = flags.get('format');
     const out = resolve(ctx.cwd, outArg);
     const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
     const relativeFolder = flags.get('folder');
@@ -108,7 +105,7 @@ export const exportCmd = command({
       ctx.err(`refusing to export into ${out}: it is inside the notes being exported (${base})\n`);
       return EXIT_ERROR;
     }
-    if (!isEmptyDir(out) && !flags.has('force')) {
+    if (!isEmptyDir(out) && !flags.get('force')) {
       ctx.err(`refusing to overwrite ${out}: it is not empty (use --force to write into it)\n`);
       return EXIT_ERROR;
     }
@@ -178,9 +175,9 @@ export const importCmd = command({
       return EXIT_ERROR;
     }
     mkdirSync(dirname(dest), { recursive: true });
-    if (flags.has('mount')) symlinkSync(src, dest, 'dir');
+    if (flags.get('mount')) symlinkSync(src, dest, 'dir');
     else cpSync(src, dest, { recursive: true, errorOnExist: true, force: false });
-    ctx.out(`${flags.has('mount') ? 'Mounted' : 'Copied'} ${src} -> ${dest}. The source is unchanged. Run tg check to validate it here.\n`);
+    ctx.out(`${flags.get('mount') ? 'Mounted' : 'Copied'} ${src} -> ${dest}. The source is unchanged. Run tg check to validate it here.\n`);
     return EXIT_OK;
   },
 });

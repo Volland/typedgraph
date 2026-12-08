@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { DEFAULT_SCHEMA_FOLDER, isSpecTarget, LatIndex, parseMarkdown, readSchemaNote, schemaSetFromNotes, splitFrontmatter, type EdgeTypeSchema, type SchemaSet, type Section, type SpecIndex } from '@obsigraph/core';
 import { parse as parseYaml } from 'yaml';
-import { EXIT_ERROR, EXIT_OK, register, type Command, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, type Ctx } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { existingDocsDir, type DocsDir } from '../root.mjs';
@@ -467,7 +467,7 @@ function summary(plan: MigrationPlan): string[] {
 // @tg: implements:: [[openspec:tg-migrate#Migration safety]]
 // @tg: implements:: [[openspec:tg-migrate#Migration report]]
 // @tg: implements:: [[openspec:tg-migrate#Setup swap]]
-export const migrate: Command = {
+export const migrate = command({
   name: 'migrate',
   summary: 'Migrate a lat.md project to an ontology-aware tg project: type files, turn links into typed edges with metadata, upgrade @lat comments, swap the agent setup',
   args: [{ name: 'dir', kind: 'string', default: '.', description: 'project to migrate' }],
@@ -507,14 +507,14 @@ export const migrate: Command = {
       }
       throw e;
     }
-    const plan = planMigration(project, { setup: !flags.get('no-setup'), since: !flags.get('no-since'), keepLat: flags.has('keep-lat'), infer: flags.has('infer'), schemaFolder: typeof schemaFlag === 'string' ? schema.folder : undefined, templatesFolder: typeof templatesFlag === 'string' ? templates.folder : undefined });
-    const write = !flags.has('dry-run');
+    const plan = planMigration(project, { setup: !flags.get('no-setup'), since: !flags.get('no-since'), keepLat: flags.get('keep-lat'), infer: flags.get('infer'), schemaFolder: typeof schemaFlag === 'string' ? schema.folder : undefined, templatesFolder: typeof templatesFlag === 'string' ? templates.folder : undefined });
+    const write = !flags.get('dry-run');
     const escaping = outsideRoot(root, plan.changes.map((c) => c.path));
     if (escaping.length) {
       ctx.err(`tg migrate refuses to write through symlinks that lead outside ${root}:\n${escaping.map((p) => `  ${p}`).join('\n')}\n`);
       return EXIT_ERROR;
     }
-    if (write && !flags.has('force')) {
+    if (write && !flags.get('force')) {
       const dirty = dirtyPaths(root, plan.changes.map((c) => c.path));
       if (dirty === null) {
         ctx.err('Could not check the files for uncommitted changes (git status failed). Commit or stash your work, or pass --force.\n');
@@ -550,6 +550,6 @@ export const migrate: Command = {
     }
     return EXIT_OK;
   },
-};
+});
 
 register(migrate);
