@@ -1,6 +1,7 @@
 import { frontmatterEdges, markdownTarget, parseEdges, type Diagnostic, type ParsedEdge, type ParseOptions, type Sign } from '../edges/parse.js';
 import type { Props } from '../edges/props.js';
-import { noteFormat, parseAsciidoc, type AsciidocSection } from '../asciidoc/parse.js';
+import { parseAsciidoc, type AsciidocSection } from '../asciidoc/parse.js';
+import { noteFormat } from '../notes.js';
 import type { YamlParser } from '../asciidoc/meta.js';
 import { scanElements, scanHeadings, type ElementOccurrence } from '../elements/scan.js';
 
@@ -53,6 +54,11 @@ export interface NoteInput {
   path: string;
   text: string;
   frontmatter?: Record<string, unknown> | null;
+  /**
+   * One-line message when the host could not read the frontmatter as a YAML mapping; null or absent when it
+   * could. The graph reports it as `frontmatter-yaml` unless the AsciiDoc parser already reported the note's block.
+   */
+  frontmatterError?: string | null;
   /** Pre-parsed edges added to those parsed from `text`; their targets are resolved like written links. */
   edges?: ParsedEdge[];
 }
@@ -311,7 +317,8 @@ export class Graph implements GraphView {
       props: { ...(frontmatter ?? {}), ...canonicalTypeProps(types, this.typeAliases), path: note.path, title: frontmatterTitle(frontmatter) ?? adoc?.title ?? titleOf(note.path) },
       stub: false,
     });
-    const { edges: parsed, diagnostics } = adoc ? { edges: adoc.edges, diagnostics: adoc.warnings } : parseEdges(note.text, note.path, this.options);
+    const { edges: parsed, diagnostics: found } = adoc ? { edges: adoc.edges, diagnostics: adoc.warnings } : parseEdges(note.text, note.path, this.options);
+    const diagnostics = note.frontmatterError && !adoc?.metaError ? [frontmatterYaml(note.path, note.frontmatterError), ...found] : found;
     const fromFrontmatter = this.options.frontmatterEdges ? frontmatterEdges(frontmatter, note.path) : [];
     const edges = fromFrontmatter.length || note.edges?.length ? [...parsed, ...fromFrontmatter, ...(note.edges ?? [])] : parsed;
     this.files.set(note.path, { parsed: edges, diagnostics, edgeIds: [], skipped: [] });
@@ -653,4 +660,13 @@ function setDel<K, V>(m: Map<K, Set<V>>, k: K, v: V): void {
   if (!s) return;
   s.delete(v);
   if (s.size === 0) m.delete(k);
+}
+
+/**
+ * The `frontmatter-yaml` diagnostic for a host's frontmatter error. The AsciiDoc parser reports its own
+ * leading block, so the graph adds this only when that parser found nothing: each error is reported once.
+ */
+// @tg: implements:: [[openspec:graph-model#Invalid frontmatter reported]]
+function frontmatterYaml(path: string, error: string): Diagnostic {
+  return { path, line: 0, column: 0, message: `${error.charAt(0).toUpperCase()}${error.slice(1)}; the note is read without properties.`, code: 'frontmatter-yaml' };
 }

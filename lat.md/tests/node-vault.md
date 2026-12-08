@@ -17,7 +17,11 @@ Reading a note returns its text, parsed frontmatter and a content hash without m
 
 ## Reports broken frontmatter
 
-A note with invalid YAML still returns its text, with null frontmatter and a one-line error message.
+A note with invalid YAML still returns its text, with null frontmatter and a one-line error starting `frontmatter is not valid YAML:`.
+
+## Reports frontmatter that is not a mapping
+
+YAML that parses to a list or scalar gives null frontmatter and an error: `frontmatter is not a YAML mapping` for Markdown, `not a YAML mapping` for AsciiDoc.
 
 ## No host imports
 

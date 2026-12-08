@@ -87,6 +87,10 @@ A bundle whose concepts all have a string `type` has no errors, while broken lin
 
 A concept without frontmatter, with unparseable frontmatter, without `type` or with a list `type` is an error.
 
+### Frontmatter that is not a mapping rejected
+
+A concept whose frontmatter is valid YAML but a list is `invalid-frontmatter` with `frontmatter is not a YAML mapping`; only YAML that does not parse says `not valid YAML`.
+
 ### Index and log structure
 
 Frontmatter in a nested `index.md`, extra keys in the root one, and a non-ISO `log.md` date heading are errors.

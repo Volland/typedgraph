@@ -31,6 +31,11 @@ Both pull requests in this release come from [@cr7pt0gr4ph7](https://github.com/
   - A shared `VAULT_FLAG` replaces four copies of `--vault`, `tg validate` uses `SCHEMA_FOLDER_FLAG` and lets the parser split `--only` and `--ignore`, and `tg migrate` is declared with `command(...)`.
 - **For contributors:** ([#31](https://github.com/Volland/typedgraph/pull/31)) the plugin's settings are defined once in `getSettingDefinitions()`; `display()` renders them for older Obsidian, and both tabs save through `setControlValue()`. `htmlToFragment()` turns HTML descriptions into fragments. `jsdom` is a new devDependency of the plugin's tests.
 
+### Fixed
+
+- **Invalid frontmatter in Markdown notes is reported.** A Markdown note whose frontmatter is not valid YAML, or not a mapping, used to lose its properties and type without a word. It is now a `frontmatter-yaml` warning in `tg validate`, VS Code and the sidecar, as it already was for an AsciiDoc note's leading `////` block, and each error is reported exactly once. The message says `not valid YAML` only when the YAML does not parse, and `not a YAML mapping` when it parses to a list or a scalar; `tg okf check` uses the same messages.
+- **For library users:** `NoteInput.frontmatterError` carries a host's frontmatter error to the graph, which reports it unless the AsciiDoc parser already did. `@obsigraph/node-vault` adds `parseNote(path, text, format)`, which `readNote` and the OKF commands use; `ReadNote.frontmatterError` moved to `ReadNote.note.frontmatterError`. `NoteFormat` and `noteFormat` moved to `packages/core/src/notes.ts`, still exported from `@obsigraph/core`.
+
 ## 0.33.0 — 2026-12-07
 
 Types can have aliases, specified in a draft of TGS 0.8, and every `tg` command explains itself with `--help`. TGS 0.7 stays the latest published specification.

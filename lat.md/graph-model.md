@@ -24,6 +24,8 @@ A `types` list adds labels after those from `type`, deduplicated; the [[okf]] ex
 
 The supertypes of those types follow them as labels too ([[graph-model#Type inheritance]]), so a `Person` note also has the label `LegalEntity` when the ontology says `Person` is a `LegalEntity`.
 
+A note whose frontmatter is not a valid YAML mapping has no properties and so no labels. The host says why in `frontmatterError` ([[packages/node-vault/src/index.ts#parseNote]] for Node hosts), and [[packages/core/src/graph/graph.ts#Graph#upsertNote]] reports it as `frontmatter-yaml` through [[packages/core/src/graph/graph.ts#frontmatterYaml]]. An AsciiDoc note's leading block is reported by its parser instead ([[asciidoc]]), so each error appears once.
+
 A type alias in `type` or `types` becomes the primary type's label, and the `type` and `types` properties show the primary names too; see [[graph-model#Schema notes#Type aliases]].
 
 ## Schema notes

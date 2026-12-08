@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Graph, type NoteInput } from '../src/index.js';
+import { parse as parseYaml } from 'yaml';
+import { Graph, noteFrontmatter, type NoteInput } from '../src/index.js';
 
 /** A tiny vault: resolver maps link text to `<text>.md` when that note exists. */
 function vault() {
@@ -189,5 +190,38 @@ describe('stub re-resolution', () => {
     // Once per written link, plus one re-resolve of each source per note that newly satisfies its links.
     expect(calls).toBeLessThanOrEqual(notes * links * 3);
     expect([...graph.nodes()].filter((n) => n.stub && n.id.startsWith('Note'))).toEqual([]);
+  });
+});
+
+describe('invalid frontmatter', () => {
+  const yamlErrors = (graph: Graph, path: string) => graph.diagnostics().filter((d) => d.path === path && d.code === 'frontmatter-yaml');
+  /** A note as node-vault's readNote hands it over: properties and error from the shared reader. */
+  const read = (path: string, text: string): NoteInput => {
+    const r = noteFrontmatter(path, text, parseYaml);
+    return { path, text, frontmatter: r.frontmatter, frontmatterError: r.error };
+  };
+
+  // @tg: verifies:: [[tests/graph-store#Invalid frontmatter reported once]] {level: unit}
+  // @lat: [[tests/graph-store#Invalid frontmatter reported once]]
+  // @tg: verifies:: [[openspec:graph-model#Invalid frontmatter reported#Markdown frontmatter error]]
+  // @tg: verifies:: [[openspec:graph-model#Invalid frontmatter reported#AsciiDoc block error]]
+  it('reports a frontmatter error exactly once for Markdown and AsciiDoc notes', () => {
+    const graph = new Graph(() => null, undefined, { parseYaml });
+    graph.upsertNote({ path: 'bad.md', text: '---\ntype: [unclosed\n---\nbody\n', frontmatter: null, frontmatterError: 'frontmatter is not valid YAML: unexpected end' });
+    graph.upsertNote({ path: 'good.md', text: '---\ntype: Person\n---\n', frontmatter: { type: 'Person' }, frontmatterError: null });
+    graph.upsertNote(read('ch.adoc', '////\nCopyright 2024 Someone\n////\n= T\n'));
+    graph.upsertNote({ path: 'host.adoc', text: '= T\n', frontmatter: null, frontmatterError: 'frontmatter is not a YAML mapping' });
+
+    expect(yamlErrors(graph, 'bad.md')).toEqual([expect.objectContaining({ line: 0, message: 'Frontmatter is not valid YAML: unexpected end; the note is read without properties.' })]);
+    expect(yamlErrors(graph, 'good.md')).toEqual([]);
+    // the AsciiDoc parser reports the block; the host's copy of the same error is not repeated
+    expect(read('ch.adoc', '////\nCopyright 2024 Someone\n////\n= T\n').frontmatterError).toMatch(/\S/);
+    expect(yamlErrors(graph, 'ch.adoc')).toHaveLength(1);
+    expect(yamlErrors(graph, 'ch.adoc')[0]!.message).toContain('leading //// block');
+    // a host error the parser did not find is still reported
+    expect(yamlErrors(graph, 'host.adoc')).toHaveLength(1);
+
+    graph.upsertNote({ path: 'bad.md', text: '---\ntype: Person\n---\n', frontmatter: { type: 'Person' }, frontmatterError: null });
+    expect(yamlErrors(graph, 'bad.md')).toEqual([]);
   });
 });

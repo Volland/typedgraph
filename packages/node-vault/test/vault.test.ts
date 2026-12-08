@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { isNotePath, listMarkdown, listNotes, readNote } from '../src/index';
+import { isNotePath, listMarkdown, listNotes, parseNote, readNote } from '../src/index';
 
 function vault(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), 'nv-'));
@@ -42,7 +42,7 @@ it('reads text, frontmatter and hash without touching the file', async () => {
   const before = statSync(join(dir, 'p.md')).mtimeMs;
   const r = await readNote(dir, 'p.md');
   expect(r.note.frontmatter).toEqual({ type: 'Person' });
-  expect(r.frontmatterError).toBeNull();
+  expect(r.note.frontmatterError).toBeNull();
   expect(r.hash).toMatch(/^[0-9a-f]{64}$/);
   expect(statSync(join(dir, 'p.md')).mtimeMs).toBe(before);
   expect(readFileSync(join(dir, 'p.md'), 'utf8')).toBe(r.note.text);
@@ -55,9 +55,24 @@ it('keeps the text and reports a one-line error for invalid YAML', async () => {
   const dir = vault({ 'p.md': '---\ntype: [unclosed\n---\nbody\n' });
   const r = await readNote(dir, 'p.md');
   expect(r.note.frontmatter).toBeNull();
-  expect(r.frontmatterError).toMatch(/\S/);
-  expect(r.frontmatterError).not.toContain('\n');
+  expect(r.note.frontmatterError).toMatch(/^frontmatter is not valid YAML: \S/);
+  expect(r.note.frontmatterError).not.toContain('\n');
   expect(r.note.text).toContain('body');
+});
+
+// @tg: verifies:: [[tests/node-vault#Reports frontmatter that is not a mapping]] {level: unit}
+// @lat: [[tests/node-vault#Reports frontmatter that is not a mapping]]
+// @tg: verifies:: [[openspec:node-vault-loader#Read a note read-only#Frontmatter that is not a mapping]]
+it('reports YAML that is not a mapping in Markdown and AsciiDoc, each with its own message', async () => {
+  const md = parseNote('p.md', '---\n- a\n- b\n---\nbody\n', 'md');
+  expect(md.frontmatter).toBeNull();
+  expect(md.frontmatterError).toBe('frontmatter is not a YAML mapping');
+  expect(parseNote('e.md', '---\n---\nbody\n', 'md').frontmatterError).toBeNull();
+  const adoc = parseNote('ch.adoc', '////\n- a\n- b\n////\n= T\n', 'adoc');
+  expect(adoc.frontmatter).toBeNull();
+  expect(adoc.frontmatterError).toBe('not a YAML mapping');
+  const dir = vault({ 'p.md': '---\n- a\n---\n' });
+  expect((await readNote(dir, 'p.md')).note.frontmatterError).toBe('frontmatter is not a YAML mapping');
 });
 
 // @tg: verifies:: [[openspec:node-vault-loader#List markdown files#AsciiDoc listed]] {level: unit}
@@ -79,7 +94,7 @@ it('reads the merged properties of an AsciiDoc note', async () => {
   const dir = vault({ 'ch.adoc': text });
   const r = await readNote(dir, 'ch.adoc');
   expect(r.note.frontmatter).toEqual({ type: 'Chapter', status: 'draft' });
-  expect(r.frontmatterError).toBeNull();
+  expect(r.note.frontmatterError).toBeNull();
   expect(r.note.text).toBe(text);
 });
 
@@ -89,6 +104,6 @@ it('reports a leading AsciiDoc block that is not YAML as a one-line error', asyn
   const dir = vault({ 'ch.adoc': '////\nCopyright 2024 Someone\n////\n= T\n' });
   const r = await readNote(dir, 'ch.adoc');
   expect(r.note.frontmatter).toBeNull();
-  expect(r.frontmatterError).toMatch(/\S/);
-  expect(r.frontmatterError).not.toContain('\n');
+  expect(r.note.frontmatterError).toMatch(/\S/);
+  expect(r.note.frontmatterError).not.toContain('\n');
 });

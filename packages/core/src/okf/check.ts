@@ -64,7 +64,7 @@ export function checkOkf(files: OkfNote[]): OkfFinding[] {
       push(f.path, 1, 'missing-frontmatter', 'error', 'concept has no YAML frontmatter block');
       continue;
     } else if (f.frontmatterError) {
-      push(f.path, 1, 'invalid-frontmatter', 'error', `frontmatter is not valid YAML: ${f.frontmatterError}`);
+      push(f.path, 1, 'invalid-frontmatter', 'error', f.frontmatterError);
       continue;
     } else {
       const t = f.frontmatter?.type;

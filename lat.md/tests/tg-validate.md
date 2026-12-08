@@ -23,6 +23,10 @@ With no schema notes only `edge-syntax` and `embed` findings appear, with their 
 
 A disallowed edge gives `edge-not-allowed` as a warning with path and line; `edges: 5` in a schema note gives `invalid-declaration` as an error and exit code 1.
 
+## Invalid frontmatter
+
+Unparseable Markdown frontmatter, a YAML list as frontmatter and an AsciiDoc leading block that is not YAML each give exactly one `frontmatter-yaml` warning.
+
 ## Exit codes
 
 Warnings exit 0, `--strict` makes them exit 1, and a missing vault or an unknown format exits 2 with an error.

@@ -37,7 +37,7 @@ const RULES: Record<string, string> = {
   'adoc-include': 'An AsciiDoc include path uses an attribute the file does not set',
   'adoc-visible-edge': 'Edge syntax in AsciiDoc outside a comment renders as a description list',
   'adoc-meta-conflict': 'A property is set by both the leading block and a :tg-*: attribute',
-  'frontmatter-yaml': 'The leading comment block of an AsciiDoc note is not valid YAML',
+  'frontmatter-yaml': 'The frontmatter of a Markdown note or the leading comment block of an AsciiDoc note is not a valid YAML mapping',
 };
 
 const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);

@@ -30,6 +30,17 @@ The system SHALL derive a node's labels from its frontmatter `type` value, accep
 - **WHEN** a note has frontmatter `type: [Person, Employee]`
 - **THEN** the node has labels `Person` and `Employee`
 
+### Requirement: Invalid frontmatter reported
+When a host hands the graph a note with a frontmatter error, because its Markdown frontmatter or its AsciiDoc leading `////` block is not valid YAML or not a mapping, the system SHALL report one `frontmatter-yaml` diagnostic for that note and read it without properties. When the AsciiDoc parser already reported the note's leading block, the host's error SHALL NOT be reported again.
+
+#### Scenario: Markdown frontmatter error
+- **WHEN** a Markdown note is handed over with the error `frontmatter is not valid YAML: <reason>`
+- **THEN** the graph has exactly one `frontmatter-yaml` diagnostic for it, and none once the note is fixed
+
+#### Scenario: AsciiDoc block error
+- **WHEN** an AsciiDoc note's leading block is not YAML and the host also hands over that error
+- **THEN** the graph has exactly one `frontmatter-yaml` diagnostic for it, the parser's, which suggests moving the banner
+
 ### Requirement: Type aliases resolve to the primary name
 The system SHALL give a node typed with a type alias the label of the primary type instead of the alias, and SHALL set its `type` (and `types`) property to the primary names, keeping the written shape (a string stays a string, a list stays a list without repeats). When the schema notes change the aliases, the system SHALL relabel the affected nodes and report them as changed.
 

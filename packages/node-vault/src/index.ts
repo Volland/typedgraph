@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
-import { noteFormat, noteFrontmatter, splitFrontmatter, type NoteInput } from '@obsigraph/core';
+import { noteFormat, parseAsciidoc, splitFrontmatter, type NoteFormat, type NoteInput } from '@obsigraph/core';
 import { parse as parseYaml } from 'yaml';
 
 /** The YAML parser node hosts hand to the graph for AsciiDoc property blocks. */
@@ -85,23 +85,22 @@ export function isNotePath(path: string, ignore: readonly string[] = [], asciido
 }
 
 export interface ReadNote {
-  note: NoteInput;
+  /** The note, with `frontmatterError` set (null when the frontmatter is valid or absent). */
+  note: NoteInput & Required<Pick<NoteInput, "frontmatterError">>;
   hash: string;
-  frontmatterError: string | null;
 }
 
 /**
- * Read a note (read-only) and parse its YAML frontmatter like Obsidian does. For an `.adoc` note the
- * frontmatter is the merged properties of its leading comment block and `:tg-*:` attributes.
+ * Parse a note's text like Obsidian does. A Markdown note's frontmatter is its YAML block; an AsciiDoc
+ * note's is the merged properties of its leading comment block and `:tg-*:` attributes. `frontmatterError`
+ * is a one-line message when that YAML is invalid or not a mapping, else null: for Markdown,
+ * `frontmatter is not valid YAML: <reason>` or `frontmatter is not a YAML mapping`.
  */
 // @tg: implements:: [[openspec:node-vault-loader#No host dependencies]]
-// @tg: implements:: [[openspec:node-vault-loader#Read a note read-only]]
-export async function readNote(vaultDir: string, path: string): Promise<ReadNote> {
-  const text = await readFile(join(vaultDir, ...path.split('/')), 'utf8');
-  const hash = createHash('sha256').update(text).digest('hex');
-  if (noteFormat(path) === 'adoc') {
-    const r = noteFrontmatter(path, text, parseYaml);
-    return { note: { path, text, frontmatter: r.frontmatter }, hash, frontmatterError: r.error };
+export function parseNote(path: string, text: string, format: NoteFormat): NoteInput & Required<Pick<NoteInput, 'frontmatter' | 'frontmatterError'>> {
+  if (format === 'adoc') {
+    const r = parseAsciidoc(text, path, { parseYaml });
+    return { path, text, frontmatter: r.meta, frontmatterError: r.metaError };
   }
   const { yaml } = splitFrontmatter(text);
   let frontmatter: Record<string, unknown> | null = null;
@@ -110,9 +109,19 @@ export async function readNote(vaultDir: string, path: string): Promise<ReadNote
     try {
       const parsed: unknown = parseYaml(yaml);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) frontmatter = parsed as Record<string, unknown>;
+      else if (parsed !== null && parsed !== undefined) frontmatterError = 'frontmatter is not a YAML mapping';
     } catch (e) {
-      frontmatterError = (e as Error).message.split('\n')[0]!;
+      frontmatterError = `frontmatter is not valid YAML: ${(e as Error).message.split('\n')[0]!}`;
     }
   }
-  return { note: { path, text, frontmatter }, hash, frontmatterError };
+  return { path, text, frontmatter, frontmatterError };
+}
+
+/** Read a note (read-only) and parse it with {@link parseNote}. */
+// @tg: implements:: [[openspec:node-vault-loader#No host dependencies]]
+// @tg: implements:: [[openspec:node-vault-loader#Read a note read-only]]
+export async function readNote(vaultDir: string, path: string): Promise<ReadNote> {
+  const text = await readFile(join(vaultDir, ...path.split('/')), 'utf8');
+  const hash = createHash('sha256').update(text).digest('hex');
+  return { note: parseNote(path, text, noteFormat(path)), hash };
 }

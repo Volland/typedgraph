@@ -79,3 +79,16 @@ it('exports a vault as a verified OKF bundle with a change report', async () => 
   const unknown = await tg(v, 'export', out, '--format', 'json');
   expect([unknown.code, unknown.err]).toEqual([2, 'unknown format "json"; expected lat or okf\n']);
 });
+
+// @tg: verifies:: [[tests/okf-compat#Check#Frontmatter that is not a mapping rejected]] {level: unit}
+// @lat: [[tests/okf-compat#Check#Frontmatter that is not a mapping rejected]]
+// @tg: verifies:: [[openspec:okf-compat#OKF conformance check#Frontmatter that is not a mapping]]
+it('rejects a concept whose frontmatter is not a YAML mapping, and says "not valid YAML" only when it does not parse', async () => {
+  const dir = folder({ 'a.md': '---\n- a\n- b\n---\n# A\n', 'b.md': '---\ntype: [unclosed\n---\n# B\n' });
+  const r = await tg(dir, 'okf', 'check', '--json');
+  expect(r.code).toBe(1);
+  const errors = JSON.parse(r.out).errors as { file: string; kind: string; message: string }[];
+  expect(errors).toHaveLength(2);
+  expect(errors[0]).toEqual(expect.objectContaining({ file: 'a.md', kind: 'invalid-frontmatter', message: 'frontmatter is not a YAML mapping' }));
+  expect(errors[1]).toEqual(expect.objectContaining({ file: 'b.md', kind: 'invalid-frontmatter', message: expect.stringMatching(/^frontmatter is not valid YAML: \S/) }));
+});

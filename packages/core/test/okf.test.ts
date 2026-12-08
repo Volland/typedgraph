@@ -10,7 +10,7 @@ const note = (path: string, text: string): OkfNote => {
     try {
       frontmatter = (parseYaml(yaml) as Record<string, unknown> | null) ?? null;
     } catch (e) {
-      frontmatterError = (e as Error).message;
+      frontmatterError = `frontmatter is not valid YAML: ${(e as Error).message}`;
     }
   }
   return { path, text, frontmatter, frontmatterError };

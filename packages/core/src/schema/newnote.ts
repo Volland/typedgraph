@@ -1,4 +1,4 @@
-import { noteFormat } from '../asciidoc/parse.js';
+import { noteFormat } from '../notes.js';
 import type { Graph } from '../graph/graph.js';
 import { renderAdocNote } from './adocnote.js';
 import { dateParts, generateId, type IdRule, type RandomBytes } from './ids.js';
