@@ -120,6 +120,8 @@ describe('tg validate', () => {
     expect(ignored.counts).toEqual({ error: 0, warning: 1 });
     expect(json((await tg(v, 'validate', '--json', '--only', 'edge-not-allowed,too-many-edges')).out).findings.map((f) => f.code)).toEqual(['edge-not-allowed']);
     expect((await tg(v, 'validate', '--strict', '--ignore', 'edge-not-allowed,missing-property')).code).toBe(0);
+    // The parser splits at commas and trims each code; an empty part is ignored.
+    expect((await tg(v, 'validate', '--strict', '--ignore', ' edge-not-allowed , missing-property,')).code).toBe(0);
 
     const dup = folder({
       'Types/A.md': '---\nschemas:\n  Person: {}\n---\n',

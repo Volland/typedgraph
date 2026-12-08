@@ -41,7 +41,8 @@ const RULES: Record<string, string> = {
 };
 
 const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
-const codes = (v: string | undefined) => (v === undefined ? null : new Set(v.split(',').map((c) => c.trim()).filter(Boolean)));
+/** The finding codes of `--only` or `--ignore`, already split and trimmed by the parser; `null` when the option is not given. */
+const codes = (v: string[] | undefined) => (v === undefined ? null : new Set(v.filter(Boolean)));
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Every markdown and AsciiDoc note under the vault (dot folders skipped), read-only, with parsed frontmatter. */
@@ -129,8 +130,8 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
 const VALIDATE_FLAGS = flags({
   vault: VAULT_FLAG,
   'schema-folder': { ...SCHEMA_FOLDER_FLAG, description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json, else Types/)' },
-  only: { kind: 'string', placeholder: 'codes', description: 'report only these comma-separated finding codes' },
-  ignore: { kind: 'string', placeholder: 'codes', description: 'skip these comma-separated finding codes' },
+  only: { kind: 'string', separator: ',', placeholder: 'code', description: 'report only these comma-separated finding codes' },
+  ignore: { kind: 'string', separator: ',', placeholder: 'code', description: 'skip these comma-separated finding codes' },
   'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
   'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
   strict: { kind: 'bool', description: 'exit 1 on warnings too' },
