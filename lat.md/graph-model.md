@@ -114,6 +114,14 @@ The option is off by default so existing vaults keep their graphs and queries; i
 
 In the Obsidian plugin both options are settings, "Plain links as links_to edges" and "Frontmatter links as edges", off by default; changing either re-indexes the vault. See [[tests/edge-settings]].
 
+## Plugin settings tabs
+
+The Obsidian plugin defines its settings once, declaratively in [[packages/plugin/src/settings.ts#ObsigraphSettingTab#getSettingDefinitions]], which Obsidian 1.13+ renders itself.
+
+For older versions [[packages/plugin/src/settings.ts#ObsigraphSettingTab#display]] walks the same definitions: each group heading becomes a heading `Setting`, each definition a `Setting` with its name, description and control, and a custom `render` is called on the new `Setting`. Both tabs save through `setControlValue()`, so a change has the same side effects. Older Obsidian has no number or folder control, so the legacy tab uses a number-only text box, checked against the declared range and `validate`, and a search box that suggests vault folders. A unit test renders both and compares them ([[tests/edge-settings#Legacy tab matches the declarative settings]]).
+
+Descriptions that show code or an example are HTML turned into a `DocumentFragment` by [[packages/plugin/src/utils/html-utils.ts#htmlToFragment]], with names such as `inverseEdge`, `@lat` and `@tg` in `<code>` and examples in `<pre><code>`. The fragments are made each time the definitions are built, because rendering a fragment moves its nodes out of it.
+
 ## Indexed folders
 
 The Obsidian plugin indexes the whole vault unless its settings narrow it: "Indexed folders" (one per line, empty means all), "Excluded folders", and "Follow Obsidian's excluded files", off by default.
