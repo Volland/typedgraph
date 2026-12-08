@@ -191,6 +191,52 @@ The CLI SHALL select a command's sub-commands from the words that follow it, nes
 - **WHEN** a user runs `tg schema frobnicate`, and `schema` does not run on its own
 - **THEN** the CLI prints the usage lines of `schema export` and `schema import` and exits 2
 
+### Requirement: Color opt-out
+Every command SHALL write no ANSI color or text-style escape sequences to stdout or stderr when the `--no-color` flag is given, or when the `NO_COLOR` environment variable is present, whatever its value, the empty string included, and `FORCE_COLOR` is not. `--no-color` SHALL win over `FORCE_COLOR`; `FORCE_COLOR` SHALL win over `NO_COLOR`, as in Node's `styleText`.
+
+#### Scenario: --no-color flag
+- **WHEN** `tg ontology --no-color` runs in a terminal in a project with an ontology
+- **THEN** the listing contains no ANSI escape sequence
+
+#### Scenario: NO_COLOR set
+- **WHEN** `tg ontology` runs in a terminal with `NO_COLOR=1` in the environment
+- **THEN** the listing contains no ANSI escape sequence
+
+#### Scenario: NO_COLOR empty
+- **WHEN** `tg ontology` runs in a terminal that supports color with `NO_COLOR` set to the empty string
+- **THEN** the listing contains no ANSI escape sequence
+
+#### Scenario: Interactive picker
+- **WHEN** `tg init --no-color` shows its checklist or single choice in a terminal
+- **THEN** the title, hint line and markers are drawn without color or text-style escape sequences, and the picker still redraws in place
+
+### Requirement: Color by default
+Unless color is opted out (see Color opt-out), the system SHALL color its output exactly when Node's `styleText` would color text written to stdout: when `FORCE_COLOR` is present, if its value asks for color (empty, `1`, `true`, `2` or `3`, but not `0` or `false`), whether or not stdout is a terminal; otherwise only when stdout is an interactive terminal whose environment supports color, so not when `TERM` is `dumb` or `NODE_DISABLE_COLORS` is set. MCP tool results SHALL never be colored.
+
+#### Scenario: Piped output
+- **WHEN** `tg check | less` runs without `FORCE_COLOR`
+- **THEN** the output contains no ANSI escape sequence
+
+#### Scenario: FORCE_COLOR to a pipe
+- **WHEN** `FORCE_COLOR=1 tg check | less` runs
+- **THEN** the output is colored
+
+#### Scenario: FORCE_COLOR off
+- **WHEN** `tg check` runs in a terminal that supports color with `FORCE_COLOR=0`
+- **THEN** the output contains no ANSI escape sequence
+
+#### Scenario: Dumb terminal
+- **WHEN** `tg check` runs in a terminal with `TERM=dumb`
+- **THEN** the output contains no ANSI escape sequence
+
+#### Scenario: --no-color beats FORCE_COLOR
+- **WHEN** `tg check --no-color` runs with `FORCE_COLOR=1`
+- **THEN** the output contains no ANSI escape sequence
+
+#### Scenario: FORCE_COLOR beats NO_COLOR
+- **WHEN** `tg check` runs with `FORCE_COLOR=1` and `NO_COLOR=1`, or with `FORCE_COLOR=1` and an empty `NO_COLOR`
+- **THEN** the output is colored, even when it is not a terminal
+
 ### Requirement: Docs folder
 The system SHALL read a project's documentation from `lat.md/` when that folder exists and from `tg.md/` otherwise, for every command, hook and MCP tool. Section ids SHALL start with the folder's name, the root index file SHALL be named after the folder (`lat.md/lat.md` or `tg.md/tg.md`), files under the docs folder SHALL NOT be scanned as source code, and messages SHALL name the folder in use.
 

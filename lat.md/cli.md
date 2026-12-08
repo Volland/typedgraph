@@ -96,6 +96,12 @@ The public product name is Typed Graph (see [[publishing#Plugin releases]]), so 
 
 - motivated_by:: [[publishing#Plugin releases]] {since: "2026-10-04", note: "the npm scope follows the public product name Typed Graph"}
 
+## Color output
+
+No command writes color or text-style escape sequences when `--no-color` is given, or when `NO_COLOR` is present in the environment (any value, empty included) and `FORCE_COLOR` is not.
+
+The requirements are `Color opt-out` and `Color by default` in the `tg-cli` spec. `run` in `packages/cli/src/cli.mts` decides once through `shouldColorize` in `packages/cli/src/colors.mts`, from `--no-color`, `Io.env` and `Io.isTTY` (stdout is a terminal; `main.mts` sets it, other hosts and tests leave it off), and passes the answer to commands as `Ctx.color`. `--no-color` comes first and beats everything. Otherwise the answer mirrors Node's `styleText` for stdout by calling Node's own color-depth logic on `Io.env`: a present `FORCE_COLOR` decides alone and overrides `NO_COLOR`; else any `NO_COLOR`, even an empty one, turns color off, and stdout must be a terminal whose `TERM` supports color. The MCP server runs its commands with `--no-color`, so tool results stay plain under `FORCE_COLOR`. Commands style text only through `createFormatter` in `packages/cli/src/colors.mts`, which returns the text unchanged when `color` is false; `tg ontology` uses it. The terminal pickers in `packages/cli/src/tui.mts` (`checklist`, `select`) draw their own styling, so `run` wraps `Io.choose` and `Io.select` to pass them `{ color }`; with it off they drop the SGR codes and keep only the cursor movement they need to redraw.
+
 ## Annotations
 
 Code points at docs with `@lat: [[section]]`, a plain `references` link, or `@tg:` followed by the existing inline edge grammar, e.g. `// @tg: implements:: [[auth#Login]] {since: 2}`.

@@ -1,8 +1,8 @@
 import { resolve } from 'node:path';
-import { env } from 'node:process';
 import { flag, flags, parseArgs, type FlagInfo } from './cli/args.mjs';
 import { commandHelpText, helpText, usageText } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
+import { shouldColorize } from './colors.mjs';
 import { globalRegistry } from './cli/registry.mjs';
 import { Ctx, Io } from './cli/context.mjs';
 import { Command } from './cli/command.mjs';
@@ -85,7 +85,17 @@ export async function run(argv: string[], io: Io): Promise<number> {
         return EXIT_ERROR;
       }
     }
-    const ctx: Ctx = { ...io, root: root ?? resolve(io.cwd), json: parsed.flags.get('json'), verbose: parsed.flags.get('verbose'), color: !parsed.flags.get('no-color') && (env.NO_COLOR ?? '').length === 0 };
+    const color = shouldColorize(parsed.flags.get('no-color'), io.isTTY === true, io.env);
+    const ctx: Ctx = {
+      ...io,
+      root: root ?? resolve(io.cwd),
+      json: parsed.flags.get('json'),
+      verbose: parsed.flags.get('verbose'),
+      color,
+      // Pickers draw their own styling, so they get the same color decision as the command's output.
+      ...(io.choose ? { choose: (title, items) => io.choose!(title, items, { color }) } : {}),
+      ...(io.select ? { select: (title, items) => io.select!(title, items, { color }) } : {}),
+    };
     return await command.run(ctx, parsed.positionals.slice(runs + 1), parsed.flags);
   } catch (e) {
     io.err(`tg: ${e instanceof Error ? e.message : String(e)}\n`);
