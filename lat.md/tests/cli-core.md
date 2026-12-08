@@ -124,11 +124,11 @@ All sections share one column, and the main help lists deprecated global options
 
 ### Bool values
 
-A bool option given alone is true and leaves the next word an argument; `--name=true` and `1` set it, `--name=false` and `0` leave it unset (dropping an earlier `--name`), anything else is rejected.
+A bool option given alone is true and leaves the next word an argument; `--name=true`, `on` and `1` set it, `--name=false`, `off` and `0` leave it unset (dropping an earlier `--name`), anything else is rejected.
 
 ### Optional bool values
 
-An optional-bool option is true for `--name`, false for `--no-name`, and the value or its opposite for `--name=` and `--no-name=` with `true`, `false`, `1` or `0`.
+An optional-bool option is true for `--name`, false for `--no-name`, and the value or its opposite for `--name=` and `--no-name=` with `true`, `false`, `on`, `off`, `1` or `0`.
 
 It counts as given either way and has no value when not given; `--no-` works only for optional-bool options.
 
