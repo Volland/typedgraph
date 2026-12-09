@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import type { Command, FlagInfo } from '../src/cli.mjs';
-import { argRows, commandHelpText, helpText, LINE_WIDTH, MAX_LABEL_WIDTH, optionLines, usageLines, wrap } from '../src/cli/help.mjs';
+import { stripVTControlCharacters } from 'node:util';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { run, type Command, type FlagInfo } from '../src/cli.mjs';
+import { argRows, commandHelpText, helpText, LINE_WIDTH, MAX_LABEL_WIDTH, optionLines, usageLines, usageText, wrap } from '../src/cli/help.mjs';
+import { createFormatter, EMPTY_STYLE_OPTIONS, setMockTheme, type StyleOptions } from '../src/colors.mjs';
+import '../src/commands/index.mjs';
 
 const HELP: FlagInfo = { kind: 'bool', description: 'show help' };
 
@@ -252,7 +255,7 @@ describe('argRows', () => {
         { name: 'tags', kind: 'choice', choices: ['x', 'y'], separator: ',' },
         { name: 'path', kind: 'string', placeholderRaw: 'a/b', placeholder: 'p', required: true },
         { name: 'where', kind: 'string', placeholderRaw: '.' },
-      ]),
+      ]).map(({ label, description }) => ({ label, description })),
     ).toEqual([
       { label: '<query...>', description: 'words' },
       { label: '[dir]', description: 'folder (default: .)' },
@@ -350,5 +353,116 @@ describe('wrap', () => {
     expect(wrap('aa bb cc', 5)).toEqual(['aa bb', 'cc']);
     expect(wrap('a verylongword b', 4)).toEqual(['a', 'verylongword', 'b']);
     expect(wrap('', 10)).toEqual([]);
+  });
+});
+
+describe('colored help', () => {
+  /** Every help key in a style of its own, so a piece in the wrong key fails; other keys stay plain. */
+  const PALETTE: StyleOptions = {
+    ...EMPTY_STYLE_OPTIONS,
+    cliHeading: ['underline'],
+    cliCommand: ['bold'],
+    cliFlag: ['cyan'],
+    cliPlaceholder: ['green'],
+    cliEnum: ['yellow'],
+    cliModifier: ['dim'],
+    cliDescription: ['italic'],
+  };
+  const fmt = createFormatter(PALETTE, true);
+  const as = (key: keyof typeof PALETTE, text: string) => fmt[key](text);
+  beforeEach(() => {
+    // node:util styleText checks vitest's own stdout, which is not a terminal.
+    vi.stubEnv('FORCE_COLOR', '1');
+    vi.stubEnv('NO_COLOR', undefined);
+  });
+  afterEach(() => void vi.unstubAllEnvs());
+
+  // @lat: [[tests/cli-core#Colored help#Styled help pieces]]
+  // @tg: verifies:: [[openspec:tg-cli#Colored help#Styled help pieces]] {level: unit}
+  it('styles headings, commands, flags, placeholders, brackets and descriptions with their own keys', () => {
+    const cmd = command('schema', {
+      args: [
+        { name: 'file', kind: 'string', placeholder: 'path', required: true, description: 'input file' },
+        { name: 'dir', kind: 'string', description: 'output folder' },
+      ],
+      flags: { out: { kind: 'string', placeholder: 'file', description: 'write here' }, force: { kind: 'bool' } },
+      subCommands: { export: command('export') },
+      runsAlone: true,
+    });
+    const colored = commandHelpText(cmd, GLOBALS, ['schema'], fmt);
+    expect(stripVTControlCharacters(colored)).toBe(commandHelpText(cmd, GLOBALS, ['schema']));
+    expect(colored.startsWith(`${as('cliCommand', 'tg schema')}: ${as('cliDescription', 'schema things')}\n`)).toBe(true);
+    expect(colored).toContain(
+      `${as('cliHeading', 'Usage:')} ${as('cliCommand', 'tg schema')} ${as('cliPlaceholder', '<path>')} ` +
+        `${as('cliModifier', '[')}${as('cliPlaceholder', 'dir')}${as('cliModifier', ']')} ` +
+        `${as('cliModifier', '[')}${as('cliFlag', '--out')} ${as('cliPlaceholder', '<file>')}${as('cliModifier', ']')}`,
+    );
+    for (const heading of ['Commands:', 'Arguments:', 'Options:', 'Global options:']) expect(colored).toContain(`\n${as('cliHeading', heading)}\n`);
+    expect(colored).toContain(`  ${as('cliCommand', 'export')}`);
+    expect(colored).toContain(`${as('cliFlag', '-h')}, ${as('cliFlag', '--help')}`);
+    expect(colored).toContain(as('cliDescription', 'write here'));
+    expect(colored).toContain(as('cliDescription', 'input file'));
+
+    const main = helpText([command('check')], GLOBALS, fmt);
+    expect(stripVTControlCharacters(main)).toBe(helpText([command('check')], GLOBALS));
+    expect(main).toContain(`${as('cliModifier', '[')}${as('cliPlaceholder', 'options')}${as('cliModifier', ']')} ${as('cliPlaceholder', '<command>')}`);
+    expect(main).toContain(`  ${as('cliCommand', 'check')}`);
+    expect(main).toContain(`${as('cliFlag', '--dir')} ${as('cliPlaceholder', '<path>')}`);
+  });
+
+  it('brackets a repeated value with modifiers', () => {
+    const cmd = command('init', { flags: { agent: { kind: 'choice', choices: ['a', 'b'], separator: ',', description: 'agents' } } });
+    expect(usageText(cmd, ['init'], fmt)).toBe(
+      `${as('cliCommand', 'tg init')} ${as('cliModifier', '[')}${as('cliFlag', '--agent')} ${as('cliEnum', 'a')}|${as('cliEnum', 'b')}` +
+        `${as('cliModifier', '[')},...${as('cliModifier', ']')}${as('cliModifier', ']')}`,
+    );
+  });
+
+  // @lat: [[tests/cli-core#Colored help#Enum values]]
+  // @tg: verifies:: [[openspec:tg-cli#Colored help#Enum values]] {level: unit}
+  it('styles each choice and a default shown as the value with cliEnum, the | between them plain', () => {
+    const cmd = command('schema', {
+      args: [
+        { name: 'scope', kind: 'choice', choices: ['md', 'index'] },
+        { name: 'format', kind: 'choice', choices: ['json', 'yaml'], required: true },
+      ],
+      flags: {
+        layout: { kind: 'choice', choices: ['auto', 'per-type', 'single'], description: 'note layout' },
+        size: { kind: 'string', default: '5', description: 'how many' },
+      },
+    });
+    const enums = (...values: string[]) => values.map((v) => as('cliEnum', v)).join('|');
+    expect(usageText(cmd, ['schema'], fmt)).toBe(
+      `${as('cliCommand', 'tg schema')} ${as('cliModifier', '[')}${enums('md', 'index')}${as('cliModifier', ']')} ${enums('json', 'yaml')} ` +
+        `${as('cliModifier', '[')}${as('cliFlag', '--layout')} ${enums('auto', 'per-type', 'single')}${as('cliModifier', ']')} ` +
+        `${as('cliModifier', '[')}${as('cliFlag', '--size')} ${as('cliEnum', '5')}${as('cliModifier', ']')}`,
+    );
+    const help = commandHelpText(cmd, {}, ['schema'], fmt);
+    expect(help).toContain(`  ${as('cliFlag', '--layout')} ${enums('auto', 'per-type', 'single')}  `);
+    expect(stripVTControlCharacters(help)).toBe(commandHelpText(cmd, {}, ['schema']));
+  });
+
+  // @lat: [[tests/cli-core#Colored help#Colored help output]]
+  // @tg: verifies:: [[openspec:tg-cli#Colored help#Colored help output]] {level: unit}
+  it('colors tg --help, tg <command> --help and tg help <command>, stripping to the --no-color text', async () => {
+    const restore = setMockTheme({ ...PALETTE, cliHeading: 'header', header: ['overlined'] });
+    try {
+      for (const args of [['--help'], ['check', '--help'], ['help', 'ontology']]) {
+        const tg = async (...extra: string[]) => {
+          let out = '';
+          const code = await run([...args, ...extra], { cwd: process.cwd(), out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' } });
+          return { code, out };
+        };
+        const colored = await tg();
+        const plainHelp = await tg('--no-color');
+        expect(colored.code).toBe(0);
+        expect(plainHelp.out).not.toMatch(/\x1b\[/);
+        expect(stripVTControlCharacters(colored.out)).toBe(plainHelp.out);
+        // cliHeading falls back to header.
+        expect(colored.out).toContain(createFormatter({ ...EMPTY_STYLE_OPTIONS, header: ['overlined'] }, true).header('Usage:'));
+      }
+    } finally {
+      restore();
+    }
   });
 });

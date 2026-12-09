@@ -298,6 +298,22 @@ How the diffs of `init`, `upgrade` and `migrate` are colored, described in [[cli
 
 `init --dry-run` and `migrate --dry-run` print colored diffs that strip to their `--no-color` text.
 
+## Colored help
+
+How `tg --help` and `tg help` are styled, described in [[cli#Help#Colored help]].
+
+### Styled help pieces
+
+With a palette that gives each `cli*` key its own style, headings, command names, flags, placeholders, brackets and descriptions each carry their key's style, and the help strips to the plain text.
+
+### Enum values
+
+Each choice of an option or argument and a default shown as an option's value take `cliEnum`, the `|` between choices stays plain, and the help strips to the plain text.
+
+### Colored help output
+
+`tg --help`, `tg check --help` and `tg help ontology` print colored help that strips to their `--no-color` text, and the heading falls back to `header`.
+
 ## Single bundled package
 
 The package ships as one npm package.

@@ -34,6 +34,12 @@
     "diffAdded": "success",
     "diffRemoved": "error",
     "diffUnchanged": [ "dim" ],
-    "diffHunk": [ "cyanBright" ]
+    "diffHunk": [ "cyanBright" ],
+    "cliCommand": [ "bold", "blueBright" ],
+    "cliFlag": [ "cyan" ],
+    "cliPlaceholder": [ "green" ],
+    "cliEnum": [ "yellow" ],
+    "cliModifier": [ "dim" ],
+    "cliDescription": [ ]
   }
 }

@@ -3,6 +3,11 @@
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
 ## Unreleased
+
+### Added
+
+- **Colored help.** `tg --help`, `tg <command> --help` and `tg help <command>` are colored like the rest of tg's output, through seven new style keys a theme can set: `cliHeading` for `Usage:`, `Options:` and the other headings (defaults to `header`), `cliCommand` for command names and the `tg ...` path, `cliFlag` for `--flag` and `-f`, `cliPlaceholder` for `<placeholder>`s and argument names, `cliModifier` for the `[` and `]` around optional arguments and options, `cliEnum` for each choice (`auto|per-type|single`) and for a default shown as an option's value, and `cliDescription` for summaries and descriptions. Every predefined theme styles them; `--no-color` and the usual color rules apply, and usage errors stay plain.
+
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
 

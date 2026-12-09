@@ -1,14 +1,54 @@
+import type { Formatter, StyleKey, StyleOptions } from '../colors.mjs';
 import type { ArgInfo, FlagInfo } from './args.mjs';
 import type { Command } from './command.mjs';
 
 /**
- * Option names that share one `FlagInfo`, in declaration order; the names of a group are short names first, and
- * the long name of an optional-bool reads `--[no-]name`.
+ * Help text in pieces: a plain string, or a `[style key, text]` pair. Layout measures the plain text, and only
+ * rendering applies the styles, so colored help lines up like plain help and strips back to it.
  */
-function optionGroups(flags: Record<string, FlagInfo>): [FlagInfo, string[]][] {
+export type Piece = string | readonly [StyleKey, string];
+
+/** The text of pieces without styles. */
+export function plain(pieces: readonly Piece[]): string {
+  return pieces.map((p) => (typeof p === 'string' ? p : p[1])).join('');
+}
+
+/** Pieces as text, each styled piece in its style when `fmt` is given, else plain. */
+// @tg: implements:: [[openspec:tg-cli#Colored help]]
+export function render(pieces: readonly Piece[], fmt?: Formatter<StyleOptions>): string {
+  return pieces.map((p) => (typeof p === 'string' ? p : fmt ? fmt[p[0]](p[1]) : p[1])).join('');
+}
+
+/** Pieces joined with plain `separator` pieces between them. */
+function joinPieces(parts: readonly (readonly Piece[])[], separator: string): Piece[] {
+  return parts.flatMap((p, i) => (i ? [separator, ...p] : [...p]));
+}
+
+/** `[`, the pieces and `]`, the brackets in the modifier style. */
+function optional(pieces: readonly Piece[]): Piece[] {
+  return [['cliModifier', '['], ...pieces, ['cliModifier', ']']];
+}
+
+/** `tg` and the command path, in the command style. */
+function commandPath(path: readonly string[]): Piece[] {
+  return [['cliCommand', ['tg', ...path].join(' ')]];
+}
+
+/** One option name as pieces: `-n`, `--name`, or `--[no-]name` for an optional-bool. */
+function optionName(info: FlagInfo, n: string): Piece[] {
+  if (n.length === 1) return [['cliFlag', `-${n}`]];
+  if (info.kind !== 'optional-bool') return [['cliFlag', `--${n}`]];
+  return [['cliFlag', '--'], ...optional([['cliFlag', 'no-']]), ['cliFlag', n]];
+}
+
+/**
+ * Option names that share one `FlagInfo`, in declaration order; the names of a group are short names first, and
+ * the long name of an optional-bool reads `--[no-]name`, its `[` and `]` in the modifier style.
+ */
+function optionGroups(flags: Record<string, FlagInfo>): [FlagInfo, Piece[][]][] {
   const groups = new Map<FlagInfo, string[]>();
   for (const [name, info] of Object.entries(flags)) groups.set(info, [...(groups.get(info) ?? []), name]);
-  return [...groups].map(([info, names]) => [info, [...names].sort((a, b) => a.length - b.length).map((n) => (n.length === 1 ? `-${n}` : info.kind === 'optional-bool' ? `--[no-]${n}` : `--${n}`))]);
+  return [...groups].map(([info, names]) => [info, [...names].sort((a, b) => a.length - b.length).map((n) => optionName(info, n))]);
 }
 
 /** What names a value in help: the raw placeholder, else the placeholder, else the choices joined with `|`. */
@@ -17,9 +57,14 @@ function valueName(info: FlagInfo): string | undefined {
 }
 
 
+/** Choices as `a|b|c`, each value in the enum style and the `|` between them plain. */
+function choicePieces(choices: readonly string[]): Piece[] {
+  return joinPieces(choices.map((c) => [['cliEnum', c]]), '|');
+}
+
 /** `[,...]` for a value that may repeat with a separator, else nothing. */
-function repeats(info: FlagInfo): string {
-  return info.separator !== undefined ? `[${info.separator}...]` : '';
+function repeats(info: FlagInfo): Piece[] {
+  return info.separator !== undefined ? optional([`${info.separator}...`]) : [];
 }
 
 /**
@@ -27,10 +72,15 @@ function repeats(info: FlagInfo): string {
  * else `<value>`, followed by `[,...]` when it has a separator; nothing for a bool. The value of an option is
  * always required once the option is given, so choices are never bracketed.
  */
-function optionValue(info: FlagInfo): string {
-  if (info.kind !== 'string' && info.kind !== 'choice') return '';
-  const value = info.placeholderRaw ?? (info.placeholder !== undefined ? `<${info.placeholder}>` : info.choices ? info.choices.join('|') : (info.default ?? '<value>'));
-  return ` ${value}${repeats(info)}`;
+function optionValue(info: FlagInfo): Piece[] {
+  if (info.kind !== 'string' && info.kind !== 'choice') return [];
+  const value: Piece[] =
+    info.placeholderRaw !== undefined ? [['cliPlaceholder', info.placeholderRaw]]
+    : info.placeholder !== undefined ? [['cliPlaceholder', `<${info.placeholder}>`]]
+    : info.choices ? choicePieces(info.choices)
+    : info.default !== undefined ? [['cliEnum', info.default]]
+    : [['cliPlaceholder', '<value>']];
+  return [' ', ...value, ...repeats(info)];
 }
 
 /**
@@ -38,8 +88,8 @@ function optionValue(info: FlagInfo): string {
  * (short names first), and a string or choice option shows its `placeholderRaw` as is, else `<placeholder>`, else its
  * choices as `a|b`, else its default as is, else `<value>`.
  */
-export function optionRows(flags: Record<string, FlagInfo>): { label: string; description: string }[] {
-  return optionGroups(flags).map(([info, names]) => ({ label: names.join(', ') + optionValue(info), description: info.description ?? '' }));
+export function optionRows(flags: Record<string, FlagInfo>): Row[] {
+  return optionGroups(flags).map(([info, names]) => row([...joinPieces(names, ', '), ...optionValue(info)], info.description ?? ''));
 }
 
 /** Widest label that still gets its description on the same line; a longer label stands on a line of its own. */
@@ -48,7 +98,12 @@ export const MAX_LABEL_WIDTH = 30;
 /** Width that descriptions wrap at, indentation included. */
 export const LINE_WIDTH = 80;
 
-type Row = { label: string; description: string };
+/** A row of a help table: the label as plain text, the same label in styled pieces, and the description. */
+export type Row = { label: string; pieces?: readonly Piece[]; description: string };
+
+function row(pieces: readonly Piece[], description: string): Row {
+  return { label: plain(pieces), pieces, description };
+}
 
 /** The label column: the widest label that fits within `MAX_LABEL_WIDTH`. */
 export function labelWidth(rows: readonly Row[]): number {
@@ -73,13 +128,15 @@ export function wrap(text: string, width: number): string[] {
  * it, wrapped at `LINE_WIDTH` and continued under the description column. A label wider than the column stands
  * alone, and its description starts on the next line.
  */
-export function optionLines(rows: readonly Row[], width = labelWidth(rows)): string[] {
+export function optionLines(rows: readonly Row[], width = labelWidth(rows), fmt?: Formatter<StyleOptions>): string[] {
   const column = Math.min(width, MAX_LABEL_WIDTH);
   const indent = ' '.repeat(2 + column + 2);
+  const describe = (text: string) => render([['cliDescription', text]], fmt);
   return rows.flatMap((r) => {
-    if (!r.description) return [`  ${r.label}`];
-    const [first = '', ...rest] = wrap(r.description, Math.max(20, LINE_WIDTH - indent.length));
-    const head = r.label.length <= column ? [`  ${r.label.padEnd(column)}  ${first}`] : [`  ${r.label}`, indent + first];
+    const label = render(r.pieces ?? [r.label], fmt);
+    if (!r.description) return [`  ${label}`];
+    const [first = '', ...rest] = wrap(r.description, Math.max(20, LINE_WIDTH - indent.length)).map(describe);
+    const head = r.label.length <= column ? [`  ${label}${' '.repeat(column - r.label.length)}  ${first}`] : [`  ${label}`, indent + first];
     return [...head, ...rest.map((l) => indent + l)];
   });
 }
@@ -94,25 +151,28 @@ function byDeprecation(flags: Record<string, FlagInfo>): [current: Record<string
  * The main help: global options, then every command with its summary. Options, deprecated options and commands
  * share one label column, at least eight characters wide, and summaries wrap like option descriptions.
  */
-export function helpText(commands: readonly Command[], globalFlags: Record<string, FlagInfo>): string {
-  const commandList = commands.map((c) => ({ label: c.name, description: c.summary }));
+// @tg: implements:: [[openspec:tg-cli#Colored help]]
+export function helpText(commands: readonly Command[], globalFlags: Record<string, FlagInfo>, fmt?: Formatter<StyleOptions>): string {
+  const commandList = commands.map((c) => row([['cliCommand', c.name]], c.summary));
   const [current, deprecated] = byDeprecation(globalFlags);
   const rows = [optionRows(current), optionRows(deprecated)];
   const column = Math.max(labelWidth([...rows.flat(), ...commandList]), 8);
-  const lines = optionLines(commandList, column);
+  const heading = (title: string) => render([['cliHeading', `${title}:`]], fmt);
+  const lines = optionLines(commandList, column, fmt);
+  const command: Piece[] = [['cliPlaceholder', '<command>']];
   return [
-    'tg: map, check and query docs and code as a typed graph',
+    render([...commandPath([]), ': ', ['cliDescription', 'map, check and query docs and code as a typed graph']], fmt),
     '',
-    'Usage: tg [options] <command> [args]',
+    `${heading('Usage')} ${render([...commandPath([]), ' ', ...optional([['cliPlaceholder', 'options']]), ' ', ...command, ' ', ...optional([['cliPlaceholder', 'args']])], fmt)}`,
     '',
-    'Options:',
-    ...optionLines(rows[0]!, column),
+    heading('Options'),
+    ...optionLines(rows[0]!, column, fmt),
     '',
-    ...(rows[1]!.length ? ['Deprecated options:', ...optionLines(rows[1]!, column), ''] : []),
-    'Commands:',
+    ...(rows[1]!.length ? [heading('Deprecated options'), ...optionLines(rows[1]!, column, fmt), ''] : []),
+    heading('Commands'),
     ...lines,
     '',
-    'Run tg help <command> or tg <command> --help for its options.',
+    render(['Run ', ...commandPath(['help']), ' ', ...command, ' or ', ...commandPath([]), ' ', ...command, ' ', ['cliFlag', '--help'], ' for its options.'], fmt),
     '',
   ].join('\n');
 }
@@ -123,17 +183,27 @@ export function helpText(commands: readonly Command[], globalFlags: Record<strin
  * else in brackets (`[a|b]`).
  * A default is added to the description.
  */
-export function argRows(args: readonly ArgInfo[]): { label: string; description: string }[] {
+export function argRows(args: readonly ArgInfo[]): Row[] {
   return args.map((a) => {
     const description = [a.description, a.default !== undefined ? `(default: ${a.default})` : undefined].filter(Boolean).join(' ');
-    return { label: argLabel(a), description };
+    return row(argLabel(a), description);
   });
 }
 
-function argLabel(a: ArgInfo): string {
-  const inner = `${valueName(a) ?? a.name}${repeats(a)}${a.variadic ? '...' : ''}`;
-  if (!a.required) return `[${inner}]`;
-  return a.placeholderRaw !== undefined || (a.placeholder === undefined && a.choices) ? inner : `<${inner}>`;
+/**
+ * An argument's label in pieces: a name or placeholder in the placeholder style (`<` and `>` included), each
+ * choice in the enum style, and the brackets of an optional argument as modifiers.
+ */
+function argLabel(a: ArgInfo): Piece[] {
+  const asIs = a.placeholderRaw !== undefined || (a.placeholder === undefined && a.choices !== undefined);
+  const name = valueName(a) ?? a.name;
+  const value: Piece[] = a.placeholderRaw === undefined && a.placeholder === undefined && a.choices ? choicePieces(a.choices) : [['cliPlaceholder', name]];
+  const tail: Piece[] = [...repeats(a), ...(a.variadic ? ['...'] : [])];
+  if (!a.required) return optional([...value, ...tail]);
+  if (asIs) return [...value, ...tail];
+  if (!tail.length) return [['cliPlaceholder', `<${name}>`]];
+  // `<name...>`: the closing bracket goes after the repeat marks, all of it a placeholder.
+  return [['cliPlaceholder', `<${name}`], ...tail, ['cliPlaceholder', '>']];
 }
 
 /**
@@ -142,24 +212,28 @@ function argLabel(a: ArgInfo): string {
  * option of the command (global options left out), an option in brackets unless it is required, its aliases
  * joined with `|`.
  */
-export function usageLines(cmd: Command, path: readonly string[] = [cmd.name]): string[] {
+export function usageLines(cmd: Command, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>): string[] {
+  return usagePieces(cmd, path).map((line) => render(line, fmt));
+}
+
+function usagePieces(cmd: Command, path: readonly string[]): Piece[][] {
   const own = !cmd.subCommands || cmd.runsAlone;
   const options = optionGroups(byDeprecation(cmd.flags ?? {})[0]).map(([info, names]) => {
-    const token = names.join('|') + optionValue(info);
-    return info.required ? token : `[${token}]`;
+    const token = [...joinPieces(names, '|'), ...optionValue(info)];
+    return info.required ? token : optional(token);
   });
-  const line = ['tg', ...path, ...(cmd.args ?? []).map(argLabel), ...options].join(' ');
-  return [...(own ? [line] : []), ...Object.entries(cmd.subCommands ?? {}).flatMap(([name, sub]) => usageLines(sub, [...path, name]))];
+  const line = joinPieces([commandPath(path), ...(cmd.args ?? []).map(argLabel), ...options], ' ');
+  return [...(own ? [line] : []), ...Object.entries(cmd.subCommands ?? {}).flatMap(([name, sub]) => usagePieces(sub, [...path, name]))];
 }
 
 /** Usage lines joined for a `Usage: ` or `usage: ` prefix, later lines indented under the first. */
-export function usageText(cmd: Command, path: readonly string[] = [cmd.name]): string {
-  return usageLines(cmd, path).join('\n       ');
+export function usageText(cmd: Command, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>): string {
+  return usageLines(cmd, path, fmt).join('\n       ');
 }
 
 /** Help rows for sub-commands: name and summary. */
-export function commandRows(subCommands: Record<string, Command>): { label: string; description: string }[] {
-  return Object.entries(subCommands).map(([name, c]) => ({ label: name, description: c.summary }));
+export function commandRows(subCommands: Record<string, Command>): Row[] {
+  return Object.entries(subCommands).map(([name, c]) => row([['cliCommand', name]], c.summary));
 }
 
 /**
@@ -167,10 +241,11 @@ export function commandRows(subCommands: Record<string, Command>): { label: stri
  * options it does not override, all in one aligned column. `path` is how it is called (`['schema', 'export']`).
  */
 // @tg: implements:: [[cli#Help]]
-export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name]): string {
+// @tg: implements:: [[openspec:tg-cli#Colored help]]
+export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>): string {
   const [own, ownDeprecated] = byDeprecation(cmd.flags ?? {});
   const [globals, globalsDeprecated] = byDeprecation(Object.fromEntries(Object.entries(globalFlags).filter(([name]) => !(name in (cmd.flags ?? {})))));
-  const sections: [string, { label: string; description: string }[]][] = [
+  const sections: [string, Row[]][] = [
     ['Commands', commandRows(cmd.subCommands ?? {})],
     ['Arguments', argRows(cmd.args ?? [])],
     ['Options', optionRows(own)],
@@ -180,11 +255,12 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
   ];
   // One column for every section, so the descriptions line up.
   const width = labelWidth(sections.flatMap(([, rows]) => rows));
+  const heading = (title: string) => render([['cliHeading', `${title}:`]], fmt);
   return [
-    `tg ${path.join(' ')}: ${cmd.summary}`,
+    render([...commandPath(path), ': ', ['cliDescription', cmd.summary]], fmt),
     '',
-    `Usage: ${usageText(cmd, path)}`,
+    `${heading('Usage')} ${usageText(cmd, path, fmt)}`,
     '',
-    ...sections.flatMap(([title, rows]) => (rows.length ? [`${title}:`, ...optionLines(rows, width), ''] : [])),
+    ...sections.flatMap(([title, rows]) => (rows.length ? [heading(title), ...optionLines(rows, width, fmt), ''] : [])),
   ].join('\n');
 }

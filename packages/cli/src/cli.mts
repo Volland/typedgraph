@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { flag, flags, parseArgs, type FlagInfo } from './cli/args.mjs';
 import { commandHelpText, helpText, usageText } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
-import { createFormatter, isThemePath, loadThemeFile, resolveTheme, shouldColorize, THEME_NAMES, type StyleOptions } from './colors.mjs';
+import { createFormatter, isThemePath, loadThemeFile, resolveTheme, shouldColorize, THEME_NAMES, type Formatter, type StyleOptions } from './colors.mjs';
 import { globalRegistry } from './cli/registry.mjs';
 import { Ctx, Io } from './cli/context.mjs';
 import { Command } from './cli/command.mjs';
@@ -59,8 +59,11 @@ export async function run(argv: string[], io: Io): Promise<number> {
     }
     const name = parsed.positionals[0];
     if (!name || parsed.flags.get('help') || parsed.flags.get('h')) {
+      const styles = themeStyles(parsed.flags.get('theme'), io);
+      if (!styles) return EXIT_ERROR;
+      const fmt = createFormatter(styles, shouldColorize(parsed.flags.has('no-color'), io.isTTY === true, io.env));
       // Words after the command select sub-commands while they match; the rest are its arguments.
-      return printHelp(parsed.positionals, io, false);
+      return printHelp(parsed.positionals, { ...io, fmt }, false);
     }
     if (parsed.errors.length) {
       io.err(`${parsed.errors.join('\n')}\n`);
@@ -92,24 +95,8 @@ export async function run(argv: string[], io: Io): Promise<number> {
         return EXIT_ERROR;
       }
     }
-    const theme = parsed.flags.get('theme');
-    let styles: StyleOptions;
-    if (typeof theme === 'string' && isThemePath(theme)) {
-      // A value with a path separator or drive colon is a theme file, relative to the working directory.
-      try {
-        styles = loadThemeFile(resolve(io.cwd, theme)).styles;
-      } catch (e) {
-        io.err(`cannot use theme file "${theme}": ${e instanceof Error ? e.message : String(e)}\n`);
-        return EXIT_ERROR;
-      }
-    } else if (typeof theme === 'string' && THEME_NAMES.includes(theme)) {
-      styles = resolveTheme(theme);
-    } else {
-      const named = typeof theme === 'string' ? `"${theme}"` : '(none given)';
-      const file = typeof theme === 'string' && theme ? theme : 'my-theme.json';
-      io.err(`unknown theme ${named}; choose one of: ${THEME_NAMES.join(', ')}, or give a theme file as a path starting with ./, ../ or / (such as ./${file})\n`);
-      return EXIT_ERROR;
-    }
+    const styles = themeStyles(parsed.flags.get('theme'), io);
+    if (!styles) return EXIT_ERROR;
     const color = shouldColorize(parsed.flags.has('no-color'), io.isTTY === true, io.env);
     const ctx: Ctx = {
       ...io,
@@ -130,14 +117,35 @@ export async function run(argv: string[], io: Io): Promise<number> {
 }
 
 /**
+ * The styles of the `--theme` value: a predefined theme by name, or a theme file by path, relative to the working
+ * directory. On a bad value it prints why on stderr and returns `undefined`.
+ */
+function themeStyles(theme: unknown, io: Pick<Io, 'cwd' | 'err'>): StyleOptions | undefined {
+  if (typeof theme === 'string' && isThemePath(theme)) {
+    // A value with a path separator or drive colon is a theme file, relative to the working directory.
+    try {
+      return loadThemeFile(resolve(io.cwd, theme)).styles;
+    } catch (e) {
+      io.err(`cannot use theme file "${theme}": ${e instanceof Error ? e.message : String(e)}\n`);
+      return undefined;
+    }
+  }
+  if (typeof theme === 'string' && THEME_NAMES.includes(theme)) return resolveTheme(theme);
+  const named = typeof theme === 'string' ? `"${theme}"` : '(none given)';
+  const file = typeof theme === 'string' && theme ? theme : 'my-theme.json';
+  io.err(`unknown theme ${named}; choose one of: ${THEME_NAMES.join(', ')}, or give a theme file as a path starting with ./, ../ or / (such as ./${file})\n`);
+  return undefined;
+}
+
+/**
  * `tg --help`, `tg <command> [sub-command...] --help` and `tg help [command...]`. With `strict`
  * (the help command) every name must select a sub-command; otherwise names after the last match are arguments.
- * An unknown command is a usage error.
+ * An unknown command is a usage error. Help is styled with `io.fmt` when it is given, and plain otherwise.
  */
 // @tg: implements:: [[cli#Help]]
-export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'>, strict = true): number {
+export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'> & { fmt?: Formatter<StyleOptions> }, strict = true): number {
   if (!names.length) {
-    io.out(helpText(globalRegistry.commands(), GLOBAL_FLAGS));
+    io.out(helpText(globalRegistry.commands(), GLOBAL_FLAGS, io.fmt));
     return EXIT_OK;
   }
   let cmd = globalRegistry.find(names[0]);
@@ -151,7 +159,7 @@ export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'>,
     io.err(`unknown command "${names.slice(0, depth + 1).join(' ')}"; run tg --help\n`);
     return EXIT_ERROR;
   }
-  io.out(commandHelpText(cmd, GLOBAL_FLAGS, names.slice(0, depth)));
+  io.out(commandHelpText(cmd, GLOBAL_FLAGS, names.slice(0, depth), io.fmt));
   return EXIT_OK;
 }
 

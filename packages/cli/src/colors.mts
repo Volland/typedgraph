@@ -126,11 +126,29 @@ const DIFF_STYLE_KEYS = {
   diffHunk: {}
 } as const;
 
+const CLI_STYLE_KEYS = {
+  /** Help: A section heading such as `Usage:`, `Options:` or `Commands:`; defaults to `header`. */
+  cliHeading: {},
+  /** Help: A command or sub-command name, and the `tg ...` path of a usage line. */
+  cliCommand: {},
+  /** Help: An option name such as `--json` or `-h`. */
+  cliFlag: {},
+  /** Help: A placeholder that names a value, such as `<path>`, or an argument's name. */
+  cliPlaceholder: {},
+  /** Help: A literal value an option or argument takes: each of its choices (`auto|per-type|single`), or a default shown as its value. */
+  cliEnum: {},
+  /** Help: The `[` and `]` around something optional. */
+  cliModifier: {},
+  /** Help: The summary of a command, or the description of an option or argument. */
+  cliDescription: {},
+} as const;
+
 export const STYLE_KEYS = {
   ...GENERIC_STYLE_KEYS,
   ...ONTOLOGY_STYLE_KEYS,
   ...TRACE_STYLE_KEYS,
   ...DIFF_STYLE_KEYS,
+  ...CLI_STYLE_KEYS,
 } as const;
 
 export type StyleKeys = typeof STYLE_KEYS;
@@ -154,6 +172,7 @@ export const BASE_STYLE_OPTIONS: StyleOptions = {
   sectionHeading: 'subHeader',
   diffAdded: 'success',
   diffRemoved: 'error',
+  cliHeading: 'header',
 };
 
 export interface ThemeInfo {

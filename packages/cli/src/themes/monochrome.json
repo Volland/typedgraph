@@ -33,6 +33,12 @@
     "diffAdded": [ "italic" ],
     "diffRemoved": [ "strikethrough" ],
     "diffUnchanged": [ "dim" ],
-    "diffHunk": [ "bold" ]
+    "diffHunk": [ "bold" ],
+    "cliCommand": [ "bold" ],
+    "cliFlag": [ ],
+    "cliPlaceholder": [ "italic" ],
+    "cliEnum": [ "italic" ],
+    "cliModifier": [ "dim" ],
+    "cliDescription": [ ]
   }
 }

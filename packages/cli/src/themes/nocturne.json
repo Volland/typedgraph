@@ -33,6 +33,12 @@
     "diffAdded": "success",
     "diffRemoved": "error",
     "diffUnchanged": [ "#737aa2" ],
-    "diffHunk": [ "#2ac3de" ]
+    "diffHunk": [ "#2ac3de" ],
+    "cliCommand": [ "bold", "#7dcfff" ],
+    "cliFlag": [ "#7aa2f7" ],
+    "cliPlaceholder": [ "#9ece6a" ],
+    "cliEnum": [ "#ff9e64" ],
+    "cliModifier": [ "#545c7e" ],
+    "cliDescription": [ ]
   }
 }

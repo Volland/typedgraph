@@ -301,6 +301,21 @@ When color is on (see Color opt-out and Color by default), the diffs that `tg in
 - **WHEN** `tg init --dry-run` and `tg migrate --dry-run` run in a terminal that shows color
 - **THEN** their diffs are colored that way, and the text without escape sequences equals the same command with `--no-color`
 
+### Requirement: Colored help
+When color is on (see Color opt-out and Color by default), `tg --help`, `tg <command> --help` and `tg help [command...]` SHALL style their headings with `cliHeading` (which defaults to the theme's `header`), command names and the `tg ...` path with `cliCommand`, option names such as `--json` and `-h` with `cliFlag`, `<placeholder>`s and argument names with `cliPlaceholder`, each choice of an option or argument (`auto|per-type|single`) and a default shown as an option's value with `cliEnum`, leaving the `|` between choices plain, the `[` and `]` brackets of optional arguments and options with `cliModifier`, and command summaries and option and argument descriptions with `cliDescription`. With the escape sequences removed, the text SHALL be exactly the help printed without color, and usage errors SHALL stay plain.
+
+#### Scenario: Styled help pieces
+- **WHEN** each of those keys has a style of its own and the help of a command with sub-commands, a required and an optional argument and options with placeholders is formatted with color on
+- **THEN** each piece has its key's style, the brackets have the modifier style, and the text without escape sequences equals the plain help
+
+#### Scenario: Enum values
+- **WHEN** the help of a command with choice arguments, a choice option and an option whose default is shown as its value is formatted with color on
+- **THEN** each choice and the default have the `cliEnum` style, the `|` between choices is plain, and the text without escape sequences equals the plain help
+
+#### Scenario: Colored help output
+- **WHEN** `tg --help`, `tg check --help` and `tg help ontology` run with color on
+- **THEN** their output is colored and the text without escape sequences equals the same command with `--no-color`
+
 ### Requirement: Docs folder
 The system SHALL read a project's documentation from `lat.md/` when that folder exists and from `tg.md/` otherwise, for every command, hook and MCP tool. Section ids SHALL start with the folder's name, the root index file SHALL be named after the folder (`lat.md/lat.md` or `tg.md/tg.md`), files under the docs folder SHALL NOT be scanned as source code, and messages SHALL name the folder in use.
 
