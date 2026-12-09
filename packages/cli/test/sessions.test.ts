@@ -21,7 +21,7 @@ afterEach(() => {
 async function tg(cwd: string, env: Record<string, string>, ...args: string[]): Promise<{ code: number; out: string; err: string }> {
   let out = '';
   let err = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env, interactive: false });
   return { code, out, err };
 }
 
@@ -260,7 +260,7 @@ describe('tg sessions', () => {
     let out = '';
     let err = '';
     const t0 = performance.now();
-    const code = await run(['hook', agent, event], { cwd: root, out: (t) => (out += t), err: (t) => (err += t), env, stdin: () => JSON.stringify(input) });
+    const code = await run(['hook', agent, event], { cwd: root, out: (t) => (out += t), err: (t) => (err += t), env, interactive: false, stdin: () => JSON.stringify(input) });
     const ms = performance.now() - t0;
     setSpawner(prev);
     return { code, out, err, ms, started };
@@ -344,7 +344,7 @@ describe('tg sessions', () => {
   // @lat: [[tests/tg-sessions#Gated MCP tools]]
   it('lists the session MCP tools only when sessions are enabled, read-only, with output schemas', async () => {
     const connect = async (root: string, env: Record<string, string>) => {
-      const server = createTgMcpServer(root, { cwd: root, out: () => undefined, err: () => undefined, env });
+      const server = createTgMcpServer(root, { cwd: root, out: () => undefined, err: () => undefined, env, interactive: false });
       const [a, b] = InMemoryTransport.createLinkedPair();
       const client = new Client({ name: 't', version: '0' });
       await Promise.all([server.connect(a), client.connect(b)]);

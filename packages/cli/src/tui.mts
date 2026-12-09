@@ -37,6 +37,7 @@ export function checklist(title: string, items: ChoiceItem[], { color = true, in
     output.write(`${lines.join('\n')}\n`);
     drawn = lines.length;
   };
+  if (!input.isTTY) return Promise.reject(new Error('this question needs a terminal; run without --interactive'));
   return new Promise((resolve) => {
     emitKeypressEvents(input);
     const raw = input.isRaw;
@@ -87,6 +88,7 @@ export function select(title: string, items: { id: string; label: string }[], { 
     output.write(`${lines.join('\n')}\n`);
     drawn = lines.length;
   };
+  if (!input.isTTY) return Promise.reject(new Error('this question needs a terminal; run without --interactive'));
   return new Promise((resolve) => {
     emitKeypressEvents(input);
     const raw = input.isRaw;

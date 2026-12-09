@@ -24,7 +24,7 @@ async function setup(config: object = {}) {
 async function tg(cwd: string, env: Record<string, string>, ...args: string[]) {
   let out = '';
   let err = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env, interactive: false });
   return { code, out, err };
 }
 
@@ -222,7 +222,7 @@ describe('tg harvest', () => {
   // @lat: [[tests/tg-harvest#Harvest MCP tool]]
   it('serves tg_harvest read-only with an output schema when sessions are enabled', async () => {
     const { root, env } = await setup();
-    const server = createTgMcpServer(root, { cwd: root, out: () => undefined, err: () => undefined, env });
+    const server = createTgMcpServer(root, { cwd: root, out: () => undefined, err: () => undefined, env, interactive: false });
     const [a, b] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: 't', version: '0' });
     await Promise.all([server.connect(a), client.connect(b)]);

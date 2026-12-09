@@ -73,7 +73,7 @@ export async function setupHarvestProject(harvestConfig: object = {}): Promise<{
   cpSync(join(HERE, 'project'), root, { recursive: true });
   mkdirSync(join(root, '.tg'), { recursive: true });
   writeFileSync(join(root, '.tg/config.json'), `${JSON.stringify({ sessions: { enabled: true }, harvest: harvestConfig })}\n`);
-  const quiet = { cwd: root, out: () => undefined, err: () => undefined, env };
+  const quiet = { cwd: root, out: () => undefined, err: () => undefined, env, interactive: false };
   await run(['init', '--only', 'ontology'], quiet);
   let gen = '';
   await run(['gen', 'session-types.md'], { ...quiet, out: (t: string) => (gen += t) });

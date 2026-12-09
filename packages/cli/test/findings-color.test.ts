@@ -49,7 +49,7 @@ function folder(files: Record<string, string>): string {
 /** Runs tg with output that is not a terminal and FORCE_COLOR set, so color is on unless `--no-color` is passed. */
 async function tg(cwd: string, ...args: string[]) {
   let out = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' } });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' }, interactive: false });
   return { code, out };
 }
 
@@ -83,7 +83,7 @@ it('uses a palette in which every tested key looks different', () => {
 // @tg: verifies:: [[openspec:tg-cli#Colored findings#Colored ontology check]] {level: unit}
 it('colors locations, edge, type and property names, values and the count of ontology check', async () => {
   const dir = folder({ 'lat.md/lat.md': '# Project\n\nIndex.\n\n- [[dec]] — decisions\n- [[rules]] — constraints\n' });
-  expect(await run(['init', '--agent', 'claude'], { cwd: dir, out: () => {}, err: () => {}, env: {} })).toBe(0);
+  expect(await run(['init', '--agent', 'claude'], { cwd: dir, out: () => {}, err: () => {}, env: {}, interactive: false })).toBe(0);
   writeFileSync(join(dir, 'lat.md/dec.md'), '---\ntype: Decision\n---\n# Dec\n\nIntro.\n\n## A\n\nA.\n\n- motivatedBy:: [[dec#B]]\n- supersedes:: [[dec#B]] {ticket: "X-1"}\n\n## B\n\nB.\n');
   writeFileSync(join(dir, 'lat.md/rules.md'), '---\ntype: Concept\n---\n# Rules\n\nIntro.\n\n## Limit\n\nL.\n\n- constrains:: [[dec#A]] {strength: medium}\n');
   const r = await both(dir, 'ontology', 'check');

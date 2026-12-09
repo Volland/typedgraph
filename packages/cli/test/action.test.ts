@@ -88,7 +88,7 @@ function shallowCheckout(extra: Record<string, string> = {}): { origin: string; 
 async function tgInProcess(cwd: string, args: string[]) {
   let out = '';
   let err = '';
-  const code = await run(['--dir', cwd, ...args], { cwd, out: (t) => (out += t), err: (t) => (err += t), env: { TG_NO_UPDATE_CHECK: '1' } });
+  const code = await run(['--dir', cwd, ...args], { cwd, out: (t) => (out += t), err: (t) => (err += t), env: { TG_NO_UPDATE_CHECK: '1' }, interactive: false });
   return { code, out, err };
 }
 

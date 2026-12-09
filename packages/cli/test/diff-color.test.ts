@@ -28,7 +28,7 @@ function folder(files: Record<string, string>): string {
 /** Runs tg with output that is not a terminal and FORCE_COLOR set, so color is on unless `--no-color` is passed. */
 async function tg(cwd: string, ...args: string[]) {
   let out = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' } });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' }, interactive: false });
   return { code, out };
 }
 

@@ -13,7 +13,7 @@ const TG = '@' + 'tg:';
 async function tg(cwd: string, ...args: string[]): Promise<{ code: number; out: string; err: string }> {
   let out = '';
   let err = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {} });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {}, interactive: false });
   return { code, out, err };
 }
 
@@ -243,7 +243,7 @@ describe('Trace command', () => {
     });
     const io = (env: Record<string, string>) => {
       let out = '';
-      return { io: { cwd: root, out: (t: string) => (out += t), err: (t: string) => (out += t), env }, out: () => out };
+      return { io: { cwd: root, out: (t: string) => (out += t), err: (t: string) => (out += t), env, interactive: false }, out: () => out };
     };
     const colored = io({ FORCE_COLOR: '1' });
     const plain = io({ FORCE_COLOR: '1' });
