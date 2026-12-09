@@ -70,6 +70,10 @@ Aliases share a line, and a string or choice option shows its raw placeholder, e
 
 A command summary that would run past 80 columns in the main help wraps at word boundaries, continued under the summary column, like an option description.
 
+### Wrapped summary line
+
+The summary below the usage lines of `tg help <command>` wraps at `LINE_WIDTH` at word boundaries, each line starting in the first column.
+
 ### Command help layout
 
 `commandHelpText` aligns the command's options and the global options in one column, and leaves out the `Options:` section for a command without options.

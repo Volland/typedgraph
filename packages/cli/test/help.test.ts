@@ -66,6 +66,23 @@ describe('helpText', () => {
     for (const line of text.split('\n')) expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);
   });
 
+  // @lat: [[tests/cli-core#Help#Wrapped summary line]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Wrapped summary below the usage]] {level: unit}
+  it('wraps the summary below the usage lines at the line width, from the first column', () => {
+    const summary = 'List the types and edge types of the project ontology (Types/ or the configured schema folder), or check written typed edges against it';
+    const text = commandHelpText(command('ontology', { summary }), {});
+    expect(text).toBe(
+      [
+        'Usage: tg ontology',
+        '',
+        'List the types and edge types of the project ontology (Types/ or the configured',
+        'schema folder), or check written typed edges against it',
+        '',
+      ].join('\n'),
+    );
+    for (const line of text.split('\n')) expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);
+  });
+
   // @lat: [[tests/cli-core#Help#Deprecated options]]
   it('lists deprecated global options in a section of their own, in the same column', () => {
     const text = helpText([command('check')], { ...GLOBALS, 'old-flag': { kind: 'bool', deprecated: true, description: 'same as --json' } });

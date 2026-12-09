@@ -141,6 +141,11 @@ export function optionLines(rows: readonly Row[], width = labelWidth(rows), fmt?
   });
 }
 
+/** A summary below the usage lines, wrapped at `LINE_WIDTH` at word boundaries, each line in the description style. */
+function summaryLines(summary: string, fmt?: Formatter<StyleOptions>): string[] {
+  return wrap(summary, LINE_WIDTH).map((line) => render([['cliDescription', line]], fmt));
+}
+
 /** Split an option table into the current options and the deprecated ones, keeping declaration order. */
 function byDeprecation(flags: Record<string, FlagInfo>): [current: Record<string, FlagInfo>, deprecated: Record<string, FlagInfo>] {
   const entries = Object.entries(flags);
@@ -163,7 +168,7 @@ export function helpText(commands: readonly Command[], globalFlags: Record<strin
   return [
     `${heading('Usage')} ${render([...commandPath([]), ' ', ...optional([['cliPlaceholder', 'options']]), ' ', ...command, ' ', ...optional([['cliPlaceholder', 'args']])], fmt)}`,
     '',
-    render([['cliDescription', 'map, check and query docs and code as a typed graph']], fmt),
+    ...summaryLines('map, check and query docs and code as a typed graph', fmt),
     '',
     heading('Options'),
     ...optionLines(rows[0]!, column, fmt),
@@ -259,7 +264,7 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
   return [
     `${heading('Usage')} ${usageText(cmd, path, fmt)}`,
     '',
-    render([['cliDescription', cmd.summary]], fmt),
+    ...summaryLines(cmd.summary, fmt),
     '',
     ...sections.flatMap(([title, rows]) => (rows.length ? [heading(title), ...optionLines(rows, width, fmt), ''] : [])),
   ].join('\n');
