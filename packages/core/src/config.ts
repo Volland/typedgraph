@@ -6,15 +6,41 @@ import { configFolder, normalizeFolder, schemaFolderProblem } from './schema/sch
  * only parses, checks, merges and writes the text, so it runs in every host.
  */
 
-/** The checked contents of `.tg/config.json`. */
+/**
+ * The checked contents of `.tg/config.json`. `spec/tg-config.schema.json` is generated from {@link TgConfigFile}, so
+ * a key's doc comment is its description in editors, its `@pattern` must match {@link CONFIG_FOLDER_PATTERN} and its
+ * `@default` must be the default folder as a config writes it.
+ */
 export interface TgConfig {
   /** Globs, relative to the project root, of `.adoc` files read as notes. */
   notes: string[];
-  /** The schema folder, relative to the project root, as written (`Ontology`); absent means `Types/`. */
+  /**
+   * The schema folder, relative to the project root, as written (`Ontology`); absent means `Types/`.
+   * @default "Types"
+   * @patternErrorMessage Must name a folder below the project root, relative to it and without a `..` segment.
+   * @pattern ^(?!\s*(?:\.[/\\])*(?:[/\\]|[A-Za-z]:))(?!\s*(?:\.[/\\])*\.?[/\\]*\s*$)(?!(?:.*[/\\]|\s*)\.\.(?:[/\\]|\s*$))
+   */
   schemaFolder?: string;
-  /** The folder of the type template notes, relative to the project root, as written (`Templates`); absent means `Templates/`. */
+  /**
+   * The folder of the type template notes, relative to the project root, as written (`Templates`); absent means `Templates/`.
+   * @default "Templates"
+   * @patternErrorMessage Must name a folder below the project root, relative to it and without a `..` segment.
+   * @pattern ^(?!\s*(?:\.[/\\])*(?:[/\\]|[A-Za-z]:))(?!\s*(?:\.[/\\])*\.?[/\\]*\s*$)(?!(?:.*[/\\]|\s*)\.\.(?:[/\\]|\s*$))
+   */
   templatesFolder?: string;
 }
+
+/** `.tg/config.json` as a project writes it: every key optional, and `$schema` for editors. */
+export interface TgConfigFile extends Partial<TgConfig> {
+  /** The JSON Schema editors check the file against. */
+  $schema?: string;
+}
+
+/**
+ * The folders {@link schemaFolderProblem} accepts, as the JSON Schema `pattern` of `schemaFolder` and
+ * `templatesFolder`: not the root, not absolute, no `..` segment.
+ */
+export const CONFIG_FOLDER_PATTERN = String.raw`^(?!\s*(?:\.[/\\])*(?:[/\\]|[A-Za-z]:))(?!\s*(?:\.[/\\])*\.?[/\\]*\s*$)(?!(?:.*[/\\]|\s*)\.\.(?:[/\\]|\s*$))`;
 
 /** `.tg/config.json` as stored: a JSON object, with keys tg does not know kept as they are. */
 export type RawTgConfig = Record<string, unknown>;

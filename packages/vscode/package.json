@@ -79,6 +79,9 @@
         }
       }
     },
+    "jsonValidation": [
+      { "fileMatch": "**/.tg/config.json", "url": "./dist/tg-config.schema.json" }
+    ],
     "viewsContainers": {
       "activitybar": [{ "id": "typegraph", "title": "Typed Graph", "icon": "media/activity.svg" }]
     },

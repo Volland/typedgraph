@@ -2,6 +2,7 @@
 !dist/extension.cjs
 !dist/webview.js
 !dist/viewer.js
+!dist/tg-config.schema.json
 !media/icon.png
 !media/activity.svg
 !package.json

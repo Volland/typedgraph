@@ -7,6 +7,7 @@
   ],
   "scripts": {
     "test": "vitest run",
+    "config-schema": "node scripts/build-config-schema.mjs",
     "typecheck": "tsc -p packages/core && tsc -p packages/plugin && tsc -p packages/sidecar && tsc -p packages/cli && tsc -p packages/node-vault && tsc -p packages/graph-ui && tsc -p packages/vscode",
     "build": "npm run build -w @typedgraph/plugin",
     "build:sidecar": "npm run build -w @typedgraph/sidecar",
@@ -33,6 +34,7 @@
     "@types/node": "^26.6.4",
     "ajv": "^8.20.0",
     "marked": "^16.4.2",
+    "ts-json-schema-generator": "^2.10.0",
     "typescript": "^7.0.2",
     "vitest": "^5.0.3"
   },

@@ -175,3 +175,7 @@ With `typegraph.schemaFolder` unset or blank, the schema folder is `schemaFolder
 
 A `typegraph.schemaFolder` the user set wins over the config at its most specific scope; one outside the workspace is refused with a message and the config is used.
 
+### Config file schema registered
+
+`package.json` registers `dist/tg-config.schema.json` for `**/.tg/config.json` under `jsonValidation`, the build copies the generated schema there and `.vscodeignore` ships it.
+

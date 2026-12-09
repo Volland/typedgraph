@@ -29,6 +29,14 @@ Packages share one model: `core` (no Obsidian APIs), `plugin` (Obsidian UI), `si
 
 [[packages/core/src/config.ts#deserializeConfig]] turns the file's text into the stored JSON object (a missing file is `{}`, text that is not a JSON object an error), and [[packages/core/src/config.ts#serializeConfig]] writes one back, indented, with a final newline. [[packages/core/src/config.ts#checkConfig]] turns the object into a `TgConfig`, reporting each broken key and keeping the rest; [[packages/core/src/config.ts#parseConfig]] does both. [[packages/core/src/config.ts#withConfig]] merges a patch into the stored object, keeping keys tg does not know and their order, and [[packages/core/src/config.ts#withSchemaFolder]] is that merge for `schemaFolder`. [[packages/core/src/config.ts#schemaFolderOf]] and [[packages/core/src/config.ts#templatesFolderOf]] give a config's folders with a trailing slash. `TG_CONFIG_PATH` and `DEFAULT_TEMPLATES_FOLDER` live there beside `DEFAULT_SCHEMA_FOLDER`. The CLI's `readConfig` reads the file under a root and hands the text to `parseConfig`; `TgConfigSync` in the plugin does the same through Obsidian's adapter.
 
+### Config file schema
+
+`spec/tg-config.schema.json` is the JSON Schema of `.tg/config.json`, generated from `TgConfigFile` with ts-json-schema-generator, so editors check the file with the same descriptions and rules as tg.
+
+- motivated_by:: [[architecture#Shared project config]] {note: "the type in core is the one definition of the file"}
+
+`TgConfigFile` is `Partial<TgConfig>` plus `$schema`. `scripts/build-config-schema.mjs` (`npm run config-schema`) generates the schema with `additionalProperties: false`, so a misspelt key is underlined although tg keeps unknown keys, copies each doc comment into `markdownDescription` for VS Code, and keeps the `@default`, `@pattern` and `@patternErrorMessage` tags of the folder keys (defaults `Types` and `Templates`, as a config writes them). The pattern is `CONFIG_FOLDER_PATTERN`, a regular expression that accepts what [[packages/core/src/schema/schema.ts#schemaFolderProblem]] accepts. The generator brings its own TypeScript 5.9, since the repository's TypeScript 7 has no compiler API. The VS Code extension registers the schema for `**/.tg/config.json` ([[vscode#Config file schema]]). See [[tests/cli-core#Config file schema]].
+
 ## Source of truth
 
 Markdown files are the only source of truth; every other store (in-memory index, Ladybug mirror, vector index) is derived and rebuildable.

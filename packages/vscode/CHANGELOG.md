@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **`.tg/config.json` is checked as you type.** The extension registers a JSON Schema for every `.tg/config.json`, so its keys get completion and descriptions, and an unknown key or a schema or templates folder outside the project is underlined.
 - **Renamed to Typed Graph.** The extension's display name, activity bar, command titles (`Typed Graph: Open Graph`, ...) and graph export and PDF titles say Typed Graph instead of TypeGraph. Command ids and `typegraph.*` settings are unchanged, so keybindings and settings keep working.
 
 ## 0.18.0

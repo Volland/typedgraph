@@ -52,6 +52,14 @@ Typed Graph: New Typed Note creates a note from a declared type, and the child a
 
 [[packages/vscode/src/new-note.ts#planWorkspaceNote]] is pure over the index: it finds the type in the schema folder from [[packages/vscode/src/schema-folder.ts#workspaceSchemaFolder]]: `typegraph.schemaFolder` when the user set it (detected with `inspect`, as the setting's default is empty), else `schemaFolder` in `.tg/config.json`, re-read on every use, else `Types/` (see [[cli#Code ontology#Schema folder]]). It reads the linked template note from disk, and returns a path and content with ids and template tokens filled in by core's planner. The adapter offers a type picker with each type's id kinds and its `description` (its properties when it has none, [[elements#Descriptions]]), asks for a title, never overwrites an existing file, and opens the new note. The command is also in the Explorer folder menu, which picks the folder. Child and sibling commands need the active note to have a value for its type's Luhmann id property; they create a note of the same type next to it with the next free id and a link back through the template's `{{parent-link}}`. When the type's template is an `.adoc` file the planned note is `.adoc` with its leading block and `:tg-*:` entries filled in ([[packages/core/src/schema/adocnote.ts#renderAdocNote]]).
 
+## Config file schema
+
+Every `.tg/config.json` in the workspace is checked against the generated schema of the tg project config, with completion and descriptions for its keys.
+
+- motivated_by:: [[architecture#Shared project config#Config file schema]]
+
+`package.json` contributes `jsonValidation` for `**/.tg/config.json` with `./dist/tg-config.schema.json`; `esbuild.config.mjs` copies `spec/tg-config.schema.json` there and `.vscodeignore` ships it. See [[tests/vscode-extension#Creating notes#Config file schema registered]].
+
 ## Inverse edges
 
 VS Code keeps both ends of inverse and symmetric edges written with the same commands and settings as the Obsidian plugin ([[graph-model#Inverse edges]]).

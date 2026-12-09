@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "tg project config (.tg/config.json)",
+  "description": "The committed config of a Typed Graph project, read by the tg CLI, the Obsidian plugin and the VS Code extension. Generated from TgConfigFile in packages/core/src/config.ts.",
+  "type": "object",
+  "properties": {
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Globs, relative to the project root, of `.adoc` files read as notes.",
+      "markdownDescription": "Globs, relative to the project root, of `.adoc` files read as notes."
+    },
+    "schemaFolder": {
+      "type": "string",
+      "description": "The schema folder, relative to the project root, as written (`Ontology`); absent means `Types/`.",
+      "default": "Types",
+      "patternErrorMessage": "Must name a folder below the project root, relative to it and without a `..` segment.",
+      "pattern": "^(?!\\s*(?:\\.[/\\\\])*(?:[/\\\\]|[A-Za-z]:))(?!\\s*(?:\\.[/\\\\])*\\.?[/\\\\]*\\s*$)(?!(?:.*[/\\\\]|\\s*)\\.\\.(?:[/\\\\]|\\s*$))",
+      "markdownDescription": "The schema folder, relative to the project root, as written (`Ontology`); absent means `Types/`."
+    },
+    "templatesFolder": {
+      "type": "string",
+      "description": "The folder of the type template notes, relative to the project root, as written (`Templates`); absent means `Templates/`.",
+      "default": "Templates",
+      "patternErrorMessage": "Must name a folder below the project root, relative to it and without a `..` segment.",
+      "pattern": "^(?!\\s*(?:\\.[/\\\\])*(?:[/\\\\]|[A-Za-z]:))(?!\\s*(?:\\.[/\\\\])*\\.?[/\\\\]*\\s*$)(?!(?:.*[/\\\\]|\\s*)\\.\\.(?:[/\\\\]|\\s*$))",
+      "markdownDescription": "The folder of the type template notes, relative to the project root, as written (`Templates`); absent means `Templates/`."
+    },
+    "$schema": {
+      "type": "string",
+      "description": "The JSON Schema editors check the file against.",
+      "markdownDescription": "The JSON Schema editors check the file against."
+    }
+  },
+  "additionalProperties": false
+}

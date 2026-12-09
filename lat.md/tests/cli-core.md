@@ -361,3 +361,19 @@ How commands find the folder of the type templates, described in [[cli#Code onto
 ### Templates folder refused
 
 `--templates-folder ../up` exits 2 in `init`, `upgrade`, `migrate` and `gen`; one equal to the schema folder exits 2 in the first three without writing.
+
+## Config file schema
+
+The JSON Schema of `.tg/config.json` in `spec/tg-config.schema.json`, described in [[architecture#Shared project config#Config file schema]].
+
+### Generated from TgConfigFile
+
+The committed schema is exactly what `npm run config-schema` generates from `TgConfigFile`, so a change to the type without regenerating fails.
+
+### Keys and types
+
+A config with `notes`, both folders and `$schema` is valid, and so is `{}`; an unknown key, `notes` as a string or a folder that is not a string is not. The folders' `default` is `Types` and `Templates`, the default folders as a config writes them.
+
+### Folder pattern agrees with tg
+
+The `pattern` of `schemaFolder` and `templatesFolder` is `CONFIG_FOLDER_PATTERN` and accepts exactly the values [[packages/core/src/schema/schema.ts#schemaFolderProblem]] accepts, over relative, absolute, root, `..` and padded values.
