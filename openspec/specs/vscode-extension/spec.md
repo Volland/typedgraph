@@ -159,3 +159,14 @@ The extension SHALL offer the commands "Typed Graph: Write missing inverse edges
 #### Scenario: Missing end written in the workspace
 - **WHEN** `People/Ada.md` writes `works_at:: [[Acme]] {role: engineer}`, `works_at` declares `inverseEdge: has_employee`, and the sync runs for Ada's note
 - **THEN** `Companies/Acme.md` gets `- has_employee:: [[Ada]] {role: engineer}` under `## Relations`
+
+### Requirement: Options from the project config
+The extension SHALL offer a `typegraph.frontmatterEdges` setting, off by default. It and the settings `typegraph.inverseEdges.placement`, `heading`, `propertyWinner` and `deletionWinner` SHALL each take the value the user set at its most specific scope, else the value of `parser.frontmatterEdges` or of the same key in `sync.inverseEdges` in the workspace's `.tg/config.json`, read again on every use, else the default. A value the user set that the setting would refuse SHALL fall back to the config's. `typegraph.inverseEdges.onSave` SHALL NOT be read from the config. The extension SHALL NOT write `.tg/config.json`. Frontmatter placement SHALL read frontmatter links as edges whatever these say, and an edit to the file that changes whether frontmatter links are edges SHALL rebuild the index.
+
+#### Scenario: Frontmatter edges from the config
+- **WHEN** the workspace's `.tg/config.json` holds `{"parser": {"frontmatterEdges": true}}` and `typegraph.frontmatterEdges` is not set
+- **THEN** the index reads `requirement: "[[Login]]"` in a note's frontmatter as a `requirement` edge, and with the setting set to false it does not
+
+#### Scenario: Inverse edge options from the config
+- **WHEN** the config holds `{"sync": {"inverseEdges": {"placement": "end", "heading": "Links"}}}` and the user set only `typegraph.inverseEdges.heading` to `Relations`
+- **THEN** the sync writes missing ends at the end of the note, the heading setting is `Relations`, and writing on save stays off

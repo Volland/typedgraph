@@ -179,3 +179,18 @@ A `typegraph.schemaFolder` the user set wins over the config at its most specifi
 
 `package.json` registers `dist/tg-config.schema.json` for `**/.tg/config.json` under `jsonValidation`, the build copies the generated schema there and `.vscodeignore` ships it.
 
+## Project config
+
+Options the extension reads from `.tg/config.json` unless the user set them, described in [[vscode#Project config]].
+
+### Frontmatter edges from tg config
+
+`parser.frontmatterEdges` makes the index read frontmatter links as edges; a `typegraph.frontmatterEdges` the user set wins, a non-boolean one does not count, and frontmatter placement always reads them.
+
+The file is read again on every call, a broken value reads as off with an error, and the setting is declared off by default.
+
+### Inverse edge options from tg config
+
+Each inverse edge setting the user did not set comes from `sync.inverseEdges`, else the default; a value the user set wins, and an unknown one falls back to the config's.
+
+`onSave` is never read from the config, and each setting's description names its config key.

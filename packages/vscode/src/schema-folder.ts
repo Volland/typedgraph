@@ -45,6 +45,6 @@ export function workspaceSchemaFolder(workspace: string, override: string | unde
 }
 
 /** The value the user set for a setting at the most specific scope, from `WorkspaceConfiguration.inspect`. */
-export function overrideOf(inspected: { globalValue?: string; workspaceValue?: string; workspaceFolderValue?: string } | undefined): string | undefined {
+export function overrideOf<T>(inspected: { globalValue?: T; workspaceValue?: T; workspaceFolderValue?: T } | undefined): T | undefined {
   return inspected?.workspaceFolderValue ?? inspected?.workspaceValue ?? inspected?.globalValue;
 }

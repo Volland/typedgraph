@@ -60,11 +60,21 @@ Every `.tg/config.json` in the workspace is checked against the generated schema
 
 `package.json` contributes `jsonValidation` for `**/.tg/config.json` with `./dist/tg-config.schema.json`; `esbuild.config.mjs` copies `spec/tg-config.schema.json` there and `.vscodeignore` ships it. See [[tests/vscode-extension#Creating notes#Config file schema registered]].
 
+## Project config
+
+The extension reads `.tg/config.json` for the options the CLI reads, frontmatter edges and the inverse edge options, and never writes it; a `typegraph.*` setting the user set overrides it.
+
+- motivated_by:: [[architecture#Shared project config]] {note: "one file tells the CLI and the editors how to parse notes and write inverse edges"}
+- motivated_by:: [[cli#Parser options from the config]]
+- motivated_by:: [[cli#Sync options from the config]]
+
+This is the rule `typegraph.schemaFolder` already follows ([[vscode#Creating notes]]). Workspace `settings.json` can be committed too, so the extension does not sync the two files both ways as the Obsidian plugin does. [[packages/vscode/src/project-config.ts#workspaceConfig]] reads and checks the file on every use. Each setting counts only when the user set it, found with `inspect` and `overrideOf`, since the declared defaults would hide the config. [[packages/vscode/src/project-config.ts#workspaceFrontmatterEdges]] gives `typegraph.frontmatterEdges`, else `parser.frontmatterEdges`, else off, and frontmatter placement turns it on whatever they say. [[packages/vscode/src/inverse-edges.ts#inverseSettings]] uses `sync.inverseEdges` as the fallback of each inverse edge setting; `onSave` is not in the config. A watcher on `.tg/config.json` rebuilds the index when an edit changes whether frontmatter links are edges; the inverse edge options are read when a sync runs. See [[tests/vscode-extension#Project config]].
+
 ## Inverse edges
 
 VS Code keeps both ends of inverse and symmetric edges written with the same commands and settings as the Obsidian plugin ([[graph-model#Inverse edges]]).
 
-"Typed Graph: Write missing inverse edges in the vault" and "… of the current note" run [[packages/core/src/schema/sync.ts#syncInverseEdges]] over the workspace index, and `typegraph.inverseEdges.onSave` runs it for a saved note through [[packages/core/src/schema/sync.ts#OnSaveSync]]. [[packages/vscode/src/inverse-edges.ts#inverseSettings]] reads `typegraph.inverseEdges.{onSave, placement, heading, propertyWinner, deletionWinner}` with the Obsidian defaults. Notes are changed through a workspace edit, so open editors show the change; a note with unsaved edits is changed but not saved, and the extension skips the save events of the notes it saved itself. With frontmatter placement the index reads frontmatter links as edges, so the links the sync writes count on the next run, and [[packages/vscode/src/inverse-edges.ts#needsReindex]] rebuilds the index only for that setting, not for the others.
+"Typed Graph: Write missing inverse edges in the vault" and "… of the current note" run [[packages/core/src/schema/sync.ts#syncInverseEdges]] over the workspace index, and `typegraph.inverseEdges.onSave` runs it for a saved note through [[packages/core/src/schema/sync.ts#OnSaveSync]]. [[packages/vscode/src/inverse-edges.ts#inverseSettings]] reads `typegraph.inverseEdges.{onSave, placement, heading, propertyWinner, deletionWinner}` with the Obsidian defaults, falling back to `.tg/config.json` for those the user did not set ([[vscode#Project config]]). Notes are changed through a workspace edit, so open editors show the change; a note with unsaved edits is changed but not saved, and the extension skips the save events of the notes it saved itself. With frontmatter placement the index reads frontmatter links as edges, so the links the sync writes count on the next run, and [[packages/vscode/src/inverse-edges.ts#needsReindex]] rebuilds the index only for that setting, not for the others.
 
 ## Privacy
 

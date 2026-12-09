@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { clearTimeout, setTimeout } from 'node:timers';
 import * as vscode from 'vscode';
-import { OnSaveSync, schemasFromGraph, syncInverseEdges, syncSummary, type SyncFiles, type SyncResult } from '@typedgraph/core';
+import { inverseEdgesOf, OnSaveSync, schemasFromGraph, TG_CONFIG_PATH, syncInverseEdges, syncSummary, type SyncFiles, type SyncResult } from '@typedgraph/core';
 import { panelRows, type ActiveFile, type BacklinkGroup, type BacklinkItem } from './backlinks';
 import { buildHtml, exportFileName } from './export';
 import { GraphSession, type GraphScope, type SessionView } from './graph-session';
@@ -12,6 +12,7 @@ import { buildGraphPdf, type Scene } from './pdf';
 import { BAD_TITLE, luhmannParentOf, planWorkspaceNote, typesIn } from './new-note';
 import { overrideOf, workspaceSchemaFolder } from './schema-folder';
 import { inverseSettings, needsReindex } from './inverse-edges';
+import { workspaceConfig, workspaceFrontmatterEdges } from './project-config';
 import { needsSetup, runSetup } from './setup';
 import { WorkspaceIndex } from './workspace-index';
 
@@ -41,15 +42,21 @@ export function activate(context: vscode.ExtensionContext): void {
   const fullGraphLimit = () => Math.max(10, vscode.workspace.getConfiguration('typegraph').get<number>('fullGraphLimit', 2000));
   const session = new GraphSession(() => index!.graph, fullGraphLimit);
 
+  // `.tg/config.json` is read again on every use; a typegraph.* setting the user set wins over it.
+  const projectConfig = () => (folder ? workspaceConfig(folder.uri.fsPath).config : { notes: [] });
   const inverse = () => {
     const c = vscode.workspace.getConfiguration('typegraph');
-    return inverseSettings((key, fallback) => c.get(key, fallback));
+    // Only a value the user set counts: the declared defaults would hide the config.
+    return inverseSettings(<T,>(key: string, fallback: T) => overrideOf(c.inspect<T>(key)) ?? fallback, inverseEdgesOf(projectConfig()));
   };
   const settings = () => {
     const c = vscode.workspace.getConfiguration('typegraph');
     // Links the inverse-edge sync writes into frontmatter must count as edges, or the next run writes them again.
-    return { roots: c.get<string[]>('roots', ['.']), ignore: c.get<string[]>('ignore', ['node_modules']), asciidoc: c.get<boolean>('asciidoc', true), frontmatterEdges: inverse().inversePlacement === 'frontmatter' };
+    const frontmatterEdges = workspaceFrontmatterEdges(projectConfig(), overrideOf(c.inspect<boolean>('frontmatterEdges')), inverse().inversePlacement);
+    return { roots: c.get<string[]>('roots', ['.']), ignore: c.get<string[]>('ignore', ['node_modules']), asciidoc: c.get<boolean>('asciidoc', true), frontmatterEdges };
   };
+  /** Whether the loaded index reads frontmatter links as edges; a config edit that changes it rebuilds the index. */
+  let indexedFrontmatterEdges: boolean | null = null;
   // A schemaFolder the user set wins; otherwise .tg/config.json is read on every use, so an edit to it applies at once.
   const schemaChoice = () => workspaceSchemaFolder(folder!.uri.fsPath, overrideOf(vscode.workspace.getConfiguration('typegraph').inspect<string>('schemaFolder')));
   const schemaFolder = () => {
@@ -80,7 +87,9 @@ export function activate(context: vscode.ExtensionContext): void {
   const ensureLoaded = (): Promise<void> => {
     if (!folder) return Promise.resolve();
     if (!loading) {
-      index = new WorkspaceIndex({ workspace: folder.uri.fsPath, ...settings(), schemaFolder: schemaFolder() });
+      const s = settings();
+      indexedFrontmatterEdges = s.frontmatterEdges;
+      index = new WorkspaceIndex({ workspace: folder.uri.fsPath, ...s, schemaFolder: schemaFolder() });
       loading = index.load().then(() => changed.fire());
     }
     return loading;
@@ -340,6 +349,12 @@ export function activate(context: vscode.ExtensionContext): void {
   });
 
   const watcher = vscode.workspace.createFileSystemWatcher(SOURCE_GLOB);
+  // An edit to .tg/config.json rebuilds the index only when it changes how notes are read.
+  const configWatcher = folder ? vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, TG_CONFIG_PATH)) : null;
+  const configChanged = () => {
+    if (index && settings().frontmatterEdges !== indexedFrontmatterEdges) reload();
+  };
+  if (configWatcher) context.subscriptions.push(configWatcher, configWatcher.onDidChange(configChanged), configWatcher.onDidCreate(configChanged), configWatcher.onDidDelete(configChanged));
   context.subscriptions.push(
     vscode.window.createTreeView('typegraph.backlinks', { treeDataProvider: tree }),
     watcher,
