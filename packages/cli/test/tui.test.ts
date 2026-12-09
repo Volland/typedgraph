@@ -76,6 +76,16 @@ it('turns color off under --no-color', async () => {
   expect(await pickerColor(['--no-color'], {})).toBe(false);
 });
 
+// @lat: [[tests/cli-core#Color override#Last color option wins]]
+// @tg: verifies:: [[openspec:tg-cli#Color override#Last color option wins]] {level: unit}
+it('lets the color option written last win, whatever the terminal and environment', async () => {
+  for (const [isTTY, env] of [[true, {}], [false, {}], [true, { NO_COLOR: '1' }], [false, { FORCE_COLOR: '1' }]] as const) {
+    expect(await pickerColor(['--color', '--no-color'], env, isTTY)).toBe(false);
+    expect(await pickerColor(['--no-color', '--color'], env, isTTY)).toBe(true);
+    expect(await pickerColor(['--color'], env, isTTY)).toBe(true);
+  }
+});
+
 // @lat: [[tests/cli-core#Color opt-out#NO_COLOR set]]
 // @tg: verifies:: [[openspec:tg-cli#Color opt-out#NO_COLOR set]] {level: unit}
 it('turns color off when NO_COLOR has a value', async () => {

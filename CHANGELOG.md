@@ -16,6 +16,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ### Changed
 
+- **`--[no-]color` replaces `--no-color`.** `--color` turns color on where it would otherwise be off, such as output piped to a file or with `NO_COLOR` or `FORCE_COLOR=0` set; `--no-color` still turns it off. With both, the last one written wins. Without either, `NO_COLOR`, `FORCE_COLOR` and the terminal check decide as before.
 - **`tg inverses` is now `tg sync`.** The command that writes the missing end of inverse and symmetric edges is renamed `tg sync`, with the same options, output and exit codes. `tg inverses` keeps working as an alias.
 - **Colored names in `tg validate`.** The messages of `tg validate` color the names they mention, as `tg ontology check` does. The plain text and `--json` output are unchanged.
 - **Improve `tg help` output.** The layout and output of `tg help` and `tg help <command>` has been improved in multiple aspects:
