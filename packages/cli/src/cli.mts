@@ -137,7 +137,7 @@ function themeStyles(theme: unknown, io: Pick<Io, 'cwd' | 'err'>): StyleOptions 
 }
 
 /**
- * `tg --help`, `tg <command> [sub-command...] --help` and `tg help [command...]`. With `strict`
+ * `tg --help`, `tg <command> [sub-command...] --help` and `tg help [<command...>]`. With `strict`
  * (the help command) every name must select a sub-command; otherwise names after the last match are arguments.
  * An unknown command is a usage error. Help is styled with `io.fmt` when it is given, and plain otherwise.
  */

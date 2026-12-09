@@ -211,7 +211,7 @@ export function helpText(commands: readonly Command[], globalFlags: Record<strin
   const heading = (title: string) => render([['cliHeading', `${title}:`]], fmt);
   const command: Piece[] = [['cliPlaceholder', '<command>']];
   return [
-    `${heading('Usage')} ${render([...commandPath([]), ' ', ...optional([['cliPlaceholder', 'options']]), ' ', ...command, ' ', ...optional([['cliPlaceholder', 'args']])], fmt)}`,
+    `${heading('Usage')} ${render([...commandPath([]), ' ', ...optional([['cliPlaceholder', '<options>']]), ' ', ...command, ' ', ...optional([['cliPlaceholder', '<args>']])], fmt)}`,
     '',
     ...summaryLines('map, check and query docs and code as a typed graph', fmt),
     '',
@@ -236,19 +236,18 @@ export function argRows(args: readonly ArgInfo[]): Row[] {
 }
 
 /**
- * An argument's label in pieces: a name or placeholder in the placeholder style (`<` and `>` included), each
- * choice in the enum style, and the brackets of an optional argument as modifiers.
+ * An argument's label in pieces: `<name>`, or `<placeholder>`, in the placeholder style (`<` and `>` included), a
+ * raw placeholder or the choices as is, each choice in the enum style; an optional argument's label in brackets
+ * (`[<name>]`, `[md|code-refs]`), the brackets as modifiers.
  */
 function argLabel(a: ArgInfo): Piece[] {
   const asIs = a.placeholderRaw !== undefined || (a.placeholder === undefined && a.choices !== undefined);
   const name = valueName(a) ?? a.name;
   const value: Piece[] = a.placeholderRaw === undefined && a.placeholder === undefined && a.choices ? choicePieces(a.choices) : [['cliPlaceholder', name]];
   const tail: Piece[] = [...repeats(a), ...(a.variadic ? ['...'] : [])];
-  if (!a.required) return optional([...value, ...tail]);
-  if (asIs) return [...value, ...tail];
-  if (!tail.length) return [['cliPlaceholder', `<${name}>`]];
   // `<name...>`: the closing bracket goes after the repeat marks, all of it a placeholder.
-  return [['cliPlaceholder', `<${name}`], ...tail, ['cliPlaceholder', '>']];
+  const label: Piece[] = asIs ? [...value, ...tail] : tail.length ? [['cliPlaceholder', `<${name}`], ...tail, ['cliPlaceholder', '>']] : [['cliPlaceholder', `<${name}>`]];
+  return a.required ? label : optional(label);
 }
 
 /**

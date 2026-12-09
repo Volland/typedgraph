@@ -191,7 +191,7 @@ it('names an unknown command asked for help and exits 2', async () => {
   }
   const h = io(dir);
   expect(await run(['help'], h)).toBe(0);
-  expect(h.outs.join('')).toContain('Usage: tg [options] <command> [args]');
+  expect(h.outs.join('')).toContain('Usage: tg [<options>] <command> [<args>]');
 });
 
 // @lat: [[tests/cli-core#Help#Sub-command help lookup]]

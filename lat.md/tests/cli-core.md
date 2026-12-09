@@ -106,7 +106,7 @@ A global option that the command declares itself is listed only among the comman
 
 ### Argument labels
 
-A required argument reads `<name>`, an optional one `[name]`, with the placeholder in place of the name; a raw placeholder or bare choices read `a|b` when required, else `[a|b]`; `...` after a variadic one and its default in the description.
+A required argument reads `<name>`, an optional one `[<name>]`, with the placeholder in place of the name; a raw placeholder or bare choices read `a|b` when required, else `[a|b]`; `...` after a variadic one and its default in the description.
 
 ### Sub-commands in help
 

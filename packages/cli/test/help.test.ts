@@ -27,7 +27,7 @@ describe('helpText', () => {
     const text = helpText([command('check'), command('reindexing-all'), command('mcp')], GLOBALS);
     expect(text).toBe(
       [
-        'Usage: tg [options] <command> [args]',
+        'Usage: tg [<options>] <command> [<args>]',
         '',
         'map, check and query docs and code as a typed graph',
         '',
@@ -444,10 +444,10 @@ describe('argRows', () => {
       ]).map(({ label, description }) => ({ label, description })),
     ).toEqual([
       { label: '<query...>', description: 'words' },
-      { label: '[dir]', description: 'folder (default: .)' },
+      { label: '[<dir>]', description: 'folder (default: .)' },
       { label: '<out.ttl>', description: '' },
-      { label: '[capability...]', description: '' },
-      { label: '[root]', description: '(default: .)' },
+      { label: '[<capability...>]', description: '' },
+      { label: '[<root>]', description: '(default: .)' },
       { label: '[md|index]', description: '' },
       { label: '<ids[,...]>', description: '' },
       { label: 'json|yaml', description: '' },
@@ -583,7 +583,7 @@ describe('colored help', () => {
     expect(colored).toContain(`\n\n${as('cliDescription', 'schema things')}\n\n`);
     expect(colored).toContain(
       `${as('cliHeading', 'Usage:')} ${as('cliCommand', 'tg schema')} ${as('cliPlaceholder', '<path>')} ` +
-        `${as('cliModifier', '[')}${as('cliPlaceholder', 'dir')}${as('cliModifier', ']')} ` +
+        `${as('cliModifier', '[')}${as('cliPlaceholder', '<dir>')}${as('cliModifier', ']')} ` +
         `${as('cliModifier', '[')}${as('cliFlag', '--out')} ${as('cliPlaceholder', '<file>')}${as('cliModifier', ']')}`,
     );
     for (const heading of ['Subcommands:', 'Arguments:', 'Options:', 'Global options:']) expect(colored).toContain(`\n${as('cliHeading', heading)}\n`);
@@ -594,7 +594,7 @@ describe('colored help', () => {
 
     const main = helpText([command('check')], GLOBALS, fmt);
     expect(stripVTControlCharacters(main)).toBe(helpText([command('check')], GLOBALS));
-    expect(main).toContain(`${as('cliModifier', '[')}${as('cliPlaceholder', 'options')}${as('cliModifier', ']')} ${as('cliPlaceholder', '<command>')}`);
+    expect(main).toContain(`${as('cliModifier', '[')}${as('cliPlaceholder', '<options>')}${as('cliModifier', ']')} ${as('cliPlaceholder', '<command>')}`);
     expect(main).toContain(`  ${as('cliCommand', 'check')}`);
     expect(main).toContain(`${as('cliFlag', '--dir')} ${as('cliPlaceholder', '<path>')}`);
   });

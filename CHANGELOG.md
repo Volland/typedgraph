@@ -11,6 +11,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 ### Changed
 
 - **Help layout.** `tg help` and `tg help <command>` start with the `Usage:` lines, followed by the summary on a line of its own, without the `tg ontology: ` prefix. A command's help lists its sub-commands under `Subcommands:` by the path you type (`ontology check`), and a command that also runs on its own lists that main command first (`ontology`), with its options under `Options:`.
+- **Optional arguments read `[<name>]`.** Help and usage lines show an optional argument in angle brackets inside the square ones, like a required `<name>`: `tg okf check [<dir>]`, `tg trace [<capability...>]`, and the first line of `tg --help`, `tg [<options>] <command> [<args>]`. A raw placeholder or bare choices keep their plain brackets (`tg check [md|code-refs|index|sections]`).
 - **For contributors:** `Command.runsAlone` is gone. A command with sub-commands that also runs on its own declares that main command as `subCommands['']` (`{ name: '', summary, flags, run }`), and `command()` throws when given both `run` and `subCommands`.
 
 ### Docs

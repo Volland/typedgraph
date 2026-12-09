@@ -44,7 +44,7 @@ export interface FlagInfo {
 /** A positional argument of a command, in the order the command reads it; for help only, the parser does not read it. */
 export interface ArgInfo extends FlagInfo {
   name: string;
-  /** Takes all remaining positionals (`<query...>`, `[capability...]`). */
+  /** Takes all remaining positionals (`<query...>`, `[<capability...>]`). */
   variadic?: boolean;
 }
 
