@@ -141,10 +141,14 @@ export function ensureMergeBase(git, base, mode = 'full', steps = [50, 200, 1000
     git('fetch', '--no-tags', '--unshallow', 'origin', spec);
     if (found()) return { ref, fetched: 'full' };
   }
+  // Each side is deepened by its own fetch: since git 2.5x a deepen moves only the boundary of the refs it fetches, so
+  // the pull request head would stay cut at depth 1 while the base branch grows.
+  const head = git('rev-parse', 'HEAD');
   git('fetch', '--no-tags', `--depth=${steps[0]}`, 'origin', spec);
   for (const n of steps) {
     if (found()) return { ref, fetched: 'merge-base' };
     git('fetch', '--no-tags', `--deepen=${n}`, 'origin', spec);
+    if (head) git('fetch', '--no-tags', `--deepen=${n}`, 'origin', head);
   }
   if (found()) return { ref, fetched: 'merge-base' };
   if (shallow()) git('fetch', '--no-tags', '--unshallow', 'origin', spec);
