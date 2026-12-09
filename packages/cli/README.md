@@ -90,6 +90,8 @@ tg review --since main --approvers alice --format markdown   # the pull request 
 
 `tg drift` reports code changed after the decision it implements; once someone re-reads it, `{reviewed: "fp:…"}` on the annotation records the declaration's fingerprint and keeps it quiet until the code changes again. A `-contradicts:: [[…]] {until: "2026-Q4"}` edge past its deadline is an error. `tg review` puts it all in one report: intent touched, binding constraints, lost coverage, the typed doc edges the diff adds, drift and the trace gaps of the requirements it touches. A `decided_by` the diff adds must name someone who approved the pull request.
 
+**Every pull request, on GitHub.** `tg init --integrations github-action` writes `.github/workflows/typed-graph.yml`, which runs [`Volland/typedgraph/action/check@v1`](https://github.com/Volland/typedgraph/tree/main/action/check). The action keeps one review comment on the pull request up to date, uploads drift findings to code scanning, reruns when someone approves, and fails only on blocking findings: expired debt, an unapproved `decided_by`, a requirement left without code, or `tg check` and `tg validate` errors. `tg upgrade` moves the CLI version the workflow pins.
+
 **Agents write docs, people decide.** `tg record Decision --title … --summary … --edge "motivated_by:: [[…]]"` adds a typed section and `tg link <section> supersedes <target>` one edge line. Both show a diff first and write with `--write --base <hash>`, after checking the project with the edit in place; they only ever add lines. Through MCP (`tg_record`, `tg_link`) an agent can never write `decided_by`, and `tg mcp --proposed-by "[[agents#Claude]]"` stamps every section it records with `proposed_by`.
 
 **Search that needs nothing.** `tg search "how are tokens refreshed"` ranks sections lexically with no model to download and no key. Point it at Ollama or an OpenAI-compatible endpoint and it becomes hybrid lexical plus vector search.
@@ -144,7 +146,7 @@ The relations come from your ontology, the cue words from the sentence (`because
 
 | Command | What it does |
 | --- | --- |
-| `tg init` | Set up the docs folder, agent instructions, hooks, MCP, skills, OpenSpec rules and code ontology |
+| `tg init` | Set up the docs folder, agent instructions, hooks, MCP, skills, OpenSpec rules, code ontology and, with `--integrations github-action`, the pull request workflow |
 | `tg check` | Validate links, code references, index files and section structure |
 | `tg search <query>` | Find sections, lexical by default, hybrid with embeddings |
 | `tg section <id>` / `locate` / `refs` / `expand` | Read a section, find one by name, find what points at it, resolve `[[refs]]` in text |

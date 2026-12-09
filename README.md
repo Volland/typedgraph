@@ -106,6 +106,32 @@ tg record Decision --title "…" --summary "…"   # add a typed section: a diff
 
 Code points at docs with `// @lat: [[section]]` (a plain link) or a typed edge, `// @tg: implements:: [[auth#Login]] {since: 2}`. `tg mcp` serves the same commands to agents over MCP, including `tg_record` and `tg_link`, which let an agent propose docs but never write `decided_by`. In Obsidian, **Code in the graph** (settings or the Graph view dropdown) shows annotated symbols as nodes without writing anything to the vault. Design: `lat.md/cli.md`.
 
+## Pull requests: the GitHub Action
+
+`Volland/typedgraph/action/check@v1` runs `tg check`, `tg validate`, `tg drift` and `tg review` on every pull request. It keeps one comment with the review up to date, sends drift findings to code scanning, and fails only on blocking findings. Add it with `tg init --integrations github-action`, or write the workflow yourself:
+
+```yaml
+# .github/workflows/typed-graph.yml
+name: Typed Graph
+on:
+  pull_request:
+  pull_request_review:
+    types: [submitted]          # approving reruns the check
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+jobs:
+  typed-graph:
+    if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Volland/typedgraph/action/check@v1
+```
+
+The comment lists the requirements and decisions the change touches with their tests, the typed doc edges it adds, drift, and trace gaps. A `decided_by` the pull request adds blocks until that person approves. The checkout can stay shallow, because the action fetches the history it needs. Inputs `strict`, `comment`, `sarif`, `fetch`, `base`, `working-directory` and `version` are described in the [action README](action/check/README.md).
+
 ## For agents: the sidecar
 
 `packages/sidecar` is a headless service over a read-only copy of your vault. It needs no Obsidian. It offers REST, an MCP server, a LadybugDB mirror, local vector search and GraphRAG.
@@ -127,6 +153,7 @@ packages/plugin   the Obsidian plugin
 packages/sidecar  headless REST + MCP service, LadybugDB mirror, vector index, conformance suite
 site/             the website and live demo (GitHub Pages)
 lat.md/           architecture and test specs (lat.md)
+action/check/     the GitHub Action
 openspec/         specs and archived changes (OpenSpec)
 ```
 
@@ -137,11 +164,11 @@ OBSIGRAPH_OUT="<vault>/.obsidian/plugins/typed-graph" npm run build   # build th
 npm run site:build && npx serve site                                 # preview the website
 ```
 
+How to propose a change, what every pull request must pass and how to release: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ### Releasing
 
-1. Run `npm run version:bump -- 0.5.0`. This updates `manifest.json`, `versions.json` and every package version.
-2. Commit, then run `git tag 0.5.0 && git push origin 0.5.0`. The tag has no `v` prefix.
-3. The **Release plugin** workflow typechecks, tests, builds, and attaches `main.js`, `manifest.json` and `styles.css` to the GitHub release.
+`npm run version:bump -- 0.5.0`, a `CHANGELOG.md` section, then `git push --atomic origin main 0.5.0` (tags have no `v`). The **Release plugin** workflow attaches `main.js`, `manifest.json` and `styles.css` to the GitHub release. Publishing the CLI to npm and moving the action's `v1` tag are manual: see [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
 
 ### Submitting to the Obsidian community directory
 
