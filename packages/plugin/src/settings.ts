@@ -19,6 +19,10 @@ export interface ObsigraphSettings {
   syncTgConfig: boolean;
   /** Base IRI for schema declarations without a `uri`, used by SHACL export and import. */
   schemaBaseIri: string;
+  /** IRI of the ontology the OWL export writes; empty: the base IRI without a trailing `#` or `:`. */
+  owlOntologyIri: string;
+  /** `owl:versionIRI` of the ontology the OWL export writes; empty: none. */
+  owlVersionIri: string;
   /** Show the diagnostics count in the status bar. */
   showDiagnostics: boolean;
   /** Depth cap for unbounded variable-length relationships. */
@@ -67,6 +71,8 @@ export const DEFAULT_SETTINGS: ObsigraphSettings = {
   schemaFolder: DEFAULT_SCHEMA_FOLDER,
   syncTgConfig: false,
   schemaBaseIri: DEFAULT_BASE_IRI,
+  owlOntologyIri: '',
+  owlVersionIri: '',
   showDiagnostics: true,
   maxPathDepth: DEFAULT_MAX_PATH_DEPTH,
   defaultBackend: 'builtin',
@@ -285,6 +291,8 @@ export class ObsigraphSettingTab extends PluginSettingTab {
           { name: 'Schema folder', desc: 'Each note directly in this folder declares the schema for the type named by its title.', control: { type: 'folder', key: 'schemaFolder', placeholder: DEFAULT_SCHEMA_FOLDER } },
           { name: 'Sync settings with .tg/config.json', desc: SYNC_TG_CONFIG_DESC, aliases: ['tg config', 'cli'], control: { type: 'toggle', key: 'syncTgConfig' } },
           { name: 'Schema base IRI', desc: htmlToFragment('Names types, properties and edge types without a <code>uri</code> when exporting to or importing from SHACL.'), control: { type: 'text', key: 'schemaBaseIri', placeholder: DEFAULT_BASE_IRI } },
+          { name: 'OWL ontology IRI', desc: htmlToFragment('Names the ontology when exporting to OWL. Leave empty to use the schema base IRI without a trailing <code>#</code> or <code>:</code>.'), aliases: ['owl'], control: { type: 'text', key: 'owlOntologyIri', placeholder: 'derived from the base IRI' } },
+          { name: 'OWL ontology version IRI', desc: htmlToFragment('Written as the ontology\'s <code>owl:versionIRI</code> when exporting to OWL. Leave empty for none.'), aliases: ['owl'], control: { type: 'text', key: 'owlVersionIri', placeholder: 'none' } },
           {
             name: 'Frontmatter links as edges',
             desc: htmlToFragment('Read wikilinks in note properties as edges typed by the property name, so <code>requirement: "[[Login]]"</code> is the edge <code>requirement:: [[Login]]</code>. Tags, aliases, cssclasses and type are skipped. Re-indexes the vault when changed.'),
@@ -351,7 +359,7 @@ export class ObsigraphSettingTab extends PluginSettingTab {
     const text = typeof value === 'string' ? value.trim() : '';
     if (key === 'schemaFolder') settings[key] = text || DEFAULT_SCHEMA_FOLDER;
     else if (key === 'schemaBaseIri') settings[key] = text || DEFAULT_BASE_IRI;
-    else if (key === 'codeRoot' || key === 'sidecarUrl') settings[key] = text;
+    else if (key === 'codeRoot' || key === 'sidecarUrl' || key === 'owlOntologyIri' || key === 'owlVersionIri') settings[key] = text;
     else if (key === 'inverseHeading') settings[key] = text || DEFAULT_INVERSE_HEADING;
     else settings[key] = value;
     if (key === 'schemaFolder') this.plugin.index.invalidate();

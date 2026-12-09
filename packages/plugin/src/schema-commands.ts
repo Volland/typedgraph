@@ -314,7 +314,8 @@ async function exportOntology(plugin: ObsigraphPlugin, path: string): Promise<vo
   const bodies = new Map((await schemaNotes(plugin)).map((n) => [n.path, splitFrontmatter(n.text).body]));
   const target = normalizePath(path);
   const folder = normalizeFolder(plugin.settings.schemaFolder);
-  const owl = exportOwl(set, { base: plugin.settings.schemaBaseIri, label: folder.replace(/\/$/, '') || undefined, body: (p) => bodies.get(p) ?? null });
+  const { schemaBaseIri, owlOntologyIri, owlVersionIri } = plugin.settings;
+  const owl = exportOwl(set, { base: schemaBaseIri, ontologyIri: owlOntologyIri || undefined, versionIri: owlVersionIri || undefined, label: folder.replace(/\/$/, '') || undefined, body: (p) => bodies.get(p) ?? null });
   await app.vault.adapter.write(target, owl.turtle);
   new LossReportModal(app, `Exported ${set.schemas.size} types and ${set.edgeTypes.size} edge types to ${target}`, owl.losses).open();
 }

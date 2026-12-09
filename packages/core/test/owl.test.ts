@@ -99,6 +99,15 @@ describe('OWL export', () => {
     expect(objects(given, 'https://example.org/people#Person', `${RDFS}isDefinedBy`)).toEqual(['https://example.org/onto']);
   });
 
+  // @tg: verifies:: [[openspec:owl-export#Export schemas as OWL#Ontology version IRI]] {level: unit}
+  // @lat: [[tests/owl-export#Ontology version IRI]]
+  it('writes owl:versionIRI only when a version IRI is given', () => {
+    expect(objects(qs, 'urn:tgs', `${OWL}versionIRI`)).toEqual([]);
+    const v = exportOwl(set, { versionIri: 'https://example.org/people/1.0' }).turtle;
+    expect(v).toContain('<urn:tgs>\n    a owl:Ontology ;\n    owl:versionIRI <https://example.org/people/1.0> ;\n    owl:versionInfo "TGS 0.8" .');
+    expect(declared(quadsOf(v)).has('https://example.org/people/1.0')).toBe(false);
+  });
+
   // @tg: verifies:: [[openspec:owl-export#Class mapping#Types become classes]] {level: unit}
   // @lat: [[tests/owl-export#Types become classes]]
   it('declares every type and every referenced target type as a class, without disjointness', () => {

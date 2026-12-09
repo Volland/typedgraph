@@ -89,8 +89,11 @@ it('exports schema notes as OWL with a loss report', async () => {
   // The ontology IRI follows the base IRI, without its trailing # or :.
   expect((await tg(v, 'schema', 'export', 'b.ttl', '--format', 'owl', '--base', 'https://example.org/people#')).code).toBe(0);
   expect(readFileSync(join(v, 'b.ttl'), 'utf8')).toContain('<https://example.org/people>\n    a owl:Ontology ;');
-  // SHACL accepts --ontology-iri and ignores it.
-  const shacl = await tg(v, 'schema', 'export', 'x.ttl', '--ontology-iri', 'urn:x');
+  // SHACL accepts --ontology-iri and --ontology-version-iri and ignores them.
+  // --ontology-version-iri sets owl:versionIRI.
+  expect((await tg(v, 'schema', 'export', 'w.ttl', '--format', 'owl', '--ontology-version-iri', 'https://example.org/people/1.0')).code).toBe(0);
+  expect(readFileSync(join(v, 'w.ttl'), 'utf8')).toContain('owl:versionIRI <https://example.org/people/1.0> ;');
+  const shacl = await tg(v, 'schema', 'export', 'x.ttl', '--ontology-iri', 'urn:x', '--ontology-version-iri', 'urn:x:1');
   expect(shacl.code).toBe(0);
   expect(readFileSync(join(v, 'x.ttl'), 'utf8')).not.toContain('urn:x');
 });

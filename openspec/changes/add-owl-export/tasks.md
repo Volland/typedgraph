@@ -7,8 +7,8 @@
 
 - [x] 2.1 Move the Turtle writer to `packages/core/src/rdf/turtle.ts`, shared by both exporters
 - [x] 2.2 `exportOwl` in `packages/core/src/owl/export.ts` with the loss report, entry point `packages/core/src/owl.ts`; annotate it `@tg: implements::` every owl-export requirement
-- [x] 2.3 `tg schema export --format owl` with an optional `--ontology-iri` (derived from `--base` when left out, ignored for SHACL) and the loss report; annotate it with the Export and Loss report requirements
-- [x] 2.4 Plugin command "Export schemas as OWL" with a loss report dialog
+- [x] 2.3 `tg schema export --format owl` with an optional `--ontology-iri` (derived from `--base` when left out) and an optional `--ontology-version-iri`, both ignored for SHACL, and the loss report; annotate it with the Export and Loss report requirements
+- [x] 2.4 Plugin command "Export schemas as OWL" with a loss report dialog, and the settings "OWL ontology IRI" and "OWL ontology version IRI"
 
 ## 3. Tests
 

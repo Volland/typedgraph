@@ -41,7 +41,7 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
   const set = schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter)));
   const bodies = new Map(notes.map((n) => [n.path, splitFrontmatter(n.text).body]));
   const body = (p: string) => bodies.get(p) ?? null;
-  const owl = format === 'owl' ? exportOwl(set, { base: flags.get('base'), ontologyIri: flags.get('ontology-iri'), label: folder.replace(/\/$/, ''), body }) : null;
+  const owl = format === 'owl' ? exportOwl(set, { base: flags.get('base'), ontologyIri: flags.get('ontology-iri'), versionIri: flags.get('ontology-version-iri'), label: folder.replace(/\/$/, ''), body }) : null;
   const ttl = owl ? owl.turtle : exportShacl(set, { base: flags.get('base'), body });
   const out = resolve(ctx.cwd, outArg);
   mkdirSync(dirname(out), { recursive: true });
@@ -130,6 +130,7 @@ const EXPORT_FLAGS = flags({
   'schema-folder': SCHEMA_FOLDER_FLAG,
   base: BASE_FLAG,
   'ontology-iri': { kind: 'string', placeholder: 'iri', description: 'IRI of the OWL ontology (default: the base IRI without a trailing # or :); ignored by --format shacl' },
+  'ontology-version-iri': { kind: 'string', placeholder: 'iri', description: 'version IRI of the OWL ontology (default: none); ignored by --format shacl' },
 });
 
 const IMPORT_FLAGS = flags({

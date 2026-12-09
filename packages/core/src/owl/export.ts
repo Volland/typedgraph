@@ -8,6 +8,8 @@ export interface OwlExportOptions {
   base?: string;
   /** IRI of the `owl:Ontology` (default: {@link ontologyIriOf}, the base IRI without a trailing `#` or `:`). */
   ontologyIri?: string;
+  /** `owl:versionIRI` of the ontology; none when left out. */
+  versionIri?: string;
   /** `rdfs:label` of the ontology, such as the schema folder. */
   label?: string;
   /** Body of a schema note, exported as the template of its `schema:` type. */
@@ -225,6 +227,7 @@ export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExpor
 
   const ontologyEntries: Entry[] = [['a', owl('Ontology')]];
   if (opts.label) ontologyEntries.push([rdfs('label'), literal(opts.label)]);
+  if (opts.versionIri) ontologyEntries.push([owl('versionIRI'), term(opts.versionIri)]);
   ontologyEntries.push([owl('versionInfo'), literal(`TGS ${TGS_VERSION}`)]);
   blocks.push(statement(term(ontology), ontologyEntries));
 

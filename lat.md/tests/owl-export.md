@@ -15,6 +15,14 @@ Export writes one `owl:Ontology` with its label and TGS version that parses as T
 
 The ontology is named by the base IRI without a trailing `#` or `:` (`urn:tgs:` gives `urn:tgs`), a base ending in `/` is kept, and the `ontologyIri` option replaces the derived IRI, also as the `rdfs:isDefinedBy` of classes in the base IRI.
 
+## Ontology version IRI
+
+A given version IRI is written as the ontology's `owl:versionIRI` and is not declared as a term; without one the ontology has no `owl:versionIRI`.
+
+## Ontology IRIs in the plugin
+
+The plugin offers "OWL ontology IRI" and "OWL ontology version IRI" settings, empty by default, trimmed when set; the OWL export command passes them on when they are not empty.
+
 ## Types become classes
 
 Declared types and types named only as targets are `owl:Class`es with label and comment, foreign classes have no `rdfs:isDefinedBy`, and no disjointness is written.
@@ -67,5 +75,5 @@ For every conformance example, the classes and property paths of the SHACL expor
 
 `tg schema export --format owl` writes the ontology, named by `--ontology-iri` or after `--base`, and prints the loss report or returns it as `losses`.
 
-The ontology is labelled with the schema folder. Unknown formats are rejected, and a SHACL export ignores `--ontology-iri`.
+The ontology is labelled with the schema folder. `--ontology-version-iri` sets `owl:versionIRI`. Unknown formats are rejected, and a SHACL export ignores both ontology options.
 
