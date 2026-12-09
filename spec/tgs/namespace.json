@@ -15,6 +15,7 @@
     { "term": "sections", "on": "node shape", "range": "JSON string", "comment": "The type's sections declarations (TGS 0.4) as a JSON literal." },
     { "term": "abstract", "on": "node shape", "range": "boolean", "comment": "True for an abstract type (TGS 0.7): a supertype that no note may have as its type. Its supertype links are rdfs:subClassOf statements on the target classes." },
     { "term": "inverseEdge", "on": "edge shape", "range": "blank node", "comment": "The edge type's inverse (TGS 0.7): the same edge read from its target, as a blank node with sh:path (its IRI), sh:name (its name) and, when declared, sh:description and tgs:visualization. For a symmetric edge type, sh:name is the edge type's own name. Importers also read a plain string as the inverse name." },
-    { "term": "alias", "on": "node shape", "range": "string", "comment": "One alias of the type (TGS 0.8), repeated once per alias in declaration order." }
+    { "term": "alias", "on": "node shape", "range": "string", "comment": "One alias of the type (TGS 0.8), repeated once per alias in declaration order." },
+    { "term": "edgeType", "on": "annotation property (OWL)", "range": "IRI", "comment": "The edge type an edge property belongs to (TGS 0.8). OWL has no properties on a property assertion, so the OWL export declares edge properties as annotation properties and links each to its edge types with this term." }
   ]
 }

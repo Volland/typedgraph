@@ -1,4 +1,4 @@
-// A small, deterministic Turtle writer for the schema exporters.
+// A small, deterministic Turtle writer shared by the SHACL and OWL exporters.
 // Output is written by hand rather than through n3 so that blank nodes nest as
 // property lists and the same schema always gives byte-identical text.
 
@@ -9,6 +9,8 @@ export type Obj = string | Entry[];
 export type Entry = [predicate: string, object: Obj];
 
 /** One Turtle statement: a subject and its predicate-object list. */
+// @tg: implements:: [[rdf#Shared identifiers and annotations]]
+// @lat: [[rdf#Shared identifiers and annotations]]
 export function statement(subject: string, entries: Entry[]): string {
   return `${subject}\n${body(entries, 1)} .`;
 }

@@ -5,11 +5,11 @@ lat:
 ---
 # TGS Specification Tests
 
-Test specifications for the published Typed Graph Schema specification, its JSON Schema and its conformance examples. See [[shacl#Typed Graph Schema]].
+Test specifications for the published Typed Graph Schema specification, its JSON Schema and its conformance examples. See [[rdf#Typed Graph Schema]].
 
 ## Conformance examples pass
 
-Every example in `spec/tgs/examples` gives the expected declarations and diagnostics through the reader and validator, the expected SHACL where present, and the expected JSON Schema result per note.
+Every example in `spec/tgs/examples` gives the expected declarations and diagnostics through the reader and validator, the expected SHACL and OWL where present, and the expected JSON Schema result per note.
 
 ## Spec examples validate
 
@@ -46,6 +46,10 @@ Archived 0.7 `SPEC.md` has section 4.10 Inheritance. Its JSON Schema `$id` is th
 ## Version 0.8 adds unknown-type
 
 `SPEC.md` is the 0.8 draft and lists `unknown-type`; its JSON Schema `$id`, `TGS_VERSION` and the site build say 0.8. The archived 0.7 has no `unknown-type`, and its conformance examples read the same declarations under 0.8.
+
+## Version 0.8 adds the OWL mapping
+
+`SPEC.md` is the 0.8 draft with section 14, the OWL mapping, an OWL exporter conformance level and the `owl-abstract` loss; `namespace.json` has `tgs:edgeType` and example `12-owl` ships an `ontology.ttl`. The archived 0.7 has neither.
 
 ## Former namespace imports unchanged
 

@@ -1,4 +1,4 @@
-# Typed Graph Schema (TGS 0.7) exported as OWL 2
+# Typed Graph Schema (TGS 0.8) exported as OWL 2
 @prefix : <urn:tgs:> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -11,8 +11,7 @@
 
 <urn:tgs:>
     a owl:Ontology ;
-    rdfs:label "Types" ;
-    owl:versionInfo "TGS 0.7" .
+    owl:versionInfo "TGS 0.8" .
 
 tgs:edgeType
     a owl:AnnotationProperty .
@@ -23,6 +22,9 @@ tgs:edgesClosed
 tgs:note
     a owl:AnnotationProperty .
 
+tgs:visualization
+    a owl:AnnotationProperty .
+
 :Company
     a owl:Class ;
     rdfs:label "Company" ;
@@ -31,7 +33,7 @@ tgs:note
     tgs:edgesClosed true ;
     rdfs:subClassOf [
         a owl:Restriction ;
-        owl:onProperty :hasEmployee ;
+        owl:onProperty schema:employee ;
         owl:allValuesFrom :Person
     ] .
 
@@ -57,26 +59,27 @@ tgs:note
         owl:allValuesFrom :Person
     ] .
 
+schema:employee
+    a owl:ObjectProperty ;
+    rdfs:label "hasEmployee" ;
+    rdfs:comment "The company employs the person." ;
+    owl:inverseOf :worksAt ;
+    tgs:visualization "{\"line\":\"dashed\"}" .
+
 :contains
     a owl:ObjectProperty ;
     rdfs:label "contains" ;
     rdfs:isDefinedBy <urn:tgs:> ;
-    owl:inverseOf :inside ;
     tgs:note "Types/Clash.md" .
 
 :friendsWith
     a owl:ObjectProperty ;
+    a owl:SymmetricProperty ;
     rdfs:label "friendsWith" ;
     rdfs:isDefinedBy <urn:tgs:> ;
     rdfs:domain :Person ;
     rdfs:range :Person ;
-    a owl:SymmetricProperty ;
     tgs:note "Types/People.md" .
-
-:hasEmployee
-    a owl:ObjectProperty ;
-    rdfs:label "hasEmployee" ;
-    rdfs:isDefinedBy <urn:tgs:> .
 
 :has_part
     a owl:ObjectProperty ;
@@ -93,7 +96,8 @@ tgs:note
 :inside
     a owl:ObjectProperty ;
     rdfs:label "inside" ;
-    rdfs:isDefinedBy <urn:tgs:> .
+    rdfs:isDefinedBy <urn:tgs:> ;
+    owl:inverseOf :contains .
 
 :part_of
     a owl:ObjectProperty ;
@@ -107,7 +111,6 @@ tgs:note
     rdfs:isDefinedBy <urn:tgs:> ;
     rdfs:domain :Person ;
     rdfs:range :Company ;
-    owl:inverseOf :hasEmployee ;
     tgs:note "Types/People.md" .
 
 :count

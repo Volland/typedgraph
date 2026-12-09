@@ -1,0 +1,286 @@
+# Typed Graph Schema (TGS 0.8) exported as OWL 2
+@prefix : <urn:tgs:> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix schema: <https://schema.org/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix tgs: <https://typedgraph.org/ns/tgs#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:tgs:>
+    a owl:Ontology ;
+    owl:versionInfo "TGS 0.8" .
+
+tgs:abstract
+    a owl:AnnotationProperty .
+
+tgs:edgeType
+    a owl:AnnotationProperty .
+
+tgs:edgesClosed
+    a owl:AnnotationProperty .
+
+tgs:note
+    a owl:AnnotationProperty .
+
+tgs:visualization
+    a owl:AnnotationProperty .
+
+schema:Organization
+    a owl:Class ;
+    rdfs:label "Company" ;
+    rdfs:subClassOf :LegalEntity ;
+    tgs:note "Types/Legal entities.md" ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :founded ;
+        owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+:Asset
+    a owl:Class ;
+    rdfs:label "Asset" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    tgs:note "Types/Broken.md" ;
+    tgs:abstract true ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :value ;
+        owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+:Building
+    a owl:Class ;
+    rdfs:label "Building" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:subClassOf :Asset ;
+    tgs:note "Types/Broken.md" ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :value ;
+        owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+:Employee
+    a owl:Class ;
+    rdfs:label "Employee" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:subClassOf :Person ;
+    tgs:note "Types/Legal entities.md" ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :employer ;
+        owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+:GeneralLegalEntity
+    a owl:Class ;
+    rdfs:label "GeneralLegalEntity" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:subClassOf :LegalEntity ;
+    tgs:note "Types/Legal entities.md" .
+
+:LegalEntity
+    a owl:Class ;
+    rdfs:label "LegalEntity" ;
+    rdfs:comment "Anyone who can own things and sign contracts." ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    tgs:note "Types/Legal entities.md" ;
+    tgs:visualization "{\"color\":\"#3b82f6\"}" ;
+    tgs:abstract true ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :name ;
+        owl:minCardinality "1"^^xsd:nonNegativeInteger
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :name ;
+        owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+:Loop
+    a owl:Class ;
+    rdfs:label "Loop" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:subClassOf :Loop2 ;
+    tgs:note "Types/Broken.md" ;
+    tgs:abstract true .
+
+:Loop2
+    a owl:Class ;
+    rdfs:label "Loop2" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:subClassOf :Loop ;
+    tgs:note "Types/Broken.md" ;
+    tgs:abstract true .
+
+:Machine
+    a owl:Class ;
+    rdfs:label "Machine" ;
+    rdfs:isDefinedBy <urn:tgs:> .
+
+:Patent
+    a owl:Class ;
+    rdfs:label "Patent" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    tgs:note "Types/Legal entities.md" ;
+    tgs:edgesClosed true ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :id ;
+        owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :cites ;
+        owl:allValuesFrom :Patent
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :heldBy ;
+        owl:allValuesFrom :LegalEntity
+    ] .
+
+:Person
+    a owl:Class ;
+    rdfs:label "Person" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:subClassOf :LegalEntity ;
+    tgs:note "Types/Legal entities.md" ;
+    tgs:visualization "{\"shape\":\"ellipse\"}" ;
+    tgs:edgesClosed true ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :email ;
+        owl:minCardinality "1"^^xsd:nonNegativeInteger
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :email ;
+        owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :worksAt ;
+        owl:allValuesFrom schema:Organization
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :knows ;
+        owl:allValuesFrom :Person
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :owns ;
+        owl:allValuesFrom :Patent
+    ] .
+
+:Robot
+    a owl:Class ;
+    rdfs:label "Robot" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:subClassOf :Person ;
+    rdfs:subClassOf :Machine ;
+    tgs:note "Types/Broken.md" .
+
+:Valued
+    a owl:Class ;
+    rdfs:label "Valued" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    tgs:note "Types/Broken.md" ;
+    tgs:abstract true ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :value ;
+        owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+:Vehicle
+    a owl:Class ;
+    rdfs:label "Vehicle" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:subClassOf :Asset ;
+    rdfs:subClassOf :Valued ;
+    tgs:note "Types/Broken.md" .
+
+:cites
+    a owl:ObjectProperty ;
+    rdfs:label "cites" ;
+    rdfs:isDefinedBy <urn:tgs:> .
+
+:heldBy
+    a owl:ObjectProperty ;
+    rdfs:label "heldBy" ;
+    rdfs:isDefinedBy <urn:tgs:> .
+
+:knows
+    a owl:ObjectProperty ;
+    rdfs:label "knows" ;
+    rdfs:isDefinedBy <urn:tgs:> .
+
+:owns
+    a owl:ObjectProperty ;
+    rdfs:label "owns" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:domain :LegalEntity ;
+    rdfs:range :Patent ;
+    tgs:note "Types/Legal entities.md" .
+
+:worksAt
+    a owl:ObjectProperty ;
+    rdfs:label "worksAt" ;
+    rdfs:isDefinedBy <urn:tgs:> .
+
+:email
+    a owl:DatatypeProperty ;
+    rdfs:label "email" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:domain :Person ;
+    rdfs:range xsd:string .
+
+:employer
+    a owl:DatatypeProperty ;
+    rdfs:label "employer" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:domain :Employee ;
+    rdfs:range xsd:string .
+
+:founded
+    a owl:DatatypeProperty ;
+    rdfs:label "founded" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:domain schema:Organization ;
+    rdfs:range xsd:date .
+
+:id
+    a owl:DatatypeProperty ;
+    rdfs:label "id" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:domain :Patent ;
+    rdfs:range xsd:string .
+
+:name
+    a owl:DatatypeProperty ;
+    rdfs:label "name" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:domain :LegalEntity ;
+    rdfs:range xsd:string .
+
+:value
+    a owl:DatatypeProperty ;
+    rdfs:label "value" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( :Asset :Building :Valued )
+    ] .
+
+:since
+    a owl:AnnotationProperty ;
+    rdfs:label "since" ;
+    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:range xsd:date ;
+    tgs:edgeType :owns .

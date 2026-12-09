@@ -12,7 +12,10 @@ This directory defines the high-level concepts, business logic, and architecture
 - [[cli]] — `tg` CLI: lat.md replacement, annotations, code layer, OpenSpec trace, vault integration
 - [[asciidoc]] — AsciiDoc notes: properties in comments, typed edges, sections, links and host support
 - [[okf]] — Open Knowledge Format: reading bundles, OKF export and conformance check
-- [[shacl]] — SHACL export and import of schema notes and the open Typed Graph Schema spec
+- [[rdf]] — RDF interop: the open Typed Graph Schema spec, identifiers and `tgs:` annotations shared by both exports, `tg schema` commands
+- [[shacl]] — SHACL export and import of schema notes
+- [[owl]] — one-way OWL 2 export of schema notes, with its decisions and loss report
+- [[owl-constraints]] — W3C OWL 2 rules the OWL export must respect: OWL 2 DL and open-world semantics
 - [[vscode]] — VS Code extension: typed backlinks, graph webview, tg init funnel
 - [[roadmap]] — shipped releases v0.1 to v0.34, the Dec 8, 2026 assessment and the phased plan from Phase 0 (clean up) and Phase A (agent write path)
 - [[tests]] — test specifications tied to test code

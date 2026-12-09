@@ -161,7 +161,7 @@ The relations come from your ontology, the cue words from the sentence (`because
 | `tg record <Type>` / `tg link` | Add a typed section or one typed edge line to the docs: validated, a diff first, written with `--write` |
 | `tg trace [capability] --gaps` | Which code implements, which tests verify and which docs explain each OpenSpec requirement |
 | `tg validate` | Check a notes vault against its schema notes, with JSON or SARIF for CI |
-| `tg schema export` / `import` | Exchange schemas with RDF tools as SHACL |
+| `tg schema export` / `import` | Exchange schemas with RDF tools as SHACL; export them as an OWL 2 ontology with `--format owl` |
 | `tg export` / `import` | Move notes between an Obsidian vault and a `lat.md/` folder or an OKF bundle |
 | `tg mcp` | MCP server over stdio for any agent |
 | `tg hook` | Agent hook handler (installed by `tg init`) |

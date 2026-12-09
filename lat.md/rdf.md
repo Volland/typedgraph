@@ -1,0 +1,27 @@
+---
+type: Decision
+openspec: [tgs-spec]
+---
+# RDF Interop
+
+How Typed Graph schemas reach the RDF world: the open Typed Graph Schema specification, the identifiers and annotations that [[shacl]] and [[owl]] share, and the `tg schema` commands that run both.
+
+The schema format itself is described in [[graph-model#Schema notes]].
+
+## Typed Graph Schema
+
+TGS 0.7 is the current schema-note YAML format, published as an open specification so other tools can read and write the same ontologies without this project's code.
+
+Sources live in `spec/tgs/`: `SPEC.md`, a JSON Schema `tgs.schema.json` for the frontmatter keys, `namespace.json` (the `tgs:` annotation terms) and `examples/` conformance cases, each a `vault/` with an `expected.json` of declarations and diagnostics. `site/build-spec.mjs` renders them to `site/spec/tgs/v0.8/` and `site/ns/tgs/`, which GitHub Pages serves at `https://typedgraph.org/spec/tgs/v0.8/`, with `spec/tgs/` redirecting to the latest published version. While the current version is a draft (`DRAFT` in the build script; 0.8 now), its page carries a draft notice and the redirect stays on the newest archived version, 0.7. TGS 0.1 to 0.7 are archived unchanged in `spec/tgs/archive/` and still rendered to `site/spec/tgs/v0.1/` to `v0.7/`, 0.1 to 0.5 each with a notice that its published addresses under `volland.github.io/obsigraph` moved to typedgraph.org; TGS 0.3 defines a note as a Markdown or AsciiDoc file ([[asciidoc]]) and adds no schema key; TGS 0.4 adds `description`, `elements` and `sections` and a Document validator conformance level ([[elements]]), with example `07-document-elements`; TGS 0.5 fixes how elements are declared, nested, counted and shown, with example `08-element-scope`; TGS 0.6 moves the version addresses, the JSON Schema `$id` and the `tgs:` namespace to typedgraph.org and adds no key; TGS 0.7 adds `is` and `abstract` ([[graph-model#Type inheritance]]), with example `09-type-inheritance`, and `inverseEdge`, inverse and symmetric edge types with canonical edges and the `inverse-conflict` and `inverse-mismatch` diagnostics ([[graph-model#Inverse edges]]), with example `10-inverse-edges`; the TGS 0.8 draft adds type `aliases`, one namespace for type names and aliases and the `type-alias` diagnostic ([[graph-model#Schema notes#Type aliases]]), with example `11-type-aliases`, the `unknown-type` diagnostic, with example `11-unknown-type`, and the OWL mapping ([[owl#Export]]), an OWL exporter conformance level and the term `tgs:edgeType`, with example `12-owl`; a note without a `tgs` version key is read as 0.1. Published versions never change; minor versions only add optional keys, and a reader reports keys it does not know. Tests run every example through the reader and the JSON Schema, see [[tests/tgs-spec]].
+
+## Shared identifiers and annotations
+
+Both exports name a type, property or edge type by its declared `uri`, else the base IRI plus its name (TGS section 7), so the SHACL and OWL exports of one vault describe the same terms.
+
+What neither language can say is kept as annotations in the `tgs:` namespace, `https://typedgraph.org/ns/tgs#`, listed in `spec/tgs/namespace.json`: `tgs:note`, `tgs:template`, `tgs:visualization`, `tgs:abstract`, `tgs:alias` and more. SHACL engines ignore them, and the OWL export declares each one `owl:AnnotationProperty`, so reasoners do too. Both exporters write Turtle with one writer, `packages/core/src/rdf/turtle.ts`, which orders statements so that unchanged schemas give byte-identical output.
+
+## Commands
+
+`tg schema export <out.ttl>` and `tg schema import <file.ttl>` in `packages/cli/src/commands/schema.mts` and the plugin commands "Export schemas as SHACL", "Export schemas as OWL" and "Import SHACL shapes" run the above.
+
+The CLI takes `--vault`, `--schema-folder` and `--base`; export takes `--format shacl|owl` (default `shacl`) and, for OWL, `--ontology-iri`, and prints the OWL loss report (`losses` with `--json`); import adds `--layout auto|per-type|single`, `--into` and `--force`, prints the drop report and exits 1 only when a note was left unchanged. The plugin reads the base IRI from the Schema base IRI setting and shows the report in a dialog. The SHACL and OWL modules are separate entry points (`@typedgraph/core/src/shacl.ts` and `@typedgraph/core/src/owl.ts`), so hosts that never use them do not load the Turtle parser, `n3`.
