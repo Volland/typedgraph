@@ -130,6 +130,8 @@ Planned for 0.39 and 0.40. The results of Phase A appear where teams review: in 
 
 The comment logic lives in `tg review`, not in the Action, so it is tested like any command and works on any CI. The approver check turns the MCP refusal of `decided_by` from a guard rail into a gate.
 
+Status: `add-tg-review` is implemented; the Action and the HTML report are next.
+
 Gate: the Action runs green on this repository and on two outside projects.
 
 ## Phase C lower the entry cost

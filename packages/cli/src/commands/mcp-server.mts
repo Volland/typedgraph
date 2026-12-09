@@ -4,6 +4,7 @@ import { run, VERSION, EXIT_ERROR, type Io } from '../cli.mjs';
 import { impactShape } from '../impact.mjs';
 import { contextShape } from '../context.mjs';
 import { driftShape } from '../drift.mjs';
+import { reviewShape } from '../review.mjs';
 import { writeShape } from '../write.mjs';
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -85,6 +86,18 @@ export function createTgMcpServer(root: string, io: Io, options: { proposedBy?: 
     },
     driftShape,
     (a) => ['drift', ...(a.since ? ['--since', a.since] : []), ...(a.asOf ? ['--as-of', a.asOf] : []), ...(a.strict ? ['--strict'] : [])],
+  );
+  // @tg: implements:: [[openspec:tg-review#Review MCP tool]]
+  structured(
+    'tg_review',
+    'The pull request summary of the diff since a ref: requirements and decisions touched with their tests, binding constraints, coverage removed, tests to run, typed doc edges added and removed, drift, trace gaps of touched requirements and decided_by edges no approver backs. blocking=true means the check would fail. Read-only; use it on your own branch before opening a pull request.',
+    {
+      since: z.string().describe('the base: the merge base of this ref and HEAD is compared with the working tree'),
+      approvers: z.array(z.string()).optional().describe('logins that approved the change'),
+      asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('the date deadlines are checked against (default today, UTC)'),
+    },
+    reviewShape,
+    (a) => ['review', '--since', a.since, ...(a.approvers ? ['--approvers', (a.approvers as string[]).join(',')] : []), ...(a.asOf ? ['--as-of', a.asOf] : [])],
   );
   // Write tools: dry run unless `apply`, one write at a time, never `decided_by`, and `proposed_by` when the server
   // was started with --proposed-by.

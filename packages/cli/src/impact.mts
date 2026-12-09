@@ -225,7 +225,8 @@ function lostCoverage(graph: Graph, project: Project, base: string, changes: Fil
   const key = (type: string, target: string, file: string, symbol: string | null, test: unknown) => `${type}|${target}|${file}|${symbol ?? ''}|${typeof test === 'string' ? test : ''}`;
   const out: z.infer<typeof lost>[] = [];
   for (const c of changes) {
-    if (c.status === 'added') continue;
+    // Docs are not code: an annotation quoted in markdown prose is an example, not an edge.
+    if (c.status === 'added' || /\.(md|adoc)$/i.test(c.oldPath)) continue;
     const baseText = showFile(project.root, base, c.oldPath);
     if (baseText === null || (!baseText.includes('@tg:') && !baseText.includes('@lat:'))) continue;
     const before = scanAnnotations(c.oldPath, baseText).annotations;
@@ -255,8 +256,7 @@ export interface ImpactOptions {
 /** Compute the impact of named targets or of a diff. Throws `ImpactInputError` for a bad target or ref. */
 // @tg: implements:: [[openspec:tg-impact#Impact without git]]
 // @tg: implements:: [[openspec:tg-impact#Test selection]]
-export function computeImpact(project: Project, opts: ImpactOptions): Impact {
-  const graph = intentGraph(project);
+export function computeImpact(project: Project, opts: ImpactOptions, graph: Graph = intentGraph(project)): Impact {
   const seeds: UnitSeed[] = [];
   const intentIds = new Set<string>();
   let base: string | null = null;

@@ -313,6 +313,13 @@ describe('tg impact', () => {
       const r = await impactJson(dir, '--since', 'main');
       expect(r.lost).toEqual([expect.objectContaining({ type: 'implements', target: 'openspec:auth#Token expiry', symbol: 'legacyRefresh', nowUncovered: false })]);
     });
+
+    it('ignores an annotation quoted in markdown prose when the doc changes', async () => {
+      const dir = repo({ 'lat.md/howto.md': `# How to\n\nWrite \`// ${TG} implements:: [[openspec:auth#Token expiry]]\` above the code.\n` });
+      edit(dir, 'lat.md/howto.md', '# How to\n', '# How to\n\nA new first line.\n');
+      const r = await impactJson(dir, '--since', 'main');
+      expect(r.lost).toEqual([]);
+    });
   });
 
   describe('Test selection', () => {

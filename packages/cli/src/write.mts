@@ -290,7 +290,7 @@ function checkAll(project: Project): Checked {
     ['md', 'index', 'sections'],
   );
   const set = project.schemas();
-  const graph = buildLatGraph(index, { specs: project.specIndex(), schemas: set }).graph;
+  const graph = docGraph(project);
   const findings: Finding[] = [
     ...lattice.map((f) => ({ kind: f.kind, file: f.file, line: f.line, message: f.message })),
     ...checkOntology(graph, set).map((f) => ({ kind: f.kind, file: f.file, line: f.line, message: f.message })),
@@ -301,9 +301,44 @@ function checkAll(project: Project): Checked {
 
 const STRUCTURAL = new Set(['contains', 'references']);
 
-/** Typed edges whose source lies in one of the files, keyed so a multiset difference finds the added ones. */
-function edgesIn(graph: Graph, paths: Set<string>) {
+/** Typed edges whose source lies in one of the files. */
+function edgesIn(graph: Graph, paths: ReadonlySet<string>) {
   return [...graph.edges()].filter((e) => !STRUCTURAL.has(e.type) && paths.has(String(graph.node(e.source)?.props.file ?? '')));
+}
+
+/** The docs and specs graph of a project, without code: what a doc edit can change. */
+export const docGraph = (project: Project): Graph => buildLatGraph(project.index(), { specs: project.specIndex(), schemas: project.schemas() }).graph;
+
+export interface DocEdge {
+  type: string;
+  sign: number;
+  source: string;
+  target: string;
+  props: Record<string, unknown>;
+  file: string;
+  line: number;
+}
+
+/**
+ * Typed edges whose source lies in `paths`, in `after` and not in `before` (added) and the reverse (removed), as a
+ * multiset difference of type, sign, source, target and properties: an edge that only moved is neither. `tg record`,
+ * `tg link` and `tg review` judge edits with it, so an edge written by hand and one written by a tool count alike.
+ */
+export function edgeDifference(before: Graph, after: Graph, paths: ReadonlySet<string>): { added: DocEdge[]; removed: DocEdge[] } {
+  const key = (e: { type: string; sign: number; source: string; target: string; props: Record<string, unknown> }) => JSON.stringify([e.type, e.sign, e.source, e.target, e.props]);
+  const side = (g: Graph, e: ReturnType<typeof edgesIn>[number]): DocEdge => ({ type: e.type, sign: e.sign, source: e.source, target: e.target, props: { ...e.props }, file: String(g.node(e.source)?.props.file ?? ''), line: e.line });
+  const minus = (a: Graph, b: Graph): DocEdge[] => {
+    const had = new Map<string, number>();
+    for (const e of edgesIn(b, paths)) had.set(key(e), (had.get(key(e)) ?? 0) + 1);
+    const out: DocEdge[] = [];
+    for (const e of edgesIn(a, paths)) {
+      const n = had.get(key(e)) ?? 0;
+      if (n > 0) had.set(key(e), n - 1);
+      else out.push(side(a, e));
+    }
+    return out;
+  };
+  return { added: minus(after, before), removed: minus(before, after) };
 }
 
 /**
@@ -330,16 +365,7 @@ export function validatePlan(root: string, plan: Plan, opts: { refuseDecidedBy?:
     else findings.push(f);
   }
 
-  const paths = new Set(plan.files.map((f) => f.path));
-  const ekey = (e: { type: string; sign: number; source: string; target: string; props: Record<string, unknown> }) => JSON.stringify([e.type, e.sign, e.source, e.target, e.props]);
-  const had = new Map<string, number>();
-  for (const e of edgesIn(a.graph, paths)) had.set(ekey(e), (had.get(ekey(e)) ?? 0) + 1);
-  const added: WriteResult['added'] = [];
-  for (const e of edgesIn(b.graph, paths)) {
-    const n = had.get(ekey(e)) ?? 0;
-    if (n > 0) had.set(ekey(e), n - 1);
-    else added.push({ type: e.type, sign: e.sign, source: e.source, target: e.target, props: { ...e.props } });
-  }
+  const added: WriteResult['added'] = edgeDifference(a.graph, b.graph, new Set(plan.files.map((f) => f.path))).added.map(({ type, sign, source, target, props }) => ({ type, sign, source, target, props }));
   // Through MCP an agent proposes; only people decide.
   if (opts.refuseDecidedBy && added.some((e) => e.type === 'decided_by')) throw new WriteInputError('only people decide: an agent may not write decided_by; record who proposed it with proposed_by');
 

@@ -2,6 +2,19 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## Unreleased
+### Added
+- **`tg review --since <ref>`.** One report for a pull request, built on the same engines as `tg impact`, `tg drift` and `tg trace`:
+  - requirements and decisions the diff touches, with their tests;
+  - binding constraints, the coverage the diff removes, and the test files to run;
+  - typed doc edges the diff adds and removes, found by parsing both versions of each changed file;
+  - drift, expired debt, and trace gaps of the requirements the diff touches.
+
+  A `decided_by` the diff adds must name a person whose `@login` (the first one in their section's leading paragraph) is among `--approvers`; otherwise it is `decided-by-unapproved`. `--format markdown` writes a pull request comment that starts with `<!-- tg:review v1 -->`, links to files at `--head` under `--repo-url`, escapes doc text so it never pings anyone, and stays under `--max-bytes` (default 60,000) by cutting the lowest-ranked parts first. It exits 1 on expired debt, an unapproved decision or a requirement left without code, and on warnings with `--strict`. The MCP server serves it as `tg_review`.
+
+### Fixed
+- `tg impact --since` no longer reports lost coverage when a doc that quotes an annotation in its prose changes.
+
 ## 0.35.0 — 2026-12-08
 ### Changed
 - **The product name is Typed Graph everywhere.** The VS Code extension's display name, its command titles (`Typed Graph: Open Graph`, ...), panel, export and PDF titles, the site, READMEs and docs now say Typed Graph instead of TypeGraph. Command ids, the extension id `pavlyshyn.typegraph-vscode` and the `typegraph.*` settings are unchanged, so keybindings and settings keep working.

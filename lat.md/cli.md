@@ -1,6 +1,6 @@
 ---
 type: Decision
-openspec: [code-layer, lat-resolver, lat-vault-integration, schema-notes, spec-frameworks, symbol-provider, tg-agent-integration, tg-annotations, tg-check, tg-cli, tg-context, tg-drift, tg-impact, tg-search, tg-trace, tg-upgrade, tg-validate, tg-write]
+openspec: [code-layer, lat-resolver, lat-vault-integration, schema-notes, spec-frameworks, symbol-provider, tg-agent-integration, tg-annotations, tg-check, tg-cli, tg-context, tg-drift, tg-impact, tg-review, tg-search, tg-trace, tg-upgrade, tg-validate, tg-write]
 ---
 # CLI
 
@@ -353,9 +353,53 @@ Each file goes through a temporary file in its folder and is renamed into place 
 
 Through MCP every write runs with `--no-decided-by`, and `tg mcp --proposed-by` must name a `TeamAgent` section; on the command line a person may write `decided_by`.
 
-The refusal is a guard rail, not a boundary: an agent with file tools can still edit markdown, which review of the pull request catches.
+The refusal is a guard rail, not a boundary: an agent with file tools can still edit markdown. [[cli#Pull request review#Approval by handle]] is the gate that catches it.
 
 - motivated_by:: [[cli#Agent integration]] {weight: primary, since: "0.38", note: "the team ontology lets only a Member decide"}
+
+## Pull request review
+
+`tg review --since <ref>` turns a diff into the pull request summary: intent touched, binding constraints, lost coverage, tests to run, doc edges, drift, trace gaps and unapproved decisions.
+
+`computeReview` in `packages/cli/src/review.mts` reads git and files only. Output is text, JSON (`version: 1`, with `blocking`, the `tg_review` output schema) or a Markdown comment from `reviewMarkdown` in `packages/cli/src/review-format.mts`. It exits 1 on an error (`contradiction-expired`, `decided-by-unapproved` with `--approvers`, `coverage-lost` on a requirement) or a warning with `--strict`, and 2 on bad input.
+
+- changed_by:: [[roadmap#Roadmap#Phase B pull request]] {date: 2026-12-08}
+
+### Compose the engines
+
+The review calls `computeImpact`, `computeDrift` and the trace engine on one graph build, so the comment cannot disagree with what a developer sees locally. Trace gaps are listed only for requirements the diff touches.
+
+Doc edges are the parse difference of the base and the working text of each changed markdown file, `edgeDifference` in `packages/cli/src/write.mts`, the same one `tg record` and `tg link` use, so a hand-written edge is judged like a tool-written one.
+
+- motivated_by:: [[cli#Agent writes#Validate the edited project]] {weight: primary, since: "0.39", note: "one edge differ for writes and review"}
+
+<option id="shell-out" outcome="rejected">
+
+Running `tg impact`, `tg drift` and `tg trace` as separate commands and merging their output, which builds the graph three times and parses text.
+
+</option>
+
+### Approval by handle
+
+A `decided_by` the diff adds must point at a person whose handle, the first `@login` in their section's leading paragraph, is among `--approvers`; the check is an error with the list and a warning without it.
+
+A person with no handle is `decided-by-no-handle`. Sections the diff gives a `proposed_by` and no `decided_by` are listed as proposed. The handle rule is in the `tg-team` skill.
+
+- motivated_by:: [[cli#Agent writes#Agents propose, people decide]] {weight: primary, since: "0.39", note: "turns the guard rail into a gate"}
+
+<option id="login-property" outcome="rejected">
+
+A `login` edge property on people, which repeats what the team map already says in prose and needs a schema change.
+
+</option>
+
+### A comment that fits
+
+The Markdown starts with `<!-- tg:review v1 -->` so a bot can find and update its own comment, and the same input gives the same bytes. Doc text is made inert: HTML is escaped and `@` is written as an entity, so a title never pings anyone.
+
+Under `--max-bytes` (default 60,000, below GitHub's 65,536) parts are cut from the lowest rank up (trace gaps, warnings, doc edges, tests to run) and named with the local command to see them; the verdict and blocking findings stay.
+
+- motivated_by:: [[cli#Pull request review]] {weight: primary, since: "0.39"}
 
 ## Spec frameworks
 

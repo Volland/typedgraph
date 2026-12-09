@@ -17,7 +17,7 @@ If they are missing and the person wants a team map, ask first, then:
 
 1. `tg gen team-types.md > {{schema-folder}}team-types.md`: the team ontology. The project owns it from then on, so adapt the edges to how this team works.
 2. Create `lat.md/people.md` (`type: Member`), `lat.md/teams.md` (`type: Team`) and `lat.md/agents.md` (`type: TeamAgent`), each with a leading paragraph, and list them in the `lat.md` index.
-3. Add a section for each person, titled with the name people use. Its first sentence gives their handle and role: `@alice, tech lead for payments; owns the retry policy.`
+3. Add a section for each person, titled with the name people use. Its first sentence gives their handle and role: `@alice, tech lead for payments; owns the retry policy.` The handle is their login on the code host: `tg review` checks that a `decided_by` added in a pull request names someone who approved it, by the first `@login` of that sentence.
 4. Let people write their own `knows_about` edges. Don't guess what someone knows from `git blame`. Suggest it and let them confirm.
 5. `tg check`{{if:lat-integration}}, `lat check`{{end}} and `tg ontology check` until {{if:lat-integration}}all three{{else}}both{{end}} pass.
 

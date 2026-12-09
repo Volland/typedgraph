@@ -13,6 +13,7 @@ import './trace.mjs';
 import './impact.mjs';
 import './context.mjs';
 import './drift.mjs';
+import './review.mjs';
 import './record.mjs';
 import './link.mjs';
 import './validate.mjs';
