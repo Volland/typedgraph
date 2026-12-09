@@ -2,6 +2,12 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## Unreleased
+
+### Changed
+
+- **Bool options accept `on`/`off` and `yes`/`no`.** `--flag=on` and `--flag=yes` work like `--flag=true`, and `--flag=off` and `--flag=no` like `--flag=false`.
+
 ## 0.37.0 — 2026-12-09
 ### Added
 - **GitHub Action `Volland/typedgraph/action/check@v1`.** It runs `tg check`, `tg validate`, `tg drift` and `tg review` on every pull request:

@@ -80,6 +80,10 @@ Aliases share a label with short names first; a string or choice option shows it
 
 An option without a description is printed as its label alone.
 
+### Optional bool labels
+
+An optional-bool option reads `--[no-]name` in the option table and `[--[no-]name]` in usage, with a single-letter alias still `-x`.
+
 ### Overridden global options
 
 A global option that the command declares itself is listed only among the command's options.
@@ -120,7 +124,13 @@ All sections share one column, and the main help lists deprecated global options
 
 ### Bool values
 
-A bool option given alone is true and leaves the next word an argument; `--name=true` and `1` set it, `--name=false` and `0` leave it unset (dropping an earlier `--name`), anything else is rejected.
+A bool option given alone is true and leaves the next word an argument; `--name=true`, `on`, `yes` and `1` set it, `--name=false`, `off`, `no` and `0` leave it unset (dropping an earlier `--name`), anything else is rejected.
+
+### Optional bool values
+
+An optional-bool option is true for `--name`, false for `--no-name`, and the value or its opposite for `--name=` and `--no-name=` with `true`, `false`, `on`, `off`, `yes`, `no`, `1` or `0`.
+
+It counts as given either way and has no value when not given; `--no-` works only for optional-bool options.
 
 ### Unknown and incomplete options
 

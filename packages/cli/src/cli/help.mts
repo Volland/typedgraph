@@ -1,11 +1,14 @@
 import type { ArgInfo, FlagInfo } from './args.mjs';
 import type { Command } from './command.mjs';
 
-/** Option names that share one `FlagInfo`, in declaration order; the names of a group are short names first. */
+/**
+ * Option names that share one `FlagInfo`, in declaration order; the names of a group are short names first, and
+ * the long name of an optional-bool reads `--[no-]name`.
+ */
 function optionGroups(flags: Record<string, FlagInfo>): [FlagInfo, string[]][] {
   const groups = new Map<FlagInfo, string[]>();
   for (const [name, info] of Object.entries(flags)) groups.set(info, [...(groups.get(info) ?? []), name]);
-  return [...groups].map(([info, names]) => [info, [...names].sort((a, b) => a.length - b.length).map((n) => (n.length === 1 ? `-${n}` : `--${n}`))]);
+  return [...groups].map(([info, names]) => [info, [...names].sort((a, b) => a.length - b.length).map((n) => (n.length === 1 ? `-${n}` : info.kind === 'optional-bool' ? `--[no-]${n}` : `--${n}`))]);
 }
 
 /** What names a value in help: the raw placeholder, else the placeholder, else the choices joined with `|`. */

@@ -1,5 +1,9 @@
-/** How a value parses: `bool` takes none, `int` an integer, `string` any text, `choice` one of its `choices`. */
-export type FlagKind = 'bool' | 'int' | 'string' | 'choice';
+/**
+ * How a value parses: `bool` takes none, `int` an integer, `string` any text, `choice` one of its `choices`.
+ * `optional-bool` takes none like `bool`, but is `undefined` unless given, also reads `--no-name` as false,
+ * and counts as given when false.
+ */
+export type FlagKind = 'bool' | 'optional-bool' | 'int' | 'string' | 'choice';
 
 /** A command-line option: how it parses, and how `--help` shows it. */
 export interface FlagInfo {
@@ -19,7 +23,7 @@ export interface FlagInfo {
   repeatable?: boolean;
   /**
    * Value an option takes when omitted, written as on the command line and parsed like a given value, so `flags.get`
-   * returns it while `flags.has` stays false; a bool option without one defaults to `false`.
+   * returns it while `flags.has` stays false; a bool option without one defaults to `false`, an optional-bool to `undefined`.
    * Shown as is in help (`--schema-folder Types`) when there is no placeholder or choices.
    */
   default?: string;
@@ -53,7 +57,7 @@ type Resolve<T> = T extends Function
 
 // Determines the parsed type of a flag based on its kind, separator, variadic, and required properties.
 type ParsedFlagKind<F extends Pick<FlagInfo, 'choices' | 'hiddenChoices' | 'kind'>> =
-  F['kind'] extends 'bool' ? boolean
+  F['kind'] extends 'bool' | 'optional-bool' ? boolean
   : F['kind'] extends 'int' ? number
   : F['kind'] extends 'choice'
     ? F extends ({ choices: readonly (infer U)[], hiddenChoices: readonly (infer V)[] }) ? U | V
@@ -63,7 +67,7 @@ type ParsedFlagKind<F extends Pick<FlagInfo, 'choices' | 'hiddenChoices' | 'kind
 type ParsedFlagSeparator<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator'>> = F extends { separator: string } ? ParsedFlagKind<F>[] : F extends { repeatable: true } ? ParsedFlagKind<F>[] : ParsedFlagKind<F>;
 type ParsedFlagVariadic<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator' | 'variadic'>> = F['variadic'] extends true ? ParsedFlagSeparator<F>[] : ParsedFlagSeparator<F>;
 type ParsedFlagRequired<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator' | 'variadic' | 'required'>> = F['required'] extends true ? ParsedFlagVariadic<F> : ParsedFlagVariadic<F> | undefined;
-/** Whether `flags.get` always has a value for the flag: it is required, has a `default`, or is a bool (default `false`). */
+/** Whether `flags.get` always has a value for the flag: it is required, has a `default`, or is a bool (default `false`); an optional-bool is not. */
 type HasFlagValue<F extends Pick<FlagInfo, 'kind' | 'required' | 'default'>> = F extends { required: true } ? true : F extends { default: string } ? true : F['kind'] extends 'bool' ? true : false;
 type ParsedFlagDefault<F extends Pick<ArgInfo, 'choices' | 'hiddenChoices' | 'kind' | 'separator' | 'variadic' | 'required' | 'default'>> = HasFlagValue<F> extends true ? ParsedFlagVariadic<F> : ParsedFlagVariadic<F> | undefined;
 
@@ -83,7 +87,7 @@ export type ParsedFlags<F extends Record<string, FlagInfo>> = TypedMap<Resolve<P
 export interface TypedMap<Mapping extends Record<string, any>> {
   /** The flag's value from the command line, else its parsed `default` (`false` for a bool without one), else `undefined`. */
   get<K extends keyof Mapping>(key: K): Mapping[K];
-  /** Whether the flag was given on the command line (a bool given as false counts as not given); a `default` does not count. */
+  /** Whether the flag was given on the command line (a bool given as false counts as not given, an optional-bool given as false does); a `default` does not count. */
   has<K extends keyof Mapping>(key: K): boolean;
 }
 
@@ -160,10 +164,10 @@ function parseSingleValue(value: string, flag: FlagInfo, name: string, errors: s
     if (flag.choices!.includes(value) || flag.hiddenChoices?.includes(value)) return value;
     errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected one of ${flag.choices!.join(', ')}`);
     return undefined;
-  } else if (flag.kind === 'bool') {
-    if (value === 'true' || value === '1') return true;
-    if (value === 'false' || value === '0') return false;
-    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected one of true, false, 1 or 0`);
+  } else if (flag.kind === 'bool' || flag.kind === 'optional-bool') {
+    if (value === 'true' || value === 'on' || value === 'yes' || value === '1') return true;
+    if (value === 'false' || value === 'off' || value === 'no' || value === '0') return false;
+    errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected one of true, false, on, off, yes, no, 1 or 0`);
   } else if (flag.kind === 'int') {
     if (/^[+-]?\d+$/.test(value.trim())) return Number(value);
     errors.push(flag.errorMessage ? flag.errorMessage(value, flag) : `invalid value "${value}" for --${name}; expected an integer`);
@@ -183,6 +187,7 @@ function parseValue(value: string, flag: FlagInfo, name: string, errors: string[
 /**
  * Parse `--name value`, `--name=value` and `-x` against `spec`; `--` ends the options. Values are parsed by their
  * `kind` (a `choice` checked against its `choices`) and split at a `separator`; unknown options, missing and rejected values are errors.
+ * An `optional-bool` option also reads `--no-name` and `--no-name=value`, which set the opposite of the value.
  */
 // @tg: implements:: [[openspec:tg-cli#Option parsing]]
 // @tg: implements:: [[cli#Typed options]]
@@ -201,14 +206,21 @@ export function parseArgs(argv: string[], spec: Record<string, FlagInfo>): Parse
       continue;
     }
     const eq = a.indexOf('=');
-    const bare = eq === -1 ? a.replace(/^-+/, '') : a.slice(0, eq).replace(/^-+/, '');
+    const written = eq === -1 ? a.replace(/^-+/, '') : a.slice(0, eq).replace(/^-+/, '');
+    // `--no-name` negates an optional-bool `name`, unless an option is itself called `no-name`.
+    const negated = !spec[written] && a.startsWith('--') && written.startsWith('no-') && spec[written.slice(3)]?.kind === 'optional-bool';
+    const bare = negated ? written.slice(3) : written;
     const kind = spec[bare]?.kind;
     if (!kind) {
       errors.push(`unknown option ${a}`);
       continue;
     }
-    if (kind === 'bool') {
-      // `--flag` alone is true; `--flag=false` (or `0`) spells the value out, and never takes the next word.
+    if (kind === 'optional-bool') {
+      // Like a bool, but false is a value of its own: it counts as given, and `--no-name` gives it.
+      const value = eq === -1 ? true : parseValue(a.slice(eq + 1), spec[bare]!, written, errors);
+      if (typeof value === 'boolean') flags.set(bare, negated ? !value : value);
+    } else if (kind === 'bool') {
+      // `--flag` alone is true; `--flag=false` (or `off`, `no`, `0`) spells the value out, and never takes the next word.
       // A false bool is left out of `flags` (and drops an earlier true), so commands that test `flags.has` see it unset;
       // `flags.get` still returns false for it rather than a default.
       const value = eq === -1 ? true : parseValue(a.slice(eq + 1), spec[bare]!, bare, errors);
