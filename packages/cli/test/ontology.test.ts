@@ -173,11 +173,15 @@ it('passes when every typed edge fits, ignoring references and @lat links', asyn
 // @lat: [[tests/tg-ontology#Missing ontology#Cypher without an ontology]]
 // @tg: verifies:: [[openspec:tg-cli#Schema folder required#Missing schema folder]]
 // @tg: verifies:: [[openspec:tg-cli#Schema folder required#Schema folder without schema notes]]
+// @tg: verifies:: [[openspec:tg-cli#Schema folder required#Markdown notes that are no schema notes]]
 // @tg: verifies:: [[openspec:tg-cli#Schema folder required#Ignore a missing ontology]]
 it('refuses to run cypher when the schema folder gives no schema notes', async () => {
   const message = 'No ontology declared: Types/ has no schema notes. Run tg init to install one of the packaged ontologies, or add schema notes to Types/.\n';
   expect(await tg(project(DOCS), ['cypher', '--json', 'MATCH (s:Section) RETURN count(s)'])).toEqual({ code: 2, out: message });
   expect(await tg(project({ ...DOCS, 'Types/README.txt': 'later\n' }), ['cypher', 'MATCH (s) RETURN count(s)'])).toEqual({ code: 2, out: message });
+  // Markdown notes that are no schema notes get a message of their own, naming each and why.
+  const unreadable = 'No ontology declared: Types/ has 2 markdown notes, but none of them is a schema note: broken.md has frontmatter that is not valid YAML, plain.md has no frontmatter. A schema note declares its types in YAML frontmatter: fix the notes meant as schema notes, or run tg init to install one of the packaged ontologies.\n';
+  expect(await tg(project({ ...DOCS, 'Types/plain.md': '# Notes\n', 'Types/broken.md': '---\nschemas: [unclosed\n---\n' }), ['cypher', 'MATCH (s) RETURN count(s)'])).toEqual({ code: 2, out: unreadable });
   const ignored = await tg(project(DOCS), ['cypher', '--json', '--ignore', 'missing-ontology', 'MATCH (s:Section) RETURN count(s)']);
   expect(ignored.code).toBe(0);
   const configured = { ...DOCS, '.tg/config.json': '{"schemaFolder": "Ontology"}', 'Ontology/code-types.md': ONTOLOGY['Types/code-types.md'] };

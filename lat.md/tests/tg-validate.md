@@ -23,6 +23,8 @@ With no schema notes the first finding is a `missing-ontology` error on `Types` 
 
 With no schema notes directly in `Types/` the text output shows the `missing-ontology` error with one error counted, `--schema-only` exits 1 too, and a `--schema-folder` that does not exist is named in the finding.
 
+Notes in `Types/` without frontmatter, or whose frontmatter is not a valid YAML mapping, count as no schema notes; the message then counts them and names each with its reason.
+
 ## Finding codes
 
 A disallowed edge gives `edge-not-allowed` as a warning with path and line; `edges: 5` in a schema note gives `invalid-declaration` as an error and exit code 1.

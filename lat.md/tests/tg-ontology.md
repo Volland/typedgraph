@@ -65,9 +65,11 @@ Commands that need the ontology to build the graph refuse to run without one.
 
 ### Cypher without an ontology
 
-With no schema notes, because `Types/` is missing or holds no `*.md` note, `tg cypher` prints the "No ontology declared" message of `tg ontology` to stderr, prints nothing to stdout and exits 2.
+With no schema notes, because `Types/` is missing or holds no `*.md` note with readable frontmatter, `tg cypher` prints the "No ontology declared" message of `tg ontology` to stderr, prints nothing to stdout and exits 2.
 
 `--ignore missing-ontology` runs the query anyway, and a `schemaFolder` in `.tg/config.json` is the folder checked.
+
+When `Types/` holds markdown notes that are no schema notes, the message says so and names each with its reason instead of saying the folder has no schema notes.
 
 ## Ontology-aware guidance
 

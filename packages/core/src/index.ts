@@ -117,7 +117,7 @@ export * from './okf.js';
 export { asMessage, edgeName, elementName, joinParts, messageText, msg, pathName, propertyName, propertyValue, sectionName, typeName } from './message.js';
 export type { Message, MessagePart, MessageRole } from './message.js';
 export * from './openspec.js';
-export { MISSING_ONTOLOGY, noOntologyMessage, severityOf, toFindings, validateVault, vaultDiagnostics } from './validate/validate.js';
+export { isSchemaNote, MISSING_ONTOLOGY, noOntologyMessage, severityOf, toFindings, validateVault, vaultDiagnostics } from './validate/validate.js';
 export type { DiagnosticSources, Severity, ValidateOptions, VaultFinding } from './validate/validate.js';
 export * from './asciidoc/index.js';
 export * from './notes.js';

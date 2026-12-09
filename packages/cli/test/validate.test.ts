@@ -101,6 +101,14 @@ describe('tg validate', () => {
     expect((await tg(v, 'validate', '--schema-only')).code).toBe(1);
     const other = json((await tg(folder({ 'Types/Person.md': PERSON }), 'validate', '--json', '--schema-folder', 'Schemas')).out);
     expect(other.findings.map((f) => [f.code, f.path])).toEqual([['missing-ontology', 'Schemas']]);
+    // Notes without frontmatter, or whose frontmatter does not parse as a YAML mapping, are no schema notes.
+    const unreadable = folder({ 'Types/plain.md': '# Notes\n', 'Types/broken.md': '---\nschemas: [unclosed\n---\n', 'Types/list.md': '---\n- a\n---\n' });
+    expect(json((await tg(unreadable, 'validate', '--json')).out).findings[0]).toMatchObject({
+      code: 'missing-ontology',
+      path: 'Types',
+      message: 'No ontology declared: Types/ has 3 markdown notes, but none of them is a schema note: broken.md has frontmatter that is not valid YAML, list.md has frontmatter that is not a YAML mapping, plain.md has no frontmatter. A schema note declares its types in YAML frontmatter: fix the notes meant as schema notes, or run tg init to install one of the packaged ontologies.',
+    });
+    expect(json((await tg(folder({ 'Types/plain.md': '# Notes\n', 'Types/Person.md': PERSON }), 'validate', '--json')).out).findings.map((f) => f.code)).not.toContain('missing-ontology');
   });
 
   // @tg: verifies:: [[tests/tg-validate#Finding codes]] {since: "2026-10-09", level: unit}
