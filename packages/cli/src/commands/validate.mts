@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { validateVault, type VaultFinding, type NoteInput } from '@typedgraph/core';
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, VALIDATION_GROUP } from '../cli.mjs';
 import { formatLocation, type Formatter, type StyleOptions, formatMessage } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
 import { sarifLog } from '../sarif.mjs';
@@ -122,6 +122,7 @@ const VALIDATE_FLAGS = flags({
 
 export const validate = command({
   name: 'validate',
+  group: VALIDATION_GROUP,
   summary: 'Validate a vault against its schema notes: edge syntax, schema, style and embed findings',
   flags: VALIDATE_FLAGS,
   noProject: true,

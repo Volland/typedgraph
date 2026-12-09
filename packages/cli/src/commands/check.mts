@@ -1,5 +1,5 @@
 import { checkLattice, type CheckScope } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, VALIDATION_GROUP } from '../cli.mjs';
 import { formatFinding, formatLocation, highlightLinks } from '../colors.mjs';
 import { checkNotes } from '../notes.mjs';
 import { countByExt, NoLatDir, Project } from '../project.mjs';
@@ -11,6 +11,7 @@ const SCOPES: Record<string, CheckScope> = { md: 'md', 'code-refs': 'code-refs',
 // @tg: implements:: [[openspec:tg-check#Colored check output]]
 export const check = command({
   name: 'check',
+  group: VALIDATION_GROUP,
   summary: 'Validate links, code references, index files and section structure',
   args: [
     {

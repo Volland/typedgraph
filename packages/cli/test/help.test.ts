@@ -23,7 +23,7 @@ function command(name: string, extra: Partial<Command> = {}): Command {
 describe('helpText', () => {
   // @lat: [[tests/cli-core#Help#Main help layout]]
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#One column in the general usage]] {level: unit}
-  it('lists the global options and the commands with their descriptions in one column, padded to the longest label', () => {
+  it('lists the global options and the commands, sorted by name, with their descriptions in one column, padded to the longest label', () => {
     const text = helpText([command('check'), command('reindexing-all'), command('mcp')], GLOBALS);
     expect(text).toBe(
       [
@@ -38,8 +38,8 @@ describe('helpText', () => {
         '',
         'Commands:',
         '  check           check things',
-        '  reindexing-all  reindexing-all things',
         '  mcp             mcp things',
+        '  reindexing-all  reindexing-all things',
         '',
         'Run tg help <command> or tg <command> --help for its options.',
         '',
@@ -62,7 +62,7 @@ describe('helpText', () => {
     // The column is as wide as --dir <path>, the widest global option label.
     const indent = ' '.repeat(16);
     expect(text).toContain(
-      ['Commands:', '  check         Find the things a project declares, then check each of them', `${indent}against the schema notes it names`, '  ab            ab things', ''].join('\n'),
+      ['Commands:', '  ab            ab things', '  check         Find the things a project declares, then check each of them', `${indent}against the schema notes it names`, ''].join('\n'),
     );
     for (const line of text.split('\n')) expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);
   });
@@ -82,6 +82,59 @@ describe('helpText', () => {
       ].join('\n'),
     );
     for (const line of text.split('\n')) expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);
+  });
+
+  // @lat: [[tests/cli-core#Help#Command groups]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Command groups in help]] {level: unit}
+  it('lists grouped commands after the ungrouped ones, a section per group headed by its summary in ALL_GROUPS order, commands sorted by name', () => {
+    const text = helpText(
+      [
+        command('trace', { group: 'Traceability' }),
+        command('init'),
+        command('search', { group: 'Search and read' }),
+        command('impact', { group: 'Traceability' }),
+        command('help'),
+        command('refs', { group: 'Search and read' }),
+      ],
+      { json: GLOBALS.json! },
+    );
+    expect(text).toContain(
+      [
+        'Options:',
+        '  --json    machine-readable output',
+        '',
+        'Commands:',
+        '  help      help things',
+        '  init      init things',
+        '',
+        'Search and read the graph:',
+        '  refs      refs things',
+        '  search    search things',
+        '',
+        'Trace between code and requirements:',
+        '  impact    impact things',
+        '  trace     trace things',
+        '',
+        'Run tg help',
+      ].join('\n'),
+    );
+  });
+
+  // @lat: [[tests/cli-core#Help#Unlisted command group]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Unlisted command group]] {level: unit}
+  it('lists a group missing from ALL_GROUPS under its own name, right after the ungrouped commands, such groups sorted by name', () => {
+    const text = helpText(
+      [command('trace', { group: 'Traceability' }), command('zap', { group: 'Zeta' }), command('init'), command('cut', { group: 'Alpha' })],
+      { json: GLOBALS.json! },
+    );
+    const headings = text.split('\n').filter((l) => /^[A-Z].*:$/.test(l));
+    expect(headings.slice(headings.indexOf('Commands:'))).toEqual(['Commands:', 'Alpha:', 'Zeta:', 'Trace between code and requirements:']);
+  });
+
+  it('leaves out the Commands section when every command has a group', () => {
+    const text = helpText([command('search', { group: 'Search' })], { json: GLOBALS.json! });
+    expect(text).not.toContain('Commands:');
+    expect(text).toContain('\nSearch:\n  search    search things\n\n');
   });
 
   // @lat: [[tests/cli-core#Help#Deprecated options]]
@@ -220,6 +273,39 @@ describe('commandHelpText', () => {
         '',
         'Global options:',
         '  --json             machine-readable output',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  // @lat: [[tests/cli-core#Help#Command groups]]
+  it('lists grouped sub-commands in a section per group, sorted by name, the sub-commands in declared order', () => {
+    const cmd = command('hook', {
+      subCommands: {
+        zeta: command('zeta', { group: 'Later' }),
+        stop: command('stop'),
+        alpha: command('alpha', { group: 'Later' }),
+        start: command('start', { group: 'Agents' }),
+      },
+    });
+    expect(commandHelpText(cmd, {})).toBe(
+      [
+        'Usage: tg hook zeta',
+        '       tg hook stop',
+        '       tg hook alpha',
+        '       tg hook start',
+        '',
+        'hook things',
+        '',
+        'Subcommands:',
+        '  hook stop   stop things',
+        '',
+        'Agents:',
+        '  hook start  start things',
+        '',
+        'Later:',
+        '  hook zeta   zeta things',
+        '  hook alpha  alpha things',
         '',
       ].join('\n'),
     );

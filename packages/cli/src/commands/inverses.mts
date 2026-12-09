@@ -13,7 +13,7 @@ import {
   type NoteInput,
 } from '@typedgraph/core';
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
+import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { VAULT_FLAG } from '../config.mjs';
 
@@ -86,6 +86,7 @@ const INVERSES_FLAGS = flags({
 
 export const inverses = command({
   name: 'inverses',
+  group: EDIT_GROUP,
   summary: 'Write the missing end of inverse and symmetric edges in a vault, and fix ends that disagree (dry run unless --write)',
   flags: INVERSES_FLAGS,
   noProject: true,

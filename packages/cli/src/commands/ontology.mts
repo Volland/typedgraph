@@ -376,6 +376,7 @@ function runCheck(ctx: Ctx, set: SchemaSet, folder: string): number {
 export const ontology = command({
   name: 'ontology',
   summary: 'List the types and edge types of the project ontology (Types/ or the configured schema folder), or check written typed edges against it',
+  group: 'Ontology and schema',
   subCommands: {
     '': command({
       name: '',

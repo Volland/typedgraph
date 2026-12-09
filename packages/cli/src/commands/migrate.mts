@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { DEFAULT_SCHEMA_FOLDER, isSpecTarget, LatIndex, parseMarkdown, readSchemaNote, schemaSetFromNotes, splitFrontmatter, type EdgeTypeSchema, type SchemaSet, type Section, type SpecIndex } from '@typedgraph/core';
 import { parse as parseYaml } from 'yaml';
-import { command, EXIT_ERROR, EXIT_OK, register, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, SETUP_GROUP, type Ctx } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { existingDocsDir, type DocsDir } from '../root.mjs';
@@ -469,6 +469,7 @@ function summary(plan: MigrationPlan): string[] {
 // @tg: implements:: [[openspec:tg-migrate#Setup swap]]
 export const migrate = command({
   name: 'migrate',
+  group: SETUP_GROUP,
   summary: 'Migrate a lat.md project to an ontology-aware tg project: type files, turn links into typed edges with metadata, upgrade @lat comments, swap the agent setup',
   args: [{ name: 'dir', kind: 'string', default: '.', description: 'project to migrate' }],
   flags: {

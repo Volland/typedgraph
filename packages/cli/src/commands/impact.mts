@@ -1,4 +1,4 @@
-import { command, EXIT_ERROR, EXIT_OK, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, TRACEABILITY_GROUP } from '../cli.mjs';
 import { computeImpact, ImpactInputError, type Impact } from '../impact.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import type { Formatter, StyleOptions } from '../colors.mjs';
@@ -53,6 +53,7 @@ export function impactText(fmt: Formatter<StyleOptions>, r: Impact): string {
 // @tg: implements:: [[openspec:tg-impact#Stable JSON output]]
 export const impact = command({
   name: 'impact',
+  group: TRACEABILITY_GROUP,
   summary: 'Show the requirements, decisions, constraints, tests and docs that code or a diff touches, and the coverage a diff removes',
   args: [{ name: 'target', kind: 'string', variadic: true, description: 'a file or path#symbol (a lat.md or spec file means its sections or requirements)' }],
   flags: {

@@ -1,4 +1,4 @@
-import { command, register } from '../cli.mjs';
+import { command, EDIT_GROUP, register } from '../cli.mjs';
 import { planRecord } from '../write.mjs';
 import { writeCommand } from './write-output.mjs';
 
@@ -6,6 +6,7 @@ import { writeCommand } from './write-output.mjs';
 // @tg: implements:: [[openspec:tg-write#Dry run and base hash]]
 export const record = command({
   name: 'record',
+  group: EDIT_GROUP,
   summary: 'Add a typed section (a decision, constraint, concept...) to the lat.md docs: a diff first, written with --write',
   args: [{ name: 'type', kind: 'string', required: true, description: 'the type of the section, as tg ontology lists it' }],
   flags: {

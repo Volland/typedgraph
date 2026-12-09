@@ -182,6 +182,7 @@ function stopReason(root: string): { reason: string | null; errors: number } {
 export const hook = command({
   name: 'hook',
   summary: 'Handle agent hook events (called by agent hooks, not directly)',
+  group: 'Agent integration',
   subCommands: {
     // Words that name no hook event end up here.
     '': {

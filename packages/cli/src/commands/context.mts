@@ -1,10 +1,11 @@
-import { command, EXIT_ERROR, EXIT_OK, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, TRACEABILITY_GROUP } from '../cli.mjs';
 import { computeContext, contextMarkdown, ContextInputError, type Context } from '../context.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 
 // @tg: implements:: [[openspec:tg-context#Context command]]
 export const context = command({
   name: 'context',
+  group: TRACEABILITY_GROUP,
   summary: 'Show the intent that binds code: requirements, decisions, constraints, debt, tests and owners, ranked, cited and cut to a token budget',
   args: [{ name: 'target', kind: 'string', variadic: true, description: 'a file, path#symbol, lat.md section or spec requirement' }],
   flags: {

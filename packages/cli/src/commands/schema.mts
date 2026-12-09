@@ -184,6 +184,7 @@ const schemaImport: Command = {
 export const schema = command({
   name: 'schema',
   summary: 'Export schema notes as SHACL or import SHACL shapes into schema notes',
+  group: 'Ontology and schema',
   subCommands: { export: schemaExport, import: schemaImport },
   noProject: true,
 });

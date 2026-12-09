@@ -1,6 +1,7 @@
 import type { Formatter, StyleKey, StyleOptions } from '../colors.mjs';
 import type { ArgInfo, FlagInfo } from './args.mjs';
 import type { Command } from './command.mjs';
+import { ALL_GROUPS, GROUPS_BY_NAME } from './groups.mjs';
 
 /**
  * Help text in pieces: a plain string, or a `[style key, text]` pair. Layout measures the plain text, and only
@@ -152,31 +153,56 @@ function byDeprecation(flags: Record<string, FlagInfo>): [current: Record<string
   return [Object.fromEntries(entries.filter(([, f]) => !f.deprecated)), Object.fromEntries(entries.filter(([, f]) => f.deprecated))];
 }
 
+/** Sorts by plain code-unit order, the same on every machine and locale. */
+function byName<T>(key: (item: T) => string): (a: T, b: T) => number {
+  return (a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
+}
+
 /**
- * The main help: usage and summary, global options, then every command with its summary. Options, deprecated options and commands
- * share one label column, at least eight characters wide, and summaries wrap like option descriptions.
+ * Help sections for commands, each given with the label it is listed by: the ones without a `group` under
+ * `title` (`Commands`, or `Subcommands` in a command's help), then one section per group: first the groups missing
+ * from `ALL_GROUPS`, headed by their names and sorted by name, then the others in `ALL_GROUPS` order, each headed
+ * by its summary. With `sort`, the commands of each section are sorted by label too; otherwise they keep the order
+ * given.
+ */
+// @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
+export function commandSections(commands: readonly (readonly [label: string, command: Command])[], sort = false, title = 'Commands'): [title: string, rows: Row[]][] {
+  const sections = new Map<string, Row[]>([[title, []]]);
+  const groups = [...new Set(commands.flatMap(([, c]) => (c.group === undefined ? [] : [c.group])))].sort(byName((g: string) => g));
+  for (const group of groups) sections.set(group, []);
+  const ordered = sort ? [...commands].sort(byName(([label]) => label)) : commands;
+  for (const [label, c] of ordered) sections.get(c.group ?? title)!.push(row([['cliCommand', label]], c.summary));
+  return [...sections].sort((a, b) => ALL_GROUPS.findIndex(g => g.name === a[0]) - ALL_GROUPS.findIndex(g => g.name === b[0])).map(([key, value]) => [GROUPS_BY_NAME[key]?.summary ?? key, value] as [string, Row[]]);
+}
+
+/** Help lines for sections in one column: each non-empty section's `Title:` in the heading style, its rows, then a blank line. */
+function sectionLines(sections: readonly (readonly [string, readonly Row[]])[], width: number, fmt?: Formatter<StyleOptions>): string[] {
+  return sections.flatMap(([title, rows]) => (rows.length ? [render([['cliHeading', `${title}:`]], fmt), ...optionLines(rows, width, fmt), ''] : []));
+}
+
+/**
+ * The main help: usage and summary, global options, then every command with its summary, sorted by name: those
+ * without a group under `Commands:`, then a section per group, as `commandSections` orders them. Options, deprecated options and
+ * commands share one label column, at least eight characters wide, and summaries wrap like option descriptions.
  */
 // @tg: implements:: [[openspec:tg-cli#Colored help]] {reviewed: "fp:f21c15bd16af"}
 export function helpText(commands: readonly Command[], globalFlags: Record<string, FlagInfo>, fmt?: Formatter<StyleOptions>): string {
-  const commandList = commands.map((c) => row([['cliCommand', c.name]], c.summary));
+  const commandList = commandSections(commands.map((c) => [c.name, c] as const), true);
   const [current, deprecated] = byDeprecation(globalFlags);
-  const rows = [optionRows(current), optionRows(deprecated)];
-  const column = Math.max(labelWidth([...rows.flat(), ...commandList]), 8);
+  const options: [string, Row[]][] = [
+    ['Options', optionRows(current)],
+    ['Deprecated options', optionRows(deprecated)],
+  ];
+  const column = Math.max(labelWidth([...options, ...commandList].flatMap(([, rows]) => rows)), 8);
   const heading = (title: string) => render([['cliHeading', `${title}:`]], fmt);
-  const lines = optionLines(commandList, column, fmt);
   const command: Piece[] = [['cliPlaceholder', '<command>']];
   return [
     `${heading('Usage')} ${render([...commandPath([]), ' ', ...optional([['cliPlaceholder', 'options']]), ' ', ...command, ' ', ...optional([['cliPlaceholder', 'args']])], fmt)}`,
     '',
     ...summaryLines('map, check and query docs and code as a typed graph', fmt),
     '',
-    heading('Options'),
-    ...optionLines(rows[0]!, column, fmt),
-    '',
-    ...(rows[1]!.length ? [heading('Deprecated options'), ...optionLines(rows[1]!, column, fmt), ''] : []),
-    heading('Commands'),
-    ...lines,
-    '',
+    ...sectionLines(options, column, fmt),
+    ...sectionLines(commandList, column, fmt),
     render(['Run ', ...commandPath(['help']), ' ', ...command, ' or ', ...commandPath([]), ' ', ...command, ' ', ['cliFlag', '--help'], ' for its options.'], fmt),
     '',
   ].join('\n');
@@ -244,16 +270,18 @@ export function usageText(cmd: Command, path: readonly string[] = [cmd.name], fm
 }
 
 /**
- * Help rows for sub-commands: the path after `tg` (`ontology check`) and the summary, the main command (`''`)
+ * Sub-commands with the label help lists them by: the path after `tg` (`ontology check`), the main command (`''`)
  * first under the parent's own path (`ontology`).
  */
-export function commandRows(subCommands: Record<string, Command>, path: readonly string[] = []): Row[] {
-  return subCommandEntries(subCommands).map(([name, c]) => row([['cliCommand', (name ? [...path, name] : path).join(' ')]], c.summary));
+function subCommandLabels(subCommands: Record<string, Command>, path: readonly string[]): [label: string, command: Command][] {
+  return subCommandEntries(subCommands).map(([name, c]) => [(name ? [...path, name] : path).join(' '), c]);
 }
 
 /**
- * Help for one command or sub-command: usage, summary, its sub-commands, arguments and options, then the global
- * options it does not override, all in one aligned column. `path` is how it is called (`['schema', 'export']`).
+ * Help for one command or sub-command: usage, summary, its sub-commands (those without a group under
+ * `Subcommands:`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order), arguments
+ * and options, then the global options it does not override, all in one aligned column. `path` is how it is called
+ * (`['schema', 'export']`).
  * The arguments and options of a command with a main command (`subCommands['']`) are those of the main command.
  */
 // @tg: implements:: [[cli#Help]]
@@ -263,7 +291,7 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
   const [own, ownDeprecated] = byDeprecation(self.flags ?? {});
   const [globals, globalsDeprecated] = byDeprecation(Object.fromEntries(Object.entries(globalFlags).filter(([name]) => !(name in (self.flags ?? {})))));
   const sections: [string, Row[]][] = [
-    ['Subcommands', commandRows(cmd.subCommands ?? {}, path)],
+    ...commandSections(subCommandLabels(cmd.subCommands ?? {}, path), false, 'Subcommands'),
     ['Arguments', argRows(self.args ?? [])],
     ['Options', optionRows(own)],
     ['Deprecated options', optionRows(ownDeprecated)],
@@ -272,12 +300,11 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
   ];
   // One column for every section, so the descriptions line up.
   const width = labelWidth(sections.flatMap(([, rows]) => rows));
-  const heading = (title: string) => render([['cliHeading', `${title}:`]], fmt);
   return [
-    `${heading('Usage')} ${usageText(cmd, path, fmt)}`,
+    `${render([['cliHeading', 'Usage:']], fmt)} ${usageText(cmd, path, fmt)}`,
     '',
     ...summaryLines(cmd.summary, fmt),
     '',
-    ...sections.flatMap(([title, rows]) => (rows.length ? [heading(title), ...optionLines(rows, width, fmt), ''] : [])),
+    ...sectionLines(sections, width, fmt),
   ].join('\n');
 }

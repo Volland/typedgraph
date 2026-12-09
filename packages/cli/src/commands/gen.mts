@@ -30,7 +30,7 @@ import kiroSteering from '../../templates/specs/kiro-steering.md';
 import adrTemplate from '../../templates/specs/adr-template.md';
 import adrFirst from '../../templates/specs/adr-first.md';
 import { detectSpecs, forSpecs, forStage, SPEC_SETUPS, SPEC_STAGES, specOntology, specSection, type SpecStage } from '../specs.mjs';
-import { command, EXIT_ERROR, EXIT_OK, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, LOWLEVEL_SETUP_GROUP, register } from '../cli.mjs';
 import { detectIntegrations, forIntegrations, INTEGRATION_IDS, parseIntegrations } from '../integrations.mjs';
 import { DEFAULT_TEMPLATES_FOLDER, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { DEFAULT_SCHEMA_FOLDER } from '@typedgraph/core';
@@ -113,6 +113,7 @@ const TARGETS: Record<string, string> = {
 // @tg: implements:: [[openspec:spec-frameworks#Skills follow the frameworks]]
 export const gen = command({
   name: 'gen',
+  group: LOWLEVEL_SETUP_GROUP,
   summary: 'Print agent instructions, skills, spec framework patch blocks and the spec ontology (tg gen <target>; an unknown target lists them all)',
   args: [{ name: 'target', kind: 'string', required: true, description: 'file to print; an unknown target lists them all' }],
   flags: {

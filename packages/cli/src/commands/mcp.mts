@@ -5,6 +5,7 @@ import { bareTarget, proposerProblem } from '../write.mjs';
 export const mcp = command({
   name: 'mcp',
   summary: 'Start the MCP server over stdio',
+  group: 'Agent integration',
   flags: {
     'proposed-by': { kind: 'string', placeholder: 'target', description: 'the TeamAgent section of this agent; every tg_record write adds proposed_by:: to it' },
   },

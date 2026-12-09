@@ -66,6 +66,14 @@ Aliases share a line, and a string or choice option shows its raw placeholder, e
 
 `helpText` prints the global options and then every command with its summary; options and commands share one column, padded to the longest label (at least eight characters).
 
+### Command groups
+
+The main help lists commands without a `group` under `Commands:`, then a section per group, headed by its summary, in `ALL_GROUPS` order, commands by name; a command's help keeps ungrouped sub-commands under `Subcommands:` in declared order.
+
+### Unlisted command group
+
+A group missing from `ALL_GROUPS` is headed by its name and listed right after `Commands:`, such groups sorted by name, before the listed groups.
+
 ### Wrapped command summaries
 
 A command summary that would run past 80 columns in the main help wraps at word boundaries, continued under the summary column, like an option description.

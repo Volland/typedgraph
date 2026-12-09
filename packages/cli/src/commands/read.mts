@@ -57,6 +57,7 @@ function around(project: Project, file: string, line: number): string[] {
 export const locate = command({
   name: 'locate',
   summary: 'Find sections by id, short id or fuzzy name',
+  group: 'Search and read',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section id, short id or name (words are joined)' }],
   run(ctx, args) {
     const project = open(ctx);
@@ -88,6 +89,7 @@ function refsOfSection(index: LatIndex, s: Section) {
 export const section = command({
   name: 'section',
   summary: 'Show a section with its content, outgoing references and incoming references',
+  group: 'Search and read',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section id, short id or name (words are joined)' }],
   run(ctx, args) {
     const project = open(ctx);
@@ -144,6 +146,7 @@ export const section = command({
 export const refs = command({
   name: 'refs',
   summary: 'Find sections and code that reference a section',
+  group: 'Search and read',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section whose references to find (words are joined)' }],
   flags: {
     scope: { kind: 'choice', choices: ['md', 'code', 'md+code'], description: 'where to look for references (default: md+code)' },
@@ -187,6 +190,7 @@ export const refs = command({
 export const expand = command({
   name: 'expand',
   summary: 'Expand [[refs]] in text to section locations',
+  group: 'Search and read',
   args: [{ name: 'text', kind: 'string', variadic: true, description: 'text with [[refs]] to expand (words are joined; or --stdin)' }],
   flags: {
     stdin: { kind: 'bool', description: 'read the text from standard input' },

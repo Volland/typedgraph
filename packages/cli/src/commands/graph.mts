@@ -1,6 +1,6 @@
 import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, type CodeMode, type QueryResult, type Value } from '@typedgraph/core';
 import { parseYaml } from '@typedgraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
@@ -24,6 +24,7 @@ function cell(v: Value): string {
 
 export const cypher = command({
   name: 'cypher',
+  group: QUERY_GROUP,
   summary: 'Run a read-only openCypher query over the section graph',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query (words are joined)' }],
   flags: {
@@ -79,6 +80,7 @@ export const cypher = command({
 
 export const edges = command({
   name: 'edges',
+  group: QUERY_GROUP,
   summary: 'List @lat and @tg annotation edges (code to section or requirement) with type, sign and properties',
   flags: {
     type: { kind: 'string', placeholder: 'type', description: 'only edges of this type' },

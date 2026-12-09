@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, sym
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@typedgraph/core';
 import { existingDocsDir } from '../root.mjs';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, SETUP_GROUP } from '../cli.mjs';
 import { formatFinding } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
 import { readOkfNotes } from '../okf.mjs';
@@ -85,6 +85,7 @@ const EXPORT_FLAGS = flags({
 // @tg: implements:: [[openspec:lat-vault-integration#Safe export target]]
 export const exportCmd = command({
   name: 'export',
+  group: SETUP_GROUP,
   summary: 'Project vault notes into a lat.md folder (lossy) or an OKF bundle, with a report',
   args: [{ name: 'outDir', kind: 'string', required: true, description: 'folder to write the export into' }],
   flags: EXPORT_FLAGS,
@@ -147,6 +148,7 @@ export const exportCmd = command({
 // @tg: implements:: [[openspec:lat-vault-integration#Import]]
 export const importCmd = command({
   name: 'import',
+  group: SETUP_GROUP,
   summary: 'Adopt an existing lat.md/ folder into the current vault or project, by copy or mount',
   args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', description: 'a lat.md/ folder, or a project that has one' }],
   flags: {

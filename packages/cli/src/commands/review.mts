@@ -1,4 +1,4 @@
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, TRACEABILITY_GROUP } from '../cli.mjs';
 import { DriftInputError } from '../drift.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { computeReview, ReviewInputError, type Review } from '../review.mjs';
@@ -8,6 +8,7 @@ import { DEFAULT_MAX_BYTES, MIN_MAX_BYTES, reviewMarkdown, reviewText } from '..
 // @tg: implements:: [[openspec:tg-review#Review exit codes]]
 export const review = command({
   name: 'review',
+  group: TRACEABILITY_GROUP,
   summary: 'Summarize a diff for its pull request: intent touched, binding constraints, lost coverage, tests to run, doc edges, drift, trace gaps and unapproved decisions',
   flags: {
     since: { kind: 'string', placeholder: 'ref', description: 'review the diff from the merge base of <ref> and HEAD to the working tree (required)' },

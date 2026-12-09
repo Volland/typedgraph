@@ -23,6 +23,7 @@ function open(ctx: Ctx): Project | null {
 export const search = command({
   name: 'search',
   summary: 'Search sections: lexical by default, hybrid when embeddings are configured',
+  group: 'Search and read',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'what to search for (words are joined)' }],
   flags: {
     limit: { kind: 'int', placeholder: 'N', description: 'number of results' },
@@ -88,6 +89,7 @@ export const search = command({
 export const reindex = command({
   name: 'reindex',
   summary: 'Rebuild the derived embedding cache in .tg/',
+  group: 'Search and read',
   async run(ctx) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;

@@ -1,4 +1,4 @@
-import { command, register } from '../cli.mjs';
+import { command, EDIT_GROUP, register } from '../cli.mjs';
 import { planLink } from '../write.mjs';
 import { writeCommand } from './write-output.mjs';
 
@@ -6,6 +6,7 @@ import { writeCommand } from './write-output.mjs';
 // @tg: implements:: [[openspec:tg-write#Dry run and base hash]]
 export const link = command({
   name: 'link',
+  group: EDIT_GROUP,
   summary: 'Add one typed edge line to an existing lat.md section: a diff first, written with --write',
   args: [
     { name: 'section', kind: 'string', required: true, description: 'the section, as tg locate prints it' },

@@ -5,6 +5,12 @@ import type { GLOBAL_FLAGS } from '../cli.mjs';
 export interface Command {
   name: string;
   summary: string;
+  /**
+   * Help section that lists this command (`Search and read`); a command without one is listed under `Commands:`
+   * (`Subcommands:` in its parent's help), and each group gets a section of its own after it, headed by the group's
+   * summary and in the order of `ALL_GROUPS`; a group missing there is headed by its name and comes first.
+   */
+  group?: string;
   /** Options of this command. Keys that share one `FlagInfo` object are aliases (`-h, --help`). */
   flags?: Record<string, FlagInfo>;
   /** Positional arguments, in order. */
