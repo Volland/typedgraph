@@ -7,6 +7,7 @@ import { formatLocation, type Formatter, type StyleOptions, formatMessage } from
 import { usageText } from '../cli/help.mjs';
 import { sarifLog } from '../sarif.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
+import { codeFilter, IGNORE_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
 
 
 /** Short descriptions for SARIF rules, from the TGS specification's diagnostics table. */
@@ -44,8 +45,6 @@ const RULES: Record<string, string> = {
 };
 
 const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
-/** The finding codes of `--only` or `--ignore`, already split and trimmed by the parser; `null` when the option is not given. */
-const codes = (v: string[] | undefined) => (v === undefined ? null : new Set(v.filter(Boolean)));
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Every markdown and AsciiDoc note under the vault (dot folders skipped), read-only, with parsed frontmatter. */
@@ -72,12 +71,12 @@ function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
   return sarifLog(findings.map((f) => ({ code: f.code, severity: f.severity, message: f.message, uri: f.path === null ? null : uri(f.path), line: f.line })), RULES);
 }
 
-// @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09"}
+// @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09", reviewed: "fp:3dc1f5eb2516"}
 // @lat: [[cli#Vault validation]]
-// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]]
-// @tg: implements:: [[openspec:tg-validate#Selecting findings]]
-// @tg: implements:: [[openspec:tg-validate#Output formats]]
-// @tg: implements:: [[openspec:tg-validate#Missing ontology]]
+// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:3dc1f5eb2516"}
+// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:3dc1f5eb2516"}
+// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:3dc1f5eb2516"}
+// @tg: implements:: [[openspec:tg-validate#Missing ontology]] {reviewed: "fp:3dc1f5eb2516"}
 async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>): Promise<number> {
   const started = Date.now();
   const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');
@@ -92,14 +91,13 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
     return EXIT_ERROR;
   }
   const notes = await readVault(vault);
-  const only = codes(flags.get('only'));
-  const ignore = codes(flags.get('ignore')) ?? new Set<string>();
+  const filter = codeFilter(flags.get('only'), flags.get('ignore'));
   const findings = validateVault(notes, {
     schemaFolder: schema.folder,
     schemaOnly: flags.get('schema-only'),
     frontmatterEdges: flags.get('frontmatter-edges'),
     parseYaml,
-  }).filter((f) => (!only || only.has(f.code)) && !ignore.has(f.code));
+  }).filter((f) => filter.keeps(f.code));
   const errors = findings.filter((f) => f.severity === 'error').length;
   const warnings = findings.length - errors;
   const failed = errors > 0 || (flags.get('strict') && warnings > 0);
@@ -114,8 +112,8 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
 const VALIDATE_FLAGS = flags({
   vault: VAULT_FLAG,
   'schema-folder': { ...SCHEMA_FOLDER_FLAG, description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json, else Types/)' },
-  only: { kind: 'string', separator: ',', placeholder: 'code', description: 'report only these comma-separated finding codes' },
-  ignore: { kind: 'string', separator: ',', placeholder: 'code', description: 'skip these comma-separated finding codes' },
+  only: ONLY_FLAG,
+  ignore: IGNORE_FLAG,
   'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
   'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
   strict: { kind: 'bool', description: 'exit 1 on warnings too' },

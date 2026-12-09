@@ -1,9 +1,11 @@
-import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, edgeName, joinParts, msg, propertyName, propertyValue, typeName, type Message, type MessagePart } from '@typedgraph/core';
+import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, isSchemaNote, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, edgeName, joinParts, msg, propertyName, propertyValue, typeName, type Message, type MessagePart } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
+import { codeFilter, IGNORE_FLAG, IGNORE_MISSING_ONTOLOGY_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
+import { MISSING_ONTOLOGY } from '../schema-folder.mjs';
 import { TypedMap } from '../cli/args.mjs';
 import { Formatter, formatFinding, StyleOptions } from '../colors.mjs';
 
@@ -17,11 +19,22 @@ const BUILTIN_PROPS = new Set(['id', 'test']);
 /** Labels every node of a kind has; they say nothing about its type in the ontology. */
 const GENERIC_LABELS = new Set(['Section', ELEMENT_LABEL]);
 
-function load(ctx: Ctx, flags: TypedMap<{'schema-folder'?: string}>): { set: SchemaSet; folder: string } | { error: string } {
+/** The ontology of a schema folder, and whether the folder gives any schema notes at all. */
+interface Loaded {
+  set: SchemaSet;
+  folder: string;
+  /** False when the folder holds no schema note (`isSchemaNote`): it is missing, is not a directory, or none is readable. */
+  hasSchemaNotes: boolean;
+  /** The "No ontology declared" message for this folder, naming its markdown notes when there are some; set only when `hasSchemaNotes` is false. */
+  noOntology: string | null;
+}
+
+function load(ctx: Ctx, flags: TypedMap<{'schema-folder'?: string}>): Loaded | { error: string } {
   const { folder, error } = resolveSchemaFolder(ctx.root, flags.get('schema-folder'));
   if (error) return { error };
   const notes = readSchemaNotes(ctx.root, folder);
-  return { set: schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter))), folder };
+  const hasSchemaNotes = notes.some((n) => isSchemaNote(n, folder));
+  return { set: schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter))), folder, hasSchemaNotes, noOntology: hasSchemaNotes ? null : noOntologyMessage(folder, notes) };
 }
 
 /** The supertype a property of `type` comes from, or null when the type declares it itself. */
@@ -166,15 +179,19 @@ export function ontologyJson(set: SchemaSet, folder: string) {
 }
 
 // @tg: implements:: [[openspec:tg-cli#Ontology listing]]
-// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
-// @tg: implements:: [[openspec:tg-cli#Colored ontology listing]]
-function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
+// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]] {reviewed: "fp:cc9e00640dad"}
+// @tg: implements:: [[openspec:tg-cli#Colored ontology listing]] {reviewed: "fp:cc9e00640dad"}
+function runList(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; ignore?: string[] }>): number {
+  if (!hasSchemaNotes && !flags.get('ignore')?.includes(MISSING_ONTOLOGY)) {
+    ctx.err(`${noOntology}\n`);
+    return EXIT_ERROR;
+  }
   if (ctx.json) {
     ctx.out(`${JSON.stringify(ontologyJson(set, folder), null, 2)}\n`);
     return EXIT_OK;
   }
   if (set.schemas.size + set.edgeTypes.size === 0) {
-    ctx.out(`${noOntologyMessage(folder)}\n`);
+    ctx.out(`No types or edge types declared in ${folder}.\n`);
     return EXIT_OK;
   }
   const { fmt } = ctx;
@@ -230,6 +247,9 @@ export interface OntologyFinding {
   /** `message` with its names marked, for colored output; left out of `--json`. */
   messageParts?: MessagePart[];
 }
+
+/** A finding of `tg ontology check`: an ontology finding, or the missing ontology itself, on the schema folder with no line. */
+type CheckFinding = Omit<OntologyFinding, 'kind' | 'line'> & { kind: OntologyFinding['kind'] | typeof MISSING_ONTOLOGY; line: number | null };
 
 class OntologyError extends Error {
   constructor(message: string) {
@@ -343,8 +363,9 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
 }
 
 // @tg: implements:: [[openspec:tg-cli#Ontology check]]
-// @tg: implements:: [[openspec:document-elements#Document shape validation]]
-function runCheck(ctx: Ctx, set: SchemaSet, folder: string): number {
+// @tg: implements:: [[openspec:document-elements#Document shape validation]] {reviewed: "fp:f6187ecd9e55"}
+function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; only?: string[]; ignore?: string[] }>): number {
+  const filter = codeFilter(flags.get('only'), flags.get('ignore'));
   let project: Project;
   try {
     project = new Project(ctx.root, { schemaFolder: folder });
@@ -358,17 +379,28 @@ function runCheck(ctx: Ctx, set: SchemaSet, folder: string): number {
   const graph = buildLatGraph(project.index(), { code: { mode: 'annotated', files: project.codeSources() }, specs: project.specIndex(), schemas: set }).graph;
   const documents = checkDocuments(project.index(), project.specIndex(), set).map((d): OntologyFinding => ({ kind: d.kind, file: d.file, line: d.line, edge: '', message: d.message, ...(d.messageParts ? { messageParts: d.messageParts } : {}) }));
   const { fmt } = ctx;
-  const findings = [...checkOntology(graph, set), ...documents].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.message.localeCompare(b.message));
+  const missing: CheckFinding[] = hasSchemaNotes ? [] : [{ kind: MISSING_ONTOLOGY, file: folder.replace(/\/$/, '') || '.', line: null, edge: '', message: noOntology ?? '' }];
+  // The missing ontology comes first; the rest by file, line and message.
+  const findings = [
+    ...missing,
+    ...[...checkOntology(graph, set), ...documents].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.message.localeCompare(b.message)),
+  ].filter((f) => filter.keeps(f.kind));
+  // Hidden by --only alone, a missing ontology still gets a word on stderr; --ignore missing-ontology silences it.
+  if (!hasSchemaNotes && filter.only && !filter.only.has(MISSING_ONTOLOGY) && !filter.ignore.has(MISSING_ONTOLOGY)) {
+    const only = [...filter.only, MISSING_ONTOLOGY].join(',');
+    ctx.err(`${fmt.warning('warning')} ${noOntology} --only hides the ${MISSING_ONTOLOGY} finding: report it with --only ${only}, or pass --ignore ${MISSING_ONTOLOGY} to skip it without this warning.\n`);
+  }
   if (ctx.json) {
     ctx.out(`${toJson({ folder, findings })}\n`);
-  } else if (set.schemas.size + set.edgeTypes.size === 0) {
-    ctx.out(`No ontology declared in ${folder}; nothing to check.\n`);
-  } else if (!findings.length) {
-    ctx.out(`${fmt.success(`All typed edges agree with the ontology in ${folder}.`)}\n`);
-  } else {
+  } else if (findings.length) {
     // Edge, type and property names and values get the styles of the `tg ontology` listing.
     for (const f of findings) ctx.out(`- ${formatFinding(fmt, f.file, f.line, f.message, f.messageParts)}\n`);
-    ctx.out(`\n${fmt.error(`${findings.length} finding${findings.length === 1 ? '' : 's'}.`)} ${fmt.instructions('Run tg ontology to see the declared types and edges.')}\n`);
+    const hint = set.schemas.size + set.edgeTypes.size ? ` ${fmt.instructions('Run tg ontology to see the declared types and edges.')}` : '';
+    ctx.out(`\n${fmt.error(`${findings.length} finding${findings.length === 1 ? '' : 's'}.`)}${hint}\n`);
+  } else if (set.schemas.size + set.edgeTypes.size === 0) {
+    ctx.out(`No types or edge types declared in ${folder}; nothing to check.\n`);
+  } else {
+    ctx.out(`${fmt.success(`All typed edges agree with the ontology in ${folder}.`)}\n`);
   }
   return findings.length ? EXIT_FINDINGS : EXIT_OK;
 }
@@ -378,13 +410,14 @@ export const ontology = command({
   summary: 'List the types and edge types of the project ontology (Types/ or the configured schema folder), or check written typed edges against it',
   flags: {
     'schema-folder': SCHEMA_FOLDER_FLAG,
+    ignore: IGNORE_MISSING_ONTOLOGY_FLAG,
   },
   runsAlone: true,
   subCommands: {
     check: command({
       name: 'check',
       summary: 'Check the typed edges written in docs and code against the ontology',
-      flags: { 'schema-folder': SCHEMA_FOLDER_FLAG },
+      flags: { 'schema-folder': SCHEMA_FOLDER_FLAG, only: ONLY_FLAG, ignore: IGNORE_FLAG },
       run: withOntology(runCheck),
     }),
   },
@@ -399,15 +432,15 @@ export const ontology = command({
   },
 });
 
-/** Load the ontology from the schema folder the options name, then run `task` on it. */
-function withOntology(task: (ctx: Ctx, set: SchemaSet, folder: string) => number): (ctx: Ctx, args: string[], flags: TypedMap<{'schema-folder'?: string}>) => number {
+/** Load the ontology from the schema folder the options name, then run `task` on it with the options. */
+function withOntology<F extends TypedMap<{'schema-folder'?: string}>>(task: (ctx: Ctx, loaded: Loaded, flags: F) => number): (ctx: Ctx, args: string[], flags: F) => number {
   return (ctx, _args, flags) => {
     const loaded = load(ctx, flags);
     if ('error' in loaded) {
       ctx.err(`${loaded.error}\n`);
       return EXIT_ERROR;
     }
-    return task(ctx, loaded.set, loaded.folder);
+    return task(ctx, loaded, flags);
   };
 }
 

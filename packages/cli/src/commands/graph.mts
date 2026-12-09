@@ -5,6 +5,7 @@ import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { MISSING_ONTOLOGY, missingOntology } from '../schema-folder.mjs';
+import { IGNORE_MISSING_ONTOLOGY_FLAG } from '../finding-flags.mjs';
 
 // @tg: implements:: [[openspec:code-layer#Code mode setting]]
 function codeMode(flag: string | true | undefined, env: string | undefined): CodeMode {
@@ -30,7 +31,7 @@ export const cypher = command({
   flags: {
     code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: 'code nodes to add to the graph (default: TG_CODE, else annotated)' },
     'schema-folder': SCHEMA_FOLDER_FLAG,
-    ignore: { kind: 'choice', separator: ',', choices: [MISSING_ONTOLOGY], description: 'codes to ignore (comma-separated)' }
+    ignore: IGNORE_MISSING_ONTOLOGY_FLAG,
   },
   run(ctx, args, flags) {
     const query = args.join(' ').trim();

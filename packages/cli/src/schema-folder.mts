@@ -4,7 +4,7 @@ import { isSchemaNote, MISSING_ONTOLOGY, noOntologyMessage, type NoteInput } fro
 import type { ExistingNote } from '@typedgraph/core/src/shacl.js';
 import { parseNote } from '@typedgraph/node-vault';
 
-/** Finding code of `tg validate`, and the code `--ignore` takes in `tg schema` and `tg cypher`, when there is no ontology to read. */
+/** Finding code of `tg validate` and `tg ontology check`, and the code `--ignore` takes in `tg cypher` and `tg ontology`, when there is no ontology to read. */
 export { MISSING_ONTOLOGY };
 
 /**

@@ -22,6 +22,17 @@ async function tg(cwd: string, args: string[]) {
   return { code, out };
 }
 
+/** Like `tg`, with stdout and stderr apart. */
+async function tgSplit(cwd: string, args: string[]) {
+  let out = '';
+  let err = '';
+  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {}, stdin: () => '' };
+  const code = await run(args, io);
+  return { code, out, err };
+}
+
+const NO_ONTOLOGY = 'No ontology declared: Types/ has no schema notes. Run tg init to install one of the packaged ontologies, or add schema notes to Types/.';
+
 const rows = (out: string) => (JSON.parse(out) as { rows: unknown[][] }).rows;
 
 const doc = (type: string, title: string, body: string) => `---\ntype: ${type}\n---\n# ${title}\n\nIndex of ${title.toLowerCase()}.\n\n${body}`;
@@ -119,11 +130,28 @@ it('lists the ontology tg init installs', async () => {
 // @tg: verifies:: [[tests/tg-ontology#Ontology listing#No ontology]] {since: "2026-10-14", level: unit}
 // @lat: [[tests/tg-ontology#Ontology listing#No ontology]]
 // @tg: verifies:: [[openspec:tg-cli#Ontology listing#No ontology]]
-it('says when no ontology is declared', async () => {
-  const r = await tg(project(DOCS), ['ontology']);
-  expect(r.code).toBe(0);
-  expect(r.out).toContain('No ontology declared');
-  expect(r.out).toContain('tg init');
+it('fails when no ontology is declared', async () => {
+  expect(await tgSplit(project(DOCS), ['ontology'])).toEqual({ code: 2, out: '', err: `${NO_ONTOLOGY}\n` });
+  expect(await tgSplit(project(DOCS), ['ontology', '--json'])).toEqual({ code: 2, out: '', err: `${NO_ONTOLOGY}\n` });
+  // A note whose frontmatter does not parse is no schema note, and neither is one without frontmatter.
+  const unreadable = project({ ...DOCS, 'Types/broken.md': '---\nschemas: [unclosed\n---\n', 'Types/plain.md': '# Notes\n' });
+  const named = await tgSplit(unreadable, ['ontology']);
+  expect(named.code).toBe(2);
+  expect(named.err).toBe('No ontology declared: Types/ has 2 markdown notes, but none of them is a schema note: broken.md has frontmatter that is not valid YAML, plain.md has no frontmatter. A schema note declares its types in YAML frontmatter: fix the notes meant as schema notes, or run tg init to install one of the packaged ontologies.\n');
+  expect(JSON.parse((await tgSplit(unreadable, ['ontology', 'check', '--json'])).out).findings[0].message).toBe(named.err.trimEnd());
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology listing#Listing without an ontology on purpose]] {since: "2026-12-09", level: unit}
+// @lat: [[tests/tg-ontology#Ontology listing#Listing without an ontology on purpose]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology listing#Listing without an ontology on purpose]]
+it('lists an empty ontology with --ignore missing-ontology', async () => {
+  expect(await tgSplit(project(DOCS), ['ontology', '--ignore', 'missing-ontology'])).toEqual({ code: 0, out: 'No types or edge types declared in Types/.\n', err: '' });
+  const json = await tgSplit(project(DOCS), ['ontology', '--json', '--ignore', 'missing-ontology']);
+  expect(json.code).toBe(0);
+  expect(JSON.parse(json.out).types).toEqual([]);
+  // Schema notes that declare nothing are an ontology, if an empty one.
+  expect(await tgSplit(project({ ...DOCS, 'Types/empty.md': '---\nschemas: {}\n---\n' }), ['ontology'])).toEqual({ code: 0, out: 'No types or edge types declared in Types/.\n', err: '' });
+  expect((await tgSplit(project(DOCS), ['ontology', '--ignore', 'unknown-edge'])).code).toBe(2);
 });
 
 // @tg: verifies:: [[tests/tg-ontology#Ontology check#Unknown edge name]] {since: "2026-10-14", level: unit}
@@ -166,7 +194,48 @@ it('passes when every typed edge fits, ignoring references and @lat links', asyn
   const r = await tg(dir, ['ontology', 'check']);
   expect(r.out).toContain('All typed edges agree with the ontology');
   expect(r.code).toBe(0);
-  expect((await tg(project(bareDecisions('- madeUp:: [[constraints#GDPR]]\n')), ['ontology', 'check'])).out).toContain('No ontology declared');
+  const bare = await tg(project(bareDecisions('- madeUp:: [[constraints#GDPR]]\n')), ['ontology', 'check', '--ignore', 'missing-ontology']);
+  expect(bare).toEqual({ code: 0, out: 'No types or edge types declared in Types/; nothing to check.\n' });
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology check#Check without an ontology]] {since: "2026-12-09", level: unit}
+// @lat: [[tests/tg-ontology#Ontology check#Check without an ontology]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology check#Check without an ontology]]
+it('reports a missing ontology as the first finding of the check', async () => {
+  const dir = project(bareDecisions('- madeUp:: [[constraints#GDPR]]\n'));
+  const text = await tgSplit(dir, ['ontology', 'check']);
+  expect(text).toEqual({ code: 1, out: `- Types: ${NO_ONTOLOGY}\n\n1 finding.\n`, err: '' });
+  const json = await tgSplit(dir, ['ontology', 'check', '--json']);
+  expect(json.code).toBe(1);
+  expect(JSON.parse(json.out).findings).toEqual([{ kind: 'missing-ontology', file: 'Types', line: null, edge: '', message: NO_ONTOLOGY }]);
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology check#Selecting findings by code]] {since: "2026-12-09", level: unit}
+// @lat: [[tests/tg-ontology#Ontology check#Selecting findings by code]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology check#Selecting findings by code]]
+it('selects check findings with --only and --ignore', async () => {
+  const dir = project({ ...ONTOLOGY, ...DOCS, 'lat.md/decisions.md': doc('Decison', 'Decisions', '## Regional storage\n\nWe store data in Frankfurt.\n\n- motivatedBy:: [[constraints#GDPR]]\n') });
+  const kinds = async (...flags: string[]) => JSON.parse((await tgSplit(dir, ['ontology', 'check', '--json', ...flags])).out).findings.map((f: { kind: string }) => f.kind);
+  expect(await kinds()).toEqual(['unknown-type', 'unknown-edge']);
+  expect(await kinds('--only', 'unknown-edge')).toEqual(['unknown-edge']);
+  expect(await kinds('--ignore', 'unknown-edge')).toEqual(['unknown-type']);
+  expect(await kinds('--only', 'unknown-edge,unknown-type', '--ignore', 'unknown-type')).toEqual(['unknown-edge']);
+  expect((await tgSplit(dir, ['ontology', 'check', '--ignore', 'unknown-edge,unknown-type'])).code).toBe(0);
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology check#Only hides a missing ontology]] {since: "2026-12-09", level: unit}
+// @lat: [[tests/tg-ontology#Ontology check#Only hides a missing ontology]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology check#--only hides a missing ontology]]
+it('warns when --only hides a missing ontology, unless --ignore names it', async () => {
+  const dir = project(bareDecisions('- madeUp:: [[constraints#GDPR]]\n'));
+  const hidden = await tgSplit(dir, ['ontology', 'check', '--only', 'unknown-edge']);
+  expect(hidden.code).toBe(0);
+  expect(hidden.out).toBe('No types or edge types declared in Types/; nothing to check.\n');
+  expect(hidden.err).toBe(`warning ${NO_ONTOLOGY} --only hides the missing-ontology finding: report it with --only unknown-edge,missing-ontology, or pass --ignore missing-ontology to skip it without this warning.\n`);
+  expect(await tgSplit(dir, ['ontology', 'check', '--only', 'unknown-edge', '--ignore', 'missing-ontology'])).toEqual({ code: 0, out: 'No types or edge types declared in Types/; nothing to check.\n', err: '' });
+  const reported = await tgSplit(dir, ['ontology', 'check', '--only', 'unknown-edge,missing-ontology', '--json']);
+  expect(reported.code).toBe(1);
+  expect(reported.err).toBe('');
 });
 
 // @tg: verifies:: [[tests/tg-ontology#Missing ontology#Cypher without an ontology]] {since: "2026-11-26", level: unit}

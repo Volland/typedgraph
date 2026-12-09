@@ -12,7 +12,9 @@ Commands that need the ontology no longer pass silently when there is none.
   - `tg validate` reports a `missing-ontology` finding with severity error on the folder, so it exits 1 even without `--strict`; `--ignore missing-ontology` validates a vault that has no schemas on purpose. The finding is in text, JSON and SARIF output, and `--schema-only` reports it too.
   - `tg schema export` and `tg cypher` (and the MCP tool `tg_cypher`) print the message to stderr, write nothing to stdout even with `--json`, and exit 2. `tg schema export` then writes no file. `tg cypher` takes `--ignore missing-ontology` to query a graph without types, as before; `tg schema export` has no such option, since without schema notes there is nothing to export.
   - The check is in the core library: `validateVault` puts the `missing-ontology` error first when no parsed note is a schema note directly in the schema folder, and `MISSING_ONTOLOGY` and `noOntologyMessage` are exported for other hosts.
-  - `tg ontology` and `tg ontology check` are unchanged and still say no ontology is declared. `tg schema import` is unchanged, since it creates the folder, and so are `tg check` and the other commands that do not read `Types/`.
+  - `tg ontology` prints the message to stderr, writes nothing to stdout even with `--json`, and exits 2, so the MCP tool `tg_ontology` reports an error. `--ignore missing-ontology` lists an empty ontology and exits 0.
+  - `tg ontology check` reports a `missing-ontology` finding first and exits 1. It now takes `--only` and `--ignore` with comma-separated finding codes, as `tg validate` does; when `--only` hides `missing-ontology`, a warning on stderr says how to report or skip it.
+  - `tg schema import` is unchanged, since it creates the folder, and so are `tg check` and the other commands that do not read `Types/`.
 
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
