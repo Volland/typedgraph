@@ -2,20 +2,19 @@ import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   applyInverseEdits,
+  DEFAULT_INVERSE_HEADING,
   Graph,
+  INVERSE_EDGE_CHOICES,
   normalizeFolder,
   pathResolver,
   planInverseSync,
   schemasFromGraph,
-  type DeletionPolicy,
-  type InversePlacement,
-  type SourceOfTruth,
   type NoteInput,
 } from '@typedgraph/core';
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
-import { FRONTMATTER_EDGES_FLAG, resolveFrontmatterEdges, VAULT_FLAG } from '../config.mjs';
+import { FRONTMATTER_EDGES_FLAG, resolveFrontmatterEdges, resolveInverseOptions, VAULT_FLAG } from '../config.mjs';
 
 /**
  * Keep both ends of inverse and symmetric edges written in a vault: list what is missing or differs,
@@ -25,15 +24,17 @@ import { FRONTMATTER_EDGES_FLAG, resolveFrontmatterEdges, VAULT_FLAG } from '../
 // @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]]
 // @lat: [[cli#Inverse edges]]
 async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>): Promise<number> {
-  const placement: InversePlacement | null = flags.get('placement');
-  const propertyWinner: SourceOfTruth | null = flags.get('property-winner');
-  const deletionWinner: DeletionPolicy | null = flags.get('deletion-winner');
-  if (!placement || !propertyWinner || !deletionWinner) return EXIT_ERROR;
   const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
     ctx.err(`${vault} is not a directory\n`);
     return EXIT_ERROR;
   }
+  const { placement, heading, propertyWinner, deletionWinner } = resolveInverseOptions(vault, {
+    placement: flags.get('placement'),
+    heading: flags.get('heading'),
+    propertyWinner: flags.get('property-winner'),
+    deletionWinner: flags.get('deletion-winner'),
+  });
   const notes: NoteInput[] = await Promise.all((await listNotes(vault)).map(async (f) => (await readNote(vault, f.path)).note));
   const paths = notes.map((n) => n.path);
   // Frontmatter placement writes links there, so they must be read as edges to count as written.
@@ -43,7 +44,7 @@ async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>):
   const texts = new Map(notes.map((n) => [n.path, n.text]));
   const plan = planInverseSync(graph, set, (p) => texts.get(p) ?? null, {
     placement,
-    heading: flags.get('heading'),
+    heading,
     propertyWinner,
     deletionWinner,
     mtime: (p) => {
@@ -77,10 +78,11 @@ const INVERSES_FLAGS = flags({
   vault: VAULT_FLAG,
   'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes in the vault' },
   write: { kind: 'bool', description: 'apply the edits (default: dry run)' },
-  placement: { kind: 'choice', choices: ['heading', 'end', 'frontmatter'], default: 'heading', description: 'where a missing end is written (default: heading)' },
-  heading: { kind: 'string', default: 'Relations', description: 'heading that collects written ends (default: Relations)' },
-  'property-winner': { kind: 'choice', choices: ['declared', 'last-edited'], default: 'declared', description: 'which end wins when properties disagree (default: declared)' },
-  'deletion-winner': { kind: 'choice', choices: ['keep', 'declared', 'last-edited'], default: 'keep', description: 'what happens when one end was removed (default: keep)' },
+  // Without a flag the option comes from sync.inverseEdges in .tg/config.json, so none has a default of its own.
+  placement: { kind: 'choice', choices: INVERSE_EDGE_CHOICES.placement, description: 'where a missing end is written (else sync.inverseEdges.placement in .tg/config.json, else heading)' },
+  heading: { kind: 'string', placeholderRaw: DEFAULT_INVERSE_HEADING, description: 'heading that collects written ends (else sync.inverseEdges.heading, else Relations)' },
+  'property-winner': { kind: 'choice', choices: INVERSE_EDGE_CHOICES.propertyWinner, description: 'which end wins when properties disagree (else sync.inverseEdges.propertyWinner, else declared)' },
+  'deletion-winner': { kind: 'choice', choices: INVERSE_EDGE_CHOICES.deletionWinner, description: 'what happens when one end was removed (else sync.inverseEdges.deletionWinner, else keep)' },
   'frontmatter-edges': FRONTMATTER_EDGES_FLAG,
 });
 

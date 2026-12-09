@@ -54,9 +54,11 @@ With "Sync settings with .tg/config.json" on, the plugin's schema folder and `sc
 
 #### Synced settings
 
-The same sync covers the parser options the CLI reads from the file, so the plugin and `tg` parse notes alike ([[cli#Parser options from the config]]): "Frontmatter links as edges" is `parser.frontmatterEdges`.
+The same sync covers the `parser` and `sync` options the CLI reads from the file, so the plugin and `tg` read notes and write inverse edges alike ([[cli#Parser options from the config]], [[cli#Sync options from the config]]).
 
-[[packages/plugin/src/tg-config.ts#SYNCED_KEYS]] maps each synced setting to how the config reads, normalizes and writes it. A pull adopts every value the file names that differs from the setting, in one change; the plugin re-indexes the vault when a parser option changed, and a scoped vault when the folder did. A push writes each setting that differs from the file, except one the file does not name that has its default value, so turning sync on does not fill a file with defaults; `schemaFolder` has no such default and is always written. See [[tests/schema-notes#Schema folder from tg config#Parser options synced]].
+"Frontmatter links as edges" is `parser.frontmatterEdges`, and the inverse edge placement, heading, property source of truth and deletions are `placement`, `heading`, `propertyWinner` and `deletionWinner` in `sync.inverseEdges`. Writing inverse edges on save stays a setting of each vault.
+
+[[packages/plugin/src/tg-config.ts#SYNCED_KEYS]] maps each synced setting to how the config reads, normalizes and writes it. A pull adopts every value the file names that differs from the setting, in one change; the plugin re-indexes the vault when a parser option changed, and a scoped vault when the folder did. A push writes each setting that differs from the file, except one the file does not name that has its default value, so turning sync on does not fill a file with defaults; `schemaFolder` has no such default and is always written. Inverse edge options change only what the next sync writes, so adopting them needs no re-index. See [[tests/schema-notes#Schema folder from tg config#Parser options synced]] and [[tests/schema-notes#Schema folder from tg config#Inverse edge options synced]].
 
 ### Type aliases
 

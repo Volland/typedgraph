@@ -2,14 +2,19 @@ import {
   TG_CONFIG_PATH,
   checkConfig,
   configFolder,
+  DEFAULT_INVERSE_HEADING,
   deserializeConfig,
   frontmatterEdgesOf,
+  inverseEdgesOf,
   normalizeFolder,
   parseConfig,
   schemaFolderOf,
   schemaFolderProblem,
   serializeConfig,
   withConfig,
+  type DeletionPolicy,
+  type InversePlacement,
+  type SourceOfTruth,
   type TgConfig,
   type TgConfigPatch,
 } from '@typedgraph/core';
@@ -27,6 +32,10 @@ export interface ConfigAdapter {
 export interface SyncedSettings {
   schemaFolder: string;
   frontmatterEdges: boolean;
+  inversePlacement: InversePlacement;
+  inverseHeading: string;
+  inversePropertyWinner: SourceOfTruth;
+  inverseDeletionWinner: DeletionPolicy;
 }
 
 /** How one synced setting is stored in `.tg/config.json`. */
@@ -57,13 +66,37 @@ export const SYNCED_KEYS: { [K in keyof SyncedSettings]: SyncedKey<SyncedSetting
     write: (v) => ({ parser: { frontmatterEdges: v } }),
     fallback: false,
   },
+  inversePlacement: {
+    read: (c) => inverseEdgesOf(c).placement,
+    normalize: (v) => v,
+    write: (v) => ({ sync: { inverseEdges: { placement: v } } }),
+    fallback: 'heading',
+  },
+  inverseHeading: {
+    read: (c) => inverseEdgesOf(c).heading,
+    normalize: (v) => v.trim() || null,
+    write: (v) => ({ sync: { inverseEdges: { heading: v } } }),
+    fallback: DEFAULT_INVERSE_HEADING,
+  },
+  inversePropertyWinner: {
+    read: (c) => inverseEdgesOf(c).propertyWinner,
+    normalize: (v) => v,
+    write: (v) => ({ sync: { inverseEdges: { propertyWinner: v } } }),
+    fallback: 'declared',
+  },
+  inverseDeletionWinner: {
+    read: (c) => inverseEdgesOf(c).deletionWinner,
+    normalize: (v) => v,
+    write: (v) => ({ sync: { inverseEdges: { deletionWinner: v } } }),
+    fallback: 'keep',
+  },
 };
 
 const SYNCED = Object.keys(SYNCED_KEYS) as (keyof SyncedSettings)[];
 
 /**
  * Two-way sync of the plugin's settings in {@link SYNCED_KEYS} with `.tg/config.json`, so the plugin and the tg
- * CLI read the same schema folder and parse notes alike: `pull` adopts what the file names and `push` writes the
+ * CLI read the same schema folder, parse notes alike and write inverse edges alike: `pull` adopts what the file names and `push` writes the
  * settings into the file. {@link TgConfigWatch} says when the file changed.
  */
 // @tg: implements:: [[openspec:schema-notes#Schema folder from the project config]]

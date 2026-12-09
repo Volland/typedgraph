@@ -389,3 +389,10 @@ Every `tg` command that reads or writes the project ontology (`ontology`, `ontol
 #### Scenario: Flag over config over default
 - **WHEN** the vault's `.tg/config.json` holds `{"parser": {"frontmatterEdges": true}}` and a note's frontmatter links to a note of the wrong type
 - **THEN** `tg validate` reports the link, `tg validate --no-frontmatter-edges` does not, and in a vault without the key only `--frontmatter-edges` reports it
+
+### Requirement: Sync options from the project config
+The `parser` object of `.tg/config.json` SHALL hold only options for how notes are read into the graph, and the `sync` object options for the commands that rewrite notes to keep them consistent with each other. `tg inverses` SHALL take `--placement`, `--heading`, `--property-winner` and `--deletion-winner`, when not given, from `placement`, `heading`, `propertyWinner` and `deletionWinner` in `sync.inverseEdges`, else use `heading`, `Relations`, `declared` and `keep`. A key with a value the option would refuse, a blank heading, or a `sync` or `inverseEdges` that is not an object SHALL be reported as a config error and fall back to the default. Writing on save is an editor setting and SHALL NOT be read from the config.
+
+#### Scenario: Inverse edge options from the config
+- **WHEN** the vault's config holds `{"sync": {"inverseEdges": {"heading": "Links", "deletionWinner": "declared"}}}`
+- **THEN** `tg inverses --write` writes missing ends under `## Links` and removes lone ends written with the inverse name, while `--deletion-winner keep` completes them instead

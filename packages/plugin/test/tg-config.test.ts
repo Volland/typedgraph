@@ -1,7 +1,7 @@
 import './dom';
 import { describe, expect, it, vi } from 'vitest';
 import { TG_CONFIG_PATH, deserializeConfig, parseConfig, schemaFolderOf, serializeConfig, withSchemaFolder } from '@typedgraph/core';
-import { syncOnLoad, TgConfigSync, TgConfigWatch, type ConfigAdapter, type SyncedSettings } from '../src/tg-config';
+import { SYNCED_KEYS, syncOnLoad, TgConfigSync, TgConfigWatch, type ConfigAdapter, type SyncedSettings } from '../src/tg-config';
 
 vi.mock('obsidian', () => {
   class TFile {
@@ -41,9 +41,12 @@ function memory(files: Record<string, string> = {}) {
   return { adapter, data, touch };
 }
 
+/** The synced settings at their defaults, apart from the schema folder. */
+const UNSYNCED = { frontmatterEdges: false, inversePlacement: 'heading', inverseHeading: 'Relations', inversePropertyWinner: 'declared', inverseDeletionWinner: 'keep' } as const;
+
 function sync(files: Record<string, string>, folder = 'Types/', more: Partial<SyncedSettings> = {}) {
   const vault = memory(files);
-  const settings = { schemaFolder: folder, frontmatterEdges: false, ...more, syncTgConfig: false };
+  const settings: SyncedSettings & { syncTgConfig: boolean } = { ...UNSYNCED, schemaFolder: folder, ...more, syncTgConfig: false };
   const setFolder = vi.fn(async (patch: Partial<SyncedSettings>) => void Object.assign(settings, patch));
   return { ...vault, settings, setFolder, s: new TgConfigSync(vault.adapter, () => settings, setFolder) };
 }
@@ -69,16 +72,16 @@ describe('tg config sync', () => {
   it('turns sync on for a new configuration when the vault has the file, and starts from its folder', async () => {
     const withFile = sync({ [TG_CONFIG_PATH]: '{"schemaFolder": "Ontology"}' });
     await syncOnLoad(withFile.settings, true, withFile.s);
-    expect(withFile.settings).toEqual({ schemaFolder: 'Ontology/', frontmatterEdges: false, syncTgConfig: true });
+    expect(withFile.settings).toEqual({ ...UNSYNCED, schemaFolder: 'Ontology/', syncTgConfig: true });
 
     const without = sync({});
     await syncOnLoad(without.settings, true, without.s);
-    expect(without.settings).toEqual({ schemaFolder: 'Types/', frontmatterEdges: false, syncTgConfig: false });
+    expect(without.settings).toEqual({ ...UNSYNCED, schemaFolder: 'Types/', syncTgConfig: false });
 
     // A saved configuration keeps its own choice: off stays off, even with the file there.
     const saved = sync({ [TG_CONFIG_PATH]: '{"schemaFolder": "Ontology"}' });
     await syncOnLoad(saved.settings, false, saved.s);
-    expect(saved.settings).toEqual({ schemaFolder: 'Types/', frontmatterEdges: false, syncTgConfig: false });
+    expect(saved.settings).toEqual({ ...UNSYNCED, schemaFolder: 'Types/', syncTgConfig: false });
   });
 
   // @tg: verifies:: [[tests/schema-notes#Schema folder from tg config#Setting change writes the file]] {level: unit}
@@ -144,6 +147,32 @@ describe('tg config sync', () => {
     // A broken value is not adopted.
     off.touch(TG_CONFIG_PATH, '{"schemaFolder": "Ontology", "parser": {"frontmatterEdges": "yes"}}');
     expect(await off.s.pull()).toBe(false);
+  });
+
+  // @tg: verifies:: [[tests/schema-notes#Schema folder from tg config#Inverse edge options synced]] {level: unit}
+  // @lat: [[tests/schema-notes#Schema folder from tg config#Inverse edge options synced]]
+  // @tg: verifies:: [[openspec:schema-notes#Schema folder from the project config#Inverse edge options synced]]
+  it('syncs the inverse edge options as sync.inverseEdges, but not on save', async () => {
+    const v = sync({ [TG_CONFIG_PATH]: '{"parser": {"frontmatterEdges": true}, "sync": {"inverseEdges": {"heading": "Links"}}}' });
+    // The file's heading and frontmatter option are adopted; the defaults the file leaves out stay.
+    expect(await v.s.pull()).toBe(true);
+    expect(v.settings).toMatchObject({ frontmatterEdges: true, inverseHeading: 'Links', inversePlacement: 'heading' });
+    // Changed options are written beside the heading; an option at its default the file does not name is not.
+    Object.assign(v.settings, { inversePlacement: 'frontmatter', inverseDeletionWinner: 'last-edited' });
+    await v.s.push();
+    expect(JSON.parse(v.data.get(TG_CONFIG_PATH)!)).toEqual({
+      parser: { frontmatterEdges: true },
+      sync: { inverseEdges: { heading: 'Links', placement: 'frontmatter', deletionWinner: 'last-edited' } },
+      schemaFolder: 'Types',
+    });
+    // A blank heading is not written, and an unknown placement in the file is not adopted.
+    v.settings.inverseHeading = '  ';
+    v.touch(TG_CONFIG_PATH, '{"schemaFolder": "Types", "sync": {"inverseEdges": {"placement": "sideways", "propertyWinner": "last-edited"}}}');
+    expect(await v.s.pull()).toBe(true);
+    expect(v.setFolder).toHaveBeenLastCalledWith({ inversePropertyWinner: 'last-edited' });
+    await v.s.push();
+    expect(JSON.parse(v.data.get(TG_CONFIG_PATH)!).sync.inverseEdges).toEqual({ placement: 'frontmatter', propertyWinner: 'last-edited', deletionWinner: 'last-edited' });
+    expect(Object.keys(SYNCED_KEYS)).not.toContain('inverseOnSave');
   });
 
   // @tg: verifies:: [[tests/schema-notes#Schema folder from tg config#External change monitoring]] {level: unit}

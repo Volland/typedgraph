@@ -39,8 +39,63 @@
         }
       },
       "additionalProperties": false,
-      "description": "How notes are read into the graph: options every host applies when it indexes the project.",
-      "markdownDescription": "How notes are read into the graph: options every host applies when it indexes the project."
+      "description": "How notes are read into the graph: options every host applies when it indexes the project, which change what the graph holds but never a note.",
+      "markdownDescription": "How notes are read into the graph: options every host applies when it indexes the project, which change what the graph holds but never a note."
+    },
+    "sync": {
+      "type": "object",
+      "properties": {
+        "inverseEdges": {
+          "type": "object",
+          "properties": {
+            "placement": {
+              "type": "string",
+              "enum": [
+                "heading",
+                "end",
+                "frontmatter"
+              ],
+              "description": "Where a missing end goes in the other note: under `heading` (created at the end when missing), at the end of the note, or as a frontmatter link, which carries no properties. The default of `tg inverses --placement`.",
+              "default": "heading",
+              "markdownDescription": "Where a missing end goes in the other note: under `heading` (created at the end when missing), at the end of the note, or as a frontmatter link, which carries no properties. The default of `tg inverses --placement`."
+            },
+            "heading": {
+              "type": "string",
+              "description": "The heading missing ends are written under. The default of `tg inverses --heading`.",
+              "default": "Relations",
+              "pattern": "\\S",
+              "markdownDescription": "The heading missing ends are written under. The default of `tg inverses --heading`."
+            },
+            "propertyWinner": {
+              "type": "string",
+              "enum": [
+                "declared",
+                "last-edited"
+              ],
+              "description": "When the two ends of an edge have different properties, whose are kept: the end written with the declared name, or the end in the more recently modified note. The default of `tg inverses --property-winner`.",
+              "default": "declared",
+              "markdownDescription": "When the two ends of an edge have different properties, whose are kept: the end written with the declared name, or the end in the more recently modified note. The default of `tg inverses --property-winner`."
+            },
+            "deletionWinner": {
+              "type": "string",
+              "enum": [
+                "keep",
+                "declared",
+                "last-edited"
+              ],
+              "description": "What happens to a lone end: `keep` always writes its other end; `declared` and `last-edited` mirror deletions, judged by that source of truth. The default of `tg inverses --deletion-winner`.",
+              "default": "keep",
+              "markdownDescription": "What happens to a lone end: `keep` always writes its other end; `declared` and `last-edited` mirror deletions, judged by that source of truth. The default of `tg inverses --deletion-winner`."
+            }
+          },
+          "additionalProperties": false,
+          "description": "How the missing or differing end of an inverse or symmetric edge is written: the defaults of `tg inverses`, of the Obsidian plugin's and of the VS Code extension's inverse edge settings.",
+          "markdownDescription": "How the missing or differing end of an inverse or symmetric edge is written: the defaults of `tg inverses`, of the Obsidian plugin's and of the VS Code extension's inverse edge settings."
+        }
+      },
+      "additionalProperties": false,
+      "description": "How notes are kept consistent with each other: options of the commands and editor actions that rewrite notes to complete or repair what they say, such as writing the missing end of an inverse edge.",
+      "markdownDescription": "How notes are kept consistent with each other: options of the commands and editor actions that rewrite notes to complete or repair what they say, such as writing the missing end of an inverse edge."
     },
     "$schema": {
       "type": "string",

@@ -374,7 +374,7 @@ The committed schema is exactly what `npm run config-schema` generates from `TgC
 
 A config with `notes`, both folders and `$schema` is valid, and so is `{}`; an unknown key, `notes` as a string or a folder that is not a string is not.
 
-Neither is a `parser` with an unknown key or a `frontmatterEdges` that is not a boolean. The folders' `default` is `Types` and `Templates`, the default folders as a config writes them.
+Neither is a `parser` with an unknown key or a `frontmatterEdges` that is not a boolean, nor a `sync.inverseEdges` with an unknown choice, a blank heading or `onSave`; its defaults are tg's. The folders' `default` is `Types` and `Templates`, the default folders as a config writes them.
 
 ### Folder pattern agrees with tg
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkConfig, deserializeConfig, frontmatterEdgesOf, parseConfig, schemaFolderOf, serializeConfig, templatesFolderOf, withConfig, withSchemaFolder } from '../src/index.js';
+import { checkConfig, deserializeConfig, frontmatterEdgesOf, inverseEdgesOf, parseConfig, schemaFolderOf, serializeConfig, templatesFolderOf, withConfig, withSchemaFolder } from '../src/index.js';
 
 describe('.tg/config.json', () => {
   it('parses a missing, broken and valid file, keeping what is not broken', () => {
@@ -38,5 +38,24 @@ describe('.tg/config.json', () => {
     expect(checkConfig({ parser: { frontmatterEdges: 'yes' } })).toEqual({ config: { notes: [], parser: {} }, error: '.tg/config.json: "parser.frontmatterEdges" must be true or false' });
     expect(withConfig({ parser: { custom: 1, frontmatterEdges: true } }, { parser: { frontmatterEdges: false } })).toEqual({ parser: { custom: 1, frontmatterEdges: false } });
     expect(withConfig({ parser: 'oops' }, { parser: { frontmatterEdges: true } })).toEqual({ parser: { frontmatterEdges: true } });
+  });
+
+  it('checks sync.inverseEdges, reporting each broken key', () => {
+    const { config, error } = parseConfig('{"sync": {"inverseEdges": {"placement": "end", "heading": " Links ", "propertyWinner": "last-edited", "deletionWinner": "declared", "x": 1}}}');
+    expect(error).toBeNull();
+    expect(inverseEdgesOf(config)).toEqual({ placement: 'end', heading: 'Links', propertyWinner: 'last-edited', deletionWinner: 'declared' });
+    expect(inverseEdgesOf({ notes: [] })).toEqual({});
+    expect(checkConfig({ parser: { frontmatterEdges: true }, sync: { inverseEdges: { placement: 'sideways', heading: ' ', deletionWinner: 'keep' } } })).toEqual({
+      config: { notes: [], parser: { frontmatterEdges: true }, sync: { inverseEdges: { deletionWinner: 'keep' } } },
+      error: '.tg/config.json: "sync.inverseEdges.placement" must be one of heading, end, frontmatter; .tg/config.json: "sync.inverseEdges.heading" must be a non-empty string',
+    });
+    expect(checkConfig({ sync: { inverseEdges: 'heading' } }).error).toBe('.tg/config.json: "sync.inverseEdges" must be an object');
+    expect(checkConfig({ sync: [] }).error).toBe('.tg/config.json: "sync" must be an object');
+    // `parser` holds no inverse edge options: there they are not read.
+    expect(inverseEdgesOf(parseConfig('{"parser": {"inverseEdges": {"placement": "end"}}}').config)).toEqual({});
+    expect(withConfig({ parser: { frontmatterEdges: true }, sync: { inverseEdges: { heading: 'Links' }, custom: 1 } }, { sync: { inverseEdges: { placement: 'end' } } })).toEqual({
+      parser: { frontmatterEdges: true },
+      sync: { inverseEdges: { heading: 'Links', placement: 'end' }, custom: 1 },
+    });
   });
 });

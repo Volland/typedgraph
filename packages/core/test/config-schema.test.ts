@@ -4,7 +4,7 @@ import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain ESM script without types
 import { CONFIG_SCHEMA_FILE, configSchemaText } from '../../../scripts/build-config-schema.mjs';
-import { CONFIG_FOLDER_PATTERN, configFolder, DEFAULT_SCHEMA_FOLDER, DEFAULT_TEMPLATES_FOLDER, schemaFolderProblem } from '../src/index.js';
+import { CONFIG_FOLDER_PATTERN, configFolder, DEFAULT_INVERSE_HEADING, DEFAULT_SCHEMA_FOLDER, INVERSE_EDGE_CHOICES, DEFAULT_TEMPLATES_FOLDER, schemaFolderProblem } from '../src/index.js';
 
 const schema = JSON.parse(readFileSync(join(import.meta.dirname, '../../../spec/tg-config.schema.json'), 'utf8'));
 const validate = new Ajv({ strict: false }).compile(schema);
@@ -25,6 +25,13 @@ describe('JSON Schema of .tg/config.json', () => {
     expect(validate({ parser: { frontmatterEdges: true } })).toBe(true);
     expect(validate({ parser: { frontmatterEdges: 'yes' } })).toBe(false);
     expect(validate({ parser: { frontmatterEdge: true } })).toBe(false);
+    expect(validate({ sync: { inverseEdges: { placement: 'frontmatter', heading: 'Links', propertyWinner: 'last-edited', deletionWinner: 'keep' } } })).toBe(true);
+    expect(validate({ sync: { inverseEdges: { placement: 'sideways' } } })).toBe(false);
+    expect(validate({ sync: { inverseEdges: { heading: ' ' } } })).toBe(false);
+    expect(validate({ sync: { inverseEdges: { onSave: true } } })).toBe(false);
+    expect(validate({ parser: { inverseEdges: {} } })).toBe(false);
+    expect(schema.properties.sync.properties.inverseEdges.properties.deletionWinner.enum).toEqual([...INVERSE_EDGE_CHOICES.deletionWinner]);
+    expect(schema.properties.sync.properties.inverseEdges.properties.heading.default).toBe(DEFAULT_INVERSE_HEADING);
     expect(schema.properties.schemaFolder.default).toBe(configFolder(DEFAULT_SCHEMA_FOLDER));
     expect(schema.properties.templatesFolder.default).toBe(configFolder(DEFAULT_TEMPLATES_FOLDER));
   });

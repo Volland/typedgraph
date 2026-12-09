@@ -89,7 +89,9 @@ With `deletionWinner` set to `declared` or `last-edited`, a lone end that source
 
 ## tg inverses options from the config
 
-`tg inverses` reads frontmatter links as edges when the vault's `.tg/config.json` sets `parser.frontmatterEdges`, so a frontmatter link's missing end is planned, and not with `--no-frontmatter-edges`.
+`tg inverses` reads frontmatter links as edges when the vault's `.tg/config.json` sets `parser.frontmatterEdges`, and not with `--no-frontmatter-edges`.
+
+Without their flags, placement, heading and both sources of truth come from `sync.inverseEdges`: the config's heading and deletion winner apply, `--deletion-winner keep` overrides the latter, and frontmatter placement from the config writes frontmatter links.
 
 ## Plugin writes inverse edges on command and on save
 

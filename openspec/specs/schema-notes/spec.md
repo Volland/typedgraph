@@ -207,7 +207,7 @@ The system SHALL report a malformed declaration (a `schema` that is not a mappin
 ### Requirement: Schema folder from the project config
 The Obsidian plugin SHALL offer a "Sync settings with .tg/config.json" setting beside its schema folder. While it is on, the plugin SHALL hold `.tg/config.json` under Obsidian's external change monitoring (as a user of the `TExternalFile` that `Vault.getFileByPath` returns, released when sync turns off or the plugin unloads), SHALL adopt the folder named by `schemaFolder` in it when settings load and on each vault `modify` event for the file, and SHALL write its schema folder setting into that file when the setting changes, keeping the file's other keys, creating the file when absent, and leaving a file that is not a JSON object untouched. A new configuration (no saved plugin data) SHALL start with the setting on when the vault has a `.tg/config.json`, and off otherwise; a saved configuration without the setting SHALL keep it off. Turning it on SHALL adopt the file's folder when it names one, and write the setting's otherwise.
 
-The same sync SHALL cover "Frontmatter links as edges" as `parser.frontmatterEdges`: the plugin SHALL adopt a value the file names, and SHALL write the setting into the file when the file names the key or the setting differs from the default (off), so a file is not filled with defaults. Adopting a value that changes the setting SHALL re-index the vault.
+The same sync SHALL cover "Frontmatter links as edges" as `parser.frontmatterEdges`: the plugin SHALL adopt a value the file names, and SHALL write the setting into the file when the file names the key or the setting differs from the default (off), so a file is not filled with defaults. Adopting a value that changes the setting SHALL re-index the vault. The inverse edge settings placement, heading, property source of truth and deletions SHALL be synced the same way as `placement`, `heading`, `propertyWinner` and `deletionWinner` in `sync.inverseEdges`, with defaults `heading`, `Relations`, `declared` and `keep`; "Write inverse edges on save" SHALL NOT be synced.
 
 #### Scenario: New configuration
 - **WHEN** the plugin loads in a vault whose `.tg/config.json` holds `{"schemaFolder": "Ontology"}` and no plugin data is saved
@@ -220,6 +220,10 @@ The same sync SHALL cover "Frontmatter links as edges" as `parser.frontmatterEdg
 #### Scenario: Parser options synced
 - **WHEN** sync is on, the file names no `parser`, and "Frontmatter links as edges" is turned on, then the file is edited to `"frontmatterEdges": false`
 - **THEN** the file gains `"parser": {"frontmatterEdges": true}`, and on the file's `modify` event the setting turns off and the vault is re-indexed; with the setting off and no key in the file, nothing is written for it
+
+#### Scenario: Inverse edge options synced
+- **WHEN** sync is on, the file holds `{"sync": {"inverseEdges": {"heading": "Links"}}}`, and the placement setting becomes "Frontmatter"
+- **THEN** the inverse edge heading becomes `Links`, the file gains `"placement": "frontmatter"` beside the heading, and the property and deletion settings, at their defaults, are not written
 
 ### Requirement: Type inheritance
 A type SHALL be able to name the types it is a kind of with `is`, a type name or a list. Any declared type, abstract or concrete, SHALL be usable as a supertype. Its effective declaration SHALL add what it inherits from each direct supertype, in `is` order and with what that supertype inherits:

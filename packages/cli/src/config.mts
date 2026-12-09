@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { flag } from './cli/args.mjs';
-import { TG_CONFIG_PATH, configFolder, DEFAULT_SCHEMA_FOLDER, DEFAULT_TEMPLATES_FOLDER, frontmatterEdgesOf, normalizeFolder, parseConfig, schemaFolderOf, schemaFolderProblem, templatesFolderOf, type TgConfig } from '@typedgraph/core';
+import { TG_CONFIG_PATH, configFolder, DEFAULT_SCHEMA_FOLDER, DEFAULT_INVERSE_HEADING, DEFAULT_TEMPLATES_FOLDER, frontmatterEdgesOf, inverseEdgesOf, normalizeFolder, parseConfig, schemaFolderOf, schemaFolderProblem, templatesFolderOf, type DeletionPolicy, type InversePlacement, type SourceOfTruth, type TgConfig } from '@typedgraph/core';
 
 export { configFolder, schemaFolderProblem };
 
@@ -80,6 +80,29 @@ export function resolveTemplatesFolder(root: string, flag: string | undefined): 
 // @tg: implements:: [[openspec:tg-cli#Parser options from the project config]]
 export function resolveFrontmatterEdges(root: string, flag: boolean | undefined): boolean {
   return flag ?? frontmatterEdgesOf(readConfig(root).config) ?? false;
+}
+
+/** How `tg inverses` writes the ends of inverse and symmetric edges. */
+export interface InverseOptions {
+  placement: InversePlacement;
+  heading: string;
+  propertyWinner: SourceOfTruth;
+  deletionWinner: DeletionPolicy;
+}
+
+/**
+ * The inverse edge options of `tg inverses`: each flag given, else its key in `sync.inverseEdges` of the
+ * project's `.tg/config.json`, else the default (under a `Relations` heading, the declared end winning, lone ends kept).
+ */
+// @tg: implements:: [[openspec:tg-cli#Sync options from the project config]]
+export function resolveInverseOptions(root: string, flags: Partial<InverseOptions>): InverseOptions {
+  const config = inverseEdgesOf(readConfig(root).config);
+  return {
+    placement: flags.placement ?? config.placement ?? 'heading',
+    heading: flags.heading ?? config.heading ?? DEFAULT_INVERSE_HEADING,
+    propertyWinner: flags.propertyWinner ?? config.propertyWinner ?? 'declared',
+    deletionWinner: flags.deletionWinner ?? config.deletionWinner ?? 'keep',
+  };
 }
 
 /**

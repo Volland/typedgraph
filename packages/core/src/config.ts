@@ -1,3 +1,4 @@
+import type { DeletionPolicy, InversePlacement, SourceOfTruth } from './schema/maintain.js';
 import { configFolder, normalizeFolder, schemaFolderProblem } from './schema/schema.js';
 
 /**
@@ -28,11 +29,22 @@ export interface TgConfig {
    * @pattern ^(?!\s*(?:\.[/\\])*(?:[/\\]|[A-Za-z]:))(?!\s*(?:\.[/\\])*\.?[/\\]*\s*$)(?!(?:.*[/\\]|\s*)\.\.(?:[/\\]|\s*$))
    */
   templatesFolder?: string;
-  /** How notes are read into the graph: options every host applies when it indexes the project. */
+  /**
+   * How notes are read into the graph: options every host applies when it indexes the project, which change what the
+   * graph holds but never a note.
+   */
   parser?: ParserConfig;
+  /**
+   * How notes are kept consistent with each other: options of the commands and editor actions that rewrite notes to
+   * complete or repair what they say, such as writing the missing end of an inverse edge.
+   */
+  sync?: SyncConfig;
 }
 
-/** The `parser` object of `.tg/config.json`: how notes are read into the graph. */
+/**
+ * The `parser` object of `.tg/config.json`: how notes are read into the graph. Its options change what the graph
+ * holds, never a note; options that rewrite notes belong in {@link SyncConfig}.
+ */
 export interface ParserConfig {
   /**
    * Read wikilinks and markdown links in frontmatter properties as edges typed by the property name
@@ -42,6 +54,59 @@ export interface ParserConfig {
    */
   frontmatterEdges?: boolean;
 }
+
+/**
+ * The `sync` object of `.tg/config.json`: how notes are kept consistent with each other. Its options steer the
+ * commands and editor actions that rewrite notes to complete or repair them; how notes are read belongs in
+ * {@link ParserConfig}.
+ */
+export interface SyncConfig {
+  /**
+   * How the missing or differing end of an inverse or symmetric edge is written: the defaults of `tg inverses`, of
+   * the Obsidian plugin's and of the VS Code extension's inverse edge settings.
+   */
+  inverseEdges?: InverseEdgesConfig;
+}
+
+/** The `sync.inverseEdges` object of `.tg/config.json`: how both ends of inverse and symmetric edges are kept written. */
+export interface InverseEdgesConfig {
+  /**
+   * Where a missing end goes in the other note: under `heading` (created at the end when missing), at the end of the
+   * note, or as a frontmatter link, which carries no properties. The default of `tg inverses --placement`.
+   * @default "heading"
+   */
+  placement?: InversePlacement;
+  /**
+   * The heading missing ends are written under. The default of `tg inverses --heading`.
+   * @default "Relations"
+   * @pattern \S
+   */
+  heading?: string;
+  /**
+   * When the two ends of an edge have different properties, whose are kept: the end written with the declared name,
+   * or the end in the more recently modified note. The default of `tg inverses --property-winner`.
+   * @default "declared"
+   */
+  propertyWinner?: SourceOfTruth;
+  /**
+   * What happens to a lone end: `keep` always writes its other end; `declared` and `last-edited` mirror deletions,
+   * judged by that source of truth. The default of `tg inverses --deletion-winner`.
+   * @default "keep"
+   */
+  deletionWinner?: 'keep' | 'declared' | 'last-edited';
+}
+
+/** The values each choice key of `sync.inverseEdges` accepts. */
+export const INVERSE_EDGE_CHOICES = {
+  placement: ['heading', 'end', 'frontmatter'],
+  propertyWinner: ['declared', 'last-edited'],
+  deletionWinner: ['keep', 'declared', 'last-edited'],
+} as const satisfies { placement: readonly InversePlacement[]; propertyWinner: readonly SourceOfTruth[]; deletionWinner: readonly DeletionPolicy[] };
+
+/** True when A and B are the same union. */
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+// `deletionWinner` is spelt out above so the JSON Schema has one enum; this fails to compile when it drifts from DeletionPolicy.
+true satisfies Same<NonNullable<InverseEdgesConfig['deletionWinner']>, DeletionPolicy>;
 
 /** `.tg/config.json` as a project writes it: every key optional, and `$schema` for editors. */
 export interface TgConfigFile extends Partial<TgConfig> {
@@ -108,6 +173,10 @@ export function checkConfig(raw: RawTgConfig): { config: TgConfig; error: string
     const parser = checkParser(raw.parser, errors);
     if (parser) config.parser = parser;
   }
+  if (raw.sync !== undefined) {
+    const sync = checkSync(raw.sync, errors);
+    if (sync) config.sync = sync;
+  }
   return { config, error: errors.length ? errors.join('; ') : null };
 }
 
@@ -123,6 +192,41 @@ function checkParser(raw: unknown, errors: string[]): ParserConfig | null {
     else errors.push(`${TG_CONFIG_PATH}: "parser.frontmatterEdges" must be true or false`);
   }
   return parser;
+}
+
+/** The checked `sync` object, null when it is not an object; each broken key is reported and left out. */
+function checkSync(raw: unknown, errors: string[]): SyncConfig | null {
+  if (!isObject(raw)) {
+    errors.push(`${TG_CONFIG_PATH}: "sync" must be an object`);
+    return null;
+  }
+  const sync: SyncConfig = {};
+  if (raw.inverseEdges !== undefined) {
+    const inverse = checkInverseEdges(raw.inverseEdges, errors);
+    if (inverse) sync.inverseEdges = inverse;
+  }
+  return sync;
+}
+
+/** The checked `sync.inverseEdges` object, null when it is not an object; each broken key is reported and left out. */
+function checkInverseEdges(raw: unknown, errors: string[]): InverseEdgesConfig | null {
+  const at = `${TG_CONFIG_PATH}: "sync.inverseEdges`;
+  if (!isObject(raw)) {
+    errors.push(`${at}" must be an object`);
+    return null;
+  }
+  const inverse: Record<string, string> = {};
+  for (const [key, allowed] of Object.entries(INVERSE_EDGE_CHOICES)) {
+    const v = raw[key];
+    if (v === undefined) continue;
+    if ((allowed as readonly unknown[]).includes(v)) inverse[key] = v as string;
+    else errors.push(`${at}.${key}" must be one of ${allowed.join(', ')}`);
+  }
+  if (raw.heading !== undefined) {
+    if (typeof raw.heading === 'string' && raw.heading.trim()) inverse.heading = raw.heading.trim();
+    else errors.push(`${at}.heading" must be a non-empty string`);
+  }
+  return inverse as InverseEdgesConfig;
 }
 
 /** True for a JSON object: not null, not an array. */
@@ -151,10 +255,10 @@ export function parseConfig(text: string | null): { config: TgConfig; error: str
 }
 
 /** A patch of the stored config: any key, at any depth, may be left out. */
-export type TgConfigPatch = Omit<Partial<TgConfig>, 'parser'> & { parser?: Partial<ParserConfig> };
+export type TgConfigPatch = Omit<Partial<TgConfig>, 'parser' | 'sync'> & { parser?: Partial<ParserConfig>; sync?: { inverseEdges?: Partial<InverseEdgesConfig> } };
 
 /**
- * The stored config with `patch` merged in, keeping every other key and their order. Objects such as `parser` are
+ * The stored config with `patch` merged in, keeping every other key and their order. Objects such as `parser` and `sync` are
  * merged key by key, so a patch of one of their keys keeps the others, including ones tg does not know.
  */
 export function withConfig(before: RawTgConfig, patch: TgConfigPatch): RawTgConfig {
@@ -164,6 +268,11 @@ export function withConfig(before: RawTgConfig, patch: TgConfigPatch): RawTgConf
 /** Whether the config reads frontmatter links as edges; undefined when it does not say. */
 export function frontmatterEdgesOf(config: TgConfig): boolean | undefined {
   return config.parser?.frontmatterEdges;
+}
+
+/** The inverse edge options the config names; a key it does not name is absent. */
+export function inverseEdgesOf(config: TgConfig): InverseEdgesConfig {
+  return config.sync?.inverseEdges ?? {};
 }
 
 /** The schema folder a config names, with a trailing slash; null when it names none. */

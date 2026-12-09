@@ -486,7 +486,7 @@ In the plugin, [[packages/plugin/src/vault-index.ts#VaultIndex]] feeds every not
 
 `tg inverses` keeps both ends of inverse and symmetric edges written in a vault ([[graph-model#Inverse edges]]). It is a dry run unless `--write` is given.
 
-`tg inverses [--vault dir] [--schema-folder Types] [--write] [--placement heading|end|frontmatter] [--heading Relations] [--property-winner declared|last-edited] [--deletion-winner keep|declared|last-edited] [--[no-]frontmatter-edges] [--json]` (`packages/cli/src/commands/inverses.mts`) reads the vault like `tg validate` and plans with [[packages/core/src/schema/maintain.ts#planInverseSync]]. It lists each `add`, `update`, `remove` and `skip` with the edge that causes it. With `--write` it applies the edits. `last-edited` compares the notes' file modification times. Frontmatter placement also reads frontmatter links as edges, so links it wrote count on the next run; otherwise `--[no-]frontmatter-edges` and the config decide ([[cli#Parser options from the config]]). A dry run that finds work exits 1, so the command can gate CI; otherwise it exits 0, and 2 for a bad flag or vault.
+`tg inverses [--vault dir] [--schema-folder Types] [--write] [--placement heading|end|frontmatter] [--heading Relations] [--property-winner declared|last-edited] [--deletion-winner keep|declared|last-edited] [--[no-]frontmatter-edges] [--json]` (`packages/cli/src/commands/inverses.mts`) reads the vault like `tg validate` and plans with [[packages/core/src/schema/maintain.ts#planInverseSync]]. It lists each `add`, `update`, `remove` and `skip` with the edge that causes it. With `--write` it applies the edits. `last-edited` compares the notes' file modification times. Frontmatter placement also reads frontmatter links as edges, so links it wrote count on the next run; otherwise `--[no-]frontmatter-edges` and the config decide. Placement, heading and both sources of truth also default to the config ([[cli#Sync options from the config]]). A dry run that finds work exits 1, so the command can gate CI; otherwise it exits 0, and 2 for a bad flag or vault.
 
 ## Parser options from the config
 
@@ -494,7 +494,17 @@ In the plugin, [[packages/plugin/src/vault-index.ts#VaultIndex]] feeds every not
 
 - motivated_by:: [[architecture#Shared project config]] {note: "one file tells the CLI and the editors how to parse notes"}
 
-`--[no-]frontmatter-edges` is an optional-bool option ([[cli#Typed options]]), `FRONTMATTER_EDGES_FLAG` in `packages/cli/src/config.mts`: given either way it wins, and not given `resolveFrontmatterEdges` there takes `parser.frontmatterEdges` from the config, else off. A broken value is a config error and reads as off. The requirement is "Parser options from the project config" in the `tg-cli` spec. See [[tests/tg-validate#Frontmatter edges from the config]] and [[tests/inverse-edges#tg inverses options from the config]].
+`--[no-]frontmatter-edges` is an optional-bool option ([[cli#Typed options]]), `FRONTMATTER_EDGES_FLAG` in `packages/cli/src/config.mts`: given either way it wins, and not given `resolveFrontmatterEdges` there takes `parser.frontmatterEdges` from the config, else off. A broken value is a config error and reads as off.
+
+The requirement is "Parser options from the project config" in the `tg-cli` spec. See [[tests/tg-validate#Frontmatter edges from the config]] and [[tests/inverse-edges#tg inverses options from the config]].
+
+## Sync options from the config
+
+`tg inverses` reads how it keeps notes consistent from the `sync` object of the vault's `.tg/config.json` unless an option says otherwise; `parser` is only for how notes are read.
+
+- motivated_by:: [[architecture#Shared project config]] {note: "one file tells the CLI and the editors how to complete and repair notes"}
+
+The split keeps options that rewrite notes apart from options that only change what the graph holds. `tg inverses` takes `--placement`, `--heading`, `--property-winner` and `--deletion-winner` like `--[no-]frontmatter-edges` ([[cli#Parser options from the config]]): the flags have no default of their own, and `resolveInverseOptions` in `packages/cli/src/config.mts` fills each one not given from `sync.inverseEdges`, else `heading`, `Relations`, `declared` and `keep`. The choices come from `INVERSE_EDGE_CHOICES` in core, which also checks the config, so the flags and the file accept the same values. Writing on save is an editor setting, not in the config. The requirement is "Sync options from the project config" in the `tg-cli` spec. See [[tests/inverse-edges#tg inverses options from the config]].
 
 ## Vault validation
 

@@ -126,6 +126,12 @@ The watch gets `.tg/config.json` with `Vault.getFileByPath`, adds its user to th
 
 An outside edit to it is adopted together with the folder, in one change, and a value that is not a boolean is not adopted.
 
+### Inverse edge options synced
+
+Placement, heading, property winner and deletion winner sync as `sync.inverseEdges`, merged into it key by key; a default the file does not name, a blank heading and on-save are never written.
+
+An unknown placement in the file is not adopted, and a setting that differs from it is written over it.
+
 ### Sync toggle in the settings
 
 "Sync settings with .tg/config.json" follows "Schema folder" in the settings list, is off by default and goes through the plugin's `setTgConfigSync`.
