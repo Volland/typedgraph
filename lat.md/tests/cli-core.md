@@ -54,7 +54,7 @@ Under `--json`, `section`, `refs`, `locate`, `expand`, `search` and `edges` prin
 
 ### Command options
 
-`tg <command> --help` and `tg help <command>` print the summary, the usage, the command's described options, then the global options, in one aligned column.
+`tg <command> --help` and `tg help <command>` print the usage, the summary, the command's described options, then the global options, in one aligned column.
 
 Aliases share a line, and a string or choice option shows its raw placeholder, else `<placeholder>`, else `choice|choice` without brackets, else its default without brackets, else `<value>`.
 

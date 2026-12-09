@@ -148,7 +148,7 @@ function byDeprecation(flags: Record<string, FlagInfo>): [current: Record<string
 }
 
 /**
- * The main help: global options, then every command with its summary. Options, deprecated options and commands
+ * The main help: usage and summary, global options, then every command with its summary. Options, deprecated options and commands
  * share one label column, at least eight characters wide, and summaries wrap like option descriptions.
  */
 // @tg: implements:: [[openspec:tg-cli#Colored help]]
@@ -161,9 +161,9 @@ export function helpText(commands: readonly Command[], globalFlags: Record<strin
   const lines = optionLines(commandList, column, fmt);
   const command: Piece[] = [['cliPlaceholder', '<command>']];
   return [
-    render([...commandPath([]), ': ', ['cliDescription', 'map, check and query docs and code as a typed graph']], fmt),
-    '',
     `${heading('Usage')} ${render([...commandPath([]), ' ', ...optional([['cliPlaceholder', 'options']]), ' ', ...command, ' ', ...optional([['cliPlaceholder', 'args']])], fmt)}`,
+    '',
+    render([['cliDescription', 'map, check and query docs and code as a typed graph']], fmt),
     '',
     heading('Options'),
     ...optionLines(rows[0]!, column, fmt),
@@ -237,7 +237,7 @@ export function commandRows(subCommands: Record<string, Command>): Row[] {
 }
 
 /**
- * Help for one command or sub-command: summary, usage, its sub-commands, arguments and options, then the global
+ * Help for one command or sub-command: usage, summary, its sub-commands, arguments and options, then the global
  * options it does not override, all in one aligned column. `path` is how it is called (`['schema', 'export']`).
  */
 // @tg: implements:: [[cli#Help]]
@@ -257,9 +257,9 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
   const width = labelWidth(sections.flatMap(([, rows]) => rows));
   const heading = (title: string) => render([['cliHeading', `${title}:`]], fmt);
   return [
-    render([...commandPath(path), ': ', ['cliDescription', cmd.summary]], fmt),
-    '',
     `${heading('Usage')} ${usageText(cmd, path, fmt)}`,
+    '',
+    render([['cliDescription', cmd.summary]], fmt),
     '',
     ...sections.flatMap(([title, rows]) => (rows.length ? [heading(title), ...optionLines(rows, width, fmt), ''] : [])),
   ].join('\n');

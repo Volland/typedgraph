@@ -150,9 +150,9 @@ it('prints a command\'s options and the global options for --help and tg help', 
   expect(viaCommand.outs.join('')).toBe(text);
   expect(text).toBe(
     [
-      'tg flagged: command with options',
-      '',
       'Usage: tg flagged [--limit 5] [--target <dir>] [--raw <value>] [--quiet]',
+      '',
+      'command with options',
       '',
       'Options:',
       '  --limit 5       number of results',
@@ -206,7 +206,7 @@ it('follows sub-command names in tg help and --help', async () => {
   expect(await run(['parent', 'export', '--help'], viaFlag)).toBe(0);
   const text = viaCommand.outs.join('');
   expect(viaFlag.outs.join('')).toBe(text);
-  expect(text).toContain('tg parent export: export things\n\nUsage: tg parent export <out> [--base <value>]\n');
+  expect(text).toContain('Usage: tg parent export <out> [--base <value>]\n\nexport things\n');
   expect(text).toContain('Arguments:\n  <out>');
   expect(text).not.toContain('for import');
   const top = io(dir);
@@ -218,7 +218,7 @@ it('follows sub-command names in tg help and --help', async () => {
   // With --help, words that select no sub-command are the command's arguments.
   const lenient = io(dir);
   expect(await run(['parent', 'frobnicate', '--help'], lenient)).toBe(0);
-  expect(lenient.outs.join('')).toContain('tg parent: command with sub-commands');
+  expect(lenient.outs.join('')).toContain('\n\ncommand with sub-commands\n');
 });
 
 // @lat: [[tests/cli-core#Sub-command dispatch#Runs the selected sub-command]]
@@ -462,6 +462,6 @@ it('gives a command declared without args or flags empty ones, so help and dispa
   expect(bare.flags).toEqual({});
   const h = io(project());
   expect(await run(['help', 'bare'], h)).toBe(0);
-  expect(h.outs.join('')).toContain('tg bare: declares no arguments or options\n\nUsage: tg bare\n');
+  expect(h.outs.join('')).toContain('Usage: tg bare\n\ndeclares no arguments or options\n');
   expect(await run(['bare'], io(project()))).toBe(0);
 });

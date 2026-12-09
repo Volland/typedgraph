@@ -26,9 +26,9 @@ describe('helpText', () => {
     const text = helpText([command('check'), command('reindexing-all'), command('mcp')], GLOBALS);
     expect(text).toBe(
       [
-        'tg: map, check and query docs and code as a typed graph',
-        '',
         'Usage: tg [options] <command> [args]',
+        '',
+        'map, check and query docs and code as a typed graph',
         '',
         'Options:',
         '  --dir <path>    project root',
@@ -86,9 +86,9 @@ describe('commandHelpText', () => {
     });
     expect(commandHelpText(cmd, GLOBALS)).toBe(
       [
-        'tg export: export things',
-        '',
         'Usage: tg export [--templates-folder Templates] [--force]',
+        '',
+        'export things',
         '',
         'Options:',
         '  --templates-folder Templates  template notes',
@@ -106,9 +106,9 @@ describe('commandHelpText', () => {
   it('leaves out the Options section, and the usage is the bare name', () => {
     expect(commandHelpText(command('check'), GLOBALS)).toBe(
       [
-        'tg check: check things',
-        '',
         'Usage: tg check',
+        '',
+        'check things',
         '',
         'Global options:',
         '  --dir <path>  project root',
@@ -180,10 +180,10 @@ describe('commandHelpText', () => {
     });
     expect(commandHelpText(cmd, { json: GLOBALS.json! }, ['schema', 'export'])).toBe(
       [
-        'tg schema export: write SHACL',
-        '',
         'Usage: tg schema export <out.ttl> [--base <iri>]',
         '       tg schema export now',
+        '',
+        'write SHACL',
         '',
         'Commands:',
         '  now           now things',
@@ -215,9 +215,9 @@ describe('deprecated options', () => {
     });
     expect(commandHelpText(cmd, { json: GLOBALS.json!, legacy: { kind: 'string', deprecated: true, description: 'old global' } })).toBe(
       [
-        'tg init: init things',
-        '',
         'Usage: tg init [--dry-run]',
+        '',
+        'init things',
         '',
         'Options:',
         '  --dry-run         write nothing',
@@ -391,7 +391,7 @@ describe('colored help', () => {
     });
     const colored = commandHelpText(cmd, GLOBALS, ['schema'], fmt);
     expect(stripVTControlCharacters(colored)).toBe(commandHelpText(cmd, GLOBALS, ['schema']));
-    expect(colored.startsWith(`${as('cliCommand', 'tg schema')}: ${as('cliDescription', 'schema things')}\n`)).toBe(true);
+    expect(colored).toContain(`\n\n${as('cliDescription', 'schema things')}\n\n`);
     expect(colored).toContain(
       `${as('cliHeading', 'Usage:')} ${as('cliCommand', 'tg schema')} ${as('cliPlaceholder', '<path>')} ` +
         `${as('cliModifier', '[')}${as('cliPlaceholder', 'dir')}${as('cliModifier', ']')} ` +
