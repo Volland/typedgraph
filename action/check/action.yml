@@ -1,0 +1,105 @@
+name: Typed Graph check
+description: Review a pull request against its typed graph - intent touched, drift, trace gaps and unapproved decisions - in one comment, with code scanning alerts.
+author: Typed Graph
+branding:
+  icon: git-pull-request
+  color: purple
+
+# Security: every input reaches the scripts through `env:`, never as text inside `run:`, and every command runs from
+# an argument array. Use it on `pull_request` and `pull_request_review`, never `pull_request_target` with the head
+# checked out. See README.md.
+inputs:
+  version:
+    description: The @typedgraph/cli version to run. Pinned to the release this action ships with.
+    default: '0.36.0'
+  base:
+    description: The base branch to compare with. Default - the pull request's base branch.
+    default: ''
+  strict:
+    description: Fail on warnings too, not only on blocking findings.
+    default: 'false'
+  comment:
+    description: Keep one comment with the report on the pull request.
+    default: 'true'
+  sarif:
+    description: Upload tg drift and tg validate findings to code scanning (needs security-events write).
+    default: 'true'
+  fetch:
+    description: History to fetch in a shallow checkout - full (default, every edge can be dated) or merge-base (less history, older edges skipped).
+    default: 'full'
+  working-directory:
+    description: The project root, where lat.md/ (or tg.md/) is.
+    default: '.'
+  token:
+    description: Token for the comment and the reviews. Needs pull-requests write to comment.
+    default: ${{ github.token }}
+  cli:
+    description: Path to a built tg.mjs to run instead of the npm package; for testing the CLI itself.
+    default: ''
+outputs:
+  blocking:
+    description: Whether the report has a blocking finding.
+    value: ${{ steps.run.outputs.blocking }}
+  report:
+    description: Path to the JSON report of tg review.
+    value: ${{ steps.run.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - id: run
+      name: Run tg check, validate, drift and review
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        TG_VERSION: ${{ inputs.version }}
+        TG_BASE: ${{ inputs.base }}
+        TG_STRICT: ${{ inputs.strict }}
+        TG_COMMENT: ${{ inputs.comment }}
+        TG_SARIF: ${{ inputs.sarif }}
+        TG_FETCH: ${{ inputs.fetch }}
+        TG_TOKEN: ${{ inputs.token }}
+        TG_CLI: ${{ inputs.cli }}
+        TG_WORKING_DIRECTORY: .
+      run: node "$GITHUB_ACTION_PATH/run.mjs"
+
+    - name: Upload drift findings to code scanning
+      if: ${{ always() && steps.run.outputs.sarif == 'true' && steps.run.outputs.out-dir != '' }}
+      continue-on-error: true
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.run.outputs.out-dir }}/drift.sarif
+        category: tg-drift
+
+    - name: Upload validate findings to code scanning
+      if: ${{ always() && steps.run.outputs.sarif == 'true' && steps.run.outputs.validate-sarif != '' }}
+      continue-on-error: true
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.run.outputs.validate-sarif }}
+        category: tg-validate
+
+    - name: Keep the report
+      if: ${{ always() && steps.run.outputs.out-dir != '' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: typed-graph-report
+        path: ${{ steps.run.outputs.out-dir }}
+        if-no-files-found: ignore
+        overwrite: true
+
+    - name: Verdict
+      shell: bash
+      env:
+        TG_FAIL: ${{ steps.run.outputs.fail }}
+        TG_BLOCKING: ${{ steps.run.outputs.blocking }}
+      run: |
+        if [ "$TG_FAIL" = "true" ]; then
+          echo "Typed Graph: failing (blocking=$TG_BLOCKING); see the comment or the job summary."
+          exit 1
+        fi
+        echo "Typed Graph: nothing blocks."

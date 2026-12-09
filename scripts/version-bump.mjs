@@ -25,6 +25,12 @@ for (const p of ['package.json', 'packages/core/package.json', 'packages/plugin/
   pkg.version = version;
   save(p, pkg);
 }
+// The GitHub Action runs the CLI released with it: its `version` input defaults to this version.
+const action = 'action/check/action.yml';
+const actionText = readFileSync(action, 'utf8');
+const pinned = actionText.replace(/(\n  version:\n(?:    .*\n)*?    default: )'[^']*'/, `$1'${version}'`);
+if (pinned === actionText && !actionText.includes(`default: '${version}'`)) throw new Error(`${action}: the version input's default was not found`);
+writeFileSync(action, pinned);
 // Keep package-lock.json in step, or `npm ci` looks for the old workspace versions on the registry.
 execSync('npm install --package-lock-only --ignore-scripts', { stdio: 'inherit' });
 console.log(`Version set to ${version}. Commit, then: git tag ${version} && git push origin ${version}`);

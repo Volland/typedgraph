@@ -1,6 +1,6 @@
 ---
 type: Decision
-openspec: [example-vault, ontology-gallery, plugin-install]
+openspec: [example-vault, ontology-gallery, plugin-install, tg-action]
 ---
 # Publishing
 
@@ -19,6 +19,40 @@ Obsidian's installer reads `manifest.json` from `main` and downloads the assets 
 Each release adds a section to the root `CHANGELOG.md` (plugin, CLI, core and sidecar) in the release commit; the VS Code extension keeps `packages/vscode/CHANGELOG.md`. The release workflow uses that section as the GitHub release body, extracted by `scripts/release-notes.mjs`, and appends GitHub's generated pull request list; a tag without a section still gets its release, with a warning, because a tag without a release breaks every Obsidian install.
 
 The plugin is listed as **Typed Graph** (id `typed-graph`): directory rules forbid names with `Obsidian` or variations like `Obsi-`, so the earlier name Obsigraph was rejected; the repository is `Volland/typedgraph` and the site is https://typedgraph.org (GitHub does not redirect the old `volland.github.io/obsigraph/` Pages URLs after a rename), while the npm scope `@typedgraph/*`, CSS classes and `OBSIGRAPH_*` variables keep the old name internally. Obsidian reads `manifest.json` and `versions.json` at the repository root, so `scripts/version-bump.mjs` keeps the root manifest, `packages/plugin/manifest.json`, `versions.json` and every package version in step, then refreshes `package-lock.json`; workspaces depend on `@typedgraph/core` as `*` so a bump never sends `npm ci` to the registry for an unpublished version. Store listing is a web submission at community.obsidian.md (Obsidian account plus linked GitHub), followed by an automated review; it passed and the plugin is listed at https://community.obsidian.md/plugins/typed-graph (install link `obsidian://show-plugin?id=typed-graph`); `obsidianmd/obsidian-releases` only mirrors the directory, so pull requests to its JSON no longer list a plugin.
+
+## GitHub Action
+
+`action/check/` is a composite action, used as `Volland/typedgraph/action/check@v1`, that runs `tg check`, `tg validate`, `tg drift` and `tg review` on a pull request and keeps one comment with the review.
+
+It is plain Node with no dependencies and no build: `lib.mjs` (comment, approvers, history, verdict), `action.mjs` (the flow, given its `tg` runner and `fetch`, so `packages/cli/test/action.test.ts` runs it on real shallow clones against a fake REST API) and `run.mjs`, the entry point. Inputs reach the scripts only through `env:`.
+
+- changed_by:: [[roadmap#Roadmap#Phase B pull request]] {date: 2026-12-09}
+
+### The CLI decides, the action publishes
+
+The action holds no review logic: what blocks is what `tg review` exits 1 on, plus `tg check` and `tg validate` errors, so the comment and a local run never disagree, and other CI systems run the same three commands.
+
+- motivated_by:: [[cli#Pull request review#Compose the engines]] {weight: primary, since: "0.37"}
+
+<option id="javascript-action" outcome="rejected">
+
+A JavaScript action bundling the CLI in a checked-in `dist/`, which doubles the release surface and goes stale between releases.
+
+</option>
+
+### Whole history by default
+
+In a shallow checkout the action fetches the whole history, because `tg drift` dates edges with `git blame` and skips any whose lines sit at the shallow cut; `fetch: merge-base` deepens only until git finds the merge base.
+
+- motivated_by:: [[cli#Change drift#Shallow history degrades per edge]] {weight: primary, since: "0.37"}
+
+### Pinned CLI, moved tag
+
+The `version` input defaults to the CLI released with the action; `scripts/version-bump.mjs` moves it with every release. `npm run action:release` moves the `v1` tag only once that version is on npm, since `@v1` workflows run it through `npx`.
+
+This repository runs the action on its own pull requests from `.github/workflows/typed-graph.yml`, with the CLI built from the pull request (`cli:`). `tg init --integrations github-action` writes the same workflow for a project, and `tg upgrade` moves only its pinned version (`workflowText` in `packages/cli/src/integrations.mts`).
+
+- motivated_by:: [[publishing#Plugin releases]] {weight: secondary, since: "0.37", note: "npm publish is manual"}
 
 ## Website
 

@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { VERSION } from './cli.mjs';
 import { AGENTS } from './commands/agents.mjs';
 import { renderConditions } from './template-conditions.mjs';
+import GITHUB_ACTION_WORKFLOW from '../templates/integrations/github-action.md';
 
 /** Other tools `tg init` can fit the generated instructions, skills and spec steps to, chosen with `--integrations`. */
 // @tg: implements:: [[openspec:tg-agent-integration#Integrations]]
 export const INTEGRATIONS = [
   { id: 'lat', name: 'lat.md CLI: also require `lat check` (lat.md\'s own validator) wherever `tg check` is required' },
+  { id: 'github-action', name: 'GitHub Action: a workflow that reviews every pull request with tg review, in .github/workflows/typed-graph.yml' },
 ] as const;
 
 export type IntegrationId = (typeof INTEGRATIONS)[number]['id'];
@@ -39,6 +42,7 @@ export const asksForLatCheck = (text: string): boolean => text.split('\n').some(
  */
 // @tg: implements:: [[openspec:tg-agent-integration#Integrations]]
 export function detectIntegrations(root: string): IntegrationId[] {
+  const found = new Set<IntegrationId>();
   const files = new Set(AGENTS.flatMap((a) => [a.instructions, `${a.skills}/tg-docs/SKILL.md`]));
   for (const rel of files) {
     let text: string;
@@ -47,7 +51,53 @@ export function detectIntegrations(root: string): IntegrationId[] {
     } catch {
       continue;
     }
-    if (asksForLatCheck(text)) return ['lat'];
+    if (asksForLatCheck(text)) {
+      found.add('lat');
+      break;
+    }
   }
-  return [];
+  if (usesAction(readText(join(root, WORKFLOW_PATH)))) found.add('github-action');
+  return INTEGRATION_IDS.filter((id) => found.has(id));
+}
+
+const readText = (path: string): string | null => {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    return null;
+  }
+};
+
+// ---- the GitHub Action ----------------------------------------------------------------------------------------------
+
+/** Where `tg init --integrations github-action` writes the pull request workflow. */
+export const WORKFLOW_PATH = '.github/workflows/typed-graph.yml';
+
+const ACTION_USES = /uses:\s*Volland\/typedgraph\/action\/check@/;
+const usesAction = (text: string | null): boolean => text !== null && ACTION_USES.test(text);
+
+/** The released CLI version the workflow pins: this build's, or the package's in a development checkout. */
+export function actionVersion(): string {
+  if (/^\d+\.\d+\.\d+/.test(VERSION)) return VERSION;
+  const pkg = readText(new URL('../package.json', import.meta.url).pathname);
+  const v = pkg === null ? null : (JSON.parse(pkg) as { version?: string }).version;
+  return v && /^\d+\.\d+\.\d+/.test(v) ? v : '0.0.0';
+}
+
+/**
+ * The workflow text for the project: the template at this version when there is none, otherwise the project's own
+ * workflow with only the action's `version:` input moved to this version, so edits the team made stay.
+ */
+// @tg: implements:: [[openspec:tg-action#Dogfood and setup]]
+export function workflowText(existing: string | null, version: string = actionVersion()): string {
+  if (existing === null || !usesAction(existing)) return existing ?? GITHUB_ACTION_WORKFLOW.replaceAll('{{version}}', version);
+  const lines = existing.split('\n');
+  let inAction = false;
+  return lines
+    .map((line) => {
+      if (ACTION_USES.test(line)) inAction = true;
+      else if (inAction && /^\s*-\s/.test(line)) inAction = false;
+      return inAction ? line.replace(/^(\s*version:\s*)(['"]?)[^'"\s#]+\2/, `$1$2${version}$2`) : line;
+    })
+    .join('\n');
 }
