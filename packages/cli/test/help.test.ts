@@ -16,7 +16,8 @@ const GLOBALS: Record<string, FlagInfo> = {
 };
 
 function command(name: string, extra: Partial<Command> = {}): Command {
-  return { name, summary: `${name} things`, run: () => 0, ...extra };
+  // A command with sub-commands has no run of its own: its main command is subCommands[''].
+  return { name, summary: `${name} things`, ...(extra.subCommands ? {} : { run: () => 0 }), ...extra };
 }
 
 describe('helpText', () => {
@@ -190,10 +191,15 @@ describe('commandHelpText', () => {
   it('lists sub-commands, arguments and options in one column under the whole path', () => {
     const cmd = command('export', {
       summary: 'write SHACL',
-      args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, description: 'file to write' }],
-      flags: { base: { kind: 'string', placeholder: 'iri', description: 'base IRI' } },
-      subCommands: { now: command('now') },
-      runsAlone: true,
+      subCommands: {
+        now: command('now'),
+        // Declared after `now`, listed before it.
+        '': command('', {
+          summary: 'write the shapes',
+          args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, description: 'file to write' }],
+          flags: { base: { kind: 'string', placeholder: 'iri', description: 'base IRI' } },
+        }),
+      },
     });
     expect(commandHelpText(cmd, { json: GLOBALS.json! }, ['schema', 'export'])).toBe(
       [
@@ -203,6 +209,7 @@ describe('commandHelpText', () => {
         'write SHACL',
         '',
         'Subcommands:',
+        '  schema export      write the shapes',
         '  schema export now  now things',
         '',
         'Arguments:',
@@ -318,7 +325,7 @@ describe('usageLines', () => {
   });
 
   // @lat: [[tests/cli-core#Help#Generated usage]]
-  it('gives each sub-command a line, and the parent one only when it runs alone', () => {
+  it('gives each sub-command a line, and the parent one only when it has a main command', () => {
     const leaf = (name: string, extra: Partial<Command> = {}) => command(name, extra);
     const hook = command('hook', {
       subCommands: {
@@ -327,7 +334,7 @@ describe('usageLines', () => {
       },
     });
     expect(usageLines(hook)).toEqual(['tg hook claude Stop', 'tg hook claude Start', 'tg hook cursor <event>']);
-    const check = command('check', { runsAlone: true, subCommands: { md: leaf('md') } });
+    const check = command('check', { subCommands: { md: leaf('md'), '': leaf('') } });
     expect(usageLines(check)).toEqual(['tg check', 'tg check md']);
     expect(usageLines(check.subCommands!.md!, ['check', 'md'])).toEqual(['tg check md']);
   });
@@ -398,13 +405,16 @@ describe('colored help', () => {
   // @tg: verifies:: [[openspec:tg-cli#Colored help#Styled help pieces]] {level: unit}
   it('styles headings, commands, flags, placeholders, brackets and descriptions with their own keys', () => {
     const cmd = command('schema', {
-      args: [
-        { name: 'file', kind: 'string', placeholder: 'path', required: true, description: 'input file' },
-        { name: 'dir', kind: 'string', description: 'output folder' },
-      ],
-      flags: { out: { kind: 'string', placeholder: 'file', description: 'write here' }, force: { kind: 'bool' } },
-      subCommands: { export: command('export') },
-      runsAlone: true,
+      subCommands: {
+        '': command('', {
+          args: [
+            { name: 'file', kind: 'string', placeholder: 'path', required: true, description: 'input file' },
+            { name: 'dir', kind: 'string', description: 'output folder' },
+          ],
+          flags: { out: { kind: 'string', placeholder: 'file', description: 'write here' }, force: { kind: 'bool' } },
+        }),
+        export: command('export'),
+      },
     });
     const colored = commandHelpText(cmd, GLOBALS, ['schema'], fmt);
     expect(stripVTControlCharacters(colored)).toBe(commandHelpText(cmd, GLOBALS, ['schema']));

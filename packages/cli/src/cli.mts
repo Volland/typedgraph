@@ -49,10 +49,9 @@ export async function run(argv: string[], io: Io): Promise<number> {
     const first = argv.findIndex((a) => !a.startsWith('-') && !isFlagValue(argv, a));
     const top = first === -1 ? undefined : globalRegistry.find(argv[first]);
     const path = top ? selectSubCommands(argv, top) : [];
-    // The nearest command on the path that runs; its options are the ones parsed.
-    let runs = path.length - 1;
-    while (runs >= 0 && !path[runs]!.run) runs--;
-    const parsed = parseArgs(argv, { ...GLOBAL_FLAGS, ...(path[runs === -1 ? path.length - 1 : runs]?.flags ?? {}) });
+    // The command that runs, and the depth on the path whose words it takes; its options are the ones parsed.
+    const { command, depth: runs } = runner(path);
+    const parsed = parseArgs(argv, { ...GLOBAL_FLAGS, ...((command ?? path[path.length - 1])?.flags ?? {}) });
     if (parsed.flags.get('version') || parsed.flags.get('V')) {
       io.out(`${VERSION}\n`);
       return EXIT_OK;
@@ -73,13 +72,12 @@ export async function run(argv: string[], io: Io): Promise<number> {
       io.err(`unknown command "${name}"; run tg --help\n`);
       return EXIT_ERROR;
     }
-    const command = path[runs];
     if (!command?.run) {
       const leaf = path[path.length - 1]!;
       io.err(`usage: ${usageText(leaf, parsed.positionals.slice(0, path.length))}\n`);
       return EXIT_ERROR;
     }
-    const noProject = path.some((c) => c.noProject);
+    const noProject = [...path, command].some((c) => c.noProject);
     const dirFlag = parsed.flags.get('dir');
     let root: string | null;
     if (typeof dirFlag === 'string') {
@@ -151,7 +149,7 @@ export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'> 
   let cmd = globalRegistry.find(names[0]);
   let depth = 1;
   for (; cmd && depth < names.length; depth++) {
-    const sub = cmd.subCommands?.[names[depth]!];
+    const sub = subCommandOf(cmd, names[depth]);
     if (!sub) break;
     cmd = sub;
   }
@@ -176,8 +174,25 @@ export function selectSubCommands(argv: string[], top: Command): Command[] {
   return path;
 }
 
+/** The sub-command a word names; `''` names none, since the main command runs only when no other one is named. */
 function subCommandOf(cmd: Command, name: string | undefined): Command | undefined {
-  return name !== undefined && cmd.subCommands && Object.hasOwn(cmd.subCommands, name) ? cmd.subCommands[name] : undefined;
+  return name && cmd.subCommands && Object.hasOwn(cmd.subCommands, name) ? cmd.subCommands[name] : undefined;
+}
+
+/**
+ * The command that runs for a path of selected commands, and the depth of the path entry whose following words it
+ * gets as arguments: the last entry when it has a `run`, else the main command (`subCommands['']`) of the nearest
+ * entry that has one. `command` is undefined when no entry runs.
+ */
+// @tg: implements:: [[openspec:tg-cli#Sub-command dispatch]]
+export function runner(path: readonly Command[]): { command: Command | undefined; depth: number } {
+  for (let depth = path.length - 1; depth >= 0; depth--) {
+    const cmd = path[depth]!;
+    if (cmd.run) return { command: cmd, depth };
+    const main = cmd.subCommands?.[''];
+    if (main?.run) return { command: main, depth };
+  }
+  return { command: undefined, depth: -1 };
 }
 
 function treeFlags(cmd: Command): Record<string, FlagInfo> {

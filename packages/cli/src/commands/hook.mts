@@ -183,6 +183,17 @@ export const hook = command({
   name: 'hook',
   summary: 'Handle agent hook events (called by agent hooks, not directly)',
   subCommands: {
+    // Words that name no hook event end up here.
+    '': {
+      name: '',
+      summary: 'Report an unknown hook event and exit 0, so a hook never blocks the agent',
+      run(ctx, args) {
+        const [agent, event] = args;
+        const supported = Object.entries(hook.subCommands!).flatMap(([a, c]) => Object.keys(c.subCommands ?? {}).map((e) => `${a} ${e}`));
+        ctx.err(`unknown hook "${agent ?? ''} ${event ?? ''}"; supported: ${supported.join(', ')}\n`);
+        return EXIT_OK;
+      },
+    },
     claude: command({
       name: 'claude',
       summary: 'Handle a Claude Code hook event',
@@ -242,13 +253,6 @@ export const hook = command({
     }),
   },
   noProject: true,
-  // Words that name no hook event end up here.
-  run(ctx, args) {
-    const [agent, event] = args;
-    const supported = Object.entries(hook.subCommands!).flatMap(([a, c]) => Object.keys(c.subCommands ?? {}).map((e) => `${a} ${e}`));
-    ctx.err(`unknown hook "${agent ?? ''} ${event ?? ''}"; supported: ${supported.join(', ')}\n`);
-    return EXIT_OK;
-  },
 });
 
 /** A hook event handler, given the project root if there is one; a hook must never block the agent, so it always exits 0. */

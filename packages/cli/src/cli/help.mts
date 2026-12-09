@@ -156,7 +156,7 @@ function byDeprecation(flags: Record<string, FlagInfo>): [current: Record<string
  * The main help: usage and summary, global options, then every command with its summary. Options, deprecated options and commands
  * share one label column, at least eight characters wide, and summaries wrap like option descriptions.
  */
-// @tg: implements:: [[openspec:tg-cli#Colored help]]
+// @tg: implements:: [[openspec:tg-cli#Colored help]] {reviewed: "fp:f21c15bd16af"}
 export function helpText(commands: readonly Command[], globalFlags: Record<string, FlagInfo>, fmt?: Formatter<StyleOptions>): string {
   const commandList = commands.map((c) => row([['cliCommand', c.name]], c.summary));
   const [current, deprecated] = byDeprecation(globalFlags);
@@ -213,7 +213,8 @@ function argLabel(a: ArgInfo): Piece[] {
 
 /**
  * Usage lines of a command, generated from its declarations: one for the command itself when it has no
- * sub-commands or `runsAlone`, then those of each sub-command. A line is the path, the arguments and every
+ * sub-commands, else those of each sub-command, its main command (`subCommands['']`) first under the command's
+ * own path. A line is the path, the arguments and every
  * option of the command (global options left out), an option in brackets unless it is required, its aliases
  * joined with `|`.
  */
@@ -222,13 +223,19 @@ export function usageLines(cmd: Command, path: readonly string[] = [cmd.name], f
 }
 
 function usagePieces(cmd: Command, path: readonly string[]): Piece[][] {
-  const own = !cmd.subCommands || cmd.runsAlone;
+  if (cmd.subCommands) return subCommandEntries(cmd.subCommands).flatMap(([name, sub]) => usagePieces(sub, name ? [...path, name] : path));
   const options = optionGroups(byDeprecation(cmd.flags ?? {})[0]).map(([info, names]) => {
     const token = [...joinPieces(names, '|'), ...optionValue(info)];
     return info.required ? token : optional(token);
   });
   const line = joinPieces([commandPath(path), ...(cmd.args ?? []).map(argLabel), ...options], ' ');
-  return [...(own ? [line] : []), ...Object.entries(cmd.subCommands ?? {}).flatMap(([name, sub]) => usagePieces(sub, [...path, name]))];
+  return [line];
+}
+
+/** Sub-commands in declaration order, the main command (`''`) first. */
+function subCommandEntries(subCommands: Record<string, Command>): [string, Command][] {
+  const entries = Object.entries(subCommands);
+  return [...entries.filter(([name]) => name === ''), ...entries.filter(([name]) => name !== '')];
 }
 
 /** Usage lines joined for a `Usage: ` or `usage: ` prefix, later lines indented under the first. */
@@ -236,23 +243,28 @@ export function usageText(cmd: Command, path: readonly string[] = [cmd.name], fm
   return usageLines(cmd, path, fmt).join('\n       ');
 }
 
-/** Help rows for sub-commands: the path after `tg` (`ontology check`) and the summary. */
+/**
+ * Help rows for sub-commands: the path after `tg` (`ontology check`) and the summary, the main command (`''`)
+ * first under the parent's own path (`ontology`).
+ */
 export function commandRows(subCommands: Record<string, Command>, path: readonly string[] = []): Row[] {
-  return Object.entries(subCommands).map(([name, c]) => row([['cliCommand', [...path, name].join(' ')]], c.summary));
+  return subCommandEntries(subCommands).map(([name, c]) => row([['cliCommand', (name ? [...path, name] : path).join(' ')]], c.summary));
 }
 
 /**
  * Help for one command or sub-command: usage, summary, its sub-commands, arguments and options, then the global
  * options it does not override, all in one aligned column. `path` is how it is called (`['schema', 'export']`).
+ * The arguments and options of a command with a main command (`subCommands['']`) are those of the main command.
  */
 // @tg: implements:: [[cli#Help]]
 // @tg: implements:: [[openspec:tg-cli#Colored help]]
 export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>): string {
-  const [own, ownDeprecated] = byDeprecation(cmd.flags ?? {});
-  const [globals, globalsDeprecated] = byDeprecation(Object.fromEntries(Object.entries(globalFlags).filter(([name]) => !(name in (cmd.flags ?? {})))));
+  const self = cmd.subCommands?.[''] ?? cmd;
+  const [own, ownDeprecated] = byDeprecation(self.flags ?? {});
+  const [globals, globalsDeprecated] = byDeprecation(Object.fromEntries(Object.entries(globalFlags).filter(([name]) => !(name in (self.flags ?? {})))));
   const sections: [string, Row[]][] = [
     ['Subcommands', commandRows(cmd.subCommands ?? {}, path)],
-    ['Arguments', argRows(cmd.args ?? [])],
+    ['Arguments', argRows(self.args ?? [])],
     ['Options', optionRows(own)],
     ['Deprecated options', optionRows(ownDeprecated)],
     ['Global options', optionRows(globals)],

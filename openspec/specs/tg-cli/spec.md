@@ -137,7 +137,7 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 
 #### Scenario: Usage from declarations
 - **WHEN** `search` declares the required variadic argument `query`, the option `limit` with default `5` and the bool option `lexical`
-- **THEN** its help shows `Usage: tg search <query...> [--limit 5] [--lexical]`, and `tg help ontology`, which also runs alone, shows a line for `tg ontology` and one per sub-command
+- **THEN** its help shows `Usage: tg search <query...> [--limit 5] [--lexical]`, and `tg help ontology`, whose main command lists the ontology, shows a line for `tg ontology` and one per sub-command
 
 #### Scenario: Unknown sub-command help
 - **WHEN** `tg help schema frobnicate` runs
@@ -189,7 +189,7 @@ The CLI SHALL read a command's options, and the global options, from the declara
 
 ### Requirement: Sub-command dispatch
 
-The CLI SHALL select a command's sub-commands from the words that follow it, nested while they match, and SHALL run the deepest selected one with only its own options and the arguments after its name. When the words select no sub-command, the nearest enclosing command that runs on its own SHALL receive them; when there is none, the CLI SHALL print the usage lines and exit 2.
+The CLI SHALL select a command's sub-commands from the words that follow it, nested while they match, and SHALL run the deepest selected one with only its own options and the arguments after its name. A command SHALL either run or have sub-commands, never both; a command with sub-commands that also runs on its own SHALL declare that main command as the sub-command named by the empty string, which no word selects. When the words select no sub-command, the main command of the nearest enclosing command that has one SHALL receive them; when there is none, the CLI SHALL print the usage lines and exit 2. A command's help SHALL list its main command first among its sub-commands, under the command's own path, and show the main command's arguments and options as the command's own.
 
 #### Scenario: Sub-command selected
 - **WHEN** a user runs `tg schema --vault v export out.ttl`
@@ -202,6 +202,10 @@ The CLI SHALL select a command's sub-commands from the words that follow it, nes
 #### Scenario: No sub-command selected
 - **WHEN** a user runs `tg schema frobnicate`, and `schema` does not run on its own
 - **THEN** the CLI prints the usage lines of `schema export` and `schema import` and exits 2
+
+#### Scenario: Main command
+- **WHEN** a command declares a main command with an option and another sub-command, and a user runs it without a sub-command, or with an empty word, or asks for its help
+- **THEN** the main command runs, taking the empty word as an argument; its help lists the main command first under the command's own path, then the other sub-command, and shows the main command's option under `Options:`; and declaring a command with both a `run` and sub-commands fails
 
 ### Requirement: Color opt-out
 Every command SHALL write no ANSI color or text-style escape sequences to stdout or stderr when the `--no-color` flag is given, or when the `NO_COLOR` environment variable is present, whatever its value, the empty string included, and `FORCE_COLOR` is not. `--no-color` SHALL win over `FORCE_COLOR`; `FORCE_COLOR` SHALL win over `NO_COLOR`, as in Node's `styleText`.

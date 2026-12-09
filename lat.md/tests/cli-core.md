@@ -116,7 +116,7 @@ All sections share one column, and the main help lists deprecated global options
 
 ### Generated usage
 
-`usageLines` writes the path, the argument labels and every option, bracketed unless required with aliases joined by `|`, one line per sub-command and one for the parent when it runs alone.
+`usageLines` writes the path, the argument labels and every option, bracketed unless required with aliases joined by `|`, one line for a command without sub-commands, else one per sub-command, the main command first under the parent's path.
 
 ## Option parsing
 
@@ -182,7 +182,11 @@ An option only a sibling sub-command declares is an unknown option (exit 2), sin
 
 ### No sub-command selected
 
-When the words name no sub-command, the nearest command on the path with a `run` gets them; when there is none, the usage lines are printed and the exit code is 2.
+When the words name no sub-command, the main command of the nearest command on the path that has one gets them; when there is none, the usage lines are printed and the exit code is 2.
+
+### Main command
+
+`subCommands['']` runs when no sub-command is named, also for an empty word; help lists it first under the parent's path, with its options as the parent's, and `command()` refuses `run` beside `subCommands`.
 
 ## Color opt-out
 

@@ -11,16 +11,17 @@ export interface Command {
   args?: ArgInfo[];
   /**
    * Sub-commands selected by the words after the command (`tg schema export`, `tg hook claude Stop`). `run()`
-   * dispatches to the deepest one the words name and parses only that one's `flags`.
+   * dispatches to the deepest one the words name and parses only that one's `flags`. The key `''` holds the main
+   * command (`{ name: '', run }`), which runs when the words select no other sub-command (`tg ontology`); help
+   * lists it first, under the parent's own path, and shows its arguments and options as the parent's.
    */
   subCommands?: Record<string, Command>;
-  /** Whether a command with sub-commands also runs without one (`tg ontology`); it then gets a usage line of its own. */
-  runsAlone?: boolean;
   /** Commands that work without a project (init, gen); a sub-command works without one when any command on its path does. */
   noProject?: boolean;
   /**
-   * Runs the command with the arguments after its path. A command without `run` only groups sub-commands; when
-   * the words name none of them, the nearest command on the path that has a `run` gets the remaining words, and
+   * Runs the command with the arguments after its path. A command has either `run` or `subCommands`, never both:
+   * a command with sub-commands runs through its main command, `subCommands['']`. When the words name no
+   * sub-command, the main command of the nearest command on the path that has one gets the remaining words, and
    * with none the usage lines are a usage error (exit 2).
    */
   run?(ctx: Ctx, args: string[], flags: Map<string, string | true>): Promise<number> | number;
@@ -36,6 +37,9 @@ export function command<
     run?(ctx: Ctx, args: string[], flags: NoInfer<ParsedFlags<F & typeof GLOBAL_FLAGS>>): Promise<number> | number;
   }
 ): (Omit<Command, "args" | "flags"> & { args: A; flags: F; }) {
+  if (command.run && command.subCommands) {
+    throw new Error(`command "${command.name}" declares both run and subCommands; declare its main command as subCommands['']`);
+  }
   return {
     ...command,
     args: command.args ?? [] as unknown as A,

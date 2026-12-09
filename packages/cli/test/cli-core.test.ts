@@ -67,11 +67,10 @@ const fallback: Command = {
   name: 'fallback',
   summary: 'runs itself when no sub-command matches',
   noProject: true,
-  flags: { all: { kind: 'bool' } },
   subCommands: {
+    '': { name: '', summary: 'the main command', flags: { all: { kind: 'bool' } }, run: echo('fallback') },
     group: { name: 'group', summary: 'only groups', subCommands: { leaf: { name: 'leaf', summary: 'a leaf', run: echo('leaf') } } },
   },
-  run: echo('fallback'),
 };
 register(parent, fallback);
 
@@ -249,6 +248,27 @@ it('falls back to the nearest command that runs, else prints usage and exits 2',
   const self = io(project());
   expect(await run(['fallback', '--all', 'group', 'other'], self)).toBe(0);
   expect(self.outs.join('')).toBe('fallback ["group","other"] [["all",true]]\n');
+});
+
+// @lat: [[tests/cli-core#Sub-command dispatch#Main command]]
+// @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Main command]] {level: unit}
+it("runs subCommands[''] without a sub-command, lists it first in help with its options, and refuses run beside subCommands", async () => {
+  const main = io(project());
+  expect(await run(['fallback', '--all'], main)).toBe(0);
+  expect(main.outs.join('')).toBe('fallback [] [["all",true]]\n');
+  // An empty word names no sub-command, so the main command gets it as an argument.
+  const empty = io(project());
+  expect(await run(['fallback', ''], empty)).toBe(0);
+  expect(empty.outs.join('')).toBe('fallback [""] []\n');
+  const h = io(project());
+  expect(await run(['help', 'fallback'], h)).toBe(0);
+  const text = h.outs.join('');
+  expect(text).toContain('Usage: tg fallback [--all]\n       tg fallback group leaf\n');
+  expect(text).toMatch(/\nSubcommands:\n  fallback +the main command\n  fallback group +only groups\n/);
+  expect(text).toMatch(/\nOptions:\n  --all\n/);
+  expect(() => command({ name: 'both', summary: 'both', subCommands: {}, run: () => 0 })).toThrow(
+    `command "both" declares both run and subCommands; declare its main command as subCommands['']`,
+  );
 });
 
 const PARSING_FLAGS = flags({

@@ -376,11 +376,20 @@ function runCheck(ctx: Ctx, set: SchemaSet, folder: string): number {
 export const ontology = command({
   name: 'ontology',
   summary: 'List the types and edge types of the project ontology (Types/ or the configured schema folder), or check written typed edges against it',
-  flags: {
-    'schema-folder': SCHEMA_FOLDER_FLAG,
-  },
-  runsAlone: true,
   subCommands: {
+    '': command({
+      name: '',
+      summary: 'List the types and edge types of the project ontology (Types/ or the configured schema folder)',
+      flags: { 'schema-folder': SCHEMA_FOLDER_FLAG },
+      run(ctx, args, flags) {
+        // Words that name no sub-command end up here.
+        if (args.length) {
+          ctx.err(`usage: ${usageText(ontology)}\n`);
+          return EXIT_ERROR;
+        }
+        return withOntology(runList)(ctx, args, flags);
+      },
+    }),
     check: command({
       name: 'check',
       summary: 'Check the typed edges written in docs and code against the ontology',
@@ -389,14 +398,6 @@ export const ontology = command({
     }),
   },
   noProject: true,
-  run(ctx, args, flags) {
-    // Words that name no sub-command end up here.
-    if (args.length) {
-      ctx.err(`usage: ${usageText(ontology)}\n`);
-      return EXIT_ERROR;
-    }
-    return withOntology(runList)(ctx, args, flags);
-  },
 });
 
 /** Load the ontology from the schema folder the options name, then run `task` on it. */
