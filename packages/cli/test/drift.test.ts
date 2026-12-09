@@ -179,6 +179,15 @@ describe('tg drift', () => {
       expect((await driftJson(dir)).r.findings).toEqual([]);
     });
 
+    it('does not count a blank line a later section brought into the decision', async () => {
+      const dir = repo();
+      edit(dir, 'src/token.ts', 'return 1;', 'return 2;');
+      commit(dir, '2026-02-01');
+      edit(dir, 'lat.md/decisions.md', 'Access tokens expire after 15 minutes.\n', 'Access tokens expire after 15 minutes.\n\n## Cache tokens\n\nTokens are cached.\n');
+      commit(dir, '2026-03-01');
+      expect((await driftJson(dir)).r.findings.map((f) => `${f.code} ${f.target}`)).toEqual(['stale-intent lat.md/decisions#Decisions#Short-lived access tokens']);
+    });
+
     // @tg: verifies:: [[openspec:tg-drift#Stale intent#Uncommitted edit]]
     it('counts uncommitted lines as newest', async () => {
       const dir = repo();

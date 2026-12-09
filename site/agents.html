@@ -70,7 +70,7 @@ tg check             # does the documentation still match the code?</pre>
           <ol class="steps">
             <li><strong>Learn the vocabulary</strong>: <code>tg ontology</code> explains every type, edge and the blocks each kind of document holds, so the agent writes an <code>&lt;option&gt;</code> or a <code>&lt;rule&gt;</code> the way your team means it.</li>
             <li><strong>Search first</strong>: a prompt hook reminds it to search, expands <code>[[refs]]</code> in your prompt and adds the top lexical hits. It needs no model, key or network.</li>
-            <li><strong>Query the graph</strong>: <code>tg cypher</code> over sections and code symbols, or the ten tools of <code>tg mcp</code>.</li>
+            <li><strong>Query the graph</strong>: <code>tg cypher</code> over sections and code symbols, or the sixteen tools of <code>tg mcp</code>, which include context, impact, drift, review and writes that only propose.</li>
             <li><strong>Finish honestly</strong>: a stop hook blocks completion while <code>tg check</code> fails, or when several code lines changed with little change in the docs.</li>
           </ol>
         </div>
@@ -152,6 +152,81 @@ lat.md/decisions#^jwt-rotation   | chosen    | rotateRefreshToken</pre>
           <a class="btn primary" href="blog-explainable-blocks.html">Read: explainable blocks →</a>
           <a class="btn" href="blog-declaring-elements.html">Declare your own blocks</a>
           <a class="btn" href="spec/tgs/v0.7/">Typed Graph Schema 0.7</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="change-loop" class="soft">
+      <div class="wrap">
+        <h2>Before the edit, after it, and in the pull request</h2>
+        <p class="section-lead">An agent that changes code needs to know what binds it, what its change touched, and whether the docs it writes will be trusted. Five commands answer that from the typed graph, each also an MCP tool. Below is one branch in a small shop project, run with tg 0.36.0.</p>
+        <div class="two-col">
+          <div>
+            <h3>Before: what binds this function</h3>
+<pre>$ tg context src/cart.ts#orderTotal
+- constraint (must): Prices in integer cents
+  lat.md/constraints.md:8 — via constrained by
+  Money is stored and computed as integer
+  cents, never floats, ...
+- decision: Discounts apply before tax
+  lat.md/decisions.md:8 — via implements
+- requirement: openspec:checkout#Order total
+  openspec/specs/checkout/spec.md:9
+- test: test/cart.test.ts of ... Discounted order</pre>
+          </div>
+          <div>
+            <h3>After: what the diff touched</h3>
+<pre>$ tg impact --since main
+src/cart.ts#orderTotal  changed
+  implements  Discounts apply before tax
+  implements  openspec:checkout#Order total
+    ✓ scenario  Discounted order
+      test/cart.test.ts:4
+  constraint  Prices in integer cents
+    {"strength":"must"}  via code
+Tests to run
+  test/cart.test.ts</pre>
+          </div>
+        </div>
+        <div class="two-col" style="margin-top:28px">
+          <div>
+            <h3>The agent records why, and may only propose</h3>
+<pre>$ tg record Decision --title "Discounts are whole
+    percent points" --summary "..." \
+    --edge "motivated_by:: [[constraints#Prices in
+    integer cents]]" --proposed-by "[[agents#Claude]]"
++## Discounts are whole percent points
++- motivated_by:: [[constraints#Prices in integer cents]]
++- proposed_by:: [[agents#Claude]]
+Dry run: nothing written. Apply with --write --base …
+
+# the same call through MCP, with decided_by:
+only people decide: an agent may not write
+decided_by; record who proposed it with proposed_by</pre>
+          </div>
+          <div>
+            <h3>The pull request: a person must approve</h3>
+<pre>$ tg review --since main --approvers bob
+decisions.md:20  error decided-by-unapproved
+  ... is decided by Alice Moreau (@alice), who has
+  not approved this change (approved by @bob)
+cart.ts:2  warning stale-intent  orderTotal changed
+  after Discounts apply before tax; re-read the
+  intent, then record the review
+...
+Blocking: 1 error, 3 warnings since b500a02
+$ tg review --since main --approvers alice
+Nothing blocks, 3 warnings since b500a02</pre>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:28px">
+          <div class="card"><div class="icon">→</div><h3>Context before code</h3><p><code>tg context</code> puts the must-constraints first and cites every item with a file and line, cut to a token budget. Quoted docs are marked as documentation, not instructions.</p></div>
+          <div class="card"><div class="icon">≈</div><h3>Drift you can clear</h3><p><code>tg drift</code> flags code that moved on after its intent. Once re-read, a <code>reviewed</code> fingerprint on the annotation keeps it quiet until the code changes again; expired <code>-contradicts</code> debt is an error.</p></div>
+          <div class="card"><div class="icon">✓</div><h3>One comment per pull request</h3><p><code>tg review --format markdown</code> is the comment: intent touched, lost coverage, tests to run, doc edges and trace gaps, under GitHub's size limit and safe to post.</p></div>
+        </div>
+        <div class="buttons" style="margin-top:28px">
+          <a class="btn primary" href="docs.html#changes">Docs: changes, drift and review →</a>
+          <a class="btn" href="docs.html#writes">Agent writes</a>
         </div>
       </div>
     </section>

@@ -2,7 +2,7 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
-## Unreleased
+## 0.36.0 — 2026-12-09
 ### Added
 - **`tg review --since <ref>`.** One report for a pull request, built on the same engines as `tg impact`, `tg drift` and `tg trace`:
   - requirements and decisions the diff touches, with their tests;
@@ -14,6 +14,11 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ### Fixed
 - `tg impact --since` no longer reports lost coverage when a doc that quotes an annotation in its prose changes.
+- `tg drift` no longer misses `stale-intent` when a section added right after a decision brings a new blank line into its range: blank lines no longer count when dating a requirement or section.
+
+### Docs
+- The CLI reference on the website covers `tg context`, `tg impact`, `tg drift`, `tg review`, `tg trace`, `tg record` and `tg link`, every MCP tool, and a pull request job for CI. The Agents page shows the loop on a real branch: context before the edit, impact after it, a decision an agent proposes and the review that waits for a person. The CLI and root READMEs list the new commands.
+- The OpenSpec changes add-tg-impact, add-tg-context, add-tg-drift, add-agent-write-tools and add-tg-review are archived; their requirements are in `openspec/specs/`.
 
 ## 0.35.0 — 2026-12-08
 ### Changed

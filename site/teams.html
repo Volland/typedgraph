@@ -83,7 +83,9 @@ function legacyCheck() {}</pre>
         <h2>A gate your CI and your agents both use</h2>
         <p class="section-lead"><code>tg check</code> validates links, symbols, section rules, index files and test-spec coverage, with the same verdicts as lat.md. It exits non-zero on findings.</p>
 <pre>- run: npm install -g @typedgraph/cli
-- run: tg check</pre>
+- run: tg check
+- run: tg review --since origin/main --approvers "$APPROVERS"   # pull requests</pre>
+        <p><code>tg review</code> summarizes a pull request from the graph: the requirements and decisions it touches, the coverage it removes, the tests to run and the typed edges it adds to the docs. A <code>decided_by</code> it adds must name someone who approved the pull request, matched by the <code>@login</code> at the start of their section in <code>people.md</code>. Agents can propose a decision with <code>tg record</code>; only a person decides. <a href="docs.html#changes">How it works</a>.</p>
         <div class="grid" style="margin-top:24px">
           <div class="card"><div class="icon">✓</div><h3>Docs that cannot rot quietly</h3><p>Broken links, missing symbols and untested spec sections fail the build, not a review a month later.</p></div>
           <div class="card"><div class="icon">⚙</div><h3>The same gate for agents</h3><p>A stop hook blocks an agent from finishing while <code>tg check</code> fails. <a href="agents.html">Agents guide</a>.</p></div>

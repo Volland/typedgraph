@@ -97,9 +97,14 @@ tg section "edge-syntax#Sign"
 tg cypher "MATCH (s:Section)-[:references]->(t:Section) RETURN s.title, t.title LIMIT 5"
 tg export ./out --vault ~/vault     # vault notes to a lat.md folder (lossy, with a report)
 tg import ../project/lat.md         # adopt a lat.md folder (--mount to symlink)
+tg context src/auth.ts#login        # before an edit: the constraints, decisions and tests that bind it
+tg impact --since main              # after it: what the diff touches and the tests to run
+tg drift --since main               # code that moved on without its intent; debt past its deadline
+tg review --since main              # the pull request summary; --format markdown for a comment
+tg record Decision --title "…" --summary "…"   # add a typed section: a diff first, --write to write
 ```
 
-Code points at docs with `// @lat: [[section]]` (a plain link) or a typed edge, `// @tg: implements:: [[auth#Login]] {since: 2}`. `tg mcp` serves the same commands to agents over MCP. In Obsidian, **Code in the graph** (settings or the Graph view dropdown) shows annotated symbols as nodes without writing anything to the vault. Design: `lat.md/cli.md`.
+Code points at docs with `// @lat: [[section]]` (a plain link) or a typed edge, `// @tg: implements:: [[auth#Login]] {since: 2}`. `tg mcp` serves the same commands to agents over MCP, including `tg_record` and `tg_link`, which let an agent propose docs but never write `decided_by`. In Obsidian, **Code in the graph** (settings or the Graph view dropdown) shows annotated symbols as nodes without writing anything to the vault. Design: `lat.md/cli.md`.
 
 ## For agents: the sidecar
 

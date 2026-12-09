@@ -139,19 +139,24 @@ class Sources {
 
 /** The lines of an intent: a section's span, an element's, or a requirement up to the next one in its file. */
 function intentSide(project: Project, graph: Graph, id: string): Side | null {
+  // Blank lines carry no intent: appending a section after this one adds a blank line inside its range.
+  const written = (file: string, lines: number[]): number[] => {
+    const text = (project.text(file) ?? '').split('\n');
+    return lines.filter((l) => (text[l - 1] ?? '').trim() !== '');
+  };
   // Requirement nodes carry their heading line only; their block runs to the next requirement of the file.
   const reqs = project.specIndex()?.requirements() ?? [];
   const r = reqs.find((q) => q.id === id);
   if (r) {
     const next = reqs.filter((q) => q.file === r.file && q.line > r.line).sort((a, b) => a.line - b.line)[0];
     const end = next ? next.line - 1 : (project.text(r.file) ?? '').split('\n').length;
-    return { id, file: r.file, lines: span([r.line, end]) };
+    return { id, file: r.file, lines: written(r.file, span([r.line, end])) };
   }
   const p = (graph.node(id)?.props ?? {}) as Record<string, unknown>;
   const num = (v: unknown) => (typeof v === 'number' ? v : null);
   const start = num(p.startLine) ?? num(p.line);
   const end = num(p.endLine) ?? start;
-  return typeof p.file === 'string' && start !== null && end !== null ? { id, file: p.file, lines: span([start, end]) } : null;
+  return typeof p.file === 'string' && start !== null && end !== null ? { id, file: p.file, lines: written(p.file, span([start, end])) } : null;
 }
 
 /** The newest origin over some lines; a working-tree line is newest of all. */
