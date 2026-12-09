@@ -153,9 +153,26 @@ function byDeprecation(flags: Record<string, FlagInfo>): [current: Record<string
   return [Object.fromEntries(entries.filter(([, f]) => !f.deprecated)), Object.fromEntries(entries.filter(([, f]) => f.deprecated))];
 }
 
+/**
+ * Help sections for current options: those without a `group` under `Options`, then a section per group, named after
+ * it, the groups sorted by name and the options of each in declaration order.
+ */
+// @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
+function optionSections(flags: Record<string, FlagInfo>): [title: string, rows: Row[]][] {
+  const sections = new Map<string, Record<string, FlagInfo>>([['Options', {}]]);
+  for (const group of groupNames(Object.values(flags))) sections.set(group, {});
+  for (const [name, info] of Object.entries(flags)) sections.get(info.group ?? 'Options')![name] = info;
+  return [...sections].map(([heading, table]) => [heading, optionRows(table)]);
+}
+
 /** Sorts by plain code-unit order, the same on every machine and locale. */
 function byName<T>(key: (item: T) => string): (a: T, b: T) => number {
   return (a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
+}
+
+/** The distinct `group` names of commands or options, sorted. */
+function groupNames(items: readonly { group?: string }[]): string[] {
+  return [...new Set(items.flatMap((i) => (i.group === undefined ? [] : [i.group])))].sort(byName((g: string) => g));
 }
 
 /**
@@ -168,8 +185,7 @@ function byName<T>(key: (item: T) => string): (a: T, b: T) => number {
 // @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
 export function commandSections(commands: readonly (readonly [label: string, command: Command])[], sort = false, title = 'Commands'): [title: string, rows: Row[]][] {
   const sections = new Map<string, Row[]>([[title, []]]);
-  const groups = [...new Set(commands.flatMap(([, c]) => (c.group === undefined ? [] : [c.group])))].sort(byName((g: string) => g));
-  for (const group of groups) sections.set(group, []);
+  for (const group of groupNames(commands.map(([, c]) => c))) sections.set(group, []);
   const ordered = sort ? [...commands].sort(byName(([label]) => label)) : commands;
   for (const [label, c] of ordered) sections.get(c.group ?? title)!.push(row([['cliCommand', label]], c.summary));
   return [...sections].sort((a, b) => ALL_GROUPS.findIndex(g => g.name === a[0]) - ALL_GROUPS.findIndex(g => g.name === b[0])).map(([key, value]) => [GROUPS_BY_NAME[key]?.summary ?? key, value] as [string, Row[]]);
@@ -181,18 +197,16 @@ function sectionLines(sections: readonly (readonly [string, readonly Row[]])[], 
 }
 
 /**
- * The main help: usage and summary, global options, then every command with its summary, sorted by name: those
- * without a group under `Commands:`, then a section per group, as `commandSections` orders them. Options, deprecated options and
+ * The main help: usage and summary, global options (those without a group under `Options:`, then a section per
+ * option group, sorted by name, then the deprecated ones), then every command with its summary, sorted by name:
+ * those without a group under `Commands:`, then a section per group, as `commandSections` orders them. Options, deprecated options and
  * commands share one label column, at least eight characters wide, and summaries wrap like option descriptions.
  */
 // @tg: implements:: [[openspec:tg-cli#Colored help]] {reviewed: "fp:f21c15bd16af"}
 export function helpText(commands: readonly Command[], globalFlags: Record<string, FlagInfo>, fmt?: Formatter<StyleOptions>): string {
   const commandList = commandSections(commands.map((c) => [c.name, c] as const), true);
   const [current, deprecated] = byDeprecation(globalFlags);
-  const options: [string, Row[]][] = [
-    ['Options', optionRows(current)],
-    ['Deprecated options', optionRows(deprecated)],
-  ];
+  const options: [string, Row[]][] = [...optionSections(current), ['Deprecated options', optionRows(deprecated)]];
   const column = Math.max(labelWidth([...options, ...commandList].flatMap(([, rows]) => rows)), 8);
   const heading = (title: string) => render([['cliHeading', `${title}:`]], fmt);
   const command: Piece[] = [['cliPlaceholder', '<command>']];
@@ -279,8 +293,9 @@ function subCommandLabels(subCommands: Record<string, Command>, path: readonly s
 
 /**
  * Help for one command or sub-command: usage, summary, its sub-commands (those without a group under
- * `Subcommands:`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order), arguments
- * and options, then the global options it does not override, all in one aligned column. `path` is how it is called
+ * `Subcommands:`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order), arguments,
+ * options (those without a group, then a section per option group, sorted by name, then the deprecated ones), then
+ * the global options it does not override, all in one aligned column. `path` is how it is called
  * (`['schema', 'export']`).
  * The arguments and options of a command with a main command (`subCommands['']`) are those of the main command.
  */
@@ -293,7 +308,7 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
   const sections: [string, Row[]][] = [
     ...commandSections(subCommandLabels(cmd.subCommands ?? {}, path), false, 'Subcommands'),
     ['Arguments', argRows(self.args ?? [])],
-    ['Options', optionRows(own)],
+    ...optionSections(own),
     ['Deprecated options', optionRows(ownDeprecated)],
     ['Global options', optionRows(globals)],
     ['Deprecated global options', optionRows(globalsDeprecated)],

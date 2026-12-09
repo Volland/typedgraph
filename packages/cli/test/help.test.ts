@@ -348,6 +348,82 @@ describe('deprecated options', () => {
   });
 });
 
+describe('option groups', () => {
+  // @lat: [[tests/cli-core#Help#Option groups]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Option groups in help]] {level: unit}
+  it('lists grouped options after the ungrouped ones and before the deprecated ones, ignoring the group of a deprecated option', () => {
+    const cmd = command('search', {
+      flags: {
+        limit: { kind: 'string', placeholder: 'n', group: 'Ranking', description: 'most results' },
+        query: { kind: 'string', description: 'the query' },
+        out: { kind: 'string', placeholder: 'file', group: 'Output', description: 'write to a file' },
+        lexical: { kind: 'bool', group: 'Ranking', description: 'skip embeddings' },
+        old: { kind: 'bool', deprecated: true, group: 'Ranking', description: 'same as --lexical' },
+      },
+    });
+    const globals: Record<string, FlagInfo> = {
+      json: { kind: 'bool', group: 'Output', description: 'machine-readable output' },
+      legacy: { kind: 'bool', deprecated: true, group: 'Output', description: 'old global' },
+    };
+    expect(commandHelpText(cmd, globals)).toBe(
+      [
+        'Usage: tg search [--limit <n>] [--query <value>] [--out <file>] [--lexical]',
+        '',
+        'search things',
+        '',
+        'Options:',
+        '  --query <value>  the query',
+        '',
+        'Output:',
+        '  --out <file>     write to a file',
+        '',
+        'Ranking:',
+        '  --limit <n>      most results',
+        '  --lexical        skip embeddings',
+        '',
+        'Deprecated options:',
+        '  --old            same as --lexical',
+        '',
+        'Global options:',
+        '  --json           machine-readable output',
+        '',
+        'Deprecated global options:',
+        '  --legacy         old global',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  // @lat: [[tests/cli-core#Help#Option groups]]
+  it('lists grouped global options of the main help between its options and its deprecated options', () => {
+    const text = helpText([command('check')], {
+      theme: { kind: 'string', placeholder: 'name', group: 'Colors', description: 'color theme' },
+      json: GLOBALS.json!,
+      old: { kind: 'bool', deprecated: true, group: 'Colors', description: 'old flag' },
+    });
+    expect(text).toContain(
+      [
+        'Options:',
+        '  --json          machine-readable output',
+        '',
+        'Colors:',
+        '  --theme <name>  color theme',
+        '',
+        'Deprecated options:',
+        '  --old           old flag',
+        '',
+        'Commands:',
+      ].join('\n'),
+    );
+  });
+
+  it('leaves out the Options section when every current option has a group', () => {
+    const text = commandHelpText(command('x', { flags: { all: { kind: 'bool', group: 'A', description: 'a' } } }), {});
+    expect(text).not.toContain('Options:');
+    expect(text).toContain('A:\n  --all  a\n');
+  });
+});
+
 describe('argRows', () => {
   // @lat: [[tests/cli-core#Help#Argument labels]]
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Argument labels in help]] {level: unit}

@@ -122,6 +122,10 @@ An option with `deprecated: true` is listed under `Deprecated options:` after th
 
 All sections share one column, and the main help lists deprecated global options under `Deprecated options:`.
 
+### Option groups
+
+An option with a `group` is listed under a section named after it, after the ungrouped `Options:` and before `Deprecated options:`, groups sorted by name; a deprecated option and the global options of a command's help ignore their group.
+
 ### Generated usage
 
 `usageLines` writes the path, the argument labels and every option, bracketed unless required with aliases joined by `|`, one line for a command without sub-commands, else one per sub-command, the main command first under the parent's path.

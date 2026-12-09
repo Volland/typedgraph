@@ -31,6 +31,12 @@ export interface FlagInfo {
   required?: boolean;
   /** Still accepted, but superseded: help lists it under `Deprecated options` and usage lines leave it out. */
   deprecated?: boolean;
+  /**
+   * Heading of the help section that lists the option (`Output`): help lists it after the options without a group,
+   * a section per group in alphabetical order, before `Deprecated options`. Ignored for a deprecated option, for the
+   * global options in a command's help, which all stand under `Global options`, and for positional arguments.
+   */
+  group?: string;
   /** Custom error message to display when the flag's value is invalid. */
   errorMessage?: (value: string, flag: FlagInfo) => string;
 }
