@@ -214,12 +214,12 @@ function reviewedAnnotation(e: AnnotationEdge, fp: string): string {
  * Typed relations that may no longer hold: code newer than its intent, symbols newer than their docs, contradictions
  * past their deadline, code on a superseded decision. Reads git history, never writes.
  */
-// @tg: implements:: [[openspec:tg-drift#Drift command]]
+// @tg: implements:: [[openspec:tg-drift#Drift command]] {reviewed: "fp:c6f124750c48"}
 // @tg: implements:: [[openspec:tg-drift#Stale intent]]
-// @tg: implements:: [[openspec:tg-drift#Stale docs]]
-// @tg: implements:: [[openspec:tg-drift#Reviewed marker]]
-// @tg: implements:: [[openspec:tg-drift#Implements a superseded decision]]
-// @tg: implements:: [[openspec:tg-drift#Shallow history]]
+// @tg: implements:: [[openspec:tg-drift#Stale docs]] {reviewed: "fp:c6f124750c48"}
+// @tg: implements:: [[openspec:tg-drift#Reviewed marker]] {reviewed: "fp:c6f124750c48"}
+// @tg: implements:: [[openspec:tg-drift#Implements a superseded decision]] {reviewed: "fp:c6f124750c48"}
+// @tg: implements:: [[openspec:tg-drift#Shallow history]] {reviewed: "fp:c6f124750c48"}
 export async function computeDrift(project: Project, opts: { since?: string; asOf?: string } = {}, graph: Graph = intentGraph(project)): Promise<Drift> {
   const asOf = opts.asOf ?? todayUtc();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf) || untilEnd(asOf) === null) throw new DriftInputError(`--as-of needs a date as YYYY-MM-DD, not "${asOf}"`);

@@ -126,7 +126,7 @@ export const isBranchName = (name) => typeof name === 'string' && /^[A-Za-z0-9._
  * `tg drift` needs to date every edge; `merge-base` fetches the base branch and deepens step by step until git finds the
  * merge base, then falls back to the whole history. Returns the ref to pass as `--since`.
  */
-// @tg: implements:: [[openspec:tg-action#Merge base available]]
+// @tg: implements:: [[openspec:tg-action#Merge base available]] {reviewed: "fp:e17e8d097632"}
 export function ensureMergeBase(git, base, mode = 'full', steps = [50, 200, 1000]) {
   if (!isBranchName(base)) throw new Error(`not a branch name: ${JSON.stringify(base)}`);
   const ref = `origin/${base}`;

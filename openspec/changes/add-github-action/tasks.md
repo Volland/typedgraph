@@ -22,6 +22,6 @@
 
 ## 4. Gate
 
-- [ ] 4.1 The action runs green on this repository's pull requests
+- [x] 4.1 The action runs green on this repository's pull requests
 - [ ] 4.2 Two outside projects run it; record them in the roadmap's Phase B gate
 - [x] 4.3 Run `tg check`, `lat check`, `tg ontology check` and `tg trace tg-action --gaps`

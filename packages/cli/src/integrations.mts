@@ -6,7 +6,7 @@ import { renderConditions } from './template-conditions.mjs';
 import GITHUB_ACTION_WORKFLOW from '../templates/integrations/github-action.md';
 
 /** Other tools `tg init` can fit the generated instructions, skills and spec steps to, chosen with `--integrations`. */
-// @tg: implements:: [[openspec:tg-agent-integration#Integrations]]
+// @tg: implements:: [[openspec:tg-agent-integration#Integrations]] {reviewed: "fp:a611e4031470"}
 export const INTEGRATIONS = [
   { id: 'lat', name: 'lat.md CLI: also require `lat check` (lat.md\'s own validator) wherever `tg check` is required' },
   { id: 'github-action', name: 'GitHub Action: a workflow that reviews every pull request with tg review, in .github/workflows/typed-graph.yml' },
@@ -40,7 +40,7 @@ export const asksForLatCheck = (text: string): boolean => text.split('\n').some(
  * instructions and tg skills it wrote: `tg init`, `tg upgrade`, `tg gen` and
  * the hooks follow them.
  */
-// @tg: implements:: [[openspec:tg-agent-integration#Integrations]]
+// @tg: implements:: [[openspec:tg-agent-integration#Integrations]] {reviewed: "fp:e20d61105434"}
 export function detectIntegrations(root: string): IntegrationId[] {
   const found = new Set<IntegrationId>();
   const files = new Set(AGENTS.flatMap((a) => [a.instructions, `${a.skills}/tg-docs/SKILL.md`]));
