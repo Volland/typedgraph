@@ -19,7 +19,7 @@ function project(): string {
 async function tg(cwd: string, args: string[], stdin = '') {
   let out = '';
   let err = '';
-  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {}, stdin: () => stdin };
+  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {}, interactive: false, stdin: () => stdin };
   const code = await run(args, io);
   return { code, out, err };
 }
@@ -172,7 +172,7 @@ it('writes Cursor rules and skills and no Cursor hook configuration', async () =
 // @tg: verifies:: [[openspec:tg-agent-integration#MCP server#Tool names]]
 it('serves the tools over MCP and tg_cypher returns the tagged result contract', async () => {
   const dir = project();
-  const server = createTgMcpServer(dir, { cwd: dir, out: () => undefined, err: () => undefined, env: {} });
+  const server = createTgMcpServer(dir, { cwd: dir, out: () => undefined, err: () => undefined, env: {}, interactive: false });
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 't', version: '0' });
   await Promise.all([server.connect(a), client.connect(b)]);

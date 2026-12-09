@@ -51,6 +51,7 @@ async function pickerColor(args: string[], env: Record<string, string | undefine
     err: () => {},
     env: { TERM: 'xterm-256color', ...env },
     isTTY,
+    interactive: true,
     stdin: () => '',
     choose: async (_, items, options) => (seen.push(options?.color), items.filter((i) => i.checked).map((i) => i.id)),
     select: async (_, items, options) => (seen.push(options?.color), items[0]!.id),

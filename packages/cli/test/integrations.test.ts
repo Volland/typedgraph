@@ -30,7 +30,7 @@ function project(): string {
 async function tg(cwd: string, args: string[], o: { toggle?: string[]; stdin?: string } = {}) {
   let out = '';
   const shown: Record<string, { id: string; checked: boolean }[]> = {};
-  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (out += t), env: {}, stdin: () => o.stdin ?? '' };
+  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (out += t), env: {}, interactive: !!o.toggle, stdin: () => o.stdin ?? '' };
   if (o.toggle) {
     io.choose = async (title, items) => {
       shown[title] = items.map(({ id, checked }) => ({ id, checked }));

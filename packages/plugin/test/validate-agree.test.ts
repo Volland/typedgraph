@@ -50,7 +50,7 @@ it('gives the same findings for the example vault through tg validate and the pl
   vi.unstubAllGlobals();
 
   let out = '';
-  const code = await run(['validate', '--json', '--vault', ROOT], { cwd: ROOT, out: (t) => (out += t), err: () => {}, env: {} });
+  const code = await run(['validate', '--json', '--vault', ROOT], { cwd: ROOT, out: (t) => (out += t), err: () => {}, env: {}, interactive: false });
   const command = (JSON.parse(out) as { findings: unknown[] }).findings;
   expect(code).toBe(0);
   expect(command.length).toBeGreaterThan(0);

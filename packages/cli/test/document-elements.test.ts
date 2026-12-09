@@ -16,7 +16,7 @@ function project(files: Record<string, string>): string {
 
 async function tg(cwd: string, args: string[]) {
   let out = '';
-  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (out += t), env: {}, stdin: () => '' };
+  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (out += t), env: {}, interactive: false, stdin: () => '' };
   const code = await run(args, io);
   return { code, out };
 }

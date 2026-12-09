@@ -43,6 +43,25 @@ The system SHALL exit 0 on success, 1 when a command reports findings or, for `l
 - **WHEN** `tg section "no-such#Section" --json` runs
 - **THEN** stdout is one JSON document reporting no match and the exit code is 1
 
+### Requirement: Interactive mode
+The CLI SHALL take the global optional bool option `--[no-]interactive`, which decides whether commands may ask the person at the terminal: `--interactive` SHALL let them ask even where the host guessed no person is there, `--no-interactive` SHALL keep them from asking even at a terminal, and when both are given the last one written SHALL win. When neither is given, the host's guess SHALL decide, which for the `tg` binary is whether stdin and stdout are both terminals. A command that is not interactive SHALL receive no prompts.
+
+#### Scenario: Interactive forced off
+- **WHEN** `tg init --no-interactive` runs at a terminal
+- **THEN** it shows no checklist and writes the defaults
+
+#### Scenario: Interactive forced on
+- **WHEN** `tg init --interactive` runs where the host guessed no person is at a terminal but can prompt
+- **THEN** it shows its checklists
+
+#### Scenario: Last interactive option wins
+- **WHEN** `tg init --interactive --no-interactive` runs, or `tg init --no-interactive --interactive`
+- **THEN** the first asks nothing and the second shows its checklists, whatever the host guessed
+
+#### Scenario: Interactive detected
+- **WHEN** `tg init` runs with neither option, once where the host guessed a person is at the terminal and once where it guessed not
+- **THEN** the first shows its checklists and the second asks nothing
+
 ### Requirement: Single bundled package
 The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` binary, with no runtime dependency on other published packages and no native or WASM modules.
 

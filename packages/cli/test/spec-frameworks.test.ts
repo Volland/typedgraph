@@ -42,6 +42,7 @@ async function tg(cwd: string, args: string[], opts: { script?: Script; path?: s
     out: (t) => (out += t),
     err: (t) => (err += t),
     env: { PATH: opts.path ?? '' },
+    interactive: !!opts.script,
     exec: async (argv, dir) => {
       ran.push(argv);
       opts.onExec?.(argv, dir);

@@ -1037,7 +1037,7 @@ describe('colored help', () => {
       for (const args of [['--help'], ['check', '--help'], ['help', 'ontology']]) {
         const tg = async (...extra: string[]) => {
           let out = '';
-          const code = await run([...args, ...extra], { cwd: process.cwd(), out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' } });
+          const code = await run([...args, ...extra], { cwd: process.cwd(), out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' }, interactive: false });
           return { code, out };
         };
         const colored = await tg();

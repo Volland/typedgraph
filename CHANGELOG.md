@@ -15,7 +15,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 - **Shell completion.** `tg completion bash|zsh|fish|powershell` prints a completion script for command and sub-command names, options and their values: choices, comma-separated values, files and folders, and section ids. The script holds the whole command tree, so Tab is instant. Only section ids come from the project, through `tg completion sections`. Regenerate the script after upgrading `tg`.
 
 ### Changed
-
+- **`--[no-]interactive` overrides the terminal check.** `--no-interactive` keeps `tg init` and `tg upgrade` from asking even at a terminal, and `--interactive` lets them ask where `tg` would otherwise not; with both the last one written wins. Without either, `tg` still asks only when stdin and stdout are a terminal.
 - **`--[no-]color` replaces `--no-color`.** `--color` turns color on where it would otherwise be off, such as output piped to a file or with `NO_COLOR` or `FORCE_COLOR=0` set; `--no-color` still turns it off. With both, the last one written wins. Without either, `NO_COLOR`, `FORCE_COLOR` and the terminal check decide as before.
 - **`tg inverses` is now `tg sync`.** The command that writes the missing end of inverse and symmetric edges is renamed `tg sync`, with the same options, output and exit codes. `tg inverses` keeps working as an alias.
 - **Colored names in `tg validate`.** The messages of `tg validate` color the names they mention, as `tg ontology check` does. The plain text and `--json` output are unchanged.

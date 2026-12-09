@@ -22,7 +22,7 @@ afterEach(() => {
 async function tg(cwd: string, ...args: string[]): Promise<{ code: number; out: string; err: string }> {
   let out = '';
   let err = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {} });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {}, interactive: false });
   return { code, out, err };
 }
 
@@ -298,7 +298,7 @@ describe('tg context', () => {
     // @lat: [[tests/tg-context#Context MCP tool]]
     it('lists tg_context read-only with an output schema and returns structured content', async () => {
       const dir = await project();
-      const server = createTgMcpServer(dir, { cwd: dir, out: () => undefined, err: () => undefined, env: {} });
+      const server = createTgMcpServer(dir, { cwd: dir, out: () => undefined, err: () => undefined, env: {}, interactive: false });
       const [a, b] = InMemoryTransport.createLinkedPair();
       await server.connect(a);
       const client = new Client({ name: 'test', version: '1' });
@@ -340,7 +340,7 @@ describe('tg context', () => {
       const dir = await project();
       expect(preToolUse(hookCtx(dir, edit(dir, 'src/util/strings.ts')), dir)).toBe('');
       expect(preToolUse(hookCtx(dir, edit(dir, 'src/auth/token.ts', 's1', 'Read')), dir)).toBe('');
-      const r = await run(['hook', 'claude', 'PreToolUse'], { cwd: dir, out: () => undefined, err: () => undefined, env: {}, stdin: () => 'not json' });
+      const r = await run(['hook', 'claude', 'PreToolUse'], { cwd: dir, out: () => undefined, err: () => undefined, env: {}, interactive: false, stdin: () => 'not json' });
       expect(r).toBe(0);
     });
 
