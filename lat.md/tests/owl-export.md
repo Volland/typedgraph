@@ -9,7 +9,11 @@ Test specifications for exporting schema notes as an OWL 2 ontology, covering ev
 
 ## Export writes an OWL ontology
 
-Export writes one `owl:Ontology` with its label and TGS version that parses as Turtle, gives the same bytes on a second run, honors the ontology IRI option, and gives a header only with no losses for an empty vault.
+Export writes one `owl:Ontology` with its label and TGS version that parses as Turtle, gives the same bytes on a second run, and gives a header only with no losses for an empty vault.
+
+## Ontology IRI from the base IRI
+
+The ontology is named by the base IRI without a trailing `#` or `:` (`urn:tgs:` gives `urn:tgs`), a base ending in `/` is kept, and the `ontologyIri` option replaces the derived IRI, also as the `rdfs:isDefinedBy` of classes in the base IRI.
 
 ## Types become classes
 
@@ -61,5 +65,7 @@ For every conformance example, the classes and property paths of the SHACL expor
 
 ## Export from the CLI as OWL
 
-`tg schema export --format owl` writes the ontology with the given ontology IRI and the schema folder as label, prints the loss report or returns it as `losses`, and rejects unknown formats and `--ontology-iri` with SHACL.
+`tg schema export --format owl` writes the ontology, named by `--ontology-iri` or after `--base`, and prints the loss report or returns it as `losses`.
+
+The ontology is labelled with the schema folder. Unknown formats are rejected, and a SHACL export ignores `--ontology-iri`.
 

@@ -9,7 +9,7 @@
 @prefix tgs: <https://typedgraph.org/ns/tgs#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-<urn:tgs:>
+<urn:tgs>
     a owl:Ontology ;
     owl:versionInfo "TGS 0.8" .
 
@@ -31,7 +31,7 @@ tgs:sections
 :Bot
     a owl:Class ;
     rdfs:label "Bot" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/People.md" ;
     rdfs:subClassOf [
         a owl:Restriction ;
@@ -43,7 +43,7 @@ tgs:sections
     a owl:Class ;
     rdfs:label "Person" ;
     rdfs:comment "A human being." ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/People.md" ;
     tgs:sections "{\"Background\":\"Where the person comes from.\"}" ;
     tgs:edgesClosed true ;
@@ -113,7 +113,7 @@ tgs:sections
 :Project
     a owl:Class ;
     rdfs:label "Project" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/People.md" ;
     rdfs:subClassOf [
         a owl:Restriction ;
@@ -134,7 +134,7 @@ tgs:sections
 :Team
     a owl:Class ;
     rdfs:label "Team" ;
-    rdfs:isDefinedBy <urn:tgs:> .
+    rdfs:isDefinedBy <urn:tgs> .
 
 _:r0
     a owl:Restriction ;
@@ -151,36 +151,36 @@ _:r0
 :email
     a owl:ObjectProperty ;
     rdfs:label "email" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain :Person .
 
 :knows
     a owl:ObjectProperty ;
     rdfs:label "knows" ;
-    rdfs:isDefinedBy <urn:tgs:> .
+    rdfs:isDefinedBy <urn:tgs> .
 
 :likes
     a owl:ObjectProperty ;
     rdfs:label "likes" ;
-    rdfs:isDefinedBy <urn:tgs:> .
+    rdfs:isDefinedBy <urn:tgs> .
 
 :member
     a owl:ObjectProperty ;
     rdfs:label "member" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:range :Team ;
     tgs:note "Types/Edges.md" .
 
 :mentor
     a owl:ObjectProperty ;
     rdfs:label "mentor" ;
-    rdfs:isDefinedBy <urn:tgs:> .
+    rdfs:isDefinedBy <urn:tgs> .
 
 :worksOn
     a owl:ObjectProperty ;
     rdfs:label "worksOn" ;
     rdfs:comment "Time spent on a project." ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain [
         a owl:Class ;
         owl:unionOf ( :Person :Bot )
@@ -192,7 +192,7 @@ _:r0
     a owl:DatatypeProperty ;
     rdfs:label "name" ;
     rdfs:comment "What the thing is called." ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain [
         a owl:Class ;
         owl:unionOf ( :Bot :Person :Project )
@@ -202,7 +202,7 @@ _:r0
 :nicknames
     a owl:DatatypeProperty ;
     rdfs:label "nicknames" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain :Person ;
     rdfs:range xsd:string ;
     tgs:kind "list" .
@@ -210,14 +210,14 @@ _:r0
 :since
     a owl:DatatypeProperty ;
     rdfs:label "since" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain :Person ;
     rdfs:range xsd:date .
 
 :status
     a owl:DatatypeProperty ;
     rdfs:label "status" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain [
         a owl:Class ;
         owl:unionOf ( :Person :Project )
@@ -226,13 +226,13 @@ _:r0
 :hours
     a owl:AnnotationProperty ;
     rdfs:label "hours" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:range xsd:decimal ;
     tgs:edgeType :worksOn .
 
 :role
     a owl:AnnotationProperty ;
     rdfs:label "role" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:range xsd:string ;
     tgs:edgeType :worksOn .

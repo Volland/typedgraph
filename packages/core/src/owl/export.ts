@@ -6,12 +6,22 @@ import { OWL, RDFS, TGS, XSD } from './vocab.js';
 export interface OwlExportOptions {
   /** Base IRI for declarations without a `uri` (default `urn:tgs:`). */
   base?: string;
-  /** IRI of the `owl:Ontology` (default: the base IRI). */
+  /** IRI of the `owl:Ontology` (default: {@link ontologyIriOf}, the base IRI without a trailing `#` or `:`). */
   ontologyIri?: string;
   /** `rdfs:label` of the ontology, such as the schema folder. */
   label?: string;
   /** Body of a schema note, exported as the template of its `schema:` type. */
   body?: (path: string) => string | null;
+}
+
+/**
+ * The ontology IRI derived from a base IRI: the base without a trailing `#` or `:` (TGS section 14.1), so
+ * `https://example.org/people#` names the ontology `https://example.org/people` and `urn:tgs:` names it `urn:tgs`.
+ * A base ending in `/` is kept as it is.
+ */
+// @tg: implements:: [[openspec:owl-export#Export schemas as OWL]]
+export function ontologyIriOf(base: string): string {
+  return /[#:]$/.test(base) && base.length > 1 ? base.slice(0, -1) : base;
 }
 
 /** What the OWL export could not express, and why. */
@@ -74,7 +84,7 @@ const use = (): PropertyUse => ({ labels: new Set(), comments: new Set(), owners
 // @tg: implements:: [[openspec:owl-export#Inheritance and inverse edges]]
 export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExport {
   const base = opts.base ?? DEFAULT_BASE_IRI;
-  const ontology = opts.ontologyIri ?? base;
+  const ontology = opts.ontologyIri ?? ontologyIriOf(base);
   const prefixes: Record<string, string> = { owl: OWL, ...set.prefixes };
   const term = (iri: string) => compact(iri, base, prefixes);
   const typeIri = (name: string) => iriOf(set.schemas.get(name) ?? { uri: null }, name, base, set.prefixes);

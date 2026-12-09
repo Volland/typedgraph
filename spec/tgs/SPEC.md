@@ -768,7 +768,7 @@ The two mappings describe the same schema in different ways. SHACL says what a v
 
 ### 14.1 Ontology and identifiers
 
-An exporter MUST use the identifiers of section 7, so that a SHACL export and an OWL export of one schema set name the same classes and properties. The ontology is `owl:Ontology` with an ontology IRI that defaults to the base IRI, and `owl:versionInfo "TGS <version>"`. An exporter MAY give it an `rdfs:label`, such as the name of the schema folder. Every class and property whose IRI starts with the base IRI has `rdfs:isDefinedBy` set to the ontology. A term outside the base IRI (`schema:Person`) is described but not defined by the ontology.
+An exporter MUST use the identifiers of section 7, so that a SHACL export and an OWL export of one schema set name the same classes and properties. The ontology is `owl:Ontology` with `owl:versionInfo "TGS <version>"`. Its IRI is the base IRI without a trailing `#` or `:`, so the base `https://example.org/people#` gives the ontology `<https://example.org/people>` and the default base `urn:tgs:` gives `<urn:tgs>`; a base that ends in `/` is the ontology IRI as it is. An exporter MAY let users give another ontology IRI. An exporter MAY give it an `rdfs:label`, such as the name of the schema folder. Every class and property whose IRI starts with the base IRI has `rdfs:isDefinedBy` set to the ontology. A term outside the base IRI (`schema:Person`) is described but not defined by the ontology.
 
 The output MUST be in OWL 2 DL:
 
@@ -897,7 +897,7 @@ The `examples/` folder next to this document contains conformance cases. Each ca
 - `diagnostics`: what a validator must report, each as `path`, `line` (the 1-based line of the edge, or null for a note-level diagnostic) and `diagnostic` (a name from section 4.8 or 9), in any order;
 - `invalidAgainstJsonSchema`: the schema notes that must fail the JSON Schema of section 16.
 
-SHACL cases also have a `shapes.ttl` that an exporter's output must be isomorphic to. Cases with an `ontology.ttl` hold the ontology an OWL exporter's output must be isomorphic to (base IRI and ontology IRI `urn:tgs:`, no ontology label).
+SHACL cases also have a `shapes.ttl` that an exporter's output must be isomorphic to. Cases with an `ontology.ttl` hold the ontology an OWL exporter's output must be isomorphic to (base IRI `urn:tgs:`, so ontology IRI `urn:tgs`, and no ontology label).
 
 ## 16. JSON Schema
 

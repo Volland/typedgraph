@@ -9,7 +9,7 @@
 @prefix tgs: <https://typedgraph.org/ns/tgs#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-<urn:tgs:>
+<urn:tgs>
     a owl:Ontology ;
     owl:versionInfo "TGS 0.8" .
 
@@ -28,7 +28,7 @@ tgs:visualization
 :Company
     a owl:Class ;
     rdfs:label "Company" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/People.md" ;
     tgs:edgesClosed true ;
     rdfs:subClassOf [
@@ -40,7 +40,7 @@ tgs:visualization
 :Person
     a owl:Class ;
     rdfs:label "Person" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/People.md" ;
     tgs:edgesClosed true ;
     rdfs:subClassOf [
@@ -69,14 +69,14 @@ schema:employee
 :contains
     a owl:ObjectProperty ;
     rdfs:label "contains" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/Clash.md" .
 
 :friendsWith
     a owl:ObjectProperty ;
     a owl:SymmetricProperty ;
     rdfs:label "friendsWith" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain :Person ;
     rdfs:range :Person ;
     tgs:note "Types/People.md" .
@@ -84,31 +84,31 @@ schema:employee
 :has_part
     a owl:ObjectProperty ;
     rdfs:label "has_part" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/Clash.md" .
 
 :holds
     a owl:ObjectProperty ;
     rdfs:label "holds" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/Clash.md" .
 
 :inside
     a owl:ObjectProperty ;
     rdfs:label "inside" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     owl:inverseOf :contains .
 
 :part_of
     a owl:ObjectProperty ;
     rdfs:label "part_of" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/Clash.md" .
 
 :worksAt
     a owl:ObjectProperty ;
     rdfs:label "worksAt" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain :Person ;
     rdfs:range :Company ;
     tgs:note "Types/People.md" .
@@ -116,20 +116,20 @@ schema:employee
 :count
     a owl:AnnotationProperty ;
     rdfs:label "count" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:range xsd:decimal ;
     tgs:edgeType :has_part .
 
 :note
     a owl:AnnotationProperty ;
     rdfs:label "note" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:range xsd:string ;
     tgs:edgeType :part_of .
 
 :role
     a owl:AnnotationProperty ;
     rdfs:label "role" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:range xsd:string ;
     tgs:edgeType :worksAt .

@@ -9,7 +9,7 @@
 @prefix tgs: <https://typedgraph.org/ns/tgs#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-<urn:tgs:>
+<urn:tgs>
     a owl:Ontology ;
     owl:versionInfo "TGS 0.8" .
 
@@ -42,7 +42,7 @@ schema:Organization
 :Asset
     a owl:Class ;
     rdfs:label "Asset" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/Broken.md" ;
     tgs:abstract true ;
     rdfs:subClassOf [
@@ -54,7 +54,7 @@ schema:Organization
 :Building
     a owl:Class ;
     rdfs:label "Building" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:subClassOf :Asset ;
     tgs:note "Types/Broken.md" ;
     rdfs:subClassOf [
@@ -66,7 +66,7 @@ schema:Organization
 :Employee
     a owl:Class ;
     rdfs:label "Employee" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:subClassOf :Person ;
     tgs:note "Types/Legal entities.md" ;
     rdfs:subClassOf [
@@ -78,7 +78,7 @@ schema:Organization
 :GeneralLegalEntity
     a owl:Class ;
     rdfs:label "GeneralLegalEntity" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:subClassOf :LegalEntity ;
     tgs:note "Types/Legal entities.md" .
 
@@ -86,7 +86,7 @@ schema:Organization
     a owl:Class ;
     rdfs:label "LegalEntity" ;
     rdfs:comment "Anyone who can own things and sign contracts." ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/Legal entities.md" ;
     tgs:visualization "{\"color\":\"#3b82f6\"}" ;
     tgs:abstract true ;
@@ -104,7 +104,7 @@ schema:Organization
 :Loop
     a owl:Class ;
     rdfs:label "Loop" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:subClassOf :Loop2 ;
     tgs:note "Types/Broken.md" ;
     tgs:abstract true .
@@ -112,7 +112,7 @@ schema:Organization
 :Loop2
     a owl:Class ;
     rdfs:label "Loop2" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:subClassOf :Loop ;
     tgs:note "Types/Broken.md" ;
     tgs:abstract true .
@@ -120,12 +120,12 @@ schema:Organization
 :Machine
     a owl:Class ;
     rdfs:label "Machine" ;
-    rdfs:isDefinedBy <urn:tgs:> .
+    rdfs:isDefinedBy <urn:tgs> .
 
 :Patent
     a owl:Class ;
     rdfs:label "Patent" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/Legal entities.md" ;
     tgs:edgesClosed true ;
     rdfs:subClassOf [
@@ -147,7 +147,7 @@ schema:Organization
 :Person
     a owl:Class ;
     rdfs:label "Person" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:subClassOf :LegalEntity ;
     tgs:note "Types/Legal entities.md" ;
     tgs:visualization "{\"shape\":\"ellipse\"}" ;
@@ -181,7 +181,7 @@ schema:Organization
 :Robot
     a owl:Class ;
     rdfs:label "Robot" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:subClassOf :Person ;
     rdfs:subClassOf :Machine ;
     tgs:note "Types/Broken.md" .
@@ -189,7 +189,7 @@ schema:Organization
 :Valued
     a owl:Class ;
     rdfs:label "Valued" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     tgs:note "Types/Broken.md" ;
     tgs:abstract true ;
     rdfs:subClassOf [
@@ -201,7 +201,7 @@ schema:Organization
 :Vehicle
     a owl:Class ;
     rdfs:label "Vehicle" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:subClassOf :Asset ;
     rdfs:subClassOf :Valued ;
     tgs:note "Types/Broken.md" .
@@ -209,22 +209,22 @@ schema:Organization
 :cites
     a owl:ObjectProperty ;
     rdfs:label "cites" ;
-    rdfs:isDefinedBy <urn:tgs:> .
+    rdfs:isDefinedBy <urn:tgs> .
 
 :heldBy
     a owl:ObjectProperty ;
     rdfs:label "heldBy" ;
-    rdfs:isDefinedBy <urn:tgs:> .
+    rdfs:isDefinedBy <urn:tgs> .
 
 :knows
     a owl:ObjectProperty ;
     rdfs:label "knows" ;
-    rdfs:isDefinedBy <urn:tgs:> .
+    rdfs:isDefinedBy <urn:tgs> .
 
 :owns
     a owl:ObjectProperty ;
     rdfs:label "owns" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain :LegalEntity ;
     rdfs:range :Patent ;
     tgs:note "Types/Legal entities.md" .
@@ -232,47 +232,47 @@ schema:Organization
 :worksAt
     a owl:ObjectProperty ;
     rdfs:label "worksAt" ;
-    rdfs:isDefinedBy <urn:tgs:> .
+    rdfs:isDefinedBy <urn:tgs> .
 
 :email
     a owl:DatatypeProperty ;
     rdfs:label "email" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain :Person ;
     rdfs:range xsd:string .
 
 :employer
     a owl:DatatypeProperty ;
     rdfs:label "employer" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain :Employee ;
     rdfs:range xsd:string .
 
 :founded
     a owl:DatatypeProperty ;
     rdfs:label "founded" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain schema:Organization ;
     rdfs:range xsd:date .
 
 :id
     a owl:DatatypeProperty ;
     rdfs:label "id" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain :Patent ;
     rdfs:range xsd:string .
 
 :name
     a owl:DatatypeProperty ;
     rdfs:label "name" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain :LegalEntity ;
     rdfs:range xsd:string .
 
 :value
     a owl:DatatypeProperty ;
     rdfs:label "value" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain [
         a owl:Class ;
         owl:unionOf ( :Asset :Building :Valued )
@@ -281,6 +281,6 @@ schema:Organization
 :since
     a owl:AnnotationProperty ;
     rdfs:label "since" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:range xsd:date ;
     tgs:edgeType :owns .

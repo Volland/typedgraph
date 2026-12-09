@@ -4,7 +4,7 @@ import { Parser, type Quad } from 'n3';
 import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter, type SchemaSet } from '../src/index.js';
-import { exportOwl } from '../src/owl.js';
+import { exportOwl, ontologyIriOf } from '../src/owl.js';
 import { exportShacl } from '../src/shacl.js';
 
 const OWL = 'http://www.w3.org/2002/07/owl#';
@@ -75,14 +75,28 @@ describe('OWL export', () => {
   // @tg: verifies:: [[openspec:owl-export#Export schemas as OWL#Deterministic ontology]] {level: unit}
   // @lat: [[tests/owl-export#Export writes an OWL ontology]]
   it('writes one ontology that parses as Turtle, deterministically', () => {
-    expect(objects(qs, 'urn:tgs:', `${RDF}type`)).toEqual([`${OWL}Ontology`]);
-    expect(objects(qs, 'urn:tgs:', `${RDFS}label`)).toEqual(['Types']);
-    expect(objects(qs, 'urn:tgs:', `${OWL}versionInfo`)[0]).toMatch(/^TGS 0\.\d+$/);
+    expect(objects(qs, 'urn:tgs', `${RDF}type`)).toEqual([`${OWL}Ontology`]);
+    expect(objects(qs, 'urn:tgs', `${RDFS}label`)).toEqual(['Types']);
+    expect(objects(qs, 'urn:tgs', `${OWL}versionInfo`)[0]).toMatch(/^TGS 0\.\d+$/);
     expect(exportOwl(set, { label: 'Types' }).turtle).toBe(turtle);
     expect(exportOwl(set, { ontologyIri: 'https://example.org/onto' }).turtle).toContain('<https://example.org/onto>\n    a owl:Ontology');
     const empty = exportOwl(setOf({}));
-    expect(declared(quadsOf(empty.turtle))).toEqual(new Map([['urn:tgs:', ['Ontology']]]));
+    expect(declared(quadsOf(empty.turtle))).toEqual(new Map([['urn:tgs', ['Ontology']]]));
     expect(empty.losses).toEqual([]);
+  });
+
+  // @tg: verifies:: [[openspec:owl-export#Export schemas as OWL#Ontology IRI from the base IRI]] {level: unit}
+  // @lat: [[tests/owl-export#Ontology IRI from the base IRI]]
+  it('names the ontology by the base IRI without a trailing # or :, unless an ontology IRI is given', () => {
+    expect(ontologyIriOf('urn:tgs:')).toBe('urn:tgs');
+    expect(ontologyIriOf('https://example.org/people#')).toBe('https://example.org/people');
+    expect(ontologyIriOf('https://example.org/people/')).toBe('https://example.org/people/');
+    expect(ontologyIriOf('https://example.org/people')).toBe('https://example.org/people');
+    const hashed = quadsOf(exportOwl(set, { base: 'https://example.org/people#' }).turtle);
+    expect(objects(hashed, 'https://example.org/people', `${RDF}type`)).toEqual([`${OWL}Ontology`]);
+    expect(objects(hashed, 'https://example.org/people#Person', `${RDFS}isDefinedBy`)).toEqual(['https://example.org/people']);
+    const given = quadsOf(exportOwl(set, { base: 'https://example.org/people#', ontologyIri: 'https://example.org/onto' }).turtle);
+    expect(objects(given, 'https://example.org/people#Person', `${RDFS}isDefinedBy`)).toEqual(['https://example.org/onto']);
   });
 
   // @tg: verifies:: [[openspec:owl-export#Class mapping#Types become classes]] {level: unit}
@@ -92,7 +106,7 @@ describe('OWL export', () => {
     for (const c of ['urn:tgs:Person', 'urn:tgs:Bot', 'https://schema.org/Organization', 'urn:tgs:Team']) expect(d.get(c)).toEqual(['Class']);
     expect(objects(qs, 'urn:tgs:Person', `${RDFS}label`)).toEqual(['Person']);
     expect(objects(qs, 'urn:tgs:Person', `${RDFS}comment`)).toEqual(['A human being.']);
-    expect(objects(qs, 'urn:tgs:Person', `${RDFS}isDefinedBy`)).toEqual(['urn:tgs:']);
+    expect(objects(qs, 'urn:tgs:Person', `${RDFS}isDefinedBy`)).toEqual(['urn:tgs']);
     expect(objects(qs, 'https://schema.org/Organization', `${RDFS}isDefinedBy`)).toEqual([]);
     expect(qs.some((q) => q.predicate.value === `${OWL}disjointWith`)).toBe(false);
   });

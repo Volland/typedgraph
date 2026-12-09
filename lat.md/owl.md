@@ -12,6 +12,8 @@ The shared identifiers, annotations and commands are in [[rdf]]; the OWL 2 rules
 
 `exportOwl` writes a schema set as one OWL 2 DL ontology in Turtle with a loss report, implemented by [[packages/core/src/owl/export.ts#exportOwl]] and specified in TGS section 14. It names the same terms as the [[shacl]] export.
 
+The ontology itself is named by the base IRI without a trailing `#` or `:` ([[packages/core/src/owl/export.ts#ontologyIriOf]]), so `urn:tgs:` gives `urn:tgs`, unless the caller names another.
+
 Types become `owl:Class`es and frontmatter properties become one global datatype or object property each, with a union domain. Edge types become object properties with domain and range, and edge properties become annotation properties tied to their edge with `tgs:edgeType`. A supertype (`is`) becomes `rdfs:subClassOf`, with restrictions written for a type's own declarations only; `abstract` becomes `tgs:abstract`, and each alias a `tgs:alias` literal, as in SHACL. A named inverse becomes an object property with `owl:inverseOf`, at the IRI the SHACL export gives it, and a self-inverse edge type becomes `owl:SymmetricProperty`. The `tgs:` annotations of [[rdf#Shared identifiers and annotations]] are declared `owl:AnnotationProperty` and kept. `exportOwl` returns `{turtle, losses}`: every construct OWL cannot express is a loss with a stable code (`owl-abstract`, `owl-closed-edges`, `owl-default`, `owl-edge-description`, `owl-edge-property-constraint`, `owl-foreign-term`, `owl-link-values`, `owl-property-conflict`, `owl-range-conflict`), which the CLI prints and the plugin shows in a dialog. The OWL module is its own entry point, `@typedgraph/core/src/owl.ts`. Tests are in [[tests/owl-export]].
 
 ## Restrictions, not global axioms

@@ -9,7 +9,7 @@
 @prefix tgs: <https://typedgraph.org/ns/tgs#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-<urn:tgs:>
+<urn:tgs>
     a owl:Ontology ;
     owl:versionInfo "TGS 0.8" .
 
@@ -99,7 +99,7 @@ schema:worksFor
 :knows
     a owl:ObjectProperty ;
     rdfs:label "knows" ;
-    rdfs:isDefinedBy <urn:tgs:> .
+    rdfs:isDefinedBy <urn:tgs> .
 
 schema:name
     a owl:DatatypeProperty ;
@@ -110,28 +110,28 @@ schema:name
 :founded
     a owl:DatatypeProperty ;
     rdfs:label "founded" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain schema:Organization ;
     rdfs:range xsd:date .
 
 :public
     a owl:DatatypeProperty ;
     rdfs:label "public" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain schema:Organization ;
     rdfs:range xsd:boolean .
 
 :score
     a owl:DatatypeProperty ;
     rdfs:label "score" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain schema:Person ;
     rdfs:range xsd:decimal .
 
 :tags
     a owl:DatatypeProperty ;
     rdfs:label "tags" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:domain schema:Person ;
     rdfs:range xsd:string ;
     tgs:kind "list" .
@@ -139,6 +139,6 @@ schema:name
 :since
     a owl:AnnotationProperty ;
     rdfs:label "since" ;
-    rdfs:isDefinedBy <urn:tgs:> ;
+    rdfs:isDefinedBy <urn:tgs> ;
     rdfs:range xsd:date ;
     tgs:edgeType schema:worksFor .

@@ -5,7 +5,7 @@ Schemas can already be exchanged with RDF tools as SHACL. SHACL says what a vali
 ## What Changes
 
 - New `exportOwl(set, opts)` in core, a pure, host-free mapping from a schema set to one OWL 2 DL ontology in Turtle plus a loss report. It is a separate entry point (`@typedgraph/core/src/owl.ts`), like SHACL.
-- `tg schema export <out.ttl> --format owl [--ontology-iri iri]` in the CLI, printing the loss report (in `--json` as `losses`).
+- `tg schema export <out.ttl> --format owl [--base iri] [--ontology-iri iri]` in the CLI, naming the ontology after the base IRI without its trailing `#` or `:` unless `--ontology-iri` is given, and printing the loss report (in `--json` as `losses`).
 - An "Export schemas as OWL" command in the Obsidian plugin, showing the loss report in a dialog.
 - Supertypes (`is`) map to `rdfs:subClassOf`, abstract types to `tgs:abstract`, named inverse edges to `owl:inverseOf` and symmetric edge types to `owl:SymmetricProperty`.
 - The TGS 0.8 draft gains a normative OWL mapping section, an OWL exporter conformance level, the annotation term `tgs:edgeType`, and expected `ontology.ttl` files for conformance examples 05, 09, 10 and 12. It adds no key and changes no rule. 0.7 stays the latest published version.

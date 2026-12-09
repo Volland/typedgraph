@@ -1,11 +1,16 @@
 ## ADDED Requirements
 
 ### Requirement: Export schemas as OWL
-The system SHALL export every type and edge type in the schema folder as one OWL 2 ontology in Turtle, from the CLI (`tg schema export <out.ttl> --format owl [--vault dir] [--schema-folder Types] [--base iri] [--ontology-iri iri]`) and from the plugin command "Export schemas as OWL". The ontology SHALL use the same identifiers as the SHACL export, its IRI SHALL default to the base IRI, and output SHALL be deterministic.
+The system SHALL export every type and edge type in the schema folder as one OWL 2 ontology in Turtle, from the CLI (`tg schema export <out.ttl> --format owl [--vault dir] [--schema-folder Types] [--base iri] [--ontology-iri iri]`) and from the plugin command "Export schemas as OWL". The ontology SHALL use the same identifiers as the SHACL export, its IRI SHALL default to the base IRI without a trailing `#` or `:` and MAY be given with `--ontology-iri`, which a SHACL export accepts and ignores, and output SHALL be deterministic.
 
 #### Scenario: Export from the CLI as OWL
 - **WHEN** the user runs `tg schema export ontology.ttl --format owl --ontology-iri https://example.org/people` in a vault with `Person` and `Company` schemas
 - **THEN** `ontology.ttl` declares `<https://example.org/people>` as an `owl:Ontology` labelled with the schema folder and `:Person` as an `owl:Class`, and the command exits 0
+
+#### Scenario: Ontology IRI from the base IRI
+- **WHEN** the user exports as OWL with `--base https://example.org/people#` and no `--ontology-iri`, or with the default base `urn:tgs:`
+- **THEN** the ontology is `<https://example.org/people>`, or `<urn:tgs>`, and every class and property in the base IRI has it as `rdfs:isDefinedBy`
+- **AND** a base ending in `/` is the ontology IRI unchanged, and a given ontology IRI replaces the derived one
 
 #### Scenario: Deterministic ontology
 - **WHEN** the export runs twice without schema changes
@@ -85,4 +90,4 @@ The system SHALL report every construct the ontology does not express, as losses
 
 #### Scenario: Losses in the CLI
 - **WHEN** the user exports a vault with closed edges and a default as OWL, with and without `--json`
-- **THEN** the text output ends with a loss report naming both, the JSON output has them as `losses`, and an unknown format or `--ontology-iri` with SHACL exits 2
+- **THEN** the text output ends with a loss report naming both, the JSON output has them as `losses`, an unknown format exits 2, and a SHACL export with `--ontology-iri` succeeds and ignores it

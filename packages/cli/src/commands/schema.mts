@@ -37,10 +37,6 @@ export function readSchemaNotes(vault: string, folder: string): ExistingNote[] {
 // @tg: implements:: [[openspec:owl-export#Loss report]]
 function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const format = flags.get('format') ?? 'shacl';
-  if (format === 'shacl' && flags.get('ontology-iri') !== undefined) {
-    ctx.err('--ontology-iri applies to --format owl only\n');
-    return EXIT_ERROR;
-  }
   const notes = readSchemaNotes(vault, folder);
   const set = schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter)));
   const bodies = new Map(notes.map((n) => [n.path, splitFrontmatter(n.text).body]));
@@ -133,7 +129,7 @@ const EXPORT_FLAGS = flags({
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
   base: BASE_FLAG,
-  'ontology-iri': { kind: 'string', placeholder: 'iri', description: 'IRI of the OWL ontology (default: the base IRI); --format owl only' },
+  'ontology-iri': { kind: 'string', placeholder: 'iri', description: 'IRI of the OWL ontology (default: the base IRI without a trailing # or :); ignored by --format shacl' },
 });
 
 const IMPORT_FLAGS = flags({

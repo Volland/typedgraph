@@ -8,7 +8,7 @@ Schemas can now be exported to OWL 2. The TGS 0.8 draft gains the OWL mapping; T
 
 ### Added
 
-- **OWL export of schemas.** `tg schema export ontology.ttl --format owl [--ontology-iri iri]` and the plugin command *Export schemas as OWL* write the schema folder as one OWL 2 DL ontology in Turtle, with the same IRIs as the SHACL export. Reasoners, Protégé and other ontology tools can load it.
+- **OWL export of schemas.** `tg schema export ontology.ttl --format owl [--ontology-iri iri]` and the plugin command *Export schemas as OWL* write the schema folder as one OWL 2 DL ontology in Turtle, with the same IRIs as the SHACL export. Reasoners, Protégé and other ontology tools can load it. The ontology IRI is the base IRI without a trailing `#` or `:` (`--base https://example.org/people#` gives `<https://example.org/people>`), unless `--ontology-iri` names another; a SHACL export ignores that option.
   - Types become `owl:Class`es. A frontmatter property becomes one datatype or object property with a union domain, and its `required`, single-value and `values` constraints become restrictions on the declaring class.
   - Edge types become object properties with `rdfs:domain` and `rdfs:range`. The edges of a type become `allValuesFrom`, `someValuesFrom` and cardinality restrictions. Edge properties become annotation properties tied to their edge with the new term `tgs:edgeType`.
   - A loss report names what OWL cannot express: allowed-edge lists, defaults, constraints on edge properties, terms of other vocabularies, conflicting kinds and roles. The CLI prints it, `--json` returns it as `losses`, and the plugin shows it in a dialog.
