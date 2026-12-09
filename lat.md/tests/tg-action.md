@@ -34,7 +34,7 @@ A drift finding keeps its partial fingerprint when its lines move, and the two u
 
 ## Approvers from reviews
 
-A `decided_by` to Dana blocks until Dana's latest review is an approval; plain comment reviews do not change a decision, and both workflows rerun on `pull_request_review`.
+A `decided_by` to Dana blocks until Dana's latest review is an approval; plain comment reviews do not change a decision, and both workflows rerun only on an approving `pull_request_review`.
 
 ## Failure policy
 

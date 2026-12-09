@@ -270,6 +270,7 @@ describe('GitHub Action', () => {
       const after = await runOn(clone, { reviews: [{ state: 'APPROVED', user: { login: 'alice' } }, { state: 'APPROVED', user: { login: 'Dana' } }] });
       expect(after.outputs.blocking).toBe('false');
       for (const yml of [TEMPLATE, DOGFOOD]) expect(yml).toMatch(/pull_request_review:\n\s+types: \[submitted\]/);
+      for (const yml of [TEMPLATE, DOGFOOD]) expect(yml).toContain("if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'");
     });
 
     it('keeps each reviewer\'s latest decision', () => {

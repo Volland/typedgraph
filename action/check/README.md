@@ -28,9 +28,11 @@ permissions:
 
 jobs:
   typed-graph:
+    # A review reruns the check only when it approves: comments and change requests change nothing tg reads.
+    if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: Volland/typedgraph/action/check@v1
 ```
 

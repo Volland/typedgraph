@@ -289,7 +289,7 @@ A persistent scan cache keyed by file size and mtime is the next step for large 
 
 Each file that holds a declaration or an intent is blamed once, with `-w` and `.git-blame-ignore-revs`; a side's age is the newest commit over its lines, and annotation comments are left out.
 
-Cost grows with files, not with edges times history: about 2 s for this repository's 835 edges. A requirement's lines run from its heading to the next requirement in the file; uncommitted lines count as newest.
+Cost grows with files, not with edges times history: about 2 s for this repository's 835 edges. Code is stale only when it changed after both its intent and its own `implements` line, so new code linked as it is written is not drift. A requirement's lines run from its heading to the next requirement in the file; uncommitted lines count as newest.
 
 - motivated_by:: [[cli#Change impact#One git helper]] {weight: primary, since: "0.36"}
 

@@ -179,6 +179,16 @@ describe('tg drift', () => {
       expect((await driftJson(dir)).r.findings).toEqual([]);
     });
 
+    // @tg: verifies:: [[openspec:tg-drift#Stale intent#Link written with the code]]
+    it('reports nothing when the implements line was written with the code', async () => {
+      const dir = repo();
+      write(dir, { 'src/cache.ts': `// ${TG} implements:: [[decisions#Short-lived access tokens]]\nexport function cache(): number {\n  return 1;\n}\n` });
+      commit(dir, '2026-02-01');
+      expect((await driftJson(dir)).r.findings).toEqual([]);
+      write(dir, { 'src/later.ts': `// ${TG} implements:: [[decisions#Short-lived access tokens]]\nexport function later(): number {\n  return 1;\n}\n` });
+      expect((await driftJson(dir)).r.findings).toEqual([]);
+    });
+
     it('does not count a blank line a later section brought into the decision', async () => {
       const dir = repo();
       edit(dir, 'src/token.ts', 'return 1;', 'return 2;');

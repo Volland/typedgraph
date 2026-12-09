@@ -51,7 +51,7 @@ With `sarif: true` (the default) and `security-events: write`, the action SHALL 
 - **THEN** code scanning shows one open alert for it
 
 ### Requirement: Approvers from reviews
-The action SHALL pass to `tg review --approvers` the logins whose latest review on the pull request is an approval, and the documented workflow SHALL also run on `pull_request_review` of type `submitted`.
+The action SHALL pass to `tg review --approvers` the logins whose latest review on the pull request is an approval, and the documented workflow SHALL also run on a submitted `pull_request_review` whose state is `approved`, and on no other review.
 
 #### Scenario: Approval reruns the check
 - **WHEN** a `decided_by` to Dana blocks the check and Dana approves the pull request

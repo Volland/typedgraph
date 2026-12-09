@@ -47,7 +47,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: 22
 
@@ -70,7 +70,7 @@ runs:
     - name: Upload drift findings to code scanning
       if: ${{ always() && steps.run.outputs.sarif == 'true' && steps.run.outputs.out-dir != '' }}
       continue-on-error: true
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: ${{ steps.run.outputs.out-dir }}/drift.sarif
         category: tg-drift
@@ -78,14 +78,14 @@ runs:
     - name: Upload validate findings to code scanning
       if: ${{ always() && steps.run.outputs.sarif == 'true' && steps.run.outputs.validate-sarif != '' }}
       continue-on-error: true
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: ${{ steps.run.outputs.validate-sarif }}
         category: tg-validate
 
     - name: Keep the report
       if: ${{ always() && steps.run.outputs.out-dir != '' }}
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: typed-graph-report
         path: ${{ steps.run.outputs.out-dir }}

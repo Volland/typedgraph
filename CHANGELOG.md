@@ -7,10 +7,13 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 - **GitHub Action `Volland/typedgraph/action/check@v1`.** It runs `tg check`, `tg validate`, `tg drift` and `tg review` on every pull request:
   - keeps one comment with the review, edited on later pushes and left alone when unchanged;
   - uploads drift and validate findings to code scanning under the categories `tg-drift` and `tg-validate`;
-  - passes the users who approved the pull request to `tg review`, and approving reruns the check;
+  - passes the users who approved the pull request to `tg review`, and approving reruns the check (other reviews do not);
   - fails only on blocking findings, or on any warning with `strict: true`.
 
   Shallow checkouts work: the action fetches the history itself. Pull requests from forks get the report in the job summary. Inputs reach the scripts only through environment variables, and the scripts are plain Node with no dependencies. `tg init --integrations github-action` writes `.github/workflows/typed-graph.yml`, and `tg upgrade` moves its pinned version. This repository runs the action on its own pull requests.
+
+### Fixed
+- `tg drift` no longer reports `stale-intent` for code whose `implements` line was written with it, or after it: new code linked as it is written is not drift.
 
 ## 0.36.0 — 2026-12-09
 ### Added

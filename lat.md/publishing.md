@@ -24,7 +24,7 @@ The plugin is listed as **Typed Graph** (id `typed-graph`): directory rules forb
 
 `action/check/` is a composite action, used as `Volland/typedgraph/action/check@v1`, that runs `tg check`, `tg validate`, `tg drift` and `tg review` on a pull request and keeps one comment with the review.
 
-It is plain Node with no dependencies and no build: `lib.mjs` (comment, approvers, history, verdict), `action.mjs` (the flow, given its `tg` runner and `fetch`, so `packages/cli/test/action.test.ts` runs it on real shallow clones against a fake REST API) and `run.mjs`, the entry point. Inputs reach the scripts only through `env:`.
+It is plain Node with no dependencies and no build: `lib.mjs` (comment, approvers, history, verdict), `action.mjs` (the flow, given its `tg` runner and `fetch`, so `packages/cli/test/action.test.ts` runs it on real shallow clones against a fake REST API) and `run.mjs`, the entry point. Inputs reach the scripts only through `env:`. The workflow reruns on a review only when it approves, since only approvals change what `tg review` reads.
 
 - changed_by:: [[roadmap#Roadmap#Phase B pull request]] {date: 2026-12-09}
 

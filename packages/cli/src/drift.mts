@@ -322,6 +322,12 @@ export async function computeDrift(project: Project, opts: { since?: string; asO
         continue;
       }
       if (s.time <= t.time) continue;
+      // An implements line written with or after the code's last change was written by someone who had just read the
+      // intent: new code and its link arrive together, and that is not drift.
+      if (p.code === 'stale-intent') {
+        const link = blames.get(p.file)?.[p.line - 1];
+        if (link && !link.boundary && link.time >= s.time) continue;
+      }
       const message =
         p.code === 'stale-intent'
           ? `${p.source.id} changed in ${short(s.commit)} after ${p.target.id} (${short(t.commit)}); re-read the intent, then record the review`

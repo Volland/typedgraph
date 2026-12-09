@@ -370,7 +370,7 @@ RETURN p.title AS person, proj.title AS project,
       <h3 id="ci">Validating in CI</h3>
       <p>A GitHub Actions job that fails on schema errors and shows every finding as a code scanning annotation:</p>
 <pre>- run: npx -y @typedgraph/cli validate --format sarif &gt; tg.sarif || true
-- uses: github/codeql-action/upload-sarif@v3
+- uses: github/codeql-action/upload-sarif@v4
   with: { sarif_file: tg.sarif }
 - run: npx -y @typedgraph/cli validate --strict   # or drop --strict to fail on errors only</pre>
       <p>For a pre-commit hook, <code>tg validate --schema-only</code> checks only the schema notes and is fast on any vault size.</p>
@@ -379,16 +379,17 @@ RETURN p.title AS person, proj.title AS project,
 <pre>on:
   pull_request:
   pull_request_review:
-    types: [submitted]        # approving reruns the check
+    types: [submitted]        # approving reruns the check (the if below)
 permissions:
   contents: read
   pull-requests: write
   security-events: write
 jobs:
   typed-graph:
+    if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: Volland/typedgraph/action/check@v1</pre>
       <p>The checkout can stay shallow: the action fetches the history itself. Inputs: <code>strict</code> (fail on warnings too), <code>comment</code>, <code>sarif</code>, <code>fetch</code> (<code>full</code> or <code>merge-base</code>), <code>base</code>, <code>working-directory</code> and <code>version</code> (the pinned CLI). Pull requests from forks get the report in the job summary, because their token cannot comment. <a href="https://github.com/Volland/typedgraph/tree/main/action/check">Action README</a>.</p>
 

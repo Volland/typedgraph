@@ -26,7 +26,7 @@ The system SHALL provide `tg drift [--since <ref>] [--as-of <date>] [--strict] [
 - **THEN** it writes SARIF 2.1.0 whose rules are the finding codes in use and whose results carry `partialFingerprints`
 
 ### Requirement: Stale intent
-For each `implements` edge from code to a lat.md section, decision or spec requirement without a matching reviewed marker, the system SHALL compare the newest commit over the declaration's lines with the newest over the target's lines, ignoring whitespace-only changes. When the code is newer it SHALL report `stale-intent` with both commits; uncommitted lines SHALL count as newest.
+For each `implements` edge from code to a lat.md section, decision or spec requirement without a matching reviewed marker, the system SHALL report `stale-intent` with both commits when the newest commit over the declaration's lines is newer than the newest over the target's lines and than the annotation line, ignoring whitespace-only changes; uncommitted lines SHALL count as newest.
 
 #### Scenario: Code rewritten, decision untouched
 - **WHEN** `refresh` carries `@tg: implements:: [[decisions#Short-lived access tokens]]` and was changed in a commit after the last commit touching that section
@@ -42,6 +42,10 @@ For each `implements` edge from code to a lat.md section, decision or spec requi
 
 #### Scenario: Whitespace-only change
 - **WHEN** the only commit after the target reindented `refresh`
+- **THEN** no finding is reported for the pair
+
+#### Scenario: Link written with the code
+- **WHEN** a new function and its `implements` line are written in the same commit, after the target last changed
 - **THEN** no finding is reported for the pair
 
 ### Requirement: Stale docs
