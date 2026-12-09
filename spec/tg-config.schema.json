@@ -28,6 +28,20 @@
       "pattern": "^(?!\\s*(?:\\.[/\\\\])*(?:[/\\\\]|[A-Za-z]:))(?!\\s*(?:\\.[/\\\\])*\\.?[/\\\\]*\\s*$)(?!(?:.*[/\\\\]|\\s*)\\.\\.(?:[/\\\\]|\\s*$))",
       "markdownDescription": "The folder of the type template notes, relative to the project root, as written (`Templates`); absent means `Templates/`."
     },
+    "parser": {
+      "type": "object",
+      "properties": {
+        "frontmatterEdges": {
+          "type": "boolean",
+          "description": "Read wikilinks and markdown links in frontmatter properties as edges typed by the property name (`requirement: \"[[Login]]\"`). The default of `tg validate` and `tg inverses` `--[no-]frontmatter-edges`, and the Obsidian plugin's \"Frontmatter links as edges\".",
+          "default": false,
+          "markdownDescription": "Read wikilinks and markdown links in frontmatter properties as edges typed by the property name (`requirement: \"[[Login]]\"`). The default of `tg validate` and `tg inverses` `--[no-]frontmatter-edges`, and the Obsidian plugin's \"Frontmatter links as edges\"."
+        }
+      },
+      "additionalProperties": false,
+      "description": "How notes are read into the graph: options every host applies when it indexes the project.",
+      "markdownDescription": "How notes are read into the graph: options every host applies when it indexes the project."
+    },
     "$schema": {
       "type": "string",
       "description": "The JSON Schema editors check the file against.",

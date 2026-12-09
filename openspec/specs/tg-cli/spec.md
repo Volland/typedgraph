@@ -382,3 +382,10 @@ Every `tg` command that reads or writes the project ontology (`ontology`, `ontol
 #### Scenario: Templates folder clashes with the schema folder
 - **WHEN** `tg init` gets `--templates-folder Types` in a project whose schema folder is `Types/`, or `--templates-folder ../up`
 - **THEN** it reports the problem and exits 2 without writing anything
+
+### Requirement: Parser options from the project config
+`tg validate` and `tg inverses` SHALL take `--[no-]frontmatter-edges`, an optional-bool option. Without either form they SHALL use `parser.frontmatterEdges` from the `.tg/config.json` of the `--vault` folder, else read no frontmatter links as edges. A `parser` that is not an object, or a `frontmatterEdges` that is not a boolean, SHALL be reported as a config error and fall back to off, without discarding the config's other keys. `tg inverses --placement frontmatter` SHALL read frontmatter links as edges whatever the option and the config say.
+
+#### Scenario: Flag over config over default
+- **WHEN** the vault's `.tg/config.json` holds `{"parser": {"frontmatterEdges": true}}` and a note's frontmatter links to a note of the wrong type
+- **THEN** `tg validate` reports the link, `tg validate --no-frontmatter-edges` does not, and in a vault without the key only `--frontmatter-edges` reports it

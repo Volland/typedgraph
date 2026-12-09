@@ -12,7 +12,7 @@ import { DiagnosticsModal, registerSchemaCommands } from './schema-commands';
 import { registerTgIcon, TG_ICON } from './icon';
 import { noteScope, obsidianIgnored } from './note-scope';
 import { statusCount, type StatusCount } from './status-count';
-import { syncOnLoad, TgConfigSync, TgConfigWatch } from './tg-config';
+import { syncOnLoad, TgConfigSync, TgConfigWatch, type SyncedSettings } from './tg-config';
 
 /** Pause after the last folder-setting edit before the vault is re-indexed. */
 const REINDEX_DELAY_MS = 800;
@@ -30,7 +30,7 @@ export default class ObsigraphPlugin extends Plugin {
   private reindexTimer: number | null = null;
   private pushTimer: number | null = null;
   private reindexing: Promise<void> = Promise.resolve();
-  /** Keeps the schema folder in step with `.tg/config.json` while "Sync settings with .tg/config.json" is on. */
+  /** Keeps the synced settings in step with `.tg/config.json` while "Sync settings with .tg/config.json" is on. */
   tgConfig!: TgConfigSync;
   /** Holds `.tg/config.json` under Obsidian's external change monitoring while sync is on. */
   private tgWatch!: TgConfigWatch;
@@ -41,8 +41,8 @@ export default class ObsigraphPlugin extends Plugin {
   async onload(): Promise<void> {
     this.tgConfig = new TgConfigSync(
       this.app.vault.adapter,
-      () => this.settings.schemaFolder,
-      (folder) => this.applySchemaFolder(folder),
+      () => this.settings,
+      (patch) => this.applyTgConfig(patch),
     );
     this.tgWatch = new TgConfigWatch(this.app.vault, this.tgConfig);
     await this.loadSettings();
@@ -234,7 +234,7 @@ export default class ObsigraphPlugin extends Plugin {
 
   /**
    * Saved settings over the defaults. A new configuration (no saved data yet) syncs with `.tg/config.json` when the
-   * vault has one, and so starts from its schema folder; with sync on, the file's folder wins over the saved one.
+   * vault has one, and so starts from its settings; with sync on, what the file names wins over the saved settings.
    */
   async loadSettings(): Promise<void> {
     const saved = (await this.loadData()) as Partial<ObsigraphSettings> | null;
@@ -258,16 +258,20 @@ export default class ObsigraphPlugin extends Plugin {
     }
   }
 
-  /** Use a schema folder read from `.tg/config.json`: before the index exists only the setting changes. */
-  private async applySchemaFolder(folder: string): Promise<void> {
-    this.settings.schemaFolder = folder;
+  /**
+   * Use settings read from `.tg/config.json`: before the index exists only the settings change. A new schema folder
+   * re-indexes a scoped vault, and a new parser option the whole vault, since it is read when a note is indexed.
+   */
+  private async applyTgConfig(patch: Partial<SyncedSettings>): Promise<void> {
+    Object.assign(this.settings, patch);
     if (!this.index) return;
     this.index.invalidate();
     await this.saveSettings();
-    if (this.hasScope()) this.requestReindex();
+    if (patch.frontmatterEdges !== undefined) await this.index.reindex();
+    else if (patch.schemaFolder !== undefined && this.hasScope()) this.requestReindex();
   }
 
-  /** Turn "Sync settings with .tg/config.json" on or off. Turning it on adopts the file's folder, or writes the setting's when the file names none. */
+  /** Turn "Sync settings with .tg/config.json" on or off. Turning it on adopts the settings the file names, and writes the others into it. */
   async setTgConfigSync(on: boolean): Promise<void> {
     this.settings.syncTgConfig = on;
     if (on) this.tgWatch.start();

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { flag } from './cli/args.mjs';
-import { TG_CONFIG_PATH, configFolder, DEFAULT_SCHEMA_FOLDER, DEFAULT_TEMPLATES_FOLDER, normalizeFolder, parseConfig, schemaFolderOf, schemaFolderProblem, templatesFolderOf, type TgConfig } from '@typedgraph/core';
+import { TG_CONFIG_PATH, configFolder, DEFAULT_SCHEMA_FOLDER, DEFAULT_TEMPLATES_FOLDER, frontmatterEdgesOf, normalizeFolder, parseConfig, schemaFolderOf, schemaFolderProblem, templatesFolderOf, type TgConfig } from '@typedgraph/core';
 
 export { configFolder, schemaFolderProblem };
 
@@ -24,6 +24,12 @@ export const TEMPLATES_FOLDER_FLAG = flag({
   kind: 'string',
   placeholderRaw: DEFAULT_TEMPLATES_FOLDER,
   description: 'folder of the type template notes (else templatesFolder in .tg/config.json, else Templates/)',
+});
+
+/** `--[no-]frontmatter-edges`, shared by every command that can read frontmatter links as edges (`validate`, `inverses`). */
+export const FRONTMATTER_EDGES_FLAG = flag({
+  kind: 'optional-bool',
+  description: 'read links in frontmatter properties as edges (else parser.frontmatterEdges in .tg/config.json, else off)',
 });
 
 /** Contents of the `.tg/.gitignore` that keeps derived files out of git but `config.json` in. */
@@ -65,6 +71,15 @@ export function resolveTemplatesFolder(root: string, flag: string | undefined): 
     return problem ? { folder: DEFAULT_TEMPLATES_FOLDER, error: `--templates-folder ${problem}` } : { folder: normalizeFolder(configFolder(flag)), error: null };
   }
   return { folder: templatesFolderOf(readConfig(root).config) ?? DEFAULT_TEMPLATES_FOLDER, error: null };
+}
+
+/**
+ * Whether a command reads frontmatter links as edges: `--frontmatter-edges` or `--no-frontmatter-edges`, else
+ * `parser.frontmatterEdges` in the project's `.tg/config.json`, else off.
+ */
+// @tg: implements:: [[openspec:tg-cli#Parser options from the project config]]
+export function resolveFrontmatterEdges(root: string, flag: boolean | undefined): boolean {
+  return flag ?? frontmatterEdgesOf(readConfig(root).config) ?? false;
 }
 
 /**

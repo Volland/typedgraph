@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkConfig, deserializeConfig, parseConfig, schemaFolderOf, serializeConfig, templatesFolderOf, withConfig, withSchemaFolder } from '../src/index.js';
+import { checkConfig, deserializeConfig, frontmatterEdgesOf, parseConfig, schemaFolderOf, serializeConfig, templatesFolderOf, withConfig, withSchemaFolder } from '../src/index.js';
 
 describe('.tg/config.json', () => {
   it('parses a missing, broken and valid file, keeping what is not broken', () => {
@@ -28,5 +28,15 @@ describe('.tg/config.json', () => {
     expect(Object.keys(withConfig(raw!, { notes: ['*.adoc'], schemaFolder: 'Ontology' }))).toEqual(['custom', 'schemaFolder', 'notes']);
     expect(serializeConfig(withSchemaFolder(raw!, './Ontology/'))).toBe('{\n  "custom": 1,\n  "schemaFolder": "Ontology"\n}\n');
     expect(deserializeConfig(null).raw).toEqual({});
+  });
+
+  it('checks the parser options and merges a patch into parser key by key', () => {
+    expect(parseConfig('{"parser": {"frontmatterEdges": true, "custom": 1}}')).toEqual({ config: { notes: [], parser: { frontmatterEdges: true } }, error: null });
+    expect(frontmatterEdgesOf(parseConfig('{"parser": {"frontmatterEdges": false}}').config)).toBe(false);
+    expect(frontmatterEdgesOf({ notes: [] })).toBeUndefined();
+    expect(checkConfig({ notes: ['a'], parser: [] })).toEqual({ config: { notes: ['a'] }, error: '.tg/config.json: "parser" must be an object' });
+    expect(checkConfig({ parser: { frontmatterEdges: 'yes' } })).toEqual({ config: { notes: [], parser: {} }, error: '.tg/config.json: "parser.frontmatterEdges" must be true or false' });
+    expect(withConfig({ parser: { custom: 1, frontmatterEdges: true } }, { parser: { frontmatterEdges: false } })).toEqual({ parser: { custom: 1, frontmatterEdges: false } });
+    expect(withConfig({ parser: 'oops' }, { parser: { frontmatterEdges: true } })).toEqual({ parser: { frontmatterEdges: true } });
   });
 });

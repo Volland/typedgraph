@@ -15,7 +15,7 @@ export interface ObsigraphSettings {
   edgeStyles: Record<string, EdgeStyle>;
   /** Folder whose notes declare type schemas. */
   schemaFolder: string;
-  /** Keep the schema folder and `schemaFolder` in the vault's `.tg/config.json` (the tg CLI's config) in step, both ways. */
+  /** Keep the settings in `SYNCED_KEYS` (schema folder, parser options) and the vault's `.tg/config.json` (the tg CLI's config) in step, both ways. */
   syncTgConfig: boolean;
   /** Base IRI for schema declarations without a `uri`, used by SHACL export and import. */
   schemaBaseIri: string;
@@ -100,7 +100,7 @@ const INVERSE_DESCS = {
 };
 
 const SYNC_TG_CONFIG_DESC =
-  "Keep the schema folder the same as schemaFolder in the vault's .tg/config.json, the tg command line's config: a change on either side is copied to the other. On for a new configuration when the vault has that file.";
+  "Keep these settings the same as in the vault's .tg/config.json, the tg command line's config: the schema folder (schemaFolder) and \"Frontmatter links as edges\" (parser.frontmatterEdges). A change on either side is copied to the other. On for a new configuration when the vault has that file.";
 
 const INDEX_FOLDERS_DESC = 'Only notes in these folders are indexed, one folder per line. Leave empty to index the whole vault. The schema folder is always indexed.';
 const EXCLUDE_FOLDERS_DESC = 'Notes in these folders are not indexed, one folder per line. Links into them end at stub nodes, as links to missing notes do. Re-indexes the vault when changed.';

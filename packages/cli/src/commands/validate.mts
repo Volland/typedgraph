@@ -6,7 +6,7 @@ import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx,
 import { formatLocation, type Formatter, type StyleOptions, formatMessage } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
 import { sarifLog } from '../sarif.mjs';
-import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
+import { FRONTMATTER_EDGES_FLAG, resolveFrontmatterEdges, resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 
 
 /** Short descriptions for SARIF rules, from the TGS specification's diagnostics table. */
@@ -95,7 +95,7 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
   const findings = validateVault(notes, {
     schemaFolder: schema.folder,
     schemaOnly: flags.get('schema-only'),
-    frontmatterEdges: flags.get('frontmatter-edges'),
+    frontmatterEdges: resolveFrontmatterEdges(vault, flags.get('frontmatter-edges')),
     parseYaml,
   }).filter((f) => (!only || only.has(f.code)) && !ignore.has(f.code));
   const errors = findings.filter((f) => f.severity === 'error').length;
@@ -115,7 +115,7 @@ const VALIDATE_FLAGS = flags({
   only: { kind: 'string', separator: ',', placeholder: 'code', description: 'report only these comma-separated finding codes' },
   ignore: { kind: 'string', separator: ',', placeholder: 'code', description: 'skip these comma-separated finding codes' },
   'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
-  'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
+  'frontmatter-edges': FRONTMATTER_EDGES_FLAG,
   strict: { kind: 'bool', description: 'exit 1 on warnings too' },
   format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)', errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
 });

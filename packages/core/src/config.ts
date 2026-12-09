@@ -28,6 +28,19 @@ export interface TgConfig {
    * @pattern ^(?!\s*(?:\.[/\\])*(?:[/\\]|[A-Za-z]:))(?!\s*(?:\.[/\\])*\.?[/\\]*\s*$)(?!(?:.*[/\\]|\s*)\.\.(?:[/\\]|\s*$))
    */
   templatesFolder?: string;
+  /** How notes are read into the graph: options every host applies when it indexes the project. */
+  parser?: ParserConfig;
+}
+
+/** The `parser` object of `.tg/config.json`: how notes are read into the graph. */
+export interface ParserConfig {
+  /**
+   * Read wikilinks and markdown links in frontmatter properties as edges typed by the property name
+   * (`requirement: "[[Login]]"`). The default of `tg validate` and `tg inverses` `--[no-]frontmatter-edges`, and
+   * the Obsidian plugin's "Frontmatter links as edges".
+   * @default false
+   */
+  frontmatterEdges?: boolean;
 }
 
 /** `.tg/config.json` as a project writes it: every key optional, and `$schema` for editors. */
@@ -63,7 +76,7 @@ export function deserializeConfig(text: string | null): { raw: RawTgConfig | nul
   } catch (e) {
     return { raw: null, error: `${TG_CONFIG_PATH}: ${(e as Error).message.split('\n')[0]}` };
   }
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return { raw: null, error: `${TG_CONFIG_PATH}: must be a JSON object` };
+  if (!isObject(v)) return { raw: null, error: `${TG_CONFIG_PATH}: must be a JSON object` };
   return { raw: v as RawTgConfig, error: null };
 }
 
@@ -91,7 +104,40 @@ export function checkConfig(raw: RawTgConfig): { config: TgConfig; error: string
     if (problem) errors.push(`${TG_CONFIG_PATH}: "${key}" ${problem}`);
     else config[key] = raw[key] as string;
   }
+  if (raw.parser !== undefined) {
+    const parser = checkParser(raw.parser, errors);
+    if (parser) config.parser = parser;
+  }
   return { config, error: errors.length ? errors.join('; ') : null };
+}
+
+/** The checked `parser` object, null when it is not an object; each broken key is reported and left out. */
+function checkParser(raw: unknown, errors: string[]): ParserConfig | null {
+  if (!isObject(raw)) {
+    errors.push(`${TG_CONFIG_PATH}: "parser" must be an object`);
+    return null;
+  }
+  const parser: ParserConfig = {};
+  if (raw.frontmatterEdges !== undefined) {
+    if (typeof raw.frontmatterEdges === 'boolean') parser.frontmatterEdges = raw.frontmatterEdges;
+    else errors.push(`${TG_CONFIG_PATH}: "parser.frontmatterEdges" must be true or false`);
+  }
+  return parser;
+}
+
+/** True for a JSON object: not null, not an array. */
+function isObject(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+/** `patch` merged into `before`, object values merged key by key, so keys only `before` has stay, in their order. */
+function merge(before: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...before };
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) continue;
+    out[k] = isObject(v) && isObject(before[k]) ? merge(before[k], v) : v;
+  }
+  return out;
 }
 
 /**
@@ -104,9 +150,20 @@ export function parseConfig(text: string | null): { config: TgConfig; error: str
   return raw === null ? { config: { notes: [] }, error } : checkConfig(raw);
 }
 
-/** The stored config with `patch` merged in, keeping every other key and their order. */
-export function withConfig(before: RawTgConfig, patch: Partial<TgConfig>): RawTgConfig {
-  return { ...before, ...patch };
+/** A patch of the stored config: any key, at any depth, may be left out. */
+export type TgConfigPatch = Omit<Partial<TgConfig>, 'parser'> & { parser?: Partial<ParserConfig> };
+
+/**
+ * The stored config with `patch` merged in, keeping every other key and their order. Objects such as `parser` are
+ * merged key by key, so a patch of one of their keys keeps the others, including ones tg does not know.
+ */
+export function withConfig(before: RawTgConfig, patch: TgConfigPatch): RawTgConfig {
+  return merge(before, patch as Record<string, unknown>);
+}
+
+/** Whether the config reads frontmatter links as edges; undefined when it does not say. */
+export function frontmatterEdgesOf(config: TgConfig): boolean | undefined {
+  return config.parser?.frontmatterEdges;
 }
 
 /** The schema folder a config names, with a trailing slash; null when it names none. */

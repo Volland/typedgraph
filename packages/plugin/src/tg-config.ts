@@ -1,4 +1,18 @@
-import { TG_CONFIG_PATH, configFolder, deserializeConfig, normalizeFolder, parseConfig, schemaFolderOf, schemaFolderProblem, serializeConfig, withSchemaFolder } from '@typedgraph/core';
+import {
+  TG_CONFIG_PATH,
+  checkConfig,
+  configFolder,
+  deserializeConfig,
+  frontmatterEdgesOf,
+  normalizeFolder,
+  parseConfig,
+  schemaFolderOf,
+  schemaFolderProblem,
+  serializeConfig,
+  withConfig,
+  type TgConfig,
+  type TgConfigPatch,
+} from '@typedgraph/core';
 import { TExternalFile, type TAbstractFile, type TFile, type Vault } from 'obsidian';
 
 /** The part of Obsidian's `DataAdapter` the sync uses; it reaches dot folders, which the vault API does not. */
@@ -9,17 +23,55 @@ export interface ConfigAdapter {
   mkdir(path: string): Promise<void>;
 }
 
+/** The plugin settings "Sync settings with .tg/config.json" keeps in step with the file. */
+export interface SyncedSettings {
+  schemaFolder: string;
+  frontmatterEdges: boolean;
+}
+
+/** How one synced setting is stored in `.tg/config.json`. */
+interface SyncedKey<V> {
+  /** The value a checked config names, in the form the setting holds it; undefined when it names none. */
+  read(config: TgConfig): V | undefined;
+  /** The setting's value in the form `read` gives, to compare with the file; null when it cannot be written. */
+  normalize(value: V): V | null;
+  /** The config patch that stores a normalized value. */
+  write(value: V): TgConfigPatch;
+  /**
+   * What a file without the key means: a setting with this value is not written into such a file, so the file is
+   * not filled with defaults. Without one the setting is always written.
+   */
+  fallback?: V;
+}
+
+/** Every synced setting and how it is stored; `schemaFolder` is always written, as the CLI reads it. */
+export const SYNCED_KEYS: { [K in keyof SyncedSettings]: SyncedKey<SyncedSettings[K]> } = {
+  schemaFolder: {
+    read: (c) => schemaFolderOf(c) ?? undefined,
+    normalize: (v) => (schemaFolderProblem(v) === null ? normalizeFolder(configFolder(v)) : null),
+    write: (v) => ({ schemaFolder: configFolder(v) }),
+  },
+  frontmatterEdges: {
+    read: frontmatterEdgesOf,
+    normalize: (v) => v,
+    write: (v) => ({ parser: { frontmatterEdges: v } }),
+    fallback: false,
+  },
+};
+
+const SYNCED = Object.keys(SYNCED_KEYS) as (keyof SyncedSettings)[];
+
 /**
- * Two-way sync of the plugin's schema folder with `schemaFolder` in `.tg/config.json`, so the plugin and the tg
- * CLI read the same folder: `pull` adopts the file's folder and `push` writes the setting into the file.
- * {@link TgConfigWatch} says when the file changed.
+ * Two-way sync of the plugin's settings in {@link SYNCED_KEYS} with `.tg/config.json`, so the plugin and the tg
+ * CLI read the same schema folder and parse notes alike: `pull` adopts what the file names and `push` writes the
+ * settings into the file. {@link TgConfigWatch} says when the file changed.
  */
 // @tg: implements:: [[openspec:schema-notes#Schema folder from the project config]]
 export class TgConfigSync {
   constructor(
     private readonly adapter: ConfigAdapter,
-    private readonly getFolder: () => string,
-    private readonly setFolder: (folder: string) => Promise<void>,
+    private readonly get: () => SyncedSettings,
+    private readonly set: (patch: Partial<SyncedSettings>) => Promise<void>,
   ) {}
 
   exists(): Promise<boolean> {
@@ -35,31 +87,50 @@ export class TgConfigSync {
     }
   }
 
-  /** The folder the file names, or null when there is no file or it names none. */
-  async folder(): Promise<string | null> {
-    return schemaFolderOf(parseConfig(await this.read()).config);
+  /** The settings the file names that differ from the plugin's; empty when there is no file or it agrees. */
+  async incoming(): Promise<Partial<SyncedSettings>> {
+    const config = parseConfig(await this.read()).config;
+    const current = this.get();
+    const patch: Partial<SyncedSettings> = {};
+    for (const key of SYNCED) {
+      const entry = SYNCED_KEYS[key] as SyncedKey<unknown>;
+      const value = entry.read(config);
+      if (value !== undefined && value !== entry.normalize(current[key])) (patch as Record<string, unknown>)[key] = value;
+    }
+    return patch;
   }
 
-  /** Adopt the file's schema folder when it names one that differs from the setting; true when the setting changed. */
+  /** Adopt the settings the file names that differ from the plugin's, in one change; true when any changed. */
   async pull(): Promise<boolean> {
-    const folder = await this.folder();
-    if (folder === null || folder === normalizeFolder(this.getFolder())) return false;
-    await this.setFolder(folder);
+    const patch = await this.incoming();
+    if (!Object.keys(patch).length) return false;
+    await this.set(patch);
     return true;
   }
 
-  /** Write the setting's folder into the file, keeping its other keys; nothing is written when the file already says so. */
+  /**
+   * Write the settings into the file, keeping its other keys: each one that differs from what the file says, unless
+   * the file does not name it and it has the default value. Nothing is written when the file already agrees.
+   */
   async push(): Promise<void> {
-    const current = this.getFolder();
-    if (schemaFolderProblem(current) !== null) return;
-    const text = await this.read();
-    if (schemaFolderOf(parseConfig(text).config) === normalizeFolder(configFolder(current))) return;
-    const { raw } = deserializeConfig(text);
+    const { raw } = deserializeConfig(await this.read());
     // A file that is not a JSON object belongs to someone; it is left as it is.
     if (raw === null) return;
+    const config = checkConfig(raw).config;
+    const current = this.get();
+    let next = raw;
+    for (const key of SYNCED) {
+      const entry = SYNCED_KEYS[key] as SyncedKey<unknown>;
+      const value = entry.normalize(current[key]);
+      if (value === null) continue;
+      const stored = entry.read(config);
+      if (stored === value || (stored === undefined && 'fallback' in entry && value === entry.fallback)) continue;
+      next = withConfig(next, entry.write(value));
+    }
+    if (next === raw) return;
     try {
       if (!(await this.adapter.exists('.tg'))) await this.adapter.mkdir('.tg');
-      await this.adapter.write(TG_CONFIG_PATH, serializeConfig(withSchemaFolder(raw, current)));
+      await this.adapter.write(TG_CONFIG_PATH, serializeConfig(next));
     } catch {
       // A read-only vault keeps the setting; the next change tries again.
     }
@@ -107,7 +178,7 @@ export class TgConfigWatch {
 
 /**
  * Settings just loaded: a new configuration (`isNew`, no saved data yet) turns sync on when the vault has a
- * `.tg/config.json`, and with sync on the file's schema folder replaces the setting.
+ * `.tg/config.json`, and with sync on the settings the file names replace the plugin's.
  */
 // @tg: implements:: [[openspec:schema-notes#Schema folder from the project config]]
 export async function syncOnLoad(settings: { syncTgConfig: boolean }, isNew: boolean, sync: Pick<TgConfigSync, 'exists' | 'pull'>): Promise<void> {

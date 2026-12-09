@@ -22,6 +22,9 @@ describe('JSON Schema of .tg/config.json', () => {
     expect(validate({ schemaFoler: 'Ontology' })).toBe(false);
     expect(validate({ notes: 'book/**/*.adoc' })).toBe(false);
     expect(validate({ schemaFolder: 3 })).toBe(false);
+    expect(validate({ parser: { frontmatterEdges: true } })).toBe(true);
+    expect(validate({ parser: { frontmatterEdges: 'yes' } })).toBe(false);
+    expect(validate({ parser: { frontmatterEdge: true } })).toBe(false);
     expect(schema.properties.schemaFolder.default).toBe(configFolder(DEFAULT_SCHEMA_FOLDER));
     expect(schema.properties.templatesFolder.default).toBe(configFolder(DEFAULT_TEMPLATES_FOLDER));
   });

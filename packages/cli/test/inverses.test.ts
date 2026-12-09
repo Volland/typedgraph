@@ -60,3 +60,10 @@ it('takes the placement and the two sources of truth at run time', async () => {
   expect(readFileSync(join(dir, 'Bob.md'), 'utf8')).toBe('---\nworksAt: "[[Acme]]"\n---\n');
   expect((await tg(dir, 'inverses', '--placement', 'sideways')).code).toBe(2);
 });
+
+// @lat: [[tests/inverse-edges#tg inverses options from the config]]
+it('reads frontmatter links as edges when the config says so, unless --no-frontmatter-edges', async () => {
+  const dir = folder({ ...VAULT, 'Ada.md': '---\nworksAt: "[[Acme]]"\n---\n', '.tg/config.json': '{"parser": {"frontmatterEdges": true}}' });
+  expect((await tg(dir, 'inverses')).out).toContain('add    Acme.md: - hasEmployee:: [[Ada]]');
+  expect((await tg(dir, 'inverses', '--no-frontmatter-edges')).out).toContain('Every inverse and symmetric edge is written on both ends.');
+});

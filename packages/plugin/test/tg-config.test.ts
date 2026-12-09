@@ -1,7 +1,7 @@
 import './dom';
 import { describe, expect, it, vi } from 'vitest';
 import { TG_CONFIG_PATH, deserializeConfig, parseConfig, schemaFolderOf, serializeConfig, withSchemaFolder } from '@typedgraph/core';
-import { syncOnLoad, TgConfigSync, TgConfigWatch, type ConfigAdapter } from '../src/tg-config';
+import { syncOnLoad, TgConfigSync, TgConfigWatch, type ConfigAdapter, type SyncedSettings } from '../src/tg-config';
 
 vi.mock('obsidian', () => {
   class TFile {
@@ -41,11 +41,11 @@ function memory(files: Record<string, string> = {}) {
   return { adapter, data, touch };
 }
 
-function sync(files: Record<string, string>, folder = 'Types/') {
+function sync(files: Record<string, string>, folder = 'Types/', more: Partial<SyncedSettings> = {}) {
   const vault = memory(files);
-  const settings = { schemaFolder: folder, syncTgConfig: false };
-  const setFolder = vi.fn(async (f: string) => void (settings.schemaFolder = f));
-  return { ...vault, settings, setFolder, s: new TgConfigSync(vault.adapter, () => settings.schemaFolder, setFolder) };
+  const settings = { schemaFolder: folder, frontmatterEdges: false, ...more, syncTgConfig: false };
+  const setFolder = vi.fn(async (patch: Partial<SyncedSettings>) => void Object.assign(settings, patch));
+  return { ...vault, settings, setFolder, s: new TgConfigSync(vault.adapter, () => settings, setFolder) };
 }
 
 describe('tg config sync', () => {
@@ -69,16 +69,16 @@ describe('tg config sync', () => {
   it('turns sync on for a new configuration when the vault has the file, and starts from its folder', async () => {
     const withFile = sync({ [TG_CONFIG_PATH]: '{"schemaFolder": "Ontology"}' });
     await syncOnLoad(withFile.settings, true, withFile.s);
-    expect(withFile.settings).toEqual({ schemaFolder: 'Ontology/', syncTgConfig: true });
+    expect(withFile.settings).toEqual({ schemaFolder: 'Ontology/', frontmatterEdges: false, syncTgConfig: true });
 
     const without = sync({});
     await syncOnLoad(without.settings, true, without.s);
-    expect(without.settings).toEqual({ schemaFolder: 'Types/', syncTgConfig: false });
+    expect(without.settings).toEqual({ schemaFolder: 'Types/', frontmatterEdges: false, syncTgConfig: false });
 
     // A saved configuration keeps its own choice: off stays off, even with the file there.
     const saved = sync({ [TG_CONFIG_PATH]: '{"schemaFolder": "Ontology"}' });
     await syncOnLoad(saved.settings, false, saved.s);
-    expect(saved.settings).toEqual({ schemaFolder: 'Types/', syncTgConfig: false });
+    expect(saved.settings).toEqual({ schemaFolder: 'Types/', frontmatterEdges: false, syncTgConfig: false });
   });
 
   // @tg: verifies:: [[tests/schema-notes#Schema folder from tg config#Setting change writes the file]] {level: unit}
@@ -119,6 +119,31 @@ describe('tg config sync', () => {
     settings.schemaFolder = 'Schemas/';
     await s.push();
     expect(await s.pull()).toBe(false);
+  });
+
+  // @tg: verifies:: [[tests/schema-notes#Schema folder from tg config#Parser options synced]] {level: unit}
+  // @lat: [[tests/schema-notes#Schema folder from tg config#Parser options synced]]
+  // @tg: verifies:: [[openspec:schema-notes#Schema folder from the project config#Parser options synced]]
+  it('syncs frontmatterEdges as parser.frontmatterEdges, writing the default only into a file that names it', async () => {
+    // Off, as a file without the key means: only the folder is written.
+    const off = sync({ [TG_CONFIG_PATH]: '{"parser": {"custom": 1}}' });
+    await off.s.push();
+    expect(JSON.parse(off.data.get(TG_CONFIG_PATH)!)).toEqual({ parser: { custom: 1 }, schemaFolder: 'Types' });
+    // On: written into parser, keeping its other keys.
+    off.settings.frontmatterEdges = true;
+    await off.s.push();
+    expect(JSON.parse(off.data.get(TG_CONFIG_PATH)!)).toEqual({ parser: { custom: 1, frontmatterEdges: true }, schemaFolder: 'Types' });
+    // An outside edit to false is adopted in one change; then off is written, since the file names the key.
+    off.touch(TG_CONFIG_PATH, '{"schemaFolder": "Ontology", "parser": {"frontmatterEdges": false}}');
+    expect(await off.s.pull()).toBe(true);
+    expect(off.setFolder).toHaveBeenLastCalledWith({ schemaFolder: 'Ontology/', frontmatterEdges: false });
+    expect(await off.s.pull()).toBe(false);
+    const write = vi.spyOn(off.adapter, 'write');
+    await off.s.push();
+    expect(write).not.toHaveBeenCalled();
+    // A broken value is not adopted.
+    off.touch(TG_CONFIG_PATH, '{"schemaFolder": "Ontology", "parser": {"frontmatterEdges": "yes"}}');
+    expect(await off.s.pull()).toBe(false);
   });
 
   // @tg: verifies:: [[tests/schema-notes#Schema folder from tg config#External change monitoring]] {level: unit}

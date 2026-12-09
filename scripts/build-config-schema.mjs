@@ -23,7 +23,13 @@ export function configSchemaText() {
   }).createSchema('TgConfigFile');
   const { $schema, description: _, definitions, ...rest } = schema;
   // VS Code renders `markdownDescription` (the doc comments use backticks) and falls back to `description`.
-  for (const prop of Object.values(rest.properties ?? {})) if (prop.description) prop.markdownDescription = prop.description;
+  const describe = (props) => {
+    for (const prop of Object.values(props ?? {})) {
+      if (prop.description) prop.markdownDescription = prop.description;
+      describe(prop.properties);
+    }
+  };
+  describe(rest.properties);
   return `${JSON.stringify(
     {
       $schema,

@@ -120,6 +120,12 @@ An outside edit of the file is adopted when pulled, once; pulling after the plug
 
 The watch gets `.tg/config.json` with `Vault.getFileByPath`, adds its user to the `TExternalFile` on start, once, and removes it on stop; a missing file is tried again on the next start, and an indexed file gets no user.
 
+### Parser options synced
+
+"Frontmatter links as edges" is pushed as `parser.frontmatterEdges`, keeping the rest of `parser`, but not into a file without the key while off.
+
+An outside edit to it is adopted together with the folder, in one change, and a value that is not a boolean is not adopted.
+
 ### Sync toggle in the settings
 
 "Sync settings with .tg/config.json" follows "Schema folder" in the settings list, is off by default and goes through the plugin's `setTgConfigSync`.

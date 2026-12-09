@@ -3,6 +3,9 @@
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
 ## Unreleased
+### Added
+- **Frontmatter edges from `.tg/config.json`.** `"parser": {"frontmatterEdges": true}` makes `tg validate` and `tg inverses` read frontmatter links as edges by default. `--frontmatter-edges` and the new `--no-frontmatter-edges` override it either way. The Obsidian plugin's "Sync settings with .tg/config.json" now also syncs "Frontmatter links as edges" with that key; it writes the key only when the file already names it or the setting is on.
+
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
 

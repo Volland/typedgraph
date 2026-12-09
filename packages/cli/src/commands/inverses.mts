@@ -15,7 +15,7 @@ import {
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
-import { VAULT_FLAG } from '../config.mjs';
+import { FRONTMATTER_EDGES_FLAG, resolveFrontmatterEdges, VAULT_FLAG } from '../config.mjs';
 
 /**
  * Keep both ends of inverse and symmetric edges written in a vault: list what is missing or differs,
@@ -37,7 +37,7 @@ async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>):
   const notes: NoteInput[] = await Promise.all((await listNotes(vault)).map(async (f) => (await readNote(vault, f.path)).note));
   const paths = notes.map((n) => n.path);
   // Frontmatter placement writes links there, so they must be read as edges to count as written.
-  const graph = new Graph(pathResolver(() => paths), undefined, { frontmatterEdges: placement === 'frontmatter' || flags.get('frontmatter-edges'), parseYaml });
+  const graph = new Graph(pathResolver(() => paths), undefined, { frontmatterEdges: placement === 'frontmatter' || resolveFrontmatterEdges(vault, flags.get('frontmatter-edges')), parseYaml });
   for (const n of notes) graph.upsertNote(n);
   const set = schemasFromGraph(graph, normalizeFolder(flags.get('schema-folder')));
   const texts = new Map(notes.map((n) => [n.path, n.text]));
@@ -81,7 +81,7 @@ const INVERSES_FLAGS = flags({
   heading: { kind: 'string', default: 'Relations', description: 'heading that collects written ends (default: Relations)' },
   'property-winner': { kind: 'choice', choices: ['declared', 'last-edited'], default: 'declared', description: 'which end wins when properties disagree (default: declared)' },
   'deletion-winner': { kind: 'choice', choices: ['keep', 'declared', 'last-edited'], default: 'keep', description: 'what happens when one end was removed (default: keep)' },
-  'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
+  'frontmatter-edges': FRONTMATTER_EDGES_FLAG,
 });
 
 export const inverses = command({

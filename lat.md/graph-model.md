@@ -52,6 +52,12 @@ With "Sync settings with .tg/config.json" on, the plugin's schema folder and `sc
 
 [[packages/plugin/src/tg-config.ts#TgConfigSync]] pulls the file's folder when settings load and when the file changes, and pushes the setting into the file once saving pauses, keeping its other keys and leaving a file that is not a JSON object alone; it parses and writes the file with the shared config module ([[architecture#Shared project config]]). Obsidian does not index dot folders, so [[packages/plugin/src/tg-config.ts#TgConfigWatch]] gets the file with `Vault.getFileByPath` and, while sync is on, holds it as a user of the `TExternalFile` (`addUser`, released with `removeUser`; typed in `packages/plugin/src/obsidian-external.d.ts`). Obsidian then monitors it for external changes and reports them as vault `modify` events, on which the plugin pulls. A missing file is picked up after the plugin's next write creates it. The `modify` event for the plugin's own write pulls the folder it just wrote, which changes nothing. [[packages/plugin/src/tg-config.ts#syncOnLoad]] turns sync on for a new configuration (no saved plugin data) when the vault has the file; a saved configuration without the setting keeps it off. Turning it on adopts the file's folder, or writes the setting's when the file names none. The toggle sits after "Schema folder" in both settings UIs. Values are checked like the CLI's ([[cli#Code ontology#Schema folder]]). See [[tests/schema-notes#Schema folder from tg config]].
 
+#### Synced settings
+
+The same sync covers the parser options the CLI reads from the file, so the plugin and `tg` parse notes alike ([[cli#Parser options from the config]]): "Frontmatter links as edges" is `parser.frontmatterEdges`.
+
+[[packages/plugin/src/tg-config.ts#SYNCED_KEYS]] maps each synced setting to how the config reads, normalizes and writes it. A pull adopts every value the file names that differs from the setting, in one change; the plugin re-indexes the vault when a parser option changed, and a scoped vault when the folder did. A push writes each setting that differs from the file, except one the file does not name that has its default value, so turning sync on does not fill a file with defaults; `schemaFolder` has no such default and is always written. See [[tests/schema-notes#Schema folder from tg config#Parser options synced]].
+
 ### Type aliases
 
 Other names for a type, `aliases: ADR` or `aliases: [ADR, Choice]`: whichever of them a note uses, the graph labels and validates it under the primary name.
