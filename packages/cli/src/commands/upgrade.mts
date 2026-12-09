@@ -205,7 +205,8 @@ export const upgrade = command({
   name: 'upgrade',
   group: SETUP_GROUP,
   summary: st`Check for a newer tg, then refresh the instructions, skills, hooks, spec steps and ontology an earlier ${st.cmd('tg init')} set up (asks in a terminal; ${st.flag('--dry-run')} only prints the diff)`,
-  args: [{ name: 'dir', kind: 'string', description: st`project to upgrade (default: the project root)` }],
+  seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['gen'] }],
+  args: [{ name: 'dir', kind: 'string', complete: 'dir', description: st`project to upgrade (default: the project root)` }],
   flags: {
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,
@@ -214,12 +215,11 @@ export const upgrade = command({
     'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
   },
   noProject: true,
-  // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]]
-  seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['gen'] }],
   exitCodes: {
     [EXIT_OK]: 'upgraded, previewed, or already up to date',
     [EXIT_ERROR]: 'usage error or a bad schema or templates folder',
   },
+  // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]] {reviewed: "fp:a05bd9b415f5"}
   async run(ctx: Ctx, args, flags) {
     const root = resolve(ctx.cwd, args[0] ?? ctx.root);
     const interactive = !!ctx.select && !ctx.json && !flags.get('yes');

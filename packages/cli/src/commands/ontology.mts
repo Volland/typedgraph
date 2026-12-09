@@ -399,8 +399,8 @@ export const ontology = command({
     check: command({
       name: 'check',
       summary: 'Check the typed edges written in docs and code against the ontology',
-      flags: { 'schema-folder': SCHEMA_FOLDER_FLAG },
       seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
+      flags: { 'schema-folder': SCHEMA_FOLDER_FLAG },
       exitCodes: {
         [EXIT_OK]: 'every typed edge agrees with the ontology',
         [EXIT_FINDINGS]: 'typed edges the ontology does not allow',

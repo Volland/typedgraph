@@ -89,8 +89,8 @@ export const edges = command({
   summary: 'List @lat and @tg annotation edges (code to section or requirement) with type, sign and properties',
   flags: {
     type: { kind: 'string', placeholder: 'type', description: 'only edges of this type' },
-    to: { kind: 'string', placeholder: 'section', description: 'only edges whose target contains this text' },
-    file: { kind: 'string', placeholder: 'path', description: 'only edges written in files under this path' },
+    to: { kind: 'string', placeholder: 'section', complete: 'section', description: 'only edges whose target contains this text' },
+    file: { kind: 'string', placeholder: 'path', complete: 'file', description: 'only edges written in files under this path' },
   },
   exitCodes: {
     [EXIT_OK]: 'edges listed',

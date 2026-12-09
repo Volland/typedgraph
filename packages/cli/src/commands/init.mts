@@ -614,18 +614,18 @@ const INIT_FLAGS = flags({
   'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
 });
 
-// @tg: implements:: [[openspec:tg-agent-integration#Safe init]]
-// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]]
-// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]]
-// @tg: implements:: [[openspec:spec-frameworks#Framework choice]]
+// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:5cf33fd8657a"}
+// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:5cf33fd8657a"}
+// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:5cf33fd8657a"}
+// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:5cf33fd8657a"}
 export const init = command({
   name: 'init',
   group: SETUP_GROUP,
   summary: st`Set up the docs folder (${st.loc('lat.md/')} or ${st.loc('tg.md/')}), the code ontology, agent instructions, hooks, MCP, skills and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; ${st.flag('--dry-run')} only prints the diff)`,
-  args: [{ name: 'dir', kind: 'string', default: '.', description: 'folder to set up' }],
+  seeAlso: [{ type: 'command', target: ['upgrade'] }, { type: 'command', target: ['gen'] }, { type: 'command', target: ['migrate'] }],
+  args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'folder to set up' }],
   flags: INIT_FLAGS,
   noProject: true,
-  seeAlso: [{ type: 'command', target: ['upgrade'] }, { type: 'command', target: ['gen'] }, { type: 'command', target: ['migrate'] }],
   exitCodes: {
     [EXIT_OK]: 'set up, or nothing selected',
     [EXIT_ERROR]: 'usage error, an unknown agent, part, docs folder or spec framework, or a cancelled choice',

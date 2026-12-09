@@ -14,6 +14,7 @@ export const check = command({
   name: 'check',
   group: VALIDATION_GROUP,
   summary: 'Validate links, code references, index files and section structure',
+  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   args: [
     {
       name: 'scope',
@@ -22,7 +23,6 @@ export const check = command({
       description: st`run one check only: links (${st.value('md')}), code references and coverage (${st.value('code-refs')}), index files (${st.value('index')}) or leading paragraphs (${st.value('sections')}); default: ${st.default('all')}`,
     },
   ],
-  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   exitCodes: {
     [EXIT_OK]: 'no errors found',
     [EXIT_FINDINGS]: 'errors found in links, code refs, indexes or sections',

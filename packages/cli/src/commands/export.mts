@@ -82,16 +82,16 @@ const EXPORT_FLAGS = flags({
   title: { kind: 'string', placeholder: 'title', description: st`${st.value('okf')}: title of the bundle` },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Export projection]]
-// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]]
+// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:023a5cd7117a"}
+// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:023a5cd7117a"}
 export const exportCmd = command({
   name: 'export',
   group: SETUP_GROUP,
   summary: 'Project vault notes into a lat.md folder (lossy) or an OKF bundle, with a report',
-  args: [{ name: 'outDir', kind: 'string', required: true, description: 'folder to write the export into' }],
+  seeAlso: [{ type: 'command', target: ['import'] }, { type: 'topic', target: ['diagnostics'] }],
+  args: [{ name: 'outDir', kind: 'string', required: true, complete: 'dir', description: 'folder to write the export into' }],
   flags: EXPORT_FLAGS,
   noProject: true,
-  seeAlso: [{ type: 'command', target: ['import'] }, { type: 'topic', target: ['diagnostics'] }],
   exitCodes: {
     [EXIT_OK]: 'exported, and the output passes its check',
     [EXIT_FINDINGS]: 'exported, but the output has findings',
@@ -152,15 +152,15 @@ export const exportCmd = command({
   },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Import]]
+// @tg: implements:: [[openspec:lat-vault-integration#Import]] {reviewed: "fp:cac698651e04"}
 export const importCmd = command({
   name: 'import',
   group: SETUP_GROUP,
   summary: st`Adopt an existing ${st.loc('lat.md/')} folder into the current vault or project, by copy or mount`,
-  args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', description: st`a ${st.loc('lat.md/')} folder, or a project that has one` }],
+  args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', complete: 'dir', description: st`a ${st.loc('lat.md/')} folder, or a project that has one` }],
   flags: {
     mount: { kind: 'bool', description: 'symlink the folder instead of copying it' },
-    into: { kind: 'string', placeholder: 'dir', description: 'destination folder in the current vault or project' },
+    into: { kind: 'string', placeholder: 'dir', complete: 'dir', description: 'destination folder in the current vault or project' },
   },
   noProject: true,
   seeAlso: [{ type: 'command', target: ['export'] }],

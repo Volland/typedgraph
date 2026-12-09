@@ -464,15 +464,16 @@ function summary(plan: MigrationPlan): string[] {
   ];
 }
 
-// @tg: implements:: [[openspec:tg-migrate#Migrate command]]
-// @tg: implements:: [[openspec:tg-migrate#Migration safety]]
-// @tg: implements:: [[openspec:tg-migrate#Migration report]]
-// @tg: implements:: [[openspec:tg-migrate#Setup swap]]
+// @tg: implements:: [[openspec:tg-migrate#Migrate command]] {reviewed: "fp:1c03d0168eb4"}
+// @tg: implements:: [[openspec:tg-migrate#Migration safety]] {reviewed: "fp:1c03d0168eb4"}
+// @tg: implements:: [[openspec:tg-migrate#Migration report]] {reviewed: "fp:1c03d0168eb4"}
+// @tg: implements:: [[openspec:tg-migrate#Setup swap]] {reviewed: "fp:1c03d0168eb4"}
 export const migrate = command({
   name: 'migrate',
   group: SETUP_GROUP,
   summary: 'Migrate a lat.md project to an ontology-aware tg project: type files, turn links into typed edges with metadata, upgrade @lat comments, swap the agent setup',
-  args: [{ name: 'dir', kind: 'string', default: '.', description: 'project to migrate' }],
+  seeAlso: [{ type: 'command', target: ['init'] }],
+  args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'project to migrate' }],
   flags: {
     'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
     infer: { kind: 'bool', description: 'also type a link that has a single candidate edge type but no cue word' },
@@ -484,7 +485,6 @@ export const migrate = command({
     force: { kind: 'bool', description: 'write even to files with uncommitted changes' },
   },
   noProject: true,
-  seeAlso: [{ type: 'command', target: ['init'] }],
   exitCodes: {
     [EXIT_OK]: 'migrated or previewed',
     [EXIT_ERROR]: 'usage error, no docs folder, uncommitted changes, or symlinks that lead outside the project',

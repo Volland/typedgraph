@@ -116,6 +116,7 @@ export const gen = command({
   name: 'gen',
   group: LOWLEVEL_SETUP_GROUP,
   summary: st`Print agent instructions, skills, spec framework patch blocks and the spec ontology (${st.cmd('tg gen')} ${st.placeholder('<target>')}; an unknown target lists them all)`,
+  seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['upgrade'] }],
   args: [{ name: 'target', kind: 'string', required: true, description: 'file to print; an unknown target lists them all' }],
   flags: {
     integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: st`comma-separated integrations, or ${st.value('none')} (default: those in use)` },
@@ -123,7 +124,6 @@ export const gen = command({
     'templates-folder': TEMPLATES_FOLDER_FLAG,
   },
   noProject: true,
-  seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['upgrade'] }],
   exitCodes: {
     [EXIT_OK]: 'file printed or written',
     [EXIT_ERROR]: 'usage error or unknown target',

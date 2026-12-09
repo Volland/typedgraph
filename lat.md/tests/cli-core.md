@@ -1,6 +1,6 @@
 ---
 type: Scenario
-openspec: ["tg-cli#Schema folder", "tg-cli#Templates folder"]
+openspec: ["tg-cli#Schema folder", "tg-cli#Templates folder", "tg-cli#Shell completion"]
 lat:
   require-code-mention: true
 ---
@@ -303,6 +303,50 @@ When the words name no sub-command, the main command of the nearest command on t
 ### Main command
 
 `subCommands['']` runs when no sub-command is named, also for an empty word; help lists it first under the parent's path, with its options as the parent's, and `command()` refuses `run` beside `subCommands`.
+
+## Shell completion
+
+`tg completion` and the scripts it prints, as described in [[cli#Shell completion]].
+
+### Completion model
+
+Each command path offers its sub-commands and the options `run()` would parse there, an optional-bool also as `--no-name`, never a deprecated option or hidden choice; value options of the whole sub-command tree are known.
+
+### Aliases and main commands
+
+Commands and sub-commands are offered by their names and aliases, a path through an alias completes like the named one, and a command with a main command takes its arguments and options.
+
+### Argument values
+
+Arguments complete from their declaration: files, folders, section ids, or the command names for `tg help`; the last argument repeats when it is variadic.
+
+### Short section ids
+
+Each section is listed by the bare file name without the title heading when that names it, and by a longer id when two files share a name.
+
+### A script per shell
+
+`tg completion bash|zsh|fish|powershell` prints its script with the tg version outside a project; another shell is a usage error.
+
+### Sections command
+
+`tg completion sections` prints the section ids of the project, one per line.
+
+### Bash script
+
+In bash the script completes commands, sub-commands after options with values, options, choice values after `--name `, `--name=` and a separator, escaped section ids, folders and files, and nothing for free text.
+
+### Zsh script
+
+In zsh the script offers commands, sub-commands, options with descriptions, choice values after `--name ` and `--name=`, section ids and folders.
+
+### Fish script
+
+In fish the script completes commands, sub-commands, options, `--name=value` as a whole word, separated values, section ids and folders.
+
+### PowerShell script
+
+In PowerShell the script completes commands, sub-commands and `--name=value`; the test runs only where `pwsh` is installed.
 
 ## Color opt-out
 

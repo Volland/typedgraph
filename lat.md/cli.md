@@ -109,6 +109,37 @@ A command may also declare `globalAliases`, top-level words that stand for its w
 
 `selectSubCommands` walks the positionals after the command while each names a sub-command of the last one, nesting as deep as declared (`hook claude Stop`); it skips options using the flags of the whole sub-command tree, so `tg schema --vault v export out.ttl` still finds `export`. A command has either `run` or `subCommands`, never both: `command()` in `packages/cli/src/cli/command.mts` throws when given both. A command with sub-commands that also runs on its own declares that main command as `subCommands['']` (`{ name: '', summary, flags, run }`), so its options and summary sit beside its siblings' rather than on the parent; a command without one only groups sub-commands (`schema`, `okf`, `hook claude`). `runner` in `packages/cli/src/cli.mts` picks what runs: the last command on the path when it has a `run`, else the main command of the nearest command on the path that has one, which gets the words after that command as arguments (`tg ontology` lists the ontology; `hook['']` reports an unknown hook and exits 0, so a hook never blocks an agent). Only the `flags` of what runs are parsed, so an option of a sibling sub-command is an unknown option. With nothing to run the usage lines are a usage error (exit 2). The word `''` never selects a sub-command, so a main command runs only when no other one is named. A sub-command needs no project when any command on its path, or the main command that runs, sets `noProject`. Shared setup lives in helpers the sub-commands call: `inSchemaFolder` in `schema.mts`, `withOntology` in `ontology.mts` and `hookEvent` in `hook.mts`.
 
+## Shell completion
+
+`tg completion bash|zsh|fish|powershell` prints a static completion script for commands, sub-commands, options and their values, generated from the same declarations as help and dispatch.
+
+- motivated_by:: [[cli#Typed options]] {weight: primary}
+- motivated_by:: [[cli#Sub-command dispatch]]
+
+`completionModel` in `packages/cli/src/cli/completion.mts` turns the registered commands and `GLOBAL_FLAGS` into one model: at each command path the sub-commands, the options `run()` would parse there (those of the command `runner()` picks for the path, so a command with a main command `subCommands['']` offers the main command's, then the global options it does not override, an optional-bool under both `--name` and `--no-name`), and what completes each argument; and for each top-level command every option of its sub-command tree that takes a value, so the scripts skip an option's value when walking the words, as `selectSubCommands` does. Commands and sub-commands are offered by their names and aliases, and a path through an alias gets a node of its own, so `tg help diagnostic` completes like `tg help diagnostics`; the main command's key `''` is never offered, and the help topics complete as the sub-commands of `help` they are. Deprecated options and `hiddenChoices` are accepted but never offered. A value completes from its `choices`, else from `suggestions` (values a string option also accepts others besides, such as theme names for `--theme`), plus what `complete` names: `file`, `dir`, `section` or `command` (the top-level command names, for `tg help`). Both are completion-only fields of `FlagInfo`; the parser ignores them. A value with a `separator` completes again after its last separator (`--agent claude,cu`).
+
+`completionScript` in `packages/cli/src/cli/completion.mts` writes the model into the script of each shell as data (`case` tables in bash and fish, associative arrays in zsh, hashtables in PowerShell) and adds one walker per shell that reads the words before the cursor the way `run()` does: `--` ends the options, an option is skipped with its value when it takes one, positionals select sub-commands while they name one, and the rest count as arguments. Options are offered only once a word starts with `-`, as git does; `--name value` and `--name=value` both complete the value. Descriptions show where the shell shows them (zsh, fish, PowerShell).
+
+<option id="static" outcome="chosen">
+
+A static script, like git's: completing a command or option never starts Node, which takes about a tenth of a second. A script goes stale when tg is upgraded, so its header asks to regenerate it.
+
+</option>
+
+<option id="dynamic" outcome="rejected">
+
+A script that asks a hidden `tg __complete` for every candidate, as cobra and clap generate: always current, but every Tab starts tg.
+
+</option>
+
+Only section ids, which depend on the project and change with every edit, are asked of tg at completion time.
+
+### Section ids
+
+`tg completion sections` prints every section of the project, one id per line, in the shortest form that still names it, for the scripts to complete section arguments (`tg section`, `tg refs`, `tg locate`, `tg link`, `--proposed-by`).
+
+`sectionCompletions` in `packages/cli/src/commands/completion.mts` tries the bare file name with the file's title heading left out (`cli#Help`), then with it, and keeps the first form that `resolveRef` resolves to the same section without ambiguity; otherwise the full id. An id with spaces is escaped by each shell as it inserts it (`cli#Test\ specs` in bash).
+
 ## Symbols
 
 `lookupSymbol` in `packages/core/src/code/symbols.ts` answers found, absent or unresolvable for `file#Class#method` paths using regex finders for TS/JS, Python, Go, Rust and C.

@@ -21,4 +21,5 @@ import './sync.mjs';
 import './ontology.mjs';
 import './migrate.mjs';
 import './upgrade.mjs';
+import './completion.mjs';
 import './help.mjs';

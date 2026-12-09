@@ -42,7 +42,17 @@ export interface FlagInfo {
   group?: string;
   /** Custom error message to display when the flag's value is invalid. */
   errorMessage?: (value: string, flag: FlagInfo) => string;
+  /**
+   * What shell completion offers for the value besides its `choices`: files, folders, section ids of the project,
+   * or tg's command names. For completion only: the parser never applies it.
+   */
+  complete?: ValueCompletion | readonly ValueCompletion[];
+  /** Values shell completion offers for a string option or argument that also accepts others (`--theme`). For completion only. */
+  suggestions?: readonly string[];
 }
+
+/** A kind of value shell completion computes rather than lists: `section` asks the project at completion time. */
+export type ValueCompletion = 'file' | 'dir' | 'section' | 'command';
 
 /** A positional argument of a command, in the order the command reads it; for help only, the parser does not read it. */
 export interface ArgInfo extends FlagInfo {

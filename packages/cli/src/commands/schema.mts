@@ -169,9 +169,9 @@ function inSchemaFolder<F extends Record<string, FlagInfo> & typeof BASE_FLAGS>(
 const schemaExport: Command = {
   name: 'export',
   summary: 'Export the schema notes as SHACL shapes',
-  args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, description: 'Turtle file to write' }],
-  flags: EXPORT_FLAGS,
   seeAlso: [{ type: 'command', target: ['schema', 'import'] }],
+  args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, complete: 'file', description: 'Turtle file to write' }],
+  flags: EXPORT_FLAGS,
   exitCodes: {
     [EXIT_OK]: 'shapes exported',
     [EXIT_ERROR]: 'usage error, the vault is not a directory or the schema folder is bad',
@@ -182,7 +182,7 @@ const schemaExport: Command = {
 const schemaImport: Command = {
   name: 'import',
   summary: 'Import SHACL shapes into schema notes',
-  args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, description: 'Turtle file to read' }],
+  args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, complete: 'file', description: 'Turtle file to read' }],
   flags: IMPORT_FLAGS,
   seeAlso: [{ type: 'command', target: ['schema', 'export'] }],
   exitCodes: {

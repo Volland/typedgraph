@@ -92,9 +92,9 @@ export const validate = command({
   name: 'validate',
   group: VALIDATION_GROUP,
   summary: 'Validate a vault against its schema notes: edge syntax, schema, style and embed findings',
+  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   flags: VALIDATE_FLAGS,
   noProject: true,
-  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   exitCodes: {
     [EXIT_OK]: st`no errors (and, with ${st.flag('--strict')}, no warnings)`,
     [EXIT_FINDINGS]: st`errors found, or warnings with ${st.flag('--strict')}`,

@@ -11,6 +11,7 @@ export const review = command({
   name: 'review',
   group: TRACEABILITY_GROUP,
   summary: 'Summarize a diff for its pull request: intent touched, binding constraints, lost coverage, tests to run, doc edges, drift, trace gaps and unapproved decisions',
+  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   flags: {
     since: { kind: 'string', placeholder: 'ref', description: st`review the diff from the merge base of ${st.placeholder('<ref>')} and HEAD to the working tree (required)` },
     approvers: { kind: 'string', placeholder: 'logins', description: st`comma-separated logins that approved the change; a ${st.edge('decided_by')} naming anyone else is an error` },
@@ -21,7 +22,6 @@ export const review = command({
     head: { kind: 'string', placeholder: 'sha', description: st`the commit Markdown links point at (default: ${st.default('HEAD')})` },
     strict: { kind: 'bool', description: st`exit ${st.value('1')} on warnings too` },
   },
-  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   exitCodes: {
     [EXIT_OK]: st`nothing blocks (and, with ${st.flag('--strict')}, no warnings)`,
     [EXIT_FINDINGS]: st`blocking findings, or warnings with ${st.flag('--strict')}`,
