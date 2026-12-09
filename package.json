@@ -25,7 +25,7 @@
     "eval:search": "node eval/search/build.mjs",
     "eval:context": "vitest run packages/cli/test/context-eval.test.ts --silent=false",
     "cli-color-preview": "npm run build:cli && scripts/color-preview/make-fixtures.sh . .color-preview/fixtures && node scripts/color-preview/render.mjs . .color-preview/fixtures .color-preview/tg-colors.html",
-    "cli-color-schemes": "node scripts/color-schemes/generate.mjs . .color-preview/tg-color-schemes.html"
+    "cli-color-schemes": "npm run build:cli && node scripts/color-schemes/generate.mjs . .color-preview/tg-color-schemes.html"
   },
   "devDependencies": {
     "@asciidoctor/core": "^4.1.1",
