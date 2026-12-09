@@ -294,9 +294,12 @@ function renderTerm(sch, pal) {
   const cache = {};
   const html = segments().map(({ t, k }) => {
     if (!k) return esc(t);
-    const r = (cache[k] ??= resolve(sch.styles, k));
-    const tip = `${k}: ${r.error ? r.error : r.formats.join(' ') || '(plain)'}${r.via?.length ? ` (via ${r.via.join(' → ')})` : ''}`;
-    return `<span data-k="${k}" class="${r.error ? 'invalid' : ''}" style="${css(r.formats, pal)}" title="${esc(tip)}">${esc(t)}</span>`;
+    // A nested run shows as styleText draws it: the enclosing keys' formats first, the inner ones on top.
+    const rs = k.map((key) => (cache[key] ??= resolve(sch.styles, key)));
+    const formats = rs.flatMap((r) => r.formats);
+    const tip = k.map((key, i) => { const r = rs[i]; return `${'  '.repeat(i)}${key}: ${r.error ? r.error : r.formats.join(' ') || '(plain)'}${r.via?.length ? ` (via ${r.via.join(' → ')})` : ''}`; }).join('\n');
+    // A click edits the innermost key, the one that styled this text last.
+    return `<span data-k="${k.at(-1)}" class="${rs.some((r) => r.error) ? 'invalid' : ''}" style="${css(formats, pal)}" title="${esc(tip)}">${esc(t)}</span>`;
   }).join('');
   return `<pre class="term" style="background:${pal.bg};color:${pal.fg}">${html}</pre>`;
 }
@@ -352,7 +355,8 @@ function renderBar() {
 
 function counts() {
   const n = {};
-  for (const { k } of segments()) if (k) n[k] = (n[k] ?? 0) + 1;
+  // Only the innermost `n` keys of a segment begin a run there; the others continue one from an earlier segment.
+  for (const { k, n: opened } of segments()) for (const key of k?.slice(k.length - (opened ?? k.length)) ?? []) n[key] = (n[key] ?? 0) + 1;
   return n;
 }
 

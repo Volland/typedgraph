@@ -13,12 +13,28 @@ if (process.argv[2] === '--themes') {
   process.exit(0);
 }
 
-// Each key resolves to its own name, so the shim's tag says which key styled the run (aliases are lost on purpose).
-for (const k of Object.keys(DEFAULT_STYLE_OPTIONS)) (DEFAULT_STYLE_OPTIONS as Record<string, unknown>)[k] = [k];
+// Each key resolves to its own name behind a `=`, so the shim's tag says which key styled the run (aliases are lost on
+// purpose). The bare name would read as an alias of the key itself, which resolveStyleOption rejects as a cycle.
+for (const k of Object.keys(DEFAULT_STYLE_OPTIONS)) (DEFAULT_STYLE_OPTIONS as Record<string, unknown>)[k] = [`=${k}`];
 
 let out = '';
 const args = process.argv.slice(2);
 await run(args, { cwd: process.cwd(), out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' } });
-const segments: { t: string; k?: string }[] = [];
-for (const m of out.matchAll(/\x01([^\x02]*)\x02([^\x03]*)\x03|([^\x01]+)/g)) segments.push(m[3] !== undefined ? { t: m[3] } : { t: m[2], k: m[1] });
+// Styled runs nest (fmt.optional(`--flag ${fmt.value('abc')}`)), so the tags are read with a stack of open keys.
+// A segment is a stretch of text with one stack: `k` lists its keys, outermost first, and `n` says how many of
+// the innermost ones begin a run there (left out when all of them do), so the page can count runs.
+const segments: { t: string; k?: string[]; n?: number }[] = [];
+const stack: string[] = [];
+let opened = 0;
+for (const m of out.matchAll(/\x01([^\x02]*)\x02|\x03|[^\x01\x03]+/g)) {
+  if (m[1] !== undefined) { stack.push(m[1].replace(/^=/, '')); opened++; }
+  else if (m[0] === '\x03') { stack.pop(); opened = Math.min(opened, stack.length); }
+  else {
+    const seg: (typeof segments)[number] = { t: m[0] };
+    if (stack.length) seg.k = [...stack];
+    if (stack.length && opened < stack.length) seg.n = opened;
+    segments.push(seg);
+    opened = 0;
+  }
+}
 process.stdout.write(JSON.stringify(segments));
