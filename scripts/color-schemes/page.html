@@ -52,7 +52,7 @@ main.collapsed .editor { display: none; }
 .termwrap h2 { font-size: 12px; margin: 0 0 4px; color: var(--muted); font-weight: 600; }
 .term { border-radius: 8px; padding: 12px 14px; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; max-height: 75vh; overflow: auto; border: 1px solid var(--line); }
 .term span[data-k] { cursor: pointer; }
-.term span[data-k]:hover { outline: 1px dashed currentColor; outline-offset: 1px; }
+.term span[data-k]:hover, .term span[data-k].hover { outline: 1px dashed currentColor; outline-offset: 1px; }
 .term .invalid { text-decoration: underline wavy #ff6b6b; }
 @keyframes blink { 50% { opacity: 0; } }
 .editor { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; align-self: start; position: sticky; top: 70px; max-height: calc(100vh - 86px); overflow: auto; }
@@ -62,6 +62,8 @@ main.collapsed .editor { display: none; }
 .row.flash { background: var(--flash); transition: background .2s; }
 .row .key { font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; }
 .row .key small { color: var(--muted); }
+/* The key of the output run under the pointer. */
+.row .key.hover, .row .key.hover small { color: var(--accent); }
 .row input { font: 12px var(--mono); width: 100%; padding: 4px 6px; }
 .row input.bad { border-color: var(--bad); }
 .row .chipview { font: 12px var(--mono); padding: 2px 6px; border-radius: 4px; white-space: nowrap; min-width: 92px; }
@@ -299,8 +301,8 @@ function renderTerm(sch, pal) {
     const rs = k.map((key) => (cache[key] ??= resolve(sch.styles, key)));
     const formats = rs.flatMap((r) => r.formats);
     const tip = k.map((key, i) => { const r = rs[i]; return `${'  '.repeat(i)}${key}: ${r.error ? r.error : r.formats.join(' ') || '(plain)'}${r.via?.length ? ` (via ${r.via.join(' → ')})` : ''}`; }).join('\n');
-    // A click edits the innermost key, the one that styled this text last.
-    return `<span data-k="${k.at(-1)}" class="${rs.some((r) => r.error) ? 'invalid' : ''}" style="${css(formats, pal)}" title="${esc(tip)}">${esc(t)}</span>`;
+    // A click edits the innermost key, the one that styled this text last; data-keys names every key that styles it.
+    return `<span data-k="${k.at(-1)}" data-keys="${k.join(' ')}" class="${rs.some((r) => r.error) ? 'invalid' : ''}" style="${css(formats, pal)}" title="${esc(tip)}">${esc(t)}</span>`;
   }).join('');
   return `<pre class="term" style="background:${pal.bg};color:${pal.fg}">${html}</pre>`;
 }
@@ -470,6 +472,17 @@ $('rows').addEventListener('input', (e) => {
   for (const k of KEYS) renderRow(k); // aliases may depend on this key
   renderLabel(); renderFormats(); renderTerms(); renderIo(); save();
 });
+// Hovering a key outlines the output runs it styles, as if each were hovered; hovering a run colors its key.
+function setHover(all, matching) {
+  for (const el of document.querySelectorAll(`${all}.hover`)) el.classList.remove('hover');
+  if (matching) for (const el of document.querySelectorAll(matching)) el.classList.add('hover');
+}
+const runsOf = (key) => key && `.term span[data-keys~="${CSS.escape(key)}"]`;
+const keyOf = (key) => key && `#rows > .row[data-key="${CSS.escape(key)}"] > .key`;
+$('rows').addEventListener('mouseover', (e) => setHover('.term span', runsOf(e.target.closest('.row > .key')?.parentElement.dataset.key)));
+$('rows').addEventListener('mouseleave', () => setHover('.term span', null));
+$('terms').addEventListener('mouseover', (e) => setHover('.row .key', keyOf(e.target.closest('[data-k]')?.dataset.k)));
+$('terms').addEventListener('mouseleave', () => setHover('.row .key', null));
 $('rows').addEventListener('focusin', (e) => { focusedKey = e.target.closest('.row')?.dataset.key ?? focusedKey; renderFormats(); });
 $('formats').addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the input
 $('formats').addEventListener('click', (e) => {
