@@ -14,14 +14,14 @@ permissions:
   pull-requests: write
   security-events: write
 
-concurrency:
-  group: typed-graph-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   typed-graph:
     # A review reruns the check only when it approves: comments and change requests change nothing tg reads.
     if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
+    # On the job, not the workflow, so a skipped review run never cancels the pull request's run.
+    concurrency:
+      group: typed-graph-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

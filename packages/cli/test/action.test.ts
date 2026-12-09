@@ -271,6 +271,7 @@ describe('GitHub Action', () => {
       expect(after.outputs.blocking).toBe('false');
       for (const yml of [TEMPLATE, DOGFOOD]) expect(yml).toMatch(/pull_request_review:\n\s+types: \[submitted\]/);
       for (const yml of [TEMPLATE, DOGFOOD]) expect(yml).toContain("if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'");
+      for (const yml of [TEMPLATE, DOGFOOD]) expect(yml).toMatch(/\n    concurrency:\n      group: typed-graph-/);
     });
 
     it('keeps each reviewer\'s latest decision', () => {
