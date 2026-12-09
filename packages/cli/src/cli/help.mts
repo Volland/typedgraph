@@ -236,9 +236,9 @@ export function usageText(cmd: Command, path: readonly string[] = [cmd.name], fm
   return usageLines(cmd, path, fmt).join('\n       ');
 }
 
-/** Help rows for sub-commands: name and summary. */
-export function commandRows(subCommands: Record<string, Command>): Row[] {
-  return Object.entries(subCommands).map(([name, c]) => row([['cliCommand', name]], c.summary));
+/** Help rows for sub-commands: the path after `tg` (`ontology check`) and the summary. */
+export function commandRows(subCommands: Record<string, Command>, path: readonly string[] = []): Row[] {
+  return Object.entries(subCommands).map(([name, c]) => row([['cliCommand', [...path, name].join(' ')]], c.summary));
 }
 
 /**
@@ -251,7 +251,7 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
   const [own, ownDeprecated] = byDeprecation(cmd.flags ?? {});
   const [globals, globalsDeprecated] = byDeprecation(Object.fromEntries(Object.entries(globalFlags).filter(([name]) => !(name in (cmd.flags ?? {})))));
   const sections: [string, Row[]][] = [
-    ['Commands', commandRows(cmd.subCommands ?? {})],
+    ['Subcommands', commandRows(cmd.subCommands ?? {}, path)],
     ['Arguments', argRows(cmd.args ?? [])],
     ['Options', optionRows(own)],
     ['Deprecated options', optionRows(ownDeprecated)],

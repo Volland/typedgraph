@@ -202,17 +202,17 @@ describe('commandHelpText', () => {
         '',
         'write SHACL',
         '',
-        'Commands:',
-        '  now           now things',
+        'Subcommands:',
+        '  schema export now  now things',
         '',
         'Arguments:',
-        '  <out.ttl>     file to write',
+        '  <out.ttl>          file to write',
         '',
         'Options:',
-        '  --base <iri>  base IRI',
+        '  --base <iri>       base IRI',
         '',
         'Global options:',
-        '  --json        machine-readable output',
+        '  --json             machine-readable output',
         '',
       ].join('\n'),
     );
@@ -414,8 +414,8 @@ describe('colored help', () => {
         `${as('cliModifier', '[')}${as('cliPlaceholder', 'dir')}${as('cliModifier', ']')} ` +
         `${as('cliModifier', '[')}${as('cliFlag', '--out')} ${as('cliPlaceholder', '<file>')}${as('cliModifier', ']')}`,
     );
-    for (const heading of ['Commands:', 'Arguments:', 'Options:', 'Global options:']) expect(colored).toContain(`\n${as('cliHeading', heading)}\n`);
-    expect(colored).toContain(`  ${as('cliCommand', 'export')}`);
+    for (const heading of ['Subcommands:', 'Arguments:', 'Options:', 'Global options:']) expect(colored).toContain(`\n${as('cliHeading', heading)}\n`);
+    expect(colored).toContain(`  ${as('cliCommand', 'schema export')}`);
     expect(colored).toContain(`${as('cliFlag', '-h')}, ${as('cliFlag', '--help')}`);
     expect(colored).toContain(as('cliDescription', 'write here'));
     expect(colored).toContain(as('cliDescription', 'input file'));

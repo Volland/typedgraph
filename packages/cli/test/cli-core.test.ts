@@ -211,7 +211,7 @@ it('follows sub-command names in tg help and --help', async () => {
   expect(text).not.toContain('for import');
   const top = io(dir);
   expect(await run(['help', 'parent'], top)).toBe(0);
-  expect(top.outs.join('')).toContain('Commands:\n  export          export things\n  import          import things\n');
+  expect(top.outs.join('')).toContain('Subcommands:\n  parent export   export things\n  parent import   import things\n');
   const unknown = io(dir);
   expect(await run(['help', 'parent', 'frobnicate'], unknown)).toBe(2);
   expect(unknown.errs.join('')).toContain('unknown command "parent frobnicate"');

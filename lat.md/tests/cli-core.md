@@ -102,7 +102,7 @@ A required argument reads `<name>`, an optional one `[name]`, with the placehold
 
 ### Sub-commands in help
 
-A command's help lists its sub-commands, then its arguments, then its options, in the one column; a sub-command's header names its whole path.
+A command's help lists its sub-commands under `Subcommands:` by their path after `tg` (`schema export now`), then its arguments, then its options, in the one column; a sub-command's header names its whole path.
 
 ### Sub-command help lookup
 
