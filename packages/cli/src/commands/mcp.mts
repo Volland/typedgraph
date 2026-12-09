@@ -8,7 +8,7 @@ export const mcp = command({
   summary: 'Start the MCP server over stdio',
   group: 'Agent integration',
   flags: {
-    'proposed-by': { kind: 'string', placeholder: 'target', description: st`the ${st.type('TeamAgent')} section of this agent; every ${st.cmd('tg_record')} write adds ${st.edge('proposed_by')} to it` },
+    'proposed-by': { kind: 'string', placeholder: 'target', complete: 'section', description: st`the ${st.type('TeamAgent')} section of this agent; every ${st.cmd('tg_record')} write adds ${st.edge('proposed_by')} to it` },
   },
   exitCodes: {
     [EXIT_OK]: 'the client closed the connection',

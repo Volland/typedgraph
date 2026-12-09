@@ -22,7 +22,7 @@ export const help = command({
     '': command({
       name: '',
       summary: st`Show the options of a command (${st.cmd('tg help')} ${st.placeholder('<command>')}), a help topic (${st.cmd('tg help')} ${st.placeholder('<topic>')}), or this overview`,
-      args: [{ name: 'command', kind: 'string', variadic: true, description: st`command, then sub-commands, or a help topic to describe (default: all commands)` }],
+      args: [{ name: 'command', kind: 'string', variadic: true, complete: 'command', description: st`command, then sub-commands, or a help topic to describe (default: all commands)` }],
       exitCodes: {
         [EXIT_OK]: 'help printed',
         [EXIT_ERROR]: 'unknown command or help topic',

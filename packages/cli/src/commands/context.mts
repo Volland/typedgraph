@@ -8,7 +8,7 @@ export const context = command({
   name: 'context',
   group: TRACEABILITY_GROUP,
   summary: 'Show the intent that binds code: requirements, decisions, constraints, debt, tests and owners, ranked, cited and cut to a token budget',
-  args: [{ name: 'target', kind: 'string', variadic: true, description: 'a file, path#symbol, lat.md section or spec requirement' }],
+  args: [{ name: 'target', kind: 'string', variadic: true, complete: ['file', 'section'], description: 'a file, path#symbol, lat.md section or spec requirement' }],
   flags: {
     since: { kind: 'string', placeholder: 'ref', description: st`use the declarations changed since the merge base of ${st.placeholder('<ref>')} and HEAD` },
     budget: { kind: 'int', placeholder: 'tokens', description: st`estimated tokens to fill, four characters each (default: ${st.default('1500')})` },

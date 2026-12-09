@@ -10,9 +10,9 @@ export const link = command({
   group: EDIT_GROUP,
   summary: st`Add one typed edge line to an existing lat.md section: a diff first, written with ${st.flag('--write')}`,
   args: [
-    { name: 'section', kind: 'string', required: true, description: st`the section, as ${st.cmd('tg locate')} prints it` },
+    { name: 'section', kind: 'string', required: true, complete: 'section', description: st`the section, as ${st.cmd('tg locate')} prints it` },
     { name: 'edge-type', kind: 'string', required: true, description: st`a declared edge type, such as ${st.edge('supersedes')}` },
-    { name: 'target', kind: 'string', required: true, description: 'the link target: a section, spec requirement or code symbol' },
+    { name: 'target', kind: 'string', required: true, complete: ['section', 'file'], description: 'the link target: a section, spec requirement or code symbol' },
   ],
   flags: {
     props: { kind: 'string', placeholder: 'yaml', description: st`edge properties as a flat mapping, such as ${st.value('{since: "2.3"}')}` },

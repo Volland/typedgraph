@@ -622,7 +622,7 @@ export const init = command({
   name: 'init',
   group: SETUP_GROUP,
   summary: st`Set up the docs folder (${st.loc('lat.md/')} or ${st.loc('tg.md/')}), the code ontology, agent instructions, hooks, MCP, skills and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; ${st.flag('--dry-run')} only prints the diff)`,
-  args: [{ name: 'dir', kind: 'string', default: '.', description: 'folder to set up' }],
+  args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'folder to set up' }],
   flags: INIT_FLAGS,
   noProject: true,
   exitCodes: {

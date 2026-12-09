@@ -76,7 +76,7 @@ async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>):
 
 const INVERSES_FLAGS = flags({
   vault: VAULT_FLAG,
-  'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes in the vault' },
+  'schema-folder': { kind: 'string', default: 'Types', complete: 'dir', description: 'folder of the schema notes in the vault' },
   write: { kind: 'bool', description: st`apply the edits (default: dry run)` },
   placement: { kind: 'choice', choices: ['heading', 'end', 'frontmatter'], default: 'heading', description: st`where a missing end is written (default: ${st.default('heading')})` },
   heading: { kind: 'string', default: 'Relations', description: st`heading that collects written ends (default: ${st.default('Relations')})` },

@@ -205,7 +205,7 @@ export const upgrade = command({
   name: 'upgrade',
   group: SETUP_GROUP,
   summary: st`Check for a newer tg, then refresh the instructions, skills, hooks, spec steps and ontology an earlier ${st.cmd('tg init')} set up (asks in a terminal; ${st.flag('--dry-run')} only prints the diff)`,
-  args: [{ name: 'dir', kind: 'string', description: st`project to upgrade (default: the project root)` }],
+  args: [{ name: 'dir', kind: 'string', complete: 'dir', description: st`project to upgrade (default: the project root)` }],
   flags: {
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,

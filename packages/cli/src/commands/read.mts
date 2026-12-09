@@ -59,7 +59,7 @@ export const locate = command({
   name: 'locate',
   summary: 'Find sections by id, short id or fuzzy name',
   group: 'Search and read',
-  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section id, short id or name (words are joined)' }],
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, complete: 'section', description: 'section id, short id or name (words are joined)' }],
   exitCodes: {
     [EXIT_OK]: 'sections found',
     [EXIT_FINDINGS]: 'no section matches',
@@ -96,7 +96,7 @@ export const section = command({
   name: 'section',
   summary: 'Show a section with its content, outgoing references and incoming references',
   group: 'Search and read',
-  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section id, short id or name (words are joined)' }],
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, complete: 'section', description: 'section id, short id or name (words are joined)' }],
   exitCodes: {
     [EXIT_OK]: 'section printed',
     [EXIT_FINDINGS]: 'no section matches',
@@ -158,7 +158,7 @@ export const refs = command({
   name: 'refs',
   summary: 'Find sections and code that reference a section',
   group: 'Search and read',
-  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section whose references to find (words are joined)' }],
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, complete: 'section', description: 'section whose references to find (words are joined)' }],
   flags: {
     scope: { kind: 'choice', choices: ['md', 'code', 'md+code'], description: st`where to look for references (default: ${st.default('md+code')})` },
   },

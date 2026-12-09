@@ -15,7 +15,7 @@ export const okf = command({
     check: command({
       name: 'check',
       summary: 'Check a folder against OKF v0.2 conformance',
-      args: [{ name: 'dir', kind: 'string', default: '.', description: 'folder to check' }],
+      args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'folder to check' }],
       exitCodes: {
         [EXIT_OK]: 'conformant with OKF v0.2',
         [EXIT_FINDINGS]: 'conformance errors found',
