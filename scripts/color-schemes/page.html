@@ -7,18 +7,18 @@
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #667085; --line: #e3e6eb;
-  --accent: #3b5bdb; --bad: #c92a2a; --chip: #eef1f5; --flash: #fff3bf;
+  --accent: #3b5bdb; --bad: #c92a2a; --chip: #eef1f5; --flash: #fff3bf; --hover: #d9480f;
   --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #111318; --panel: #1a1d24; --text: #e4e7ec; --muted: #98a2b3; --line: #2c313b;
-    --accent: #7c95ff; --bad: #ff8787; --chip: #262a33; --flash: #4a3f12;
+    --accent: #7c95ff; --bad: #ff8787; --chip: #262a33; --flash: #4a3f12; --hover: #ffa94d;
   }
 }
 :root[data-theme="dark"] {
   --bg: #111318; --panel: #1a1d24; --text: #e4e7ec; --muted: #98a2b3; --line: #2c313b;
-  --accent: #7c95ff; --bad: #ff8787; --chip: #262a33; --flash: #4a3f12;
+  --accent: #7c95ff; --bad: #ff8787; --chip: #262a33; --flash: #4a3f12; --hover: #ffa94d;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -63,7 +63,7 @@ main.collapsed .editor { display: none; }
 .row .key { font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; }
 .row .key small { color: var(--muted); }
 /* The key of the output run under the pointer. */
-.row .key.hover, .row .key.hover small { color: var(--accent); }
+.row .key.hover, .row .key.hover small { color: var(--hover); }
 .row input { font: 12px var(--mono); width: 100%; padding: 4px 6px; }
 .row input.bad { border-color: var(--bad); }
 .row .chipview { font: 12px var(--mono); padding: 2px 6px; border-radius: 4px; white-space: nowrap; min-width: 92px; }
