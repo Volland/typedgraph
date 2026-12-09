@@ -1,6 +1,7 @@
 import './dom';
 import { describe, expect, it, vi } from 'vitest';
-import { schemaFolderOf, syncOnLoad, TG_CONFIG_PATH, TgConfigSync, TgConfigWatch, withSchemaFolder, type ConfigAdapter } from '../src/tg-config';
+import { TG_CONFIG_PATH, deserializeConfig, parseConfig, schemaFolderOf, serializeConfig, withSchemaFolder } from '@typedgraph/core';
+import { syncOnLoad, TgConfigSync, TgConfigWatch, type ConfigAdapter } from '../src/tg-config';
 
 vi.mock('obsidian', () => {
   class TFile {
@@ -51,14 +52,15 @@ describe('tg config sync', () => {
   // @tg: verifies:: [[tests/schema-notes#Schema folder from tg config#Config file values]] {level: unit}
   // @lat: [[tests/schema-notes#Schema folder from tg config#Config file values]]
   it('reads a usable schemaFolder and merges a new one keeping other keys', () => {
-    expect(schemaFolderOf('{"schemaFolder": "Ontology"}')).toBe('Ontology/');
-    expect(schemaFolderOf('{"schemaFolder": "./docs/types/"}')).toBe('docs/types/');
-    expect(schemaFolderOf('{"schemaFolder": "../up"}')).toBeNull();
-    expect(schemaFolderOf('{"notes": []}')).toBeNull();
-    expect(schemaFolderOf('not json')).toBeNull();
-    expect(schemaFolderOf(null)).toBeNull();
-    expect(JSON.parse(withSchemaFolder('{"notes": ["a/**/*.adoc"]}', 'Ontology/')!)).toEqual({ notes: ['a/**/*.adoc'], schemaFolder: 'Ontology' });
-    expect(withSchemaFolder('[1]', 'Ontology/')).toBeNull();
+    const folderOf = (text: string | null) => schemaFolderOf(parseConfig(text).config);
+    expect(folderOf('{"schemaFolder": "Ontology"}')).toBe('Ontology/');
+    expect(folderOf('{"schemaFolder": "./docs/types/"}')).toBe('docs/types/');
+    expect(folderOf('{"schemaFolder": "../up"}')).toBeNull();
+    expect(folderOf('{"notes": []}')).toBeNull();
+    expect(folderOf('not json')).toBeNull();
+    expect(folderOf(null)).toBeNull();
+    expect(JSON.parse(serializeConfig(withSchemaFolder(deserializeConfig('{"notes": ["a/**/*.adoc"]}').raw!, 'Ontology/')))).toEqual({ notes: ['a/**/*.adoc'], schemaFolder: 'Ontology' });
+    expect(deserializeConfig('[1]').raw).toBeNull();
   });
 
   // @tg: verifies:: [[tests/schema-notes#Schema folder from tg config#New configuration follows the file]] {level: unit}

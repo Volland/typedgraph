@@ -1,11 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { CONFIG_FILE, configFolder, DEFAULT_TEMPLATES_FOLDER, folderClash, readConfig, resolveSchemaFolder, resolveTemplatesFolder, TG_GITIGNORE, withConfig, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
+import { configFolder, folderClash, readConfig, resolveSchemaFolder, resolveTemplatesFolder, TG_GITIGNORE, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { walkProject } from '../walk.mjs';
 import { command, EXIT_ERROR, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
-import { DEFAULT_SCHEMA_FOLDER, parseMarkdown, type SpecFrameworkId } from '@typedgraph/core';
+import { TG_CONFIG_PATH, DEFAULT_SCHEMA_FOLDER, DEFAULT_TEMPLATES_FOLDER, deserializeConfig, parseMarkdown, serializeConfig, withConfig, type SpecFrameworkId, type TgConfig } from '@typedgraph/core';
 import { AGENT_IDS, AGENTS, detectAgents, parseAgents, type Agent } from './agents.mjs';
 import { CORE_ONTOLOGY_FILE, moveToCore } from '../core-ontology.mjs';
 import { forSchema, forTemplates, ONTOLOGY_TEMPLATES, OPENSPEC_PATCHES, SKILLS, SPEC_TEMPLATES, STAGE_PATCHES, TEMPLATES } from './gen.mjs';
@@ -328,17 +328,17 @@ function planSpecScaffolds(root: string, specs: readonly SpecFrameworkId[], add:
  * Projects without `.adoc` files are left exactly as they were.
  */
 // @tg: implements:: [[openspec:asciidoc-notes#Hosts index AsciiDoc notes]] {confidence: partial}
-function planNotes(root: string, patch: Record<string, unknown>, notes: string[]): boolean {
+function planNotes(root: string, patch: Partial<TgConfig>, notes: string[]): boolean {
   const adoc = walkProject(root).filter((e) => e.toLowerCase().endsWith('.adoc') && !DOCS_DIRS.some((d) => e.startsWith(`${d}/`)));
   if (!adoc.length) return false;
   const { config, error } = readConfig(root);
   if (error) {
     notes.push(`${error}; its notes globs were not changed.`);
-  } else if (!config.notes.length && !existsSync(join(root, CONFIG_FILE))) {
+  } else if (!config.notes.length && !existsSync(join(root, TG_CONFIG_PATH))) {
     const folders = [...new Set(adoc.map((e) => (e.includes('/') ? e.slice(0, e.indexOf('/')) : '')))].sort();
     const globs = folders.map((f) => (f ? `${f}/**/*.adoc` : '*.adoc'));
     patch.notes = globs;
-    notes.push(`${adoc.length} .adoc file${adoc.length === 1 ? '' : 's'} found; ${CONFIG_FILE} proposes ${globs.join(', ')} as notes. Edit the globs to taste.`);
+    notes.push(`${adoc.length} .adoc file${adoc.length === 1 ? '' : 's'} found; ${TG_CONFIG_PATH} proposes ${globs.join(', ')} as notes. Edit the globs to taste.`);
   }
   return true;
 }
@@ -350,7 +350,7 @@ function planNotes(root: string, patch: Record<string, unknown>, notes: string[]
  */
 // @tg: implements:: [[openspec:tg-agent-integration#Schema folder choice]]
 // @tg: implements:: [[openspec:tg-agent-integration#Templates folder choice]]
-function planFolder(root: string, key: 'schemaFolder' | 'templatesFolder', folder: string | undefined, fallback: string, patch: Record<string, unknown>): void {
+function planFolder(root: string, key: 'schemaFolder' | 'templatesFolder', folder: string | undefined, fallback: string, patch: Partial<TgConfig>): void {
   if (folder === undefined) return;
   const { config } = readConfig(root);
   const value = config[key];
@@ -362,14 +362,14 @@ function planFolder(root: string, key: 'schemaFolder' | 'templatesFolder', folde
 
 /** `.tg/config.json` with the AsciiDoc note globs, the schema and templates folders, written once, and the `.tg/.gitignore` beside it. */
 function planConfig(root: string, folders: { schemaFolder?: string; templatesFolder?: string }, add: (rel: string, after: string) => void, notes: string[]): void {
-  const patch: Record<string, unknown> = {};
+  const patch: Partial<TgConfig> = {};
   const adoc = planNotes(root, patch, notes);
   planFolder(root, 'schemaFolder', folders.schemaFolder, DEFAULT_SCHEMA_FOLDER, patch);
   planFolder(root, 'templatesFolder', folders.templatesFolder, DEFAULT_TEMPLATES_FOLDER, patch);
   if (Object.keys(patch).length) {
-    const next = withConfig(read(join(root, CONFIG_FILE)), patch);
-    if (next === null) notes.push(`${CONFIG_FILE} is not a JSON object; it was not changed.`);
-    else add(CONFIG_FILE, next);
+    const { raw } = deserializeConfig(read(join(root, TG_CONFIG_PATH)));
+    if (raw === null) notes.push(`${TG_CONFIG_PATH} is not a JSON object; it was not changed.`);
+    else add(TG_CONFIG_PATH, serializeConfig(withConfig(raw, patch)));
   }
   if (!adoc && !Object.keys(patch).length) return;
   const ignore = read(join(root, '.tg/.gitignore'));

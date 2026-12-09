@@ -1,36 +1,5 @@
-import { configFolder, normalizeFolder, schemaFolderProblem } from '@typedgraph/core';
+import { TG_CONFIG_PATH, configFolder, deserializeConfig, normalizeFolder, parseConfig, schemaFolderOf, schemaFolderProblem, serializeConfig, withSchemaFolder } from '@typedgraph/core';
 import { TExternalFile, type TAbstractFile, type TFile, type Vault } from 'obsidian';
-
-/** The tg CLI's committed project config, relative to the vault root. */
-export const TG_CONFIG_PATH = '.tg/config.json';
-
-/** The schema folder `.tg/config.json` names, with a trailing slash; null when the file names none or an unusable one. */
-export function schemaFolderOf(text: string | null): string | null {
-  if (text === null) return null;
-  try {
-    const v: unknown = JSON.parse(text);
-    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
-    const folder = (v as { schemaFolder?: unknown }).schemaFolder;
-    return typeof folder === 'string' && schemaFolderProblem(folder) === null ? normalizeFolder(configFolder(folder)) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The config text with `schemaFolder` set to `folder`, keeping every other key; null when the existing text is not a JSON object. */
-export function withSchemaFolder(text: string | null, folder: string): string | null {
-  let obj: Record<string, unknown> = {};
-  if (text !== null) {
-    try {
-      const v: unknown = JSON.parse(text);
-      if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
-      obj = v as Record<string, unknown>;
-    } catch {
-      return null;
-    }
-  }
-  return `${JSON.stringify({ ...obj, schemaFolder: configFolder(folder) }, null, 2)}\n`;
-}
 
 /** The part of Obsidian's `DataAdapter` the sync uses; it reaches dot folders, which the vault API does not. */
 export interface ConfigAdapter {
@@ -68,7 +37,7 @@ export class TgConfigSync {
 
   /** The folder the file names, or null when there is no file or it names none. */
   async folder(): Promise<string | null> {
-    return schemaFolderOf(await this.read());
+    return schemaFolderOf(parseConfig(await this.read()).config);
   }
 
   /** Adopt the file's schema folder when it names one that differs from the setting; true when the setting changed. */
@@ -84,13 +53,13 @@ export class TgConfigSync {
     const current = this.getFolder();
     if (schemaFolderProblem(current) !== null) return;
     const text = await this.read();
-    if (schemaFolderOf(text) === normalizeFolder(configFolder(current))) return;
-    const next = withSchemaFolder(text, current);
+    if (schemaFolderOf(parseConfig(text).config) === normalizeFolder(configFolder(current))) return;
+    const { raw } = deserializeConfig(text);
     // A file that is not a JSON object belongs to someone; it is left as it is.
-    if (next === null) return;
+    if (raw === null) return;
     try {
       if (!(await this.adapter.exists('.tg'))) await this.adapter.mkdir('.tg');
-      await this.adapter.write(TG_CONFIG_PATH, next);
+      await this.adapter.write(TG_CONFIG_PATH, serializeConfig(withSchemaFolder(raw, current)));
     } catch {
       // A read-only vault keeps the setting; the next change tries again.
     }

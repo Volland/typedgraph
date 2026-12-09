@@ -20,6 +20,15 @@ Packages share one model: `core` (no Obsidian APIs), `plugin` (Obsidian UI), `si
 
 `node-vault` is the stateless Node half of reading a vault: [[packages/node-vault/src/index.ts#listNotes]] (Markdown and AsciiDoc) and [[packages/node-vault/src/index.ts#readNote]] turn a directory into note inputs for the graph, each with a one-line `frontmatterError` when its YAML is invalid or not a mapping. [[packages/node-vault/src/index.ts#parseNote]] does the parsing on text already in hand; `tg okf` and `tg export --format okf` read their bundles through it. The sidecar and the VS Code extension both use it; watching stays per host. `graph-ui` is the shared renderer, see [[visualization#Shared renderer]]. `vscode` is the extension, see [[vscode]].
 
+## Shared project config
+
+`.tg/config.json` is parsed, checked, merged and written by one module in `core`, so the CLI, the Obsidian plugin and VS Code read and write it alike; each host only does its own file access.
+
+- motivated_by:: [[architecture#Monorepo layout]] {note: "core has no host APIs, so every host can use it"}
+- motivated_by:: [[cli#Code ontology#Schema folder]] {note: "the CLI, the plugin and VS Code must judge and write the same folder"}
+
+[[packages/core/src/config.ts#deserializeConfig]] turns the file's text into the stored JSON object (a missing file is `{}`, text that is not a JSON object an error), and [[packages/core/src/config.ts#serializeConfig]] writes one back, indented, with a final newline. [[packages/core/src/config.ts#checkConfig]] turns the object into a `TgConfig`, reporting each broken key and keeping the rest; [[packages/core/src/config.ts#parseConfig]] does both. [[packages/core/src/config.ts#withConfig]] merges a patch into the stored object, keeping keys tg does not know and their order, and [[packages/core/src/config.ts#withSchemaFolder]] is that merge for `schemaFolder`. [[packages/core/src/config.ts#schemaFolderOf]] and [[packages/core/src/config.ts#templatesFolderOf]] give a config's folders with a trailing slash. `TG_CONFIG_PATH` and `DEFAULT_TEMPLATES_FOLDER` live there beside `DEFAULT_SCHEMA_FOLDER`. The CLI's `readConfig` reads the file under a root and hands the text to `parseConfig`; `TgConfigSync` in the plugin does the same through Obsidian's adapter.
+
 ## Source of truth
 
 Markdown files are the only source of truth; every other store (in-memory index, Ladybug mirror, vector index) is derived and rebuildable.
