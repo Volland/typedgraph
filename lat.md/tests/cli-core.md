@@ -1,6 +1,6 @@
 ---
 type: Scenario
-openspec: ["tg-cli#Schema folder", "tg-cli#Templates folder", "tg-cli#Shell completion"]
+openspec: ["tg-cli#Schema folder", "tg-cli#Templates folder", "tg-cli#Shell completion", "tg-cli#Color override"]
 lat:
   require-code-mention: true
 ---
@@ -399,6 +399,22 @@ A terminal with `TERM=dumb`, without `TERM` (outside Windows) or with `NODE_DISA
 ### FORCE_COLOR beats NO_COLOR
 
 `FORCE_COLOR=1` colors even with `NO_COLOR` set, empty or not, and with output that is not a terminal, as in Node's `styleText`.
+
+## Color override
+
+How `--[no-]color` overrides the environment and the terminal check, described in [[cli#Color output]].
+
+### Color flag to a pipe
+
+`--color` colors output that is not a terminal.
+
+### Color flag beats the environment
+
+`--color` colors even with `NO_COLOR` set, empty or not, or `FORCE_COLOR` set to `0` or `false`.
+
+### Last color option wins
+
+With both options the one written last decides: `--color --no-color` is plain, `--no-color --color` colored.
 
 ## Colored findings
 

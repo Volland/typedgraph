@@ -36,7 +36,7 @@ const VERSION_FLAG = flag({ kind: 'bool', description: 'print the version' });
 export const GLOBAL_FLAGS = flags({
   dir: { kind: 'string', placeholder: 'path', complete: 'dir', description: st`project root (default: nearest ${st.loc('lat.md/')}, ${st.loc('tg.md/')} or ${st.loc('.tg/')} above the cwd)` },
   json: { kind: 'bool', description: 'machine-readable output' },
-  'no-color': { kind: 'bool', description: 'disable color' },
+  color: { kind: 'optional-bool', description: 'color output, over NO_COLOR and FORCE_COLOR (default: only at a terminal)' },
   theme: { kind: 'string', placeholder: 'name', default: 'default', suggestions: THEME_NAMES, description: st`color theme: ${THEME_NAMES.flatMap((n, i) => (i ? [', ', ...st.value(n)] : st.value(n)))} (default: ${st.default('default')}), or the path of a theme file (${st.loc('./my-theme.json')})` },
   verbose: { kind: 'bool', description: 'extra diagnostics' },
   version: VERSION_FLAG,
@@ -64,7 +64,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
     if (!name || parsed.flags.get('help') || parsed.flags.get('h')) {
       const styles = themeStyles(parsed.flags.get('theme'), io);
       if (!styles) return EXIT_ERROR;
-      const fmt = createFormatter(styles, shouldColorize(parsed.flags.has('no-color'), io.isTTY === true, io.env));
+      const fmt = createFormatter(styles, shouldColorize(parsed.flags.get('color'), io.isTTY === true, io.env));
       // Words after the command select sub-commands while they match; the rest are its arguments.
       return printHelp(parsed.positionals, { ...io, fmt }, false);
     }
@@ -99,7 +99,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
     }
     const styles = themeStyles(parsed.flags.get('theme'), io);
     if (!styles) return EXIT_ERROR;
-    const color = shouldColorize(parsed.flags.has('no-color'), io.isTTY === true, io.env);
+    const color = shouldColorize(parsed.flags.get('color'), io.isTTY === true, io.env);
     const ctx: Ctx = {
       ...io,
       root: root ?? resolve(io.cwd),

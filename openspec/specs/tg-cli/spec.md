@@ -341,7 +341,7 @@ The CLI SHALL select a command's sub-commands from the words that follow it, nes
 - **THEN** the main command runs, taking the empty word as an argument; its help lists the main command first under the command's own path, then the other sub-command, and shows the main command's option under `Options:`; and declaring a command with both a `run` and sub-commands fails
 
 ### Requirement: Color opt-out
-Every command SHALL write no ANSI color or text-style escape sequences to stdout or stderr when the `--no-color` flag is given, or when the `NO_COLOR` environment variable is present, whatever its value, the empty string included, and `FORCE_COLOR` is not. `--no-color` SHALL win over `FORCE_COLOR`; `FORCE_COLOR` SHALL win over `NO_COLOR`, as in Node's `styleText`.
+Every command SHALL write no ANSI color or text-style escape sequences to stdout or stderr when the `--no-color` flag is given (and no `--color` after it, see Color override), or when the `NO_COLOR` environment variable is present, whatever its value, the empty string included, and `FORCE_COLOR` is not. `--no-color` SHALL win over `FORCE_COLOR`; `FORCE_COLOR` SHALL win over `NO_COLOR`, as in Node's `styleText`.
 
 #### Scenario: --no-color flag
 - **WHEN** `tg ontology --no-color` runs in a terminal in a project with an ontology
@@ -360,7 +360,7 @@ Every command SHALL write no ANSI color or text-style escape sequences to stdout
 - **THEN** the title, hint line and markers are drawn without color or text-style escape sequences, and the picker still redraws in place
 
 ### Requirement: Color by default
-Unless color is opted out (see Color opt-out), the system SHALL color its output exactly when Node's `styleText` would color text written to stdout: when `FORCE_COLOR` is present, if its value asks for color (empty, `1`, `true`, `2` or `3`, but not `0` or `false`), whether or not stdout is a terminal; otherwise only when stdout is an interactive terminal whose environment supports color, so not when `TERM` is `dumb` or `NODE_DISABLE_COLORS` is set. MCP tool results SHALL never be colored.
+Unless `--color` or `--no-color` decides (see Color override) or color is opted out (see Color opt-out), the system SHALL color its output exactly when Node's `styleText` would color text written to stdout: when `FORCE_COLOR` is present, if its value asks for color (empty, `1`, `true`, `2` or `3`, but not `0` or `false`), whether or not stdout is a terminal; otherwise only when stdout is an interactive terminal whose environment supports color, so not when `TERM` is `dumb` or `NODE_DISABLE_COLORS` is set. MCP tool results SHALL never be colored.
 
 #### Scenario: Piped output
 - **WHEN** `tg check | less` runs without `FORCE_COLOR`
@@ -400,6 +400,21 @@ When color is on (see Color opt-out and Color by default), `tg ontology check`, 
 #### Scenario: Colored validate
 - **WHEN** `tg validate` finds declaration errors, a missing required property, a value outside the allowed ones, an edge to the wrong target type and an edge type the source type does not allow, in a terminal that shows color
 - **THEN** `error` is red, `warning` is yellow, the codes are gray, type names, edge type names, property names and values have their listing styles, the summary is red, the text without escape sequences equals `tg validate --no-color`, and `--json` findings carry plain messages only
+
+### Requirement: Color override
+The CLI SHALL take the global optional bool option `--[no-]color`. `--no-color` SHALL turn color off as in Color opt-out, and `--color` SHALL turn it on as `FORCE_COLOR=1` would, whether or not stdout is a terminal; either SHALL win over `NO_COLOR` and `FORCE_COLOR`, and when both are given the last one written SHALL win. When neither is given, Color opt-out and Color by default SHALL decide.
+
+#### Scenario: --color to a pipe
+- **WHEN** `tg check --color | less` runs
+- **THEN** the output is colored
+
+#### Scenario: --color beats the environment
+- **WHEN** `tg check --color` runs with `NO_COLOR=1`, or with `FORCE_COLOR=0`
+- **THEN** the output is colored
+
+#### Scenario: Last color option wins
+- **WHEN** `tg check --color --no-color` runs, or `tg check --no-color --color`
+- **THEN** the first output contains no ANSI escape sequence and the second is colored
 
 ### Requirement: Color themes
 `tg` SHALL take a global `--theme <name>` option, before or after the command, that picks the styles of the colored output from the predefined themes `default`, `monochrome`, `bright`, `nocturne`, `daylight`, `pastel` and `signal`; without it, `default` applies. A value that contains `/`, `\` or `:` SHALL instead be the path of a theme file, relative to the working directory unless absolute: a JSON object in the shape of the predefined themes, `{ "name", "description", "styles" }`, whose `styles` map style keys to a `styleText` format, another style key, or an array of those, with unset keys taking the base styles. A file that cannot be read, is not such an object, names an unknown style key or a format the running Node's `styleText` does not take (such as a hex color before Node 26.1), or whose key references form a cycle SHALL exit 2 before the command runs, with an error that names the file and the problem. An unknown name SHALL exit 2 before the command runs, with an error that lists the themes and recommends a path starting with `./`, `../` or `/` for a theme file. Where a requirement names a color (a gray location, a cyan link, a red error count, ...), it names the style key that colors that text (`location`, `wikiLink`, `error`, ...) by its look in the reference palette the tests use; the theme in use decides the actual escape sequences. A theme SHALL change only the escape sequences: with them removed, the text SHALL be the same for every theme, and `--theme` SHALL NOT turn color on when Color opt-out or Color by default turn it off.
