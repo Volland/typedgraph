@@ -177,7 +177,8 @@ it('offers the parts as a checklist with every part ticked', async () => {
 it('writes and lists the files after the checklists, asking no further question', async () => {
   const dir = project();
   const r = await tg(dir, ['init'], { answers: ['n'] });
-  expect(r.out).toContain('+ created\x1b[0m CLAUDE.md');
+  // Plain: this host does not say stdout is a terminal (see Color by default).
+  expect(r.out).toContain('  + created CLAUDE.md');
   expect(r.out).toContain('Wrote ');
   expect(existsSync(join(dir, 'CLAUDE.md'))).toBe(true);
 });
