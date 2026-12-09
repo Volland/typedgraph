@@ -118,8 +118,6 @@ describe('commands that read the schema', () => {
     const exported = await tg(dir, ['schema', 'export', join(dir, 'out.ttl'), '--json']);
     expect(JSON.parse(exported.out)).toMatchObject({ types: 3, edgeTypes: 1 });
     expect((await tg(dir, ['schema', 'export', join(dir, 'empty.ttl'), '--schema-folder', 'Nothing', '--json'])).code).toBe(2);
-    const empty = await tg(dir, ['schema', 'export', join(dir, 'empty.ttl'), '--schema-folder', 'Nothing', '--ignore', 'missing-ontology', '--json']);
-    expect(JSON.parse(empty.out)).toMatchObject({ types: 0, edgeTypes: 0 });
     const migrated = await tg(dir, ['migrate', '--dry-run', '--json', '--no-setup', '--no-since', '--force']);
     expect(migrated.code).toBe(0);
     expect(JSON.parse(migrated.out).edges).toEqual([expect.objectContaining({ type: 'motivated_by' })]);

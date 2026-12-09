@@ -49,9 +49,10 @@ it('exports schema notes as SHACL and imports them into another vault with a rep
   expect(bare.code).toBe(2);
   expect(bare.out).toBe('');
   expect(bare.err).toContain('No ontology declared: Types/ has no schema notes.');
+  // Export has nothing to write without schema notes, so it offers no way to carry on.
   const ignored = await tg(empty, 'schema', 'export', 'shapes.ttl', '--ignore', 'missing-ontology');
-  expect(ignored.code).toBe(0);
-  expect(ignored.out).toBe('No types found in Types/; wrote prefixes only to shapes.ttl.\n');
+  expect(ignored.code).toBe(2);
+  expect(existsSync(join(empty, 'shapes.ttl'))).toBe(false);
 
   const target = folder({});
   const i = await tg(target, 'schema', 'import', join(v, 'out/shapes.ttl'), '--layout', 'single', '--into', 'Org');

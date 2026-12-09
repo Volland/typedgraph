@@ -18,7 +18,7 @@ The system SHALL export every type and edge type in the schema folder as one SHA
 
 #### Scenario: Empty schema folder
 - **WHEN** the vault has no schema notes
-- **THEN** the CLI prints the "No ontology declared" message to stderr, writes no file and exits 2; with `--ignore missing-ontology` it writes a document with prefixes only and reports that no types were found
+- **THEN** the CLI prints the "No ontology declared" message to stderr, writes no file and exits 2; it has no option to export without schema notes
 
 ### Requirement: Node type mapping
 The system SHALL export each type as a `sh:NodeShape` whose `sh:targetClass` is the type's `uri` or the base IRI plus the type name, and each property as a property shape with `sh:path`, a datatype from its kind (text → `xsd:string`, number → `xsd:decimal`, boolean → `xsd:boolean`, date → `xsd:date`, datetime → `xsd:dateTime`, link → `sh:nodeKind sh:IRI`, list → `xsd:string` with many), `sh:minCount 1` when required, `sh:maxCount 1` unless many, `sh:defaultValue` for a default and `sh:in` for `values`.
