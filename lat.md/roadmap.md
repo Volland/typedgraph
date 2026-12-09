@@ -107,7 +107,7 @@ TGS stops adding keys at the 0.8 draft. 1.0 publishes the keys of 0.8 with a sta
 
 Planned for 0.36 to 0.38, about four weeks. Agents read the intent that binds the code they edit and record decisions and edges back, reviewed in the pull request. Specified as four OpenSpec changes.
 
-Status: all four changes are implemented and wait for release, unarchived.
+Status: all four changes shipped in 0.35.0 and are archived.
 
 | Change | What it adds | Depends on |
 | --- | --- | --- |
@@ -130,7 +130,7 @@ Planned for 0.39 and 0.40. The results of Phase A appear where teams review: in 
 
 The comment logic lives in `tg review`, not in the Action, so it is tested like any command and works on any CI. The approver check turns the MCP refusal of `decided_by` from a guard rail into a gate.
 
-Status: `add-tg-review` is implemented; the Action and the HTML report are next.
+Status: `add-tg-review` ships in 0.36.0 and is archived; the Action is next, then the HTML report.
 
 Gate: the Action runs green on this repository and on two outside projects.
 

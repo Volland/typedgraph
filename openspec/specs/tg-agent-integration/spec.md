@@ -58,7 +58,7 @@ The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 eve
 - **THEN** `.cursor/rules/tg.mdc` and the tg skills under `.cursor/skills/` are written and no Cursor hook configuration is created
 
 ### Requirement: MCP server
-The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges` over stdio MCP with `tg mcp`, each marked read-only and sharing its implementation with the CLI command of the same name, and SHALL report the server name `tg` and the installed CLI version. Tools added by other capabilities, such as `tg_trace`, SHALL follow the same `tg_` naming.
+The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges` over stdio MCP with `tg mcp`, each sharing its implementation with the CLI command of the same name and marked read-only unless it writes files, and SHALL report the server name `tg` and the installed CLI version. Tools added by other capabilities, such as `tg_trace`, SHALL follow the same `tg_` naming.
 
 #### Scenario: Cypher over docs and code
 - **WHEN** an agent calls `tg_cypher` with a query over `Section` and `CodeSymbol` nodes
@@ -67,6 +67,10 @@ The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_searc
 #### Scenario: Tool names
 - **WHEN** an MCP client lists the tools of `tg mcp`
 - **THEN** every tool name starts with `tg_` and the list includes `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges`
+
+#### Scenario: Write tools marked
+- **WHEN** an MCP client lists the tools of `tg mcp`
+- **THEN** `tg_record` and `tg_link` are marked not read-only and not destructive, and every other tool is marked read-only
 
 ### Requirement: Bundled skills
 The system SHALL ship the skills `tg-docs` (docs maintenance), `tg-graph` (graph queries), `tg-trace` (OpenSpec traceability), `tg-impact` (change impact), `tg-audit` (spec audit), `tg-migrate` (lat.md to typed graph migration) and `tg-team` (the team map: who owns, knows and decided what) and install all of them with `tg init --write` into the skills folder of every selected agent.
