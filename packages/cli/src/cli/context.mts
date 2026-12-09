@@ -6,15 +6,22 @@ export interface Io {
   out: (text: string) => void;
   err: (text: string) => void;
   env: Record<string, string | undefined>;
+  /**
+   * The host's guess whether a person is at a terminal to answer prompts (in `main.mts`: stdin and stdout are both terminals);
+   * false for scripts, CI, hooks and hosts. `--interactive` and `--no-interactive` override it, and `run` sets the result on `Ctx`.
+   */
+  // @tg: implements:: [[openspec:tg-cli#Interactive mode]]
+  // @tg: implements:: [[cli#Interactive mode]]
+  interactive: boolean;
   /** Network access for embeddings; injectable so tests never touch a real server. */
   fetch?: typeof fetch;
   /** Whole standard input, for hooks; absent when none is piped. */
   stdin?: () => string;
-  /** Ask the person at the terminal for a line; absent when stdin or stdout is not a terminal, so commands never block. */
+  /** Ask the person at the terminal for a line; `run` drops it (and `choose` and `select`) when not interactive, so commands never block. */
   ask?: (question: string) => Promise<string>;
-  /** Let the person at the terminal tick items in a checklist; absent outside a terminal, like `ask`. `run` passes `color` from `Ctx.color`. */
+  /** Let the person at the terminal tick items in a checklist; absent when not interactive, like `ask`. `run` passes `color` from `Ctx.color`. */
   choose?: (title: string, items: { id: string; label: string; checked: boolean; }[], options?: { color: boolean }) => Promise<string[]>;
-  /** Let the person at the terminal pick one item; absent outside a terminal, like `ask`. `run` passes `color` from `Ctx.color`. */
+  /** Let the person at the terminal pick one item; absent when not interactive, like `ask`. `run` passes `color` from `Ctx.color`. */
   select?: (title: string, items: { id: string; label: string; }[], options?: { color: boolean }) => Promise<string>;
   /** Run an external program in `cwd` with the terminal attached and return its exit code; absent in hosts that cannot, so installers are only suggested. */
   exec?: (argv: string[], cwd: string) => Promise<number>;

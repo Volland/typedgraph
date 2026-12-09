@@ -17,7 +17,7 @@ const OLD_CODE_TYPES = readFileSync(join(__dirname, 'fixtures/ontology-0.29/code
 async function tg(cwd: string, args: string[]) {
   let out = '';
   let err = '';
-  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {}, stdin: () => '' };
+  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {}, interactive: false, stdin: () => '' };
   const code = await run(args, io);
   return { code, out, err };
 }

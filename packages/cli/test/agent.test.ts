@@ -19,7 +19,7 @@ function project(): string {
 async function tg(cwd: string, args: string[], stdin = '') {
   let out = '';
   let err = '';
-  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {}, stdin: () => stdin };
+  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {}, interactive: false, stdin: () => stdin };
   const code = await run(args, io);
   return { code, out, err };
 }
@@ -147,7 +147,7 @@ it('the prompt hook searches lexically with a provider configured, makes no requ
   const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network in a hook'));
   try {
     let out = '';
-    const code = await run(['hook', 'claude', 'UserPromptSubmit'], { cwd: dir, out: (t) => (out += t), err: () => undefined, env: { TG_EMBED_PROVIDER: 'openai', OPENAI_API_KEY: 'test' }, stdin: () => JSON.stringify({ prompt: 'the token expiry' }) });
+    const code = await run(['hook', 'claude', 'UserPromptSubmit'], { cwd: dir, out: (t) => (out += t), err: () => undefined, env: { TG_EMBED_PROVIDER: 'openai', OPENAI_API_KEY: 'test' }, interactive: false, stdin: () => JSON.stringify({ prompt: 'the token expiry' }) });
     expect(code).toBe(0);
     expect(out).toContain('Search results for the user prompt');
     expect(fetch).not.toHaveBeenCalled();
@@ -194,7 +194,7 @@ it('serves the tools over MCP and tg_cypher returns the tagged result contract',
   const dir = project();
   mkdirSync(join(dir, 'Types'));
   writeFileSync(join(dir, 'Types', 'code-types.md'), '---\nschemas:\n  Decision: {}\n---\n# Code types\n\nThe ontology the graph commands read.\n');
-  const server = createTgMcpServer(dir, { cwd: dir, out: () => undefined, err: () => undefined, env: {} });
+  const server = createTgMcpServer(dir, { cwd: dir, out: () => undefined, err: () => undefined, env: {}, interactive: false });
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 't', version: '0' });
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -210,7 +210,7 @@ it('serves the tools over MCP and tg_cypher returns the tagged result contract',
   const ontology = (await client.callTool({ name: 'tg_ontology', arguments: {} })) as { content: { text: string }[]; isError?: boolean };
   expect(ontology.isError).toBeUndefined();
   // Without schema notes tg_ontology reports the missing ontology as an error.
-  const bare = createTgMcpServer(project(), { cwd: dir, out: () => undefined, err: () => undefined, env: {} });
+  const bare = createTgMcpServer(project(), { cwd: dir, out: () => undefined, err: () => undefined, env: {}, interactive: false });
   const [c, d] = InMemoryTransport.createLinkedPair();
   const bareClient = new Client({ name: 't', version: '0' });
   await Promise.all([bare.connect(c), bareClient.connect(d)]);

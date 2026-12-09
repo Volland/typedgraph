@@ -1,6 +1,6 @@
 ---
 type: Scenario
-openspec: ["tg-cli#Schema folder", "tg-cli#Templates folder", "tg-cli#Shell completion", "tg-cli#Color override"]
+openspec: ["tg-cli#Schema folder", "tg-cli#Templates folder", "tg-cli#Shell completion", "tg-cli#Color override", "tg-cli#Interactive mode"]
 lat:
   require-code-mention: true
 ---
@@ -47,6 +47,26 @@ A command that reports findings exits 1, distinct from exit 2 for usage and inte
 ### No match
 
 Under `--json`, `section`, `refs`, `locate`, `expand`, `search` and `edges` print exactly one JSON document when nothing matches or a ref fails, and still exit 1.
+
+## Interactive mode
+
+How `--[no-]interactive` ([[cli#Interactive mode]]) overrides the host's guess whether a person is at the terminal, shown on the checklists of `tg init`.
+
+### Interactive forced off
+
+`--no-interactive` shows no checklist at a terminal and writes the defaults.
+
+### Interactive forced on
+
+`--interactive` shows the checklists where the host guessed no person is at the terminal but can prompt.
+
+### Last interactive option wins
+
+With both options the one written last decides, whatever the host guessed.
+
+### Interactive detected
+
+With neither option the host's guess decides.
 
 ## Help
 

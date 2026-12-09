@@ -49,6 +49,7 @@ async function tg(cwd: string, args: string[], o: Opts = {}) {
     out: (t) => (out += t),
     err: (t) => (out += t),
     env: o.env ?? {},
+    interactive: !!terminal,
     stdin: () => '',
     version: o.version ?? '0.25.0',
     latestVersion: async () => {

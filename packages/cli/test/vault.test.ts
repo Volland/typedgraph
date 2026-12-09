@@ -23,7 +23,7 @@ function vault(): string {
 async function tg(cwd: string, ...args: string[]) {
   let out = '';
   let err = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {} });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {}, interactive: false });
   return { code, out, err };
 }
 

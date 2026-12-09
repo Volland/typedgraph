@@ -11,7 +11,7 @@ import '../src/commands/index.mjs';
 async function tg(...args: string[]) {
   let out = '';
   let err = '';
-  const code = await run(args, { cwd: process.cwd(), out: (t) => (out += t), err: (t) => (err += t), env: { FORCE_COLOR: '1' } });
+  const code = await run(args, { cwd: process.cwd(), out: (t) => (out += t), err: (t) => (err += t), env: { FORCE_COLOR: '1' }, interactive: false });
   return { code, out, err };
 }
 

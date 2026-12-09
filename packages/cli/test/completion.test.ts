@@ -108,7 +108,7 @@ describe('tg completion', () => {
   function io(): Io & { outs: string[]; errs: string[] } {
     const outs: string[] = [];
     const errs: string[] = [];
-    return { cwd: mkdtempSync(join(tmpdir(), 'tg-')), out: (t) => void outs.push(t), err: (t) => void errs.push(t), env: {}, version: '1.2.3', outs, errs };
+    return { cwd: mkdtempSync(join(tmpdir(), 'tg-')), out: (t) => void outs.push(t), err: (t) => void errs.push(t), env: {}, interactive: false, version: '1.2.3', outs, errs };
   }
 
   // @lat: [[tests/cli-core#Shell completion#A script per shell]]

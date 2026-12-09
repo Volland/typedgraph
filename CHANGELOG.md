@@ -7,6 +7,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 ### Changed
 
 - **`--[no-]color` replaces `--no-color`.** `--color` turns color on where it would otherwise be off, such as output piped to a file or with `NO_COLOR` or `FORCE_COLOR=0` set; `--no-color` still turns it off. With both, the last one written wins. Without either, `NO_COLOR`, `FORCE_COLOR` and the terminal check decide as before.
+- **`--[no-]interactive` overrides the terminal check.** `--no-interactive` keeps `tg init` and `tg upgrade` from asking even at a terminal, and `--interactive` lets them ask where `tg` would otherwise not; with both the last one written wins. Without either, `tg` still asks only when stdin and stdout are a terminal.
 
 ## 0.39.0 — 2026-12-12
 
