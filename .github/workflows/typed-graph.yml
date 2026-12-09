@@ -1,0 +1,37 @@
+# Typed Graph on this repository's own pull requests. The same workflow `tg init --integrations github-action` writes,
+# except that it runs the CLI built from the pull request instead of the released one, so a change to tg is reviewed
+# by itself.
+name: Typed Graph
+
+on:
+  pull_request:
+  pull_request_review:
+    types: [submitted]
+
+# Never pull_request_target: it would run the pull request's code with a token that can write.
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+
+jobs:
+  typed-graph:
+    # A review reruns the check only when it approves: comments and change requests change nothing tg reads.
+    if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
+    # On the job, not the workflow, so a skipped review run never cancels the pull request's run.
+    concurrency:
+      group: typed-graph-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:cli
+      - uses: ./action/check
+        with:
+          cli: packages/cli/dist/tg.mjs

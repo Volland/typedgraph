@@ -55,6 +55,7 @@
       <a href="#security">Security</a>
       <div class="group">CLI (tg)</div>
       <a href="#cli">Commands</a>
+      <a href="#github-action">GitHub Action</a>
       <a href="#changes">Changes and review</a>
       <a href="#writes">Agent writes</a>
       <a href="#annotations">Annotations</a>
@@ -369,18 +370,28 @@ RETURN p.title AS person, proj.title AS project,
       <h3 id="ci">Validating in CI</h3>
       <p>A GitHub Actions job that fails on schema errors and shows every finding as a code scanning annotation:</p>
 <pre>- run: npx -y @typedgraph/cli validate --format sarif &gt; tg.sarif || true
-- uses: github/codeql-action/upload-sarif@v3
+- uses: github/codeql-action/upload-sarif@v4
   with: { sarif_file: tg.sarif }
 - run: npx -y @typedgraph/cli validate --strict   # or drop --strict to fail on errors only</pre>
       <p>For a pre-commit hook, <code>tg validate --schema-only</code> checks only the schema notes and is fast on any vault size.</p>
-      <p>For a code project, <code>tg drift</code> and <code>tg review</code> check a pull request. The base must be in the clone, so fetch it first, and keep the history deep enough for <code>git blame</code>:</p>
-<pre>- uses: actions/checkout@v4
-  with: { fetch-depth: 0 }
-- run: npx -y @typedgraph/cli drift --since origin/${{ github.base_ref }} --format sarif &gt; drift.sarif || true
-- uses: github/codeql-action/upload-sarif@v3
-  with: { sarif_file: drift.sarif, category: tg-drift }
-- run: npx -y @typedgraph/cli review --since origin/${{ github.base_ref }} --format markdown &gt;&gt; "$GITHUB_STEP_SUMMARY"
-- run: npx -y @typedgraph/cli review --since origin/${{ github.base_ref }}   # exit 1 on blocking findings</pre>
+      <h3 id="github-action">GitHub Action</h3>
+      <p>For a code project, the action runs <code>tg check</code>, <code>tg validate</code>, <code>tg drift</code> and <code>tg review</code> on every pull request. It keeps one comment with the review, sends findings to code scanning, and fails only on what blocks: expired debt, a <code>decided_by</code> the named person has not approved, a requirement left without code, or <code>tg check</code> and <code>tg validate</code> errors. <code>tg init --integrations github-action</code> writes this workflow, and <code>tg upgrade</code> keeps its version current:</p>
+<pre>on:
+  pull_request:
+  pull_request_review:
+    types: [submitted]        # approving reruns the check (the if below)
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+jobs:
+  typed-graph:
+    if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Volland/typedgraph/action/check@v1</pre>
+      <p>The checkout can stay shallow: the action fetches the history itself. Inputs: <code>strict</code> (fail on warnings too), <code>comment</code>, <code>sarif</code>, <code>fetch</code> (<code>full</code> or <code>merge-base</code>), <code>base</code>, <code>working-directory</code> and <code>version</code> (the pinned CLI). Pull requests from forks get the report in the job summary, because their token cannot comment. <a href="https://github.com/Volland/typedgraph/tree/main/action/check">Action README</a>.</p>
 
       <h2 id="changes">Changes, drift and review</h2>
       <p>Five commands read the typed graph from the side of a change. They read git and files and never write. Each has a <code>--json</code> output with <code>version: 1</code> and an MCP tool that returns the same JSON as structured content. With <code>--since &lt;ref&gt;</code> they compare the working tree, uncommitted and untracked files included, with the merge base of <code>&lt;ref&gt;</code> and <code>HEAD</code>, as a pull request does.</p>

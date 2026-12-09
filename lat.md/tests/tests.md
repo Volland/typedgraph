@@ -52,6 +52,7 @@ Test specifications whose leaf sections must each be referenced by exactly one `
 - [[tg-context]] — tg context: the intent walk, ranking and budget, trust labels, quoting, the edit hook and the evaluation
 - [[tg-drift]] — tg drift: stale intent and docs, the reviewed fingerprint, expired contradictions, superseded decisions, shallow history, SARIF and the MCP tool
 - [[tg-review]] — tg review: the parts of the report, doc edges from two parses, approval by handle, the Markdown comment and its size limit, exit codes and the MCP tool
+- [[tg-action]] — the GitHub Action: history in shallow clones, one comment, forks, code scanning, approvers, failure policy, workflow security and the tg init workflow
 - [[tg-write]] — tg record and tg link: placement, validation, dry run and base, scope, provenance and the write MCP tools
 - [[spec-frameworks]] — Spec Kit, Kiro, BMAD, GSD, OpenFlow and ADR readers, the init framework step, installers, patches and the spec ontology
 - [[tg-validate]] — `tg validate` findings, codes, exit codes, formats and plugin agreement

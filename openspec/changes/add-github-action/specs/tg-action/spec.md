@@ -5,14 +5,14 @@ Runs Typed Graph on every pull request: one up-to-date comment, code scanning al
 ## ADDED Requirements
 
 ### Requirement: Composite action
-The repository SHALL provide a composite action at `action/check/action.yml` with inputs `version`, `base`, `strict`, `comment`, `sarif` and `working-directory`, and outputs `blocking` and `report`. It SHALL run the CLI version given by `version`, whose default is the version released with the action, through `npx`, without a build step or bundled dependencies.
+The repository SHALL provide a composite action at `action/check/action.yml` with inputs `version`, `base`, `strict`, `comment`, `sarif`, `fetch`, `working-directory`, `token` and `cli`, and outputs `blocking` and `report`. It SHALL run the CLI version given by `version`, whose default is the version released with the action, through `npx`, without a build step or bundled dependencies.
 
 #### Scenario: One-line setup
 - **WHEN** a workflow on `pull_request` has `actions/checkout` and `uses: Volland/typedgraph/action/check@v1`
 - **THEN** the action runs `tg` at its pinned version and reports its checks without other configuration
 
 ### Requirement: Merge base available
-Before any command that needs history, the action SHALL make the merge base of the base branch and `HEAD` reachable: in a shallow checkout it SHALL fetch the base branch and deepen until `git merge-base` succeeds, and fall back to `--unshallow`.
+Before any command that needs history, the action SHALL make the merge base of the base branch and `HEAD` reachable. In a shallow checkout it SHALL fetch the whole history by default, so `tg drift` can date every edge; with `fetch: merge-base` it SHALL fetch the base branch and deepen until `git merge-base` succeeds, falling back to the whole history.
 
 #### Scenario: Default shallow checkout
 - **WHEN** the workflow uses `actions/checkout` with its default depth of 1
@@ -51,14 +51,14 @@ With `sarif: true` (the default) and `security-events: write`, the action SHALL 
 - **THEN** code scanning shows one open alert for it
 
 ### Requirement: Approvers from reviews
-The action SHALL pass to `tg review --approvers` the logins whose latest review on the pull request is an approval, and the documented workflow SHALL also run on `pull_request_review` of type `submitted`.
+The action SHALL pass to `tg review --approvers` the logins whose latest review on the pull request is an approval, and the documented workflow SHALL also run on a submitted `pull_request_review` whose state is `approved`, and on no other review.
 
 #### Scenario: Approval reruns the check
 - **WHEN** a `decided_by` to Dana blocks the check and Dana approves the pull request
 - **THEN** the workflow runs again and the check passes
 
 ### Requirement: Failure policy
-The job SHALL fail when `tg review` exits 1, or when any check reports a warning and `strict` is true; it SHALL otherwise succeed, and `blocking` SHALL say which.
+The job SHALL fail when `tg review` exits 1, `tg check` or `tg validate` report errors, a command cannot run, or any check reports a warning and `strict` is true; it SHALL otherwise succeed, and `blocking` SHALL say whether a finding blocks.
 
 #### Scenario: Warnings only
 - **WHEN** the report has drift warnings and no error, and `strict` is false

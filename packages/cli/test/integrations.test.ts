@@ -121,7 +121,7 @@ it('offers the integrations as a checklist with none ticked, and ticking lat add
   const dir = project();
   const off = await tg(dir, ['init', '--agent', 'claude', '--no-update-check'], { toggle: [] });
   expect(off.code).toBe(0);
-  expect(off.shown['Integrations to use']).toEqual([{ id: 'lat', checked: false }]);
+  expect(off.shown['Integrations to use']).toEqual([{ id: 'lat', checked: false }, { id: 'github-action', checked: false }]);
   expect(off.shown['What to set up or update']!.map((i) => i.id)).not.toContain('lat');
   expect(read(dir, 'CLAUDE.md')).toContain('%% tg:begin %%');
   expect(asking(dir)).toEqual([]);
@@ -131,7 +131,7 @@ it('offers the integrations as a checklist with none ticked, and ticking lat add
   expect(read(dir, 'CLAUDE.md')).toContain('- [ ] Run `lat check`');
   // Once the project asks for it, the checklist offers it ticked.
   const again = await tg(dir, ['init', '--agent', 'claude', '--no-update-check'], { toggle: [] });
-  expect(again.shown['Integrations to use']).toEqual([{ id: 'lat', checked: true }]);
+  expect(again.shown['Integrations to use']).toEqual([{ id: 'lat', checked: true }, { id: 'github-action', checked: false }]);
 });
 
 // @tg: verifies:: [[tests/tg-agent#Integrations#Choice kept]] {since: "2026-11-27", level: unit}

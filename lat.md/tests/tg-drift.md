@@ -16,7 +16,7 @@ A bad `--as-of` or an unknown ref exits 2.
 
 ## Stale intent
 
-Code changed after the decision it implements is reported with both commits; a later decision edit, a whitespace-only change and an edit to the next requirement do not count, and uncommitted lines are newest.
+Code changed after the decision it implements is reported with both commits; a later decision edit, a whitespace-only change, an edit to the next requirement and an `implements` line written with the code do not count; uncommitted lines are newest.
 
 ## Stale docs
 

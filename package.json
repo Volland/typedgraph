@@ -13,6 +13,7 @@
     "build:cli": "npm run build -w @typedgraph/cli",
     "verify": "npm run -s typecheck && vitest run --reporter=dot && lat check",
     "version:bump": "node scripts/version-bump.mjs",
+    "action:release": "node scripts/move-action-tag.mjs",
     "site:build": "node site/build.mjs",
     "site:ontologies": "node scripts/build-ontologies.mjs",
     "site:articles": "node site/build-articles.mjs",

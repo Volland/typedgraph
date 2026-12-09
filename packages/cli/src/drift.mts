@@ -214,12 +214,12 @@ function reviewedAnnotation(e: AnnotationEdge, fp: string): string {
  * Typed relations that may no longer hold: code newer than its intent, symbols newer than their docs, contradictions
  * past their deadline, code on a superseded decision. Reads git history, never writes.
  */
-// @tg: implements:: [[openspec:tg-drift#Drift command]]
+// @tg: implements:: [[openspec:tg-drift#Drift command]] {reviewed: "fp:c6f124750c48"}
 // @tg: implements:: [[openspec:tg-drift#Stale intent]]
-// @tg: implements:: [[openspec:tg-drift#Stale docs]]
-// @tg: implements:: [[openspec:tg-drift#Reviewed marker]]
-// @tg: implements:: [[openspec:tg-drift#Implements a superseded decision]]
-// @tg: implements:: [[openspec:tg-drift#Shallow history]]
+// @tg: implements:: [[openspec:tg-drift#Stale docs]] {reviewed: "fp:c6f124750c48"}
+// @tg: implements:: [[openspec:tg-drift#Reviewed marker]] {reviewed: "fp:c6f124750c48"}
+// @tg: implements:: [[openspec:tg-drift#Implements a superseded decision]] {reviewed: "fp:c6f124750c48"}
+// @tg: implements:: [[openspec:tg-drift#Shallow history]] {reviewed: "fp:c6f124750c48"}
 export async function computeDrift(project: Project, opts: { since?: string; asOf?: string } = {}, graph: Graph = intentGraph(project)): Promise<Drift> {
   const asOf = opts.asOf ?? todayUtc();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf) || untilEnd(asOf) === null) throw new DriftInputError(`--as-of needs a date as YYYY-MM-DD, not "${asOf}"`);
@@ -322,6 +322,12 @@ export async function computeDrift(project: Project, opts: { since?: string; asO
         continue;
       }
       if (s.time <= t.time) continue;
+      // An implements line written with or after the code's last change was written by someone who had just read the
+      // intent: new code and its link arrive together, and that is not drift.
+      if (p.code === 'stale-intent') {
+        const link = blames.get(p.file)?.[p.line - 1];
+        if (link && !link.boundary && link.time >= s.time) continue;
+      }
       const message =
         p.code === 'stale-intent'
           ? `${p.source.id} changed in ${short(s.commit)} after ${p.target.id} (${short(t.commit)}); re-read the intent, then record the review`

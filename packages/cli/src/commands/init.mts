@@ -10,7 +10,7 @@ import { AGENT_IDS, AGENTS, detectAgents, parseAgents, type Agent } from './agen
 import { CORE_ONTOLOGY_FILE, moveToCore } from '../core-ontology.mjs';
 import { forSchema, forTemplates, ONTOLOGY_TEMPLATES, OPENSPEC_PATCHES, SKILLS, SPEC_TEMPLATES, STAGE_PATCHES, TEMPLATES } from './gen.mjs';
 import { withOpenspecRules } from './openspec-config.mjs';
-import { detectIntegrations, forIntegrations, INTEGRATION_IDS, INTEGRATIONS, parseIntegrations, type IntegrationId } from '../integrations.mjs';
+import { detectIntegrations, forIntegrations, INTEGRATION_IDS, INTEGRATIONS, parseIntegrations, WORKFLOW_PATH, workflowText, type IntegrationId } from '../integrations.mjs';
 import { offerUpdate } from '../update.mjs';
 import { adrDirs, detectSpecs, forSpecs, forStage, installOptions, showCommand, SPEC_IDS, SPEC_ONTOLOGY_FILE, SPEC_SETUPS, SPEC_STAGES, specOntology, specSetup } from '../specs.mjs';
 
@@ -276,6 +276,8 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
     planSpecPatches(root, agents, add, integrations);
     planSpecScaffolds(root, specs, add, integrations);
   }
+  // The pull request workflow: created once, then only its pinned version moves.
+  if (integrations.includes('github-action')) add(WORKFLOW_PATH, workflowText(read(join(root, WORKFLOW_PATH))));
   planConfig(root, { schemaFolder: options.schemaFolder, templatesFolder: options.templatesFolder }, add, notes);
   return { changes, notes };
 }
