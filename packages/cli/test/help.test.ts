@@ -504,6 +504,35 @@ describe('argRows', () => {
 });
 
 describe('usageLines', () => {
+  // @lat: [[tests/cli-core#Help#Wrapped usage lines]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Wrapped usage lines]] {level: unit}
+  it('wraps a long usage line between its options, under the first token after the path', () => {
+    const value = (placeholder: string): FlagInfo => ({ kind: 'string', placeholder, separator: ',' });
+    const cmd = command('validate', {
+      flags: {
+        vault: { kind: 'string', placeholder: 'dir' },
+        'schema-folder': { kind: 'string', placeholderRaw: 'Types' },
+        only: value('code'),
+        ignore: value('code'),
+        'schema-only': { kind: 'bool' },
+        'frontmatter-edges': { kind: 'bool' },
+        strict: { kind: 'bool' },
+        format: { kind: 'choice', choices: ['text', 'json', 'sarif'] },
+      },
+    });
+    expect(`Usage: ${usageText(cmd)}`).toBe(
+      [
+        'Usage: tg validate [--vault <dir>] [--schema-folder Types] [--only <code>[,...]]',
+        '                   [--ignore <code>[,...]] [--schema-only] [--frontmatter-edges]',
+        '                   [--strict] [--format text|json|sarif]',
+      ].join('\n'),
+    );
+    expect(usageLines(cmd)).toHaveLength(1);
+    // A token too wide for any line is never split: it overflows its line, and the next token starts a new one.
+    const wide = command('init', { flags: { agent: { kind: 'choice', choices: ['a'.repeat(40), 'b'.repeat(40)] }, yes: { kind: 'bool' } } });
+    expect(usageText(wide).split('\n')).toEqual([`tg init [--agent ${'a'.repeat(40)}|${'b'.repeat(40)}]`, `${' '.repeat(15)}[--yes]`]);
+  });
+
   // @lat: [[tests/cli-core#Help#Generated usage]]
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Usage from declarations]] {level: unit}
   it('writes the path, the arguments and every option, brackets for what is optional', () => {

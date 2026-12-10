@@ -268,17 +268,45 @@ function argLabel(a: ArgInfo): Piece[] {
  * joined with `|`.
  */
 export function usageLines(cmd: Command, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>): string[] {
-  return usagePieces(cmd, path).map((line) => render(line, fmt));
+  return usageTokens(cmd, path).map((tokens) => render(joinPieces(tokens, ' '), fmt));
 }
 
-function usagePieces(cmd: Command, path: readonly string[]): Piece[][] {
-  if (cmd.subCommands) return subCommandEntries(cmd.subCommands).flatMap(([name, sub]) => usagePieces(sub, name ? [...path, name] : path));
+/** Usage lines as tokens: the command path, then each argument label and each option, never split by wrapping. */
+function usageTokens(cmd: Command, path: readonly string[]): Piece[][][] {
+  if (cmd.subCommands) return subCommandEntries(cmd.subCommands).flatMap(([name, sub]) => usageTokens(sub, name ? [...path, name] : path));
   const options = optionGroups(byDeprecation(cmd.flags ?? {})[0]).map(([info, names]) => {
     const token = [...joinPieces(names, '|'), ...optionValue(info)];
     return info.required ? token : optional(token);
   });
-  const line = joinPieces([commandPath(path), ...(cmd.args ?? []).map(argLabel), ...options], ' ');
-  return [line];
+  return [[commandPath(path), ...(cmd.args ?? []).map(argLabel), ...options]];
+}
+
+/** Width of the `Usage: ` and `usage: ` prefixes that usage lines follow. */
+const USAGE_PREFIX_WIDTH = 'Usage: '.length;
+
+/**
+ * One usage line wrapped between tokens so that, after a prefix `start` columns wide, no line is wider than
+ * `LINE_WIDTH`; continuation lines start under the first token after the command path. A token is never split:
+ * one too wide for any line overflows it, and the next token starts a new line.
+ */
+// @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
+function wrapUsage(tokens: readonly Piece[][], start: number): Piece[][] {
+  const [head = [], ...rest] = tokens;
+  const hanging = start + plain(head).length + 1;
+  const lines: Piece[][] = [[...head]];
+  let width = hanging - 1;
+  for (const token of rest) {
+    const size = plain(token).length;
+    const line = lines[lines.length - 1]!;
+    if (width + 1 + size > LINE_WIDTH && width > hanging - 1) {
+      lines.push([' '.repeat(hanging - start), ...token]);
+      width = hanging + size;
+    } else {
+      line.push(' ', ...token);
+      width += 1 + size;
+    }
+  }
+  return lines;
 }
 
 /** Sub-commands in declaration order, the main command (`''`) first. */
@@ -287,9 +315,13 @@ function subCommandEntries(subCommands: Record<string, Command>): [string, Comma
   return [...entries.filter(([name]) => name === ''), ...entries.filter(([name]) => name !== '')];
 }
 
-/** Usage lines joined for a `Usage: ` or `usage: ` prefix, later lines indented under the first. */
+/**
+ * Usage lines for a `Usage: ` or `usage: ` prefix, each wrapped at `LINE_WIDTH` with continuation lines under its first
+ * token after the command path, and later lines indented under the first.
+ */
 export function usageText(cmd: Command, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>): string {
-  return usageLines(cmd, path, fmt).join('\n       ');
+  const lines = usageTokens(cmd, path).flatMap((tokens) => wrapUsage(tokens, USAGE_PREFIX_WIDTH));
+  return lines.map((line) => render(line, fmt)).join(`\n${' '.repeat(USAGE_PREFIX_WIDTH)}`);
 }
 
 /**

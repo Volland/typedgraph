@@ -134,6 +134,10 @@ All sections share one column, and the main help lists deprecated global options
 
 An option with a `group` is listed under a section named after it, after the ungrouped `Options:` and before `Deprecated options:`, groups sorted by name; a deprecated option and the global options of a command's help ignore their group.
 
+### Wrapped usage lines
+
+`usageText` wraps a usage line wider than `LINE_WIDTH` between its arguments and options, continuation lines under the first one after the path; a token too wide for any line overflows it unsplit.
+
 ### Generated usage
 
 `usageLines` writes the path, the argument labels and every option, bracketed unless required with aliases joined by `|`, one line for a command without sub-commands, else one per sub-command, the main command first under the parent's path.
