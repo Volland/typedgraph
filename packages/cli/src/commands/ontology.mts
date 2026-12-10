@@ -187,7 +187,7 @@ function runList(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, 
     return EXIT_ERROR;
   }
   if (ctx.json) {
-    ctx.out(`${JSON.stringify(ontologyJson(set, folder), null, 2)}\n`);
+    ctx.out(`${toJson(ontologyJson(set, folder))}\n`);
     return EXIT_OK;
   }
   if (set.schemas.size + set.edgeTypes.size === 0) {

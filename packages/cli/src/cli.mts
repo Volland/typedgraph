@@ -13,18 +13,13 @@ export { flag, flags, type ArgInfo, type FlagInfo, type ParsedFlags, type Parsed
 export { command, isHelpTopic, type Command, type HelpTopicKind, type HelpTopicLink } from './cli/command.mjs';
 export type { Ctx, Io } from './cli/context.mjs';
 export { AGENT_GROUP, EDIT_GROUP, LOWLEVEL_SETUP_GROUP, QUERY_GROUP, SETUP_GROUP, SEARCH_GROUP, TRACEABILITY_GROUP, VALIDATION_GROUP } from './cli/groups.mjs';
+export { toJson, type JsonFormat } from './cli/json.mjs';
 export { commands, register } from './cli/registry.mjs';
 
 declare const __TG_VERSION__: string;
 export const VERSION = typeof __TG_VERSION__ === 'string' ? __TG_VERSION__ : 'dev';
 
 /** Exit codes: findings are not errors in the tool itself. */
-/**
- * A value as indented JSON for `--json` output, without the `messageParts` that findings carry for colored text,
- * so JSON output is the same whether or not a message is styled.
- */
-export const toJson = (value: unknown): string => JSON.stringify(value, (key, v: unknown) => (key === 'messageParts' ? undefined : v), 2);
-
 export const EXIT_OK = 0;
 // @tg: implements:: [[openspec:tg-cli#Output and exit codes]]
 export const EXIT_FINDINGS = 1;

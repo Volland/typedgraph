@@ -136,7 +136,7 @@ export const exportCmd = command({
     }
     const findings = verify(out);
     if (ctx.json) {
-      ctx.out(`${JSON.stringify({ out, files: files.length, report, findings }, null, 2)}\n`);
+      ctx.out(`${toJson({ out, files: files.length, report, findings })}\n`);
       return findings.length ? EXIT_FINDINGS : EXIT_OK;
     }
     const lines = [`Exported ${notes.length} notes to ${relative(ctx.cwd, join(out, 'lat.md')) || 'lat.md'} (${files.length} files).`, ''];
