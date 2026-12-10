@@ -63,7 +63,7 @@ function optionValue(info: FlagInfo): StyledPart[] {
     info.placeholderRaw !== undefined ? [['cliPlaceholder', info.placeholderRaw]]
     : info.placeholder !== undefined ? [['cliPlaceholder', `<${info.placeholder}>`]]
     : info.choices ? choicePieces(info.choices)
-    : info.default !== undefined ? [['cliEnum', info.default]]
+    : info.default !== undefined ? [['cliDefault', info.default]]
     : [['cliPlaceholder', '<value>']];
   return [' ', ...value, ...repeats(info)];
 }

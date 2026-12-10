@@ -34,9 +34,11 @@
     "diffRemoved": [ "red" ],
     "diffUnchanged": [ "dim" ],
     "diffHunk": [ "cyan" ],
-    "cliCommand": [ "bold", "white" ],
+    "cliHeading": [ "bold", "white" ],
+    "cliCommand": [ "bold", "blue" ],
     "cliFlag": [ "cyan" ],
-    "cliPlaceholder": [ "yellow" ],
+    "cliPlaceholder": [ "italic", "yellow" ],
+    "cliDefault": [ "yellow" ],
     "cliEnum": [ "magenta" ],
     "cliModifier": [ "gray" ],
     "cliDescription": [ "white" ]
