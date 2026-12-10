@@ -559,6 +559,17 @@ A typed edge line in a section of the docs folder, of the form `type:: [[target]
 - **WHEN** `tg ontology files` runs in a project without a `Types/` folder
 - **THEN** it reports that there are no schema notes and exits 0, and with `--plain` prints nothing and exits 0
 
+### Requirement: Ontology type and edge type names
+`tg ontology types` SHALL list the names of the declared types, and `tg ontology edgeTypes` (also `tg ontology edgetypes`) the names of the declared edge types, one name per line in declaration order, with `[--schema-folder Types] [--plain | --json]`, and SHALL NOT need a `lat.md/` folder. By default the names MAY be styled and, with none declared, it SHALL say so. With `--plain` it SHALL print only the names, one per line, and nothing when none are declared, under the rules of plain output. With `--json` it SHALL print, indented, the `types` or `edgeTypes` array of `tg ontology --json` unchanged. Given both `--plain` and `--json` it SHALL exit 2; it SHALL exit 0 otherwise. Help SHALL show each command once, with its aliases.
+
+#### Scenario: Edge type names listed
+- **WHEN** `tg ontology edgetypes --plain` runs and the ontology declares `motivated_by` and then `supersedes`
+- **THEN** stdout is exactly `motivated_by\nsupersedes\n`, the same as `tg ontology edgeTypes`
+
+#### Scenario: Names as JSON
+- **WHEN** `tg ontology types --json` runs
+- **THEN** stdout is the `types` array of `tg ontology --json`
+
 ### Requirement: Ontology check
 `tg ontology check [--schema-folder Types] [--only code[,...]] [--ignore code[,...]] [--json]` SHALL report every typed edge in docs and in code annotations whose type the ontology does not declare, with the closest declared name as a suggestion; every edge whose source or target carries types and none of them is allowed by the edge type's `from` or `to`; every edge property the edge type does not declare or whose value is outside its allowed values; every `unknown-type` in the schema notes; and every doc file typed with a type the ontology does not declare, once per file and type, with the closest declared name as a suggestion. `references`, `contains` and edges written by `@lat:` comments SHALL NOT be reported. With no schema notes, as [[openspec:tg-cli#Ontology listing]] defines them, it SHALL report a `missing-ontology` finding first, on the schema folder with no line, with the "No ontology declared" message. Every finding SHALL carry its code (`kind` in `--json`), and `--only` and `--ignore` SHALL select findings by comma-separated codes as they do in `tg validate`. When `--only` hides the `missing-ontology` finding and `--ignore` does not name it, the check SHALL print a warning to stderr that says no ontology is declared and how to report the finding (`--only` with `missing-ontology` added) or skip it (`--ignore missing-ontology`). It SHALL exit 0 when it reports no finding and 1 when it reports one.
 

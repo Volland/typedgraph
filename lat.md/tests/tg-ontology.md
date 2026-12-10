@@ -63,6 +63,14 @@ One line per schema note with its type and edge type counts and nothing else, un
 
 `--json` prints an indented array of `relativePath`, `types` and `edgeTypes`, the last two listing the declared names.
 
+## Ontology names
+
+`tg ontology types` and `tg ontology edgeTypes` print the declared names alone.
+
+### Type and edge type names
+
+`types`, `edgeTypes` and `edgetypes` print one name per line, plain or not; `--json` gives the matching array of `tg ontology --json`; `--plain --json` exits 2; nothing declared gives empty plain output; the alias shows only in its command's help.
+
 ## Ontology check
 
 `tg ontology check` compares written typed edges with the ontology.

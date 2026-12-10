@@ -10,6 +10,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 - **`tg ontology files`**. Prints just the schema notes, one per line with their type and edge type counts.
   - `--plain` prints only their paths, one per line, for scripts. Like every `--plain` output it is never colored, and its format will never change.
   - `--json` prints an indented array of `{relativePath, types, edgeTypes}` with the names each note declares.
+- **`tg ontology types` and `tg ontology edgeTypes`.** Print the declared type or edge type names, one per line. `edgeTypes` is also `edgetypes`. `--plain` fixes that format for scripts, and `--json` prints the `types` or `edgeTypes` part of `tg ontology --json`.
 
 ## 0.39.1 — 2026-12-15
 
