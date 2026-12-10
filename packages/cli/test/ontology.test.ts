@@ -183,6 +183,42 @@ it('prints the schema files as a pretty JSON array with --json', async () => {
   expect(r.out).toBe(`${JSON.stringify(files, null, 2)}\n`);
 });
 
+// @tg: verifies:: [[tests/tg-ontology#Ontology names#Type and edge type names]] {since: "2026-12-10", level: unit}
+// @lat: [[tests/tg-ontology#Ontology names#Type and edge type names]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology type and edge type names#Edge type names listed]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology type and edge type names#Names as JSON]]
+it('lists type and edge type names under every alias, plain and as JSON', async () => {
+  const dir = project(ONTOLOGY);
+  for (const alias of ['types', 'type', 'nodes']) {
+    for (const extra of [[], ['--plain']]) {
+      const r = await tg(dir, ['ontology', alias, ...extra]);
+      expect(r.code).toBe(0);
+      expect(r.out).toBe('Decision\nConstraint\nConcept\n');
+    }
+  }
+  for (const alias of ['edgeTypes', 'edge', 'edgeType', 'edgetype', 'edge-type', 'edgetypes', 'edge-types', 'edges']) {
+    for (const extra of [[], ['--plain']]) {
+      const r = await tg(dir, ['ontology', alias, ...extra]);
+      expect(r.code).toBe(0);
+      expect(r.out).toBe('motivated_by\nsupersedes\n');
+    }
+  }
+  const full = JSON.parse((await tg(dir, ['ontology', '--json'])).out) as { types: unknown; edgeTypes: unknown };
+  expect(JSON.parse((await tg(dir, ['ontology', 'types', '--json'])).out)).toEqual(full.types);
+  const edges = await tg(dir, ['ontology', 'edges', '--json']);
+  expect(edges.out).toBe(`${JSON.stringify(full.edgeTypes, null, 2)}\n`);
+  expect((await tg(dir, ['ontology', 'types', '--plain', '--json'])).code).toBe(2);
+  expect((await tg(project({}), ['ontology', 'edgeTypes', '--plain'])).out).toBe('');
+  expect((await tg(project({}), ['ontology', 'edgeTypes'])).out).toContain('No edge types declared');
+  // Aliases are listed in each command's own help, not as sub-commands of their own.
+  const help = await tg(dir, ['ontology', '--help']);
+  expect(help.out).toContain('ontology edgeTypes ');
+  expect(help.out).toContain('ontology types ');
+  expect(help.out).not.toMatch(/ontology (edges|nodes)\b/);
+  expect((await tg(dir, ['ontology', 'edges', '--help'])).out).toContain('Aliases: edge, edgeType, edgetype, edge-type, edgetypes, edge-types, edges\n');
+  expect((await tg(dir, ['ontology', 'nodes', '--help'])).out).toContain('Aliases: type, nodes\n');
+});
+
 // @tg: verifies:: [[tests/tg-ontology#Ontology listing#No ontology]] {since: "2026-10-14", level: unit}
 // @lat: [[tests/tg-ontology#Ontology listing#No ontology]]
 // @tg: verifies:: [[openspec:tg-cli#Ontology listing#No ontology]]

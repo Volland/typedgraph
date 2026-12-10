@@ -547,6 +547,17 @@ A typed edge line in a section of the docs folder, of the form `type:: [[target]
 - **WHEN** `tg ontology files` runs in a project without a `Types/` folder
 - **THEN** it reports that there are no schema notes and exits 0, and with `--plain` prints nothing and exits 0
 
+### Requirement: Ontology type and edge type names
+`tg ontology types` (also `tg ontology type` and `tg ontology nodes`) SHALL list the names of the declared types, and `tg ontology edgeTypes` (also `edge`, `edgeType`, `edgetype`, `edge-type`, `edgetypes`, `edge-types` and `edges`) the names of the declared edge types, one name per line in declaration order, with `[--schema-folder Types] [--plain | --json]`, and SHALL NOT need a `lat.md/` folder. By default the names MAY be styled and, with none declared, it SHALL say so. With `--plain` it SHALL print only the names, one per line, and nothing when none are declared, under the rules of plain output. With `--json` it SHALL print, indented, the `types` or `edgeTypes` array of `tg ontology --json` unchanged. Given both `--plain` and `--json` it SHALL exit 2; it SHALL exit 0 otherwise. Help SHALL show each command once, with its aliases.
+
+#### Scenario: Edge type names listed
+- **WHEN** `tg ontology edges --plain` runs and the ontology declares `motivated_by` and then `supersedes`
+- **THEN** stdout is exactly `motivated_by\nsupersedes\n`, the same as `tg ontology edgeTypes`
+
+#### Scenario: Names as JSON
+- **WHEN** `tg ontology types --json` runs
+- **THEN** stdout is the `types` array of `tg ontology --json`
+
 ### Requirement: Ontology check
 `tg ontology check [--schema-folder Types] [--json]` SHALL report every typed edge in docs and in code annotations whose type the ontology does not declare, with the closest declared name as a suggestion; every edge whose source or target carries types and none of them is allowed by the edge type's `from` or `to`; every edge property the edge type does not declare or whose value is outside its allowed values; every `unknown-type` in the schema notes; and every doc file typed with a type the ontology does not declare, once per file and type, with the closest declared name as a suggestion. `references`, `contains` and edges written by `@lat:` comments SHALL NOT be reported. It SHALL exit 0 without findings and 1 with findings, and SHALL report nothing when the project declares no ontology.
 

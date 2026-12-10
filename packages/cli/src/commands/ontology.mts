@@ -280,6 +280,51 @@ const filesCommand = command({
   run: withOntology(runFiles),
 });
 
+/**
+ * `tg ontology types` and `tg ontology edgeTypes`: one declared name per line. `--plain` prints the same names in a
+ * format that never changes; `--json` the matching part of `tg ontology --json`.
+ */
+// @tg: implements:: [[openspec:tg-cli#Ontology type and edge type names]]
+// @tg: implements:: [[openspec:tg-cli#Plain output]]
+function runNames(part: 'types' | 'edgeTypes') {
+  return (ctx: Ctx, set: SchemaSet, folder: string, _paths: string[], flags: TypedMap<{ 'schema-folder'?: string; plain?: boolean }>): number => {
+    if (flags.get('plain') && ctx.json) {
+      ctx.err('--plain and --json cannot be used together\n');
+      return EXIT_ERROR;
+    }
+    const names = part === 'types' ? [...set.schemas.keys()] : [...set.edgeTypes.keys()];
+    if (flags.get('plain')) ctx.out(names.map((n) => `${n}\n`).join(''));
+    else if (ctx.json) ctx.out(`${JSON.stringify(ontologyJson(set, folder)[part], null, 2)}\n`);
+    else if (!names.length) ctx.out(`No ${part === 'types' ? 'types' : 'edge types'} declared in ${folder}.\n`);
+    else ctx.out(names.map((n) => `${part === 'types' ? ctx.fmt.nodeType(n) : ctx.fmt.edgeType(n)}\n`).join(''));
+    return EXIT_OK;
+  };
+}
+
+const typesCommand = command({
+  name: 'types',
+  aliases: ['type', 'nodes'],
+  summary: 'List the names of the types the ontology declares',
+  flags: { 'schema-folder': SCHEMA_FOLDER_FLAG, plain: PLAIN_FLAG },
+  exitCodes: {
+    [EXIT_OK]: 'type names listed',
+    [EXIT_ERROR]: 'usage error or the schema folder cannot be loaded',
+  },
+  run: withOntology(runNames('types')),
+});
+
+const edgeTypesCommand = command({
+  name: 'edgeTypes',
+  aliases: ['edge', 'edgeType', 'edgetype', 'edge-type', 'edgetypes', 'edge-types', 'edges'],
+  summary: 'List the names of the edge types the ontology declares',
+  flags: { 'schema-folder': SCHEMA_FOLDER_FLAG, plain: PLAIN_FLAG },
+  exitCodes: {
+    [EXIT_OK]: 'edge type names listed',
+    [EXIT_ERROR]: 'usage error or the schema folder cannot be loaded',
+  },
+  run: withOntology(runNames('edgeTypes')),
+});
+
 export interface OntologyFinding {
   kind: 'abstract-type' | 'unknown-type' | 'unknown-edge' | 'inverse-mismatch' | 'wrong-source' | 'wrong-target' | 'undeclared-property' | 'value-not-allowed' | 'missing-element' | 'too-many-elements' | 'missing-attribute' | 'attribute-value-not-allowed' | 'unclosed-element' | 'missing-section';
   file: string;
@@ -434,7 +479,7 @@ function runCheck(ctx: Ctx, set: SchemaSet, folder: string): number {
 
 export const ontology = command({
   name: 'ontology',
-  summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder), list its schema files, or check written typed edges against it`,
+  summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder), list its schema files, types or edge types, or check written typed edges against it`,
   group: 'Ontology and schema',
   subCommands: {
     '': command({
@@ -467,6 +512,8 @@ export const ontology = command({
       run: withOntology(runCheck),
     }),
     files: filesCommand,
+    types: typesCommand,
+    edgeTypes: edgeTypesCommand,
   },
   noProject: true,
 });

@@ -109,7 +109,7 @@ tg review --since main --approvers alice --format markdown   # the pull request 
 | Folder format, section ids, wiki links, `@lat:` comments | ✓ | Same |
 | `check` verdicts | Reference | Same findings, checked by a parity suite in CI |
 | Typed, signed links with properties | — | From code (`@tg: implements:: [[…]] {since: 2}`) and between doc sections (`- motivated_by:: [[…]]`) |
-| Ontology | — | `tg ontology` lists types and edge types; `tg ontology files` lists the schema files (`--plain` for scripts); `tg ontology check` validates written edges |
+| Ontology | — | `tg ontology` lists types and edge types; `tg ontology files`, `types` and `edgeTypes` list the schema files, type names and edge type names (`--plain` for scripts); `tg ontology check` validates written edges |
 | Query language | Locate, refs, search | All of those, plus openCypher over docs and code |
 | OpenSpec requirement tracing | — | `tg trace`, gap reports, OpenSpec rules and skill patches |
 | Agent setup | Claude Code, Cursor, Pi, OpenCode | Nine agents, chosen in a setup checklist |
@@ -153,7 +153,7 @@ The relations come from your ontology, the cue words from the sentence (`because
 | `tg cypher <query>` | Read-only openCypher over sections, code files and symbols |
 | `tg edges` | List `@lat:` and `@tg:` annotation edges with type, sign and properties |
 | `tg migrate` | Migrate a lat.md project: setup swap, typed files, typed links with metadata, `@lat:` → `@tg:` |
-| `tg ontology` / `ontology files` / `ontology check` | List the project's types and edge types from the ontology; list its schema files with their counts; check written typed edges against them |
+| `tg ontology` / `ontology files` / `ontology types` / `ontology edgeTypes` / `ontology check` | List the project's types and edge types from the ontology; list its schema files with their counts, or just the type or edge type names; check written typed edges against them |
 | `tg context <target>` | The intent that binds code before you edit it, ranked, cited and cut to a token budget |
 | `tg impact <target> \| --since <ref> \| --staged` | What code or a diff touches, the coverage it removes and the tests to run |
 | `tg drift` | Code newer than its intent, symbols newer than their docs, expired contradictions, code on superseded decisions; SARIF |
