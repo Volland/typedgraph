@@ -158,7 +158,7 @@ function inverseJson(inv: EdgeTypeSchema['inverseEdge']) {
 
 /** The ontology as plain data, for `--json` and the MCP tool. */
 // @tg: implements:: [[openspec:tg-cli#Ontology listing]]
-// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
+// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]] {reviewed: "fp:3c35e15585f8"}
 export function ontologyJson(set: SchemaSet, folder: string, files: string[] = []) {
   return {
     folder,
@@ -191,8 +191,8 @@ export function ontologyJson(set: SchemaSet, folder: string, files: string[] = [
 }
 
 // @tg: implements:: [[openspec:tg-cli#Ontology listing]]
-// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
-// @tg: implements:: [[openspec:tg-cli#Colored ontology listing]]
+// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]] {reviewed: "fp:c32ee23cc114"}
+// @tg: implements:: [[openspec:tg-cli#Colored ontology listing]] {reviewed: "fp:c32ee23cc114"}
 function runList(ctx: Ctx, set: SchemaSet, folder: string, paths: string[]): number {
   if (ctx.json) {
     ctx.out(`${JSON.stringify(ontologyJson(set, folder, paths), null, 2)}\n`);
