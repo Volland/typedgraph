@@ -18,4 +18,5 @@ This directory defines the high-level concepts, business logic, and architecture
 - [[tests]] — test specifications tied to test code
 - [[publishing]] — releases, store submission and the website
 - [[code-ontology]] — shared vocabulary of intent types and typed edges between intent and code
+- [[schema-graph]] — the ontology itself as a graph: schema ontology, schema nodes, `instance_of` join and hosts
 - [[elements]] — document elements: schema descriptions, XML elements and headings, `#^id` addresses, element nodes and shape checks

@@ -124,7 +124,7 @@ export function createApi(config: Config, sync: VaultSync, log: Logger = () => {
       case 'POST /query':
         // @tg: implements:: [[ladybug-mirror#Hosted by the sidecar]] {since: "2026-10-03"}
         // @lat: [[ladybug-mirror#Hosted by the sidecar]]
-        return send(res, 200, await ops.cypher(parse(await readBody(req, config.maxBodyBytes), '{"query": "...", "params": {}}')));
+        return send(res, 200, await ops.cypher(parse(await readBody(req, config.maxBodyBytes), '{"query": "...", "params": {}, "ontology": "off"}')));
       case 'POST /search':
         return send(res, 200, await ops.search(parse(await readBody(req, config.maxBodyBytes), '{"query": "...", "target": "nodes", "k": 5}')));
       case 'POST /retrieve':

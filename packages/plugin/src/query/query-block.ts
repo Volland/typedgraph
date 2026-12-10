@@ -95,7 +95,8 @@ export class QueryBlock extends MarkdownRenderChild {
     const note = noteContext(this.sourcePath, this.plugin.app.metadataCache.getCache(this.sourcePath)?.frontmatter);
     parsed.query = substituteVariables(parsed.query, note);
 
-    const backend = parsed.options.backend ?? this.plugin.settings.defaultBackend;
+    // The ontology graph lives in the plugin, so a block that asks for it runs on the builtin engine.
+    const backend = parsed.options.ontology !== 'off' ? 'builtin' : (parsed.options.backend ?? this.plugin.settings.defaultBackend);
     if (backend === 'ladybug') {
       void this.renderRemote(parsed);
       return;
@@ -103,7 +104,7 @@ export class QueryBlock extends MarkdownRenderChild {
 
     let result;
     try {
-      result = this.plugin.index.engine.run(parsed.query);
+      result = this.plugin.index.run(parsed.query, {}, parsed.options.ontology);
     } catch (e) {
       if (e instanceof CypherError) {
         // Map query positions back to lines in the block.
@@ -139,7 +140,8 @@ export class QueryBlock extends MarkdownRenderChild {
 
   private show(parsed: ParsedBlock, result: QueryResult): void {
     const el = this.containerEl;
-    const graph = this.plugin.index.graph;
+    // Schema nodes are not in the vault graph; the graph the block queried knows them.
+    const graph = this.plugin.index.queryGraph(parsed.options.ontology);
     const plan = planRender(result, parsed.options, this.plugin.settings.maxElements, (id) => graph.node(id));
     if (plan.kind === 'error') return this.showErrors(plan.messages);
 

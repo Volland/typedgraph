@@ -247,3 +247,36 @@ it('lists type aliases and checks and queries docs typed with an alias as the pr
   const r = await tg(dir, ['cypher', '--json', 'MATCH (d:Decision)-[:motivated_by]->(c:Constraint) RETURN d.title, c.title']);
   expect(rows(r.out)).toEqual([['Regional storage', 'GDPR']]);
 });
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology as a graph#Schema graph queried]] {level: unit}
+// @lat: [[tests/tg-ontology#Ontology as a graph#Schema graph queried]]
+// @tg: verifies:: [[openspec:schema-graph#Querying the ontology from the CLI#Ontology alone]]
+it('queries the ontology as a graph with tg ontology cypher', async () => {
+  const dir = project({ ...ONTOLOGY, ...decisions('') });
+  const r = await tg(dir, ['ontology', 'cypher', '--json', "MATCH (e:SchemaEdgeType {name: 'motivated_by'})-[:edge_to]->(t) RETURN t.name ORDER BY t.name"]);
+  expect(r.code).toBe(0);
+  expect(rows(r.out)).toEqual([['Concept'], ['Constraint'], ['Decision']]);
+  const text = await tg(dir, ['ontology', 'cypher', 'MATCH (:SchemaEdgeType {name: "motivated_by"})-[:has_property]->(p) RETURN p.name, p.values ORDER BY p.name']);
+  expect(text.out).toContain('weight | ["primary","secondary"]');
+  expect(text.out).toContain('2 rows');
+  // Docs are not in the ontology graph.
+  expect(rows((await tg(dir, ['ontology', 'cypher', '--json', 'MATCH (s:Section) RETURN count(s)'])).out)).toEqual([[0]]);
+  const bad = await tg(dir, ['ontology', 'cypher', 'MATCH (n RETURN n']);
+  expect(bad.code).toBe(2);
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology as a graph#Joined with the docs]] {level: unit}
+// @lat: [[tests/tg-ontology#Ontology as a graph#Joined with the docs]]
+// @tg: verifies:: [[openspec:schema-graph#Querying the ontology from the CLI#Joined with docs]]
+it('joins the ontology with the docs in tg cypher --ontology', async () => {
+  const dir = project({ ...ONTOLOGY, ...decisions('- motivated_by:: [[constraints#GDPR]]\n') });
+  const q = "MATCH (s:Section)-[:instance_of]->(t:SchemaType {declared: true}) RETURN t.name, count(s) ORDER BY t.name";
+  const r = await tg(dir, ['cypher', '--json', '--ontology', q]);
+  expect(r.code).toBe(0);
+  expect(rows(r.out)).toEqual([['Concept', 1], ['Constraint', 1], ['Decision', 1]]);
+  // The edge a section wrote, checked against the edge type's declared ends.
+  const fit = await tg(dir, ['cypher', '--json', '--ontology', "MATCH (a)-[r:motivated_by]->(b), (a)-[:instance_of]->(ta), (e:SchemaEdgeType {name: 'motivated_by'})-[:edge_from]->(ta) RETURN a.title, b.title, ta.name"]);
+  expect(rows(fit.out)).toEqual([['Regional storage', 'GDPR', 'Decision']]);
+  // Without the flag the schema graph is not there.
+  expect(rows((await tg(dir, ['cypher', '--json', 'MATCH (t:SchemaType) RETURN count(t)'])).out)).toEqual([[0]]);
+});

@@ -105,6 +105,7 @@ const NOTES: Record<string, string> = {
   requirements: 'Built on the code ontology: requirements are requested by stakeholders, ship in releases and are threatened by risks.',
   team: 'Built on the code ontology: members own and know decisions and decide them, and agents propose and act for people.',
   agents: 'Agents use prompts, tools and skills, read knowledge and are scored by evals.',
+  schema: 'The ontology itself as a graph: types hold properties, elements and edge rules, and edge types run from type to type.',
   okf: 'Tables feed metrics, metrics appear on dashboards, and terms and runbooks explain them.',
 };
 

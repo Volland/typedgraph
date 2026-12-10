@@ -23,6 +23,7 @@ async function call(root: string, io: Io, args: string[]): Promise<{ text: strin
 // @tg: implements:: [[cli#Agent integration]] {since: "2026-10-04"}
 // @lat: [[cli#Agent integration]]
 // @tg: implements:: [[openspec:tg-agent-integration#MCP server]]
+// @tg: implements:: [[openspec:schema-graph#Ontology graph for agents]]
 export function createTgMcpServer(root: string, io: Io, options: { proposedBy?: string } = {}): McpServer {
   const server = new McpServer({ name: 'tg', version: VERSION });
   // Arguments are validated by each tool's zod shape before the callback runs.
@@ -39,7 +40,10 @@ export function createTgMcpServer(root: string, io: Io, options: { proposedBy?: 
   tool('tg_expand', 'Expand [[refs]] in text to resolved section locations', { text: z.string().describe('Text containing [[refs]]') }, (a) => ['expand', a.text]);
   tool('tg_check', 'Validate links, code references, annotations, indexes and section structure', { scope: z.enum(['md', 'code-refs', 'index', 'sections']).optional() }, (a) => ['check', ...(a.scope ? [a.scope] : [])]);
   tool('tg_refs', 'Find sections and code that reference a section', { query: z.string(), scope: z.enum(['md', 'code', 'md+code']).optional() }, (a) => ['refs', ...(a.scope ? ['--scope', a.scope] : []), a.query]);
-  tool('tg_cypher', 'Run a read-only openCypher query over the section graph (nodes labeled Section, Requirement and Scenario, plus CodeFile and CodeSymbol for annotated code; edges contains, references and annotation types such as implements and verifies). Results are JSON.', { query: z.string().describe('openCypher read query') }, (a) => ['cypher', '--json', a.query]);
+  tool('tg_cypher', 'Run a read-only openCypher query over the section graph (nodes labeled Section, Requirement and Scenario, plus CodeFile and CodeSymbol for annotated code; edges contains, references and annotation types such as implements and verifies). Results are JSON.', {
+    query: z.string().describe('openCypher read query'),
+    ontology: z.enum(['join', 'only']).optional().describe('only: query the ontology as a graph (SchemaType, SchemaEdgeType, SchemaProperty, SchemaElement, SchemaSection, SchemaEdgeRule; edges subtype_of, has_property, allows_edge, rule_edge_type, rule_target, edge_from, edge_to, inverse_of, ...); join: the section graph plus the ontology graph, with an instance_of edge from each typed node to its SchemaType'),
+  }, (a) => (a.ontology === 'only' ? ['ontology', 'cypher', '--json', a.query] : ['cypher', '--json', ...(a.ontology === 'join' ? ['--ontology'] : []), a.query]));
   tool('tg_edges', 'List @lat and @tg annotation edges from code to sections, with type, sign and properties', { type: z.string().optional(), to: z.string().optional(), file: z.string().optional() }, (a) => ['edges', '--json', ...(a.type ? ['--type', a.type] : []), ...(a.to ? ['--to', a.to] : []), ...(a.file ? ['--file', a.file] : [])]);
   tool('tg_ontology', 'The project ontology from its schema folder (Types/, or schemaFolder in .tg/config.json): types with their descriptions, properties, allowed edges, and the headings and XML elements their documents hold, and edge types with endpoints and properties. check=true lists typed edges and document elements in docs and code that the ontology does not allow.', { check: z.boolean().optional() }, (a) => ['ontology', ...(a.check ? ['check'] : []), '--json']);
   tool('tg_trace', 'OpenSpec traceability: for each requirement, the code that implements it, the tests that verify its scenarios and the lat.md files that explain it. gaps=true lists only incomplete requirements.', { capabilities: z.array(z.string()).optional(), gaps: z.boolean().optional() }, (a) => ['trace', '--json', ...(a.gaps ? ['--gaps'] : []), ...(a.capabilities ?? [])]);

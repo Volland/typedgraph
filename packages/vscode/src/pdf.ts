@@ -27,7 +27,7 @@ export interface Scene {
 }
 
 export interface PdfMeta {
-  scope: 'file' | 'project';
+  scope: 'file' | 'project' | 'ontology';
   /** Nodes the whole-project scope left out because of the limit. */
   omitted: number;
   limit: number;
@@ -43,7 +43,7 @@ const EDGE_LABEL_SIZE = 8;
 /** Edge-type labels are left out of dense graphs, where they only clutter. */
 const EDGE_LABEL_LIMIT = 400;
 
-const scopeName = (scope: PdfMeta['scope']) => (scope === 'project' ? 'Whole project' : 'Active file');
+const scopeName = (scope: PdfMeta['scope']) => (scope === 'project' ? 'Whole project' : scope === 'ontology' ? 'Ontology' : 'Active file');
 
 /** The size line shown in the caption and stored in the Subject metadata. */
 // @tg: implements:: [[openspec:graph-export#Export the graph as PDF]]

@@ -97,6 +97,7 @@
     "commands": [
       { "command": "typegraph.openGraph", "title": "Typed Graph: Open Graph", "icon": "$(graph)" },
       { "command": "typegraph.openFullGraph", "title": "Typed Graph: Open Full Graph", "icon": "$(type-hierarchy)" },
+      { "command": "typegraph.openOntologyGraph", "title": "Typed Graph: Open Ontology Graph", "icon": "$(symbol-class)" },
       { "command": "typegraph.exportGraphHtml", "title": "Typed Graph: Export Graph as HTML", "icon": "$(file-code)" },
       { "command": "typegraph.exportGraphPdf", "title": "Typed Graph: Export Graph as PDF", "icon": "$(file-pdf)" },
       { "command": "typegraph.setup", "title": "Typed Graph: Set Up Typed Graph" },

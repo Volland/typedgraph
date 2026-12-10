@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { clearTimeout, setTimeout } from 'node:timers';
 import * as vscode from 'vscode';
-import { OnSaveSync, schemasFromGraph, syncInverseEdges, syncSummary, type SyncFiles, type SyncResult } from '@typedgraph/core';
+import { OnSaveSync, schemaGraph, schemasFromGraph, syncInverseEdges, syncSummary, type SyncFiles, type SyncResult } from '@typedgraph/core';
 import { panelRows, type ActiveFile, type BacklinkGroup, type BacklinkItem } from './backlinks';
 import { buildHtml, exportFileName } from './export';
 import { GraphSession, type GraphScope, type SessionView } from './graph-session';
@@ -39,7 +39,7 @@ export function activate(context: vscode.ExtensionContext): void {
   let lastView: SessionView | null = null;
   let readyWaiters: (() => void)[] = [];
   const fullGraphLimit = () => Math.max(10, vscode.workspace.getConfiguration('typegraph').get<number>('fullGraphLimit', 2000));
-  const session = new GraphSession(() => index!.graph, fullGraphLimit);
+  const session = new GraphSession(() => index!.graph, fullGraphLimit, () => (index ? schemaGraph(schemasFromGraph(index.graph, schemaFolder())) : null));
 
   const inverse = () => {
     const c = vscode.workspace.getConfiguration('typegraph');
@@ -169,7 +169,7 @@ export function activate(context: vscode.ExtensionContext): void {
         const waiting = readyWaiters;
         readyWaiters = [];
         for (const w of waiting) w();
-      } else if (m.type === 'scope' && (m.scope === 'file' || m.scope === 'project')) {
+      } else if (m.type === 'scope' && (m.scope === 'file' || m.scope === 'project' || m.scope === 'ontology')) {
         session.setScope(m.scope);
         postGraph();
       } else if (m.type === 'export' && m.format) void writeExport(m.format, m);
@@ -363,6 +363,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('typegraph.syncInverseEdgesNote', () => syncInverses(true)),
     vscode.commands.registerCommand('typegraph.openGraph', () => openGraph('file')),
     vscode.commands.registerCommand('typegraph.openFullGraph', () => openGraph('project')),
+    vscode.commands.registerCommand('typegraph.openOntologyGraph', () => openGraph('ontology')),
     vscode.commands.registerCommand('typegraph.exportGraphHtml', () => exportGraph('html')),
     vscode.commands.registerCommand('typegraph.exportGraphPdf', () => exportGraph('pdf')),
     vscode.commands.registerCommand('typegraph.setup', setup),
