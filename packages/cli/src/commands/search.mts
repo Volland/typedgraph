@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { buildSearchDocs, exactMatches, LexicalIndex, rankSections, vectorRank, type RankedHit } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { embedConfig, VectorCache, type EmbedConfig } from '../embed.mjs';
 import { NoLatDir, Project } from '../project.mjs';
@@ -74,7 +74,7 @@ export const search = command({
     }
     if (ctx.json) {
       const out = hits.map((h) => ({ id: h.id, score: h.score, file: h.doc.file, startLine: h.doc.startLine, endLine: h.doc.endLine, summary: h.doc.summary, tier: h.tier, ranks: h.ranks, ...(h.similarity === undefined ? {} : { similarity: h.similarity }) }));
-      ctx.out(`${JSON.stringify({ mode, notice, query, hits: out })}\n`);
+      ctx.out(`${toJson({ mode, notice, query, hits: out }, 'minify')}\n`);
       return hits.length ? EXIT_OK : EXIT_FINDINGS;
     }
     if (!hits.length) {

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { isMap, isScalar, isSeq, parse as parseYaml, parseDocument, visit, type Document, type Node } from 'yaml';
 import type { SpecFrameworkId } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_OK, register, SETUP_GROUP, VERSION, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, SETUP_GROUP, VERSION, type Ctx, toJson } from '../cli.mjs';
 import { CONFIG_FILE, folderClash, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { existingDocsDir, type DocsDir } from '../root.mjs';
@@ -236,7 +236,7 @@ export const upgrade = command({
     if (update.relaunched !== null) return update.relaunched;
     const setup = detectSetup(root, schema.folder, templates.folder);
     if (!setup.parts.length) {
-      if (ctx.json) ctx.out(`${JSON.stringify({ root, version: ctx.version ?? VERSION, latest: update.latest, setup: null, changes: [], notes: update.notes })}\n`);
+      if (ctx.json) ctx.out(`${toJson({ root, version: ctx.version ?? VERSION, latest: update.latest, setup: null, changes: [], notes: update.notes }, 'minify')}\n`);
       else ctx.out(`${basename(root)} has no tg setup to upgrade; run tg init.\n`);
       return EXIT_OK;
     }
@@ -246,7 +246,7 @@ export const upgrade = command({
     let write = !dryRun;
     if (ctx.json) {
       ctx.out(
-        `${JSON.stringify({ root, version: ctx.version ?? VERSION, latest: update.latest, write, setup: { agents: setup.agents.map((a) => a.id), parts: setup.parts, docs: setup.docs, specs: setup.specs, schemaFolder: setup.schemaFolder, templatesFolder: setup.templatesFolder }, changes: plan.changes.map((c) => ({ path: c.path, created: c.before === null })), ontology: plan.ontology, notes })}\n`,
+        `${toJson({ root, version: ctx.version ?? VERSION, latest: update.latest, write, setup: { agents: setup.agents.map((a) => a.id), parts: setup.parts, docs: setup.docs, specs: setup.specs, schemaFolder: setup.schemaFolder, templatesFolder: setup.templatesFolder }, changes: plan.changes.map((c) => ({ path: c.path, created: c.before === null })), ontology: plan.ontology, notes }, 'minify')}\n`,
       );
     } else if (!plan.changes.length) {
       for (const n of notes) ctx.out(`Note: ${n}\n`);

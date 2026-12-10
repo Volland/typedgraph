@@ -1,6 +1,6 @@
 import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, type CodeMode, type QueryResult, type Value } from '@typedgraph/core';
 import { parseYaml } from '@typedgraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register, toJson } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
@@ -71,7 +71,7 @@ export const cypher = command({
       throw e;
     }
     if (ctx.json) {
-      ctx.out(`${JSON.stringify(resultToJson(result))}\n`);
+      ctx.out(`${toJson(resultToJson(result), 'minify')}\n`);
       return EXIT_OK;
     }
     const cols = result.columns.map((c) => c.name);
@@ -131,7 +131,7 @@ export const edges = command({
     );
     const out = rows.filter((r) => (typeof type !== 'string' || r.type === type) && (typeof to !== 'string' || r.target.toLowerCase().includes(to.toLowerCase())) && (typeof file !== 'string' || r.source.startsWith(file)));
     if (ctx.json) {
-      ctx.out(`${JSON.stringify(out)}\n`);
+      ctx.out(`${toJson(out, 'minify')}\n`);
       return out.length ? EXIT_OK : EXIT_FINDINGS;
     }
     if (!out.length) {

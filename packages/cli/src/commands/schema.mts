@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@typedgraph/core';
 import { exportShacl, importShacl, planImport, type ExistingNote } from '@typedgraph/core/src/shacl.js';
 import { parse as parseYaml } from 'yaml';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo, toJson } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
@@ -44,7 +44,7 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
   writeFileSync(out, ttl);
   const counts = { types: set.schemas.size, edgeTypes: set.edgeTypes.size };
   if (ctx.json) {
-    ctx.out(`${JSON.stringify({ out, format, ...counts, diagnostics: set.diagnostics }, null, 2)}\n`);
+    ctx.out(`${toJson({ out, format, ...counts, diagnostics: set.diagnostics })}\n`);
     return EXIT_OK;
   }
   const lines =
@@ -88,7 +88,7 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
   }
   const code = plan.conflicts.length ? EXIT_FINDINGS : EXIT_OK;
   if (ctx.json) {
-    ctx.out(`${JSON.stringify({ file, types: imp.types.length, edgeTypes: imp.edgeTypes.length, writes: plan.writes.map(({ text: _t, ...w }) => w), unchanged: plan.unchanged, conflicts: plan.conflicts, warnings: plan.warnings, dropped: imp.dropped }, null, 2)}\n`);
+    ctx.out(`${toJson({ file, types: imp.types.length, edgeTypes: imp.edgeTypes.length, writes: plan.writes.map(({ text: _t, ...w }) => w), unchanged: plan.unchanged, conflicts: plan.conflicts, warnings: plan.warnings, dropped: imp.dropped })}\n`);
     return code;
   }
   const lines = [`Imported ${imp.types.length} type${imp.types.length === 1 ? '' : 's'} and ${imp.edgeTypes.length} edge type${imp.edgeTypes.length === 1 ? '' : 's'} from ${relative(ctx.cwd, file)}.`];

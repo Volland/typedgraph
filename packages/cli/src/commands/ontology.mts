@@ -170,7 +170,7 @@ export function ontologyJson(set: SchemaSet, folder: string) {
 // @tg: implements:: [[openspec:tg-cli#Colored ontology listing]]
 function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
   if (ctx.json) {
-    ctx.out(`${JSON.stringify(ontologyJson(set, folder), null, 2)}\n`);
+    ctx.out(`${toJson(ontologyJson(set, folder))}\n`);
     return EXIT_OK;
   }
   if (set.schemas.size + set.edgeTypes.size === 0) {

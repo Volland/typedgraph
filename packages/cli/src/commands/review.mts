@@ -1,4 +1,4 @@
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, TRACEABILITY_GROUP } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, TRACEABILITY_GROUP, toJson } from '../cli.mjs';
 import { DriftInputError } from '../drift.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { computeReview, ReviewInputError, type Review } from '../review.mjs';
@@ -71,7 +71,7 @@ export const review = command({
       throw e;
     }
     const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');
-    if (format === 'json') ctx.out(`${JSON.stringify(r, null, 2)}\n`);
+    if (format === 'json') ctx.out(`${toJson(r)}\n`);
     else if (format === 'markdown') ctx.out(reviewMarkdown(r, { since, repoUrl, maxBytes }));
     else ctx.out(reviewText(ctx.fmt, r));
     return r.blocking || (flags.get('strict') && r.counts.warning) ? EXIT_FINDINGS : EXIT_OK;
