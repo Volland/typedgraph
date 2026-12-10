@@ -47,7 +47,7 @@ export const GLOBAL_FLAGS = flags({
 });
 
 /** Run the CLI; returns the exit code and never throws. */
-// @tg: implements:: [[openspec:tg-cli#Output and exit codes]]
+// @tg: implements:: [[openspec:tg-cli#Output and exit codes]] {reviewed: "fp:22f79f2d6cac"}
 export async function run(argv: string[], io: Io): Promise<number> {
   try {
     argv = expandGlobalAlias(argv);
