@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { helpTopics, run, type Io } from '../src/cli.mjs';
 import { createFormatter, EMPTY_STYLE_OPTIONS } from '../src/colors.mjs';
 import { help } from '../src/commands/help.mjs';
+import { commandPaths } from '../src/commands/help-topics/commands.mjs';
+import { command, commands } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
 
 /** Runs `tg help <words>` in an empty folder; returns the exit code, stdout and stderr. */
@@ -41,5 +43,34 @@ describe('tg help topics', () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+});
+
+describe('tg help commands', () => {
+  // @lat: [[tests/cli-core#Help topics#Commands topic]]
+  // @tg: verifies:: [[openspec:tg-cli#Help topics#Commands topic]] {level: unit}
+  it('lists every command and sub-command once by path, sorted, without aliases or topics', async () => {
+    const { code, out } = await tgHelp('commands');
+    expect(code).toBe(0);
+    const listed = out.split('Commands:\n')[1]!.split('\n').filter((l) => /^ {3}\S/.test(l)).map((l) => l.trim().split(/ {2,}/)[0]);
+    expect(listed).toEqual([...listed].sort());
+    expect(new Set(listed).size).toBe(listed.length);
+    expect(listed).toEqual(expect.arrayContaining(['check', 'help', 'ontology', 'ontology check', 'schema export']));
+    expect(listed.length).toBe(commandPaths(commands()).length);
+    expect(listed).not.toContain('topics');
+  });
+
+  it('names sub-commands by key, main commands by their parent, and skips topics and aliases', () => {
+    const tree = command({
+      name: 'schema',
+      aliases: ['sc'],
+      summary: 'schemas',
+      subCommands: {
+        '': command({ name: '', summary: 'main', run: () => 0 }),
+        export: command({ name: 'export', aliases: ['out'], summary: 'export', run: () => 0 }),
+        about: command({ name: 'about', summary: 'topic', help: () => '' }),
+      },
+    });
+    expect(commandPaths([tree]).map(([path]) => path)).toEqual(['schema', 'schema export']);
   });
 });
