@@ -75,7 +75,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
     }
     if (!command?.run) {
       const leaf = path[path.length - 1]!;
-      io.err(`usage: ${usageText(leaf, parsed.positionals.slice(0, path.length))}\n`);
+      io.err(`usage: ${usageText(leaf, commandNames(path, parsed.positionals))}\n`);
       return EXIT_ERROR;
     }
     const noProject = [...path, command].some((c) => c.noProject);
@@ -148,17 +148,18 @@ export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'> 
     return EXIT_OK;
   }
   let cmd = globalRegistry.find(names[0]);
+  const path = cmd ? [cmd] : [];
   let depth = 1;
   for (; cmd && depth < names.length; depth++) {
     const sub = subCommandOf(cmd, names[depth]);
     if (!sub) break;
-    cmd = sub;
+    path.push((cmd = sub));
   }
   if (!cmd || (strict && depth < names.length)) {
     io.err(`unknown command "${names.slice(0, depth + 1).join(' ')}"; run tg --help\n`);
     return EXIT_ERROR;
   }
-  io.out(commandHelpText(cmd, GLOBAL_FLAGS, names.slice(0, depth), io.fmt));
+  io.out(commandHelpText(cmd, GLOBAL_FLAGS, commandNames(path, names), io.fmt));
   return EXIT_OK;
 }
 
@@ -175,9 +176,25 @@ export function selectSubCommands(argv: string[], top: Command): Command[] {
   return path;
 }
 
-/** The sub-command a word names; `''` names none, since the main command runs only when no other one is named. */
+/**
+ * The sub-command a word names, by its key or one of its aliases (a key wins over another sub-command's alias);
+ * `''` names none, since the main command runs only when no other one is named.
+ */
 function subCommandOf(cmd: Command, name: string | undefined): Command | undefined {
-  return name && cmd.subCommands && Object.hasOwn(cmd.subCommands, name) ? cmd.subCommands[name] : undefined;
+  const key = subCommandKey(cmd, name);
+  return key === undefined ? undefined : cmd.subCommands![key];
+}
+
+/** The key under `subCommands` of the sub-command a word names, by its key or one of its aliases. */
+function subCommandKey(cmd: Command, name: string | undefined): string | undefined {
+  if (!name || !cmd.subCommands) return undefined;
+  if (Object.hasOwn(cmd.subCommands, name)) return name;
+  return Object.entries(cmd.subCommands).find(([key, sub]) => key && sub.aliases?.includes(name))?.[0];
+}
+
+/** How help names a path of selected commands: the top command's name and each sub-command's key, not aliases. */
+function commandNames(path: readonly Command[], words: readonly string[]): string[] {
+  return path.map((c, i) => (i === 0 ? c.name : subCommandKey(path[i - 1]!, words[i]) ?? words[i]!));
 }
 
 /**

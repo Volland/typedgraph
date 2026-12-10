@@ -26,13 +26,13 @@ export class CommandRegistry {
   }
 
   /**
-   * Finds a command by its name.
-   * @param name The name of the command to find
-   * @returns The command with the specified name, or undefined if not found
+   * Finds a command by its name or one of its aliases; a name wins over another command's alias.
+   * @param name The name or alias of the command to find
+   * @returns The command with the specified name or alias, or undefined if not found
    */
   find(name: string | undefined | null): Command | undefined {
     if (!name) return undefined;
-    return this.commandRegistry.find((r) => r.name === name);
+    return this.commandRegistry.find((r) => r.name === name) ?? this.commandRegistry.find((r) => r.aliases?.includes(name));
   }
 }
 

@@ -1,7 +1,7 @@
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { run, type Command, type FlagInfo } from '../src/cli.mjs';
-import { argRows, commandHelpText, exitCodeRows, helpText, LINE_WIDTH, MAX_LABEL_WIDTH, optionLines, ROW_INDENT, usageLines, usageText, wrap } from '../src/cli/help.mjs';
+import { aliasLines, argRows, commandHelpText, exitCodeRows, helpText, LINE_WIDTH, MAX_LABEL_WIDTH, optionLines, ROW_INDENT, usageLines, usageText, wrap } from '../src/cli/help.mjs';
 import { globalRegistry } from '../src/cli/registry.mjs';
 import { EXIT_ERROR, EXIT_OK } from '../src/cli.mjs';
 import { createFormatter, EMPTY_STYLE_OPTIONS, setMockTheme, type StyleOptions } from '../src/colors.mjs';
@@ -311,6 +311,31 @@ describe('commandHelpText', () => {
         '',
       ].join('\n'),
     );
+  });
+});
+
+describe('aliases', () => {
+  // @lat: [[tests/cli-core#Help#Aliases]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Aliases in help]] {level: unit}
+  it('lists aliases right after the usage, separated by ", ", and nothing without them', () => {
+    const cmd = command('locate', { aliases: ['ls', 'find-a-section-by-its-name'], flags: { all: { kind: 'bool', description: 'every match' } } });
+    expect(commandHelpText(cmd, {})).toBe(
+      ['Usage: tg locate [--all]', 'Aliases: ls, find-a-section-by-its-name', '', 'locate things', '', 'Options:', '   --all  every match', ''].join('\n'),
+    );
+    expect(aliasLines(['ls', 'l'])).toEqual(['Aliases: ls, l']);
+    expect(commandHelpText(command('plain'), {})).not.toContain('Aliases:');
+  });
+
+  // @lat: [[tests/cli-core#Help#Aliases wrap]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Aliases wrap]] {level: unit}
+  it('wraps the aliases at 80 columns between aliases, continuing under the first one', () => {
+    const aliases = ['v', 'test', 'abc', 'def', 'ghi', 'jkakdlfjasdflsdajflaskdfjlasdjf', 'alkdjflasdjf', 'even', 'more', 'aliases'];
+    expect(aliasLines(aliases)).toEqual([
+      'Aliases: v, test, abc, def, ghi, jkakdlfjasdflsdajflaskdfjlasdjf, alkdjflasdjf,',
+      '         even, more, aliases',
+    ]);
+    const long = 'x'.repeat(LINE_WIDTH);
+    expect(aliasLines(['a', long, 'b'])).toEqual(['Aliases: a,', `         ${long},`, '         b']);
   });
 });
 
@@ -665,6 +690,7 @@ describe('colored help', () => {
     expect(colored).toContain(`${as('cliFlag', '-h')}, ${as('cliFlag', '--help')}`);
     expect(colored).toContain(as('cliDescription', 'write here'));
     expect(colored).toContain(as('cliDescription', 'input file'));
+    expect(aliasLines(['ls', 'l'], fmt)).toEqual([`${as('cliHeading', 'Aliases:')} ${as('cliCommand', 'ls')}, ${as('cliCommand', 'l')}`]);
 
     const main = helpText([command('check')], GLOBALS, fmt);
     expect(stripVTControlCharacters(main)).toBe(helpText([command('check')], GLOBALS));

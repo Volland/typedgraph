@@ -285,28 +285,37 @@ function usageTokens(cmd: Command, path: readonly string[]): Piece[][][] {
 const USAGE_PREFIX_WIDTH = 'Usage: '.length;
 
 /**
- * One usage line wrapped between tokens so that, after a prefix `start` columns wide, no line is wider than
- * `LINE_WIDTH`; continuation lines start under the first token after the command path. A token is never split:
- * one too wide for any line overflows it, and the next token starts a new line.
+ * Tokens joined with spaces and wrapped between them so that, starting `start` columns in, no line is wider than
+ * `LINE_WIDTH`. The first token always stands on the first line, and a token is never split: one too wide for any
+ * line overflows it, and the next token starts a new line.
  */
-// @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
-function wrapUsage(tokens: readonly Piece[][], start: number): Piece[][] {
-  const [head = [], ...rest] = tokens;
-  const hanging = start + plain(head).length + 1;
-  const lines: Piece[][] = [[...head]];
-  let width = hanging - 1;
-  for (const token of rest) {
+function wrapTokens(tokens: readonly (readonly Piece[])[], start: number): Piece[][] {
+  const lines: Piece[][] = [];
+  let width = 0;
+  for (const token of tokens) {
     const size = plain(token).length;
-    const line = lines[lines.length - 1]!;
-    if (width + 1 + size > LINE_WIDTH && width > hanging - 1) {
-      lines.push([' '.repeat(hanging - start), ...token]);
-      width = hanging + size;
+    const line = lines[lines.length - 1];
+    if (!line || start + width + 1 + size > LINE_WIDTH) {
+      lines.push([...token]);
+      width = size;
     } else {
       line.push(' ', ...token);
       width += 1 + size;
     }
   }
   return lines;
+}
+
+/**
+ * One usage line wrapped between tokens so that, after a prefix `start` columns wide, no line is wider than
+ * `LINE_WIDTH`; continuation lines start under the first token after the command path.
+ */
+// @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
+function wrapUsage(tokens: readonly Piece[][], start: number): Piece[][] {
+  const [head = [], ...rest] = tokens;
+  const hanging = start + plain(head).length + 1;
+  const [first, ...more] = wrapTokens(rest, hanging);
+  return [first ? [...head, ' ', ...first] : [...head], ...more.map((line) => [' '.repeat(hanging - start), ...line])];
 }
 
 /** Sub-commands in declaration order, the main command (`''`) first. */
@@ -332,6 +341,18 @@ function subCommandLabels(subCommands: Record<string, Command>, path: readonly s
   return subCommandEntries(subCommands).map(([name, c]) => [(name ? [...path, name] : path).join(' '), c]);
 }
 
+/**
+ * The `Aliases:` lines of a command's help: each alias in the command style, separated by `, `, wrapped at
+ * `LINE_WIDTH` between aliases with continuation lines under the first alias; none without aliases.
+ */
+// @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
+export function aliasLines(aliases: readonly string[], fmt?: Formatter<StyleOptions>): string[] {
+  const prefix = 'Aliases: ';
+  const tokens = aliases.map((a, i): Piece[] => [['cliCommand', a], ...(i < aliases.length - 1 ? [','] : [])]);
+  return wrapTokens(tokens, prefix.length).map((line, i) =>
+    `${i ? ' '.repeat(prefix.length) : `${render([['cliHeading', prefix.trimEnd()]], fmt)} `}${render(line, fmt)}`);
+}
+
 /** Help rows for exit codes, in ascending order: the code in the enum style and what it means. */
 // @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
 export function exitCodeRows(exitCodes: Record<number, string>): Row[] {
@@ -342,7 +363,7 @@ export function exitCodeRows(exitCodes: Record<number, string>): Row[] {
 }
 
 /**
- * Help for one command or sub-command: usage, summary, its sub-commands (those without a group under
+ * Help for one command or sub-command: usage, its aliases, summary, its sub-commands (those without a group under
  * `Subcommands:`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order), arguments,
  * options (those without a group, then a section per option group, sorted by name, then the deprecated ones), then
  * the global options it does not override, then its exit codes, all in one aligned column. `path` is how it is called
@@ -369,6 +390,7 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
   const width = labelWidth(sections.flatMap(([, rows]) => rows));
   return [
     `${render([['cliHeading', 'Usage:']], fmt)} ${usageText(cmd, path, fmt)}`,
+    ...aliasLines(cmd.aliases ?? [], fmt),
     '',
     ...summaryLines(cmd.summary, fmt),
     '',
