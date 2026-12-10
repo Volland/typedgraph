@@ -1,5 +1,6 @@
 import type { ArgInfo, FlagInfo, ValueCompletion } from './args.mjs';
 import type { Command } from './command.mjs';
+import { plain } from './styling.mjs';
 
 /**
  * Shell completion for tg: a model of what can be typed where, built from the command declarations, and static
@@ -65,7 +66,7 @@ function treeFlags(cmd: Command): Record<string, FlagInfo> {
 
 /** A command's name and aliases, each with its summary; the main command (`''`) is never named. */
 function names(key: string, cmd: Command): { name: string; summary: string }[] {
-  return key ? [key, ...(cmd.aliases ?? [])].map((name) => ({ name, summary: cmd.summary })) : [];
+  return key ? [key, ...(cmd.aliases ?? [])].map((name) => ({ name, summary: plain(cmd.summary) })) : [];
 }
 
 /**
@@ -95,7 +96,7 @@ export function completionModel(commands: readonly Command[], globalFlags: Recor
   const options = (flags: Record<string, FlagInfo>): CompletionNode['options'] =>
     Object.entries(flags)
       .filter(([, info]) => !info.deprecated)
-      .flatMap(([name, info]) => optionNames(name, info).map((n) => ({ name: n, description: info.description ?? '' })));
+      .flatMap(([name, info]) => optionNames(name, info).map((n) => ({ name: n, description: plain(info.description) ?? '' })));
   const nodes: CompletionNode[] = [
     { key: '', subs: commands.flatMap((c) => names(c.name, c)), options: options(globalFlags), args: [], variadic: false },
   ];

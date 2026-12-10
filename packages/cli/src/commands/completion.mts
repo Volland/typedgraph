@@ -1,19 +1,20 @@
 import type { LatIndex, Section } from '@typedgraph/core';
 import { command, commands, EXIT_ERROR, EXIT_OK, GLOBAL_FLAGS, register, SETUP_GROUP, VERSION, type Command } from '../cli.mjs';
 import { completionModel, completionScript, SHELLS, type Shell } from '../cli/completion.mjs';
+import { st, type StyledText } from '../cli/styling.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 
-const INSTALL: Record<Shell, string> = {
-  bash: 'source <(tg completion bash) in ~/.bashrc',
-  zsh: 'source <(tg completion zsh) in ~/.zshrc, after compinit',
-  fish: 'tg completion fish > ~/.config/fish/completions/tg.fish',
-  powershell: 'tg completion powershell | Out-String | Invoke-Expression in $PROFILE',
+const INSTALL: Record<Shell, StyledText> = {
+  bash: st`${st.cmd('source <(tg completion bash)')} in ${st.loc('~/.bashrc')}`,
+  zsh: st`${st.cmd('source <(tg completion zsh)')} in ${st.loc('~/.zshrc')}, after ${st.cmd('compinit')}`,
+  fish: st`${st.cmd('tg completion fish > ~/.config/fish/completions/tg.fish')}`,
+  powershell: st`${st.cmd('tg completion powershell | Out-String | Invoke-Expression')} in ${st.loc('$PROFILE')}`,
 };
 
 const shellCommand = (shell: Shell): Command =>
   command({
     name: shell,
-    summary: `Print the ${shell === 'powershell' ? 'PowerShell' : shell} completion script (load it with ${INSTALL[shell]})`,
+    summary: st`Print the ${shell === 'powershell' ? 'PowerShell' : shell} completion script (load it with ${INSTALL[shell]})`,
     noProject: true,
     exitCodes: {
       [EXIT_OK]: 'script printed',
