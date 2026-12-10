@@ -71,7 +71,7 @@ export const check = command({
     const info = evidence.filter((e) => e.severity === 'info');
     const warnings = [...annotations.diagnostics, ...notes.warnings, ...evidence.filter((e) => e.severity === 'warning').map(({ severity: _s, ...w }) => w)];
     if (ctx.json) {
-      ctx.out(`${toJson({ ok: findings.length === 0, findings, warnings, ...(info.length ? { info: info.map(({ severity: _s, ...i }) => i) } : {}), files, elapsedMs: elapsed })}\n`);
+      ctx.out(`${toJson({ ok: findings.length === 0, findings, warnings, ...(info.length ? { info: info.map(({ severity: _s, ...i }) => i) } : {}), files, elapsedMs: elapsed }, ctx.jsonFormat)}\n`);
       return findings.length ? EXIT_FINDINGS : EXIT_OK;
     }
     // Colors only wrap pieces of the lat-style lines, so the text without them is unchanged (see the parity suite).

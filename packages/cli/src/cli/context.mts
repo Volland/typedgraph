@@ -1,4 +1,5 @@
 import type { Formatter, StyleOptions } from '../colors.mjs';
+import type { JsonFormat } from './json.mjs';
 
 
 export interface Io {
@@ -36,7 +37,13 @@ export interface Io {
 export interface Ctx extends Io {
   /** Project root; commands that need one never see null. */
   root: string;
+  /** Whether `--json` was given, in any of its formats. */
   json: boolean;
+  /**
+   * The format `--json=<format>` chose; when `--json` came alone or not at all, the `defaultChoice` of the command's
+   * `json` option (`pretty` for the global one). `--format json` uses it too; pass it to `toJson`.
+   */
+  jsonFormat: JsonFormat;
   verbose: boolean;
   color: boolean;
   /**

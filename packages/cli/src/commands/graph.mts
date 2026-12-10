@@ -1,7 +1,7 @@
 import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, type CodeMode, type GraphSession, type QueryResult, type Value } from '@typedgraph/core';
 import { anchorSessions, mayRead, NOT_ENABLED, readManifest, sessionsSettings } from '../sessions-cache.mjs';
 import { parseYaml } from '@typedgraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
@@ -32,6 +32,7 @@ export const cypher = command({
   summary: 'Run a read-only openCypher query over the section graph',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query (words are joined)' }],
   flags: {
+    json: jsonFlag('minify'),
     code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: st`code nodes to add to the graph (default: ${st.value('TG_CODE')}, else ${st.default('annotated')})` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     ignore: IGNORE_MISSING_ONTOLOGY_FLAG,
@@ -89,7 +90,7 @@ export const cypher = command({
       throw e;
     }
     if (ctx.json) {
-      ctx.out(`${toJson(resultToJson(result), 'minify')}\n`);
+      ctx.out(`${toJson(resultToJson(result), ctx.jsonFormat)}\n`);
       return EXIT_OK;
     }
     const cols = result.columns.map((c) => c.name);
@@ -106,6 +107,7 @@ export const edges = command({
   group: QUERY_GROUP,
   summary: 'List @lat and @tg annotation edges (code to section or requirement) with type, sign and properties',
   flags: {
+    json: jsonFlag('minify'),
     type: { kind: 'string', placeholder: 'type', description: 'only edges of this type' },
     to: { kind: 'string', placeholder: 'section', complete: 'section', description: 'only edges whose target contains this text' },
     file: { kind: 'string', placeholder: 'path', complete: 'file', description: 'only edges written in files under this path' },
@@ -149,7 +151,7 @@ export const edges = command({
     );
     const out = rows.filter((r) => (typeof type !== 'string' || r.type === type) && (typeof to !== 'string' || r.target.toLowerCase().includes(to.toLowerCase())) && (typeof file !== 'string' || r.source.startsWith(file)));
     if (ctx.json) {
-      ctx.out(`${toJson(out, 'minify')}\n`);
+      ctx.out(`${toJson(out, ctx.jsonFormat)}\n`);
       return out.length ? EXIT_OK : EXIT_FINDINGS;
     }
     if (!out.length) {

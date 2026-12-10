@@ -173,6 +173,19 @@ describe('tg harvest', () => {
     expect((await tg(root, env, 'harvest', 'dismiss', 'nope')).code).toBe(2);
   }, 30_000);
 
+  // @lat: [[tests/cli-core#Output and exit codes#JSON formats]]
+  // @tg: verifies:: [[openspec:tg-cli#Output and exit codes#JSON formats]] {level: integration}
+  it('lays out the JSON of harvest and harvest dismiss as --json=<format> says', async () => {
+    const { root, env } = await setup();
+    const listed = await tg(root, env, '--json=minify', 'harvest', '--since', '2026-01-01');
+    expect(listed.out).toMatch(/^[^\n]+\n$/);
+    const pretty = await tg(root, env, '--json', 'harvest', '--since', '2026-01-01');
+    expect(pretty.out).toBe(`${JSON.stringify(JSON.parse(listed.out), null, 2)}\n`);
+    const [c] = (JSON.parse(listed.out) as Harvest).candidates;
+    expect((await tg(root, env, '--json=minify', 'harvest', 'dismiss', c!.id)).out).toBe(`{"dismissed":["${c!.id}"]}\n`);
+    expect((await tg(root, env, '--json', 'harvest', 'dismiss', c!.id)).out).toBe(`{\n  "dismissed": [\n    "${c!.id}"\n  ]\n}\n`);
+  }, 30_000);
+
   // @tg: verifies:: [[openspec:tg-harvest#Dismiss and recorded state#Recorded through evidence]]
   // @lat: [[tests/tg-harvest#Recorded through evidence]]
   it('leaves out a candidate whose turn a decision already cites as evidence', async () => {

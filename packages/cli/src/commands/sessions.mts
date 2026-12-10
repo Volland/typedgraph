@@ -115,7 +115,7 @@ const enable = command({
     const agents = flags.get('agent') as AgentId[] | undefined;
     const { changes, notes } = planEnable(ctx.root, { agents: agents?.length ? agents : undefined, ontology: flags.get('ontology'), off: flags.get('off') });
     const dry = flags.get('dry-run');
-    if (ctx.json) ctx.out(`${toJson({ write: !dry, enabled: !flags.get('off'), changes: changes.map((c) => ({ path: c.path, created: c.before === null })), notes })}\n`);
+    if (ctx.json) ctx.out(`${toJson({ write: !dry, enabled: !flags.get('off'), changes: changes.map((c) => ({ path: c.path, created: c.before === null })), notes }, ctx.jsonFormat)}\n`);
     else if (!changes.length) ctx.out(`Sessions are already ${flags.get('off') ? 'off' : 'on'}; nothing to change.\n`);
     else if (dry) {
       for (const c of changes) ctx.out(`${unifiedDiff(c.path, c.before, c.after, ctx.fmt)}\n\n`);
@@ -161,7 +161,7 @@ const index = command({
     }
     const agents = flags.get('agent') as AgentId[] | undefined;
     const r = indexSessions(s, { agents: agents?.length ? agents : undefined, since, session: flags.get('session'), sourcePath: flags.get('source') ? resolve(ctx.cwd, flags.get('source')!) : undefined });
-    if (ctx.json) ctx.out(`${toJson(r)}\n`);
+    if (ctx.json) ctx.out(`${toJson(r, ctx.jsonFormat)}\n`);
     else if (r.busy) ctx.out('Another tg sessions index is running; nothing done.\n');
     else {
       ctx.out(`Indexed ${r.added.length} new and ${r.updated.length} changed session${r.added.length + r.updated.length === 1 ? '' : 's'}; ${r.unchanged.length} unchanged.\n`);
@@ -186,7 +186,7 @@ const list = command({
   run(ctx, _args, flags) {
     if (!settingsOr(ctx)) return EXIT_ERROR;
     const entries = listSessions(ctx.root, { agent: flags.get('agent') as AgentId | undefined, since: flags.get('since'), file: flags.get('file') });
-    ctx.out(ctx.json ? `${toJson({ sessions: entries })}\n` : listMarkdown(entries));
+    ctx.out(ctx.json ? `${toJson({ sessions: entries }, ctx.jsonFormat)}\n` : listMarkdown(entries));
     return EXIT_OK;
   },
 });
@@ -206,7 +206,7 @@ const show = command({
     }
     try {
       const r = showAnchor(ctx.root, anchor, flags.get('context') ?? 2);
-      ctx.out(ctx.json ? `${toJson(r)}\n` : showMarkdown(r, ctx.root));
+      ctx.out(ctx.json ? `${toJson(r, ctx.jsonFormat)}\n` : showMarkdown(r, ctx.root));
       return EXIT_OK;
     } catch (e) {
       if (!(e instanceof SessionInputError)) throw e;
@@ -225,7 +225,7 @@ const search = command({
   run(ctx, args, flags) {
     if (!settingsOr(ctx)) return EXIT_ERROR;
     const r = searchSessions(ctx.root, args.join(' '), flags.get('limit') ?? 10);
-    ctx.out(ctx.json ? `${toJson(r)}\n` : searchMarkdown(r));
+    ctx.out(ctx.json ? `${toJson(r, ctx.jsonFormat)}\n` : searchMarkdown(r));
     return EXIT_OK;
   },
 });
@@ -241,7 +241,7 @@ const status = command({
     const s = settingsOr(ctx, explicit);
     if (!s) return EXIT_ERROR;
     const r = sessionsStatus(s, ctx.env);
-    ctx.out(ctx.json ? `${toJson(r)}\n` : statusMarkdown(r));
+    ctx.out(ctx.json ? `${toJson(r, ctx.jsonFormat)}\n` : statusMarkdown(r));
     return r.warnings.length ? EXIT_FINDINGS : EXIT_OK;
   },
 });
@@ -263,7 +263,7 @@ const prune = command({
     }
     const dry = flags.get('dry-run');
     const gone = pruneSessions(ctx.root, new Date(Date.now() - days * 86_400_000), dry);
-    if (ctx.json) ctx.out(`${toJson({ write: !dry, removed: gone })}\n`);
+    if (ctx.json) ctx.out(`${toJson({ write: !dry, removed: gone }, ctx.jsonFormat)}\n`);
     else {
       for (const g of gone) ctx.out(`  ${dry ? 'would remove' : '- removed'} session:${g}\n`);
       ctx.out(`${dry ? 'Dry run: ' : ''}${gone.length} session${gone.length === 1 ? '' : 's'} ${dry ? 'would be' : ''} removed.\n`.replace('  ', ' '));

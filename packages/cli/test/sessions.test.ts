@@ -199,6 +199,30 @@ describe('tg sessions', () => {
     expect(found[0].snippet).toContain("don't store tokens on disk");
   });
 
+  // @lat: [[tests/cli-core#Output and exit codes#JSON formats]]
+  // @tg: verifies:: [[openspec:tg-cli#Output and exit codes#JSON formats]] {level: integration}
+  it('lays out the JSON of every sessions command as --json=<format> says', async () => {
+    const { root, env } = setup({ enabled: true });
+    // Indexed once first, so each command prints the same document both times it runs.
+    await tg(root, env, 'sessions', 'index');
+    const runs = [
+      ['sessions', 'enable', '--dry-run'],
+      ['sessions', 'index'],
+      ['sessions', 'list'],
+      ['sessions', 'show', 'session:claude/5f1c2a9e#t1', '--context', '0'],
+      ['sessions', 'search', 'tokens'],
+      ['sessions', 'status'],
+      ['sessions', 'prune', '--older-than', '9999', '--dry-run'],
+    ];
+    for (const args of runs) {
+      const minified = await tg(root, env, '--json=minify', ...args);
+      expect(minified.err, args.join(' ')).toBe('');
+      expect(minified.out, args.join(' ')).toMatch(/^[^\n]+\n$/);
+      const pretty = await tg(root, env, '--json', ...args);
+      expect(pretty.out, args.join(' ')).toBe(`${JSON.stringify(JSON.parse(minified.out), null, 2)}\n`);
+    }
+  });
+
   // @tg: verifies:: [[openspec:tg-sessions#Transcript text is data#Injection in a fetched page]]
   // @lat: [[tests/tg-sessions#Quoted tool output]]
   it('quotes a tool result holding a fence inside a longer fence, marked as tool output', async () => {

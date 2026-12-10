@@ -17,7 +17,7 @@ const dismissCommand = command({
     }
     try {
       const ids = dismiss(ctx.root, args, flags.get('reason'));
-      ctx.out(ctx.json ? `${toJson({ dismissed: ids })}\n` : `Dismissed ${ids.join(', ')}.\n`);
+      ctx.out(ctx.json ? `${toJson({ dismissed: ids }, ctx.jsonFormat)}\n` : `Dismissed ${ids.join(', ')}.\n`);
       return EXIT_OK;
     } catch (e) {
       if (!(e instanceof HarvestInputError)) throw e;
@@ -66,7 +66,7 @@ const list = command({
         limit: flags.get('limit'),
         proposedBy: flags.get('proposed-by'),
       });
-      ctx.out(ctx.json || flags.get('format') === 'json' ? `${toJson(h)}\n` : harvestMarkdown(h));
+      ctx.out(ctx.json || flags.get('format') === 'json' ? `${toJson(h, ctx.jsonFormat)}\n` : harvestMarkdown(h));
       return EXIT_OK;
     } catch (e) {
       if (!(e instanceof HarvestInputError)) throw e;

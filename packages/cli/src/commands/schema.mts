@@ -36,7 +36,7 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
   writeFileSync(out, ttl);
   const counts = { types: set.schemas.size, edgeTypes: set.edgeTypes.size };
   if (ctx.json) {
-    ctx.out(`${toJson({ out, format, ...counts, diagnostics: set.diagnostics, ...(owl ? { losses: owl.losses } : {}) })}\n`);
+    ctx.out(`${toJson({ out, format, ...counts, diagnostics: set.diagnostics, ...(owl ? { losses: owl.losses } : {}) }, ctx.jsonFormat)}\n`);
     return EXIT_OK;
   }
   const lines =
@@ -90,7 +90,7 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
   const code = plan.conflicts.length ? EXIT_FINDINGS : EXIT_OK;
   if (ctx.json) {
     const report = 'losses' in imp ? { losses: imp.losses } : { dropped: imp.dropped };
-    ctx.out(`${toJson({ file, types: imp.types.length, edgeTypes: imp.edgeTypes.length, writes: plan.writes.map(({ text: _t, ...w }) => w), unchanged: plan.unchanged, conflicts: plan.conflicts, warnings: plan.warnings, ...report })}\n`);
+    ctx.out(`${toJson({ file, types: imp.types.length, edgeTypes: imp.edgeTypes.length, writes: plan.writes.map(({ text: _t, ...w }) => w), unchanged: plan.unchanged, conflicts: plan.conflicts, warnings: plan.warnings, ...report }, ctx.jsonFormat)}\n`);
     return code;
   }
   const lines = [`Imported ${imp.types.length} type${imp.types.length === 1 ? '' : 's'} and ${imp.edgeTypes.length} edge type${imp.edgeTypes.length === 1 ? '' : 's'} from ${relative(ctx.cwd, file)}.`];
