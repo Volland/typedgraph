@@ -6,7 +6,7 @@ import { run } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
 
 function folder(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'tg-inverses-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tg-sync-'));
   for (const [p, t] of Object.entries(files)) {
     mkdirSync(join(dir, p, '..'), { recursive: true });
     writeFileSync(join(dir, p), t);
@@ -27,36 +27,54 @@ const VAULT = {
   'Acme.md': '# Acme\n',
 };
 
-// @tg: verifies:: [[tests/inverse-edges#tg inverses writes on request]] {level: integration}
-// @lat: [[tests/inverse-edges#tg inverses writes on request]]
+// @tg: verifies:: [[tests/inverse-edges#tg sync writes on request]] {level: integration}
+// @lat: [[tests/inverse-edges#tg sync writes on request]]
 it('lists missing ends as a dry run and writes them with --write', async () => {
   const dir = folder(VAULT);
-  const dry = await tg(dir, 'inverses');
+  const dry = await tg(dir, 'sync');
   expect(dry.code).toBe(1);
   expect(dry.out).toContain('add    Acme.md: - hasEmployee:: [[Ada]] {role: engineer}  (from Ada.md:1)');
   expect(readFileSync(join(dir, 'Acme.md'), 'utf8')).toBe('# Acme\n');
-  const wrote = await tg(dir, 'inverses', '--write', '--heading', 'Links');
+  const wrote = await tg(dir, 'sync', '--write', '--heading', 'Links');
   expect(wrote.code).toBe(0);
   expect(readFileSync(join(dir, 'Acme.md'), 'utf8')).toBe('# Acme\n\n## Links\n\n- hasEmployee:: [[Ada]] {role: engineer}\n');
-  const again = await tg(dir, 'inverses');
+  const again = await tg(dir, 'sync');
   expect(again.code).toBe(0);
   expect(again.out).toContain('Every inverse and symmetric edge is written on both ends.');
 });
 
-// @tg: verifies:: [[tests/inverse-edges#tg inverses writes on request]] {level: integration}
-// @lat: [[tests/inverse-edges#tg inverses writes on request]]
+// @tg: verifies:: [[tests/inverse-edges#tg sync writes on request]] {level: integration}
+// @lat: [[tests/inverse-edges#tg sync writes on request]]
 it('takes the placement and the two sources of truth at run time', async () => {
   const dir = folder({ ...VAULT, 'Acme.md': '- hasEmployee:: [[Ada]] {role: manager}\n- hasEmployee:: [[Bob]]\n', 'Bob.md': '' });
   utimesSync(join(dir, 'Ada.md'), 1000, 1000);
   utimesSync(join(dir, 'Bob.md'), 1000, 1000);
   utimesSync(join(dir, 'Acme.md'), 2000, 2000);
-  const r = await tg(dir, '--json', 'inverses', '--property-winner', 'last-edited', '--deletion-winner', 'last-edited', '--placement', 'frontmatter');
+  const r = await tg(dir, '--json', 'sync', '--property-winner', 'last-edited', '--deletion-winner', 'last-edited', '--placement', 'frontmatter');
   const actions = (JSON.parse(r.out) as { actions: { kind: string; path: string }[] }).actions;
   expect(actions.map((a) => [a.kind, a.path]).sort()).toEqual([
     ['add', 'Bob.md'],
     ['update', 'Ada.md'],
   ]);
-  await tg(dir, 'inverses', '--write', '--placement', 'frontmatter');
+  await tg(dir, 'sync', '--write', '--placement', 'frontmatter');
   expect(readFileSync(join(dir, 'Bob.md'), 'utf8')).toBe('---\nworksAt: "[[Acme]]"\n---\n');
-  expect((await tg(dir, 'inverses', '--placement', 'sideways')).code).toBe(2);
+  expect((await tg(dir, 'sync', '--placement', 'sideways')).code).toBe(2);
+});
+
+// @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Run from the CLI as tg sync]]
+// @tg: verifies:: [[tests/inverse-edges#tg inverses is an alias of tg sync]] {level: integration}
+// @lat: [[tests/inverse-edges#tg inverses is an alias of tg sync]]
+it('still runs as tg inverses and lists that alias in its help', async () => {
+  const dir = folder(VAULT);
+  const viaAlias = await tg(dir, 'inverses');
+  expect(viaAlias).toEqual(await tg(dir, 'sync'));
+  expect(viaAlias.code).toBe(1);
+  await tg(dir, 'inverses', '--write');
+  expect(readFileSync(join(dir, 'Acme.md'), 'utf8')).toContain('- hasEmployee:: [[Ada]] {role: engineer}');
+  for (const args of [['sync', '--help'], ['inverses', '--help'], ['help', 'inverses']]) {
+    const help = await tg(dir, '--no-color', ...args);
+    expect(help.code).toBe(0);
+    expect(help.out).toMatch(/^Usage: tg sync /);
+    expect(help.out).toContain('\nAliases: inverses\n');
+  }
 });

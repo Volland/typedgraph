@@ -6,7 +6,7 @@ import { st, type StyledText } from './cli/styling.mjs';
 
 export { configFolder, schemaFolderProblem };
 
-/** `--vault`, shared by every command that reads a vault folder (`validate`, `inverses`, `export`, `schema`). */
+/** `--vault`, shared by every command that reads a vault folder (`validate`, `sync`, `export`, `schema`). */
 export const VAULT_FLAG = flag({
   kind: 'string',
   placeholder: 'dir',
