@@ -2,6 +2,12 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## Unreleased
+
+### Added
+
+- **`tg ontology` lists its schema files.** The header counts the schema notes read, and a new `Schema files` block lists each one with the types and edge types it declares, so you can see where a declaration comes from at a glance. `--json` and the `tg_ontology` MCP tool give the same list as `files`.
+
 ## 0.39.1 — 2026-12-15
 
 Two fixes to CLI help, contributed by Lukas Waslowski ([@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7)). Thank you!

@@ -515,11 +515,15 @@ A typed edge line in a section of the docs folder, of the form `type:: [[target]
 - **THEN** no typed edge is added for it
 
 ### Requirement: Ontology listing
-`tg ontology [--schema-folder Types] [--ignore missing-ontology] [--json]` SHALL list the types and edge types declared by the schema notes directly in the schema folder of the project root (`Types/` by default): for each type its properties with kind, allowed values, default and whether required, its allowed edges with target types, and the declaring note; for each edge type its source and target types, properties and declaring note. With no schema notes, because the folder is missing or no markdown note directly inside it has frontmatter that parses as a YAML mapping, it SHALL print the "No ontology declared" message of [[openspec:tg-cli#Schema folder required]] to stderr, write nothing to stdout even with `--json`, and exit 2. With `--ignore missing-ontology`, or when the schema notes declare nothing, it SHALL say that no types or edge types are declared and exit 0. The same listing SHALL be available to MCP clients as the `tg_ontology` tool, which reports a missing ontology as an error.
+`tg ontology [--schema-folder Types] [--ignore missing-ontology] [--json]` SHALL list the types and edge types declared by the schema notes directly in the schema folder of the project root (`Types/` by default): for each type its properties with kind, allowed values, default and whether required, its allowed edges with target types, and the declaring note; for each edge type its source and target types, properties and declaring note. Before the types it SHALL list every schema note it read, with how many types and edge types each declares, and its header SHALL count the schema notes as well as the types and edge types; `--json` SHALL give the same list as `files`. With no schema notes, because the folder is missing or no markdown note directly inside it has frontmatter that parses as a YAML mapping, it SHALL print the "No ontology declared" message of [[openspec:tg-cli#Schema folder required]] to stderr, write nothing to stdout even with `--json`, and exit 2. With `--ignore missing-ontology`, or when the schema notes declare nothing, it SHALL say that no types or edge types are declared and exit 0. The same listing SHALL be available to MCP clients as the `tg_ontology` tool, which reports a missing ontology as an error.
 
 #### Scenario: Code ontology listed
 - **WHEN** `tg ontology --json` runs in a project set up by `tg init`
 - **THEN** it lists six types including `Decision` with property `status` and eleven edge types including `motivated_by` from `Decision` to `Constraint`, `Concept` and `Decision`
+
+#### Scenario: Schema files listed
+- **WHEN** `tg ontology` runs with three schema notes in `Types/`, one of which declares only an edge type
+- **THEN** its header reads `3 schema files`, and under `Schema files` each note is listed with its counts, such as `Types/links.md (0 types, 1 edge type)`
 
 #### Scenario: No ontology
 - **WHEN** `tg ontology` runs in a project without a `Types/` folder, or whose only note in `Types/` has frontmatter that is not valid YAML
