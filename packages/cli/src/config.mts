@@ -15,14 +15,14 @@ export const VAULT_FLAG = flag({
 /** `--schema-folder`, shared by every command that reads or writes the ontology. */
 export const SCHEMA_FOLDER_FLAG = flag({
   kind: 'string',
-  placeholderRaw: 'Types',
+  placeholderRaw: [['cliDefault', 'Types']],
   description: 'folder of the schema notes (else schemaFolder in .tg/config.json, else Types/)',
 });
 
 /** `--templates-folder`, shared by every command that writes the type templates. */
 export const TEMPLATES_FOLDER_FLAG = flag({
   kind: 'string',
-  placeholderRaw: 'Templates',
+  placeholderRaw: [['cliDefault', 'Templates']],
   description: 'folder of the type template notes (else templatesFolder in .tg/config.json, else Templates/)',
 });
 
