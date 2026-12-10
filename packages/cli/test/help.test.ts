@@ -1,7 +1,7 @@
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { run, type Command, type FlagInfo } from '../src/cli.mjs';
-import { argRows, commandHelpText, exitCodeRows, helpText, LINE_WIDTH, MAX_LABEL_WIDTH, optionLines, usageLines, usageText, wrap } from '../src/cli/help.mjs';
+import { argRows, commandHelpText, exitCodeRows, helpText, LINE_WIDTH, MAX_LABEL_WIDTH, optionLines, ROW_INDENT, usageLines, usageText, wrap } from '../src/cli/help.mjs';
 import { globalRegistry } from '../src/cli/registry.mjs';
 import { EXIT_ERROR, EXIT_OK } from '../src/cli.mjs';
 import { createFormatter, EMPTY_STYLE_OPTIONS, setMockTheme, type StyleOptions } from '../src/colors.mjs';
@@ -34,14 +34,14 @@ describe('helpText', () => {
         'map, check and query docs and code as a typed graph',
         '',
         'Options:',
-        '  --dir <path>    project root',
-        '  --json          machine-readable output',
-        '  -h, --help      show help',
+        '   --dir <path>    project root',
+        '   --json          machine-readable output',
+        '   -h, --help      show help',
         '',
         'Commands:',
-        '  check           check things',
-        '  mcp             mcp things',
-        '  reindexing-all  reindexing-all things',
+        '   check           check things',
+        '   mcp             mcp things',
+        '   reindexing-all  reindexing-all things',
         '',
         'Run tg help <command> or tg <command> --help for its options.',
         '',
@@ -50,10 +50,10 @@ describe('helpText', () => {
   });
 
   it('aligns the commands with a wider option label, and pads short labels to eight characters', () => {
-    expect(helpText([command('ab'), command('c')], GLOBALS)).toContain('\n  ab            ab things\n  c             c things\n');
+    expect(helpText([command('ab'), command('c')], GLOBALS)).toContain('\n   ab            ab things\n   c             c things\n');
     const short = helpText([command('ab'), command('c')], { json: GLOBALS.json! });
-    expect(short).toContain('\n  --json    machine-readable output\n');
-    expect(short).toContain('\n  ab        ab things\n  c         c things\n');
+    expect(short).toContain('\n   --json    machine-readable output\n');
+    expect(short).toContain('\n   ab        ab things\n   c         c things\n');
   });
 
   // @lat: [[tests/cli-core#Help#Wrapped command summaries]]
@@ -62,9 +62,9 @@ describe('helpText', () => {
     const summary = 'Find the things a project declares, then check each of them against the schema notes it names';
     const text = helpText([command('check', { summary }), command('ab')], GLOBALS);
     // The column is as wide as --dir <path>, the widest global option label.
-    const indent = ' '.repeat(16);
+    const indent = ' '.repeat(17);
     expect(text).toContain(
-      ['Commands:', '  ab            ab things', '  check         Find the things a project declares, then check each of them', `${indent}against the schema notes it names`, ''].join('\n'),
+      ['Commands:', '   ab            ab things', '   check         Find the things a project declares, then check each of them', `${indent}against the schema notes it names`, ''].join('\n'),
     );
     for (const line of text.split('\n')) expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);
   });
@@ -103,19 +103,19 @@ describe('helpText', () => {
     expect(text).toContain(
       [
         'Options:',
-        '  --json    machine-readable output',
+        '   --json    machine-readable output',
         '',
         'Commands:',
-        '  help      help things',
-        '  init      init things',
+        '   help      help things',
+        '   init      init things',
         '',
         'Search and read the graph:',
-        '  refs      refs things',
-        '  search    search things',
+        '   refs      refs things',
+        '   search    search things',
         '',
         'Trace between code and requirements:',
-        '  impact    impact things',
-        '  trace     trace things',
+        '   impact    impact things',
+        '   trace     trace things',
         '',
         'Run tg help',
       ].join('\n'),
@@ -136,14 +136,14 @@ describe('helpText', () => {
   it('leaves out the Commands section when every command has a group', () => {
     const text = helpText([command('search', { group: 'Search' })], { json: GLOBALS.json! });
     expect(text).not.toContain('Commands:');
-    expect(text).toContain('\nSearch:\n  search    search things\n\n');
+    expect(text).toContain('\nSearch:\n   search    search things\n\n');
   });
 
   // @lat: [[tests/cli-core#Help#Deprecated options]]
   it('lists deprecated global options in a section of their own, in the same column', () => {
     const text = helpText([command('check')], { ...GLOBALS, 'old-flag': { kind: 'bool', deprecated: true, description: 'same as --json' } });
     expect(text).toContain(
-      ['Options:', '  --dir <path>  project root', '  --json        machine-readable output', '  -h, --help    show help', '', 'Deprecated options:', '  --old-flag    same as --json', '', 'Commands:'].join('\n'),
+      ['Options:', '   --dir <path>  project root', '   --json        machine-readable output', '   -h, --help    show help', '', 'Deprecated options:', '   --old-flag    same as --json', '', 'Commands:'].join('\n'),
     );
   });
 });
@@ -164,13 +164,13 @@ describe('commandHelpText', () => {
         'export things',
         '',
         'Options:',
-        '  --templates-folder Templates  template notes',
-        '  --force                       overwrite',
+        '   --templates-folder Templates  template notes',
+        '   --force                       overwrite',
         '',
         'Global options:',
-        '  --dir <path>                  project root',
-        '  --json                        machine-readable output',
-        '  -h, --help                    show help',
+        '   --dir <path>                  project root',
+        '   --json                        machine-readable output',
+        '   -h, --help                    show help',
         '',
       ].join('\n'),
     );
@@ -184,9 +184,9 @@ describe('commandHelpText', () => {
         'check things',
         '',
         'Global options:',
-        '  --dir <path>  project root',
-        '  --json        machine-readable output',
-        '  -h, --help    show help',
+        '   --dir <path>  project root',
+        '   --json        machine-readable output',
+        '   -h, --help    show help',
         '',
       ].join('\n'),
     );
@@ -217,17 +217,17 @@ describe('commandHelpText', () => {
     const options = commandHelpText(cmd, {}).split('Options:\n')[1]!.trimEnd();
     expect(options).toBe(
       [
-        '  --limit <n>        placeholder over default',
-        '  --level low|high   choices over default',
-        '  --size 5           default',
-        '  --out <file>       placeholder',
-        '  --mode fast|full   choices',
-        '  --parts a|b[,...]  list',
-        '  --named <how>      placeholder wins',
-        '  --folder Types     raw placeholder wins',
-        '  --raw <value>      no name',
-        '  --bare <value>',
-        '  -q, --quiet        say less',
+        '   --limit <n>        placeholder over default',
+        '   --level low|high   choices over default',
+        '   --size 5           default',
+        '   --out <file>       placeholder',
+        '   --mode fast|full   choices',
+        '   --parts a|b[,...]  list',
+        '   --named <how>      placeholder wins',
+        '   --folder Types     raw placeholder wins',
+        '   --raw <value>      no name',
+        '   --bare <value>',
+        '   -q, --quiet        say less',
       ].join('\n'),
     );
   });
@@ -237,9 +237,9 @@ describe('commandHelpText', () => {
   it('lists a global option the command overrides only among its own options', () => {
     const cmd = command('validate', { flags: { json: { kind: 'bool', description: 'findings as JSON' } } });
     const text = commandHelpText(cmd, GLOBALS);
-    expect(text).toContain('Options:\n  --json        findings as JSON\n');
+    expect(text).toContain('Options:\n   --json        findings as JSON\n');
     expect(text).not.toContain('machine-readable output');
-    expect(text).toContain('Global options:\n  --dir <path>  project root\n  -h, --help    show help\n');
+    expect(text).toContain('Global options:\n   --dir <path>  project root\n   -h, --help    show help\n');
   });
 
   // @lat: [[tests/cli-core#Help#Sub-commands in help]]
@@ -264,17 +264,17 @@ describe('commandHelpText', () => {
         'write SHACL',
         '',
         'Subcommands:',
-        '  schema export      write the shapes',
-        '  schema export now  now things',
+        '   schema export      write the shapes',
+        '   schema export now  now things',
         '',
         'Arguments:',
-        '  <out.ttl>          file to write',
+        '   <out.ttl>          file to write',
         '',
         'Options:',
-        '  --base <iri>       base IRI',
+        '   --base <iri>       base IRI',
         '',
         'Global options:',
-        '  --json             machine-readable output',
+        '   --json             machine-readable output',
         '',
       ].join('\n'),
     );
@@ -300,14 +300,14 @@ describe('commandHelpText', () => {
         'hook things',
         '',
         'Subcommands:',
-        '  hook stop   stop things',
+        '   hook stop   stop things',
         '',
         'Agents:',
-        '  hook start  start things',
+        '   hook start  start things',
         '',
         'Later:',
-        '  hook zeta   zeta things',
-        '  hook alpha  alpha things',
+        '   hook zeta   zeta things',
+        '   hook alpha  alpha things',
         '',
       ].join('\n'),
     );
@@ -322,14 +322,14 @@ describe('exit codes', () => {
     const text = commandHelpText(command('check', { flags: { strict: { kind: 'bool', description: 'fail on warnings' } }, exitCodes: codes }), GLOBALS);
     expect(text.split('Global options:\n')[1]!.trimEnd()).toBe(
       [
-        '  --dir <path>  project root',
-        '  --json        machine-readable output',
-        '  -h, --help    show help',
+        '   --dir <path>  project root',
+        '   --json        machine-readable output',
+        '   -h, --help    show help',
         '',
         'Exit codes:',
-        '  0             all checks passed',
-        '  1             findings',
-        '  2             usage error',
+        '   0             all checks passed',
+        '   1             findings',
+        '   2             usage error',
       ].join('\n'),
     );
     expect(commandHelpText(command('plain'), GLOBALS)).not.toContain('Exit codes:');
@@ -351,9 +351,9 @@ describe('exit codes', () => {
   // @lat: [[tests/cli-core#Help#Exit codes]]
   it("shows a main command's exit codes as its parent's, and the parent's own when the main command has none", () => {
     const withMain = command('ontology', { subCommands: { '': command('', { exitCodes: { 0: 'listed' } }), check: command('check') } });
-    expect(commandHelpText(withMain, {})).toMatch(/Exit codes:\n {2}0 +listed\n/);
+    expect(commandHelpText(withMain, {})).toMatch(/Exit codes:\n {3}0 +listed\n/);
     const onParent = command('hook', { exitCodes: { 0: 'handled' }, subCommands: { '': command(''), claude: command('claude') } });
-    expect(commandHelpText(onParent, {})).toMatch(/Exit codes:\n {2}0 +handled\n/);
+    expect(commandHelpText(onParent, {})).toMatch(/Exit codes:\n {3}0 +handled\n/);
   });
 });
 
@@ -375,17 +375,17 @@ describe('deprecated options', () => {
         'init things',
         '',
         'Options:',
-        '  --dry-run         write nothing',
+        '   --dry-run         write nothing',
         '',
         'Deprecated options:',
-        '  --write           no effect',
-        '  --no-ontology     same as --skip ontology',
+        '   --write           no effect',
+        '   --no-ontology     same as --skip ontology',
         '',
         'Global options:',
-        '  --json            machine-readable output',
+        '   --json            machine-readable output',
         '',
         'Deprecated global options:',
-        '  --legacy <value>  old global',
+        '   --legacy <value>  old global',
         '',
       ].join('\n'),
     );
@@ -417,23 +417,23 @@ describe('option groups', () => {
         'search things',
         '',
         'Options:',
-        '  --query <value>  the query',
+        '   --query <value>  the query',
         '',
         'Output:',
-        '  --out <file>     write to a file',
+        '   --out <file>     write to a file',
         '',
         'Ranking:',
-        '  --limit <n>      most results',
-        '  --lexical        skip embeddings',
+        '   --limit <n>      most results',
+        '   --lexical        skip embeddings',
         '',
         'Deprecated options:',
-        '  --old            same as --lexical',
+        '   --old            same as --lexical',
         '',
         'Global options:',
-        '  --json           machine-readable output',
+        '   --json           machine-readable output',
         '',
         'Deprecated global options:',
-        '  --legacy         old global',
+        '   --legacy         old global',
         '',
       ].join('\n'),
     );
@@ -449,13 +449,13 @@ describe('option groups', () => {
     expect(text).toContain(
       [
         'Options:',
-        '  --json          machine-readable output',
+        '   --json          machine-readable output',
         '',
         'Colors:',
-        '  --theme <name>  color theme',
+        '   --theme <name>  color theme',
         '',
         'Deprecated options:',
-        '  --old           old flag',
+        '   --old           old flag',
         '',
         'Commands:',
       ].join('\n'),
@@ -465,7 +465,7 @@ describe('option groups', () => {
   it('leaves out the Options section when every current option has a group', () => {
     const text = commandHelpText(command('x', { flags: { all: { kind: 'bool', group: 'A', description: 'a' } } }), {});
     expect(text).not.toContain('Options:');
-    expect(text).toContain('A:\n  --all  a\n');
+    expect(text).toContain('A:\n   --all  a\n');
   });
 });
 
@@ -528,7 +528,7 @@ describe('usageLines', () => {
     const color: FlagInfo = { kind: 'optional-bool', description: 'colour the output' };
     const cmd = command('paint', { flags: { 'my-flag': { kind: 'optional-bool' }, color, c: color } });
     expect(usageLines(cmd)).toEqual(['tg paint [--[no-]my-flag] [-c|--[no-]color]']);
-    expect(commandHelpText(cmd, {}).split('Options:\n')[1]!.trimEnd()).toBe(['  --[no-]my-flag', '  -c, --[no-]color  colour the output'].join('\n'));
+    expect(commandHelpText(cmd, {}).split('Options:\n')[1]!.trimEnd()).toBe(['   --[no-]my-flag', '   -c, --[no-]color  colour the output'].join('\n'));
   });
 
   // @lat: [[tests/cli-core#Help#Generated usage]]
@@ -557,14 +557,14 @@ describe('optionLines', () => {
       { label: long, description: 'Description for the very long option.' },
       { label: '--bare', description: '' },
     ]);
-    const indent = ' '.repeat(2 + '--option <dir>'.length + 2);
+    const indent = ' '.repeat(ROW_INDENT + '--option <dir>'.length + 2);
     expect(lines).toEqual([
-      '  --option <dir>  Description, with some wrapping if necessary. Description,',
+      '   --option <dir>  Description, with some wrapping if necessary. Description,',
       `${indent}with some wrapping if necessary. Description, with some`,
       `${indent}wrapping if necessary.`,
-      `  ${long}`,
+      `   ${long}`,
       `${indent}Description for the very long option.`,
-      '  --bare',
+      '   --bare',
     ]);
     expect(Math.max(...lines.map((l) => l.length))).toBeLessThanOrEqual(LINE_WIDTH);
   });
@@ -574,8 +574,8 @@ describe('optionLines', () => {
       { label: '-a', description: 'short' },
       { label: '-'.repeat(MAX_LABEL_WIDTH + 1), description: 'long' },
     ]);
-    expect(lines[0]).toBe('  -a  short');
-    expect(lines[2]).toBe('      long');
+    expect(lines[0]).toBe('   -a  short');
+    expect(lines[2]).toBe('       long');
   });
 });
 
@@ -632,7 +632,7 @@ describe('colored help', () => {
         `${as('cliModifier', '[')}${as('cliFlag', '--out')} ${as('cliPlaceholder', '<file>')}${as('cliModifier', ']')}`,
     );
     for (const heading of ['Subcommands:', 'Arguments:', 'Options:', 'Global options:']) expect(colored).toContain(`\n${as('cliHeading', heading)}\n`);
-    expect(colored).toContain(`  ${as('cliCommand', 'schema export')}`);
+    expect(colored).toContain(`   ${as('cliCommand', 'schema export')}`);
     expect(colored).toContain(`${as('cliFlag', '-h')}, ${as('cliFlag', '--help')}`);
     expect(colored).toContain(as('cliDescription', 'write here'));
     expect(colored).toContain(as('cliDescription', 'input file'));
@@ -640,7 +640,7 @@ describe('colored help', () => {
     const main = helpText([command('check')], GLOBALS, fmt);
     expect(stripVTControlCharacters(main)).toBe(helpText([command('check')], GLOBALS));
     expect(main).toContain(`${as('cliModifier', '[')}${as('cliPlaceholder', '<options>')}${as('cliModifier', ']')} ${as('cliPlaceholder', '<command>')}`);
-    expect(main).toContain(`  ${as('cliCommand', 'check')}`);
+    expect(main).toContain(`   ${as('cliCommand', 'check')}`);
     expect(main).toContain(`${as('cliFlag', '--dir')} ${as('cliPlaceholder', '<path>')}`);
   });
 
@@ -691,7 +691,7 @@ describe('colored help', () => {
         `${as('cliModifier', '[')}${as('cliFlag', '--size')} ${as('cliEnum', '5')}${as('cliModifier', ']')}`,
     );
     const help = commandHelpText(cmd, {}, ['schema'], fmt);
-    expect(help).toContain(`  ${as('cliFlag', '--layout')} ${enums('auto', 'per-type', 'single')}  `);
+    expect(help).toContain(`   ${as('cliFlag', '--layout')} ${enums('auto', 'per-type', 'single')}  `);
     expect(stripVTControlCharacters(help)).toBe(commandHelpText(cmd, {}, ['schema']));
   });
 

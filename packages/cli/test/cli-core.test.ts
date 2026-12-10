@@ -154,22 +154,22 @@ it('prints a command\'s options and the global options for --help and tg help', 
       'command with options',
       '',
       'Options:',
-      '  --limit 5       number of results',
-      '  --target <dir>  where to write',
-      '  --raw <value>',
-      '  --quiet         say less',
+      '   --limit 5       number of results',
+      '   --target <dir>  where to write',
+      '   --raw <value>',
+      '   --quiet         say less',
       '',
       'Global options:',
-      '  --dir <path>    project root (default: nearest lat.md/, tg.md/ or .tg/ above',
-      '                  the cwd)',
-      '  --json          machine-readable output',
-      '  --no-color      disable color',
-      '  --theme <name>  color theme: default, monochrome, bright, nocturne, daylight,',
-      '                  pastel, signal (default: default), or the path of a theme file',
-      '                  (./my-theme.json)',
-      '  --verbose       extra diagnostics',
-      '  -V, --version   print the version',
-      '  -h, --help      show help',
+      '   --dir <path>    project root (default: nearest lat.md/, tg.md/ or .tg/ above',
+      '                   the cwd)',
+      '   --json          machine-readable output',
+      '   --no-color      disable color',
+      '   --theme <name>  color theme: default, monochrome, bright, nocturne, daylight,',
+      '                   pastel, signal (default: default), or the path of a theme',
+      '                   file (./my-theme.json)',
+      '   --verbose       extra diagnostics',
+      '   -V, --version   print the version',
+      '   -h, --help      show help',
       '',
     ].join('\n'),
   );
@@ -206,11 +206,11 @@ it('follows sub-command names in tg help and --help', async () => {
   const text = viaCommand.outs.join('');
   expect(viaFlag.outs.join('')).toBe(text);
   expect(text).toContain('Usage: tg parent export <out> [--base <value>]\n\nexport things\n');
-  expect(text).toContain('Arguments:\n  <out>');
+  expect(text).toContain('Arguments:\n   <out>');
   expect(text).not.toContain('for import');
   const top = io(dir);
   expect(await run(['help', 'parent'], top)).toBe(0);
-  expect(top.outs.join('')).toContain('Subcommands:\n  parent export   export things\n  parent import   import things\n');
+  expect(top.outs.join('')).toContain('Subcommands:\n   parent export   export things\n   parent import   import things\n');
   const unknown = io(dir);
   expect(await run(['help', 'parent', 'frobnicate'], unknown)).toBe(2);
   expect(unknown.errs.join('')).toContain('unknown command "parent frobnicate"');
@@ -264,8 +264,8 @@ it("runs subCommands[''] without a sub-command, lists it first in help with its 
   expect(await run(['help', 'fallback'], h)).toBe(0);
   const text = h.outs.join('');
   expect(text).toContain('Usage: tg fallback [--all]\n       tg fallback group leaf\n');
-  expect(text).toMatch(/\nSubcommands:\n  fallback +the main command\n  fallback group +only groups\n/);
-  expect(text).toMatch(/\nOptions:\n  --all\n/);
+  expect(text).toMatch(/\nSubcommands:\n   fallback +the main command\n   fallback group +only groups\n/);
+  expect(text).toMatch(/\nOptions:\n   --all\n/);
   expect(() => command({ name: 'both', summary: 'both', subCommands: {}, run: () => 0 })).toThrow(
     `command "both" declares both run and subCommands; declare its main command as subCommands['']`,
   );

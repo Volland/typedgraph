@@ -96,6 +96,9 @@ export function optionRows(flags: Record<string, FlagInfo>): Row[] {
 /** Widest label that still gets its description on the same line; a longer label stands on a line of its own. */
 export const MAX_LABEL_WIDTH = 30;
 
+/** Spaces before each row of a help section: an option, command, sub-command, argument or exit code. */
+export const ROW_INDENT = 3;
+
 /** Width that descriptions wrap at, indentation included. */
 export const LINE_WIDTH = 80;
 
@@ -131,13 +134,14 @@ export function wrap(text: string, width: number): string[] {
  */
 export function optionLines(rows: readonly Row[], width = labelWidth(rows), fmt?: Formatter<StyleOptions>): string[] {
   const column = Math.min(width, MAX_LABEL_WIDTH);
-  const indent = ' '.repeat(2 + column + 2);
+  const start = ' '.repeat(ROW_INDENT);
+  const indent = ' '.repeat(ROW_INDENT + column + 2);
   const describe = (text: string) => render([['cliDescription', text]], fmt);
   return rows.flatMap((r) => {
     const label = render(r.pieces ?? [r.label], fmt);
-    if (!r.description) return [`  ${label}`];
+    if (!r.description) return [`${start}${label}`];
     const [first = '', ...rest] = wrap(r.description, Math.max(20, LINE_WIDTH - indent.length)).map(describe);
-    const head = r.label.length <= column ? [`  ${label}${' '.repeat(column - r.label.length)}  ${first}`] : [`  ${label}`, indent + first];
+    const head = r.label.length <= column ? [`${start}${label}${' '.repeat(column - r.label.length)}  ${first}`] : [`${start}${label}`, indent + first];
     return [...head, ...rest.map((l) => indent + l)];
   });
 }
