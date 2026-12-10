@@ -1,16 +1,30 @@
-import { command, EXIT_ERROR, EXIT_OK, printHelp, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, printHelp, register, type Command } from '../cli.mjs';
+
+/**
+ * The help topics, `tg help <topic>`: sub-commands of `help` that declare `help` instead of `run`. `tg help` lists them
+ * under `Additional help topics:`.
+ */
+export const HELP_TOPICS: Command[] = [];
 
 // @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
+// @tg: implements:: [[openspec:tg-cli#Help topics]]
 export const help = command({
   name: 'help',
-  summary: 'Show the options of a command (tg help <command>), or this overview',
-  args: [{ name: 'command', kind: 'string', variadic: true, description: 'command, then sub-commands, to describe (default: all commands)' }],
+  summary: 'Show the options of a command (tg help <command>), a help topic (tg help <topic>), or this overview',
   noProject: true,
-  exitCodes: {
-    [EXIT_OK]: 'help printed',
-    [EXIT_ERROR]: 'unknown command',
+  subCommands: {
+    '': command({
+      name: '',
+      summary: 'Show the options of a command (tg help <command>), a help topic (tg help <topic>), or this overview',
+      args: [{ name: 'command', kind: 'string', variadic: true, description: 'command, then sub-commands, or a help topic to describe (default: all commands)' }],
+      exitCodes: {
+        [EXIT_OK]: 'help printed',
+        [EXIT_ERROR]: 'unknown command or help topic',
+      },
+      run: (ctx, args) => printHelp(args, ctx),
+    }),
+    ...Object.fromEntries(HELP_TOPICS.map((t) => [t.name, t])),
   },
-  run: (ctx, args) => printHelp(args, ctx),
 });
 
 register(help);

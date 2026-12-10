@@ -1,7 +1,7 @@
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { run, type Command, type FlagInfo } from '../src/cli.mjs';
-import { aliasLines, argRows, commandHelpText, exitCodeRows, helpText, LINE_WIDTH, MAX_LABEL_WIDTH, optionLines, ROW_INDENT, usageLines, usageText, wrap } from '../src/cli/help.mjs';
+import { helpTopics, run, type Command, type FlagInfo } from '../src/cli.mjs';
+import { aliasLines, argRows, commandHelpText, exitCodeRows, helpText, LINE_WIDTH, topicHelpText, topicText, MAX_LABEL_WIDTH, optionLines, ROW_INDENT, usageLines, usageText, wrap } from '../src/cli/help.mjs';
 import { globalRegistry } from '../src/cli/registry.mjs';
 import { EXIT_ERROR, EXIT_OK } from '../src/cli.mjs';
 import { createFormatter, EMPTY_STYLE_OPTIONS, setMockTheme, type StyleOptions } from '../src/colors.mjs';
@@ -19,8 +19,63 @@ const GLOBALS: Record<string, FlagInfo> = {
 
 function command(name: string, extra: Partial<Command> = {}): Command {
   // A command with sub-commands has no run of its own: its main command is subCommands[''].
-  return { name, summary: `${name} things`, ...(extra.subCommands ? {} : { run: () => 0 }), ...extra };
+  return { name, summary: `${name} things`, ...(extra.subCommands || extra.help ? {} : { run: () => 0 }), ...extra };
 }
+
+/** A help topic: a command with a help text instead of a run. */
+function topic(name: string, extra: Partial<Command> = {}): Command {
+  return command(name, { summary: `about ${name}`, help: () => `${name} text\n`, ...extra });
+}
+
+describe('help topics', () => {
+  // @lat: [[tests/cli-core#Help#Topics in the overview]]
+  // @tg: verifies:: [[openspec:tg-cli#Help topics#Topics in the overview]] {level: unit}
+  it('lists topics after the commands and the line about tg help <command>, in one column, sorted, then the line about tg help <topic>', () => {
+    const text = helpText([command('check')], GLOBALS, undefined, [topic('settings'), topic('codes')]);
+    expect(text.split('Commands:\n')[1]).toBe(
+      [
+        '   check         check things',
+        '',
+        'Run tg help <command> or tg <command> --help for its options.',
+        '',
+        'Additional help topics:',
+        '   codes         about codes',
+        '   settings      about settings',
+        '',
+        'Run tg help <topic> to show one of the additional help topics.',
+        '',
+      ].join('\n'),
+    );
+    const none = helpText([command('check')], GLOBALS);
+    expect(none).not.toContain('Additional help topics:');
+    expect(none).not.toContain('<topic>');
+  });
+
+  // @lat: [[tests/cli-core#Help#Topics in the help of help]]
+  // @tg: verifies:: [[openspec:tg-cli#Help topics#Topics in the help of help]] {level: unit}
+  it('lists the topics among sub-commands as topics, without usage lines, and not the lone main command', () => {
+    const cmd = command('help', {
+      subCommands: { '': command('', { args: [{ name: 'command', kind: 'string', variadic: true, description: 'what to describe' }] }), codes: topic('codes') },
+    });
+    expect(usageText(cmd, ['help'])).toBe('tg help [<command...>]');
+    const text = commandHelpText(cmd, {}, ['help']);
+    expect(text).not.toContain('Subcommands:');
+    expect(text).toContain('Additional help topics:\n   codes           about codes\n');
+    const mixed = command('ontology', { subCommands: { '': command('', { summary: 'list' }), check: command('check'), terms: topic('terms') } });
+    expect(commandHelpText(mixed, {}, ['ontology'])).toContain('Subcommands:\n   ontology        list\n   ontology check  check things\n\nAdditional help topics:\n   terms           about terms\n');
+  });
+
+  it('lays out a topic as its summary, then its sections in one column', () => {
+    expect(topicText('All about codes.', [['Codes', [{ label: 'a', description: 'first' }, { label: 'bbb', description: 'third' }]]])).toBe(
+      'All about codes.\n\nCodes:\n   a    first\n   bbb  third\n',
+    );
+  });
+
+  it('refuses a topic that also runs or has sub-commands', async () => {
+    const { command: declare } = await import('../src/cli/command.mjs');
+    expect(() => declare({ name: 'x', summary: 's', help: () => '', run: () => 0 })).toThrow(/help topic "x"/);
+  });
+});
 
 describe('helpText', () => {
   // @lat: [[tests/cli-core#Help#Main help layout]]
@@ -358,6 +413,9 @@ describe('alias clashes', () => {
   // @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Unique names and aliases]] {level: unit}
   it('finds no name or alias claimed twice among the registered commands, at any level', () => {
     expect(nameClashes(globalRegistry.commands().map((c) => [c.name, c] as const))).toEqual([]);
+    // `tg help <word>` looks up commands before topics, so a topic named like a command would never show.
+    const commandNames = new Set(globalRegistry.commands().flatMap((c) => [c.name, ...(c.aliases ?? [])]));
+    expect(helpTopics().flatMap((t) => [t.name, ...(t.aliases ?? [])]).filter((w) => commandNames.has(w))).toEqual([]);
   });
 
   it('flags an alias that repeats a name, another alias or its own name, at the top level and among sub-commands', () => {
@@ -692,6 +750,7 @@ describe('colored help', () => {
     cliFlag: ['cyan'],
     cliPlaceholder: ['green'],
     cliEnum: ['yellow'],
+    cliTopic: ['magenta'],
     cliModifier: ['dim'],
     cliDescription: ['italic'],
   };
@@ -703,6 +762,16 @@ describe('colored help', () => {
     vi.stubEnv('NO_COLOR', undefined);
   });
   afterEach(() => void vi.unstubAllEnvs());
+
+  // @lat: [[tests/cli-core#Colored help#Topic names]]
+  // @tg: verifies:: [[openspec:tg-cli#Colored help#Topic names]] {level: unit}
+  it('styles the topic names of the overview with cliTopic and <topic> in the closing line as a placeholder', () => {
+    const colored = helpText([command('check')], GLOBALS, fmt, [topic('codes')]);
+    expect(stripVTControlCharacters(colored)).toBe(helpText([command('check')], GLOBALS, undefined, [topic('codes')]));
+    expect(colored).toContain(`${as('cliHeading', 'Additional help topics:')}\n   ${as('cliTopic', 'codes')}`);
+    expect(colored).toContain(`${as('cliCommand', 'tg help')} ${as('cliPlaceholder', '<topic>')} to show one of the additional help topics.`);
+    expect(topicHelpText(topic('codes'), fmt)).toBe(`${as('cliHeading', 'Topic:')} ${as('cliTopic', 'codes')}\n\ncodes text\n`);
+  });
 
   // @lat: [[tests/cli-core#Colored help#Styled help pieces]]
   // @tg: verifies:: [[openspec:tg-cli#Colored help#Styled help pieces]] {level: unit}

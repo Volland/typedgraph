@@ -40,6 +40,7 @@
     "cliPlaceholder": [ "italic", "#1a7f37" ],
     "cliDefault": [ "#1a7f37" ],
     "cliEnum": [ "#953800" ],
+    "cliTopic": [ "#953800" ],
     "cliModifier": [ "#57606a" ],
     "cliDescription": [ ]
   }

@@ -124,6 +124,18 @@ A command's help lists its sub-commands under `Subcommands:` by their path after
 
 `tg help <command> <sub-command>` and `tg <command> <sub-command> --help` show the sub-command; `tg help` refuses an unknown sub-command, `--help` treats it as an argument.
 
+### Topic text
+
+`tg help <topic>` and `tg help <alias>` print `Topic: <name>` and the help topic's text and exit 0; a word after the topic is an unknown command.
+
+### Topics in the overview
+
+`tg help` lists the topics under `Additional help topics:` after the commands and the line about their options, and ends with the line that points to `tg help <topic>`.
+
+### Topics in the help of help
+
+`tg help help` lists the topics under `Additional help topics:`, not as sub-commands, and gives them no usage lines.
+
 ### Aliases
 
 A command's aliases are listed on an `Aliases:` line right after the usage, joined with `, `; a command without aliases has no such line.
@@ -375,6 +387,10 @@ Each choice of an option or argument takes `cliEnum` and a default shown as an o
 ### Styled raw placeholders
 
 A raw placeholder takes the style keys its declaration gives its parts, and none when it is a plain string; the help strips to the plain text.
+
+### Topic names
+
+Each topic name in the overview and in a topic's `Topic:` line takes `cliTopic`, and `<topic>` in the closing line `cliPlaceholder`.
 
 ### Colored help output
 

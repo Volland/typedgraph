@@ -41,6 +41,7 @@
     "cliPlaceholder": [ "italic", "green" ],
     "cliDefault": [ "green" ],
     "cliEnum": [ "yellow" ],
+    "cliTopic": [ "yellow" ],
     "cliModifier": [ "dim" ],
     "cliDescription": [ ]
   }

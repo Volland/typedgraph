@@ -40,6 +40,7 @@
     "cliPlaceholder": [ "italic", "yellow" ],
     "cliDefault": [ "yellow" ],
     "cliEnum": [ "magenta" ],
+    "cliTopic": [ "magenta" ],
     "cliModifier": [ "gray" ],
     "cliDescription": [ "white" ]
   }

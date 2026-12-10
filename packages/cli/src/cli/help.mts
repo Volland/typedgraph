@@ -1,6 +1,6 @@
 import type { Formatter, StyleKey, StyleOptions } from '../colors.mjs';
 import type { ArgInfo, FlagInfo } from './args.mjs';
-import type { Command } from './command.mjs';
+import { isHelpTopic, type Command } from './command.mjs';
 import { ALL_GROUPS, GROUPS_BY_NAME } from './groups.mjs';
 import { StyledPart, parts, plain, render } from './styling.mjs';
 
@@ -188,18 +188,36 @@ function sectionLines(sections: readonly (readonly [string, readonly Row[]])[], 
   return sections.flatMap(([title, rows]) => (rows.length ? [render([['cliHeading', `${title}:`]], fmt), ...optionLines(rows, width, fmt), ''] : []));
 }
 
+/** Heading of the section that lists help topics, in `tg help`, `tg help help` and `tg help topics`. */
+export const TOPICS_HEADING = 'Additional help topics';
+
+/** Help rows for help topics, sorted by name: each name in the topic style, with its summary. */
+// @tg: implements:: [[openspec:tg-cli#Help topics]]
+export function topicRows(topics: readonly Command[]): Row[] {
+  return [...topics].sort(byName((t) => t.name)).map((t) => row([['cliTopic', t.name]], t.summary));
+}
+
+/** The closing line that points to the help topics: `Run tg help <topic> to show one of the additional help topics.` */
+export function topicHint(fmt?: Formatter<StyleOptions>): string {
+  return render(['Run ', ...commandPath(['help']), ' ', ['cliPlaceholder', '<topic>'], ' to show one of the additional help topics.'], fmt);
+}
+
 /**
  * The main help: usage and summary, global options (those without a group under `Options:`, then a section per
  * option group, sorted by name, then the deprecated ones), then every command with its summary, sorted by name:
- * those without a group under `Commands:`, then a section per group, as `commandSections` orders them. Options, deprecated options and
- * commands share one label column, at least eight characters wide, and summaries wrap like option descriptions.
+ * those without a group under `Commands:`, then a section per group, as `commandSections` orders them, then the help
+ * `topics` under `Additional help topics:`. Options, deprecated options, commands and topics share one label column, at
+ * least eight characters wide, and summaries wrap like option descriptions. A line after the commands says how to get a
+ * command's help; with topics, the topics follow it, then a line that says how to show one.
  */
 // @tg: implements:: [[openspec:tg-cli#Colored help]] {reviewed: "fp:f21c15bd16af"}
-export function helpText(commands: readonly Command[], globalFlags: Record<string, FlagInfo>, fmt?: Formatter<StyleOptions>): string {
+// @tg: implements:: [[openspec:tg-cli#Help topics]]
+export function helpText(commands: readonly Command[], globalFlags: Record<string, FlagInfo>, fmt?: Formatter<StyleOptions>, topics: readonly Command[] = []): string {
   const commandList = commandSections(commands.map((c) => [c.name, c] as const), true);
+  const topicList: [string, Row[]][] = [[TOPICS_HEADING, topicRows(topics)]];
   const [current, deprecated] = byDeprecation(globalFlags);
   const options: [string, Row[]][] = [...optionSections(current), ['Deprecated options', optionRows(deprecated)]];
-  const column = Math.max(labelWidth([...options, ...commandList].flatMap(([, rows]) => rows)), 8);
+  const column = Math.max(labelWidth([...options, ...commandList, ...topicList].flatMap(([, rows]) => rows)), 8);
   const heading = (title: string) => render([['cliHeading', `${title}:`]], fmt);
   const command: StyledPart[] = [['cliPlaceholder', '<command>']];
   return [
@@ -211,7 +229,23 @@ export function helpText(commands: readonly Command[], globalFlags: Record<strin
     ...sectionLines(commandList, column, fmt),
     render(['Run ', ...commandPath(['help']), ' ', ...command, ' or ', ...commandPath([]), ' ', ...command, ' ', ['cliFlag', '--help'], ' for its options.'], fmt),
     '',
+    ...(topics.length ? [...sectionLines(topicList, column, fmt), topicHint(fmt), ''] : []),
   ].join('\n');
+}
+
+/** A help topic as `tg help <topic>` prints it: `Topic: <name>` in the heading and topic styles, a blank line, then its text. */
+// @tg: implements:: [[openspec:tg-cli#Help topics]]
+export function topicHelpText(topic: Command, fmt?: Formatter<StyleOptions>): string {
+  return `${render([['cliHeading', 'Topic:'], ' ', ['cliTopic', topic.name]], fmt)}\n\n${topic.help!(fmt)}`;
+}
+
+/**
+ * The text of a help topic: its summary, wrapped like a command's, then its sections in one aligned column, each
+ * heading in the heading style, then `closing` lines when given.
+ */
+export function topicText(summary: string, sections: readonly (readonly [string, readonly Row[]])[], fmt?: Formatter<StyleOptions>, closing: readonly string[] = []): string {
+  const width = labelWidth(sections.flatMap(([, rows]) => rows));
+  return [...summaryLines(summary, fmt), '', ...sectionLines(sections, width, fmt), ...closing, ...(closing.length ? [''] : [])].join('\n');
 }
 
 /**
@@ -255,7 +289,7 @@ export function usageLines(cmd: Command, path: readonly string[] = [cmd.name], f
 
 /** Usage lines as tokens: the command path, then each argument label and each option, never split by wrapping. */
 function usageTokens(cmd: Command, path: readonly string[]): StyledPart[][][] {
-  if (cmd.subCommands) return subCommandEntries(cmd.subCommands).flatMap(([name, sub]) => usageTokens(sub, name ? [...path, name] : path));
+  if (cmd.subCommands) return subCommandEntries(cmd.subCommands).filter(([, sub]) => !isHelpTopic(sub)).flatMap(([name, sub]) => usageTokens(sub, name ? [...path, name] : path));
   const options = optionGroups(byDeprecation(cmd.flags ?? {})[0]).map(([info, names]) => {
     const token = [...joinPieces(names, '|'), ...optionValue(info)];
     return info.required ? token : optional(token);
@@ -346,7 +380,8 @@ export function exitCodeRows(exitCodes: Record<number, string>): Row[] {
 
 /**
  * Help for one command or sub-command: usage, its aliases, summary, its sub-commands (those without a group under
- * `Subcommands:`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order), arguments,
+ * `Subcommands:`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order),
+ * the help topics among them under `Additional help topics:`, arguments,
  * options (those without a group, then a section per option group, sorted by name, then the deprecated ones), then
  * the global options it does not override, then its exit codes, all in one aligned column. `path` is how it is called
  * (`['schema', 'export']`).
@@ -359,8 +394,12 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
   const self = cmd.subCommands?.[''] ?? cmd;
   const [own, ownDeprecated] = byDeprecation(self.flags ?? {});
   const [globals, globalsDeprecated] = byDeprecation(Object.fromEntries(Object.entries(globalFlags).filter(([name]) => !(name in (self.flags ?? {})))));
+  const subs = subCommandLabels(cmd.subCommands ?? {}, path);
+  // The main command is listed only beside other sub-commands; alone it is the command itself (`tg help`).
+  const commands = subs.filter(([, c]) => !isHelpTopic(c));
   const sections: [string, Row[]][] = [
-    ...commandSections(subCommandLabels(cmd.subCommands ?? {}, path), false, 'Subcommands'),
+    ...commandSections(commands.length > 1 ? commands : commands.filter(([, c]) => c !== cmd.subCommands?.['']), false, 'Subcommands'),
+    [TOPICS_HEADING, topicRows(subs.filter(([, c]) => isHelpTopic(c)).map(([, c]) => c))],
     ['Arguments', argRows(self.args ?? [])],
     ...optionSections(own),
     ['Deprecated options', optionRows(ownDeprecated)],

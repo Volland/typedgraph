@@ -1,15 +1,15 @@
 import { resolve } from 'node:path';
 import { flag, flags, parseArgs, type FlagInfo } from './cli/args.mjs';
-import { commandHelpText, helpText, usageText } from './cli/help.mjs';
+import { commandHelpText, helpText, topicHelpText, usageText } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
 import { createFormatter, isThemePath, loadThemeFile, resolveTheme, shouldColorize, THEME_NAMES, type Formatter, type StyleOptions } from './colors.mjs';
 import { globalRegistry } from './cli/registry.mjs';
-import { unknownCommandMessage } from './cli/suggest.mjs';
+import { unknownCommandMessage, type Candidate } from './cli/suggest.mjs';
 import { Ctx, Io } from './cli/context.mjs';
-import { Command } from './cli/command.mjs';
+import { Command, isHelpTopic } from './cli/command.mjs';
 
 export { flag, flags, type ArgInfo, type FlagInfo, type ParsedFlags, type ParsedArgs } from './cli/args.mjs';
-export { command, type Command } from './cli/command.mjs';
+export { command, isHelpTopic, type Command } from './cli/command.mjs';
 export type { Ctx, Io } from './cli/context.mjs';
 export { AGENT_GROUP, EDIT_GROUP, LOWLEVEL_SETUP_GROUP, QUERY_GROUP, SETUP_GROUP, SEARCH_GROUP, TRACEABILITY_GROUP, VALIDATION_GROUP } from './cli/groups.mjs';
 export { commands, register } from './cli/registry.mjs';
@@ -138,17 +138,28 @@ function themeStyles(theme: unknown, io: Pick<Io, 'cwd' | 'err'>): StyleOptions 
 }
 
 /**
- * `tg --help`, `tg <command> [sub-command...] --help` and `tg help [<command...>]`. With `strict`
+ * `tg --help`, `tg <command> [sub-command...] --help`, `tg help [<command...>]` and `tg help <topic>`. With `strict`
  * (the help command) every name must select a sub-command; otherwise names after the last match are arguments.
+ * Commands are looked up first, then the help topics (`helpTopics`), so a topic never hides a command; a command
+ * path that ends at a topic (`tg help help topics`) prints the topic too.
  * An unknown command is a usage error. Help is styled with `io.fmt` when it is given, and plain otherwise.
  */
 // @tg: implements:: [[cli#Help]]
+// @tg: implements:: [[openspec:tg-cli#Help topics]]
 export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'> & { fmt?: Formatter<StyleOptions> }, strict = true): number {
   if (!names.length) {
-    io.out(helpText(globalRegistry.commands(), GLOBAL_FLAGS, io.fmt));
+    io.out(helpText(globalRegistry.commands(), GLOBAL_FLAGS, io.fmt, helpTopics()));
     return EXIT_OK;
   }
   let cmd = globalRegistry.find(names[0]);
+  if (!cmd) {
+    const topic = helpTopics().find((t) => t.name === names[0] || t.aliases?.includes(names[0]!));
+    if (topic && !(strict && names.length > 1)) return printTopic(topic, io);
+    if (!topic) {
+      io.err(unknownCommandMessage(names.slice(0, 1), [...commandWords(globalRegistry.commands()), ...commandWords(helpTopics())]));
+      return EXIT_ERROR;
+    }
+  }
   const path = cmd ? [cmd] : [];
   let depth = 1;
   for (; cmd && depth < names.length; depth++) {
@@ -157,17 +168,29 @@ export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'> 
     path.push((cmd = sub));
   }
   if (!cmd || (strict && depth < names.length)) {
-    const candidates = cmd ? commandWords(Object.entries(cmd.subCommands ?? {}).filter(([key]) => key).map(([key, sub]) => ({ ...sub, name: key }))) : commandWords(globalRegistry.commands());
+    const candidates = cmd ? commandWords(Object.entries(cmd.subCommands ?? {}).filter(([key]) => key).map(([key, sub]) => ({ ...sub, name: key }))) : [];
     io.err(unknownCommandMessage(names.slice(0, depth + 1), candidates));
     return EXIT_ERROR;
   }
+  if (isHelpTopic(cmd)) return printTopic(cmd, io);
   io.out(commandHelpText(cmd, GLOBAL_FLAGS, commandNames(path, names), io.fmt));
   return EXIT_OK;
 }
 
-/** The words that name commands: each command's name, then its aliases. */
-function commandWords(commands: readonly Pick<Command, 'name' | 'aliases'>[]): string[] {
-  return commands.flatMap((c) => [c.name, ...(c.aliases ?? [])]);
+/** Prints a help topic's text. */
+function printTopic(topic: Command, io: Pick<Io, 'out'> & { fmt?: Formatter<StyleOptions> }): number {
+  io.out(topicHelpText(topic, io.fmt));
+  return EXIT_OK;
+}
+
+/** The help topics (`tg help <topic>`): the sub-commands of `help` that are topics, in declaration order. */
+export function helpTopics(): Command[] {
+  return Object.values(globalRegistry.find('help')?.subCommands ?? {}).filter(isHelpTopic);
+}
+
+/** Commands as suggestion candidates: each command's name, then its aliases. */
+function commandWords(commands: readonly Pick<Command, 'name' | 'aliases'>[]): Candidate[] {
+  return commands.map((c) => [c.name, ...(c.aliases ?? [])] as const);
 }
 
 /**
