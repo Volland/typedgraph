@@ -2,7 +2,7 @@
 // (its Types/, Templates/, Examples/, README, the shared core and the ontologies it builds on, from
 // ontologies/requires.json), all.zip with every ontology composed into one vault, and the schema notes as
 // single downloadable files. Needs the `zip` command.
-// @tg: implements:: [[openspec:ontology-gallery#Gallery downloads]]
+// @tg: implements:: [[openspec:ontology-gallery#Gallery downloads]] {reviewed: "fp:a7467655082d"}
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
