@@ -8,6 +8,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 - **Help topics.** `tg help <topic>` prints a help topic, a text about something other than one command, headed `Topic: <name>`; `tg help` lists the topics under `Additional help topics:`, after the line about a command's options, and points to them in its last line. A topic is declared as a sub-command of `help` with `Command.help` in place of `run`, and its name is styled with the new `cliTopic` style key, which the themes color like `cliEnum`. The topics:
   - `tg help topics` lists the help topics.
+  - `tg help commands` lists every command and sub-command in one alphabetical list.
 - **Similar commands.** An unknown command is reported as `tg: unknown command "xx"; run tg --help`, followed, as in git, by the most similar commands (`tg chek` suggests `check`, `tg help ontology chek` suggests `ontology check`).
 - **Command aliases.** A command or sub-command can declare `aliases`, other names it can be invoked by, also in `tg help` and with `--help`; its help lists them on an `Aliases:` line right after the usage.
 - **Exit codes in help.** A command can declare `exitCodes` (`Record<number, string>`), and `tg help <command>` and `tg <command> --help` then end with an `Exit codes:` section listing each code and what it means, in ascending order. Every command declares its exit codes: `0`, `2` for usage and other errors, and `1` where it reports findings or no match.

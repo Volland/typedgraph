@@ -178,6 +178,10 @@ The topics `tg help <topic>` prints, beyond the help of single commands, as [[cl
 
 `tg help topics` lists every topic, sorted, with its summary and the line that points to `tg help <topic>`, the names in `cliTopic`.
 
+### Commands topic
+
+`tg help commands` lists every command and sub-command once by its path, sorted, with its summary, and no alias or help topic.
+
 ## Option parsing
 
 `parseArgs` and `run()` read options from the declarations of the command that runs, as [[cli#Typed options]] describes; a rejected option stops the run with exit 2.
