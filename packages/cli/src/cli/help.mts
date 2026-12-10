@@ -63,9 +63,9 @@ function choicePieces(choices: readonly string[]): Piece[] {
   return joinPieces(choices.map((c) => [['cliEnum', c]]), '|');
 }
 
-/** `[,...]` for a value that may repeat with a separator, else nothing. */
+/** `[,...]` for a value that may repeat with a separator, all of it in the modifier style, else nothing. */
 function repeats(info: FlagInfo): Piece[] {
-  return info.separator !== undefined ? optional([`${info.separator}...`]) : [];
+  return info.separator !== undefined ? optional([['cliModifier', `${info.separator}...`]]) : [];
 }
 
 /**

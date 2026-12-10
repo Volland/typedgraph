@@ -334,6 +334,8 @@ How `tg --help` and `tg help` are styled, described in [[cli#Help#Colored help]]
 
 With a palette that gives each `cli*` key its own style, headings, command names, flags, placeholders, brackets and descriptions each carry their key's style, and the help strips to the plain text.
 
+All of `[,...]` after a value that may repeat is a modifier.
+
 ### Variadic marks
 
 The `...` of a variadic argument takes `cliPlaceholder` inside `<` and `>`, so `<capability...>` is one placeholder, and `cliModifier` after choices read as is.

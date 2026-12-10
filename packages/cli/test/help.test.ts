@@ -644,11 +644,13 @@ describe('colored help', () => {
     expect(main).toContain(`${as('cliFlag', '--dir')} ${as('cliPlaceholder', '<path>')}`);
   });
 
-  it('brackets a repeated value with modifiers', () => {
+  // @lat: [[tests/cli-core#Colored help#Styled help pieces]]
+  // @tg: verifies:: [[openspec:tg-cli#Colored help#Styled help pieces]] {level: unit}
+  it('styles all of [,...] of a repeated value as a modifier', () => {
     const cmd = command('init', { flags: { agent: { kind: 'choice', choices: ['a', 'b'], separator: ',', description: 'agents' } } });
     expect(usageText(cmd, ['init'], fmt)).toBe(
       `${as('cliCommand', 'tg init')} ${as('cliModifier', '[')}${as('cliFlag', '--agent')} ${as('cliEnum', 'a')}|${as('cliEnum', 'b')}` +
-        `${as('cliModifier', '[')},...${as('cliModifier', ']')}${as('cliModifier', ']')}`,
+        `${as('cliModifier', '[')}${as('cliModifier', ',...')}${as('cliModifier', ']')}${as('cliModifier', ']')}`,
     );
   });
 
