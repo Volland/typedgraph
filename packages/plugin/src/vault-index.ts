@@ -6,6 +6,8 @@ import {
   LatIndex,
   noteFormat,
   noteFrontmatter,
+  queryView,
+  schemaGraph,
   schemasFromGraph,
   styleSource,
   styleSourcesFromSchemas,
@@ -13,6 +15,9 @@ import {
   type CodeMode,
   type Diagnostic,
   type ExecOptions,
+  type GraphView,
+  type OntologyMode,
+  type QueryResult,
   type IconCheck,
   type LinkResolver,
   type NoteInput,
@@ -53,6 +58,10 @@ export class VaultIndex {
   private inScope: (path: string) => boolean = () => true;
   private readonly adocTimers = new Map<string, number>();
   private schemaCache: SchemaSet | null = null;
+  /** The ontology as a graph, built from the schema notes on first use and dropped on the next vault change. */
+  private schemaGraphCache: Graph | null = null;
+  /** Options every query runs with; the ontology is added at each run. */
+  private readonly engineOptions: () => ExecOptions;
   private diagnosticCache: Diagnostic[] | null = null;
   private styleCache: { sources: StyleSource[]; diagnostics: Diagnostic[] } | null = null;
 
@@ -90,6 +99,7 @@ export class VaultIndex {
       },
     );
     this.code = new CodeLayer(app, this.graph, codeMode, codeRoot);
+    this.engineOptions = engineOptions;
     // The ontology goes with every query, so inverse and symmetric edge types match from either end.
     this.engine = new BuiltinEngine(this.graph, () => ({ ...engineOptions(), schemas: this.schemas() }));
     this.graph.onChange((paths) => {
@@ -152,6 +162,20 @@ export class VaultIndex {
     return (this.schemaCache ??= schemasFromGraph(this.graph, this.schemaFolder()));
   }
 
+  /** The graph a query runs on: the vault, the vault joined with its ontology as a graph, or the ontology graph alone. */
+  // @tg: implements:: [[openspec:schema-graph#Ontology graph in Obsidian]]
+  queryGraph(ontology: OntologyMode): GraphView {
+    if (ontology === 'off') return this.graph;
+    const set = this.schemas();
+    return queryView(this.graph, set, ontology, (this.schemaGraphCache ??= schemaGraph(set)));
+  }
+
+  /** Run a read-only query over the graph `ontology` picks; `off` is the vault graph, as {@link engine} runs it. */
+  run(query: string, params: Record<string, unknown> = {}, ontology: OntologyMode = 'off'): QueryResult {
+    if (ontology === 'off') return this.engine.run(query, params);
+    return new BuiltinEngine(this.queryGraph(ontology), () => ({ ...this.engineOptions(), schemas: this.schemas() })).run(query, params);
+  }
+
   /** Parse, schema and validation diagnostics for the whole vault. */
   // @tg: implements:: [[openspec:tg-validate#Same findings as the plugin]]
   diagnostics(): Diagnostic[] {
@@ -195,6 +219,7 @@ export class VaultIndex {
 
   private clearCaches(): void {
     this.schemaCache = null;
+    this.schemaGraphCache = null;
     this.diagnosticCache = null;
     this.styleCache = null;
   }

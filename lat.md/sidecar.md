@@ -22,7 +22,7 @@ The sidecar exposes a REST API and an MCP server offering Cypher queries, vector
 
 Hybrid retrieve takes vector hits, expands their graph neighborhood and returns cited chunks, so agents such as Claude can use the vault directly.
 
-Implemented by `createApi` (`packages/sidecar/src/http.mts`): `GET /health` (open), `GET /status`, `POST /query` with `{query, params, backend}`, `POST /search` (see [[vector-search#Vector index]]), `POST /retrieve`, `POST /vectors/rebuild` and `POST /mcp`. REST and MCP share `Ops` (`packages/sidecar/src/ops.mts`), so both surfaces return identical results.
+Implemented by `createApi` (`packages/sidecar/src/http.mts`): `GET /health` (open), `GET /status`, `POST /query` with `{query, params, backend, ontology}` (`ontology` is `off`, `join` or `only`, see [[schema-graph]]), `POST /search` (see [[vector-search#Vector index]]), `POST /retrieve`, `POST /vectors/rebuild` and `POST /mcp`. REST and MCP share `Ops` (`packages/sidecar/src/ops.mts`), so both surfaces return identical results.
 
 `createMcpServer` (`packages/sidecar/src/mcp/server.mts`) exposes three read-only tools, `cypher_query`, `vector_search` and `graphrag_retrieve`, over stateless streamable HTTP at `/mcp` behind the same token, bind address and limits, or over stdio with `server.mjs --stdio` (no listener, no token), e.g. `claude mcp add obsigraph -e OBSIGRAPH_VAULT=/vault -e OBSIGRAPH_DATA=/data -- node server.mjs --stdio`. The server identifies as `typed-graph` with the sidecar package version, injected by the esbuild build and read from `package.json` when run from source (`packages/sidecar/src/version.mts`).
 

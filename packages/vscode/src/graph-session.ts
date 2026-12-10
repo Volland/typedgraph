@@ -1,7 +1,8 @@
 import { mergeElements, neighborhood, projectElements, type GraphElements } from '@typedgraph/graph-ui';
 import type { Graph } from '@typedgraph/core';
+import type { GraphScope } from './export';
 
-export type GraphScope = 'file' | 'project';
+export type { GraphScope };
 
 export interface SessionView {
   elements: GraphElements;
@@ -32,6 +33,8 @@ export class GraphSession {
   constructor(
     private readonly graph: () => Graph,
     private readonly limit: () => number = () => 2000,
+    /** The ontology as a graph, for the "ontology" scope. */
+    private readonly ontology: () => Graph | null = () => null,
   ) {}
 
   get scope(): GraphScope {
@@ -53,6 +56,13 @@ export class GraphSession {
 
   view(active: string | null): SessionView {
     const limit = this.limit();
+    if (this.mode === 'ontology') {
+      // @tg: implements:: [[openspec:schema-graph#Ontology graph in VS Code]]
+      const g = this.ontology();
+      if (!g) return { elements: { nodes: [], edges: [] }, scope: 'ontology', total: 0, omitted: 0, limit };
+      const p = projectElements(g, limit);
+      return { elements: p.elements, scope: 'ontology', total: p.total, omitted: p.omitted, limit };
+    }
     if (this.mode === 'project') {
       const p = projectElements(this.graph(), limit);
       return { elements: p.elements, scope: 'project', total: p.total, omitted: p.omitted, limit };

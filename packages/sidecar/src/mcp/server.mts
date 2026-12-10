@@ -42,11 +42,14 @@ export function createMcpServer(ops: Ops): McpServer {
       description:
         'Run a read-only openCypher query over the Obsidian vault graph. Notes are nodes labeled by their frontmatter `type`; ' +
         'edges come from `type:: [[Target]] {props}` lines and carry `r.sign` (+1/-1) and `r.id`. Write clauses are rejected. ' +
-        'backend "ladybug" runs full read Cypher on the LadybugDB mirror.',
+        'backend "ladybug" runs full read Cypher on the LadybugDB mirror. ' +
+        'ontology "only" queries the ontology as a graph (SchemaType, SchemaEdgeType, SchemaProperty, SchemaElement, SchemaSection, SchemaEdgeRule); ' +
+        '"join" adds it to the vault graph with an instance_of edge from each typed note to its SchemaType.',
       inputSchema: {
         query: z.string().describe('openCypher read query'),
         params: z.record(z.string(), z.unknown()).optional().describe('Query parameters referenced as $name'),
         backend: z.enum(['builtin', 'ladybug']).optional(),
+        ontology: z.enum(['off', 'join', 'only']).optional().describe('Query the ontology as a graph, joined with the vault or alone; builtin backend only'),
       },
       annotations: READ_ONLY,
     },

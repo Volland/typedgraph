@@ -8,7 +8,7 @@ declare function acquireVsCodeApi(): Vscode;
 
 interface View {
   elements: GraphElements;
-  scope: 'file' | 'project';
+  scope: 'file' | 'project' | 'ontology';
   total: number;
   omitted: number;
   limit: number;
@@ -36,11 +36,12 @@ const button = (label: string, title: string, onClick: () => void) => {
 };
 const fileBtn = button('Active file', 'Show the active file and its neighbors', () => vscode.postMessage({ type: 'scope', scope: 'file' }));
 const projectBtn = button('Whole project', 'Show every node and edge', () => vscode.postMessage({ type: 'scope', scope: 'project' }));
+const ontologyBtn = button('Ontology', 'Show the ontology as a graph: types, edge types, properties and rules', () => vscode.postMessage({ type: 'scope', scope: 'ontology' }));
 const note = document.createElement('span');
 note.className = 'note';
 const spacer = document.createElement('span');
 spacer.className = 'spacer';
-bar.append(fileBtn, projectBtn, note, spacer, button('Export HTML', 'Save the graph as a standalone HTML page', () => capture('html')), button('Export PDF', 'Save the graph as a vector PDF', () => capture('pdf')));
+bar.append(fileBtn, projectBtn, ontologyBtn, note, spacer, button('Export HTML', 'Save the graph as a standalone HTML page', () => capture('html')), button('Export PDF', 'Save the graph as a vector PDF', () => capture('pdf')));
 
 let view: View | null = null;
 
@@ -60,8 +61,9 @@ const showView = (v: View) => {
   view = v;
   fileBtn.classList.toggle('on', v.scope === 'file');
   projectBtn.classList.toggle('on', v.scope === 'project');
+  ontologyBtn.classList.toggle('on', v.scope === 'ontology');
   const { nodes, edges } = v.elements;
-  if (nodes.length === 0) note.textContent = v.scope === 'file' ? 'Nothing to show: open a markdown or annotated source file in the workspace, or choose Whole project.' : 'The project has no notes or annotated source yet.';
+  if (nodes.length === 0) note.textContent = v.scope === 'file' ? 'Nothing to show: open a markdown or annotated source file in the workspace, or choose Whole project.' : v.scope === 'ontology' ? 'No ontology declared: add schema notes to the schema folder.' : 'The project has no notes or annotated source yet.';
   else note.textContent = v.omitted > 0 ? `${nodes.length} of ${v.total} nodes shown (most connected; limit ${v.limit}), ${edges.length} edges` : `${nodes.length} nodes, ${edges.length} edges`;
   renderer.setElements(v.elements);
 };

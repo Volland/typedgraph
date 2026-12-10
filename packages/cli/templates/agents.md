@@ -32,6 +32,7 @@ tg refs "file#Section"        # what references a section
 tg expand "user prompt text"  # expand [[refs]] to resolved locations
 tg ontology                   # the project's types, edge types, endpoints and edge properties (from {{schema-folder}})
 tg ontology check             # typed edges in docs and code that the ontology does not allow
+tg ontology cypher "MATCH (t:SchemaType)-[:has_property]->(p {required: true}) RETURN t.name, p.name"   # the ontology itself as a graph; tg cypher --ontology joins it to docs and code
 tg cypher "MATCH (d:Decision)-[r:motivated_by]->(c) RETURN d.title, c.title, r.since"   # query docs and code
 tg edges --type implements    # typed edges written from code
 tg check                      # validate links, code refs, indexes and annotations

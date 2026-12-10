@@ -1,4 +1,4 @@
-import type { QueryResult } from '@typedgraph/core';
+import type { OntologyMode, QueryResult } from '@typedgraph/core';
 import { parseControls, parseDisplay, parseForces, parsePin, type ControlsMode, type DisplaySettings, type ForceSettings } from '@typedgraph/graph-ui';
 
 export type ViewMode = 'auto' | 'table' | 'graph';
@@ -21,6 +21,8 @@ export interface BlockOptions {
   pin: string[];
   /** Graph controls button: `show`, `open` (panel expanded) or `hide`. */
   controls: ControlsMode;
+  /** `join` adds the ontology as a graph with `instance_of` edges, `only` queries the ontology graph alone. */
+  ontology: OntologyMode;
 }
 
 export interface HeaderError {
@@ -44,9 +46,9 @@ export interface ParsedBlock {
 }
 
 const HEADER_LINE = /^\s*([A-Za-z][\w-]*(?:\.[\p{L}\p{N}_-]+)?)\s*:\s*(.*?)\s*$/u;
-const KNOWN = new Set(['view', 'columns', 'height', 'backend', 'code', 'forces', 'display', 'pin', 'controls']);
+const KNOWN = new Set(['view', 'columns', 'height', 'backend', 'code', 'forces', 'display', 'pin', 'controls', 'ontology']);
 
-export const DEFAULT_OPTIONS: BlockOptions = { view: 'auto', columns: null, height: 360, backend: null, code: 'show', forces: {}, display: {}, pin: ['self'], controls: 'show' };
+export const DEFAULT_OPTIONS: BlockOptions = { view: 'auto', columns: null, height: 360, backend: null, code: 'show', forces: {}, display: {}, pin: ['self'], controls: 'show', ontology: 'off' };
 
 /**
  * Split a `graph-query` block into its `key: value` header and Cypher body.
@@ -81,7 +83,7 @@ export function parseBlock(source: string): ParsedBlock {
       continue;
     }
     if (!KNOWN.has(key)) {
-      errors.push({ line: i, message: `Unknown option '${m[1]}' (expected view, columns, height, backend, code, forces, display, pin, controls, node.<Type> or edge.<type>)` });
+      errors.push({ line: i, message: `Unknown option '${m[1]}' (expected view, columns, height, backend, code, forces, display, pin, controls, ontology, node.<Type> or edge.<type>)` });
       continue;
     }
     if (key === 'view') {
@@ -114,12 +116,18 @@ export function parseBlock(source: string): ParsedBlock {
       const c = parseControls(value);
       if (c) options.controls = c;
       else errors.push({ line: i, message: `Invalid controls '${value}' (expected show, open or hide)` });
+    } else if (key === 'ontology') {
+      // @tg: implements:: [[openspec:schema-graph#Ontology graph in Obsidian]]
+      const o = value.toLowerCase();
+      if (o === 'off' || o === 'join' || o === 'only') options.ontology = o;
+      else errors.push({ line: i, message: `Invalid ontology '${value}' (expected off, join or only)` });
     } else if (key === 'height') {
       const h = Number(value.replace(/px$/, ''));
       if (!Number.isFinite(h) || h < 100 || h > 4000) errors.push({ line: i, message: `Invalid height '${value}' (100-4000)` });
       else options.height = h;
     }
   }
+  if (options.ontology !== 'off' && options.backend === 'ladybug') errors.push({ line: 0, message: `ontology: ${options.ontology} needs the builtin backend; the Ladybug mirror holds the vault graph only` });
   while (i < lines.length && lines[i]!.trim() === '') i++;
   return { options, styles, query: lines.slice(i).join('\n'), queryLine: i, errors };
 }
