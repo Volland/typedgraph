@@ -36,6 +36,11 @@ export const drift = command({
     strict: { kind: 'bool', description: 'exit 1 on warnings too' },
     format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)', errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
   },
+  exitCodes: {
+    [EXIT_OK]: 'no drift errors (and, with --strict, no warnings)',
+    [EXIT_FINDINGS]: 'drift errors found, or warnings with --strict',
+    [EXIT_ERROR]: 'usage error, a bad --as-of date, or no git work tree for --since',
+  },
   async run(ctx, _args, flags) {
     let project: Project;
     try {

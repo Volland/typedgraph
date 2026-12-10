@@ -1,4 +1,4 @@
-import { command, EDIT_GROUP, register } from '../cli.mjs';
+import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
 import { planRecord } from '../write.mjs';
 import { writeCommand } from './write-output.mjs';
 
@@ -20,10 +20,15 @@ export const record = command({
     base: { kind: 'string', placeholder: 'hash', description: 'with --write, refuse when the file changed since the dry run that printed this base' },
     'no-decided-by': { kind: 'bool', description: 'refuse any decided_by edge (tg mcp sets it: only people decide)' },
   },
+  exitCodes: {
+    [EXIT_OK]: 'section written, or previewed without --write',
+    [EXIT_FINDINGS]: 'not written: the section would add findings, or the file changed since the dry run',
+    [EXIT_ERROR]: 'usage error, a bad title, summary, props or edge, or decided_by with --no-decided-by',
+  },
   run(ctx, args, flags) {
     if (!args[0] || flags.get('title') === undefined || flags.get('summary') === undefined) {
       ctx.err('tg record needs a type, --title and --summary\n');
-      return 2;
+      return EXIT_ERROR;
     }
     return writeCommand(
       ctx,

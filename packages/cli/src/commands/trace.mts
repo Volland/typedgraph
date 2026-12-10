@@ -29,6 +29,11 @@ export const trace = command({
     gaps: { kind: 'bool', description: 'list only requirements that are unimplemented or unverified' },
     strict: { kind: 'bool', description: 'exit 1 on any unimplemented or unverified requirement' },
   },
+  exitCodes: {
+    [EXIT_OK]: 'traced (without --strict, also when there are gaps)',
+    [EXIT_FINDINGS]: 'unimplemented or unverified requirements, with --strict',
+    [EXIT_ERROR]: 'usage error, no spec framework or unknown capability',
+  },
   run(ctx, args, flags) {
     let project: Project;
     try {

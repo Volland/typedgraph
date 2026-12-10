@@ -13,6 +13,10 @@ export const context = command({
     budget: { kind: 'int', placeholder: 'tokens', description: 'estimated tokens to fill, four characters each (default 1500)' },
     format: { kind: 'choice', choices: ['md', 'json'], description: 'md (default) or json' },
   },
+  exitCodes: {
+    [EXIT_OK]: 'context printed',
+    [EXIT_ERROR]: 'usage error, or a target or symbol that does not exist',
+  },
   run(ctx, args, flags) {
     let project: Project;
     try {

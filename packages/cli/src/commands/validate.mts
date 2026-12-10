@@ -126,6 +126,11 @@ export const validate = command({
   summary: 'Validate a vault against its schema notes: edge syntax, schema, style and embed findings',
   flags: VALIDATE_FLAGS,
   noProject: true,
+  exitCodes: {
+    [EXIT_OK]: 'no errors (and, with --strict, no warnings)',
+    [EXIT_FINDINGS]: 'errors found, or warnings with --strict',
+    [EXIT_ERROR]: 'usage error, the vault is not a directory or the schema folder is bad',
+  },
   run(ctx, args, flags) {
     if (args.length) {
       ctx.err(`usage: ${usageText(validate)}\n`);

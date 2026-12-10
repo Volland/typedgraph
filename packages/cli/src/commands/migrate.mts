@@ -483,6 +483,10 @@ export const migrate = command({
     force: { kind: 'bool', description: 'write even to files with uncommitted changes' },
   },
   noProject: true,
+  exitCodes: {
+    [EXIT_OK]: 'migrated or previewed',
+    [EXIT_ERROR]: 'usage error, no docs folder, uncommitted changes, or symlinks that lead outside the project',
+  },
   run(ctx: Ctx, args, flags) {
     const root = resolve(ctx.cwd, args[0] ?? '.');
     if (!existingDocsDir(root)) {

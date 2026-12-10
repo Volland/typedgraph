@@ -624,6 +624,10 @@ export const init = command({
   args: [{ name: 'dir', kind: 'string', default: '.', description: 'folder to set up' }],
   flags: INIT_FLAGS,
   noProject: true,
+  exitCodes: {
+    [EXIT_OK]: 'set up, or nothing selected',
+    [EXIT_ERROR]: 'usage error, an unknown agent, part, docs folder or spec framework, or a cancelled choice',
+  },
   async run(ctx, args, flags) {
     // Init sets up the folder it is pointed at, never a parent: a stray docs folder higher up must not capture it.
     const root = resolve(ctx.cwd, args[0] ?? (flags.has('dir') ? ctx.root : '.'));

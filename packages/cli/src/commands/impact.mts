@@ -61,6 +61,10 @@ export const impact = command({
     staged: { kind: 'bool', description: 'diff the index against HEAD' },
     tests: { kind: 'bool', description: 'print only the test files to run, one per line' },
   },
+  exitCodes: {
+    [EXIT_OK]: 'impact printed',
+    [EXIT_ERROR]: 'usage error, a file or symbol that does not exist, or no git work tree for --since or --staged',
+  },
   run(ctx, args, flags) {
     let project: Project;
     try {

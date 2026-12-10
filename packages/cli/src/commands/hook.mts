@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { buildSearchDocs, checkLattice, exactMatches, LexicalIndex, rankSections, SOURCE_EXTENSIONS } from '@typedgraph/core';
-import { command, EXIT_OK, register, run, type Ctx, type Io } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, run, type Ctx, type Io } from '../cli.mjs';
 import { Project } from '../project.mjs';
 import { existingDocsDir, findRoot } from '../root.mjs';
 import { detectIntegrations } from '../integrations.mjs';
@@ -188,6 +188,10 @@ export const hook = command({
     '': {
       name: '',
       summary: 'Report an unknown hook event and exit 0, so a hook never blocks the agent',
+      exitCodes: {
+        [EXIT_OK]: 'always, so a hook never blocks the agent',
+        [EXIT_ERROR]: 'usage error in the hook command line',
+      },
       run(ctx, args) {
         const [agent, event] = args;
         const supported = Object.entries(hook.subCommands!).flatMap(([a, c]) => Object.keys(c.subCommands ?? {}).map((e) => `${a} ${e}`));
@@ -202,11 +206,19 @@ export const hook = command({
         UserPromptSubmit: {
           name: 'UserPromptSubmit',
           summary: 'Add the sections that match the prompt as context',
+          exitCodes: {
+            [EXIT_OK]: 'always, so a hook never blocks the agent',
+            [EXIT_ERROR]: 'usage error in the hook command line',
+          },
           run: hookEvent(async (ctx, root) => ctx.out(await promptSubmit(ctx, root))),
         },
         PreToolUse: {
           name: 'PreToolUse',
           summary: 'Before an edit, add the intent that binds the edited file as context',
+          exitCodes: {
+            [EXIT_OK]: 'always, so a hook never blocks the agent',
+            [EXIT_ERROR]: 'usage error in the hook command line',
+          },
           run: async (ctx: Ctx) => {
             // Silent on every path: no stderr, exit 0, no permission decision.
             try {
@@ -221,6 +233,10 @@ export const hook = command({
         Stop: {
           name: 'Stop',
           summary: 'Ask the agent to fix tg check errors and stale docs before it stops',
+          exitCodes: {
+            [EXIT_OK]: 'always; a request to keep working is printed, not signaled by the exit code',
+            [EXIT_ERROR]: 'usage error in the hook command line',
+          },
           run: hookEvent((ctx, root) => {
             if (!root) return;
             let active = false;
@@ -244,6 +260,10 @@ export const hook = command({
         stop: {
           name: 'stop',
           summary: 'Send a follow-up about tg check errors and stale docs',
+          exitCodes: {
+            [EXIT_OK]: 'always; a follow-up is printed, not signaled by the exit code',
+            [EXIT_ERROR]: 'usage error in the hook command line',
+          },
           run: hookEvent((ctx, root) => {
             if (!root) return;
             const { reason } = stopReason(root);

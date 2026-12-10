@@ -29,6 +29,11 @@ export const search = command({
     limit: { kind: 'int', placeholder: 'N', description: 'number of results' },
     lexical: { kind: 'bool', description: 'skip embeddings and rank lexically only' },
   },
+  exitCodes: {
+    [EXIT_OK]: 'matches found',
+    [EXIT_FINDINGS]: 'nothing matches',
+    [EXIT_ERROR]: 'usage error or search failed',
+  },
   async run(ctx, args, flags) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
@@ -90,6 +95,10 @@ export const reindex = command({
   name: 'reindex',
   summary: 'Rebuild the derived embedding cache in .tg/',
   group: 'Search and read',
+  exitCodes: {
+    [EXIT_OK]: 'index rebuilt or up to date',
+    [EXIT_ERROR]: 'usage error or embedding failed',
+  },
   async run(ctx) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;

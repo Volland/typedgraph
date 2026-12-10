@@ -90,6 +90,11 @@ export const inverses = command({
   summary: 'Write the missing end of inverse and symmetric edges in a vault, and fix ends that disagree (dry run unless --write)',
   flags: INVERSES_FLAGS,
   noProject: true,
+  exitCodes: {
+    [EXIT_OK]: 'every inverse edge is written, or --write applied the changes',
+    [EXIT_FINDINGS]: 'inverse edges are missing; run with --write to add them',
+    [EXIT_ERROR]: 'usage error or the vault is not a directory',
+  },
   run(ctx, args, flags): Promise<number> | number {
     if (args.length) {
       ctx.err(`usage: ${usageText(inverses)}\n`);

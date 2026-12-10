@@ -16,6 +16,11 @@ export const okf = command({
       name: 'check',
       summary: 'Check a folder against OKF v0.2 conformance',
       args: [{ name: 'dir', kind: 'string', default: '.', description: 'folder to check' }],
+      exitCodes: {
+        [EXIT_OK]: 'conformant with OKF v0.2',
+        [EXIT_FINDINGS]: 'conformance errors found',
+        [EXIT_ERROR]: 'usage error or the folder is not a directory',
+      },
       run: checkFolder,
     }),
   },

@@ -21,6 +21,11 @@ export const check = command({
       description: 'run one check only: links (md), code references and coverage (code-refs), index files (index) or leading paragraphs (sections); default: all',
     },
   ],
+  exitCodes: {
+    [EXIT_OK]: 'no errors found',
+    [EXIT_FINDINGS]: 'errors found in links, code refs, indexes or sections',
+    [EXIT_ERROR]: 'usage error, unknown check or unreadable docs folder',
+  },
   run(ctx, args) {
     const started = Date.now();
     let project: Project;

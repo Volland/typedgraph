@@ -1,7 +1,9 @@
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { run, type Command, type FlagInfo } from '../src/cli.mjs';
-import { argRows, commandHelpText, helpText, LINE_WIDTH, MAX_LABEL_WIDTH, optionLines, usageLines, usageText, wrap } from '../src/cli/help.mjs';
+import { argRows, commandHelpText, exitCodeRows, helpText, LINE_WIDTH, MAX_LABEL_WIDTH, optionLines, usageLines, usageText, wrap } from '../src/cli/help.mjs';
+import { globalRegistry } from '../src/cli/registry.mjs';
+import { EXIT_ERROR, EXIT_OK } from '../src/cli.mjs';
 import { createFormatter, EMPTY_STYLE_OPTIONS, setMockTheme, type StyleOptions } from '../src/colors.mjs';
 import '../src/commands/index.mjs';
 
@@ -309,6 +311,49 @@ describe('commandHelpText', () => {
         '',
       ].join('\n'),
     );
+  });
+});
+
+describe('exit codes', () => {
+  // @lat: [[tests/cli-core#Help#Exit codes]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Exit codes in help]] {level: unit}
+  it('lists declared exit codes last, in ascending order, in the one column, and none when none are declared', () => {
+    const codes = { 2: 'usage error', 0: 'all checks passed', 1: 'findings' };
+    const text = commandHelpText(command('check', { flags: { strict: { kind: 'bool', description: 'fail on warnings' } }, exitCodes: codes }), GLOBALS);
+    expect(text.split('Global options:\n')[1]!.trimEnd()).toBe(
+      [
+        '  --dir <path>  project root',
+        '  --json        machine-readable output',
+        '  -h, --help    show help',
+        '',
+        'Exit codes:',
+        '  0             all checks passed',
+        '  1             findings',
+        '  2             usage error',
+      ].join('\n'),
+    );
+    expect(commandHelpText(command('plain'), GLOBALS)).not.toContain('Exit codes:');
+    expect(exitCodeRows({ 10: 'ten', 9: 'nine' }).map((r) => r.pieces)).toEqual([[['cliEnum', '9']], [['cliEnum', '10']]]);
+  });
+
+  // @lat: [[tests/cli-core#Help#Declared exit codes]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Every command declares its exit codes]] {level: unit}
+  it('declares exit codes, 0 and 2 among them, on every command that runs', () => {
+    const missing: string[] = [];
+    const walk = (c: Command, path: string[]): void => {
+      if (c.run && !(c.exitCodes && EXIT_OK in c.exitCodes && EXIT_ERROR in c.exitCodes)) missing.push(path.join(' ') || '(main)');
+      for (const [name, sub] of Object.entries(c.subCommands ?? {})) walk(sub, name ? [...path, name] : [...path, '(main)']);
+    };
+    for (const c of globalRegistry.commands()) walk(c, [c.name]);
+    expect(missing).toEqual([]);
+  });
+
+  // @lat: [[tests/cli-core#Help#Exit codes]]
+  it("shows a main command's exit codes as its parent's, and the parent's own when the main command has none", () => {
+    const withMain = command('ontology', { subCommands: { '': command('', { exitCodes: { 0: 'listed' } }), check: command('check') } });
+    expect(commandHelpText(withMain, {})).toMatch(/Exit codes:\n {2}0 +listed\n/);
+    const onParent = command('hook', { exitCodes: { 0: 'handled' }, subCommands: { '': command(''), claude: command('claude') } });
+    expect(commandHelpText(onParent, {})).toMatch(/Exit codes:\n {2}0 +handled\n/);
   });
 });
 

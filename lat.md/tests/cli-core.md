@@ -116,6 +116,14 @@ A command's help lists its sub-commands under `Subcommands:` by their path after
 
 `tg help <command> <sub-command>` and `tg <command> <sub-command> --help` show the sub-command; `tg help` refuses an unknown sub-command, `--help` treats it as an argument.
 
+### Exit codes
+
+A command's declared `exitCodes` are listed last, under `Exit codes:`, in ascending order and in the one column; a main command's codes are its parent's, and a command without any has no such section.
+
+### Declared exit codes
+
+Every registered command and sub-command that has a `run` declares `exitCodes` with at least `EXIT_OK` and `EXIT_ERROR`.
+
 ### Deprecated options
 
 An option with `deprecated: true` is listed under `Deprecated options:` after the command's options, a global one under `Deprecated global options:` after the global options, and usage lines leave it out.

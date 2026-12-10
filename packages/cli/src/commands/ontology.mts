@@ -382,6 +382,10 @@ export const ontology = command({
       name: '',
       summary: 'List the types and edge types of the project ontology (Types/ or the configured schema folder)',
       flags: { 'schema-folder': SCHEMA_FOLDER_FLAG },
+      exitCodes: {
+        [EXIT_OK]: 'ontology listed',
+        [EXIT_ERROR]: 'usage error or the schema folder cannot be loaded',
+      },
       run(ctx, args, flags) {
         // Words that name no sub-command end up here.
         if (args.length) {
@@ -395,6 +399,11 @@ export const ontology = command({
       name: 'check',
       summary: 'Check the typed edges written in docs and code against the ontology',
       flags: { 'schema-folder': SCHEMA_FOLDER_FLAG },
+      exitCodes: {
+        [EXIT_OK]: 'every typed edge agrees with the ontology',
+        [EXIT_FINDINGS]: 'typed edges the ontology does not allow',
+        [EXIT_ERROR]: 'usage error or the schema folder cannot be loaded',
+      },
       run: withOntology(runCheck),
     }),
   },

@@ -290,13 +290,23 @@ function subCommandLabels(subCommands: Record<string, Command>, path: readonly s
   return subCommandEntries(subCommands).map(([name, c]) => [(name ? [...path, name] : path).join(' '), c]);
 }
 
+/** Help rows for exit codes, in ascending order: the code in the enum style and what it means. */
+// @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
+export function exitCodeRows(exitCodes: Record<number, string>): Row[] {
+  return Object.entries(exitCodes)
+    .map(([code, description]) => [Number(code), description] as const)
+    .sort(([a], [b]) => a - b)
+    .map(([code, description]) => row([['cliEnum', String(code)]], description));
+}
+
 /**
  * Help for one command or sub-command: usage, summary, its sub-commands (those without a group under
  * `Subcommands:`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order), arguments,
  * options (those without a group, then a section per option group, sorted by name, then the deprecated ones), then
- * the global options it does not override, all in one aligned column. `path` is how it is called
+ * the global options it does not override, then its exit codes, all in one aligned column. `path` is how it is called
  * (`['schema', 'export']`).
- * The arguments and options of a command with a main command (`subCommands['']`) are those of the main command.
+ * The arguments, options and exit codes of a command with a main command (`subCommands['']`) are those of the main
+ * command; a command declares exit codes on itself when its main command does not.
  */
 // @tg: implements:: [[cli#Help]]
 // @tg: implements:: [[openspec:tg-cli#Colored help]]
@@ -311,6 +321,7 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
     ['Deprecated options', optionRows(ownDeprecated)],
     ['Global options', optionRows(globals)],
     ['Deprecated global options', optionRows(globalsDeprecated)],
+    ['Exit codes', exitCodeRows(self.exitCodes ?? cmd.exitCodes ?? {})],
   ];
   // One column for every section, so the descriptions line up.
   const width = labelWidth(sections.flatMap(([, rows]) => rows));

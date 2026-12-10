@@ -31,6 +31,10 @@ export const cypher = command({
     code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: 'code nodes to add to the graph (default: TG_CODE, else annotated)' },
     'schema-folder': SCHEMA_FOLDER_FLAG,
   },
+  exitCodes: {
+    [EXIT_OK]: 'query ran',
+    [EXIT_ERROR]: 'usage error, query syntax error or a query the engine cannot run',
+  },
   run(ctx, args, flags) {
     const query = args.join(' ').trim();
     if (!query) {
@@ -86,6 +90,11 @@ export const edges = command({
     type: { kind: 'string', placeholder: 'type', description: 'only edges of this type' },
     to: { kind: 'string', placeholder: 'section', description: 'only edges whose target contains this text' },
     file: { kind: 'string', placeholder: 'path', description: 'only edges written in files under this path' },
+  },
+  exitCodes: {
+    [EXIT_OK]: 'edges listed',
+    [EXIT_FINDINGS]: 'no edge matches',
+    [EXIT_ERROR]: 'usage error',
   },
   run(ctx, _args, flags) {
     let project: Project;

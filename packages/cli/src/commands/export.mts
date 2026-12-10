@@ -90,6 +90,11 @@ export const exportCmd = command({
   args: [{ name: 'outDir', kind: 'string', required: true, description: 'folder to write the export into' }],
   flags: EXPORT_FLAGS,
   noProject: true,
+  exitCodes: {
+    [EXIT_OK]: 'exported, and the output passes its check',
+    [EXIT_FINDINGS]: 'exported, but the output has findings',
+    [EXIT_ERROR]: 'usage error, no notes to export, or an output folder that is not empty or lies inside the notes',
+  },
   run(ctx: Ctx, args, flags): number {
     const outArg = args[0];
     if (!outArg) {
@@ -156,6 +161,10 @@ export const importCmd = command({
     into: { kind: 'string', placeholder: 'dir', description: 'destination folder in the current vault or project' },
   },
   noProject: true,
+  exitCodes: {
+    [EXIT_OK]: 'imported',
+    [EXIT_ERROR]: 'usage error, no lat.md/ folder at the path, or a destination that overlaps the source or is not empty',
+  },
   run(ctx: Ctx, args, flags) {
     const srcArg = args[0];
     if (!srcArg) {

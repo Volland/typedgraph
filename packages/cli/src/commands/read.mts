@@ -59,6 +59,11 @@ export const locate = command({
   summary: 'Find sections by id, short id or fuzzy name',
   group: 'Search and read',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section id, short id or name (words are joined)' }],
+  exitCodes: {
+    [EXIT_OK]: 'sections found',
+    [EXIT_FINDINGS]: 'no section matches',
+    [EXIT_ERROR]: 'usage error',
+  },
   run(ctx, args) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
@@ -91,6 +96,11 @@ export const section = command({
   summary: 'Show a section with its content, outgoing references and incoming references',
   group: 'Search and read',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section id, short id or name (words are joined)' }],
+  exitCodes: {
+    [EXIT_OK]: 'section printed',
+    [EXIT_FINDINGS]: 'no section matches',
+    [EXIT_ERROR]: 'usage error',
+  },
   run(ctx, args) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
@@ -151,6 +161,11 @@ export const refs = command({
   flags: {
     scope: { kind: 'choice', choices: ['md', 'code', 'md+code'], description: 'where to look for references (default: md+code)' },
   },
+  exitCodes: {
+    [EXIT_OK]: 'references listed',
+    [EXIT_FINDINGS]: 'no section matches',
+    [EXIT_ERROR]: 'usage error or unknown scope',
+  },
   run(ctx, args, flags) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;
@@ -194,6 +209,11 @@ export const expand = command({
   args: [{ name: 'text', kind: 'string', variadic: true, description: 'text with [[refs]] to expand (words are joined; or --stdin)' }],
   flags: {
     stdin: { kind: 'bool', description: 'read the text from standard input' },
+  },
+  exitCodes: {
+    [EXIT_OK]: 'every [[ref]] resolved',
+    [EXIT_FINDINGS]: 'some [[refs]] do not resolve',
+    [EXIT_ERROR]: 'usage error',
   },
   run(ctx, args, flags) {
     const project = open(ctx);

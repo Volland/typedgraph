@@ -1,4 +1,4 @@
-import { command, EXIT_ERROR, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register } from '../cli.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { bareTarget, proposerProblem } from '../write.mjs';
 
@@ -8,6 +8,10 @@ export const mcp = command({
   group: 'Agent integration',
   flags: {
     'proposed-by': { kind: 'string', placeholder: 'target', description: 'the TeamAgent section of this agent; every tg_record write adds proposed_by:: to it' },
+  },
+  exitCodes: {
+    [EXIT_OK]: 'the client closed the connection',
+    [EXIT_ERROR]: 'usage error or a --proposed-by target that is not a TeamAgent section',
   },
   async run(ctx, _args, flags) {
     const proposedBy = flags.get('proposed-by');

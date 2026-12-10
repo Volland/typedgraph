@@ -22,6 +22,12 @@ export interface Command {
    * lists it first, under the parent's own path, and shows its arguments and options as the parent's.
    */
   subCommands?: Record<string, Command>;
+  /**
+   * Exit codes of the command and what each means (`{ [EXIT_OK]: 'all checks passed' }`); help lists them under
+   * `Exit codes:`, in ascending order, after every other section. A command with a main command (`subCommands['']`)
+   * shows the main command's, else its own.
+   */
+  exitCodes?: Record<number, string>;
   /** Commands that work without a project (init, gen); a sub-command works without one when any command on its path does. */
   noProject?: boolean;
   /**

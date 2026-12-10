@@ -20,6 +20,11 @@ export const review = command({
     head: { kind: 'string', placeholder: 'sha', description: 'the commit Markdown links point at (default: HEAD)' },
     strict: { kind: 'bool', description: 'exit 1 on warnings too' },
   },
+  exitCodes: {
+    [EXIT_OK]: 'nothing blocks (and, with --strict, no warnings)',
+    [EXIT_FINDINGS]: 'blocking findings, or warnings with --strict',
+    [EXIT_ERROR]: 'usage error, a bad option value, or no git work tree',
+  },
   async run(ctx, _args, flags) {
     const since = flags.get('since');
     if (typeof since !== 'string' || !since) {

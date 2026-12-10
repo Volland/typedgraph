@@ -122,6 +122,10 @@ export const gen = command({
     'templates-folder': TEMPLATES_FOLDER_FLAG,
   },
   noProject: true,
+  exitCodes: {
+    [EXIT_OK]: 'file printed or written',
+    [EXIT_ERROR]: 'usage error or unknown target',
+  },
   run(ctx, args, flags) {
     // Text that names spec frameworks is filled for the ones this folder uses (OpenSpec when none).
     const specs = detectSpecs(ctx.cwd);
