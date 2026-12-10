@@ -2,6 +2,12 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## Unreleased
+
+### Fixed
+
+- **`Element` is a built-in type.** Like `Section`, `CodeFile` and `CodeSymbol`, the `Element` label tg gives element nodes no longer raises `unknown-type` when an ontology names it without declaring it.
+
 ## 0.39.0 — 2026-12-12
 
 Agent sessions become evidence for team memory. `tg sessions` reads the project's Claude Code and Codex transcripts into a local, redacted cache that never leaves the machine, `tg harvest` lists the decisions made in them that no doc records yet, each with its quote, and `tg context` shows the recent episodes that touched a file. Everything is off until a project runs `tg sessions enable`.
