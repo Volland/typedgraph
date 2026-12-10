@@ -7,7 +7,9 @@ import { BuiltinEngine, checkOkf, exportOkf, Graph, planNewNote, schemasFromGrap
 import { exportShacl } from '../src/shacl.js';
 
 const ROOT = join(__dirname, '../../../ontologies');
-const ALL = readdirSync(ROOT).filter((f) => !f.startsWith('.') && statSync(join(ROOT, f)).isDirectory()).sort();
+/** Folders under `ontologies/` that are not part of the gallery: `builtin` describes tg's own node types and has its own test. */
+const NOT_GALLERY = new Set(['builtin']);
+const ALL = readdirSync(ROOT).filter((f) => !f.startsWith('.') && !NOT_GALLERY.has(f) && statSync(join(ROOT, f)).isDirectory()).sort();
 /** Ontologies another one builds on; their notes ship in its download. */
 const REQUIRES = JSON.parse(readFileSync(join(ROOT, 'requires.json'), 'utf8')) as Record<string, string[]>;
 /** The schema notes and templates `tg init` and `tg gen` write, which the gallery must carry as tg writes them for `Types/`. */
