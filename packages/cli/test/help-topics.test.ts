@@ -7,6 +7,7 @@ import { helpTopics, run, type Io } from '../src/cli.mjs';
 import { createFormatter, EMPTY_STYLE_OPTIONS } from '../src/colors.mjs';
 import { help } from '../src/commands/help.mjs';
 import { commandPaths } from '../src/commands/help-topics/commands.mjs';
+import { commandAliasRows } from '../src/commands/help-topics/aliases.mjs';
 import { command, commands } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
 
@@ -72,5 +73,28 @@ describe('tg help commands', () => {
       },
     });
     expect(commandPaths([tree]).map(([path]) => path)).toEqual(['schema', 'schema export']);
+  });
+});
+
+describe('tg help aliases', () => {
+  // @lat: [[tests/cli-core#Help topics#Aliases topic]]
+  // @tg: verifies:: [[openspec:tg-cli#Help topics#Aliases topic]] {level: unit}
+  it('lists command aliases by path and help topic aliases, by either name of the topic', async () => {
+    const check = commands().find((c) => c.name === 'ontology')!.subCommands!.check!;
+    const before = check.aliases;
+    check.aliases = ['chk'];
+    try {
+      for (const name of ['aliases', 'alias']) {
+        const { code, out } = await tgHelp(name);
+        expect(code).toBe(0);
+        expect(out).toMatch(/Command aliases:\n(?: {3}.*\n)* {3}ontology chk +tg ontology check\n/);
+        expect(out).toMatch(/Help topic aliases:\n(?: {3}.*\n)* {3}alias +tg help aliases\n/);
+        expect(out).not.toContain('No command declares aliases.');
+      }
+    } finally {
+      check.aliases = before;
+    }
+    // Without command aliases the topic says so.
+    if (!commandAliasRows().length) expect((await tgHelp('aliases')).out).toContain('No command declares aliases.');
   });
 });
