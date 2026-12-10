@@ -75,15 +75,15 @@ const use = (): PropertyUse => ({ labels: new Set(), comments: new Set(), owners
 // @tg: implements:: [[owl#Export]] {since: "2026-11-26"}
 // @lat: [[owl#Export]]
 // @tg: implements:: [[openspec:owl-export#Export schemas as OWL]]
-// @tg: implements:: [[openspec:owl-export#Class mapping]]
-// @tg: implements:: [[openspec:owl-export#Property mapping]]
-// @tg: implements:: [[openspec:owl-export#Edge type mapping]]
-// @tg: implements:: [[openspec:owl-export#Edges of a type as restrictions]]
-// @tg: implements:: [[openspec:owl-export#Edge properties as annotation properties]]
-// @tg: implements:: [[openspec:owl-export#OWL 2 DL output]]
-// @tg: implements:: [[openspec:owl-export#Loss report]]
-// @tg: implements:: [[openspec:tgs-spec#Conformance levels]] {confidence: partial, note: "the OWL exporter level"}
-// @tg: implements:: [[openspec:owl-export#Inheritance and inverse edges]]
+// @tg: implements:: [[openspec:owl-export#Class mapping]] {reviewed: "fp:35cd445b078a"}
+// @tg: implements:: [[openspec:owl-export#Property mapping]] {reviewed: "fp:35cd445b078a"}
+// @tg: implements:: [[openspec:owl-export#Edge type mapping]] {reviewed: "fp:35cd445b078a"}
+// @tg: implements:: [[openspec:owl-export#Edges of a type as restrictions]] {reviewed: "fp:35cd445b078a"}
+// @tg: implements:: [[openspec:owl-export#Edge properties as annotation properties]] {reviewed: "fp:35cd445b078a"}
+// @tg: implements:: [[openspec:owl-export#OWL 2 DL output]] {reviewed: "fp:35cd445b078a"}
+// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:35cd445b078a"}
+// @tg: implements:: [[openspec:tgs-spec#Conformance levels]] {confidence: partial, note: "the OWL exporter level", reviewed: "fp:35cd445b078a"}
+// @tg: implements:: [[openspec:owl-export#Inheritance and inverse edges]] {reviewed: "fp:35cd445b078a"}
 export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExport {
   const base = opts.base ?? DEFAULT_BASE_IRI;
   const ontology = opts.ontologyIri ?? ontologyIriOf(base);

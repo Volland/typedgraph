@@ -32,9 +32,9 @@ export function readSchemaNotes(vault: string, folder: string): ExistingNote[] {
 
 // @tg: implements:: [[rdf#Commands]] {since: "2026-10-06"}
 // @lat: [[rdf#Commands]]
-// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]]
+// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]] {reviewed: "fp:edfb2ff2fe18"}
 // @tg: implements:: [[openspec:owl-export#Export schemas as OWL]]
-// @tg: implements:: [[openspec:owl-export#Loss report]]
+// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:edfb2ff2fe18"}
 function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const format = flags.get('format') ?? 'shacl';
   const notes = readSchemaNotes(vault, folder);

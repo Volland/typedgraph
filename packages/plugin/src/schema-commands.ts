@@ -307,7 +307,7 @@ async function exportSchemas(plugin: ObsigraphPlugin, path: string): Promise<voi
 
 // @tg: implements:: [[owl#Export]] {since: "2026-11-26"}
 // @lat: [[owl#Export]]
-// @tg: implements:: [[openspec:owl-export#Loss report]]
+// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:173188a547a6"}
 async function exportOntology(plugin: ObsigraphPlugin, path: string): Promise<void> {
   const { app } = plugin;
   const set = plugin.index.schemas();

@@ -99,7 +99,7 @@ export function exportShacl(set: SchemaSet, opts: ShaclExportOptions = {}): stri
     blocks.push(statement(shapeIri(t.type, 'Shape'), e));
     if (t.is?.length) blocks.push(statement(typeIri(t.type), t.is.map((b): Entry => [term(`${RDFS}subClassOf`), typeIri(b)])));
   }
-  // @tg: implements:: [[openspec:shacl-interop#Inverse edges in SHACL]]
+  // @tg: implements:: [[openspec:shacl-interop#Inverse edges in SHACL]] {reviewed: "fp:be8c2f789413"}
   for (const et of [...set.edgeTypes.values()].sort((a, b) => cmp(a.type, b.type))) {
     const e: Entry[] = [
       ['a', term(`${SH}NodeShape`)],
