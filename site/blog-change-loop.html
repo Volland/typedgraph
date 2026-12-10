@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Change Loop</title>
+  <meta name="description" content="Before an edit, after it, over time and in the pull request: tg context, impact, drift, record, link and review, and a GitHub Action that keeps one comment per pull request. What each does, why a team with coding agents needs it, and how to use it.">
+  <meta property="og:title" content="The change loop: what binds this code, what did my change touch, did the intent keep up">
+  <meta property="og:description" content="Before an edit, after it, over time and in the pull request: tg context, impact, drift, record, link and review, and a GitHub Action that keeps one comment per pull request. What each does, why a team with coding agents needs it, and how to use it.">
+  <meta property="og:image" content="https://typedgraph.org/assets/og.png">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="assets/logo.svg" alt="">Typed Graph</a>
+      <nav class="nav">
+        <a href="./">Home</a>
+        <a href="agents.html">Agents</a>
+        <a href="obsidian.html">Obsidian</a>
+        <a href="teams.html">Teams</a>
+        <a href="docs.html">Docs</a>
+        <a href="demo.html">Demo</a>
+        <a href="example.html">Example</a>
+        <a href="ontologies.html">Ontologies</a>
+        <a href="blog.html" class="active">Blog</a>
+        <a href="https://github.com/Volland/typedgraph">GitHub</a>
+        <button class="theme-toggle" aria-label="Toggle theme">☾</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap post">
+    <div class="meta"><a href="blog.html">Blog</a> · 10 December 2026 · Volodymyr Pavlyshyn</div>
+    <h1>The change loop: what binds this code, what did my change touch, did the intent keep up</h1>
+    <p class="standfirst">Six new commands and a GitHub Action that read your typed graph from the side of a change: before an edit, after it, over time and in the pull request. What each one does, why a team that works with coding agents needs it, and how to use it. Every output below is a real run of tg 0.37.1 on a small shop project with one branch.</p>
+
+<h2>The problem is not writing the docs</h2>
+<p>Most teams that keep intent next to code have the same experience. The first month is great: decisions, requirements and constraints are written down, linked to the code, checked by <code>tg check</code>. Then the code moves and nobody opens the docs. Six months later the decision says one thing, the function does another, and an agent that reads the decision writes code against a fiction.</p>
+<p>A link graph does not fix that by itself. A graph that is correct on the day you build it and wrong a week later is worse than none, because people trust it. What was missing was the other half: tools that look at <em>change</em> and ask the graph a question every time something moves.</p>
+<p>So we built the change loop. It is five questions, asked at the moment each one matters.</p>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>Question</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Before the edit</td>
+<td>What binds this code?</td>
+<td><code>tg context</code></td>
+</tr>
+<tr>
+<td>After the edit</td>
+<td>What did my change touch, and what do I run?</td>
+<td><code>tg impact</code></td>
+</tr>
+<tr>
+<td>Over time</td>
+<td>What moved on without its intent?</td>
+<td><code>tg drift</code></td>
+</tr>
+<tr>
+<td>When writing docs</td>
+<td>How does an agent record a decision safely?</td>
+<td><code>tg record</code>, <code>tg link</code></td>
+</tr>
+<tr>
+<td>In the pull request</td>
+<td>Does this change hold, and who must agree?</td>
+<td><code>tg review</code>, and the GitHub Action</td>
+</tr>
+</tbody></table>
+<p>Everything here is read-only, except <code>record</code> and <code>link</code>, which only ever add lines and show a diff first. All of it works from files and git. There is no server and no index to keep fresh.</p>
+<p>The example is a tiny shop: <code>src/cart.ts</code> computes an order total, a constraint says money is integer cents, a decision says discounts apply before tax, and an OpenSpec requirement says the total is computed from line items, the discount and the tax rate. The branch <code>percent-discounts</code> changes how discounts are read.</p>
+<h2>Before the edit: <code>tg context</code></h2>
+<p>An agent (or you, on a Monday) is about to change <code>orderTotal</code>. The question is not &quot;what does this function do&quot;, the code says that. It is &quot;what am I not allowed to break, and why&quot;.</p>
+<pre>$ tg context src/cart.ts#orderTotal
+- constraint (must): lat.md/constraints#Constraints#Prices in integer cents — lat.md/constraints.md:8 — via constrained by
+  Money is stored and computed as integer cents, never floats, so totals never round differently on two machines.
+- decision: lat.md/decisions#Decisions#Discounts apply before tax — lat.md/decisions.md:8 — written at src/cart.ts:2 — via implements
+  A discount lowers the net price; tax is computed on what the customer pays.
+- requirement: openspec:checkout#Order total — openspec/specs/checkout/spec.md:9 — written at src/cart.ts:1 — via implements
+- scenario: openspec:checkout#Order total#Discounted order — openspec/specs/checkout/spec.md:12
+- test: test/cart.test.ts of openspec:checkout#Order total#Discounted order — written at test/cart.test.ts:4</pre>
+<p>Constraints come first, then decisions with their reasons, requirements, known debt with tickets and deadlines, owners, scenarios and tests. Each item is cited with a file and a line, ranked, and cut to a token budget (1500 by default, <code>--budget</code> changes it), so it fits in an agent&#39;s context without eating it. Quoted documentation is marked as documentation, not instructions, which matters: a doc section is data the agent should weigh, not a command it should obey.</p>
+<p><strong>Why you want it.</strong> An agent that edits without this reads the file and guesses. With it, the integer-cents rule is on screen before the first keystroke. You can pass a file, <code>path#symbol</code>, a section or a requirement. The MCP tool is <code>tg_context</code>.</p>
+<h2>After the edit: <code>tg impact</code></h2>
+<pre>$ tg impact --since main
+src/cart.ts#orderTotal  changed
+  implements  lat.md/decisions#Decisions#Discounts apply before tax  (lat.md/decisions.md:8)
+  implements  openspec:checkout#Order total  (openspec/specs/checkout/spec.md:9)
+    ✓ scenario  Discounted order  test/cart.test.ts:4 &quot;applies the discount before tax&quot;
+  constraint  lat.md/constraints#Constraints#Prices in integer cents {&quot;strength&quot;:&quot;must&quot;}  via code
+lat.md/decisions#Decisions#Discounts are whole percent points  changed section  (lat.md/decisions.md:14)
+  no code points at it
+Tests to run
+  test/cart.test.ts</pre>
+<p><code>--since main</code> compares your working tree, uncommitted and untracked files included, with the merge base of <code>main</code> and <code>HEAD</code>, the way a pull request does. For every changed declaration it lists the requirements and decisions it implements, their scenarios and tests, and the constraints that bind it. For every changed doc it lists the code that points at it. Notice the last two lines of the middle block: the new decision has no code pointing at it. That is a fact worth seeing before review, not after.</p>
+<p>It also reports <strong>lost coverage</strong>: if your diff deletes the only test of a scenario, the scenario becomes unverified, and <code>impact</code> says so.</p>
+<p>The last block is the one people use daily. <code>tg impact --since main --tests</code> prints only the test files, so you can feed them to a runner:</p>
+<pre>tg impact --since main --tests | xargs npx vitest run</pre>
+<p><strong>Why you want it.</strong> &quot;Which tests should I run&quot; and &quot;what did I forget to update&quot; stop being a matter of memory. An agent can answer both without reading the whole repository.</p>
+<h2>Over time: <code>tg drift</code></h2>
+<p>Context and impact look at one change. Drift looks at the <em>distance</em> between code and intent.</p>
+<pre>$ tg drift --since main
+src/cart.ts:2  warning stale-intent  src/cart.ts#orderTotal changed in working tree after lat.md/decisions#Decisions#Discounts apply before tax (b500a02); re-read the intent, then record the review
+  once re-read: @<span></span>tg: implements:: [[decisions#Discounts apply before tax]] {reviewed: &quot;fp:1bea37e1d713&quot;}
+lat.md/constraints.md:12  warning stale-doc  src/cart.ts#orderTotal changed in working tree after lat.md/constraints#Constraints#Prices in integer cents described it (b500a02)
+0 errors, 3 warnings: 2 implements edges, 1 doc link and 0 deadlines checked since b500a02.</pre>
+<p>It reports four things:</p>
+<ul>
+<li><strong><code>stale-intent</code></strong>: code changed after the requirement or decision it implements. The decision may still hold, or the code may have outgrown it. A person has to say which.</li>
+<li><strong><code>stale-doc</code></strong>: a symbol changed after the section that describes it.</li>
+<li><strong>Superseded decisions</strong>: code that still implements a decision another one has replaced, naming the one that replaced it.</li>
+<li><strong>Expired debt</strong>: a <code>-contradicts:: [[…]] {until: &quot;2026-Q4&quot;}</code> edge past its date, month or quarter. This one is an <strong>error</strong>, not a warning, because a deadline someone wrote down is a promise.</li>
+</ul>
+<p>&quot;After&quot; is decided by <code>git blame</code>: the newest commit over the code&#39;s lines against the newest commit over the intent&#39;s lines. Whitespace-only changes and blank lines do not count, and a link written together with its code is not drift, so new code that is annotated as it is written stays quiet.</p>
+<h3>The way out is a review, not a mute</h3>
+<p>A warning you cannot clear teaches people to ignore warnings. When someone has re-read the code and decided the intent still holds, the finding prints the exact marker to add:</p>
+<pre>// @<span></span>tg: implements:: [[decisions#Discounts apply before tax]] {reviewed: &quot;fp:1bea37e1d713&quot;}</pre>
+<p>The <code>fp:</code> value is a fingerprint of the declaration&#39;s code, with formatting ignored. The warning stays quiet until the code changes again, and then comes back. Reformatting does not wake it. Rewriting the function does.</p>
+<p><code>--since</code> limits warnings to edges the diff touches (expired debt is always reported). <code>--strict</code> makes warnings fail the run. <code>--format sarif</code> writes code scanning results. A shallow clone cannot date every edge, so <code>tg drift</code> skips the ones it cannot judge and says how many.</p>
+<p><strong>Why you want it.</strong> This is the command that keeps the graph honest. It is the difference between &quot;we documented this once&quot; and &quot;we notice when it stops being true&quot;.</p>
+<h2>Writing docs: <code>tg record</code> and <code>tg link</code></h2>
+<p>An agent that has just made a design choice should write it down. An agent should not be the one who <em>decides</em>.</p>
+<pre>$ tg record Decision --title &quot;Discounts are whole percent points&quot; --summary &quot;...&quot; \
+    --edge &quot;motivated_by:: [[constraints#Prices in integer cents]]&quot; --proposed-by &quot;[[agents#Claude]]&quot;
++## Discounts are whole percent points
++- motivated_by:: [[constraints#Prices in integer cents]]
++- proposed_by:: [[agents#Claude]]
+Dry run: nothing written. Apply with --write --base …</pre>
+<p><code>tg record &lt;Type&gt;</code> adds a typed section, and <code>tg link &lt;section&gt; &lt;edge&gt; &lt;target&gt;</code> adds a single edge line:</p>
+<pre>$ tg link &quot;lat.md/decisions#Decisions#Discounts apply before tax&quot; supersedes &quot;lat.md/decisions#Decisions#Discounts are whole percent points&quot;
++- supersedes:: [[lat.md/decisions#Decisions#Discounts are whole percent points]]
+Dry run: nothing written. Apply with --write --base 9cdf034d0f…</pre>
+<p>Three rules make this safe to hand to an agent:</p>
+<ol>
+<li><strong>A diff first.</strong> Nothing is written without <code>--write</code>, and <code>--write</code> needs the <code>--base</code> hash from the diff, so a file that changed in between is refused.</li>
+<li><strong>Add-only.</strong> These commands only ever add lines. They cannot delete, reword or reorder what a person wrote.</li>
+<li><strong>The project is checked with the edit in place.</strong> A mistyped edge name, a wrong direction or an undeclared property fails before anything is written, with a suggestion.</li>
+</ol>
+<p>Through MCP (<code>tg_record</code>, <code>tg_link</code>) there is a fourth: an agent can never write <code>decided_by</code>. Start the server with <code>tg mcp --proposed-by &quot;[[agents#Claude]]&quot;</code> and every section the agent records carries <code>proposed_by</code>. A decision is proposed by an agent and decided by a person, and the graph keeps the two apart.</p>
+<p><strong>Why you want it.</strong> Agents are good at noticing that a choice was made and bad at owning it. This gives them a way to leave a record without leaving a verdict.</p>
+<h2>In the pull request: <code>tg review</code></h2>
+<p>This is where the pieces meet. <code>tg review</code> composes impact, drift and trace on one build of the graph:</p>
+<pre>$ tg review --since main --approvers bob
+lat.md/decisions.md:20  error decided-by-unapproved  …Discounts are whole percent points is decided by Alice Moreau (@alice), who has not approved this change (approved by @bob)
+src/cart.ts:2  warning stale-intent  src/cart.ts#orderTotal changed … after Discounts apply before tax; re-read the intent, then record the review
+
+Touched
+  Requirement Order total  openspec/specs/checkout/spec.md:9  tests: test/cart.test.ts
+  Decision Discounts apply before tax  lat.md/decisions.md:8
+  Decision Discounts are whole percent points  lat.md/decisions.md:14  (text changed)
+Constraints
+  Prices in integer cents  lat.md/constraints.md:8  binds src/cart.ts#orderTotal
+Doc edges
+  + motivated_by  …Discounts are whole percent points → …Prices in integer cents
+  + proposed_by   …Discounts are whole percent points → …Claude
+  + decided_by    …Discounts are whole percent points → …Alice Moreau
+Blocking: 1 error, 3 warnings since b500a02</pre>
+<p>One report: the intent the diff touches, the binding constraints, the coverage it removes, the typed edges it adds and removes (found by parsing both versions of each changed file), drift, expired debt, and the trace gaps of the requirements it touches.</p>
+<p>The new rule is the one in the first line. A <code>decided_by</code> the diff adds must name a person whose <code>@handle</code> is among <code>--approvers</code>. Here the decision says Alice decided, and only Bob has approved, so it blocks. Rerun with <code>--approvers alice</code> and it reads &quot;Nothing blocks, 3 warnings&quot;.</p>
+<p>The rule exists because of a gap every agent workflow has: an agent can write &quot;decided by Alice&quot; in a markdown file as easily as anything else. This turns the claim into a check. A named decider has to actually sign off on the change that records their decision. A person is matched by the first <code>@login</code> in the leading paragraph of their section.</p>
+<p><code>--format markdown</code> writes a pull request comment that starts with a marker, links to files at the head commit, escapes doc text so it never pings anyone, and stays under <code>--max-bytes</code> (60,000 by default), cutting the lowest-ranked parts first. It exits 1 on expired debt, an unapproved decision or a requirement left without code, and on warnings with <code>--strict</code>.</p>
+<h2>Wiring it up: the GitHub Action</h2>
+<p>You do not have to script that. <code>Volland/typedgraph/action/check@v1</code> runs <code>tg check</code>, <code>tg validate</code>, <code>tg drift</code> and <code>tg review</code> on every pull request.</p>
+<pre>tg init --integrations github-action</pre>
+<p>writes <code>.github/workflows/typed-graph.yml</code>:</p>
+<pre>name: Typed Graph
+on:
+  pull_request:
+  pull_request_review:
+    types: [submitted]
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+jobs:
+  typed-graph:
+    if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Volland/typedgraph/action/check@v1</pre>
+<p>What it does on each run:</p>
+<ul>
+<li><strong>One comment</strong>, edited in place on every push and left alone when nothing changed. It finds its own comment by a marker and a bot author, so a person quoting the marker cannot hijack it.</li>
+<li><strong>Code scanning.</strong> Drift and validate findings go up as SARIF under the categories <code>tg-drift</code> and <code>tg-validate</code>, so they show on the diff.</li>
+<li><strong>Approvals rerun it.</strong> The action passes the users whose latest review is an approval to <code>tg review</code>, and the workflow reruns when someone approves, so a <code>decided_by</code> that was waiting for Alice passes the moment she approves. Comment-only and change-request reviews do not rerun it.</li>
+<li><strong>It blocks on what blocks locally.</strong> The exit codes of <code>tg review</code>, <code>tg check</code> and <code>tg validate</code>, plus any warning with <code>strict: true</code>. The action holds no review logic of its own. A local run and CI cannot disagree, and other CI systems can run the same commands.</li>
+<li><strong>A shallow checkout is fine.</strong> <code>tg drift</code> needs history to date edges, so the action fetches it itself. <code>fetch: merge-base</code> fetches less.</li>
+</ul>
+<p>Two details matter for a public repository. Pull requests from forks get the report in the job summary, because their token cannot comment. And the workflow uses <code>pull_request</code>, never <code>pull_request_target</code>: the pull request&#39;s code never runs with a token that can write. Inputs reach the scripts only through environment variables, and the scripts are plain Node with no dependencies.</p>
+<h2>What it will not do</h2>
+<p>Being honest about limits is part of why you can trust a check like this.</p>
+<ul>
+<li>Drift is a <strong>signal, not a proof</strong>. It knows that code moved after its intent, not that the intent is wrong. That is why the answer is a recorded review rather than an automatic fix.</li>
+<li>It relies on <strong>git history</strong>. Squash-merging, history rewrites and shallow clones all change what it can see. It tells you what it skipped.</li>
+<li>Approval matching is by <strong><code>@handle</code></strong> in a person&#39;s section. A project that does not write handles gets no approver check.</li>
+<li>It does not replace code review. It tells reviewers what to look at, and refuses to let a decision be recorded in someone&#39;s name without them.</li>
+</ul>
+<h2>Try it</h2>
+<pre>npx @typedgraph/cli init            # or: tg init --integrations github-action
+tg context src/auth.ts#login        # before you edit
+tg impact --since main              # after you edit
+tg drift --since main               # on a schedule, or in CI
+tg review --since main --format markdown</pre>
+<p>Every command takes <code>--json</code> and has an MCP tool: <code>tg_context</code>, <code>tg_impact</code>, <code>tg_drift</code>, <code>tg_review</code>, <code>tg_record</code> and <code>tg_link</code>. The reference is in the <a href="docs.html#changes">CLI docs</a>, the agent view is on the <a href="agents.html#change-loop">Agents page</a>, and the action&#39;s inputs are in <a href="https://github.com/Volland/typedgraph/tree/main/action/check">its README</a>.</p>
+
+    <div class="next">Related: <a href="blog-specs-that-know-their-code.html">Specs that know where their code is →</a></div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Typed Graph · MIT · by Volodymyr Pavlyshyn. Not affiliated with Obsidian, LadybugDB or lat.md.</span>
+      <span><a href="docs.html">Docs</a> · <a href="blog.html">Blog</a> · <a href="https://github.com/Volland/typedgraph">GitHub</a> · <a href="https://bsky.app/profile/typedgraph.org" rel="me">Bluesky</a> · <a href="https://fosstodon.org/@vpavlyshyn" rel="me">Mastodon</a> · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="agb.html">AGB</a></span>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

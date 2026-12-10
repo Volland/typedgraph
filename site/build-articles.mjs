@@ -99,8 +99,16 @@ POSTS.push(
     date: '18 November 2026',
     related: ['blog-shared-space.html', 'A shared space for agents and humans'],
   },
+  {
+    src: 'articles/the-change-loop.md',
+    out: 'site/blog-change-loop.html',
+    title: 'The Change Loop',
+    description: 'Before an edit, after it, over time and in the pull request: tg context, impact, drift, record, link and review, and a GitHub Action that keeps one comment per pull request. What each does, why a team with coding agents needs it, and how to use it.',
+    date: '10 December 2026',
+    related: ['blog-specs-that-know-their-code.html', 'Specs that know where their code is'],
+  },
 );
-const LINKS = { 'shared-space-for-agents-and-humans.md': 'blog-shared-space.html', 'claude-code-memory-in-five-minutes.md': 'blog-claude-code-memory.html', 'typed-graph-for-coders.md': 'blog-typed-graph-for-coders.html', 'code-ontology-in-practice.md': 'blog-code-ontology.html', 'composable-ontologies.md': 'blog-composable-ontologies.html', 'zettelkasten-thinking-machine.md': 'blog-zettelkasten-thinking-machine.html', 'specs-that-know-their-code.md': 'blog-specs-that-know-their-code.html', 'bring-your-own-spec-framework.md': 'blog-spec-frameworks.html', 'one-file-or-a-graph.md': 'blog-one-file-or-a-graph.html', 'explainable-blocks.md': 'blog-explainable-blocks.html', 'declaring-document-elements.md': 'blog-declaring-elements.html', 'team-map-people-and-agents.md': 'blog-team-map.html' };
+const LINKS = { 'shared-space-for-agents-and-humans.md': 'blog-shared-space.html', 'claude-code-memory-in-five-minutes.md': 'blog-claude-code-memory.html', 'typed-graph-for-coders.md': 'blog-typed-graph-for-coders.html', 'code-ontology-in-practice.md': 'blog-code-ontology.html', 'composable-ontologies.md': 'blog-composable-ontologies.html', 'zettelkasten-thinking-machine.md': 'blog-zettelkasten-thinking-machine.html', 'specs-that-know-their-code.md': 'blog-specs-that-know-their-code.html', 'bring-your-own-spec-framework.md': 'blog-spec-frameworks.html', 'one-file-or-a-graph.md': 'blog-one-file-or-a-graph.html', 'explainable-blocks.md': 'blog-explainable-blocks.html', 'declaring-document-elements.md': 'blog-declaring-elements.html', 'team-map-people-and-agents.md': 'blog-team-map.html', 'the-change-loop.md': 'blog-change-loop.html' };
 const DATE = '6 October 2026';
 
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

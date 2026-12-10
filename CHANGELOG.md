@@ -2,6 +2,10 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## Unreleased
+### Docs
+- New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
+
 ## 0.37.1 — 2026-12-09
 ### Changed
 - **Bool options accept `on`/`off` and `yes`/`no`.** `--flag=on` and `--flag=yes` work like `--flag=true`, and `--flag=off` and `--flag=no` like `--flag=false`.
