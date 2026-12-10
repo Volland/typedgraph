@@ -71,7 +71,7 @@ export const review = command({
       throw e;
     }
     const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');
-    if (format === 'json') ctx.out(`${toJson(r)}\n`);
+    if (format === 'json') ctx.out(`${toJson(r, ctx.jsonFormat)}\n`);
     else if (format === 'markdown') ctx.out(reviewMarkdown(r, { since, repoUrl, maxBytes }));
     else ctx.out(reviewText(ctx.fmt, r));
     return r.blocking || (flags.get('strict') && r.counts.warning) ? EXIT_FINDINGS : EXIT_OK;

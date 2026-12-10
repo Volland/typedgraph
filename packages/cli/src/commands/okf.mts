@@ -39,7 +39,7 @@ function checkFolder(ctx: Ctx, args: string[]): number {
   const errors = findings.filter((f) => f.severity === 'error');
   const warnings = findings.filter((f) => f.severity === 'warning');
   if (ctx.json) {
-    ctx.out(`${toJson({ ok: errors.length === 0, files: notes.length, errors, warnings })}\n`);
+    ctx.out(`${toJson({ ok: errors.length === 0, files: notes.length, errors, warnings }, ctx.jsonFormat)}\n`);
     return errors.length ? EXIT_FINDINGS : EXIT_OK;
   }
   const { fmt } = ctx;

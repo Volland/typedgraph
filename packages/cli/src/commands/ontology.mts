@@ -187,7 +187,7 @@ function runList(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, 
     return EXIT_ERROR;
   }
   if (ctx.json) {
-    ctx.out(`${toJson(ontologyJson(set, folder))}\n`);
+    ctx.out(`${toJson(ontologyJson(set, folder), ctx.jsonFormat)}\n`);
     return EXIT_OK;
   }
   if (set.schemas.size + set.edgeTypes.size === 0) {
@@ -393,7 +393,7 @@ function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded,
     ctx.err(`${fmt.warning('warning')} ${noOntology} --only hides the ${MISSING_ONTOLOGY} finding: report it with --only ${only}, or pass --ignore ${MISSING_ONTOLOGY} to skip it without this warning.\n`);
   }
   if (ctx.json) {
-    ctx.out(`${toJson({ folder, findings })}\n`);
+    ctx.out(`${toJson({ folder, findings }, ctx.jsonFormat)}\n`);
   } else if (findings.length) {
     // Edge, type and property names and values get the styles of the `tg ontology` listing.
     for (const f of findings) ctx.out(`- ${formatFinding(fmt, f.file, f.line, f.message, f.messageParts)}\n`);

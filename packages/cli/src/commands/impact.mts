@@ -93,7 +93,7 @@ export const impact = command({
       throw e;
     }
     if (flags.get('tests')) ctx.out(r.tests.map((t) => `${t}\n`).join(''));
-    else if (ctx.json) ctx.out(`${toJson(r)}\n`);
+    else if (ctx.json) ctx.out(`${toJson(r, ctx.jsonFormat)}\n`);
     else ctx.out(impactText(ctx.fmt, r));
     return EXIT_OK;
   },
