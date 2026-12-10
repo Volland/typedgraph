@@ -87,7 +87,7 @@ export const DEFAULT_SETTINGS: ObsigraphSettings = {
   inverseDeletionWinner: 'keep',
 };
 
-/** The choices of the inverse-edge deletion setting, as in `tg inverses --deletion-winner`. */
+/** The choices of the inverse-edge deletion setting, as in `tg sync --deletion-winner`. */
 const DELETION_OPTIONS = { keep: 'Keep lone ends', declared: 'Mirror deletions, judged by the declared end', 'last-edited': 'Mirror deletions, judged by the last edited note' };
 
 /** Inverse-edge setting descriptions, as HTML where they hold markup (see htmlToFragment()). */

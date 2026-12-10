@@ -312,8 +312,8 @@ describe('validation with inverse edges', () => {
     const lone = validateSchemas(g, schemasFromGraph(g, 'Types/')).filter((d) => d.code === 'missing-inverse');
     // Not reported: the friendship written on both ends, the self-loop, and the edge to a missing note.
     expect(lone.map((d) => [d.path, d.line, d.message])).toEqual([
-      ['Ada.md', 0, "Edge 'worksAt' to Acme is written only here; Acme has no 'hasEmployee:: [[Ada]]' (tg inverses --write adds it)"],
-      ['Acme.md', 1, "Edge 'hasEmployee' to Cy is written only here; Cy has no '-worksAt:: [[Acme]]' (tg inverses --write adds it)"],
+      ['Ada.md', 0, "Edge 'worksAt' to Acme is written only here; Acme has no 'hasEmployee:: [[Ada]]' (tg sync --write adds it)"],
+      ['Acme.md', 1, "Edge 'hasEmployee' to Cy is written only here; Cy has no '-worksAt:: [[Acme]]' (tg sync --write adds it)"],
     ]);
   });
 });

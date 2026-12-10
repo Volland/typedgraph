@@ -25,7 +25,7 @@ import { st } from '../cli/styling.mjs';
  */
 // @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]]
 // @lat: [[cli#Inverse edges]]
-async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>): Promise<number> {
+async function runSync(ctx: Ctx, flags: ParsedFlags<typeof SYNC_FLAGS>): Promise<number> {
   const placement: InversePlacement | null = flags.get('placement');
   const propertyWinner: SourceOfTruth | null = flags.get('property-winner');
   const deletionWinner: DeletionPolicy | null = flags.get('deletion-winner');
@@ -74,7 +74,7 @@ async function runInverses(ctx: Ctx, flags: ParsedFlags<typeof INVERSES_FLAGS>):
   return write || changes.length === 0 ? EXIT_OK : EXIT_FINDINGS;
 }
 
-const INVERSES_FLAGS = flags({
+const SYNC_FLAGS = flags({
   vault: VAULT_FLAG,
   'schema-folder': { kind: 'string', default: 'Types', description: 'folder of the schema notes in the vault' },
   write: { kind: 'bool', description: st`apply the edits (default: dry run)` },
@@ -85,11 +85,12 @@ const INVERSES_FLAGS = flags({
   'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
 });
 
-export const inverses = command({
-  name: 'inverses',
+export const sync = command({
+  name: 'sync',
+  aliases: ['inverses'],
   group: EDIT_GROUP,
   summary: st`Write the missing end of inverse and symmetric edges in a vault, and fix ends that disagree (dry run unless ${st.flag('--write')})`,
-  flags: INVERSES_FLAGS,
+  flags: SYNC_FLAGS,
   noProject: true,
   exitCodes: {
     [EXIT_OK]: st`every inverse edge is written, or ${st.flag('--write')} applied the changes`,
@@ -98,11 +99,11 @@ export const inverses = command({
   },
   run(ctx, args, flags): Promise<number> | number {
     if (args.length) {
-      ctx.err(`usage: ${usageText(inverses)}\n`);
+      ctx.err(`usage: ${usageText(sync)}\n`);
       return EXIT_ERROR;
     }
-    return runInverses(ctx, flags);
+    return runSync(ctx, flags);
   },
 });
 
-register(inverses);
+register(sync);

@@ -107,7 +107,7 @@ export function loneEnds(view: CanonicalView): Diagnostic[] {
       line: e.line,
       column: 0,
       code: 'missing-inverse',
-      ...marked(msg`Edge '${edgeName(e.written?.type ?? e.type)}' to ${title(to)} is written only here; ${title(to)} has no '${e.sign < 0 ? '-' : ''}${edgeName(back)}:: [[${title(from)}]]' (tg inverses --write adds it)`),
+      ...marked(msg`Edge '${edgeName(e.written?.type ?? e.type)}' to ${title(to)} is written only here; ${title(to)} has no '${e.sign < 0 ? '-' : ''}${edgeName(back)}:: [[${title(from)}]]' (tg sync --write adds it)`),
     });
   }
   return out;
