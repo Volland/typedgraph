@@ -173,7 +173,7 @@ function inverseJson(inv: EdgeTypeSchema['inverseEdge']) {
 
 /** The ontology as plain data, for `--json` and the MCP tool. */
 // @tg: implements:: [[openspec:tg-cli#Ontology listing]]
-// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
+// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]] {reviewed: "fp:3c35e15585f8"}
 export function ontologyJson(set: SchemaSet, folder: string, files: string[] = []) {
   return {
     folder,
