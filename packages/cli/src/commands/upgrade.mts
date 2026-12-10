@@ -212,7 +212,7 @@ export const upgrade = command({
     'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
   },
   noProject: true,
-  // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]]
+  // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]] {reviewed: "fp:f5fac228a148"}
   async run(ctx: Ctx, args, flags) {
     const root = resolve(ctx.cwd, args[0] ?? ctx.root);
     const interactive = !!ctx.select && !ctx.json && !flags.get('yes');

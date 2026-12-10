@@ -15,7 +15,7 @@ const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T)
  * winning property mismatches, and lone ends kept. Writing on save is not in the config and is off by default.
  * An unknown value falls back as if the setting were not set.
  */
-// @tg: implements:: [[openspec:vscode-extension#Write missing inverse edges]]
+// @tg: implements:: [[openspec:vscode-extension#Write missing inverse edges]] {reviewed: "fp:c34537cf4f0f"}
 // @tg: implements:: [[openspec:vscode-extension#Options from the project config]]
 export function inverseSettings(get: ConfigGet, config: InverseEdgesConfig = {}): InverseSettings {
   const fallback = {

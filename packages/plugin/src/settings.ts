@@ -127,7 +127,7 @@ class FolderSuggest extends AbstractInputSuggest<TFolder> {
   }
 }
 
-// @tg: implements:: [[openspec:graph-model#Edge options as plugin settings]] {since: "2026-10-13"}
+// @tg: implements:: [[openspec:graph-model#Edge options as plugin settings]] {since: "2026-10-13", reviewed: "fp:ccfd2a5e01fa"}
 export class ObsigraphSettingTab extends PluginSettingTab {
   constructor(
     app: App,
@@ -361,7 +361,7 @@ export class ObsigraphSettingTab extends PluginSettingTab {
     // The edge options are read when a note is indexed, so existing notes need another pass.
     if (key === 'frontmatterEdges' || key === 'linkEdges' || key === 'asciidoc') await this.plugin.index.reindex();
     // Folder lists are typed a key at a time, so their re-index waits for the typing to pause.
-    // @tg: implements:: [[openspec:graph-model#Indexed folders]] {since: "0.25.0"}
+    // @tg: implements:: [[openspec:graph-model#Indexed folders]] {since: "0.25.0", reviewed: "fp:c3f47b3542dc"}
     if (SCOPE_KEYS.has(key)) this.plugin.requestReindex();
     else if (key === 'schemaFolder' && this.plugin.hasScope()) this.plugin.requestReindex();
   }

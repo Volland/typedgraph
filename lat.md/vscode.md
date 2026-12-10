@@ -6,7 +6,7 @@ openspec: [vscode-extension, graph-export, typed-note-creation]
 
 A VS Code extension that shows typed backlinks and the graph for a workspace's markdown and annotated code without Obsidian, and leads users to set up the `tg` CLI.
 
-The extension is a thin adapter in [[packages/vscode/src/extension.ts#activate]]; everything it shows comes from pure modules that run without VS Code, so [[tests/vscode-extension]] covers them directly. It bundles `core`, `node-vault` and `graph-ui`, so installing it needs no CLI, server or Obsidian.
+The extension is a thin adapter in [[packages/vscode/src/extension.ts#activate]]; everything it shows comes from pure modules that run without VS Code, so [[tests/vscode-extension]] covers them directly. It reads `.tg/config.json` for the options the CLI reads but never writes it ([[vscode#Project config]]). It bundles `core`, `node-vault` and `graph-ui`, so installing it needs no CLI, server or Obsidian.
 
 ## Workspace index
 

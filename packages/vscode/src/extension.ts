@@ -21,16 +21,16 @@ const SOURCE_GLOB = '**/*.{md,adoc,ts,tsx,js,jsx,py,rs,go,c,h,mts,cts,mjs,cjs}';
 type Node = { kind: 'group'; group: BacklinkGroup } | { kind: 'item'; item: BacklinkItem; folder: string } | { kind: 'message'; text: string } | { kind: 'setup' };
 
 /** Thin VS Code adapter: everything it shows is computed by the pure modules next to it. */
-// @tg: implements:: [[openspec:vscode-extension#Empty and unsupported states]]
-// @tg: implements:: [[openspec:vscode-extension#Graph webview]]
-// @tg: implements:: [[openspec:vscode-extension#Index the workspace in process]]
-// @tg: implements:: [[openspec:vscode-extension#No telemetry]]
-// @tg: implements:: [[openspec:vscode-extension#Set up Typed Graph]]
-// @tg: implements:: [[openspec:vscode-extension#Whole project graph]]
-// @tg: implements:: [[openspec:vscode-extension#Write missing inverse edges]]
-// @tg: implements:: [[openspec:graph-export#Export commands from the editor and the panel]]
-// @tg: implements:: [[openspec:graph-export#Export the graph as standalone HTML]]
-// @tg: implements:: [[openspec:vscode-extension#Typed backlinks for notes]]
+// @tg: implements:: [[openspec:vscode-extension#Empty and unsupported states]] {reviewed: "fp:2ddd839c3286"}
+// @tg: implements:: [[openspec:vscode-extension#Graph webview]] {reviewed: "fp:2ddd839c3286"}
+// @tg: implements:: [[openspec:vscode-extension#Index the workspace in process]] {reviewed: "fp:2ddd839c3286"}
+// @tg: implements:: [[openspec:vscode-extension#No telemetry]] {reviewed: "fp:2ddd839c3286"}
+// @tg: implements:: [[openspec:vscode-extension#Set up Typed Graph]] {reviewed: "fp:2ddd839c3286"}
+// @tg: implements:: [[openspec:vscode-extension#Whole project graph]] {reviewed: "fp:2ddd839c3286"}
+// @tg: implements:: [[openspec:vscode-extension#Write missing inverse edges]] {reviewed: "fp:2ddd839c3286"}
+// @tg: implements:: [[openspec:graph-export#Export commands from the editor and the panel]] {reviewed: "fp:2ddd839c3286"}
+// @tg: implements:: [[openspec:graph-export#Export the graph as standalone HTML]] {reviewed: "fp:2ddd839c3286"}
+// @tg: implements:: [[openspec:vscode-extension#Typed backlinks for notes]] {reviewed: "fp:2ddd839c3286"}
 export function activate(context: vscode.ExtensionContext): void {
   const folder = vscode.workspace.workspaceFolders?.[0];
   const changed = new vscode.EventEmitter<void>();

@@ -17,7 +17,7 @@ import { syncOnLoad, TgConfigSync, TgConfigWatch, type SyncedSettings } from './
 /** Pause after the last folder-setting edit before the vault is re-indexed. */
 const REINDEX_DELAY_MS = 800;
 
-// @tg: implements:: [[architecture#Standalone plugin]] {since: "2026-10-03"}
+// @tg: implements:: [[architecture#Standalone plugin]] {since: "2026-10-03", reviewed: "fp:51b771347ce3"}
 // @lat: [[architecture#Standalone plugin]]
 export default class ObsigraphPlugin extends Plugin {
   settings: ObsigraphSettings = DEFAULT_SETTINGS;
@@ -37,7 +37,7 @@ export default class ObsigraphPlugin extends Plugin {
   private reindexActive = false;
   private onSave: OnSaveSync | null = null;
 
-  // @tg: implements:: [[openspec:graph-query-block#Block structure]]
+  // @tg: implements:: [[openspec:graph-query-block#Block structure]] {reviewed: "fp:bd81dc6efcc8"}
   async onload(): Promise<void> {
     this.tgConfig = new TgConfigSync(
       this.app.vault.adapter,

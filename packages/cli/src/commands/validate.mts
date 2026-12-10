@@ -73,9 +73,9 @@ function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
 
 // @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09"}
 // @lat: [[cli#Vault validation]]
-// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]]
-// @tg: implements:: [[openspec:tg-validate#Selecting findings]]
-// @tg: implements:: [[openspec:tg-validate#Output formats]]
+// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:090fff29fa71"}
+// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:090fff29fa71"}
+// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:090fff29fa71"}
 async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>): Promise<number> {
   const started = Date.now();
   const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');

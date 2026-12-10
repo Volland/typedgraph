@@ -327,7 +327,7 @@ function planSpecScaffolds(root: string, specs: readonly SpecFrameworkId[], add:
  * propose them in `.tg/config.json`, and keep the derived caches in `.tg/` out of git without ignoring the config.
  * Projects without `.adoc` files are left exactly as they were.
  */
-// @tg: implements:: [[openspec:asciidoc-notes#Hosts index AsciiDoc notes]] {confidence: partial}
+// @tg: implements:: [[openspec:asciidoc-notes#Hosts index AsciiDoc notes]] {confidence: partial, reviewed: "fp:02282188b432"}
 function planNotes(root: string, patch: Partial<TgConfig>, notes: string[]): boolean {
   const adoc = walkProject(root).filter((e) => e.toLowerCase().endsWith('.adoc') && !DOCS_DIRS.some((d) => e.startsWith(`${d}/`)));
   if (!adoc.length) return false;
@@ -348,8 +348,8 @@ function planNotes(root: string, patch: Partial<TgConfig>, notes: string[]): boo
  * folder given with `--templates-folder` as `templatesFolder`, when it differs from the folder the project uses,
  * so every later command (and, for the schema folder, the Obsidian plugin) reads the same one.
  */
-// @tg: implements:: [[openspec:tg-agent-integration#Schema folder choice]]
-// @tg: implements:: [[openspec:tg-agent-integration#Templates folder choice]]
+// @tg: implements:: [[openspec:tg-agent-integration#Schema folder choice]] {reviewed: "fp:79368534a619"}
+// @tg: implements:: [[openspec:tg-agent-integration#Templates folder choice]] {reviewed: "fp:79368534a619"}
 function planFolder(root: string, key: 'schemaFolder' | 'templatesFolder', folder: string | undefined, fallback: string, patch: Partial<TgConfig>): void {
   if (folder === undefined) return;
   const { config } = readConfig(root);
