@@ -768,9 +768,25 @@ describe('colored help', () => {
     expect(stripVTControlCharacters(commandHelpText(cmd, {}, ['trace'], fmt))).toBe(commandHelpText(cmd, {}, ['trace']));
   });
 
+  // @lat: [[tests/cli-core#Colored help#Styled raw placeholders]]
+  // @tg: verifies:: [[openspec:tg-cli#Colored help#Styled raw placeholders]] {level: unit}
+  it('styles a raw placeholder as its declaration says, and leaves a plain-string one unstyled', () => {
+    const cmd = command('schema', {
+      flags: {
+        'schema-folder': { kind: 'string', placeholderRaw: [['cliDefault', 'Types']] },
+        path: { kind: 'string', placeholderRaw: 'a/b' },
+      },
+    });
+    expect(usageText(cmd, ['schema'], fmt)).toBe(
+      `${as('cliCommand', 'tg schema')} ${as('cliModifier', '[')}${as('cliFlag', '--schema-folder')} ${as('cliDefault', 'Types')}${as('cliModifier', ']')} ` +
+        `${as('cliModifier', '[')}${as('cliFlag', '--path')} a/b${as('cliModifier', ']')}`,
+    );
+    expect(stripVTControlCharacters(commandHelpText(cmd, {}, ['schema'], fmt))).toBe(commandHelpText(cmd, {}, ['schema']));
+  });
+
   // @lat: [[tests/cli-core#Colored help#Enum values]]
   // @tg: verifies:: [[openspec:tg-cli#Colored help#Enum values]] {level: unit}
-  it('styles each choice and a default shown as the value with cliEnum, the | between them plain', () => {
+  it('styles each choice with cliEnum and a default shown as the value with cliDefault, the | between choices plain', () => {
     const cmd = command('schema', {
       args: [
         { name: 'scope', kind: 'choice', choices: ['md', 'index'] },
