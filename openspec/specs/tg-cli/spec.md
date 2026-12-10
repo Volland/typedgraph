@@ -180,7 +180,7 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 - **THEN** stderr names `schema frobnicate` as an unknown command and the exit code is 2, while `tg search frobnicate --help` shows the help of `search`
 
 ### Requirement: Help topics
-The CLI SHALL offer help topics, texts about something other than one command, as `tg help <topic>`. A help topic SHALL be declared as a sub-command of `help` that has a help text instead of something to run, and its aliases SHALL be accepted like its name. `tg help <topic>` SHALL print `Topic: <name>`, a blank line and the topic's text on stdout and exit 0; a command of the same name SHALL win over a topic, and words after a topic SHALL be a usage error. `tg help` SHALL list the topics, sorted by name, each with its summary, under `Additional help topics:` after the commands and the line about a command's options, in the commands' description column, and SHALL end with `Run tg help <topic> to show one of the additional help topics.`; without topics it SHALL show neither. `tg help help` SHALL list the topics under `Additional help topics:` instead of `Subcommands:`, and a topic SHALL have no usage line. An unknown word after `tg help` SHALL be matched against the commands and the topics for similar ones.
+The CLI SHALL offer help topics, texts about something other than one command, as `tg help <topic>`. A help topic SHALL be declared as a sub-command of `help` that has a help text instead of something to run, and its aliases SHALL be accepted like its name. `tg help <topic>` SHALL print `Topic: <name>`, a blank line and the topic's text on stdout and exit 0; a command of the same name SHALL win over a topic, and words after a topic SHALL be a usage error. `tg help` SHALL list the topics, sorted by name, each with its summary, under `Additional help topics:` after the commands and the line about a command's options, in the commands' description column, and SHALL end with `Run tg help <topic> to show one of the additional help topics.`; without topics it SHALL show neither. `tg help help` SHALL list the topics under `Additional help topics:` instead of `Subcommands:`, and a topic SHALL have no usage line. An unknown word after `tg help` SHALL be matched against the commands and the topics for similar ones. `tg help topics` SHALL list the topics as `tg help` does, under `Additional help topics:` and followed by the same closing line.
 
 #### Scenario: Topic text
 - **WHEN** a topic `guide` with the alias `guides` is declared and `tg help guide` or `tg help guides` runs
@@ -193,6 +193,10 @@ The CLI SHALL offer help topics, texts about something other than one command, a
 #### Scenario: Topics in the help of help
 - **WHEN** `tg help help` runs
 - **THEN** it lists the topics under `Additional help topics:`, not under `Subcommands:`, and its usage line is `tg help [<command...>]` only
+
+#### Scenario: Topics topic
+- **WHEN** `tg help topics` runs
+- **THEN** it lists every topic, `topics` among them, sorted by name with its summary under `Additional help topics:`, and ends with `Run tg help <topic> to show one of the additional help topics.`
 
 ### Requirement: Option parsing
 
