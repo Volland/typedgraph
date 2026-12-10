@@ -20,12 +20,16 @@ export function parts(text: StyledText): readonly StyledPart[] {
 }
 
 /** The text of pieces without styles. */
-export function plain(pieces: StyledText): string {
-  return parts(pieces).map((p) => (typeof p === 'string' ? p : p[1])).join('');
+export function plain(pieces: StyledText): string;
+export function plain(pieces: StyledText | undefined): string | undefined;
+export function plain(pieces: StyledText | undefined): string | undefined {
+  return pieces === undefined ? undefined : parts(pieces).map((p) => (typeof p === 'string' ? p : p[1])).join('');
 }
 
 /** Pieces as text, each styled piece in its style when `fmt` is given, else plain. */
 // @tg: implements:: [[openspec:tg-cli#Colored help]]
-export function render(pieces: StyledText, fmt?: Formatter<StyleOptions>): string {
-  return parts(pieces).map((p) => (typeof p === 'string' ? p : fmt ? fmt[p[0]](p[1]) : p[1])).join('');
+export function render(pieces: StyledText, fmt?: Formatter<StyleOptions>): string;
+export function render(pieces: StyledText | undefined, fmt?: Formatter<StyleOptions>): string | undefined;
+export function render(pieces: StyledText | undefined, fmt?: Formatter<StyleOptions>): string | undefined {
+  return pieces === undefined ? undefined : parts(pieces).map((p) => (typeof p === 'string' ? p : fmt ? fmt[p[0]](p[1]) : p[1])).join('');
 }

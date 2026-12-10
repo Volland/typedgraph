@@ -1,3 +1,5 @@
+import { StyledText } from "./styling.mjs";
+
 /**
  * How a value parses: `bool` takes none, `int` an integer, `string` any text, `choice` one of its `choices`.
  * `optional-bool` takes none like `bool`, but is `undefined` unless given, also reads `--no-name` as false,
@@ -12,7 +14,7 @@ export interface FlagInfo {
   /** Name of a string option's value in help, shown as `<placeholder>` (default `value`). */
   placeholder?: string;
   /** Names the value in help as is, without angle brackets (`--schema-folder Types`); wins over `placeholder`, `choices` and `default`. For help only: the parser never applies it. */
-  placeholderRaw?: string;
+  placeholderRaw?: StyledText;
   /** The values a `choice` option or argument accepts, required for that kind and only allowed on it; shown as `a|b|c` in help when there is no placeholder. The parser rejects any other value of an option. */
   choices?: readonly string[];
   /** Additional values a `choice` option accepts that help does not show. */

@@ -2,7 +2,7 @@ import type { Formatter, StyleKey, StyleOptions } from '../colors.mjs';
 import type { ArgInfo, FlagInfo } from './args.mjs';
 import type { Command } from './command.mjs';
 import { ALL_GROUPS, GROUPS_BY_NAME } from './groups.mjs';
-import { StyledPart, plain, render } from './styling.mjs';
+import { StyledPart, parts, plain, render } from './styling.mjs';
 
 /** Pieces joined with plain `separator` pieces between them. */
 function joinPieces(parts: readonly (readonly StyledPart[])[], separator: string): StyledPart[] {
@@ -36,12 +36,6 @@ function optionGroups(flags: Record<string, FlagInfo>): [FlagInfo, StyledPart[][
   return [...groups].map(([info, names]) => [info, [...names].sort((a, b) => a.length - b.length).map((n) => optionName(info, n))]);
 }
 
-/** What names a value in help: the raw placeholder, else the placeholder, else the choices joined with `|`. */
-function valueName(info: FlagInfo): string | undefined {
-  return info.placeholderRaw ?? info.placeholder ?? info.choices?.join('|');
-}
-
-
 /** Choices as `a|b|c`, each value in the enum style and the `|` between them plain. */
 function choicePieces(choices: readonly string[]): StyledPart[] {
   return joinPieces(choices.map((c) => [['cliEnum', c]]), '|');
@@ -52,6 +46,16 @@ function repeats(info: FlagInfo): StyledPart[] {
   return info.separator !== undefined ? optional([['cliModifier', `${info.separator}...`]]) : [];
 }
 
+/** An argument's repeat marks: `[,...]` as for an option, then the `...` of a variadic argument in `style`. */
+function argRepeats(a: ArgInfo, style: StyleKey): StyledPart[] {
+  return [...repeats(a), ...(a.variadic ? [[style, '...'] as const] : [])];
+}
+
+/** `<name>` in the placeholder style, with `marks` before the closing bracket (`<name[,...]>`, `<name...>`). */
+function placeholder(name: string, marks: readonly StyledPart[] = []): StyledPart[] {
+  return marks.length ? [['cliPlaceholder', `<${name}`], ...marks, ['cliPlaceholder', '>']] : [['cliPlaceholder', `<${name}>`]];
+}
+
 /**
  * A string or choice option's value in help and usage: `placeholderRaw` as is, else `<placeholder>`, else `choice|choice`, else its default as is,
  * else `<value>`, followed by `[,...]` when it has a separator; nothing for a bool. The value of an option is
@@ -59,12 +63,12 @@ function repeats(info: FlagInfo): StyledPart[] {
  */
 function optionValue(info: FlagInfo): StyledPart[] {
   if (info.kind !== 'string' && info.kind !== 'choice') return [];
-  const value: StyledPart[] =
-    info.placeholderRaw !== undefined ? [['cliPlaceholder', info.placeholderRaw]]
-    : info.placeholder !== undefined ? [['cliPlaceholder', `<${info.placeholder}>`]]
-    : info.choices ? choicePieces(info.choices)
-    : info.default !== undefined ? [['cliDefault', info.default]]
-    : [['cliPlaceholder', '<value>']];
+  const value: readonly StyledPart[] =
+    info.placeholderRaw !== undefined ? parts(info.placeholderRaw)
+      : info.placeholder !== undefined ? placeholder(info.placeholder)
+        : info.choices ? choicePieces(info.choices)
+          : info.default !== undefined ? [['cliDefault', info.default]]
+            : placeholder('value');
   return [' ', ...value, ...repeats(info)];
 }
 
@@ -230,17 +234,11 @@ export function argRows(args: readonly ArgInfo[]): Row[] {
  * style inside `<` and `>` (`<capability...>`), else in the modifier style (`a|b...`).
  */
 function argLabel(a: ArgInfo): StyledPart[] {
-  const asIs = a.placeholderRaw !== undefined || (a.placeholder === undefined && a.choices !== undefined);
-  const name = valueName(a) ?? a.name;
-  const value: StyledPart[] = a.placeholderRaw === undefined && a.placeholder === undefined && a.choices ? choicePieces(a.choices) : [['cliPlaceholder', name]];
   // The variadic `...` belongs to the placeholder inside `<...>`, and is a modifier after a label read as is.
-  const tail = (style: StyleKey): StyledPart[] => [...repeats(a), ...(a.variadic ? [[style, '...'] as const] : [])];
-  // `<name...>`: the closing bracket goes after the repeat marks, all of it a placeholder.
-  const label: StyledPart[] = asIs
-    ? [...value, ...tail('cliModifier')]
-    : a.variadic || a.separator !== undefined
-      ? [['cliPlaceholder', `<${name}`], ...tail('cliPlaceholder'), ['cliPlaceholder', '>']]
-      : [['cliPlaceholder', `<${name}>`]];
+  const label: StyledPart[] =
+    a.placeholderRaw !== undefined ? [...parts(a.placeholderRaw), ...argRepeats(a, 'cliModifier')]
+      : a.placeholder === undefined && a.choices ? [...choicePieces(a.choices), ...argRepeats(a, 'cliModifier')]
+        : placeholder(a.placeholder ?? a.name, argRepeats(a, 'cliPlaceholder'));
   return a.required ? label : optional(label);
 }
 
