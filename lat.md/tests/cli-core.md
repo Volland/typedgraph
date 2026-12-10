@@ -170,6 +170,14 @@ An option with a `group` is listed under a section named after it, after the ung
 
 `usageLines` writes the path, the argument labels and every option, bracketed unless required with aliases joined by `|`, one line for a command without sub-commands, else one per sub-command, the main command first under the parent's path.
 
+## Help topics
+
+The topics `tg help <topic>` prints, beyond the help of single commands, as [[cli#Help#Help topics]] describes.
+
+### Topics topic
+
+`tg help topics` lists every topic, sorted, with its summary and the line that points to `tg help <topic>`, the names in `cliTopic`.
+
 ## Option parsing
 
 `parseArgs` and `run()` read options from the declarations of the command that runs, as [[cli#Typed options]] describes; a rejected option stops the run with exit 2.
