@@ -7,6 +7,9 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 ### Added
 
 - **`tg ontology` lists its schema files.** The header counts the schema notes read, and a new `Schema files` block lists each one with the types and edge types it declares, so you can see where a declaration comes from at a glance. `--json` and the `tg_ontology` MCP tool give the same list as `files`.
+- **`tg ontology files`**. Prints just the schema notes, one per line with their type and edge type counts.
+  - `--plain` prints only their paths, one per line, for scripts. Like every `--plain` output it is never colored, and its format will never change.
+  - `--json` prints an indented array of `{relativePath, types, edgeTypes}` with the names each note declares.
 
 ## 0.39.1 — 2026-12-15
 
