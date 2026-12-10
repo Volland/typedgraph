@@ -59,9 +59,17 @@ function placeholder(name: string, marks: readonly StyledPart[] = []): StyledPar
 /**
  * A string or choice option's value in help and usage: `placeholderRaw` as is, else `<placeholder>`, else `choice|choice`, else its default as is,
  * else `<value>`, followed by `[,...]` when it has a separator; nothing for a bool. The value of an option is
- * always required once the option is given, so choices are never bracketed.
+ * always required once the option is given, so choices are never bracketed, except for a choice-bool, whose value
+ * is optional and follows an `=` in brackets (`--json[=pretty|compact|minify]`).
  */
 function optionValue(info: FlagInfo): StyledPart[] {
+  if (info.kind === 'choice-bool') {
+    const choice: readonly StyledPart[] =
+      info.placeholderRaw !== undefined ? parts(info.placeholderRaw)
+        : info.placeholder !== undefined ? placeholder(info.placeholder)
+          : choicePieces(info.choices!);
+    return [['cliModifier', '[='], ...choice, ['cliModifier', ']']];
+  }
   if (info.kind !== 'string' && info.kind !== 'choice') return [];
   const value: readonly StyledPart[] =
     info.placeholderRaw !== undefined ? parts(info.placeholderRaw)

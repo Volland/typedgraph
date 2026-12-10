@@ -778,6 +778,19 @@ describe('usageLines', () => {
     expect(commandHelpText(cmd, {}).split('Options:\n')[1]!.trimEnd()).toBe(['   --[no-]my-flag', '   -c, --[no-]color  colour the output'].join('\n'));
   });
 
+  // @lat: [[tests/cli-core#Help#Choice-bool labels]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Choice-bool in help]] {level: unit}
+  it('labels a choice-bool --name[=a|b], or --name[=<placeholder>], in usage and in the option table', () => {
+    const cmd = command('show', {
+      flags: {
+        json: { kind: 'choice-bool', choices: ['pretty', 'minify'], defaultChoice: 'pretty', description: 'as JSON' },
+        out: { kind: 'choice-bool', choices: ['a', 'b'], defaultChoice: 'a', placeholder: 'format' },
+      },
+    });
+    expect(usageLines(cmd)).toEqual(['tg show [--json[=pretty|minify]] [--out[=<format>]]']);
+    expect(commandHelpText(cmd, {}).split('Options:\n')[1]!.trimEnd()).toBe(['   --json[=pretty|minify]  as JSON', '   --out[=<format>]'].join('\n'));
+  });
+
   // @lat: [[tests/cli-core#Help#Generated usage]]
   it('gives each sub-command a line, and the parent one only when it has a main command', () => {
     const leaf = (name: string, extra: Partial<Command> = {}) => command(name, extra);
