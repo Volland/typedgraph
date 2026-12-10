@@ -204,6 +204,10 @@ An option's `errorMessage` replaces the default message for a rejected value, an
 
 `run()` in `cli.mts` picks the sub-command from the declared `subCommands`, as described in [[cli#Sub-command dispatch]].
 
+### Unique names and aliases
+
+Among the registered top-level commands, and among the sub-commands of each command, no name or alias is claimed twice; the check flags an alias that repeats a name, another alias or its own name.
+
 ### Command aliases
 
 A command and a sub-command run and show help by their aliases, help and usage errors naming them by their names.

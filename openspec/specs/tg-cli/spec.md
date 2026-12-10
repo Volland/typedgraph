@@ -221,11 +221,15 @@ The CLI SHALL read a command's options, and the global options, from the declara
 
 ### Requirement: Sub-command dispatch
 
-The CLI SHALL select a command's sub-commands from the words that follow it, nested while they match, and SHALL run the deepest selected one with only its own options and the arguments after its name. A command SHALL either run or have sub-commands, never both; a command with sub-commands that also runs on its own SHALL declare that main command as the sub-command named by the empty string, which no word selects. When the words select no sub-command, the main command of the nearest enclosing command that has one SHALL receive them; when there is none, the CLI SHALL print the usage lines and exit 2. A command's help SHALL list its main command first among its sub-commands, under the command's own path, and show the main command's arguments and options as the command's own. A command or sub-command SHALL also be selected by any of its declared aliases, wherever its name is accepted, `tg help` included, and help and usage errors SHALL name it by its name, not the alias typed.
+The CLI SHALL select a command's sub-commands from the words that follow it, nested while they match, and SHALL run the deepest selected one with only its own options and the arguments after its name. A command SHALL either run or have sub-commands, never both; a command with sub-commands that also runs on its own SHALL declare that main command as the sub-command named by the empty string, which no word selects. When the words select no sub-command, the main command of the nearest enclosing command that has one SHALL receive them; when there is none, the CLI SHALL print the usage lines and exit 2. A command's help SHALL list its main command first among its sub-commands, under the command's own path, and show the main command's arguments and options as the command's own. A command or sub-command SHALL also be selected by any of its declared aliases, wherever its name is accepted, `tg help` included, and help and usage errors SHALL name it by its name, not the alias typed. No two commands, and no two sub-commands of one command, SHALL claim the same name or alias.
 
 #### Scenario: Command aliases
 - **WHEN** a command `aliased` declares the aliases `al` and `a2`, and its sub-command `leaf` the alias `lf`
 - **THEN** `tg al lf x` runs `leaf` with the argument `x`, `tg help a2` and `tg al lf --help` show the help of `tg aliased` and `tg aliased leaf`, and `tg al` without a sub-command prints the usage of `tg aliased`
+
+#### Scenario: Unique names and aliases
+- **WHEN** the commands of the CLI are registered
+- **THEN** no name or alias is claimed twice among the top-level commands, nor among the sub-commands of any one command
 
 #### Scenario: Sub-command selected
 - **WHEN** a user runs `tg schema --vault v export out.ttl`

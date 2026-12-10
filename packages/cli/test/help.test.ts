@@ -339,6 +339,48 @@ describe('aliases', () => {
   });
 });
 
+/**
+ * Names claimed twice at one level of the command tree: among the top-level commands, or among the sub-commands of
+ * one command, a name or alias that another entry (or the same one) also claims, as `path: word (claimed by a, b)`.
+ */
+function nameClashes(commands: readonly (readonly [name: string, command: Command])[], path: readonly string[] = []): string[] {
+  const claims = new Map<string, string[]>();
+  for (const [name, c] of commands) {
+    if (!name) continue; // The main command (subCommands['']) is never named.
+    for (const word of [name, ...(c.aliases ?? [])]) claims.set(word, [...(claims.get(word) ?? []), name]);
+  }
+  const here = [...claims].filter(([, by]) => by.length > 1).map(([word, by]) => `${['tg', ...path].join(' ')}: ${word} (claimed by ${by.join(', ')})`);
+  return [...here, ...commands.flatMap(([name, c]) => (c.subCommands ? nameClashes(Object.entries(c.subCommands), name ? [...path, name] : path) : []))];
+}
+
+describe('alias clashes', () => {
+  // @lat: [[tests/cli-core#Sub-command dispatch#Unique names and aliases]]
+  // @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Unique names and aliases]] {level: unit}
+  it('finds no name or alias claimed twice among the registered commands, at any level', () => {
+    expect(nameClashes(globalRegistry.commands().map((c) => [c.name, c] as const))).toEqual([]);
+  });
+
+  it('flags an alias that repeats a name, another alias or its own name, at the top level and among sub-commands', () => {
+    const tree = [
+      ['locate', command('locate', { aliases: ['ls', 'find'] })],
+      ['search', command('search', { aliases: ['find'] })],
+      ['list', command('list', { aliases: ['locate'] })],
+      [
+        'schema',
+        command('schema', {
+          subCommands: { '': command(''), export: command('export', { aliases: ['out', 'export'] }), import: command('import', { aliases: ['out'] }) },
+        }),
+      ],
+    ] as const;
+    expect(nameClashes(tree)).toEqual([
+      'tg: locate (claimed by locate, list)',
+      'tg: find (claimed by locate, search)',
+      'tg schema: export (claimed by export, export)',
+      'tg schema: out (claimed by export, import)',
+    ]);
+  });
+});
+
 describe('exit codes', () => {
   // @lat: [[tests/cli-core#Help#Exit codes]]
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Exit codes in help]] {level: unit}
