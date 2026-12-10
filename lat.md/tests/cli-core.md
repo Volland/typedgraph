@@ -104,6 +104,10 @@ An option without a description is printed as its label alone.
 
 An optional-bool option reads `--[no-]name` in the option table and `[--[no-]name]` in usage, with a single-letter alias still `-x`.
 
+### Choice-bool labels
+
+A choice-bool option reads `--name[=a|b]`, or `--name[=<placeholder>]` with a placeholder, in the option table, and the same in brackets in usage.
+
 ### Overridden global options
 
 A global option that the command declares itself is listed only among the command's options.
@@ -234,6 +238,12 @@ An optional-bool option is true for `--name`, false for `--no-name`, and the val
 
 It counts as given either way and has no value when not given; `--no-` works only for optional-bool options.
 
+### Choice-bool values
+
+A choice-bool option is its `defaultChoice` given alone, without taking the next word, a choice after `=`, its default choice for a true bool word that is no choice, and unset for a false one.
+
+Not given it has no value, typed as possibly `undefined`, unless it declares a `default`.
+
 ### Unknown and incomplete options
 
 An undeclared option is `unknown option --name`, and a string option without a value is `option --name needs a value`; both exit 2 before the command runs.
@@ -248,7 +258,9 @@ A `choice` option rejects any other value as `invalid value "value" for --name; 
 
 ### Choice declarations
 
-A `choice` option must declare non-empty `choices`, and no other kind may declare `choices` or `hiddenChoices`; parsing against such a table throws, naming the option.
+A `choice` or `choice-bool` option must declare non-empty `choices`, and no other kind may declare `choices` or `hiddenChoices`; parsing against such a table throws, naming the option.
+
+A `choice-bool` also needs a `defaultChoice` among its choices and takes no `separator`, and no other kind may declare a `defaultChoice`.
 
 ### Separated values
 

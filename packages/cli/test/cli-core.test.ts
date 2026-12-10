@@ -565,12 +565,46 @@ it('accepts only the declared and hidden choices, and names only the declared on
   expect(await parse('--format', 'xml')).toEqual({ code: 2, got: undefined, err: 'invalid value "xml" for --format; expected one of json, yaml\n' });
 });
 
+// @lat: [[tests/cli-core#Option parsing#Choice-bool values]]
+// @tg: verifies:: [[openspec:tg-cli#Option parsing#Choice-bool option]] {level: unit}
+it('reads a choice-bool as its default choice alone, a choice or bool word after =, and not given otherwise', () => {
+  const spec = flags({ json: { kind: 'choice-bool', choices: ['pretty', 'minify'], hiddenChoices: ['min'], defaultChoice: 'pretty' } });
+  const got = (...argv: string[]) => {
+    const p = parseArgs(argv, spec);
+    const f = p.flags as unknown as ParsedFlags<typeof spec>;
+    const value: 'pretty' | 'minify' | 'min' | undefined = f.get('json');
+    // @ts-expect-error a choice-bool without a default may be undefined
+    const always: string = f.get('json');
+    void always;
+    return { value, has: f.has('json'), errors: p.errors, positionals: p.positionals };
+  };
+  expect(got()).toEqual({ value: undefined, has: false, errors: [], positionals: [] });
+  expect(got('--json', 'minify')).toEqual({ value: 'pretty', has: true, errors: [], positionals: ['minify'] });
+  expect(got('--json=minify')).toEqual({ value: 'minify', has: true, errors: [], positionals: [] });
+  expect(got('--json=min')).toEqual({ value: 'min', has: true, errors: [], positionals: [] });
+  for (const word of ['true', 'on', 'yes', '1']) expect(got(`--json=${word}`), word).toEqual({ value: 'pretty', has: true, errors: [], positionals: [] });
+  for (const word of ['false', 'off', 'no', '0']) expect(got('--json=minify', `--json=${word}`), word).toEqual({ value: undefined, has: false, errors: [], positionals: [] });
+  expect(got('--json=yaml').errors).toEqual(['invalid value "yaml" for --json; expected one of pretty, minify']);
+  // A choice wins over a bool word of the same spelling.
+  const onOff = flags({ mode: { kind: 'choice-bool', choices: ['on', 'off', 'auto'], defaultChoice: 'auto' } });
+  expect([parseArgs(['--mode=off'], onOff).flags.get('mode'), parseArgs(['--mode'], onOff).flags.get('mode')]).toEqual(['off', 'auto']);
+  // A default applies when not given, and a false word turns it off.
+  const withDefault = flags({ json: { kind: 'choice-bool', choices: ['pretty', 'minify'], defaultChoice: 'pretty', default: 'minify' } });
+  const value: 'pretty' | 'minify' = (parseArgs([], withDefault).flags as unknown as ParsedFlags<typeof withDefault>).get('json');
+  expect([value, parseArgs(['--json=false'], withDefault).flags.get('json')]).toEqual(['minify', undefined]);
+});
+
 // @lat: [[tests/cli-core#Option parsing#Choice declarations]]
 it('refuses a choice option without choices, and choices on any other kind', () => {
+  expect(() => parseArgs([], { json: { kind: 'choice-bool', defaultChoice: 'a' } })).toThrow("--json: kind 'choice-bool' needs choices");
+  expect(() => parseArgs([], { json: { kind: 'choice-bool', choices: ['a'] } })).toThrow("--json: kind 'choice-bool' needs a defaultChoice");
+  expect(() => parseArgs([], { json: { kind: 'choice-bool', choices: ['a'], defaultChoice: 'b' } })).toThrow('--json: defaultChoice "b" is not one of the choices');
+  expect(() => parseArgs([], { json: { kind: 'choice-bool', choices: ['a'], defaultChoice: 'a', separator: ',' } })).toThrow("--json: kind 'choice-bool' takes no separator");
+  expect(() => parseArgs([], { mode: { kind: 'choice', choices: ['a'], defaultChoice: 'a' } })).toThrow("--mode: defaultChoice needs kind 'choice-bool', not 'choice'");
   expect(() => parseArgs([], { mode: { kind: 'choice' } })).toThrow("--mode: kind 'choice' needs choices");
   expect(() => parseArgs([], { mode: { kind: 'choice', choices: [] } })).toThrow("--mode: kind 'choice' needs choices");
-  expect(() => parseArgs([], { mode: { kind: 'string', choices: ['a'] } })).toThrow("--mode: choices need kind 'choice', not 'string'");
-  expect(() => parseArgs([], { mode: { kind: 'int', hiddenChoices: ['a'] } })).toThrow("--mode: choices need kind 'choice', not 'int'");
+  expect(() => parseArgs([], { mode: { kind: 'string', choices: ['a'] } })).toThrow("--mode: choices need kind 'choice' or 'choice-bool', not 'string'");
+  expect(() => parseArgs([], { mode: { kind: 'int', hiddenChoices: ['a'] } })).toThrow("--mode: choices need kind 'choice' or 'choice-bool', not 'int'");
 });
 
 // @lat: [[tests/cli-core#Option parsing#Separated values]]
