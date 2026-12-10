@@ -330,7 +330,7 @@ When color is on (see Color opt-out and Color by default), the diffs that `tg in
 - **THEN** their diffs are colored that way, and the text without escape sequences equals the same command with `--no-color`
 
 ### Requirement: Colored help
-When color is on (see Color opt-out and Color by default), `tg --help`, `tg <command> --help` and `tg help [<command...>]` SHALL style their headings with `cliHeading` (which defaults to the theme's `header`), command names and the `tg ...` path with `cliCommand`, option names such as `--json` and `-h` with `cliFlag`, `<placeholder>`s and argument names with `cliPlaceholder`, each choice of an option or argument (`auto|per-type|single`) and a default shown as an option's value with `cliEnum`, leaving the `|` between choices plain, the `[` and `]` brackets of optional arguments and options with `cliModifier`, and command summaries and option and argument descriptions with `cliDescription`. With the escape sequences removed, the text SHALL be exactly the help printed without color, and usage errors SHALL stay plain.
+When color is on (see Color opt-out and Color by default), `tg --help`, `tg <command> --help` and `tg help [<command...>]` SHALL style their headings with `cliHeading` (which defaults to the theme's `header`), command names and the `tg ...` path with `cliCommand`, option names such as `--json` and `-h` with `cliFlag`, `<placeholder>`s and argument names with `cliPlaceholder`, the `...` after a variadic argument with `cliPlaceholder` inside `<` and `>` and with `cliModifier` otherwise, each choice of an option or argument (`auto|per-type|single`) and a default shown as an option's value with `cliEnum`, leaving the `|` between choices plain, the `[` and `]` brackets of optional arguments and options with `cliModifier`, and command summaries and option and argument descriptions with `cliDescription`. With the escape sequences removed, the text SHALL be exactly the help printed without color, and usage errors SHALL stay plain.
 
 #### Scenario: Styled help pieces
 - **WHEN** each of those keys has a style of its own and the help of a command with sub-commands, a required and an optional argument and options with placeholders is formatted with color on
@@ -339,6 +339,10 @@ When color is on (see Color opt-out and Color by default), `tg --help`, `tg <com
 #### Scenario: Enum values
 - **WHEN** the help of a command with choice arguments, a choice option and an option whose default is shown as its value is formatted with color on
 - **THEN** each choice and the default have the `cliEnum` style, the `|` between choices is plain, and the text without escape sequences equals the plain help
+
+#### Scenario: Variadic marks
+- **WHEN** the help of a command with the required variadic argument `capability` and the optional variadic argument `scope` with choices `md` and `index` is formatted with color on
+- **THEN** `<capability...>` has the `cliPlaceholder` style throughout, the `...` after `md|index` has the `cliModifier` style, and the text without escape sequences equals the plain help
 
 #### Scenario: Colored help output
 - **WHEN** `tg --help`, `tg check --help` and `tg help ontology` run with color on

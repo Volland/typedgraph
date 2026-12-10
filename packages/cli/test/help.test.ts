@@ -652,6 +652,23 @@ describe('colored help', () => {
     );
   });
 
+  // @lat: [[tests/cli-core#Colored help#Variadic marks]]
+  // @tg: verifies:: [[openspec:tg-cli#Colored help#Variadic marks]] {level: unit}
+  it('styles the ... of a variadic argument as the placeholder inside <>, and as a modifier after bare choices', () => {
+    const cmd = command('trace', {
+      args: [
+        { name: 'capability', kind: 'string', variadic: true, required: true },
+        { name: 'scope', kind: 'choice', choices: ['md', 'index'], variadic: true },
+      ],
+    });
+    const enums = (...values: string[]) => values.map((v) => as('cliEnum', v)).join('|');
+    expect(usageText(cmd, ['trace'], fmt)).toBe(
+      `${as('cliCommand', 'tg trace')} ${as('cliPlaceholder', '<capability')}${as('cliPlaceholder', '...')}${as('cliPlaceholder', '>')} ` +
+        `${as('cliModifier', '[')}${enums('md', 'index')}${as('cliModifier', '...')}${as('cliModifier', ']')}`,
+    );
+    expect(stripVTControlCharacters(commandHelpText(cmd, {}, ['trace'], fmt))).toBe(commandHelpText(cmd, {}, ['trace']));
+  });
+
   // @lat: [[tests/cli-core#Colored help#Enum values]]
   // @tg: verifies:: [[openspec:tg-cli#Colored help#Enum values]] {level: unit}
   it('styles each choice and a default shown as the value with cliEnum, the | between them plain', () => {

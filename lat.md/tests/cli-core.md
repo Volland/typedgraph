@@ -334,6 +334,10 @@ How `tg --help` and `tg help` are styled, described in [[cli#Help#Colored help]]
 
 With a palette that gives each `cli*` key its own style, headings, command names, flags, placeholders, brackets and descriptions each carry their key's style, and the help strips to the plain text.
 
+### Variadic marks
+
+The `...` of a variadic argument takes `cliPlaceholder` inside `<` and `>`, so `<capability...>` is one placeholder, and `cliModifier` after choices read as is.
+
 ### Enum values
 
 Each choice of an option or argument and a default shown as an option's value take `cliEnum`, the `|` between choices stays plain, and the help strips to the plain text.

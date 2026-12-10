@@ -238,15 +238,21 @@ export function argRows(args: readonly ArgInfo[]): Row[] {
 /**
  * An argument's label in pieces: `<name>`, or `<placeholder>`, in the placeholder style (`<` and `>` included), a
  * raw placeholder or the choices as is, each choice in the enum style; an optional argument's label in brackets
- * (`[<name>]`, `[md|code-refs]`), the brackets as modifiers.
+ * (`[<name>]`, `[md|code-refs]`), the brackets as modifiers. The `...` of a variadic argument is in the placeholder
+ * style inside `<` and `>` (`<capability...>`), else in the modifier style (`a|b...`).
  */
 function argLabel(a: ArgInfo): Piece[] {
   const asIs = a.placeholderRaw !== undefined || (a.placeholder === undefined && a.choices !== undefined);
   const name = valueName(a) ?? a.name;
   const value: Piece[] = a.placeholderRaw === undefined && a.placeholder === undefined && a.choices ? choicePieces(a.choices) : [['cliPlaceholder', name]];
-  const tail: Piece[] = [...repeats(a), ...(a.variadic ? ['...'] : [])];
+  // The variadic `...` belongs to the placeholder inside `<...>`, and is a modifier after a label read as is.
+  const tail = (style: StyleKey): Piece[] => [...repeats(a), ...(a.variadic ? [[style, '...'] as const] : [])];
   // `<name...>`: the closing bracket goes after the repeat marks, all of it a placeholder.
-  const label: Piece[] = asIs ? [...value, ...tail] : tail.length ? [['cliPlaceholder', `<${name}`], ...tail, ['cliPlaceholder', '>']] : [['cliPlaceholder', `<${name}>`]];
+  const label: Piece[] = asIs
+    ? [...value, ...tail('cliModifier')]
+    : a.variadic || a.separator !== undefined
+      ? [['cliPlaceholder', `<${name}`], ...tail('cliPlaceholder'), ['cliPlaceholder', '>']]
+      : [['cliPlaceholder', `<${name}>`]];
   return a.required ? label : optional(label);
 }
 
