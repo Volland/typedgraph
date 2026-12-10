@@ -2,41 +2,25 @@ import type { Formatter, StyleKey, StyleOptions } from '../colors.mjs';
 import type { ArgInfo, FlagInfo } from './args.mjs';
 import type { Command } from './command.mjs';
 import { ALL_GROUPS, GROUPS_BY_NAME } from './groups.mjs';
-
-/**
- * Help text in pieces: a plain string, or a `[style key, text]` pair. Layout measures the plain text, and only
- * rendering applies the styles, so colored help lines up like plain help and strips back to it.
- */
-export type Piece = string | readonly [StyleKey, string];
-
-/** The text of pieces without styles. */
-export function plain(pieces: readonly Piece[]): string {
-  return pieces.map((p) => (typeof p === 'string' ? p : p[1])).join('');
-}
-
-/** Pieces as text, each styled piece in its style when `fmt` is given, else plain. */
-// @tg: implements:: [[openspec:tg-cli#Colored help]]
-export function render(pieces: readonly Piece[], fmt?: Formatter<StyleOptions>): string {
-  return pieces.map((p) => (typeof p === 'string' ? p : fmt ? fmt[p[0]](p[1]) : p[1])).join('');
-}
+import { StyledPart, plain, render } from './styling.mjs';
 
 /** Pieces joined with plain `separator` pieces between them. */
-function joinPieces(parts: readonly (readonly Piece[])[], separator: string): Piece[] {
+function joinPieces(parts: readonly (readonly StyledPart[])[], separator: string): StyledPart[] {
   return parts.flatMap((p, i) => (i ? [separator, ...p] : [...p]));
 }
 
 /** `[`, the pieces and `]`, the brackets in the modifier style. */
-function optional(pieces: readonly Piece[]): Piece[] {
+function optional(pieces: readonly StyledPart[]): StyledPart[] {
   return [['cliModifier', '['], ...pieces, ['cliModifier', ']']];
 }
 
 /** `tg` and the command path, in the command style. */
-function commandPath(path: readonly string[]): Piece[] {
+function commandPath(path: readonly string[]): StyledPart[] {
   return [['cliCommand', ['tg', ...path].join(' ')]];
 }
 
 /** One option name as pieces: `-n`, `--name`, or `--[no-]name` for an optional-bool. */
-function optionName(info: FlagInfo, n: string): Piece[] {
+function optionName(info: FlagInfo, n: string): StyledPart[] {
   if (n.length === 1) return [['cliFlag', `-${n}`]];
   if (info.kind !== 'optional-bool') return [['cliFlag', `--${n}`]];
   return [['cliFlag', '--'], ...optional([['cliFlag', 'no-']]), ['cliFlag', n]];
@@ -46,7 +30,7 @@ function optionName(info: FlagInfo, n: string): Piece[] {
  * Option names that share one `FlagInfo`, in declaration order; the names of a group are short names first, and
  * the long name of an optional-bool reads `--[no-]name`, its `[` and `]` in the modifier style.
  */
-function optionGroups(flags: Record<string, FlagInfo>): [FlagInfo, Piece[][]][] {
+function optionGroups(flags: Record<string, FlagInfo>): [FlagInfo, StyledPart[][]][] {
   const groups = new Map<FlagInfo, string[]>();
   for (const [name, info] of Object.entries(flags)) groups.set(info, [...(groups.get(info) ?? []), name]);
   return [...groups].map(([info, names]) => [info, [...names].sort((a, b) => a.length - b.length).map((n) => optionName(info, n))]);
@@ -59,12 +43,12 @@ function valueName(info: FlagInfo): string | undefined {
 
 
 /** Choices as `a|b|c`, each value in the enum style and the `|` between them plain. */
-function choicePieces(choices: readonly string[]): Piece[] {
+function choicePieces(choices: readonly string[]): StyledPart[] {
   return joinPieces(choices.map((c) => [['cliEnum', c]]), '|');
 }
 
 /** `[,...]` for a value that may repeat with a separator, all of it in the modifier style, else nothing. */
-function repeats(info: FlagInfo): Piece[] {
+function repeats(info: FlagInfo): StyledPart[] {
   return info.separator !== undefined ? optional([['cliModifier', `${info.separator}...`]]) : [];
 }
 
@@ -73,9 +57,9 @@ function repeats(info: FlagInfo): Piece[] {
  * else `<value>`, followed by `[,...]` when it has a separator; nothing for a bool. The value of an option is
  * always required once the option is given, so choices are never bracketed.
  */
-function optionValue(info: FlagInfo): Piece[] {
+function optionValue(info: FlagInfo): StyledPart[] {
   if (info.kind !== 'string' && info.kind !== 'choice') return [];
-  const value: Piece[] =
+  const value: StyledPart[] =
     info.placeholderRaw !== undefined ? [['cliPlaceholder', info.placeholderRaw]]
     : info.placeholder !== undefined ? [['cliPlaceholder', `<${info.placeholder}>`]]
     : info.choices ? choicePieces(info.choices)
@@ -103,9 +87,9 @@ export const ROW_INDENT = 3;
 export const LINE_WIDTH = 80;
 
 /** A row of a help table: the label as plain text, the same label in styled pieces, and the description. */
-export type Row = { label: string; pieces?: readonly Piece[]; description: string };
+export type Row = { label: string; pieces?: readonly StyledPart[]; description: string };
 
-function row(pieces: readonly Piece[], description: string): Row {
+function row(pieces: readonly StyledPart[], description: string): Row {
   return { label: plain(pieces), pieces, description };
 }
 
@@ -213,7 +197,7 @@ export function helpText(commands: readonly Command[], globalFlags: Record<strin
   const options: [string, Row[]][] = [...optionSections(current), ['Deprecated options', optionRows(deprecated)]];
   const column = Math.max(labelWidth([...options, ...commandList].flatMap(([, rows]) => rows)), 8);
   const heading = (title: string) => render([['cliHeading', `${title}:`]], fmt);
-  const command: Piece[] = [['cliPlaceholder', '<command>']];
+  const command: StyledPart[] = [['cliPlaceholder', '<command>']];
   return [
     `${heading('Usage')} ${render([...commandPath([]), ' ', ...optional([['cliPlaceholder', '<options>']]), ' ', ...command, ' ', ...optional([['cliPlaceholder', '<args>']])], fmt)}`,
     '',
@@ -245,14 +229,14 @@ export function argRows(args: readonly ArgInfo[]): Row[] {
  * (`[<name>]`, `[md|code-refs]`), the brackets as modifiers. The `...` of a variadic argument is in the placeholder
  * style inside `<` and `>` (`<capability...>`), else in the modifier style (`a|b...`).
  */
-function argLabel(a: ArgInfo): Piece[] {
+function argLabel(a: ArgInfo): StyledPart[] {
   const asIs = a.placeholderRaw !== undefined || (a.placeholder === undefined && a.choices !== undefined);
   const name = valueName(a) ?? a.name;
-  const value: Piece[] = a.placeholderRaw === undefined && a.placeholder === undefined && a.choices ? choicePieces(a.choices) : [['cliPlaceholder', name]];
+  const value: StyledPart[] = a.placeholderRaw === undefined && a.placeholder === undefined && a.choices ? choicePieces(a.choices) : [['cliPlaceholder', name]];
   // The variadic `...` belongs to the placeholder inside `<...>`, and is a modifier after a label read as is.
-  const tail = (style: StyleKey): Piece[] => [...repeats(a), ...(a.variadic ? [[style, '...'] as const] : [])];
+  const tail = (style: StyleKey): StyledPart[] => [...repeats(a), ...(a.variadic ? [[style, '...'] as const] : [])];
   // `<name...>`: the closing bracket goes after the repeat marks, all of it a placeholder.
-  const label: Piece[] = asIs
+  const label: StyledPart[] = asIs
     ? [...value, ...tail('cliModifier')]
     : a.variadic || a.separator !== undefined
       ? [['cliPlaceholder', `<${name}`], ...tail('cliPlaceholder'), ['cliPlaceholder', '>']]
@@ -272,7 +256,7 @@ export function usageLines(cmd: Command, path: readonly string[] = [cmd.name], f
 }
 
 /** Usage lines as tokens: the command path, then each argument label and each option, never split by wrapping. */
-function usageTokens(cmd: Command, path: readonly string[]): Piece[][][] {
+function usageTokens(cmd: Command, path: readonly string[]): StyledPart[][][] {
   if (cmd.subCommands) return subCommandEntries(cmd.subCommands).flatMap(([name, sub]) => usageTokens(sub, name ? [...path, name] : path));
   const options = optionGroups(byDeprecation(cmd.flags ?? {})[0]).map(([info, names]) => {
     const token = [...joinPieces(names, '|'), ...optionValue(info)];
@@ -289,8 +273,8 @@ const USAGE_PREFIX_WIDTH = 'Usage: '.length;
  * `LINE_WIDTH`. The first token always stands on the first line, and a token is never split: one too wide for any
  * line overflows it, and the next token starts a new line.
  */
-function wrapTokens(tokens: readonly (readonly Piece[])[], start: number): Piece[][] {
-  const lines: Piece[][] = [];
+function wrapTokens(tokens: readonly (readonly StyledPart[])[], start: number): StyledPart[][] {
+  const lines: StyledPart[][] = [];
   let width = 0;
   for (const token of tokens) {
     const size = plain(token).length;
@@ -311,7 +295,7 @@ function wrapTokens(tokens: readonly (readonly Piece[])[], start: number): Piece
  * `LINE_WIDTH`; continuation lines start under the first token after the command path.
  */
 // @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
-function wrapUsage(tokens: readonly Piece[][], start: number): Piece[][] {
+function wrapUsage(tokens: readonly StyledPart[][], start: number): StyledPart[][] {
   const [head = [], ...rest] = tokens;
   const hanging = start + plain(head).length + 1;
   const [first, ...more] = wrapTokens(rest, hanging);
@@ -348,7 +332,7 @@ function subCommandLabels(subCommands: Record<string, Command>, path: readonly s
 // @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
 export function aliasLines(aliases: readonly string[], fmt?: Formatter<StyleOptions>): string[] {
   const prefix = 'Aliases: ';
-  const tokens = aliases.map((a, i): Piece[] => [['cliCommand', a], ...(i < aliases.length - 1 ? [','] : [])]);
+  const tokens = aliases.map((a, i): StyledPart[] => [['cliCommand', a], ...(i < aliases.length - 1 ? [','] : [])]);
   return wrapTokens(tokens, prefix.length).map((line, i) =>
     `${i ? ' '.repeat(prefix.length) : `${render([['cliHeading', prefix.trimEnd()]], fmt)} `}${render(line, fmt)}`);
 }
