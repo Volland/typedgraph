@@ -1,10 +1,11 @@
-import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, isSchemaNote, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, st, styledMessage, type StyledPart, type StyledText } from '@typedgraph/core';
+import { schemaGraph, buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, isSchemaNote, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, st, styledMessage, type StyledPart, type StyledText } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag, PLAIN_FLAG } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { parseYaml } from '@typedgraph/node-vault';
 import { ONTOLOGY_GROUP } from '../cli/groups.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { exportCommand, importCommand, readSchemaNotes } from './schema.mjs';
+import { runQuery } from './graph.mjs';
 import { CONFIG_FILE, resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { codeFilter, IGNORE_FLAG, IGNORE_MISSING_ONTOLOGY_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
 import { MISSING_ONTOLOGY } from '../schema-folder.mjs';
@@ -559,9 +560,40 @@ export const ontology = command({
     edgeTypes: edgeTypesCommand,
     export: exportCommand,
     import: importCommand,
+    cypher: command({
+      name: 'cypher',
+      summary: 'Run a read-only openCypher query over the ontology as a graph (SchemaType, SchemaEdgeType, SchemaProperty, ...)',
+      args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query (words are joined)' }],
+      flags: { json: jsonFlag('minify'), 'schema-folder': SCHEMA_FOLDER_FLAG, ignore: IGNORE_MISSING_ONTOLOGY_FLAG },
+      exitCodes: {
+        [EXIT_OK]: 'query ran',
+        [EXIT_ERROR]: 'usage error, query syntax error or a query the engine cannot run',
+      },
+      run(ctx, args, flags) {
+        const query = args.join(' ').trim();
+        if (!query) {
+          ctx.err(`usage: ${usageText(ontology.subCommands!.cypher!, ['ontology', 'cypher'])}\n`);
+          return EXIT_ERROR;
+        }
+        return withOntology(runCypher(query))(ctx, args, flags);
+      },
+    }),
   },
   noProject: true,
 });
+
+/** Query the schema graph of the ontology; its edge names have no inverses, so no edge semantics apply. */
+// @tg: implements:: [[openspec:schema-graph#Querying the ontology from the CLI]]
+function runCypher(query: string): (ctx: Ctx, loaded: Loaded, flags: TypedMap<{ 'schema-folder'?: string; ignore?: string[] }>) => number {
+  return (ctx, { set, hasSchemaNotes, noOntology }, flags) => {
+    // As `tg cypher` does: without schema notes there is no ontology to ask, unless the finding is ignored.
+    if (!hasSchemaNotes && !flags.get('ignore')?.includes(MISSING_ONTOLOGY)) {
+      ctx.err(`${noOntology}\n`);
+      return EXIT_ERROR;
+    }
+    return runQuery(ctx, schemaGraph(set), query, undefined);
+  };
+}
 
 /** Load the ontology from the schema folder the options name, then run `task` on it with the options. */
 function withOntology<F extends TypedMap<{'schema-folder'?: string}>>(task: (ctx: Ctx, loaded: Loaded, flags: F) => number): (ctx: Ctx, args: string[], flags: F) => number {

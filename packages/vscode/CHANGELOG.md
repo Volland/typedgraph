@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## Unreleased
+
+- **Ontology graph.** The graph panel has a third scope, Ontology, also opened by `Typed Graph: Open Ontology Graph`: it draws the workspace's ontology as a graph (types, edge types, properties, elements, sections and edge rules), capped and exported like the whole-project scope.
+
 ## 0.22.0
 
 - **Set up Typed Graph lists the default roles.** With CLI 0.45.0 or later setup also writes `.tg/config.json` with the roles `reviewer`, `security` and `qa`, and a Claude Code agent for each. The confirmation names these files.

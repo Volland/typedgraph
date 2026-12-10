@@ -83,6 +83,10 @@ Over the limit the scope keeps the most connected nodes, only the edges among th
 
 Saving a note with a new typed edge changes the project scope's edges without reopening it.
 
+### Ontology scope
+
+The ontology scope draws the schema graph of the workspace's schema notes and none of the notes, and its exports are named and captioned for the ontology. See [[schema-graph#Hosts]].
+
 ## Graph export
 
 The HTML and PDF builders and the manifest entries that expose them, tested as pure functions.
