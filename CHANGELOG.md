@@ -11,6 +11,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
   - `tg help commands` lists every command and sub-command in one alphabetical list.
   - `tg help aliases` (or `tg help alias`) lists the aliases of commands and help topics.
   - `tg help diagnostics` (or `tg help diagnostic`) lists the finding codes of `tg check`, `tg ontology check`, `tg okf check`, `tg validate`, `tg drift`, `tg review`, `tg record` and `tg link`, and what each means. The SARIF output of `tg validate` now describes all of its codes, including the 14 its rule table lacked (type inheritance, type names, edge notes, annotations and document structure).
+  - `tg help config-file` (or `tg help .tg/config.json`) describes the config file and the keys it supports.
 - **Similar commands.** An unknown command is reported as `tg: unknown command "xx"; run tg --help`, followed, as in git, by the most similar commands (`tg chek` suggests `check`, `tg help ontology chek` suggests `ontology check`).
 - **Command aliases.** A command or sub-command can declare `aliases`, other names it can be invoked by, also in `tg help` and with `--help`; its help lists them on an `Aliases:` line right after the usage.
 - **Exit codes in help.** A command can declare `exitCodes` (`Record<number, string>`), and `tg help <command>` and `tg <command> --help` then end with an `Exit codes:` section listing each code and what it means, in ascending order. Every command declares its exit codes: `0`, `2` for usage and other errors, and `1` where it reports findings or no match.
