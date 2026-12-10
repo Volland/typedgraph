@@ -1,8 +1,9 @@
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { helpTopics, run, type Command, type FlagInfo } from '../src/cli.mjs';
-import { aliasLines, argRows, commandHelpText, exitCodeRows, helpText, LINE_WIDTH, topicHelpText, topicText, MAX_LABEL_WIDTH, optionLines, ROW_INDENT, usageLines, usageText, wrap } from '../src/cli/help.mjs';
+import { aliasLines, argRows, commandHelpText, exitCodeRows, helpText, LINE_WIDTH, topicHelpText, topicText, MAX_LABEL_WIDTH, optionLines, ROW_INDENT, usageLines, usageText, wrap, wrapStyled } from '../src/cli/help.mjs';
 import { globalRegistry } from '../src/cli/registry.mjs';
+import { plain, st } from '../src/cli/styling.mjs';
 import { EXIT_ERROR, EXIT_OK } from '../src/cli.mjs';
 import { createFormatter, EMPTY_STYLE_OPTIONS, setMockTheme, type StyleOptions } from '../src/colors.mjs';
 import '../src/commands/index.mjs';
@@ -611,7 +612,7 @@ describe('argRows', () => {
         { name: 'tags', kind: 'choice', choices: ['x', 'y'], separator: ',' },
         { name: 'path', kind: 'string', placeholderRaw: 'a/b', placeholder: 'p', required: true },
         { name: 'where', kind: 'string', placeholderRaw: '.' },
-      ]).map(({ label, description }) => ({ label, description })),
+      ]).map(({ label, description }) => ({ label, description: plain(description) })),
     ).toEqual([
       { label: '<query...>', description: 'words' },
       { label: '[<dir>]', description: 'folder (default: .)' },
@@ -739,6 +740,28 @@ describe('wrap', () => {
     expect(wrap('a verylongword b', 4)).toEqual(['a', 'verylongword', 'b']);
     expect(wrap('', 10)).toEqual([]);
   });
+
+  // @lat: [[tests/cli-core#Colored help#Styled descriptions]]
+  // @tg: verifies:: [[openspec:tg-cli#Colored help#Styled descriptions]] {level: unit}
+  it('wraps styled text like plain text, each word keeping its style and a styled phrase its spaces', () => {
+    const text = st`run ${st.cmd('tg help check')} or pass ${st.flag('--help')}, (default: ${st.default('x')})`;
+    const lines = wrapStyled(text, 12);
+    expect(lines.map(plain)).toEqual(wrap(plain(text), 12));
+    expect(lines).toEqual([
+      ['run ', ['cliCommand', 'tg help']],
+      [['cliCommand', 'check'], ' or'],
+      ['pass ', ['cliFlag', '--help'], ','],
+      ['(default: ', ['cliDefault', 'x'], ')'],
+    ]);
+  });
+});
+
+describe('st', () => {
+  it('keeps the literal text plain and each interpolated piece in its style, merging adjacent plain text', () => {
+    expect(st`no styles ${3}`).toBe('no styles 3');
+    expect(st`a ${st.flag('--x')} b ${'c'}${st.loc('lat.md/')}`).toEqual(['a ', ['cliFlag', '--x'], ' b c', ['location', 'lat.md/']]);
+    expect(st`${st.link('[[x]]')}`).toEqual([['wikiLink', '[[x]]']]);
+  });
 });
 
 describe('colored help', () => {
@@ -753,6 +776,8 @@ describe('colored help', () => {
     cliTopic: ['magenta'],
     cliModifier: ['dim'],
     cliDescription: ['italic'],
+    cliDefault: ['blue'],
+    location: ['red'],
   };
   const fmt = createFormatter(PALETTE, true);
   const as = (key: keyof typeof PALETTE, text: string) => fmt[key](text);
@@ -875,6 +900,23 @@ describe('colored help', () => {
     const help = commandHelpText(cmd, {}, ['schema'], fmt);
     expect(help).toContain(`   ${as('cliFlag', '--layout')} ${enums('auto', 'per-type', 'single')}  `);
     expect(stripVTControlCharacters(help)).toBe(commandHelpText(cmd, {}, ['schema']));
+  });
+
+  // @lat: [[tests/cli-core#Colored help#Styled descriptions]]
+  // @tg: verifies:: [[openspec:tg-cli#Colored help#Styled descriptions]] {level: unit}
+  it('styles the pieces of summaries, descriptions and exit codes in their own keys and the rest as descriptions', () => {
+    const cmd = command('sync', {
+      summary: st`Sync ${st.loc('lat.md/')} with ${st.cmd('tg check')}`,
+      args: [{ name: 'dir', kind: 'string', default: '.', description: st`folder, as ${st.cmd('tg locate')} prints it` }],
+      flags: { write: { kind: 'bool', description: st`apply it (see ${st.flag('--dry-run')})` } },
+      exitCodes: { [EXIT_OK]: st`synced, or nothing to do without ${st.flag('--write')}` },
+    });
+    const colored = commandHelpText(cmd, {}, ['sync'], fmt);
+    expect(stripVTControlCharacters(colored)).toBe(commandHelpText(cmd, {}, ['sync']));
+    expect(colored).toContain(`\n\n${as('cliDescription', 'Sync ')}${as('location', 'lat.md/')}${as('cliDescription', ' with ')}${as('cliCommand', 'tg check')}\n`);
+    expect(colored).toContain(`${as('cliDescription', 'folder, as ')}${as('cliCommand', 'tg locate')}${as('cliDescription', ' prints it (default: ')}${as('cliDefault', '.')}${as('cliDescription', ')')}`);
+    expect(colored).toContain(`${as('cliDescription', 'apply it (see ')}${as('cliFlag', '--dry-run')}${as('cliDescription', ')')}`);
+    expect(colored).toContain(`${as('cliDescription', 'synced, or nothing to do without ')}${as('cliFlag', '--write')}`);
   });
 
   // @lat: [[tests/cli-core#Colored help#Colored help output]]

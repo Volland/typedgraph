@@ -34,6 +34,7 @@ import { command, EXIT_ERROR, EXIT_OK, LOWLEVEL_SETUP_GROUP, register } from '..
 import { detectIntegrations, forIntegrations, INTEGRATION_IDS, parseIntegrations } from '../integrations.mjs';
 import { DEFAULT_TEMPLATES_FOLDER, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { DEFAULT_SCHEMA_FOLDER } from '@typedgraph/core';
+import { st } from '../cli/styling.mjs';
 
 /**
  * Template text for a project whose schema folder is `folder` (with a trailing slash): the bundled text names
@@ -114,10 +115,10 @@ const TARGETS: Record<string, string> = {
 export const gen = command({
   name: 'gen',
   group: LOWLEVEL_SETUP_GROUP,
-  summary: 'Print agent instructions, skills, spec framework patch blocks and the spec ontology (tg gen <target>; an unknown target lists them all)',
+  summary: st`Print agent instructions, skills, spec framework patch blocks and the spec ontology (${st.cmd('tg gen')} ${st.placeholder('<target>')}; an unknown target lists them all)`,
   args: [{ name: 'target', kind: 'string', required: true, description: 'file to print; an unknown target lists them all' }],
   flags: {
-    integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: 'comma-separated integrations, or none (default: those in use)' },
+    integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: st`comma-separated integrations, or ${st.value('none')} (default: those in use)` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,
   },

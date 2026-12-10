@@ -8,6 +8,7 @@ import { usageText } from '../cli/help.mjs';
 import { sarifLog } from '../sarif.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 import { VALIDATE_DIAGNOSTICS } from '../diagnostics.mjs';
+import { st } from '../cli/styling.mjs';
 
 const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
 /** The finding codes of `--only` or `--ignore`, already split and trimmed by the parser; `null` when the option is not given. */
@@ -78,13 +79,13 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
 
 const VALIDATE_FLAGS = flags({
   vault: VAULT_FLAG,
-  'schema-folder': { ...SCHEMA_FOLDER_FLAG, description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json, else Types/)' },
+  'schema-folder': { ...SCHEMA_FOLDER_FLAG, description: st`folder of the schema notes (else ${st.value('schemaFolder')} in the vault's ${st.loc('.tg/config.json')}, else ${st.loc('Types/')})` },
   only: { kind: 'string', separator: ',', placeholder: 'code', description: 'report only these comma-separated finding codes' },
   ignore: { kind: 'string', separator: ',', placeholder: 'code', description: 'skip these comma-separated finding codes' },
   'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
   'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
-  strict: { kind: 'bool', description: 'exit 1 on warnings too' },
-  format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)', errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
+  strict: { kind: 'bool', description: st`exit ${st.value('1')} on warnings too` },
+  format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: st`output format (default: ${st.default('text')}, ${st.value('json')} with ${st.flag('--json')})`, errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
 });
 
 export const validate = command({
@@ -94,8 +95,8 @@ export const validate = command({
   flags: VALIDATE_FLAGS,
   noProject: true,
   exitCodes: {
-    [EXIT_OK]: 'no errors (and, with --strict, no warnings)',
-    [EXIT_FINDINGS]: 'errors found, or warnings with --strict',
+    [EXIT_OK]: st`no errors (and, with ${st.flag('--strict')}, no warnings)`,
+    [EXIT_FINDINGS]: st`errors found, or warnings with ${st.flag('--strict')}`,
     [EXIT_ERROR]: 'usage error, the vault is not a directory or the schema folder is bad',
   },
   run(ctx, args, flags) {

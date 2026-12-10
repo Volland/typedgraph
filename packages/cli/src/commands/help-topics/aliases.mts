@@ -1,5 +1,6 @@
 import { command, commands, helpTopics } from '../../cli.mjs';
 import { topicText, type Row } from '../../cli/help.mjs';
+import { st } from '../../cli/styling.mjs';
 import { commandPaths } from './commands.mjs';
 
 const byLabel = (a: Row, b: Row) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0);
@@ -11,7 +12,7 @@ export function commandAliasRows(): Row[] {
       const parent = path.split(' ').slice(0, -1);
       return (c.aliases ?? []).map((alias): Row => {
         const label = [...parent, alias].join(' ');
-        return { label, pieces: [['cliCommand', label]], description: `tg ${path}` };
+        return { label, pieces: [['cliCommand', label]], description: st`${st.cmd(`tg ${path}`)}` };
       });
     })
     .sort(byLabel);
@@ -20,7 +21,7 @@ export function commandAliasRows(): Row[] {
 /** Rows of help topic aliases: the alias and the topic it shows. */
 export function topicAliasRows(): Row[] {
   return helpTopics()
-    .flatMap((t) => (t.aliases ?? []).map((alias): Row => ({ label: alias, pieces: [['cliTopic', alias]], description: `tg help ${t.name}` })))
+    .flatMap((t) => (t.aliases ?? []).map((alias): Row => ({ label: alias, pieces: [['cliTopic', alias]], description: st`${st.cmd('tg help')} ${st.topic(t.name)}` })))
     .sort(byLabel);
 }
 

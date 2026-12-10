@@ -2,6 +2,7 @@ import type { ArgInfo, FlagInfo, ParsedArgs, ParsedFlags } from './args.mjs';
 import type { Ctx } from './context.mjs';
 import type { Formatter, StyleOptions } from '../colors.mjs';
 import type { GLOBAL_FLAGS } from '../cli.mjs';
+import type { StyledText } from './styling.mjs';
 
 export interface Command {
   name: string;
@@ -10,7 +11,8 @@ export interface Command {
    * level, as a sub-command and in `tg help`. Help lists them under `Aliases:` and names the command by `name`.
    */
   aliases?: string[];
-  summary: string;
+  /** One line on what the command does, in help and command lists; styled pieces follow the conventions of `st`. */
+  summary: StyledText;
   /**
    * Help section that lists this command (`Search and read`); a command without one is listed under `Commands:`
    * (`Subcommands:` in its parent's help), and each group gets a section of its own after it, headed by the group's
@@ -33,7 +35,7 @@ export interface Command {
    * `Exit codes:`, in ascending order, after every other section. A command with a main command (`subCommands['']`)
    * shows the main command's, else its own.
    */
-  exitCodes?: Record<number, string>;
+  exitCodes?: Record<number, StyledText>;
   /** Commands that work without a project (init, gen); a sub-command works without one when any command on its path does. */
   noProject?: boolean;
   /**

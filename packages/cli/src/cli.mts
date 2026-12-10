@@ -7,6 +7,7 @@ import { globalRegistry } from './cli/registry.mjs';
 import { unknownCommandMessage, type Candidate } from './cli/suggest.mjs';
 import { Ctx, Io } from './cli/context.mjs';
 import { Command, isHelpTopic } from './cli/command.mjs';
+import { st } from './cli/styling.mjs';
 
 export { flag, flags, type ArgInfo, type FlagInfo, type ParsedFlags, type ParsedArgs } from './cli/args.mjs';
 export { command, isHelpTopic, type Command } from './cli/command.mjs';
@@ -33,10 +34,10 @@ const HELP_FLAG = flag({ kind: 'bool', description: 'show help' });
 const VERSION_FLAG = flag({ kind: 'bool', description: 'print the version' });
 
 export const GLOBAL_FLAGS = flags({
-  dir: { kind: 'string', placeholder: 'path', description: 'project root (default: nearest lat.md/, tg.md/ or .tg/ above the cwd)' },
+  dir: { kind: 'string', placeholder: 'path', description: st`project root (default: nearest ${st.loc('lat.md/')}, ${st.loc('tg.md/')} or ${st.loc('.tg/')} above the cwd)` },
   json: { kind: 'bool', description: 'machine-readable output' },
   'no-color': { kind: 'bool', description: 'disable color' },
-  theme: { kind: 'string', placeholder: 'name', default: 'default', description: `color theme: ${THEME_NAMES.join(', ')} (default: default), or the path of a theme file (./my-theme.json)` },
+  theme: { kind: 'string', placeholder: 'name', default: 'default', description: st`color theme: ${THEME_NAMES.flatMap((n, i) => (i ? [', ', ...st.value(n)] : st.value(n)))} (default: ${st.default('default')}), or the path of a theme file (${st.loc('./my-theme.json')})` },
   verbose: { kind: 'bool', description: 'extra diagnostics' },
   version: VERSION_FLAG,
   V: VERSION_FLAG,

@@ -3,6 +3,7 @@ import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, VALIDATI
 import { formatFinding, formatLocation, highlightLinks } from '../colors.mjs';
 import { checkNotes } from '../notes.mjs';
 import { countByExt, NoLatDir, Project } from '../project.mjs';
+import { st } from '../cli/styling.mjs';
 
 const SCOPES: Record<string, CheckScope> = { md: 'md', 'code-refs': 'code-refs', index: 'index', sections: 'sections' };
 
@@ -18,7 +19,7 @@ export const check = command({
       name: 'scope',
       kind: 'choice',
       choices: Object.keys(SCOPES),
-      description: 'run one check only: links (md), code references and coverage (code-refs), index files (index) or leading paragraphs (sections); default: all',
+      description: st`run one check only: links (${st.value('md')}), code references and coverage (${st.value('code-refs')}), index files (${st.value('index')}) or leading paragraphs (${st.value('sections')}); default: ${st.default('all')}`,
     },
   ],
   exitCodes: {

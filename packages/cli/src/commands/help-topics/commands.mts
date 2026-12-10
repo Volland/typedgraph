@@ -1,5 +1,6 @@
 import { command, commands, isHelpTopic, type Command } from '../../cli.mjs';
 import { topicText, type Row } from '../../cli/help.mjs';
+import { st } from '../../cli/styling.mjs';
 
 /**
  * Every command and sub-command by its path after `tg` (`ontology check`), each once with its summary: a main command
@@ -22,6 +23,6 @@ export const commandsTopic = command({
     const rows: Row[] = commandPaths(commands())
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([path, c]) => ({ label: path, pieces: [['cliCommand', path]], description: c.summary }));
-    return topicText('Every command and sub-command of tg. Show the options of one with tg help <command>.', [['Commands', rows]], fmt);
+    return topicText(st`Every command and sub-command of tg. Show the options of one with ${st.cmd('tg help')} ${st.placeholder('<command>')}.`, [['Commands', rows]], fmt);
   },
 });

@@ -2,6 +2,7 @@ import { command, EXIT_ERROR, EXIT_OK, register, TRACEABILITY_GROUP } from '../c
 import { computeImpact, ImpactInputError, type Impact } from '../impact.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import type { Formatter, StyleOptions } from '../colors.mjs';
+import { st } from '../cli/styling.mjs';
 
 type Code = { file: string; symbol: string | null; line: number; test: string | null };
 const at = (fmt: Formatter<StyleOptions>, c: Code) => `${fmt.location(`${c.file}${c.symbol ? `#${c.symbol}` : ''}:${c.line}`)}${c.test ? ` "${c.test}"` : ''}`;
@@ -57,13 +58,13 @@ export const impact = command({
   summary: 'Show the requirements, decisions, constraints, tests and docs that code or a diff touches, and the coverage a diff removes',
   args: [{ name: 'target', kind: 'string', variadic: true, description: 'a file or path#symbol (a lat.md or spec file means its sections or requirements)' }],
   flags: {
-    since: { kind: 'string', placeholder: 'ref', description: 'diff the merge base of <ref> and HEAD against the working tree' },
+    since: { kind: 'string', placeholder: 'ref', description: st`diff the merge base of ${st.placeholder('<ref>')} and HEAD against the working tree` },
     staged: { kind: 'bool', description: 'diff the index against HEAD' },
     tests: { kind: 'bool', description: 'print only the test files to run, one per line' },
   },
   exitCodes: {
     [EXIT_OK]: 'impact printed',
-    [EXIT_ERROR]: 'usage error, a file or symbol that does not exist, or no git work tree for --since or --staged',
+    [EXIT_ERROR]: st`usage error, a file or symbol that does not exist, or no git work tree for ${st.flag('--since')} or ${st.flag('--staged')}`,
   },
   run(ctx, args, flags) {
     let project: Project;

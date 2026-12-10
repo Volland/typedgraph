@@ -4,6 +4,7 @@ import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from 
 import { usageText } from '../cli/help.mjs';
 import { embedConfig, VectorCache, type EmbedConfig } from '../embed.mjs';
 import { NoLatDir, Project } from '../project.mjs';
+import { st } from '../cli/styling.mjs';
 
 const quote = (s: string): string => (s ? s.split('\n').map((l) => (l ? `  > ${l}` : '  >')).join('\n') : '  > (no leading paragraph)');
 
@@ -93,7 +94,7 @@ export const search = command({
 // @tg: implements:: [[openspec:tg-search#Derived cache]]
 export const reindex = command({
   name: 'reindex',
-  summary: 'Rebuild the derived embedding cache in .tg/',
+  summary: st`Rebuild the derived embedding cache in ${st.loc('.tg/')}`,
   group: 'Search and read',
   exitCodes: {
     [EXIT_OK]: 'index rebuilt or up to date',

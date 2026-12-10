@@ -10,7 +10,8 @@ export type FlagKind = 'bool' | 'optional-bool' | 'int' | 'string' | 'choice';
 /** A command-line option: how it parses, and how `--help` shows it. */
 export interface FlagInfo {
   kind: FlagKind;
-  description?: string;
+  /** What the option does, in help; styled pieces follow the conventions of `st`. */
+  description?: StyledText;
   /** Name of a string option's value in help, shown as `<placeholder>` (default `value`). */
   placeholder?: string;
   /** Names the value in help as is, without angle brackets (`--schema-folder Types`); wins over `placeholder`, `choices` and `default`. For help only: the parser never applies it. */

@@ -2,6 +2,7 @@ import { MAX_LEADING_LENGTH, type FindingKind, type OkfFindingKind } from '@type
 import type { OntologyFinding } from './commands/ontology.mjs';
 import { DRIFT_RULES, type DriftCode } from './drift.mjs';
 import type { ReviewCode } from './review.mjs';
+import { st, type StyledText } from './cli/styling.mjs';
 
 /**
  * The finding codes of every command that reports findings, each with what it means. Each table is typed by the
@@ -10,11 +11,11 @@ import type { ReviewCode } from './review.mjs';
  */
 
 /** `tg check`: the `kind` of each finding in `--json` output. */
-export const CHECK_DIAGNOSTICS: Record<FindingKind, string> = {
-  link: 'A wiki link in a lat.md file, or an entry of a frontmatter list, reaches no section, element, file or spec; or .tg/config.json is broken',
+export const CHECK_DIAGNOSTICS: Record<FindingKind, StyledText> = {
+  link: st`A wiki link in a lat.md file, or an entry of a frontmatter list, reaches no section, element, file or spec; or ${st.loc('.tg/config.json')} is broken`,
   'code-ref': 'An @lat comment reaches no section, or a section that requires a code mention has none',
   annotation: 'An @tg comment reaches no section, element, requirement or code symbol',
-  index: 'A folder of lat.md/ lacks its index file, the index misses entries or lists files that do not exist, or a file is not markdown',
+  index: st`A folder of ${st.loc('lat.md/')} lacks its index file, the index misses entries or lists files that do not exist, or a file is not markdown`,
   section: `A section has no leading paragraph, or one longer than ${MAX_LEADING_LENGTH} characters`,
   element: 'An element id is used twice in one file, so links reach only the first',
 };
@@ -38,15 +39,15 @@ export const ONTOLOGY_DIAGNOSTICS: Record<OntologyFinding['kind'], string> = {
 };
 
 /** `tg okf check` and `tg export --format okf`: the `kind` of each finding in `--json` output. */
-export const OKF_DIAGNOSTICS: Record<OkfFindingKind, string> = {
+export const OKF_DIAGNOSTICS: Record<OkfFindingKind, StyledText> = {
   'missing-frontmatter': 'A concept has no YAML frontmatter block',
   'invalid-frontmatter': 'The frontmatter of a concept is not valid YAML',
   'missing-type': 'The frontmatter has no non-empty type',
   'type-not-string': 'The type is a list instead of a single string',
-  'index-frontmatter': 'An index.md below the bundle root has frontmatter, or the root one declares more than okf_version',
+  'index-frontmatter': st`An index.md below the bundle root has frontmatter, or the root one declares more than ${st.value('okf_version')}`,
   'log-date': 'A date heading of a log is not YYYY-MM-DD',
   'broken-link': 'A markdown link does not resolve in the bundle (warning)',
-  wikilink: 'A [[wiki link]], which OKF consumers do not follow (warning)',
+  wikilink: st`A ${st.link('[[wiki link]]')}, which OKF consumers do not follow (warning)`,
   'missing-description': 'A concept has no description, which index files and search snippets use (warning)',
   'legacy-timestamp': 'A concept records timestamp, which is OKF v0.1, without generated (warning)',
 };
@@ -106,9 +107,9 @@ export const VALIDATE_DIAGNOSTICS: Record<string, string> = {
 export const DRIFT_DIAGNOSTICS: Record<DriftCode, string> = DRIFT_RULES;
 
 /** `tg review`: the codes it adds to those of `tg drift`, whose findings it also reports. */
-export const REVIEW_DIAGNOSTICS: Record<Exclude<ReviewCode, DriftCode>, string> = {
-  'decided-by-unapproved': 'A decided_by edge the diff adds names a person who has not approved the change (an error with --approvers, else a warning)',
-  'decided-by-no-handle': 'A decided_by edge the diff adds names a person whose section gives no @login to check an approval against (warning)',
+export const REVIEW_DIAGNOSTICS: Record<Exclude<ReviewCode, DriftCode>, StyledText> = {
+  'decided-by-unapproved': st`A ${st.edge('decided_by')} edge the diff adds names a person who has not approved the change (an error with ${st.flag('--approvers')}, else a warning)`,
+  'decided-by-no-handle': st`A ${st.edge('decided_by')} edge the diff adds names a person whose section gives no @login to check an approval against (warning)`,
   'coverage-lost': 'The diff removes the last implements edge of a requirement (error) or of a decision or other section (warning)',
 };
 
@@ -123,7 +124,7 @@ export const WRITE_DIAGNOSTICS: Record<'unknown-type' | 'duplicate-title' | 'sta
  * Every command's finding codes, as `tg help diagnostics` lists them: the commands that report them, how the codes
  * show, and the codes.
  */
-export const DIAGNOSTICS: readonly { title: string; codes: Record<string, string> }[] = [
+export const DIAGNOSTICS: readonly { title: string; codes: Record<string, StyledText> }[] = [
   { title: 'tg check', codes: CHECK_DIAGNOSTICS },
   { title: 'tg ontology check', codes: ONTOLOGY_DIAGNOSTICS },
   { title: 'tg okf check and tg export --format okf', codes: OKF_DIAGNOSTICS },
