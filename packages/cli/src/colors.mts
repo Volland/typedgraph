@@ -135,6 +135,8 @@ const CLI_STYLE_KEYS = {
   cliFlag: {},
   /** Help: A placeholder that names a value, such as `<path>`, or an argument's name. */
   cliPlaceholder: {},
+  /** Help: The default value for an option or argument. */
+  cliDefault: {},
   /** Help: A literal value an option or argument takes: each of its choices (`auto|per-type|single`), or a default shown as its value. */
   cliEnum: {},
   /** Help: The `[` and `]` around something optional. */

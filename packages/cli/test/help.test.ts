@@ -785,7 +785,7 @@ describe('colored help', () => {
     expect(usageText(cmd, ['schema'], fmt)).toBe(
       `${as('cliCommand', 'tg schema')} ${as('cliModifier', '[')}${enums('md', 'index')}${as('cliModifier', ']')} ${enums('json', 'yaml')} ` +
         `${as('cliModifier', '[')}${as('cliFlag', '--layout')} ${enums('auto', 'per-type', 'single')}${as('cliModifier', ']')} ` +
-        `${as('cliModifier', '[')}${as('cliFlag', '--size')} ${as('cliEnum', '5')}${as('cliModifier', ']')}`,
+        `${as('cliModifier', '[')}${as('cliFlag', '--size')} ${as('cliDefault', '5')}${as('cliModifier', ']')}`,
     );
     const help = commandHelpText(cmd, {}, ['schema'], fmt);
     expect(help).toContain(`   ${as('cliFlag', '--layout')} ${enums('auto', 'per-type', 'single')}  `);

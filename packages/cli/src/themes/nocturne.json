@@ -34,9 +34,11 @@
     "diffRemoved": "error",
     "diffUnchanged": [ "#737aa2" ],
     "diffHunk": [ "#2ac3de" ],
+    "cliHeading": [ "bold", "#7aa2f7" ],
     "cliCommand": [ "bold", "#7dcfff" ],
     "cliFlag": [ "#7aa2f7" ],
-    "cliPlaceholder": [ "#9ece6a" ],
+    "cliPlaceholder": [ "italic", "#9ece6a" ],
+    "cliDefault": [ "#9ece6a" ],
     "cliEnum": [ "#ff9e64" ],
     "cliModifier": [ "#545c7e" ],
     "cliDescription": [ ]
