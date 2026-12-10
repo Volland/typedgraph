@@ -13,6 +13,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
   - `tg help diagnostics` lists the finding codes of `tg check`, `tg ontology check`, `tg okf check`, `tg validate`, `tg drift`, `tg review`, `tg record` and `tg link`, and what each means. The SARIF output of `tg validate` now describes all of its codes, including the 14 its rule table lacked (type inheritance, type names, edge notes, annotations and document structure).
   - `tg help config-file` describes the config file and the keys it supports.
 - **Shell completion.** `tg completion bash|zsh|fish|powershell` prints a completion script for command and sub-command names, options and their values: choices, comma-separated values, files and folders, and section ids. The script holds the whole command tree, so Tab is instant. Only section ids come from the project, through `tg completion sections`. Regenerate the script after upgrading `tg`.
+- **`tg ontology` lists its schema files.** The header counts the schema notes read, and a new `Schema files` block lists each one with the types and edge types it declares, so you can see where a declaration comes from at a glance. `--json` and the `tg_ontology` MCP tool give the same list as `files`.
 
 ### Changed
 

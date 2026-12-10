@@ -36,7 +36,7 @@ const TRACE_STYLE_KEYS = {
 } as const;
 
 const ONTOLOGY_STYLE_KEYS = {
-  /** Ontology: The `Types` and `Edge types` headers. */
+  /** Ontology: The `Schema files`, `Types` and `Edge types` headers. */
   header: {},
   /** Ontology: The `properties:`, `elements:` etc. sub-headers. */
   subHeader: {},

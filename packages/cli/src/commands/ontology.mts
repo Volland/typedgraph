@@ -17,11 +17,25 @@ const BUILTIN_PROPS = new Set(['id', 'test']);
 /** Labels every node of a kind has; they say nothing about its type in the ontology. */
 const GENERIC_LABELS = new Set(['Section', ELEMENT_LABEL]);
 
-function load(ctx: Ctx, flags: TypedMap<{'schema-folder'?: string}>): { set: SchemaSet; folder: string } | { error: string } {
+/** A schema note in the schema folder, with how many types and edge types it declares. */
+export interface SchemaFile {
+  path: string;
+  types: number;
+  edgeTypes: number;
+}
+
+function load(ctx: Ctx, flags: TypedMap<{'schema-folder'?: string}>): { set: SchemaSet; folder: string; files: string[] } | { error: string } {
   const { folder, error } = resolveSchemaFolder(ctx.root, flags.get('schema-folder'));
   if (error) return { error };
   const notes = readSchemaNotes(ctx.root, folder);
-  return { set: schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter))), folder };
+  return { set: schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter))), folder, files: notes.map((n) => n.path) };
+}
+
+/** Every schema note read, in folder order, with the types and edge types the set took from it. */
+// @tg: implements:: [[openspec:tg-cli#Ontology listing]]
+export function schemaFiles(set: SchemaSet, paths: string[]): SchemaFile[] {
+  const count = (items: Iterable<{ path: string }>, path: string) => [...items].filter((x) => x.path === path).length;
+  return paths.map((path) => ({ path, types: count(set.schemas.values(), path), edgeTypes: count(set.edgeTypes.values(), path) }));
 }
 
 /** The supertype a property of `type` comes from, or null when the type declares it itself. */
@@ -135,9 +149,10 @@ function inverseJson(inv: EdgeTypeSchema['inverseEdge']) {
 /** The ontology as plain data, for `--json` and the MCP tool. */
 // @tg: implements:: [[openspec:tg-cli#Ontology listing]]
 // @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
-export function ontologyJson(set: SchemaSet, folder: string) {
+export function ontologyJson(set: SchemaSet, folder: string, files: string[] = []) {
   return {
     folder,
+    files: schemaFiles(set, files),
     types: [...set.schemas.values()].map((t) => ({
       type: t.type,
       note: t.path,
@@ -168,9 +183,9 @@ export function ontologyJson(set: SchemaSet, folder: string) {
 // @tg: implements:: [[openspec:tg-cli#Ontology listing]]
 // @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
 // @tg: implements:: [[openspec:tg-cli#Colored ontology listing]]
-function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
+function runList(ctx: Ctx, set: SchemaSet, folder: string, paths: string[]): number {
   if (ctx.json) {
-    ctx.out(`${JSON.stringify(ontologyJson(set, folder), null, 2)}\n`);
+    ctx.out(`${JSON.stringify(ontologyJson(set, folder, paths), null, 2)}\n`);
     return EXIT_OK;
   }
   if (set.schemas.size + set.edgeTypes.size === 0) {
@@ -179,7 +194,11 @@ function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
   }
   const { fmt } = ctx;
   const out: string[] = [];
-  out.push(`Ontology from ${fmt.location(folder)}: ${fmt.number(set.schemas.size.toString())} type${set.schemas.size === 1 ? '' : 's'}, ${fmt.number(set.edgeTypes.size.toString())} edge type${set.edgeTypes.size === 1 ? '' : 's'}`);
+  const files = schemaFiles(set, paths);
+  const counted = (n: number, what: string) => `${fmt.number(n.toString())} ${what}${n === 1 ? '' : 's'}`;
+  out.push(`Ontology from ${fmt.location(folder)}: ${counted(files.length, 'schema file')}, ${counted(set.schemas.size, 'type')}, ${counted(set.edgeTypes.size, 'edge type')}`);
+  out.push('', fmt.header('Schema files'));
+  for (const f of files) out.push(`  ${fmt.location(f.path)} (${counted(f.types, 'type')}, ${counted(f.edgeTypes, 'edge type')})`);
   out.push('', fmt.nodeTypeHeading('Types'));
   let documents = false;
   for (const t of set.schemas.values()) {
@@ -412,14 +431,14 @@ export const ontology = command({
 });
 
 /** Load the ontology from the schema folder the options name, then run `task` on it. */
-function withOntology(task: (ctx: Ctx, set: SchemaSet, folder: string) => number): (ctx: Ctx, args: string[], flags: TypedMap<{'schema-folder'?: string}>) => number {
+function withOntology(task: (ctx: Ctx, set: SchemaSet, folder: string, files: string[]) => number): (ctx: Ctx, args: string[], flags: TypedMap<{'schema-folder'?: string}>) => number {
   return (ctx, _args, flags) => {
     const loaded = load(ctx, flags);
     if ('error' in loaded) {
       ctx.err(`${loaded.error}\n`);
       return EXIT_ERROR;
     }
-    return task(ctx, loaded.set, loaded.folder);
+    return task(ctx, loaded.set, loaded.folder, loaded.files);
   };
 }
 

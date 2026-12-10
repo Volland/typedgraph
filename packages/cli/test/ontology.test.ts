@@ -110,6 +110,22 @@ it('lists the ontology tg init installs', async () => {
   expect(text.out).toContain('motivated_by: Decision → Constraint|Concept|Decision');
 });
 
+// @tg: verifies:: [[tests/tg-ontology#Ontology listing#Schema files listed]] {since: "2026-12-10", level: unit}
+// @lat: [[tests/tg-ontology#Ontology listing#Schema files listed]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology listing#Schema files listed]]
+it('lists each schema file with the types and edge types it declares', async () => {
+  const dir = project({ ...ONTOLOGY, 'Types/extra.md': '---\nschemas:\n  Risk: {}\n---\n# Extra\n\nOne more type.\n', 'Types/links.md': '---\nedgeTypes:\n  cites: {}\n---\n# Links\n\nOne more edge type.\n' });
+  const text = await tg(dir, ['ontology']);
+  expect(text.out).toContain('Ontology from Types/: 3 schema files, 4 types, 3 edge types\n\nSchema files\n');
+  expect(text.out).toContain('  Types/code-types.md (3 types, 2 edge types)\n  Types/extra.md (1 type, 0 edge types)\n  Types/links.md (0 types, 1 edge type)\n\nTypes\n');
+  const o = JSON.parse((await tg(dir, ['ontology', '--json'])).out) as { files: unknown[] };
+  expect(o.files).toEqual([
+    { path: 'Types/code-types.md', types: 3, edgeTypes: 2 },
+    { path: 'Types/extra.md', types: 1, edgeTypes: 0 },
+    { path: 'Types/links.md', types: 0, edgeTypes: 1 },
+  ]);
+});
+
 // @tg: verifies:: [[tests/tg-ontology#Ontology listing#No ontology]] {since: "2026-10-14", level: unit}
 // @lat: [[tests/tg-ontology#Ontology listing#No ontology]]
 // @tg: verifies:: [[openspec:tg-cli#Ontology listing#No ontology]]

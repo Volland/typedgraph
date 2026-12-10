@@ -31,6 +31,10 @@ A typed edge line inside a fenced code block adds no edge.
 
 After `tg init`, the JSON listing has six types with `Decision` declaring `status`, and eleven edge types with `motivated_by` from `Decision` to `Constraint`, `Concept` and `Decision`; the text listing shows the same arrow.
 
+### Schema files listed
+
+The text listing counts the schema files in its header and lists each under `Schema files` with its type and edge type counts, a note with only edge types showing `0 types`; the JSON listing gives the same as `files`.
+
 ### No ontology
 
 Without schema notes the listing says no ontology is declared, points at `tg init` and exits 0.
