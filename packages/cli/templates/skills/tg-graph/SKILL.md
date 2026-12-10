@@ -83,6 +83,21 @@ MATCH (r:Requirement {status: "pending"}) RETURN r.change, r.requirement
 
 `tg edges --type implements` lists `@tg:` annotation edges (code to section) with their properties, signs and sources.
 
+## The ontology as a graph
+
+The ontology is a graph too. `tg ontology cypher "<query>"` (MCP: `tg_cypher` with `ontology: "only"`) queries it alone; `tg cypher --ontology` (MCP: `ontology: "join"`) adds it to the docs and code with an `instance_of` edge from each typed node to its type (`inferred: true` for a supertype).
+
+- Nodes, all `SchemaDeclaration` with `name`, `description`, `iri` and `note` (the schema note): `SchemaType` (`declared`, `builtin`, `abstract`, `openEdges`, `aliases`), `SchemaEdgeType` (`inverse`, `symmetric`), `SchemaProperty` (`kind`, `many`, `required`, `values`, `default`), `SchemaElement`, `SchemaSection` and `SchemaEdgeRule` (one entry of a type's `edges` list: `many`, `required`).
+- Edges: `subtype_of`, `has_property`, `has_attribute`, `has_element`, `has_section`, `element_type`, `allows_edge`, `rule_edge_type`, `rule_target`, `edge_from`, `edge_to`, `inverse_of`, `instance_of`. A type holds only what it declares: reach inherited parts with `(t)-[:subtype_of*0..]->()-[:has_property]->(p)`.
+
+```cypher
+// Edge types that may start at a Decision, with where they may end
+MATCH (e:SchemaEdgeType)-[:edge_from]->(:SchemaType {name: "Decision"}) OPTIONAL MATCH (e)-[:edge_to]->(t) RETURN e.name, collect(t.name)
+
+// With --ontology: sections whose type requires an edge they lack
+MATCH (s)-[:instance_of]->(:SchemaType)-[:allows_edge]->(r:SchemaEdgeRule {required: true}) OPTIONAL MATCH (s)-[e]->() WITH s, r, collect(type(e)) AS have WHERE NOT r.name IN have RETURN s.section, r.name
+```
+
 ## Checking edges against the ontology
 
 `tg ontology check` (MCP: `tg_ontology` with `check: true`) lists typed edges in docs and code whose name the ontology does not declare (with the closest declared name), whose source or target type the edge type does not allow, or whose properties are undeclared or out of range. Run it after writing edges.

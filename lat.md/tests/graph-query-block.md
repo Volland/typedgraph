@@ -66,3 +66,11 @@ Without those lines the block pins its own note, shows the controls button and s
 ## Layout header errors
 
 Invalid layout values are reported with their line while valid entries are kept, and the unknown-option message lists the new options.
+
+## Ontology option
+
+The `ontology` header option reads `off`, `join` or `only` in any case, reports any other value with the allowed ones, and is an error together with `backend: ladybug`. See [[schema-graph#Hosts]].
+
+## Ontology graph in the vault index
+
+On the example vault, `VaultIndex.run` with `only` finds `Engineer` a subtype of `Person`. With `join` it gives each `Paper` note `instance_of` to `Paper`, and, marked inferred, to `Work`. With `off` there are no schema nodes.
