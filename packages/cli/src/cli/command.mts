@@ -4,6 +4,11 @@ import type { GLOBAL_FLAGS } from '../cli.mjs';
 
 export interface Command {
   name: string;
+  /**
+   * Other names the command can be invoked by (`tg ls` for `tg locate`), wherever its name is accepted: at the top
+   * level, as a sub-command and in `tg help`. Help lists them under `Aliases:` and names the command by `name`.
+   */
+  aliases?: string[];
   summary: string;
   /**
    * Help section that lists this command (`Search and read`); a command without one is listed under `Commands:`

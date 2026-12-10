@@ -72,7 +72,17 @@ const fallback: Command = {
     group: { name: 'group', summary: 'only groups', subCommands: { leaf: { name: 'leaf', summary: 'a leaf', run: echo('leaf') } } },
   },
 };
-register(parent, fallback);
+const aliased: Command = {
+  name: 'aliased',
+  aliases: ['al', 'a2'],
+  summary: 'command with aliases',
+  noProject: true,
+  subCommands: {
+    leaf: { name: 'leaf', aliases: ['lf'], summary: 'a leaf with an alias', run: echo('leaf') },
+    other: { name: 'other', summary: 'another leaf', run: echo('other') },
+  },
+};
+register(parent, fallback, aliased);
 
 // @tg: verifies:: [[tests/cli-core#Project root discovery#Run from a subdirectory]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/cli-core#Project root discovery#Run from a subdirectory]]
@@ -269,6 +279,23 @@ it("runs subCommands[''] without a sub-command, lists it first in help with its 
   expect(() => command({ name: 'both', summary: 'both', subCommands: {}, run: () => 0 })).toThrow(
     `command "both" declares both run and subCommands; declare its main command as subCommands['']`,
   );
+});
+
+// @lat: [[tests/cli-core#Sub-command dispatch#Command aliases]]
+// @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Command aliases]] {level: unit}
+it('runs and shows help for a command and a sub-command by their aliases, naming them by their names', async () => {
+  const ran = io(project());
+  expect(await run(['al', 'lf', 'x'], ran)).toBe(0);
+  expect(ran.outs.join('')).toBe('leaf ["x"] []\n');
+  const top = io(project());
+  expect(await run(['help', 'a2'], top)).toBe(0);
+  expect(top.outs.join('')).toContain('Usage: tg aliased leaf\n       tg aliased other\nAliases: al, a2\n\ncommand with aliases\n\nSubcommands:\n');
+  const leaf = io(project());
+  expect(await run(['al', 'lf', '--help'], leaf)).toBe(0);
+  expect(leaf.outs.join('')).toContain('Usage: tg aliased leaf\nAliases: lf\n\na leaf with an alias\n');
+  const usage = io(project());
+  expect(await run(['al'], usage)).toBe(2);
+  expect(usage.errs.join('')).toContain('usage: tg aliased leaf\n');
 });
 
 const PARSING_FLAGS = flags({

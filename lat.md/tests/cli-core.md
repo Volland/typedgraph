@@ -116,6 +116,14 @@ A command's help lists its sub-commands under `Subcommands:` by their path after
 
 `tg help <command> <sub-command>` and `tg <command> <sub-command> --help` show the sub-command; `tg help` refuses an unknown sub-command, `--help` treats it as an argument.
 
+### Aliases
+
+A command's aliases are listed on an `Aliases:` line right after the usage, joined with `, `; a command without aliases has no such line.
+
+### Aliases wrap
+
+Aliases wider than 80 columns wrap between aliases, the `,` ending each line but the last, continuing under the first alias; an alias too wide for a line stands alone.
+
 ### Exit codes
 
 A command's declared `exitCodes` are listed last, under `Exit codes:`, in ascending order and in the one column; a main command's codes are its parent's, and a command without any has no such section.
@@ -195,6 +203,14 @@ An option's `errorMessage` replaces the default message for a rejected value, an
 ## Sub-command dispatch
 
 `run()` in `cli.mts` picks the sub-command from the declared `subCommands`, as described in [[cli#Sub-command dispatch]].
+
+### Unique names and aliases
+
+Among the registered top-level commands, and among the sub-commands of each command, no name or alias is claimed twice; the check flags an alias that repeats a name, another alias or its own name.
+
+### Command aliases
+
+A command and a sub-command run and show help by their aliases, help and usage errors naming them by their names.
 
 ### Runs the selected sub-command
 
