@@ -362,7 +362,11 @@ The `...` of a variadic argument takes `cliPlaceholder` inside `<` and `>`, so `
 
 ### Enum values
 
-Each choice of an option or argument and a default shown as an option's value take `cliEnum`, the `|` between choices stays plain, and the help strips to the plain text.
+Each choice of an option or argument takes `cliEnum` and a default shown as an option's value `cliDefault`, the `|` between choices stays plain, and the help strips to the plain text.
+
+### Styled raw placeholders
+
+A raw placeholder takes the style keys its declaration gives its parts, and none when it is a plain string; the help strips to the plain text.
 
 ### Colored help output
 
