@@ -14,6 +14,9 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
   - `tg help config-file` describes the config file and the keys it supports.
 - **Shell completion.** `tg completion bash|zsh|fish|powershell` prints a completion script for command and sub-command names, options and their values: choices, comma-separated values, files and folders, and section ids. The script holds the whole command tree, so Tab is instant. Only section ids come from the project, through `tg completion sections`. Regenerate the script after upgrading `tg`.
 - **`tg ontology` lists its schema files.** The header counts the schema notes read, and a new `Schema files` block lists each one with the types and edge types it declares, so you can see where a declaration comes from at a glance. `--json` and the `tg_ontology` MCP tool give the same list as `files`.
+- **`tg ontology files`** (also `tg ontology file`). Prints just the schema notes, one per line with their type and edge type counts.
+  - `--plain` prints only their paths, one per line, for scripts. Like every `--plain` output it is never colored, and its format will never change.
+  - `--json` prints an indented array of `{relativePath, types, edgeTypes}` with the names each note declares.
 
 ### Changed
 

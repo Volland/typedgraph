@@ -206,7 +206,7 @@ describe('completion scripts in their shells', () => {
     expect(bash(['tg', '--', 'sch'])).toEqual(['schema']);
     expect(bash(['tg', 'help', 'diag'])).toEqual(['diagnostics', 'diagnostic']);
     expect(bash(['tg', 'help', 'sch'])).toEqual(['schema']);
-    expect(bash(['tg', 'ontology', ''])).toEqual(['check']);
+    expect(bash(['tg', 'ontology', ''])).toEqual(['check', 'files', 'file']);
   });
 
   // @lat: [[tests/cli-core#Shell completion#Zsh script]]
