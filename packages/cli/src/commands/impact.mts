@@ -1,4 +1,4 @@
-import { command, EXIT_ERROR, EXIT_OK, register, TRACEABILITY_GROUP } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, TRACEABILITY_GROUP, toJson } from '../cli.mjs';
 import { computeImpact, ImpactInputError, type Impact } from '../impact.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import type { Formatter, StyleOptions } from '../colors.mjs';
@@ -93,7 +93,7 @@ export const impact = command({
       throw e;
     }
     if (flags.get('tests')) ctx.out(r.tests.map((t) => `${t}\n`).join(''));
-    else if (ctx.json) ctx.out(`${JSON.stringify(r, null, 2)}\n`);
+    else if (ctx.json) ctx.out(`${toJson(r)}\n`);
     else ctx.out(impactText(ctx.fmt, r));
     return EXIT_OK;
   },
