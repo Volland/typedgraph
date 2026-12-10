@@ -8,6 +8,9 @@ import { createFormatter, EMPTY_STYLE_OPTIONS } from '../src/colors.mjs';
 import { help } from '../src/commands/help.mjs';
 import { commandPaths } from '../src/commands/help-topics/commands.mjs';
 import { commandAliasRows } from '../src/commands/help-topics/aliases.mjs';
+import { DIAGNOSTICS } from '../src/diagnostics.mjs';
+import { DRIFT_CODES } from '../src/drift.mjs';
+import { REVIEW_CODES } from '../src/review.mjs';
 import { command, commands } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
 
@@ -96,5 +99,26 @@ describe('tg help aliases', () => {
     }
     // Without command aliases the topic says so.
     if (!commandAliasRows().length) expect((await tgHelp('aliases')).out).toContain('No command declares aliases.');
+  });
+});
+
+describe('tg help diagnostics', () => {
+  // @lat: [[tests/cli-core#Help topics#Diagnostics topic]]
+  // @tg: verifies:: [[openspec:tg-cli#Help topics#Diagnostics topic]] {level: unit}
+  it('lists every code of each reporting command with what it means, by either name', async () => {
+    for (const name of ['diagnostics', 'diagnostic']) {
+      const { code, out } = await tgHelp(name);
+      expect(code).toBe(0);
+      for (const [section, code] of [['tg check', 'link'], ['tg ontology check', 'unknown-edge'], ['tg validate', 'missing-edge'], ['tg drift', 'stale-intent']] as const) {
+        expect(out).toMatch(new RegExp(`\\n${section}[^\\n]*:\\n(?: {3}.*\\n)* {3}${code} +\\S`));
+      }
+      for (const { title, codes } of DIAGNOSTICS) {
+        expect(out).toContain(`\n${title}:\n`);
+        for (const c of Object.keys(codes)) expect(out).toMatch(new RegExp(`\\n {3}${c} `));
+      }
+    }
+    // Every code drift and review report is described: review's own, and drift's through the drift section.
+    const described = new Set(DIAGNOSTICS.flatMap(({ codes }) => Object.keys(codes)));
+    for (const c of [...DRIFT_CODES, ...REVIEW_CODES]) expect(described).toContain(c);
   });
 });

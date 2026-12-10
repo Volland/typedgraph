@@ -186,6 +186,10 @@ The topics `tg help <topic>` prints, beyond the help of single commands, as [[cl
 
 `tg help aliases` and `tg help alias` list each command alias by its path with what it stands for, and each help topic alias with its topic.
 
+### Diagnostics topic
+
+`tg help diagnostics` and `tg help diagnostic` list every finding code of each reporting command with what it means, in a section per command.
+
 ## Option parsing
 
 `parseArgs` and `run()` read options from the declarations of the command that runs, as [[cli#Typed options]] describes; a rejected option stops the run with exit 2.
