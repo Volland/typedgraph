@@ -58,6 +58,14 @@ Under `--json`, `section`, `refs`, `locate`, `expand`, `search` and `edges` prin
 
 Aliases share a line, and a string or choice option shows its raw placeholder, else `<placeholder>`, else `choice|choice` without brackets, else its default without brackets, else `<value>`.
 
+### Unknown command
+
+`tg <unknown>` prints `tg: unknown command "<unknown>"; run tg --help` on stderr and exits 2.
+
+### Similar commands
+
+An unknown command is followed by the most similar commands, by prefix or by git's weighted edit distance, each indented on its own line by its path; nothing is listed when none is similar.
+
 ### Unknown command help
 
 `tg help <unknown>` and `tg <unknown> --help` name the unknown command on stderr and exit 2.

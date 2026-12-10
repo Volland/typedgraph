@@ -4,6 +4,7 @@ import { commandHelpText, helpText, usageText } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
 import { createFormatter, isThemePath, loadThemeFile, resolveTheme, shouldColorize, THEME_NAMES, type Formatter, type StyleOptions } from './colors.mjs';
 import { globalRegistry } from './cli/registry.mjs';
+import { unknownCommandMessage } from './cli/suggest.mjs';
 import { Ctx, Io } from './cli/context.mjs';
 import { Command } from './cli/command.mjs';
 
@@ -70,7 +71,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
       return EXIT_ERROR;
     }
     if (!top) {
-      io.err(`unknown command "${name}"; run tg --help\n`);
+      io.err(unknownCommandMessage([name], commandWords(globalRegistry.commands())));
       return EXIT_ERROR;
     }
     if (!command?.run) {
@@ -156,11 +157,17 @@ export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'> 
     path.push((cmd = sub));
   }
   if (!cmd || (strict && depth < names.length)) {
-    io.err(`unknown command "${names.slice(0, depth + 1).join(' ')}"; run tg --help\n`);
+    const candidates = cmd ? commandWords(Object.entries(cmd.subCommands ?? {}).filter(([key]) => key).map(([key, sub]) => ({ ...sub, name: key }))) : commandWords(globalRegistry.commands());
+    io.err(unknownCommandMessage(names.slice(0, depth + 1), candidates));
     return EXIT_ERROR;
   }
   io.out(commandHelpText(cmd, GLOBAL_FLAGS, commandNames(path, names), io.fmt));
   return EXIT_OK;
+}
+
+/** The words that name commands: each command's name, then its aliases. */
+function commandWords(commands: readonly Pick<Command, 'name' | 'aliases'>[]): string[] {
+  return commands.flatMap((c) => [c.name, ...(c.aliases ?? [])]);
 }
 
 /**
