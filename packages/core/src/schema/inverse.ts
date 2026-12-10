@@ -89,7 +89,7 @@ export function edgesFrom(view: GraphView, nodeId: string, sem: EdgeSemantics): 
  * note at its other end does not write it back. Edges declared in edge notes, self-loops and edges to
  * stubs are not reported. Reported at the written end.
  */
-// @tg: implements:: [[openspec:schema-notes#Inverse edge validation]]
+// @tg: implements:: [[openspec:schema-notes#Inverse edge validation]] {reviewed: "fp:013425da662d"}
 export function loneEnds(view: CanonicalView): Diagnostic[] {
   const sem = view.semantics;
   const out: Diagnostic[] = [];
