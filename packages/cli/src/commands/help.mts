@@ -1,6 +1,7 @@
 import { command, EXIT_ERROR, EXIT_OK, printHelp, register, type Command } from '../cli.mjs';
 import { aliasesTopic } from './help-topics/aliases.mjs';
 import { commandsTopic } from './help-topics/commands.mjs';
+import { configFileTopic } from './help-topics/config-file.mjs';
 import { diagnosticsTopic } from './help-topics/diagnostics.mjs';
 import { topicsTopic } from './help-topics/topics.mjs';
 
@@ -8,7 +9,7 @@ import { topicsTopic } from './help-topics/topics.mjs';
  * The help topics, `tg help <topic>`: sub-commands of `help` that declare `help` instead of `run`. `tg help` lists them
  * under `Additional help topics:`.
  */
-export const HELP_TOPICS: Command[] = [topicsTopic, commandsTopic, aliasesTopic, diagnosticsTopic];
+export const HELP_TOPICS: Command[] = [topicsTopic, commandsTopic, aliasesTopic, diagnosticsTopic, configFileTopic];
 
 // @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
 // @tg: implements:: [[openspec:tg-cli#Help topics]]

@@ -9,6 +9,7 @@ import { help } from '../src/commands/help.mjs';
 import { commandPaths } from '../src/commands/help-topics/commands.mjs';
 import { commandAliasRows } from '../src/commands/help-topics/aliases.mjs';
 import { DIAGNOSTICS } from '../src/diagnostics.mjs';
+import { CONFIG_KEYS } from '../src/config.mjs';
 import { DRIFT_CODES } from '../src/drift.mjs';
 import { REVIEW_CODES } from '../src/review.mjs';
 import { command, commands } from '../src/cli.mjs';
@@ -120,5 +121,22 @@ describe('tg help diagnostics', () => {
     // Every code drift and review report is described: review's own, and drift's through the drift section.
     const described = new Set(DIAGNOSTICS.flatMap(({ codes }) => Object.keys(codes)));
     for (const c of [...DRIFT_CODES, ...REVIEW_CODES]) expect(described).toContain(c);
+  });
+});
+
+describe('tg help config-file', () => {
+  // @lat: [[tests/cli-core#Help topics#Config file topic]]
+  // @tg: verifies:: [[openspec:tg-cli#Help topics#Config file topic]] {level: unit}
+  it('describes .tg/config.json and each of its keys, by either name', async () => {
+    for (const name of ['config-file', '.tg/config.json']) {
+      const { code, out } = await tgHelp(name);
+      expect(code).toBe(0);
+      expect(out).toContain('.tg/config.json');
+      const keys = out.split('Keys:\n')[1]!.split('\n\n')[0]!.split('\n').filter((l) => /^ {3}\S/.test(l)).map((l) => l.trim().split(/\s+/)[0]);
+      expect(keys).toEqual(Object.keys(CONFIG_KEYS));
+      expect(keys).toEqual(['notes', 'schemaFolder', 'templatesFolder']);
+      expect(out).toContain('(default: Types)');
+      expect(out).toMatch(/Example:\n\n {3}\{ "schemaFolder": /);
+    }
   });
 });

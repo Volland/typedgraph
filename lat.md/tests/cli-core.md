@@ -190,6 +190,10 @@ The topics `tg help <topic>` prints, beyond the help of single commands, as [[cl
 
 `tg help diagnostics` and `tg help diagnostic` list every finding code of each reporting command with what it means, in a section per command.
 
+### Config file topic
+
+`tg help config-file` and `tg help .tg/config.json` describe the config file and list each of its keys with what it means.
+
 ## Option parsing
 
 `parseArgs` and `run()` read options from the declarations of the command that runs, as [[cli#Typed options]] describes; a rejected option stops the run with exit 2.

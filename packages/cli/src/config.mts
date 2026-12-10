@@ -35,6 +35,14 @@ export interface TgConfig {
   templatesFolder?: string;
 }
 
+/** What each key of `.tg/config.json` means, for `tg help config-file`; typed by `TgConfig`, so a new key needs one. */
+// @tg: implements:: [[openspec:tg-cli#Help topics]]
+export const CONFIG_KEYS: Record<keyof TgConfig, string> = {
+  notes: 'A list of globs, relative to the project root, of AsciiDoc (.adoc) files read as notes: checked by tg check, found by tg locate, tg section and tg search, and queryable with tg cypher (default: none)',
+  schemaFolder: 'The folder of the schema notes, relative to the project root, for every command that reads or writes the ontology; --schema-folder overrides it (default: Types)',
+  templatesFolder: 'The folder of the type template notes that tg init, tg upgrade, tg migrate and tg gen write; --templates-folder overrides it (default: Templates)',
+};
+
 /** The folder, with a trailing slash, that holds the code ontology's template notes unless a project names another. */
 export const DEFAULT_TEMPLATES_FOLDER = 'Templates/';
 
