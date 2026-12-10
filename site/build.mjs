@@ -16,7 +16,8 @@ await build({
 
 // The ontology gallery visuals read the real ontology notes (types and examples) at build time.
 const ontologies = {};
-for (const id of readdirSync('ontologies').filter((f) => !f.startsWith('.') && statSync(join('ontologies', f)).isDirectory())) {
+// `builtin` describes tg's own node types and is not part of the gallery.
+for (const id of readdirSync('ontologies').filter((f) => !f.startsWith('.') && f !== 'builtin' && statSync(join('ontologies', f)).isDirectory())) {
   ontologies[id] = ['Types', 'Examples'].flatMap((dir) => {
     try {
       return readdirSync(join('ontologies', id, dir)).filter((f) => f.endsWith('.md')).sort().map((f) => ({ path: `${dir}/${f}`, text: readFileSync(join('ontologies', id, dir, f), 'utf8') }));

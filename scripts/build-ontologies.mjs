@@ -10,7 +10,8 @@ import { spawnSync } from 'node:child_process';
 
 const SRC = 'ontologies';
 const OUT = 'site/ontologies';
-const ids = readdirSync(SRC).filter((f) => !f.startsWith('.') && statSync(join(SRC, f)).isDirectory()).sort();
+// `builtin` describes tg's own node types; it is not part of the gallery and is not packaged.
+const ids = readdirSync(SRC).filter((f) => !f.startsWith('.') && f !== 'builtin' && statSync(join(SRC, f)).isDirectory()).sort();
 const requires = JSON.parse(readFileSync(join(SRC, 'requires.json'), 'utf8'));
 const CORE = 'core/Types/core-types.md';
 const picks = ids.filter((id) => id !== 'core');

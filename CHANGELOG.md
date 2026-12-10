@@ -8,6 +8,10 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 - **`Element` is a built-in type.** Like `Section`, `CodeFile` and `CodeSymbol`, the `Element` label tg gives element nodes no longer raises `unknown-type` when an ontology names it without declaring it.
 
+### Added
+
+- **Built-in ontology.** `ontologies/builtin/Types/builtin-types.md` declares `Section`, `CodeFile`, `CodeSymbol` and `Element` with the properties tg sets on them (required where tg always sets them), and the derived `contains` and `references` edge types. Copy it into `Types/` to see them in `tg ontology`, export them to SHACL or check notes typed with them by hand. It is not part of the ontology gallery.
+
 ## 0.39.0 — 2026-12-12
 
 Agent sessions become evidence for team memory. `tg sessions` reads the project's Claude Code and Codex transcripts into a local, redacted cache that never leaves the machine, `tg harvest` lists the decisions made in them that no doc records yet, each with its quote, and `tg context` shows the recent episodes that touched a file. Everything is off until a project runs `tg sessions enable`.
