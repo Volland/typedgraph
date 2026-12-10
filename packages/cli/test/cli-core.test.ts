@@ -189,6 +189,27 @@ it('prints a command\'s options and the global options for --help and tg help', 
   expect(h.outs.join('')).toBe('limit 7\n');
 });
 
+// @lat: [[tests/cli-core#Help#Unknown command]]
+// @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Unknown command]] {level: unit}
+it('reports an unknown command with the tg: prefix and exits 2', async () => {
+  const h = io(project());
+  expect(await run(['frobnicate'], h)).toBe(2);
+  expect(h.outs).toEqual([]);
+  expect(h.errs.join('')).toBe('tg: unknown command "frobnicate"; run tg --help\n');
+});
+
+// @lat: [[tests/cli-core#Help#Similar commands]]
+// @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Similar commands]] {level: unit}
+it('lists the most similar commands and sub-commands after an unknown one', async () => {
+  const dir = project();
+  const top = io(dir);
+  expect(await run(['parnet'], top)).toBe(2);
+  expect(top.errs.join('')).toBe('tg: unknown command "parnet"; run tg --help\n\nThe most similar command is\n   parent\n');
+  const sub = io(dir);
+  expect(await run(['help', 'parent', 'exprt'], sub)).toBe(2);
+  expect(sub.errs.join('')).toBe('tg: unknown command "parent exprt"; run tg --help\n\nThe most similar command is\n   parent export\n');
+});
+
 // @lat: [[tests/cli-core#Help#Unknown command help]]
 // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Unknown command help]] {level: unit}
 it('names an unknown command asked for help and exits 2', async () => {
