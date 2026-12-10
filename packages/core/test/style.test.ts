@@ -3,6 +3,7 @@ import {
   colorFor,
   Graph,
   isCssColor,
+  NODE_SHAPES,
   nodeLabelText,
   resolveEdgeStyle,
   resolveNodeStyle,
@@ -62,6 +63,17 @@ describe('visualization config', () => {
     const { sources, diagnostics } = schemaSources({ Person: { color: '#3b82f6', shape: 'ellipse', icon: 'user' } }, (n) => n === 'user');
     expect(diagnostics).toEqual([]);
     expect(resolveNodeStyle(['Person'], sources)).toMatchObject({ color: '#3b82f6', shape: 'ellipse', icon: 'user' });
+  });
+
+  // @tg: verifies:: [[tests/visualization-config#Bundled ontology shapes accepted]] {since: "2026-12-10", level: unit}
+  // @lat: [[tests/visualization-config#Bundled ontology shapes accepted]]
+  it('accepts every listed shape, including the tag and barrel shapes the bundled ontologies use', () => {
+    for (const shape of NODE_SHAPES) {
+      const { sources, diagnostics } = schemaSources({ Change: { shape } });
+      expect(diagnostics).toEqual([]);
+      expect(resolveNodeStyle(['Change'], sources).shape).toBe(shape);
+    }
+    expect(NODE_SHAPES).toEqual(expect.arrayContaining(['tag', 'barrel']));
   });
 
   // @tg: verifies:: [[tests/visualization-config#Label property]] {since: "2026-10-03", level: unit}

@@ -99,6 +99,10 @@ The viewer lists a selected node's labels and properties using text content only
 
 The PDF has a header, trailer and cross-reference offsets that match its objects, draws paths and text with no embedded image, and its labels, including escaped parentheses and Latin-1 letters, appear as text.
 
+### PDF draws every shape
+
+Every node shape the style reader accepts, `tag` and `barrel` included, is drawn as its own path in the PDF rather than falling back to an ellipse.
+
 ### PDF size metadata
 
 The caption and the Subject metadata state the scope and the node and edge counts, and a capped graph also says how many nodes were left out and the limit.

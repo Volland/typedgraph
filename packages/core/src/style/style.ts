@@ -1,7 +1,7 @@
 import type { Diagnostic, Sign } from '../edges/parse.js';
 import type { EdgeTypeSchema, TypeSchema } from '../schema/schema.js';
 
-export const NODE_SHAPES = ['ellipse', 'rectangle', 'round-rectangle', 'diamond', 'hexagon', 'triangle', 'star'] as const;
+export const NODE_SHAPES = ['ellipse', 'rectangle', 'round-rectangle', 'diamond', 'hexagon', 'triangle', 'star', 'tag', 'barrel'] as const;
 export type NodeShape = (typeof NODE_SHAPES)[number];
 export const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const;
 export type LineStyle = (typeof LINE_STYLES)[number];

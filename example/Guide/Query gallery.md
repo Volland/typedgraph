@@ -11,7 +11,7 @@ A `graph-query` block can start with a **header**: `key: value` lines, then a bl
 | `node.<Label>` | Node style for this block: `color`, `shape`, `icon`, `label` |
 | `edge.<type>` | Edge style for this block: `color`, `line` |
 
-Shapes: `ellipse`, `rectangle`, `round-rectangle`, `diamond`, `hexagon`, `triangle`, `star`. Lines: `solid`, `dashed`, `dotted`. Icons are Lucide names.
+Shapes: `ellipse`, `rectangle`, `round-rectangle`, `diamond`, `hexagon`, `triangle`, `star`, `tag`, `barrel`. Lines: `solid`, `dashed`, `dotted`. Icons are Lucide names.
 
 ## The whole lab
 

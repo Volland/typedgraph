@@ -175,6 +175,19 @@ function shapePath(shape: string, cx: number, cy: number, rx: number, ry: number
       return poly([[cx, cy + ry], [cx + rx, cy - ry], [cx - rx, cy - ry]]);
     case 'hexagon':
       return poly([0, 1, 2, 3, 4, 5].map((i) => [cx + rx * Math.cos((Math.PI / 3) * i), cy + ry * Math.sin((Math.PI / 3) * i)] as [number, number]));
+    case 'tag':
+      // A luggage tag: a rectangle whose right end is a point.
+      return poly([[cx - rx, cy - ry], [cx + rx * 0.6, cy - ry], [cx + rx, cy], [cx + rx * 0.6, cy + ry], [cx - rx, cy + ry]]);
+    case 'barrel': {
+      // A barrel: flat top and bottom, sides bulging outwards.
+      const [l, r, bt, tp, b] = [cx - rx * 0.85, cx + rx * 0.85, cy - ry, cy + ry, rx * 0.15];
+      return [
+        `${num(l)} ${num(bt)} m ${num(r)} ${num(bt)} l`,
+        `${num(r + b * 1.33)} ${num(bt + ry * 0.5)} ${num(r + b * 1.33)} ${num(tp - ry * 0.5)} ${num(r)} ${num(tp)} c`,
+        `${num(l)} ${num(tp)} l`,
+        `${num(l - b * 1.33)} ${num(tp - ry * 0.5)} ${num(l - b * 1.33)} ${num(bt + ry * 0.5)} ${num(l)} ${num(bt)} c h`,
+      ].join(' ');
+    }
     case 'star':
       return poly(Array.from({ length: 10 }, (_, i) => {
         const f = i % 2 === 0 ? 1 : 0.45;

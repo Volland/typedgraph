@@ -23,6 +23,10 @@ Each attribute resolves on its own, so a schema shape and a settings color combi
 
 Color, shape and icon declared in a schema note's `visualization` block apply to that type.
 
+## Bundled ontology shapes accepted
+
+The `tag` and `barrel` shapes, which the bundled code, spec and gallery ontologies declare, apply without a diagnostic, as every other listed shape does.
+
 ## Label property
 
 A declared label property replaces the note title as the node label when the node has that property.
