@@ -1,5 +1,6 @@
 import type { ArgInfo, FlagInfo, ParsedArgs, ParsedFlags } from './args.mjs';
 import type { Ctx } from './context.mjs';
+import type { Formatter, StyleOptions } from '../colors.mjs';
 import type { GLOBAL_FLAGS } from '../cli.mjs';
 
 export interface Command {
@@ -42,6 +43,17 @@ export interface Command {
    * with none the usage lines are a usage error (exit 2).
    */
   run?(ctx: Ctx, args: string[], flags: Map<string, string | true>): Promise<number> | number;
+  /**
+   * Makes the command a help topic rather than one that runs: the text `tg help <name>` prints, styled with `fmt`
+   * when it is given. A topic is declared as a sub-command of `help`, has neither `run` nor `subCommands`, gets no
+   * usage line, and `tg help` lists it under `Additional help topics:`.
+   */
+  help?(fmt?: Formatter<StyleOptions>): string;
+}
+
+/** Whether a command is a help topic (`Command.help`) rather than one that runs. */
+export function isHelpTopic(cmd: Command): boolean {
+  return cmd.help !== undefined;
 }
 
 export function command<
@@ -56,6 +68,9 @@ export function command<
 ): (Omit<Command, "args" | "flags"> & { args: A; flags: F; }) {
   if (command.run && command.subCommands) {
     throw new Error(`command "${command.name}" declares both run and subCommands; declare its main command as subCommands['']`);
+  }
+  if (command.help && (command.run || command.subCommands)) {
+    throw new Error(`help topic "${command.name}" declares help together with run or subCommands; a topic only prints its help`);
   }
   return {
     ...command,

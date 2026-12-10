@@ -39,6 +39,7 @@
     "cliPlaceholder": [ "italic" ],
     "cliDefault": [ "italic" ],
     "cliEnum": [ "italic" ],
+    "cliTopic": [ ],
     "cliModifier": [ "dim" ],
     "cliDescription": [ ]
   }

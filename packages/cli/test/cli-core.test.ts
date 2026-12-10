@@ -189,6 +189,32 @@ it('prints a command\'s options and the global options for --help and tg help', 
   expect(h.outs.join('')).toBe('limit 7\n');
 });
 
+// @lat: [[tests/cli-core#Help#Topic text]]
+// @tg: verifies:: [[openspec:tg-cli#Help topics#Topic text]] {level: unit}
+it('prints a help topic by its name or alias, after the commands, and refuses words after it', async () => {
+  const dir = project();
+  const guide = command({ name: 'guide', aliases: ['guides'], summary: 'how to', help: () => 'the guide\n' });
+  help.subCommands!.guide = guide;
+  try {
+    for (const argv of [['help', 'guide'], ['help', 'guides'], ['help', 'help', 'guide']]) {
+      const h = io(dir);
+      expect(await run(argv, h)).toBe(0);
+      expect(h.outs.join('')).toBe('Topic: guide\n\nthe guide\n');
+    }
+    const overview = io(dir);
+    expect(await run(['help'], overview)).toBe(0);
+    expect(overview.outs.join('')).toMatch(/Run tg help <command> or tg <command> --help for its options\.\n\nAdditional help topics:\n(?: {3}.*\n)* {3}guide +how to\n[\s\S]*Run tg help <topic> to show one of the additional help topics\.\n$/);
+    const extra = io(dir);
+    expect(await run(['help', 'guide', 'extra'], extra)).toBe(2);
+    expect(extra.errs.join('')).toContain('unknown command "guide extra"');
+    const near = io(dir);
+    expect(await run(['help', 'guid'], near)).toBe(2);
+    expect(near.errs.join('')).toContain('The most similar command is\n   guide\n');
+  } finally {
+    delete help.subCommands!.guide;
+  }
+});
+
 // @lat: [[tests/cli-core#Help#Unknown command]]
 // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Unknown command]] {level: unit}
 it('reports an unknown command with the tg: prefix and exits 2', async () => {

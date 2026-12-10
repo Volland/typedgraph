@@ -18,6 +18,8 @@ describe('similar commands', () => {
     expect(similarCommands('s', COMMANDS)).toEqual(['schema', 'search', 'section']);
     expect(similarCommands('ONTOLGY', COMMANDS)).toEqual(['ontology']);
     expect(similarCommands('frobnicate', COMMANDS)).toEqual([]);
+    expect(similarCommands('guid', [['guide', 'guides'], 'gun'])).toEqual(['guide']);
+    expect(similarCommands('ls', [['locate', 'ls'], 'list'])).toEqual(['locate']);
   });
 
   it('words the message like git, the suggestions under the path of the words before', () => {

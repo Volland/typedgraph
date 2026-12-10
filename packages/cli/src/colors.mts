@@ -139,6 +139,8 @@ const CLI_STYLE_KEYS = {
   cliDefault: {},
   /** Help: A literal value an option or argument takes: each of its choices (`auto|per-type|single`), or a default shown as its value. */
   cliEnum: {},
+  /** Help: The name of an additional help topic (`tg help <topic>`) in the lists of `tg help` and `tg help topics`. */
+  cliTopic: {},
   /** Help: The `[` and `]` around something optional. */
   cliModifier: {},
   /** Help: The summary of a command, or the description of an option or argument. */

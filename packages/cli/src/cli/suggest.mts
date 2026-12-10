@@ -29,20 +29,28 @@ export function suggestionDistance(typed: string, candidate: string): number {
 }
 
 /**
- * The candidates most similar to a word typed as a command, sorted by name: a candidate the word is a prefix of scores
- * 1, any other one its `suggestionDistance` plus 1, and those with the best score are kept unless it reaches
- * `SIMILARITY_FLOOR`. Matching ignores case.
+ * A command as suggestions see it: its name, or its name followed by its aliases (`['locate', 'ls']`), which are
+ * matched too but suggested by the name.
  */
-export function similarCommands(typed: string, candidates: readonly string[]): string[] {
-  const word = typed.toLowerCase();
-  if (!word) return [];
-  const scored = [...new Set(candidates)].map((c) => {
-    const name = c.toLowerCase();
-    return [c, name.startsWith(word) ? 1 : suggestionDistance(word, name) + 1] as const;
-  });
-  const best = Math.min(...scored.map(([, score]) => score));
+export type Candidate = string | readonly [name: string, ...aliases: string[]];
+
+/**
+ * The candidates most similar to a word typed as a command, by name and sorted: a word the typed one is a prefix of
+ * scores 1, any other its `suggestionDistance` plus 1, a candidate scores its best word, and those with the best score
+ * are kept unless it reaches `SIMILARITY_FLOOR`. Matching ignores case.
+ */
+export function similarCommands(typed: string, candidates: readonly Candidate[]): string[] {
+  const typedWord = typed.toLowerCase();
+  if (!typedWord) return [];
+  const score = (word: string) => (word.toLowerCase().startsWith(typedWord) ? 1 : suggestionDistance(typedWord, word.toLowerCase()) + 1);
+  const scored = new Map<string, number>();
+  for (const c of candidates) {
+    const [name, ...aliases] = typeof c === 'string' ? [c] : c;
+    scored.set(name, Math.min(scored.get(name) ?? Infinity, ...[name, ...aliases].map(score)));
+  }
+  const best = Math.min(...scored.values());
   if (!(best < SIMILARITY_FLOOR)) return [];
-  return scored.filter(([, score]) => score === best).map(([c]) => c).sort();
+  return [...scored].filter(([, s]) => s === best).map(([name]) => name).sort();
 }
 
 /**
@@ -50,7 +58,7 @@ export function similarCommands(typed: string, candidates: readonly string[]): s
  * similar to the last word, by the most similar commands, each on its own indented line after `prefix` (the words
  * before it, so a sub-command shows by its path).
  */
-export function unknownCommandMessage(words: readonly string[], candidates: readonly string[]): string {
+export function unknownCommandMessage(words: readonly string[], candidates: readonly Candidate[]): string {
   const head = `tg: unknown command "${words.join(' ')}"; run tg --help\n`;
   const similar = similarCommands(words[words.length - 1] ?? '', candidates);
   if (!similar.length) return head;
