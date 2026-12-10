@@ -3,8 +3,8 @@ import { planRecord } from '../write.mjs';
 import { writeCommand } from './write-output.mjs';
 import { st } from '../cli/styling.mjs';
 
-// @tg: implements:: [[openspec:tg-write#Record command]]
-// @tg: implements:: [[openspec:tg-write#Dry run and base hash]]
+// @tg: implements:: [[openspec:tg-write#Record command]] {reviewed: "fp:ff4f55550b5f"}
+// @tg: implements:: [[openspec:tg-write#Dry run and base hash]] {reviewed: "fp:ff4f55550b5f"}
 export const record = command({
   name: 'record',
   group: EDIT_GROUP,

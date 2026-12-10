@@ -90,7 +90,7 @@ function runnerOf(path: readonly Command[]): { command: Command; depth: number }
  * a node of its own, so the scripts follow `tg ls` like `tg locate`. Deprecated options and hidden choices are still
  * accepted but never offered.
  */
-// @tg: implements:: [[cli#Shell completion]]
+// @tg: implements:: [[cli#Shell completion]] {reviewed: "fp:1e2a8004c14a"}
 export function completionModel(commands: readonly Command[], globalFlags: Record<string, FlagInfo>): CompletionModel {
   const commandNames = commands.map((c) => c.name);
   const options = (flags: Record<string, FlagInfo>): CompletionNode['options'] =>

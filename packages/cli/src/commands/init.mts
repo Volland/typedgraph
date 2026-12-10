@@ -614,10 +614,10 @@ const INIT_FLAGS = flags({
   'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
 });
 
-// @tg: implements:: [[openspec:tg-agent-integration#Safe init]]
-// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]]
-// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]]
-// @tg: implements:: [[openspec:spec-frameworks#Framework choice]]
+// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:5cf33fd8657a"}
+// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:5cf33fd8657a"}
+// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:5cf33fd8657a"}
+// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:5cf33fd8657a"}
 export const init = command({
   name: 'init',
   group: SETUP_GROUP,

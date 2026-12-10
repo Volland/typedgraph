@@ -3,7 +3,7 @@ import { computeContext, contextMarkdown, ContextInputError, type Context } from
 import { NoLatDir, Project } from '../project.mjs';
 import { st } from '../cli/styling.mjs';
 
-// @tg: implements:: [[openspec:tg-context#Context command]]
+// @tg: implements:: [[openspec:tg-context#Context command]] {reviewed: "fp:0bcfcba9cb30"}
 export const context = command({
   name: 'context',
   group: TRACEABILITY_GROUP,

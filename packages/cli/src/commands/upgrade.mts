@@ -214,7 +214,7 @@ export const upgrade = command({
     'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
   },
   noProject: true,
-  // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]]
+  // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]] {reviewed: "fp:a05bd9b415f5"}
   exitCodes: {
     [EXIT_OK]: 'upgraded, previewed, or already up to date',
     [EXIT_ERROR]: 'usage error or a bad schema or templates folder',

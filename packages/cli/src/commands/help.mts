@@ -12,8 +12,8 @@ import { st } from '../cli/styling.mjs';
  */
 export const HELP_TOPICS: Command[] = [topicsTopic, commandsTopic, aliasesTopic, diagnosticsTopic, configFileTopic];
 
-// @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
-// @tg: implements:: [[openspec:tg-cli#Help topics]]
+// @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]] {reviewed: "fp:1d91dfaee4af"}
+// @tg: implements:: [[openspec:tg-cli#Help topics]] {reviewed: "fp:1d91dfaee4af"}
 export const help = command({
   name: 'help',
   summary: st`Show the options of a command (${st.cmd('tg help')} ${st.placeholder('<command>')}), a help topic (${st.cmd('tg help')} ${st.placeholder('<topic>')}), or this overview`,

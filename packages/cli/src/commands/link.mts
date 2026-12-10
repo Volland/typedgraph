@@ -3,8 +3,8 @@ import { planLink } from '../write.mjs';
 import { writeCommand } from './write-output.mjs';
 import { st } from '../cli/styling.mjs';
 
-// @tg: implements:: [[openspec:tg-write#Link command]]
-// @tg: implements:: [[openspec:tg-write#Dry run and base hash]]
+// @tg: implements:: [[openspec:tg-write#Link command]] {reviewed: "fp:b6d7f1004f6c"}
+// @tg: implements:: [[openspec:tg-write#Dry run and base hash]] {reviewed: "fp:b6d7f1004f6c"}
 export const link = command({
   name: 'link',
   group: EDIT_GROUP,

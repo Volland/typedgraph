@@ -5,7 +5,7 @@ import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, VALIDATI
 import { formatFinding } from '../colors.mjs';
 import { readOkfNotes } from '../okf.mjs';
 
-// @tg: implements:: [[openspec:okf-compat#OKF conformance check]]
+// @tg: implements:: [[openspec:okf-compat#OKF conformance check]] {reviewed: "fp:1bbec93bfcd5"}
 export const okf = command({
   name: 'okf',
   group: VALIDATION_GROUP,

@@ -54,7 +54,7 @@ function around(project: Project, file: string, line: number): string[] {
   return lines.slice(Math.max(0, line - 3), line + 3).map((l) => `  | ${l}`);
 }
 
-// @tg: implements:: [[openspec:tg-check#Locate and section]]
+// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:5bcdcb4db8d4"}
 export const locate = command({
   name: 'locate',
   summary: 'Find sections by id, short id or fuzzy name',
@@ -91,7 +91,7 @@ function refsOfSection(index: LatIndex, s: Section) {
   return index.refs().filter((r) => r.fromSection === s.id);
 }
 
-// @tg: implements:: [[openspec:tg-check#Locate and section]]
+// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:15cd53f41cdd"}
 export const section = command({
   name: 'section',
   summary: 'Show a section with its content, outgoing references and incoming references',
@@ -153,7 +153,7 @@ export const section = command({
   },
 });
 
-// @tg: implements:: [[openspec:tg-check#Refs and expand]]
+// @tg: implements:: [[openspec:tg-check#Refs and expand]] {reviewed: "fp:bccb609b5539"}
 export const refs = command({
   name: 'refs',
   summary: 'Find sections and code that reference a section',

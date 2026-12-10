@@ -50,8 +50,8 @@ export function impactText(fmt: Formatter<StyleOptions>, r: Impact): string {
   return `${lines.join('\n')}\n`;
 }
 
-// @tg: implements:: [[openspec:tg-impact#Impact command]]
-// @tg: implements:: [[openspec:tg-impact#Stable JSON output]]
+// @tg: implements:: [[openspec:tg-impact#Impact command]] {reviewed: "fp:7f9cf3ed593e"}
+// @tg: implements:: [[openspec:tg-impact#Stable JSON output]] {reviewed: "fp:7f9cf3ed593e"}
 export const impact = command({
   name: 'impact',
   group: TRACEABILITY_GROUP,

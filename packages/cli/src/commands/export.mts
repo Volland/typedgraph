@@ -82,8 +82,8 @@ const EXPORT_FLAGS = flags({
   title: { kind: 'string', placeholder: 'title', description: st`${st.value('okf')}: title of the bundle` },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Export projection]]
-// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]]
+// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:023a5cd7117a"}
+// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:023a5cd7117a"}
 export const exportCmd = command({
   name: 'export',
   group: SETUP_GROUP,
@@ -151,7 +151,7 @@ export const exportCmd = command({
   },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Import]]
+// @tg: implements:: [[openspec:lat-vault-integration#Import]] {reviewed: "fp:cac698651e04"}
 export const importCmd = command({
   name: 'import',
   group: SETUP_GROUP,
