@@ -76,8 +76,8 @@ export class QueryBlock extends MarkdownRenderChild {
     this.render();
   }
 
-  // @tg: implements:: [[openspec:graph-query-block#Errors shown in place]]
-  // @tg: implements:: [[openspec:ladybug-backend#Backend selection]]
+  // @tg: implements:: [[openspec:graph-query-block#Errors shown in place]] {reviewed: "fp:33de5fa602fa"}
+  // @tg: implements:: [[openspec:ladybug-backend#Backend selection]] {reviewed: "fp:33de5fa602fa"}
   private render(): void {
     const el = this.containerEl;
     if (!this.plugin.index.ready) {

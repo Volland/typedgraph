@@ -31,12 +31,12 @@ const MIN_DETAILS_WIDTH = 160;
  * Full-pane exploratory graph. With an empty query it shows the active note's
  * neighborhood; a node expands in place from the right-click menu or a long-press.
  */
-// @tg: implements:: [[visualization#Surfaces]] {since: "2026-10-03"}
+// @tg: implements:: [[visualization#Surfaces]] {since: "2026-10-03", reviewed: "fp:2c77d0a1dfb4"}
 // @lat: [[visualization#Surfaces]]
-// @tg: implements:: [[openspec:code-layer#Visible on demand]]
-// @tg: implements:: [[openspec:graph-view#Graph view leaf]]
-// @tg: implements:: [[visualization#Active note in queries]]
-// @tg: implements:: [[openspec:graph-view#Active file query parameter]]
+// @tg: implements:: [[openspec:code-layer#Visible on demand]] {reviewed: "fp:2c77d0a1dfb4"}
+// @tg: implements:: [[openspec:graph-view#Graph view leaf]] {reviewed: "fp:2c77d0a1dfb4"}
+// @tg: implements:: [[visualization#Active note in queries]] {reviewed: "fp:2c77d0a1dfb4"}
+// @tg: implements:: [[openspec:graph-view#Active file query parameter]] {reviewed: "fp:2c77d0a1dfb4"}
 export class GraphView extends ItemView {
   private renderer: GraphRenderer | null = null;
   private input!: HTMLTextAreaElement;
@@ -222,7 +222,7 @@ export class GraphView extends ItemView {
     return id ? { kind: 'node', id } : null;
   }
 
-  // @tg: implements:: [[openspec:graph-view#Click to expand]]
+  // @tg: implements:: [[openspec:graph-view#Click to expand]] {reviewed: "fp:78739bf58376"}
   private ensureRenderer(): GraphRenderer {
     if (this.renderer) return this.renderer;
     this.body.empty();
@@ -315,7 +315,7 @@ export class GraphView extends ItemView {
     return { forces: pick(o.forces, DEFAULT_FORCES), display: pick(o.display, DEFAULT_DISPLAY) };
   }
 
-  // @tg: implements:: [[openspec:graph-view#Details panel]]
+  // @tg: implements:: [[openspec:graph-view#Details panel]] {reviewed: "fp:7cb23686fc01"}
   private showDetails(selected: { kind: 'node' | 'edge'; id: string } | null): void {
     // The pane never goes blank while it is switched on: with nothing selected it shows the primary note.
     const sel = selected ?? this.primary();
@@ -490,7 +490,7 @@ export class GraphView extends ItemView {
   }
 
   /** A filter icon next to a property: opens the values of that property among the nodes of the same type. */
-  // @tg: implements:: [[openspec:graph-view#Graph view filters]] {since: "2026-10-24"}
+  // @tg: implements:: [[openspec:graph-view#Graph view filters]] {since: "2026-10-24", reviewed: "fp:147b14a32d0d"}
   private addFilterButton(th: HTMLElement, node: { id: string; labels: string[] }, prop: string): void {
     const active = typesOf(node).some((t) => this.filters.filteredProperties(t).includes(prop));
     const button = th.createEl('button', { cls: `obsigraph-prop-filter clickable-icon${active ? ' is-active' : ''}`, attr: { 'aria-label': `Filter nodes by ${prop}` } });
