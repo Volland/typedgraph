@@ -24,7 +24,7 @@ export function writeCommand(ctx: Ctx, plan: (project: Project) => Parameters<ty
     }
     throw e;
   }
-  if (ctx.json) ctx.out(`${toJson(r)}\n`);
+  if (ctx.json) ctx.out(`${toJson(r, ctx.jsonFormat)}\n`);
   else ctx.out(writeText(ctx, r));
   return r.findings.length ? EXIT_FINDINGS : EXIT_OK;
 }

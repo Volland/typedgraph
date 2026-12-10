@@ -170,7 +170,7 @@ export function ontologyJson(set: SchemaSet, folder: string) {
 // @tg: implements:: [[openspec:tg-cli#Colored ontology listing]]
 function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
   if (ctx.json) {
-    ctx.out(`${toJson(ontologyJson(set, folder))}\n`);
+    ctx.out(`${toJson(ontologyJson(set, folder), ctx.jsonFormat)}\n`);
     return EXIT_OK;
   }
   if (set.schemas.size + set.edgeTypes.size === 0) {
@@ -360,7 +360,7 @@ function runCheck(ctx: Ctx, set: SchemaSet, folder: string): number {
   const { fmt } = ctx;
   const findings = [...checkOntology(graph, set), ...documents].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.message.localeCompare(b.message));
   if (ctx.json) {
-    ctx.out(`${toJson({ folder, findings })}\n`);
+    ctx.out(`${toJson({ folder, findings }, ctx.jsonFormat)}\n`);
   } else if (set.schemas.size + set.edgeTypes.size === 0) {
     ctx.out(`No ontology declared in ${folder}; nothing to check.\n`);
   } else if (!findings.length) {

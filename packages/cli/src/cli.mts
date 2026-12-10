@@ -6,6 +6,7 @@ import { createFormatter, isThemePath, loadThemeFile, resolveTheme, shouldColori
 import { globalRegistry } from './cli/registry.mjs';
 import { unknownCommandMessage, type Candidate } from './cli/suggest.mjs';
 import { Ctx, Io } from './cli/context.mjs';
+import { jsonFlag } from './cli/json.mjs';
 import { Command, isHelpTopic } from './cli/command.mjs';
 import { st } from './cli/styling.mjs';
 
@@ -13,7 +14,7 @@ export { flag, flags, type ArgInfo, type FlagInfo, type ParsedFlags, type Parsed
 export { command, isHelpTopic, type Command, type HelpTopicKind, type HelpTopicLink } from './cli/command.mjs';
 export type { Ctx, Io } from './cli/context.mjs';
 export { AGENT_GROUP, EDIT_GROUP, LOWLEVEL_SETUP_GROUP, QUERY_GROUP, SETUP_GROUP, SEARCH_GROUP, TRACEABILITY_GROUP, VALIDATION_GROUP } from './cli/groups.mjs';
-export { toJson, type JsonFormat } from './cli/json.mjs';
+export { JSON_FORMATS, jsonFlag, toJson, type JsonFormat } from './cli/json.mjs';
 export { commands, register } from './cli/registry.mjs';
 
 declare const __TG_VERSION__: string;
@@ -30,7 +31,7 @@ const VERSION_FLAG = flag({ kind: 'bool', description: 'print the version' });
 
 export const GLOBAL_FLAGS = flags({
   dir: { kind: 'string', placeholder: 'path', complete: 'dir', description: st`project root (default: nearest ${st.loc('lat.md/')}, ${st.loc('tg.md/')} or ${st.loc('.tg/')} above the cwd)` },
-  json: { kind: 'bool', description: 'machine-readable output' },
+  json: jsonFlag('pretty'),
   'no-color': { kind: 'bool', description: 'disable color' },
   theme: { kind: 'string', placeholder: 'name', default: 'default', suggestions: THEME_NAMES, description: st`color theme: ${THEME_NAMES.flatMap((n, i) => (i ? [', ', ...st.value(n)] : st.value(n)))} (default: ${st.default('default')}), or the path of a theme file (${st.loc('./my-theme.json')})` },
   verbose: { kind: 'bool', description: 'extra diagnostics' },
@@ -50,7 +51,8 @@ export async function run(argv: string[], io: Io): Promise<number> {
     const path = top ? selectSubCommands(argv, top) : [];
     // The command that runs, and the depth on the path whose words it takes; its options are the ones parsed.
     const { command, depth: runs } = runner(path);
-    const parsed = parseArgs(argv, { ...GLOBAL_FLAGS, ...((command ?? path[path.length - 1])?.flags ?? {}) });
+    const spec = { ...GLOBAL_FLAGS, ...((command ?? path[path.length - 1])?.flags ?? {}) };
+    const parsed = parseArgs(argv, spec);
     if (parsed.flags.get('version') || parsed.flags.get('V')) {
       io.out(`${VERSION}\n`);
       return EXIT_OK;
@@ -98,7 +100,9 @@ export async function run(argv: string[], io: Io): Promise<number> {
     const ctx: Ctx = {
       ...io,
       root: root ?? resolve(io.cwd),
-      json: parsed.flags.get('json'),
+      json: parsed.flags.get('json') !== undefined,
+      // Not given, the format is what `--json` alone would mean for this command (`--format json` uses it).
+      jsonFormat: parsed.flags.get('json') ?? spec.json.defaultChoice ?? 'pretty',
       verbose: parsed.flags.get('verbose'),
       color,
       fmt: createFormatter(styles, color),

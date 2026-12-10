@@ -50,7 +50,7 @@ export const context = command({
       throw e;
     }
     const json = ctx.json || flags.get('format') === 'json';
-    ctx.out(json ? `${toJson(c)}\n` : contextMarkdown(c, c.targets));
+    ctx.out(json ? `${toJson(c, ctx.jsonFormat)}\n` : contextMarkdown(c, c.targets));
     return EXIT_OK;
   },
 });

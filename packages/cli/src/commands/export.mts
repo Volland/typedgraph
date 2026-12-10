@@ -56,7 +56,7 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
   }
   const errors = checkOkf(readOkfNotes(out).notes).filter((f) => f.severity === 'error');
   if (ctx.json) {
-    ctx.out(`${toJson({ out, format: 'okf', files: files.length, attachments: attachments.length, report, errors })}\n`);
+    ctx.out(`${toJson({ out, format: 'okf', files: files.length, attachments: attachments.length, report, errors }, ctx.jsonFormat)}\n`);
     return errors.length ? EXIT_FINDINGS : EXIT_OK;
   }
   const lines = [`Exported ${notes.length} notes to ${relative(ctx.cwd, out) || '.'} as an OKF v0.2 bundle (${files.length} files${attachments.length ? `, ${attachments.length} attachments` : ''}).`, ''];
@@ -136,7 +136,7 @@ export const exportCmd = command({
     }
     const findings = verify(out);
     if (ctx.json) {
-      ctx.out(`${toJson({ out, files: files.length, report, findings })}\n`);
+      ctx.out(`${toJson({ out, files: files.length, report, findings }, ctx.jsonFormat)}\n`);
       return findings.length ? EXIT_FINDINGS : EXIT_OK;
     }
     const lines = [`Exported ${notes.length} notes to ${relative(ctx.cwd, join(out, 'lat.md')) || 'lat.md'} (${files.length} files).`, ''];

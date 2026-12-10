@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { isMap, isScalar, isSeq, parse as parseYaml, parseDocument, visit, type Document, type Node } from 'yaml';
 import type { SpecFrameworkId } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_OK, register, SETUP_GROUP, VERSION, type Ctx, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, SETUP_GROUP, VERSION, type Ctx, toJson, jsonFlag } from '../cli.mjs';
 import { CONFIG_FILE, folderClash, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { existingDocsDir, type DocsDir } from '../root.mjs';
@@ -208,6 +208,7 @@ export const upgrade = command({
   seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['gen'] }],
   args: [{ name: 'dir', kind: 'string', complete: 'dir', description: st`project to upgrade (default: the project root)` }],
   flags: {
+    json: jsonFlag('minify'),
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,
     'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
@@ -236,7 +237,7 @@ export const upgrade = command({
     if (update.relaunched !== null) return update.relaunched;
     const setup = detectSetup(root, schema.folder, templates.folder);
     if (!setup.parts.length) {
-      if (ctx.json) ctx.out(`${toJson({ root, version: ctx.version ?? VERSION, latest: update.latest, setup: null, changes: [], notes: update.notes }, 'minify')}\n`);
+      if (ctx.json) ctx.out(`${toJson({ root, version: ctx.version ?? VERSION, latest: update.latest, setup: null, changes: [], notes: update.notes }, ctx.jsonFormat)}\n`);
       else ctx.out(`${basename(root)} has no tg setup to upgrade; run tg init.\n`);
       return EXIT_OK;
     }
@@ -246,7 +247,7 @@ export const upgrade = command({
     let write = !dryRun;
     if (ctx.json) {
       ctx.out(
-        `${toJson({ root, version: ctx.version ?? VERSION, latest: update.latest, write, setup: { agents: setup.agents.map((a) => a.id), parts: setup.parts, docs: setup.docs, specs: setup.specs, schemaFolder: setup.schemaFolder, templatesFolder: setup.templatesFolder }, changes: plan.changes.map((c) => ({ path: c.path, created: c.before === null })), ontology: plan.ontology, notes }, 'minify')}\n`,
+        `${toJson({ root, version: ctx.version ?? VERSION, latest: update.latest, write, setup: { agents: setup.agents.map((a) => a.id), parts: setup.parts, docs: setup.docs, specs: setup.specs, schemaFolder: setup.schemaFolder, templatesFolder: setup.templatesFolder }, changes: plan.changes.map((c) => ({ path: c.path, created: c.before === null })), ontology: plan.ontology, notes }, ctx.jsonFormat)}\n`,
       );
     } else if (!plan.changes.length) {
       for (const n of notes) ctx.out(`Note: ${n}\n`);

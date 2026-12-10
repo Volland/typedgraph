@@ -69,7 +69,7 @@ export const trace = command({
     const exit = flags.get('strict') && failing ? EXIT_FINDINGS : EXIT_OK;
 
     if (ctx.json) {
-      ctx.out(`${toJson(rows.map((r) => ({ ...r, requirement: { ...r.requirement, scenarios: undefined } })))}\n`);
+      ctx.out(`${toJson(rows.map((r) => ({ ...r, requirement: { ...r.requirement, scenarios: undefined } })), ctx.jsonFormat)}\n`);
       return exit;
     }
     // Colors only wrap pieces of each line, so without them the text is unchanged.

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { command, flags, register, run, type Command, type Io } from '../src/cli.mjs';
+import { command, flags, jsonFlag, register, run, toJson, type Command, type Io } from '../src/cli.mjs';
 import { parseArgs, type ParsedFlags } from '../src/cli/args.mjs';
 import { findRoot } from '../src/root.mjs';
 import { globalRegistry } from '../src/cli/registry.mjs';
@@ -30,6 +30,26 @@ const probe: Command = {
   },
 };
 register(probe);
+
+const jsonProbe: Command = {
+  name: 'json-probe',
+  summary: 'prints a JSON document',
+  run: (ctx) => {
+    ctx.out(`${toJson({ json: ctx.json, format: ctx.jsonFormat, list: [1, 2], messageParts: ['dropped'] }, ctx.jsonFormat)}\n`);
+    return 0;
+  },
+};
+const minifyProbe = command({
+  name: 'minify-probe',
+  summary: 'prints a JSON document, minified by default',
+  flags: { json: jsonFlag('minify') },
+  run: (ctx, _args, flags) => {
+    const given: 'pretty' | 'compact' | 'minify' | undefined = flags.get('json');
+    ctx.out(`${toJson({ json: ctx.json, format: ctx.jsonFormat, given: given ?? null }, ctx.jsonFormat)}\n`);
+    return 0;
+  },
+});
+register(jsonProbe, minifyProbe);
 
 const flagged: Command = {
   name: 'flagged',
@@ -148,6 +168,47 @@ it('--json prints one JSON document and nothing else', async () => {
   expect(JSON.parse(h.outs[0]!)).toEqual({ root: dir, args: ['x'] });
 });
 
+// @lat: [[tests/cli-core#Output and exit codes#JSON formats]]
+// @tg: verifies:: [[openspec:tg-cli#Output and exit codes#JSON formats]] {level: unit}
+it('pretty-prints --json and --json=pretty, and prints --json=compact and --json=minify on one line without whitespace', async () => {
+  const dir = project();
+  const out = async (...argv: string[]) => {
+    const h = io(dir);
+    const code = await run(['json-probe', ...argv], h);
+    return { code, out: h.outs.join(''), err: h.errs.join('') };
+  };
+  const pretty = '{\n  "json": true,\n  "format": "pretty",\n  "list": [\n    1,\n    2\n  ]\n}\n';
+  expect(await out('--json')).toEqual({ code: 0, out: pretty, err: '' });
+  expect(await out('--json=pretty')).toEqual({ code: 0, out: pretty, err: '' });
+  expect(await out('--json=true')).toEqual({ code: 0, out: pretty, err: '' });
+  expect(await out('--json=minify')).toEqual({ code: 0, out: '{"json":true,"format":"minify","list":[1,2]}\n', err: '' });
+  // Compact is minified for now.
+  expect(await out('--json=compact')).toEqual({ code: 0, out: '{"json":true,"format":"compact","list":[1,2]}\n', err: '' });
+  // Without --json, or with --json=false, it is off and the format is the default.
+  expect((await out()).out).toBe('{\n  "json": false,\n  "format": "pretty",\n  "list": [\n    1,\n    2\n  ]\n}\n');
+  expect((await out('--json', '--json=off')).out).toContain('"json": false');
+  // `--json` alone never takes the next word, and an unknown format is a usage error.
+  expect(await out('--json', 'minify')).toMatchObject({ code: 0, out: pretty });
+  expect(await out('--json=yaml')).toEqual({ code: 2, out: '', err: 'invalid value "yaml" for --json; expected one of pretty, compact, minify\n' });
+});
+
+// @lat: [[tests/cli-core#Output and exit codes#Minified by default]]
+// @tg: verifies:: [[openspec:tg-cli#Output and exit codes#Minified by default]] {level: unit}
+it('reads --json alone as minify for a command that declares jsonFlag(\'minify\'), and lists it among its options', async () => {
+  const dir = project();
+  const out = async (...argv: string[]) => {
+    const h = io(dir);
+    expect(await run(['minify-probe', ...argv], h)).toBe(0);
+    return h.outs.join('');
+  };
+  expect(await out('--json')).toBe('{"json":true,"format":"minify","given":"minify"}\n');
+  expect(await out()).toBe('{"json":false,"format":"minify","given":null}\n');
+  expect(await out('--json=pretty')).toBe('{\n  "json": true,\n  "format": "pretty",\n  "given": "pretty"\n}\n');
+  const help = await out('--help');
+  expect(help).toContain('Options:\n   --json[=<format>]  machine-readable output: minify (the default), pretty or\n');
+  expect(help.split('Global options:')[1]).not.toContain('--json');
+});
+
 // @tg: verifies:: [[tests/cli-core#Single bundled package#Clean install]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/cli-core#Single bundled package#Clean install]]
 // @tg: verifies:: [[openspec:tg-cli#Single bundled package#Clean install]]
@@ -178,22 +239,23 @@ it('prints a command\'s options and the global options for --help and tg help', 
       'command with options',
       '',
       'Options:',
-      '   --limit 5       number of results',
-      '   --target <dir>  where to write',
+      '   --limit 5          number of results',
+      '   --target <dir>     where to write',
       '   --raw <value>',
-      '   --quiet         say less',
+      '   --quiet            say less',
       '',
       'Global options:',
-      '   --dir <path>    project root (default: nearest lat.md/, tg.md/ or .tg/ above',
-      '                   the cwd)',
-      '   --json          machine-readable output',
-      '   --no-color      disable color',
-      '   --theme <name>  color theme: default, monochrome, bright, nocturne, daylight,',
-      '                   pastel, signal (default: default), or the path of a theme',
-      '                   file (./my-theme.json)',
-      '   --verbose       extra diagnostics',
-      '   -V, --version   print the version',
-      '   -h, --help      show help',
+      '   --dir <path>       project root (default: nearest lat.md/, tg.md/ or .tg/',
+      '                      above the cwd)',
+      '   --json[=<format>]  machine-readable output: pretty (the default), compact or',
+      '                      minify',
+      '   --no-color         disable color',
+      '   --theme <name>     color theme: default, monochrome, bright, nocturne,',
+      '                      daylight, pastel, signal (default: default), or the path',
+      '                      of a theme file (./my-theme.json)',
+      '   --verbose          extra diagnostics',
+      '   -V, --version      print the version',
+      '   -h, --help         show help',
       '',
     ].join('\n'),
   );
@@ -281,7 +343,7 @@ it('follows sub-command names in tg help and --help', async () => {
   expect(text).not.toContain('for import');
   const top = io(dir);
   expect(await run(['help', 'parent'], top)).toBe(0);
-  expect(top.outs.join('')).toContain('Subcommands:\n   parent export   export things\n   parent import   import things\n');
+  expect(top.outs.join('')).toContain('Subcommands:\n   parent export      export things\n   parent import      import things\n');
   const unknown = io(dir);
   expect(await run(['help', 'parent', 'frobnicate'], unknown)).toBe(2);
   expect(unknown.errs.join('')).toContain('unknown command "parent frobnicate"');

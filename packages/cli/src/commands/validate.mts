@@ -70,7 +70,7 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
   const warnings = findings.length - errors;
   const failed = errors > 0 || (flags.get('strict') && warnings > 0);
 
-  if (format === 'json') ctx.out(`${toJson({ ok: !failed, notes: notes.length, counts: { error: errors, warning: warnings }, findings })}\n`);
+  if (format === 'json') ctx.out(`${toJson({ ok: !failed, notes: notes.length, counts: { error: errors, warning: warnings }, findings }, ctx.jsonFormat)}\n`);
   else if (format === 'sarif') ctx.out(sarif(findings, vault, ctx.cwd));
   else ctx.out(text(findings, notes.length, ctx.fmt));
   if (ctx.verbose) ctx.err(`validated ${plural(notes.length, 'note')} in ${Date.now() - started} ms\n`);

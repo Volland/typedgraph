@@ -68,7 +68,7 @@ export const check = command({
     const elapsed = Date.now() - started;
     const warnings = [...annotations.diagnostics, ...notes.warnings];
     if (ctx.json) {
-      ctx.out(`${toJson({ ok: findings.length === 0, findings, warnings, files, elapsedMs: elapsed })}\n`);
+      ctx.out(`${toJson({ ok: findings.length === 0, findings, warnings, files, elapsedMs: elapsed }, ctx.jsonFormat)}\n`);
       return findings.length ? EXIT_FINDINGS : EXIT_OK;
     }
     // Colors only wrap pieces of the lat-style lines, so the text without them is unchanged (see the parity suite).

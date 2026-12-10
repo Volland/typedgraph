@@ -166,7 +166,7 @@ The relations come from your ontology, the cue words from the sentence (`because
 | `tg mcp` | MCP server over stdio for any agent |
 | `tg hook` | Agent hook handler (installed by `tg init`) |
 
-Every command takes `--json`. Exit code 0 means clean, 1 means findings, 2 means a usage error.
+Every command takes `--json[=pretty|compact|minify]`: `--json` alone pretty-prints, except for `locate`, `section`, `refs`, `expand`, `search`, `cypher`, `edges`, `init` and `upgrade`, which print one line (`--json=compact` does too, for now). Exit code 0 means clean, 1 means findings, 2 means a usage error.
 
 The ontology lives in `Types/` unless you say otherwise: commands that read or write it (`cypher`, `ontology`, `validate`, `schema`, `migrate`, `init`, `upgrade`) take `--schema-folder dir`, and without the flag read `schemaFolder` from `.tg/config.json`. `tg init --schema-folder Ontology` records it there for you.
 

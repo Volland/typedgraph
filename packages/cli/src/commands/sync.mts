@@ -64,7 +64,7 @@ async function runSync(ctx: Ctx, flags: ParsedFlags<typeof SYNC_FLAGS>): Promise
       writeFileSync(join(vault, ...path.split('/')), r.text);
     }
   const changes = plan.actions.filter((a) => a.kind !== 'skip');
-  if (ctx.json) ctx.out(`${toJson({ written: write, files: plan.edits.size, actions: plan.actions })}\n`);
+  if (ctx.json) ctx.out(`${toJson({ written: write, files: plan.edits.size, actions: plan.actions }, ctx.jsonFormat)}\n`);
   else {
     const at = (p: string, l: number | null) => (l === null ? p : `${p}:${l + 1}`);
     for (const a of plan.actions) ctx.out(`${a.kind.padEnd(6)} ${at(a.path, a.line)}: ${a.text}  (from ${at(a.cause.path, a.cause.line)})\n`);

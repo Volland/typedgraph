@@ -66,7 +66,7 @@ export const drift = command({
       throw e;
     }
     const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');
-    if (format === 'json') ctx.out(`${toJson(r)}\n`);
+    if (format === 'json') ctx.out(`${toJson(r, ctx.jsonFormat)}\n`);
     else if (format === 'sarif') {
       const uri = (p: string) => relative(ctx.cwd, join(project.root, p)).split(sep).join('/');
       ctx.out(sarifLog(r.findings.map((f) => ({ code: f.code, severity: f.severity, message: f.message, uri: f.file === null ? null : uri(f.file), line: f.line, fingerprint: findingFingerprint(f) })), DRIFT_RULES));
