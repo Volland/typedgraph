@@ -8,6 +8,7 @@ import { Project } from '../project.mjs';
 import { existingDocsDir, findRoot } from '../root.mjs';
 import { detectIntegrations } from '../integrations.mjs';
 import { computeContext, contextMarkdown } from '../context.mjs';
+import { st } from '../cli/styling.mjs';
 
 const reminder = (docs: string, lat: boolean): string[] => [
   "Before starting work, run `tg search` with one or more queries describing the user's intent.",
@@ -187,7 +188,7 @@ export const hook = command({
     // Words that name no hook event end up here.
     '': {
       name: '',
-      summary: 'Report an unknown hook event and exit 0, so a hook never blocks the agent',
+      summary: st`Report an unknown hook event and exit ${st.value('0')}, so a hook never blocks the agent`,
       exitCodes: {
         [EXIT_OK]: 'always, so a hook never blocks the agent',
         [EXIT_ERROR]: 'usage error in the hook command line',
@@ -232,7 +233,7 @@ export const hook = command({
         },
         Stop: {
           name: 'Stop',
-          summary: 'Ask the agent to fix tg check errors and stale docs before it stops',
+          summary: st`Ask the agent to fix ${st.cmd('tg check')} errors and stale docs before it stops`,
           exitCodes: {
             [EXIT_OK]: 'always; a request to keep working is printed, not signaled by the exit code',
             [EXIT_ERROR]: 'usage error in the hook command line',
@@ -259,7 +260,7 @@ export const hook = command({
       subCommands: {
         stop: {
           name: 'stop',
-          summary: 'Send a follow-up about tg check errors and stale docs',
+          summary: st`Send a follow-up about ${st.cmd('tg check')} errors and stale docs`,
           exitCodes: {
             [EXIT_OK]: 'always; a follow-up is printed, not signaled by the exit code',
             [EXIT_ERROR]: 'usage error in the hook command line',

@@ -12,6 +12,7 @@ import { forTemplates, TEMPLATES } from './gen.mjs';
 import { planInit, type Change } from './init.mjs';
 import { readSchemaNotes } from './schema.mjs';
 import { folderClash, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
+import { st } from '../cli/styling.mjs';
 
 // Split so tg check does not read these patterns in this file as annotations.
 const LAT = '@' + 'lat:';
@@ -477,7 +478,7 @@ export const migrate = command({
     infer: { kind: 'bool', description: 'also type a link that has a single candidate edge type but no cue word' },
     'keep-lat': { kind: 'bool', description: 'keep the original @lat: comments next to the new @tg: ones' },
     'no-setup': { kind: 'bool', description: 'leave the agent setup (instructions, hooks, MCP) alone' },
-    'no-since': { kind: 'bool', description: 'do not add since properties from git blame' },
+    'no-since': { kind: 'bool', description: st`do not add ${st.value('since')} properties from git blame` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,
     force: { kind: 'bool', description: 'write even to files with uncommitted changes' },

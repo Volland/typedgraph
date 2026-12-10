@@ -4,6 +4,7 @@ import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register } fr
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
+import { st } from '../cli/styling.mjs';
 
 // @tg: implements:: [[openspec:code-layer#Code mode setting]]
 function codeMode(flag: string | true | undefined, env: string | undefined): CodeMode {
@@ -28,7 +29,7 @@ export const cypher = command({
   summary: 'Run a read-only openCypher query over the section graph',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query (words are joined)' }],
   flags: {
-    code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: 'code nodes to add to the graph (default: TG_CODE, else annotated)' },
+    code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: st`code nodes to add to the graph (default: ${st.value('TG_CODE')}, else ${st.default('annotated')})` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
   },
   exitCodes: {

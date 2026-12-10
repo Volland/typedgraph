@@ -1,29 +1,30 @@
 import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
 import { planLink } from '../write.mjs';
 import { writeCommand } from './write-output.mjs';
+import { st } from '../cli/styling.mjs';
 
 // @tg: implements:: [[openspec:tg-write#Link command]]
 // @tg: implements:: [[openspec:tg-write#Dry run and base hash]]
 export const link = command({
   name: 'link',
   group: EDIT_GROUP,
-  summary: 'Add one typed edge line to an existing lat.md section: a diff first, written with --write',
+  summary: st`Add one typed edge line to an existing lat.md section: a diff first, written with ${st.flag('--write')}`,
   args: [
-    { name: 'section', kind: 'string', required: true, description: 'the section, as tg locate prints it' },
-    { name: 'edge-type', kind: 'string', required: true, description: 'a declared edge type, such as supersedes' },
+    { name: 'section', kind: 'string', required: true, description: st`the section, as ${st.cmd('tg locate')} prints it` },
+    { name: 'edge-type', kind: 'string', required: true, description: st`a declared edge type, such as ${st.edge('supersedes')}` },
     { name: 'target', kind: 'string', required: true, description: 'the link target: a section, spec requirement or code symbol' },
   ],
   flags: {
-    props: { kind: 'string', placeholder: 'yaml', description: 'edge properties as a flat mapping, such as {since: "2.3"}' },
+    props: { kind: 'string', placeholder: 'yaml', description: st`edge properties as a flat mapping, such as ${st.value('{since: "2.3"}')}` },
     negative: { kind: 'bool', description: 'write the edge with a leading minus (knowingly in conflict)' },
     write: { kind: 'bool', description: 'write the change; without it nothing is written' },
-    base: { kind: 'string', placeholder: 'hash', description: 'with --write, refuse when the file changed since the dry run that printed this base' },
-    'no-decided-by': { kind: 'bool', description: 'refuse any decided_by edge (tg mcp sets it: only people decide)' },
+    base: { kind: 'string', placeholder: 'hash', description: st`with ${st.flag('--write')}, refuse when the file changed since the dry run that printed this base` },
+    'no-decided-by': { kind: 'bool', description: st`refuse any ${st.edge('decided_by')} edge (${st.cmd('tg mcp')} sets it: only people decide)` },
   },
   exitCodes: {
     [EXIT_OK]: 'edge written, previewed, or already present',
     [EXIT_FINDINGS]: 'not written: the edge would add findings, or the file changed since the dry run',
-    [EXIT_ERROR]: 'usage error, no such section, a bad edge type, target or props, or decided_by with --no-decided-by',
+    [EXIT_ERROR]: st`usage error, no such section, a bad edge type, target or props, or ${st.edge('decided_by')} with ${st.flag('--no-decided-by')}`,
   },
   run(ctx, args, flags) {
     if (args.length !== 3) {

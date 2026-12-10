@@ -3,6 +3,7 @@ import { lookupSymbol, type FindMatch, type LatIndex, type Section } from '@type
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
+import { st } from '../cli/styling.mjs';
 
 function open(ctx: Ctx): Project | null {
   try {
@@ -159,7 +160,7 @@ export const refs = command({
   group: 'Search and read',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'section whose references to find (words are joined)' }],
   flags: {
-    scope: { kind: 'choice', choices: ['md', 'code', 'md+code'], description: 'where to look for references (default: md+code)' },
+    scope: { kind: 'choice', choices: ['md', 'code', 'md+code'], description: st`where to look for references (default: ${st.default('md+code')})` },
   },
   exitCodes: {
     [EXIT_OK]: 'references listed',
@@ -204,15 +205,15 @@ export const refs = command({
 // @tg: implements:: [[openspec:tg-check#Refs and expand]]
 export const expand = command({
   name: 'expand',
-  summary: 'Expand [[refs]] in text to section locations',
+  summary: st`Expand ${st.link('[[refs]]')} in text to section locations`,
   group: 'Search and read',
-  args: [{ name: 'text', kind: 'string', variadic: true, description: 'text with [[refs]] to expand (words are joined; or --stdin)' }],
+  args: [{ name: 'text', kind: 'string', variadic: true, description: st`text with ${st.link('[[refs]]')} to expand (words are joined; or ${st.flag('--stdin')})` }],
   flags: {
     stdin: { kind: 'bool', description: 'read the text from standard input' },
   },
   exitCodes: {
-    [EXIT_OK]: 'every [[ref]] resolved',
-    [EXIT_FINDINGS]: 'some [[refs]] do not resolve',
+    [EXIT_OK]: st`every ${st.link('[[ref]]')} resolved`,
+    [EXIT_FINDINGS]: st`some ${st.link('[[refs]]')} do not resolve`,
     [EXIT_ERROR]: 'usage error',
   },
   run(ctx, args, flags) {

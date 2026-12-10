@@ -4,6 +4,7 @@ import type { Formatter, StyleOptions } from '../colors.mjs';
 import { computeDrift, DRIFT_RULES, DriftInputError, findingFingerprint, type Drift } from '../drift.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { sarifLog } from '../sarif.mjs';
+import { st } from '../cli/styling.mjs';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -31,15 +32,15 @@ export const drift = command({
   group: TRACEABILITY_GROUP,
   summary: 'Find typed relations that may no longer hold: code newer than its intent, symbols newer than their docs, expired contradictions, code on superseded decisions',
   flags: {
-    since: { kind: 'string', placeholder: 'ref', description: 'report warnings only for edges whose code or target changed since the merge base of <ref> and HEAD' },
+    since: { kind: 'string', placeholder: 'ref', description: st`report warnings only for edges whose code or target changed since the merge base of ${st.placeholder('<ref>')} and HEAD` },
     'as-of': { kind: 'string', placeholder: 'date', description: 'the date deadlines are checked against, YYYY-MM-DD (default: today, UTC)' },
-    strict: { kind: 'bool', description: 'exit 1 on warnings too' },
-    format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)', errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
+    strict: { kind: 'bool', description: st`exit ${st.value('1')} on warnings too` },
+    format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: st`output format (default: ${st.default('text')}, ${st.value('json')} with ${st.flag('--json')})`, errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
   },
   exitCodes: {
-    [EXIT_OK]: 'no drift errors (and, with --strict, no warnings)',
-    [EXIT_FINDINGS]: 'drift errors found, or warnings with --strict',
-    [EXIT_ERROR]: 'usage error, a bad --as-of date, or no git work tree for --since',
+    [EXIT_OK]: st`no drift errors (and, with ${st.flag('--strict')}, no warnings)`,
+    [EXIT_FINDINGS]: st`drift errors found, or warnings with ${st.flag('--strict')}`,
+    [EXIT_ERROR]: st`usage error, a bad ${st.flag('--as-of')} date, or no git work tree for ${st.flag('--since')}`,
   },
   async run(ctx, _args, flags) {
     let project: Project;

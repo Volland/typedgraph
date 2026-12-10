@@ -416,6 +416,10 @@ A raw placeholder takes the style keys its declaration gives its parts, and none
 
 Each topic name in the overview and in a topic's `Topic:` line takes `cliTopic`, and `<topic>` in the closing line `cliPlaceholder`.
 
+### Styled descriptions
+
+Pieces of a summary or description built with `st` keep their keys (`location`, `cliCommand`, `cliFlag`, `cliDefault`), the rest takes `cliDescription`, wrapping keeps each word's style, and the help strips to the plain text.
+
 ### Colored help output
 
 `tg --help`, `tg check --help` and `tg help ontology` print colored help that strips to their `--no-color` text, and the heading falls back to `header`.

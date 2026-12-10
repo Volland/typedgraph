@@ -13,6 +13,7 @@ import { AGENTS, detectAgents, type Agent } from './agents.mjs';
 import { forTemplates, SKILLS, TEMPLATES } from './gen.mjs';
 import { detectIntegrations, type IntegrationId } from '../integrations.mjs';
 import { BEGIN, forDocs, forSchema, inSchemaFolder, ONTOLOGY_SCHEMA, planInit, type Change, type Part } from './init.mjs';
+import { st } from '../cli/styling.mjs';
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/;
 
@@ -203,8 +204,8 @@ export function planUpgrade(root: string, setup: Setup, options: { record?: bool
 export const upgrade = command({
   name: 'upgrade',
   group: SETUP_GROUP,
-  summary: 'Check for a newer tg, then refresh the instructions, skills, hooks, spec steps and ontology an earlier tg init set up (asks in a terminal; --dry-run only prints the diff)',
-  args: [{ name: 'dir', kind: 'string', description: 'project to upgrade (default: the project root)' }],
+  summary: st`Check for a newer tg, then refresh the instructions, skills, hooks, spec steps and ontology an earlier ${st.cmd('tg init')} set up (asks in a terminal; ${st.flag('--dry-run')} only prints the diff)`,
+  args: [{ name: 'dir', kind: 'string', description: st`project to upgrade (default: the project root)` }],
   flags: {
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,

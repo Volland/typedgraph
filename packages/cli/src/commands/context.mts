@@ -1,6 +1,7 @@
 import { command, EXIT_ERROR, EXIT_OK, register, TRACEABILITY_GROUP } from '../cli.mjs';
 import { computeContext, contextMarkdown, ContextInputError, type Context } from '../context.mjs';
 import { NoLatDir, Project } from '../project.mjs';
+import { st } from '../cli/styling.mjs';
 
 // @tg: implements:: [[openspec:tg-context#Context command]]
 export const context = command({
@@ -9,9 +10,9 @@ export const context = command({
   summary: 'Show the intent that binds code: requirements, decisions, constraints, debt, tests and owners, ranked, cited and cut to a token budget',
   args: [{ name: 'target', kind: 'string', variadic: true, description: 'a file, path#symbol, lat.md section or spec requirement' }],
   flags: {
-    since: { kind: 'string', placeholder: 'ref', description: 'use the declarations changed since the merge base of <ref> and HEAD' },
-    budget: { kind: 'int', placeholder: 'tokens', description: 'estimated tokens to fill, four characters each (default 1500)' },
-    format: { kind: 'choice', choices: ['md', 'json'], description: 'md (default) or json' },
+    since: { kind: 'string', placeholder: 'ref', description: st`use the declarations changed since the merge base of ${st.placeholder('<ref>')} and HEAD` },
+    budget: { kind: 'int', placeholder: 'tokens', description: st`estimated tokens to fill, four characters each (default: ${st.default('1500')})` },
+    format: { kind: 'choice', choices: ['md', 'json'], description: st`${st.default('md')} (default) or ${st.value('json')}` },
   },
   exitCodes: {
     [EXIT_OK]: 'context printed',

@@ -2,7 +2,7 @@ import type { Formatter, StyleKey, StyleOptions } from '../colors.mjs';
 import type { ArgInfo, FlagInfo } from './args.mjs';
 import { isHelpTopic, type Command } from './command.mjs';
 import { ALL_GROUPS, GROUPS_BY_NAME } from './groups.mjs';
-import { StyledPart, parts, plain, render } from './styling.mjs';
+import { StyledPart, StyledText, parts, plain, render } from './styling.mjs';
 
 /** Pieces joined with plain `separator` pieces between them. */
 function joinPieces(parts: readonly (readonly StyledPart[])[], separator: string): StyledPart[] {
@@ -91,9 +91,9 @@ export const ROW_INDENT = 3;
 export const LINE_WIDTH = 80;
 
 /** A row of a help table: the label as plain text, the same label in styled pieces, and the description. */
-export type Row = { label: string; pieces?: readonly StyledPart[]; description: string };
+export type Row = { label: string; pieces?: readonly StyledPart[]; description: StyledText };
 
-function row(pieces: readonly StyledPart[], description: string): Row {
+function row(pieces: readonly StyledPart[], description: StyledText): Row {
   return { label: plain(pieces), pieces, description };
 }
 
@@ -115,6 +115,61 @@ export function wrap(text: string, width: number): string[] {
   return line ? [...lines, line] : lines;
 }
 
+/** A word of styled text: its pieces, each with the index of the piece of the text it came from. */
+type Word = { key?: StyleKey; text: string; from: number }[];
+
+/**
+ * Styled text split into lines like `wrap` splits plain text: words are measured by their plain text and keep
+ * their styles, and a space between two words of one styled piece stays in that piece's style. Plain text comes
+ * out as plain strings, so the caller decides its style.
+ */
+export function wrapStyled(text: StyledText, width: number): StyledPart[][] {
+  const words: Word[] = [];
+  let word: Word = [];
+  parts(text).forEach((p, from) => {
+    const [key, value] = typeof p === 'string' ? [undefined, p] : p;
+    value.split(/(\s+)/).forEach((chunk, i) => {
+      if (i % 2) {
+        if (word.length) words.push(word);
+        word = [];
+      } else if (chunk) word.push({ key, text: chunk, from });
+    });
+  });
+  if (word.length) words.push(word);
+  const size = (w: Word) => w.reduce((n, p) => n + p.text.length, 0);
+  const lines: Word[][] = [];
+  let length = 0;
+  for (const w of words) {
+    const line = lines[lines.length - 1];
+    if (!line || length + 1 + size(w) > width) {
+      lines.push([w]);
+      length = size(w);
+    } else {
+      line.push(w);
+      length += 1 + size(w);
+    }
+  }
+  return lines.map((line) => {
+    const out: { key?: StyleKey; text: string }[] = [];
+    const add = (key: StyleKey | undefined, text: string) => {
+      const last = out[out.length - 1];
+      if (last && last.key === key) last.text += text;
+      else out.push({ key, text });
+    };
+    line.forEach((w, i) => {
+      const before = line[i - 1]?.[line[i - 1]!.length - 1];
+      if (before) add(before.from === w[0]!.from ? before.key : undefined, ' ');
+      for (const p of w) add(p.key, p.text);
+    });
+    return out.map((p): StyledPart => (p.key === undefined ? p.text : [p.key, p.text]));
+  });
+}
+
+/** Styled text rendered with its plain pieces in the description style. */
+function describe(line: readonly StyledPart[], fmt?: Formatter<StyleOptions>): string {
+  return render(line.map((p): StyledPart => (typeof p === 'string' ? ['cliDescription', p] : p)), fmt);
+}
+
 /**
  * Help lines for option rows: labels in a column `width` wide (at most `MAX_LABEL_WIDTH`), descriptions after
  * it, wrapped at `LINE_WIDTH` and continued under the description column. A label wider than the column stands
@@ -124,19 +179,21 @@ export function optionLines(rows: readonly Row[], width = labelWidth(rows), fmt?
   const column = Math.min(width, MAX_LABEL_WIDTH);
   const start = ' '.repeat(ROW_INDENT);
   const indent = ' '.repeat(ROW_INDENT + column + 2);
-  const describe = (text: string) => render([['cliDescription', text]], fmt);
   return rows.flatMap((r) => {
     const label = render(r.pieces ?? [r.label], fmt);
-    if (!r.description) return [`${start}${label}`];
-    const [first = '', ...rest] = wrap(r.description, Math.max(20, LINE_WIDTH - indent.length)).map(describe);
+    if (!plain(r.description)) return [`${start}${label}`];
+    const [first = '', ...rest] = wrapStyled(r.description, Math.max(20, LINE_WIDTH - indent.length)).map((line) => describe(line, fmt));
     const head = r.label.length <= column ? [`${start}${label}${' '.repeat(column - r.label.length)}  ${first}`] : [`${start}${label}`, indent + first];
     return [...head, ...rest.map((l) => indent + l)];
   });
 }
 
-/** A summary below the usage lines, wrapped at `LINE_WIDTH` at word boundaries, each line in the description style. */
-function summaryLines(summary: string, fmt?: Formatter<StyleOptions>): string[] {
-  return wrap(summary, LINE_WIDTH).map((line) => render([['cliDescription', line]], fmt));
+/**
+ * A summary below the usage lines, wrapped at `LINE_WIDTH` at word boundaries, its plain text in the description
+ * style and its styled pieces in their own styles.
+ */
+function summaryLines(summary: StyledText, fmt?: Formatter<StyleOptions>): string[] {
+  return wrapStyled(summary, LINE_WIDTH).map((line) => describe(line, fmt));
 }
 
 /** Split an option table into the current options and the deprecated ones, keeping declaration order. */
@@ -243,7 +300,7 @@ export function topicHelpText(topic: Command, fmt?: Formatter<StyleOptions>): st
  * The text of a help topic: its summary, wrapped like a command's, then its sections in one aligned column, each
  * heading in the heading style, then `closing` lines when given.
  */
-export function topicText(summary: string, sections: readonly (readonly [string, readonly Row[]])[], fmt?: Formatter<StyleOptions>, closing: readonly string[] = []): string {
+export function topicText(summary: StyledText, sections: readonly (readonly [string, readonly Row[]])[], fmt?: Formatter<StyleOptions>, closing: readonly string[] = []): string {
   const width = labelWidth(sections.flatMap(([, rows]) => rows));
   return [...summaryLines(summary, fmt), '', ...sectionLines(sections, width, fmt), ...closing, ...(closing.length ? [''] : [])].join('\n');
 }
@@ -252,12 +309,13 @@ export function topicText(summary: string, sections: readonly (readonly [string,
  * Help rows for positional arguments: `<name>` when required, else `[name]`, with the placeholder in place of
  * the name, and `...` after a variadic one. A raw placeholder, and choices without a placeholder, read as is (`a|b`) when required,
  * else in brackets (`[a|b]`).
- * A default is added to the description.
+ * A default is added to the description as `(default: value)`, the value in the default style.
  */
 export function argRows(args: readonly ArgInfo[]): Row[] {
   return args.map((a) => {
-    const description = [a.description, a.default !== undefined ? `(default: ${a.default})` : undefined].filter(Boolean).join(' ');
-    return row(argLabel(a), description);
+    const dflt: StyledPart[] = a.default !== undefined ? ['(default: ', ['cliDefault', a.default], ')'] : [];
+    const description = a.description !== undefined && plain(a.description) ? parts(a.description) : [];
+    return row(argLabel(a), [...description, ...(description.length && dflt.length ? [' '] : []), ...dflt]);
   });
 }
 
@@ -371,7 +429,7 @@ export function aliasLines(aliases: readonly string[], fmt?: Formatter<StyleOpti
 
 /** Help rows for exit codes, in ascending order: the code in the enum style and what it means. */
 // @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
-export function exitCodeRows(exitCodes: Record<number, string>): Row[] {
+export function exitCodeRows(exitCodes: Record<number, StyledText>): Row[] {
   return Object.entries(exitCodes)
     .map(([code, description]) => [Number(code), description] as const)
     .sort(([a], [b]) => a - b)

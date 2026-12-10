@@ -6,6 +6,7 @@ import { readSchemaNotes } from './schema.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { TypedMap } from '../cli/args.mjs';
 import { Formatter, formatFinding, StyleOptions } from '../colors.mjs';
+import { st } from '../cli/styling.mjs';
 
 // Split so tg check does not read the help text as an annotation.
 const TG = '@' + 'tg:';
@@ -375,12 +376,12 @@ function runCheck(ctx: Ctx, set: SchemaSet, folder: string): number {
 
 export const ontology = command({
   name: 'ontology',
-  summary: 'List the types and edge types of the project ontology (Types/ or the configured schema folder), or check written typed edges against it',
+  summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder), or check written typed edges against it`,
   group: 'Ontology and schema',
   subCommands: {
     '': command({
       name: '',
-      summary: 'List the types and edge types of the project ontology (Types/ or the configured schema folder)',
+      summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder)`,
       flags: { 'schema-folder': SCHEMA_FOLDER_FLAG },
       exitCodes: {
         [EXIT_OK]: 'ontology listed',
