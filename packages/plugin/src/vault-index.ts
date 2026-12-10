@@ -38,7 +38,7 @@ const READ_AHEAD = 16;
  * Keeps the core graph in sync with the vault. Reads note text and frontmatter
  * through Obsidian, resolves links with the metadata cache, never writes notes.
  */
-// @tg: implements:: [[architecture#Source of truth]] {since: "2026-10-03"}
+// @tg: implements:: [[architecture#Source of truth]] {since: "2026-10-03", reviewed: "fp:5db75d550444"}
 // @lat: [[architecture#Source of truth]]
 export class VaultIndex {
   readonly graph: Graph;

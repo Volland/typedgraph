@@ -2,9 +2,9 @@ import { markdownTarget, type Graph, type GraphEdge, type GraphView, type GraphN
 import { nodeCaption, nodeElement, type EdgeElement, type GraphElements } from './elements';
 
 /** A node, its incident edges in both directions, and its direct neighbors. */
-// @tg: implements:: [[visualization#Surfaces]] {since: "2026-10-04"}
+// @tg: implements:: [[visualization#Surfaces]] {since: "2026-10-04", reviewed: "fp:cef087a1e7c9"}
 // @lat: [[visualization#Surfaces]]
-// @tg: implements:: [[openspec:graph-ui#Neighborhood view-state]]
+// @tg: implements:: [[openspec:graph-ui#Neighborhood view-state]] {reviewed: "fp:cef087a1e7c9"}
 export function neighborhood(graph: Graph | GraphView, id: string): GraphElements {
   const center = graph.node(id);
   // Only a vault graph has edge notes; a joined or schema-only view does not.
@@ -182,8 +182,8 @@ export function nodeDetails(n: GraphNode, style?: ResolvedNodeStyle, declared?: 
 }
 
 /** Rows for a selected edge; `declared` names the edge type's declared properties, as for `nodeDetails`. */
-// @tg: implements:: [[openspec:graph-view#Selection details]]
-// @tg: implements:: [[openspec:graph-view#Details panel]]
+// @tg: implements:: [[openspec:graph-view#Selection details]] {reviewed: "fp:2f9e7dfb1261"}
+// @tg: implements:: [[openspec:graph-view#Details panel]] {reviewed: "fp:2f9e7dfb1261"}
 export function edgeDetails(e: GraphEdge, graph: Graph | GraphView, style?: ResolvedEdgeStyle, declared?: ReadonlySet<string>): Details {
   const title = (id: string) => {
     const n = graph.node(id);
