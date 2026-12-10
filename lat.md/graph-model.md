@@ -98,6 +98,14 @@ A name counts as declared when a schema note declares it under `schemas`, abstra
 
 The name is not dropped: an endpoint of unknown types still accepts no typed node, and a note keeps the label and the schemas of its declared types ([[architecture#Unknown type names are warnings]]). The code, requirements and team ontologies name `CodeSymbol` and `CodeFile` as endpoints without declaring them ([[cli#Code ontology]]); as built-in types they raise nothing.
 
+## Built-in ontology
+
+`ontologies/builtin/Types/builtin-types.md` writes the built-in types and the edges tg derives between them as an ordinary schema note, for reading, SHACL export and checking hand-typed notes.
+
+- defines:: [[packages/core/src/schema/schema.ts#BUILTIN_TYPES]] {note: "the types the schema note declares, with contains and references"}
+
+It declares `Section`, `CodeFile`, `CodeSymbol` and `Element` with the properties tg sets on them, required where tg always sets them ([[packages/core/src/latmd/graph.ts#buildLatGraph]], [[packages/core/src/code/layer.ts#buildCodeLayer]]), and the derived edge types `contains`, whose ends stay open because spec requirements contain scenarios, and `references`, from any of the four, since a bare `@lat:` annotation is a plain link too. A project does not need it: the four types count as declared anyway ([[graph-model#Unknown type names]]). It is not part of the gallery ([[publishing#Ontology gallery]]): no examples, no download, not in `requires.json`; its own tests are in [[tests/builtin-ontology]].
+
 ## Edges
 
 Edges carry a type, optional label, sign, properties, a derived or pinned ID and the heading they were written under.
