@@ -35,6 +35,29 @@ export function compact(iri: string, base: string, prefixes: Record<string, stri
   return `<${Array.from(iri, (c) => (c.charCodeAt(0) <= 0x20 || '<>"{}|^`\\'.includes(c) ? `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}` : c)).join('')}>`;
 }
 
+/**
+ * Compacts IRIs like {@link compact} and remembers the prefixes of the terms it wrote,
+ * so that a document declares only the prefixes it uses. `name` compacts for messages
+ * outside the document and records nothing.
+ */
+// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]]
+// @tg: implements:: [[openspec:owl-export#Export schemas as OWL]]
+export function termWriter(base: string, prefixes: Record<string, string>) {
+  const used = new Set<string>();
+  return {
+    term(iri: string): string {
+      const t = compact(iri, base, prefixes);
+      if (!t.startsWith('<') && !t.startsWith(':')) used.add(t.slice(0, t.indexOf(':')));
+      return t;
+    },
+    name: (iri: string): string => compact(iri, base, prefixes),
+    /** The comment line, the base prefix and each used prefix, sorted. */
+    head(comment: string): string {
+      return [`# ${comment}`, `@prefix : <${base}> .`, ...[...used].sort().map((p) => `@prefix ${p}: <${prefixes[p]}> .`)].join('\n');
+    },
+  };
+}
+
 export function isScalar(v: unknown): v is string | number | boolean {
   return typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean';
 }

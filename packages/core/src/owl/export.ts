@@ -1,5 +1,5 @@
 import { compactElements, compactSections, DEFAULT_BASE_IRI, iriOf, TGS_VERSION, type EdgeRule, type EdgeTypeSchema, type PropertySchema, type SchemaSet, type TypeSchema } from '../schema/schema.js';
-import { cmp, compact, isScalar, literal, stableJson, statement, type Entry, type Obj } from '../rdf/turtle.js';
+import { cmp, isScalar, literal, stableJson, statement, termWriter, type Entry, type Obj } from '../rdf/turtle.js';
 import { KIND_DATATYPE } from '../shacl/vocab.js';
 import { OWL, RDFS, TGS, XSD } from './vocab.js';
 
@@ -75,20 +75,22 @@ const use = (): PropertyUse => ({ labels: new Set(), comments: new Set(), owners
 // @tg: implements:: [[owl#Export]] {since: "2026-11-26"}
 // @lat: [[owl#Export]]
 // @tg: implements:: [[openspec:owl-export#Export schemas as OWL]]
-// @tg: implements:: [[openspec:owl-export#Class mapping]] {reviewed: "fp:35cd445b078a"}
-// @tg: implements:: [[openspec:owl-export#Property mapping]] {reviewed: "fp:35cd445b078a"}
-// @tg: implements:: [[openspec:owl-export#Edge type mapping]] {reviewed: "fp:35cd445b078a"}
-// @tg: implements:: [[openspec:owl-export#Edges of a type as restrictions]] {reviewed: "fp:35cd445b078a"}
-// @tg: implements:: [[openspec:owl-export#Edge properties as annotation properties]] {reviewed: "fp:35cd445b078a"}
-// @tg: implements:: [[openspec:owl-export#OWL 2 DL output]] {reviewed: "fp:35cd445b078a"}
-// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:35cd445b078a"}
-// @tg: implements:: [[openspec:tgs-spec#Conformance levels]] {confidence: partial, note: "the OWL exporter level", reviewed: "fp:35cd445b078a"}
-// @tg: implements:: [[openspec:owl-export#Inheritance and inverse edges]] {reviewed: "fp:35cd445b078a"}
+// @tg: implements:: [[openspec:owl-export#Class mapping]] {reviewed: "fp:05e19e65a561"}
+// @tg: implements:: [[openspec:owl-export#Property mapping]] {reviewed: "fp:05e19e65a561"}
+// @tg: implements:: [[openspec:owl-export#Edge type mapping]] {reviewed: "fp:05e19e65a561"}
+// @tg: implements:: [[openspec:owl-export#Edges of a type as restrictions]] {reviewed: "fp:05e19e65a561"}
+// @tg: implements:: [[openspec:owl-export#Edge properties as annotation properties]] {reviewed: "fp:05e19e65a561"}
+// @tg: implements:: [[openspec:owl-export#OWL 2 DL output]] {reviewed: "fp:05e19e65a561"}
+// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:05e19e65a561"}
+// @tg: implements:: [[openspec:tgs-spec#Conformance levels]] {confidence: partial, note: "the OWL exporter level", reviewed: "fp:05e19e65a561"}
+// @tg: implements:: [[openspec:owl-export#Inheritance and inverse edges]] {reviewed: "fp:05e19e65a561"}
 export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExport {
   const base = opts.base ?? DEFAULT_BASE_IRI;
   const ontology = opts.ontologyIri ?? ontologyIriOf(base);
   const prefixes: Record<string, string> = { owl: OWL, ...set.prefixes };
-  const term = (iri: string) => compact(iri, base, prefixes);
+  const writer = termWriter(base, prefixes);
+  const term = writer.term;
+  const name = writer.name;
   const typeIri = (name: string) => iriOf(set.schemas.get(name) ?? { uri: null }, name, base, set.prefixes);
   // An inverse name (TGS 0.7) is identified by its own uri, else the base IRI plus its name, as in the SHACL export.
   const inverses = new Map<string, { uri: string | null }>();
@@ -117,7 +119,7 @@ export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExpor
     else if (had !== role) {
       const [win, lose_] = ROLE_RANK[had] <= ROLE_RANK[role] ? [had, role] : [role, had];
       roles.set(iri, win);
-      lose('owl-property-conflict', term(iri), `${term(iri)} is used both as ${ROLE_NAME[had]} and as ${ROLE_NAME[role]} (by ${by}); it is declared as ${ROLE_NAME[win]} and its use as ${ROLE_NAME[lose_]} is left out`);
+      lose('owl-property-conflict', name(iri), `${name(iri)} is used both as ${ROLE_NAME[had]} and as ${ROLE_NAME[role]} (by ${by}); it is declared as ${ROLE_NAME[win]} and its use as ${ROLE_NAME[lose_]} is left out`);
     }
   };
   const classLabels = new Map<string, string>();
@@ -203,7 +205,7 @@ export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExpor
       if (p.default !== null && p.default !== undefined) lose('owl-default', `${e.type}.${p.name}`, `the default of edge property ${p.name} of ${e.type} has no OWL counterpart`);
     }
 
-  for (const iri of roles.keys()) if (!iri.startsWith(base) && !iri.startsWith(TGS)) lose('owl-foreign-term', term(iri), `${term(iri)} is outside the base IRI ${base}; the ontology makes statements about another vocabulary's term`);
+  for (const iri of roles.keys()) if (!iri.startsWith(base) && !iri.startsWith(TGS)) lose('owl-foreign-term', name(iri), `${name(iri)} is outside the base IRI ${base}; the ontology makes statements about another vocabulary's term`);
 
   const classExpr = (names: string[]): Obj =>
     names.length === 1 ? term(typeIri(names[0]!)) : [['a', owl('Class')], [owl('unionOf'), `( ${names.map((n) => term(typeIri(n))).join(' ')} )`]];
@@ -333,7 +335,7 @@ export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExpor
     const e: Entry[] = [['a', owl('DatatypeProperty')], ...labelled(iri, u.labels, u.comments)];
     e.push([rdfs('domain'), unionOf([...u.owners].sort().map(typeIri))]);
     if (u.datatypes.size === 1) e.push([rdfs('range'), term([...u.datatypes][0]!)]);
-    else lose('owl-range-conflict', term(iri), `${term(iri)} has different kinds on different types (${[...u.kinds].sort().join(', ')}); no rdfs:range is written`);
+    else lose('owl-range-conflict', name(iri), `${name(iri)} has different kinds on different types (${[...u.kinds].sort().join(', ')}); no rdfs:range is written`);
     if (u.kinds.size === 1 && u.kinds.has('list')) e.push([tgs('kind'), literal('list')]);
     blocks.push(statement(term(iri), e));
   }
@@ -352,10 +354,9 @@ export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExpor
   const declared = [...tgsUsed].sort().map((t) => statement(term(`${TGS}${t}`), [['a', owl('AnnotationProperty')]]));
   blocks.splice(1, 0, ...declared);
 
-  const head = [`# Typed Graph Schema (TGS ${TGS_VERSION}) exported as OWL 2`, `@prefix : <${base}> .`];
-  for (const p of Object.keys(prefixes).sort()) head.push(`@prefix ${p}: <${prefixes[p]}> .`);
+  const head = writer.head(`Typed Graph Schema (TGS ${TGS_VERSION}) exported as OWL 2`);
   return {
-    turtle: `${head.join('\n')}\n${blocks.map((b) => `\n${b}\n`).join('')}`,
+    turtle: `${head}\n${blocks.map((b) => `\n${b}\n`).join('')}`,
     losses: [...losses.values()].sort((a, b) => cmp(a.code, b.code) || cmp(a.subject, b.subject)),
   };
 }

@@ -1,5 +1,5 @@
 import { compactElements, compactSections, DEFAULT_BASE_IRI, iriOf, TGS_VERSION, type EdgeRule, type PropertySchema, type SchemaSet } from '../schema/schema.js';
-import { cmp, compact, isScalar, literal, stableJson, statement, type Entry } from '../rdf/turtle.js';
+import { cmp, compact, isScalar, literal, stableJson, statement, termWriter, type Entry } from '../rdf/turtle.js';
 import { KIND_DATATYPE, RDF, RDFS, SH, TGS } from './vocab.js';
 
 export { compact, stableJson };
@@ -17,18 +17,19 @@ export interface ShaclExportOptions {
  */
 // @tg: implements:: [[shacl#Export]] {since: "2026-10-06"}
 // @lat: [[shacl#Export]]
-// @tg: implements:: [[openspec:shacl-interop#Edge mapping]]
-// @tg: implements:: [[openspec:shacl-interop#Edge type shapes]]
-// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]]
-// @tg: implements:: [[openspec:shacl-interop#Lossless round trip]]
-// @tg: implements:: [[openspec:shacl-interop#Node type mapping]]
-// @tg: implements:: [[openspec:shacl-interop#Typed Graph annotations]]
-// @tg: implements:: [[openspec:document-elements#SHACL exchange of descriptions and elements]]
-// @tg: implements:: [[openspec:shacl-interop#Type inheritance in SHACL]]
+// @tg: implements:: [[openspec:shacl-interop#Edge mapping]] {reviewed: "fp:aadd86f89d0c"}
+// @tg: implements:: [[openspec:shacl-interop#Edge type shapes]] {reviewed: "fp:aadd86f89d0c"}
+// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]] {reviewed: "fp:aadd86f89d0c"}
+// @tg: implements:: [[openspec:shacl-interop#Lossless round trip]] {reviewed: "fp:aadd86f89d0c"}
+// @tg: implements:: [[openspec:shacl-interop#Node type mapping]] {reviewed: "fp:aadd86f89d0c"}
+// @tg: implements:: [[openspec:shacl-interop#Typed Graph annotations]] {reviewed: "fp:aadd86f89d0c"}
+// @tg: implements:: [[openspec:document-elements#SHACL exchange of descriptions and elements]] {reviewed: "fp:aadd86f89d0c"}
+// @tg: implements:: [[openspec:shacl-interop#Type inheritance in SHACL]] {reviewed: "fp:aadd86f89d0c"}
 export function exportShacl(set: SchemaSet, opts: ShaclExportOptions = {}): string {
   const base = opts.base ?? DEFAULT_BASE_IRI;
   const prefixes = set.prefixes;
-  const term = (iri: string) => compact(iri, base, prefixes);
+  const writer = termWriter(base, prefixes);
+  const term = writer.term;
   const typeIri = (name: string) => term(iriOf(set.schemas.get(name) ?? { uri: null }, name, base, prefixes));
   // An inverse name (TGS 0.7) is identified by its own uri, else the base IRI plus its name.
   const inverses = new Map<string, { uri: string | null }>();
@@ -99,7 +100,7 @@ export function exportShacl(set: SchemaSet, opts: ShaclExportOptions = {}): stri
     blocks.push(statement(shapeIri(t.type, 'Shape'), e));
     if (t.is?.length) blocks.push(statement(typeIri(t.type), t.is.map((b): Entry => [term(`${RDFS}subClassOf`), typeIri(b)])));
   }
-  // @tg: implements:: [[openspec:shacl-interop#Inverse edges in SHACL]] {reviewed: "fp:be8c2f789413"}
+  // @tg: implements:: [[openspec:shacl-interop#Inverse edges in SHACL]] {reviewed: "fp:980d79390bfc"}
   for (const et of [...set.edgeTypes.values()].sort((a, b) => cmp(a.type, b.type))) {
     const e: Entry[] = [
       ['a', term(`${SH}NodeShape`)],
@@ -127,7 +128,6 @@ export function exportShacl(set: SchemaSet, opts: ShaclExportOptions = {}): stri
     blocks.push(statement(shapeIri(et.type, 'EdgeShape'), e));
   }
 
-  const head = [`# Typed Graph Schema (TGS ${TGS_VERSION}) exported as SHACL`, `@prefix : <${base}> .`];
-  for (const p of Object.keys(prefixes).sort()) head.push(`@prefix ${p}: <${prefixes[p]}> .`);
-  return `${head.join('\n')}\n${blocks.map((b) => `\n${b}\n`).join('')}`;
+  const head = writer.head(`Typed Graph Schema (TGS ${TGS_VERSION}) exported as SHACL`);
+  return `${head}\n${blocks.map((b) => `\n${b}\n`).join('')}`;
 }

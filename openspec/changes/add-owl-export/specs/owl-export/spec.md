@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Export schemas as OWL
-The system SHALL export every type and edge type in the schema folder as one OWL 2 ontology in Turtle, from the CLI (`tg schema export <out.ttl> --format owl [--vault dir] [--schema-folder Types] [--base iri] [--ontology-iri iri] [--ontology-version-iri iri]`) and from the plugin command "Export schemas as OWL", whose settings "OWL ontology IRI" and "OWL ontology version IRI" play the part of the two options. The ontology SHALL use the same identifiers as the SHACL export, its IRI SHALL default to the base IRI without a trailing `#` or `:` and MAY be given with `--ontology-iri`, an optional `--ontology-version-iri` SHALL be written as `owl:versionIRI`, a SHACL export SHALL accept both options and ignore them, and output SHALL be deterministic.
+The system SHALL export every type and edge type in the schema folder as one OWL 2 ontology in Turtle, from the CLI (`tg schema export <out.ttl> --format owl [--vault dir] [--schema-folder Types] [--base iri] [--ontology-iri iri] [--ontology-version-iri iri]`) and from the plugin command "Export schemas as OWL", whose settings "OWL ontology IRI" and "OWL ontology version IRI" play the part of the two options. The ontology SHALL use the same identifiers as the SHACL export, its IRI SHALL default to the base IRI without a trailing `#` or `:` and MAY be given with `--ontology-iri`, an optional `--ontology-version-iri` SHALL be written as `owl:versionIRI`, a SHACL export SHALL accept both options and ignore them, output SHALL be deterministic, and the document SHALL declare the base prefix and only those other prefixes that its terms use.
 
 #### Scenario: Export from the CLI as OWL
 - **WHEN** the user runs `tg schema export ontology.ttl --format owl --ontology-iri https://example.org/people` in a vault with `Person` and `Company` schemas
@@ -20,6 +20,10 @@ The system SHALL export every type and edge type in the schema folder as one OWL
 #### Scenario: Ontology IRIs in the plugin
 - **WHEN** the user sets the plugin settings "OWL ontology IRI" and "OWL ontology version IRI" and runs "Export schemas as OWL"
 - **THEN** the ontology is named by the first and has the second as `owl:versionIRI`; left empty, the ontology IRI is derived from the schema base IRI and no version IRI is written
+
+#### Scenario: Only used prefixes in the ontology
+- **WHEN** a vault declares prefix `ex` that no `uri` uses, and one type has `uri: schema:Person`
+- **THEN** the ontology declares `owl`, `rdfs`, `schema` and the other prefixes its terms use, and declares neither `ex` nor `sh`, `foaf` or `rdf` when nothing uses them
 
 #### Scenario: Deterministic ontology
 - **WHEN** the export runs twice without schema changes

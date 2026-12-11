@@ -2,7 +2,8 @@
 
 - [x] 1.1 TGS 0.8 draft: section 14 OWL mapping, OWL exporter conformance level, renumbered sections 15 to 17; `tgs:edgeType` in `namespace.json`
 - [x] 1.2 Conformance example `12-owl` and `ontology.ttl` for examples 05, 09, 10 and 12; section 14 maps inheritance (`rdfs:subClassOf`, `tgs:abstract`) and inverse edges (`owl:inverseOf`, `owl:SymmetricProperty`)
-- [x] 1.3 `owl` becomes a built-in prefix (section 7), so the SHACL `shapes.ttl` of examples 05 and 09 declare it too
+- [x] 1.3 `owl` becomes a built-in prefix (section 7)
+- [x] 1.4 SHACL and OWL exports declare only the prefixes their terms use (`termWriter` in `rdf/turtle.ts`); the expected `shapes.ttl` and `ontology.ttl` of the examples lose their unused prefixes
 
 ## 2. Implementation
 

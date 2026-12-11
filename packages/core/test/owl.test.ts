@@ -99,6 +99,16 @@ describe('OWL export', () => {
     expect(objects(given, 'https://example.org/people#Person', `${RDFS}isDefinedBy`)).toEqual(['https://example.org/onto']);
   });
 
+  // @tg: verifies:: [[openspec:owl-export#Export schemas as OWL#Only used prefixes in the ontology]] {level: unit}
+  // @lat: [[tests/owl-export#Only used prefixes in the ontology]]
+  it('declares only the prefixes its terms use', () => {
+    const { turtle, losses } = exportOwl(setOf({ 'Types/P.md': { prefixes: { ex: 'https://example.org/' }, schemas: { Person: { uri: 'schema:Person', properties: { born: 'date' } } } } }));
+    const prefixes = [...turtle.matchAll(/^@prefix ([\w-]*):/gm)].map((m) => m[1]);
+    expect(prefixes).toEqual(['', 'owl', 'rdfs', 'schema', 'tgs', 'xsd']);
+    expect(losses.map((l) => l.code)).toContain('owl-foreign-term');
+    expect(quadsOf(turtle).length).toBeGreaterThan(0);
+  });
+
   // @tg: verifies:: [[openspec:owl-export#Export schemas as OWL#Ontology version IRI]] {level: unit}
   // @lat: [[tests/owl-export#Ontology version IRI]]
   it('writes owl:versionIRI only when a version IRI is given', () => {

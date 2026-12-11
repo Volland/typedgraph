@@ -12,6 +12,8 @@ The schema format is described in [[graph-model#Schema notes]]; the shared ident
 
 `exportShacl` writes every type and edge type as one deterministic Turtle document, implemented by [[packages/core/src/shacl/export.ts#exportShacl]].
 
+The document declares the base prefix and only the prefixes its terms use ([[packages/core/src/rdf/turtle.ts#termWriter]]), so neither unused built-in prefixes nor a vault prefix that no `uri` uses appear in it.
+
 Types become `sh:NodeShape`s targeting a class, properties become property shapes with datatype, `sh:minCount`, `sh:maxCount`, `sh:defaultValue` and `sh:in`, and per-type edges become property shapes with `sh:class` or `sh:or`. Edge types become reification shapes over `rdf:subject`, `rdf:predicate` and `rdf:object` so edge properties can be constrained with plain SHACL 1.0. Descriptions become `sh:description` on node, property and edge shapes. What SHACL cannot say (`tgs:note`, `tgs:template`, `tgs:visualization`, `tgs:edgesClosed`, `tgs:elements` and `tgs:sections` as JSON in declaration order, an edge type's inverse as a `tgs:inverseEdge` blank node with the inverse's `sh:path` IRI, `sh:name`, `sh:description` and `tgs:visualization` ([[graph-model#Inverse edges]]; a type rule for the inverse name uses that IRI too), one `tgs:alias` per type alias, and a few more) is kept as `tgs:` annotations that SHACL engines ignore; `sh:closed` is not used because it would close frontmatter properties too. Shapes are ordered by name and properties by `sh:order`, so unchanged schemas give byte-identical output. Declarations without `uri` are named by the base IRI, `urn:tgs:` by default.
 
 ## Supertypes as subclasses

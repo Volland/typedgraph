@@ -43,7 +43,17 @@ describe('SHACL export', () => {
     expect(exportShacl(set, { body: (p) => (p === 'Types/Team.md' ? '## Members\n' : null) })).toBe(ttl);
     const empty = exportShacl(setOf({}));
     expect(empty).not.toContain('sh:NodeShape');
-    expect(empty).toContain('@prefix sh: <http://www.w3.org/ns/shacl#> .');
+    expect(empty).toContain('@prefix : <urn:tgs:> .');
+    expect(empty).not.toContain('@prefix sh:');
+  });
+
+  // @tg: verifies:: [[openspec:shacl-interop#Export schemas as SHACL#Only used prefixes]] {level: unit}
+  // @lat: [[tests/shacl-interop#Only used prefixes]]
+  it('declares only the prefixes its terms use', () => {
+    const out = exportShacl(setOf({ 'Types/P.md': { prefixes: { ex: 'https://example.org/' }, schemas: { Person: { uri: 'schema:Person', properties: { born: 'date' } } } } }));
+    const prefixes = [...out.matchAll(/^@prefix ([\w-]*):/gm)].map((m) => m[1]);
+    expect(prefixes).toEqual(['', 'schema', 'sh', 'tgs', 'xsd']);
+    expect(new Parser().parse(out).length).toBeGreaterThan(0);
   });
 
   // @tg: verifies:: [[tests/shacl-interop#Node type mapping]] {since: "2026-10-06", level: unit}

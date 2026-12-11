@@ -14,11 +14,12 @@ Schemas can now be exported to OWL 2. The TGS 0.8 draft gains the OWL mapping; T
   - A loss report names what OWL cannot express: allowed-edge lists, defaults, constraints on edge properties, terms of other vocabularies, conflicting kinds and roles. The CLI prints it, `--json` returns it as `losses`, and the plugin shows it in a dialog.
   - Inheritance and inverse edges carry over: `is` becomes `rdfs:subClassOf` and each type's own restrictions stay on its class, an inverse name becomes an object property with `owl:inverseOf`, and a symmetric edge type is an `owl:SymmetricProperty`. `abstract` is kept as `tgs:abstract` and reported, because OWL cannot forbid direct instances of a class.
   - The export is one way. Use SHACL to round-trip schemas, and `tg validate` or the plugin to validate notes.
-- **Built-in `owl` prefix.** A schema note can write `uri: owl:Thing` without declaring `owl` under `prefixes:`, like `rdf`, `rdfs`, `xsd`, `sh`, `schema`, `foaf` and `tgs`. SHACL exports now declare `owl` in their header too.
+- **Built-in `owl` prefix.** A schema note can write `uri: owl:Thing` without declaring `owl` under `prefixes:`, like `rdf`, `rdfs`, `xsd`, `sh`, `schema`, `foaf` and `tgs`.
 - **Specification (TGS 0.8 draft).** The draft adds the built-in prefix `owl` (section 7), the OWL mapping (section 14), an OWL exporter conformance level (section 15), the term `tgs:edgeType` and conformance example `12-owl`, with an expected `ontology.ttl` for examples 05, 09, 10 and 12. It adds no key.
 
 ### Changed
 
+- **SHACL and OWL exports declare only the prefixes they use.** The Turtle header lists the base prefix and the prefixes of the terms the document writes, instead of every built-in and vault prefix. A prefix declared in the vault that no `uri` uses is no longer exported. The expected `shapes.ttl` and `ontology.ttl` of the conformance examples changed accordingly.
 - `examples/10-inverse-edges/ontology.ttl` is now the exporter's output. A named inverse uses its own `uri` as its IRI, as in the SHACL export (`schema:employee`, not `:hasEmployee`), and carries `owl:inverseOf` itself.
 
 ### Docs

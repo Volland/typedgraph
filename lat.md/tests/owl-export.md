@@ -19,6 +19,10 @@ The ontology is named by the base IRI without a trailing `#` or `:` (`urn:tgs:` 
 
 A given version IRI is written as the ontology's `owl:versionIRI` and is not declared as a term; without one the ontology has no `owl:versionIRI`.
 
+## Only used prefixes in the ontology
+
+The ontology's header declares the base prefix and only the prefixes its terms use: a vault prefix no `uri` uses and built-in prefixes such as `sh` and `foaf` are left out, and a loss message alone does not count as a use.
+
 ## Ontology IRIs in the plugin
 
 The plugin offers "OWL ontology IRI" and "OWL ontology version IRI" settings, empty by default, trimmed when set; the OWL export command passes them on when they are not empty.
