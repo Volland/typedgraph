@@ -2,7 +2,8 @@ import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { helpTopics, run, type Command, type FlagInfo } from '../src/cli.mjs';
 import { aliasLines, argRows, commandHelpText, exitCodeRows, helpText, LINE_WIDTH, topicHelpText, topicText, MAX_LABEL_WIDTH, optionLines, ROW_INDENT, usageLines, usageText, wrap, wrapStyled } from '../src/cli/help.mjs';
-import { CommandRegistry, globalRegistry } from '../src/cli/registry.mjs';
+import { globalRegistry } from '../src/cli/registry.mjs';
+import { globalAliasClashes, nameClashes, topicClashes } from './support/name-clashes.js';
 import { plain, st } from '../src/cli/styling.mjs';
 import { EXIT_ERROR, EXIT_OK } from '../src/cli.mjs';
 import { createFormatter, EMPTY_STYLE_OPTIONS, setMockTheme, type StyleOptions } from '../src/colors.mjs';
@@ -395,65 +396,23 @@ describe('aliases', () => {
   });
 });
 
-/**
- * Names claimed twice at one level of the command tree: among the top-level commands, or among the sub-commands of
- * one command, a name or alias that another entry (or the same one) also claims, as `path: word (claimed by a, b)`.
- */
-function nameClashes(commands: readonly (readonly [name: string, command: Command])[], path: readonly string[] = []): string[] {
-  const claims = new Map<string, string[]>();
-  for (const [name, c] of commands) {
-    if (!name) continue; // The main command (subCommands['']) is never named.
-    for (const word of [name, ...(c.aliases ?? [])]) claims.set(word, [...(claims.get(word) ?? []), name]);
-  }
-  // Global aliases are top-level words too, claimed by the path they stand for.
-  if (!path.length) {
-    for (const [alias, to] of new CommandRegistry().register(...commands.map(([, c]) => c)).globalAliasPaths()) claims.set(alias, [...(claims.get(alias) ?? []), to.join(' ')]);
-  }
-  const here = [...claims].filter(([, by]) => by.length > 1).map(([word, by]) => `${['tg', ...path].join(' ')}: ${word} (claimed by ${by.join(', ')})`);
-  return [...here, ...commands.flatMap(([name, c]) => (c.subCommands ? nameClashes(Object.entries(c.subCommands), name ? [...path, name] : path) : []))];
-}
-
 describe('alias clashes', () => {
+  // The utilities are checked against every kind of clash in name-clashes.test.ts.
+  const registered = () => globalRegistry.commands().map((c) => [c.name, c] as const);
+
   // @lat: [[tests/cli-core#Sub-command dispatch#Unique names and aliases]]
   // @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Unique names and aliases]] {level: unit}
   it('finds no name or alias claimed twice among the registered commands, at any level', () => {
-    expect(nameClashes(globalRegistry.commands().map((c) => [c.name, c] as const))).toEqual([]);
-    // `tg help <word>` looks up commands before topics, so a topic named like a command would never show.
-    const commandNames = new Set([...globalRegistry.commands().flatMap((c) => [c.name, ...(c.aliases ?? [])]), ...globalRegistry.globalAliasPaths().map(([alias]) => alias)]);
-    expect(helpTopics().flatMap((t) => [t.name, ...(t.aliases ?? [])]).filter((w) => commandNames.has(w))).toEqual([]);
+    expect(nameClashes(registered())).toEqual([]);
   });
 
-  it('flags an alias that repeats a name, another alias or its own name, at the top level and among sub-commands', () => {
-    const tree = [
-      ['locate', command('locate', { aliases: ['ls', 'find'] })],
-      ['search', command('search', { aliases: ['find'] })],
-      ['list', command('list', { aliases: ['locate'] })],
-      [
-        'schema',
-        command('schema', {
-          subCommands: { '': command(''), export: command('export', { aliases: ['out', 'export'] }), import: command('import', { aliases: ['out'] }) },
-        }),
-      ],
-    ] as const;
-    expect(nameClashes(tree)).toEqual([
-      'tg: locate (claimed by locate, list)',
-      'tg: find (claimed by locate, search)',
-      'tg schema: export (claimed by export, export)',
-      'tg schema: out (claimed by export, import)',
-    ]);
+  it('finds no global alias that repeats a top-level name, alias or another global alias', () => {
+    expect(globalAliasClashes(registered())).toEqual([]);
   });
 
-  it('flags a global alias that repeats a top-level name, alias or another global alias', () => {
-    const tree = [
-      ['locate', command('locate', { aliases: ['ls'] })],
-      [
-        'schema',
-        command('schema', {
-          subCommands: { export: command('export', { globalAliases: ['ls', 'dump'] }), import: command('import', { globalAliases: ['dump'] }) },
-        }),
-      ],
-    ] as const;
-    expect(nameClashes(tree)).toEqual(['tg: ls (claimed by locate, schema export)', 'tg: dump (claimed by schema export, schema import)']);
+  it('finds no help topic named like a top-level command, alias or global alias', () => {
+    // `tg help <word>` looks up commands and global aliases before topics, so such a topic would never show.
+    expect(topicClashes(registered(), helpTopics())).toEqual([]);
   });
 });
 
