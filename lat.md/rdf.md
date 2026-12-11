@@ -18,6 +18,8 @@ Sources live in `spec/tgs/`: `SPEC.md`, a JSON Schema `tgs.schema.json` for the 
 
 Both exports name a type, property or edge type by its declared `uri`, else the base IRI plus its name (TGS section 7), so the SHACL and OWL exports of one vault describe the same terms.
 
+A CURIE may use the built-in prefixes `rdf`, `rdfs`, `xsd`, `sh`, `owl` (since TGS 0.8), `schema`, `foaf` and `tgs` without declaring them, and both exports write every known prefix into their Turtle header.
+
 What neither language can say is kept as annotations in the `tgs:` namespace, `https://typedgraph.org/ns/tgs#`, listed in `spec/tgs/namespace.json`: `tgs:note`, `tgs:template`, `tgs:visualization`, `tgs:abstract`, `tgs:alias` and more. SHACL engines ignore them, and the OWL export declares each one `owl:AnnotationProperty`, so reasoners do too. Both exporters write Turtle with one writer, `packages/core/src/rdf/turtle.ts`, which orders statements so that unchanged schemas give byte-identical output.
 
 ## Commands

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: TGS 0.8 draft
-The specification SHALL be kept as a draft of TGS 0.8, with 0.7 archived unchanged and still the latest published version; the reader implements the draft. 0.8 adds the `aliases` key of a type declaration (section 4.11), the shared namespace of type names and aliases, the `type-alias` diagnostic, the `unknown-type` diagnostic (section 9), and includes a conformance example of them. It SHALL also add the normative OWL mapping (section 14), an OWL exporter conformance level, the annotation term `tgs:edgeType` in `namespace.json`, and an expected `ontology.ttl` for the conformance examples an OWL exporter must reproduce. The JSON Schema SHALL accept the new key, and every 0.7 note SHALL be a valid 0.8 note.
+The specification SHALL be kept as a draft of TGS 0.8, with 0.7 archived unchanged and still the latest published version; the reader implements the draft. 0.8 adds the `aliases` key of a type declaration (section 4.11), the shared namespace of type names and aliases, the `type-alias` diagnostic, the `unknown-type` diagnostic (section 9), and includes a conformance example of them. It SHALL also add the normative OWL mapping (section 14), an OWL exporter conformance level, the annotation term `tgs:edgeType` in `namespace.json`, the built-in prefix `owl`, and an expected `ontology.ttl` for the conformance examples an OWL exporter must reproduce. The JSON Schema SHALL accept the new key, and every 0.7 note SHALL be a valid 0.8 note.
 
 #### Scenario: Draft 0.8 with type aliases
 - **WHEN** the spec folder is read
