@@ -33,16 +33,16 @@ it('exports schema notes as SHACL and imports them into another vault with a rep
     'Types/Company.md': '---\nschema: {}\n---\n',
     'Alice.md': '---\ntype: Person\n---\n',
   });
-  const r = await tg(v, 'schema', 'export', 'out/shapes.ttl');
+  const r = await tg(v, 'ontology', 'export', 'out/shapes.ttl');
   expect(r.code).toBe(0);
   expect(r.out).toBe('Exported 2 types and 0 edge types from Types/ to out/shapes.ttl as SHACL.\n');
   const ttl = readFileSync(join(v, 'out/shapes.ttl'), 'utf8');
   expect(ttl).toContain(':PersonShape\n    a sh:NodeShape ;');
-  expect((await tg(v, 'schema', 'export', 'again.ttl')).code).toBe(0);
+  expect((await tg(v, 'ontology', 'export', 'again.ttl')).code).toBe(0);
   expect(readFileSync(join(v, 'again.ttl'), 'utf8')).toBe(ttl);
 
   const empty = folder({ 'Note.md': '# Hi\n' });
-  const e = await tg(empty, 'schema', 'export', 'shapes.ttl');
+  const e = await tg(empty, 'ontology', 'export', 'shapes.ttl');
   expect(e).toEqual({ code: 2, out: '', err: 'No ontology declared: Types/ has no schema notes. Run tg init to install one of the packaged ontologies, or add schema notes to Types/.\n' });
   expect(existsSync(join(empty, 'shapes.ttl'))).toBe(false);
   const unreadable = await tg(folder({ 'Types/plain.md': '# Notes\n', 'Types/broken.md': '---\nschemas: [unclosed\n---\n' }), 'schema', 'export', 'shapes.ttl');
@@ -57,18 +57,43 @@ it('exports schema notes as SHACL and imports them into another vault with a rep
   expect(existsSync(join(empty, 'shapes.ttl'))).toBe(false);
 
   const target = folder({});
-  const i = await tg(target, 'schema', 'import', join(v, 'out/shapes.ttl'), '--layout', 'single', '--into', 'Org');
+  const i = await tg(target, 'ontology', 'import', join(v, 'out/shapes.ttl'), '--layout', 'single', '--into', 'Org');
   expect(i.code).toBe(0);
   expect(i.out).toContain('created Types/Org.md (Company, Person)');
   expect(i.out).toContain('Drop report: everything was imported.');
   expect(readFileSync(join(target, 'Types/Org.md'), 'utf8')).toBe('---\nschemas:\n  Company: {}\n  Person:\n    properties:\n      email: {required: true}\n    edges: {worksAt: Company}\n---\n');
 
   writeFileSync(join(target, 'bad.ttl'), '@prefix sh: <http://www.w3.org/ns/shacl#> .\n<urn:x:S> sh:targetClass <urn:x:T> ; sh:closed true .\n');
-  const d = await tg(target, 'schema', 'import', 'bad.ttl', '--json');
+  const d = await tg(target, 'ontology', 'import', 'bad.ttl', '--json');
   expect(d.code).toBe(0);
   expect(JSON.parse(d.out).dropped).toEqual([{ shape: 'T', construct: 'sh:closed' }]);
-  expect((await tg(target, 'schema', 'import', 'missing.ttl')).code).toBe(2);
-  expect((await tg(target, 'schema', 'convert', 'x')).code).toBe(2);
+  expect((await tg(target, 'ontology', 'import', 'missing.ttl')).code).toBe(2);
+  expect((await tg(target, 'ontology', 'convert', 'x')).code).toBe(2);
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology listing#Schema alias]] {since: "2026-12-11", level: unit}
+// @lat: [[tests/tg-ontology#Ontology listing#Schema alias]]
+// @tg: verifies:: [[openspec:tg-cli#Schema is an alias of ontology#Schema alias]]
+it('runs tg schema and its sub-commands as tg ontology', async () => {
+  const v = folder({
+    'lat.md/notes.md': '---\ntype: Person\n---\n# Notes\n\nAlice.\n\n- worksAt:: [[notes]]\n',
+    'Types/Person.md': '---\nschema:\n  properties: {email: {required: true}}\n  edges: {worksAt: Company}\n---\n',
+    'Types/Company.md': '---\nschema: {}\n---\n',
+  });
+  for (const sub of [[], ['check']]) {
+    const viaAlias = await tg(v, 'schema', ...sub, '--json');
+    const viaName = await tg(v, 'ontology', ...sub, '--json');
+    expect(viaAlias).toEqual(viaName);
+  }
+  expect(JSON.parse((await tg(v, 'schema', '--json')).out).types.map((t: { type: string }) => t.type)).toEqual(['Company', 'Person']);
+  expect((await tg(v, 'schema', 'export', 'a.ttl')).code).toBe(0);
+  expect((await tg(v, 'ontology', 'export', 'b.ttl')).code).toBe(0);
+  expect(readFileSync(join(v, 'a.ttl'), 'utf8')).toBe(readFileSync(join(v, 'b.ttl'), 'utf8'));
+  const usage = await tg(v, 'schema', 'export');
+  expect(usage.code).toBe(2);
+  expect(usage.err).toMatch(/^usage: tg ontology export <out\.ttl>/);
+  const aliases = await tg(v, 'help', 'aliases', '--no-color');
+  expect(aliases.out).toMatch(/Command aliases:\n {3}schema +tg ontology\n/);
 });
 
 // @tg: verifies:: [[tests/owl-export#Export from the CLI as OWL]] {level: unit}

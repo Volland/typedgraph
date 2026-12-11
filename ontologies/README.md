@@ -31,4 +31,4 @@ Put the `Types/` notes of every ontology you want into one schema folder, togeth
 
 ## Take it elsewhere
 
-`tg schema export shapes.ttl --vault <folder>` writes any of them as SHACL, and `tg schema import` turns SHACL shapes back into schema notes.
+`tg ontology export shapes.ttl --vault <folder>` writes any of them as SHACL, and `tg ontology import` turns SHACL shapes back into schema notes.

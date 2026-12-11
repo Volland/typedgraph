@@ -466,7 +466,7 @@ export function exitCodeRows(exitCodes: Record<number, StyledText>): Row[] {
  * the help topics among them under `Additional help topics:`, arguments,
  * options (those without a group, then a section per option group, sorted by name, then the deprecated ones), then
  * the global options it does not override, then its exit codes, then its `See also:` entries (`seeAlsoRows`, described
- * by what `resolve` finds), all in one aligned column. `path` is how it is called (`['schema', 'export']`).
+ * by what `resolve` finds), all in one aligned column. `path` is how it is called (`['ontology', 'export']`).
  * The arguments, options, exit codes and `See also:` entries of a command with a main command (`subCommands['']`) are
  * those of the main command; a command declares exit codes or `See also:` entries on itself when its main command does not.
  */

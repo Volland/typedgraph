@@ -39,7 +39,7 @@ Test specifications whose leaf sections must each be referenced by exactly one `
 - [[code-layer]] — derived code nodes, modes, queries and rendering
 - [[tg-vault]] — lat.md folder in a vault, export and import
 - [[okf-compat]] — OKF links, link edges, OKF export and conformance check
-- [[shacl-interop]] — SHACL export, import, round trip and the tg schema commands
+- [[shacl-interop]] — SHACL export, import, round trip and the tg ontology export and import commands
 - [[owl-export]] — OWL 2 export of schemas, its DL declarations and loss report
 - [[owl-import]] — OWL 2 import into schema notes, the round trip and the import loss report
 - [[tgs-spec]] — Typed Graph Schema conformance examples and JSON Schema

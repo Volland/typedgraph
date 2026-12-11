@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@typedgraph/core';
 import { exportOwl, importOwl, type OwlImport } from '@typedgraph/core/src/owl.js';
 import { exportShacl, importShacl, planImport, type ExistingNote, type ShaclImport } from '@typedgraph/core/src/shacl.js';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
@@ -143,7 +143,7 @@ const IMPORT_FLAGS = flags({
 });
 
 /**
- * Run a `schema` sub-command on its Turtle file, in the vault and schema folder its options name; a missing file
+ * Run an `ontology export` or `ontology import` sub-command on its Turtle file, in the vault and schema folder its options name; a missing file
  * or a bad folder is a usage error.
  */
 function inSchemaFolder<F extends Record<string, FlagInfo> & typeof BASE_FLAGS>(
@@ -158,7 +158,7 @@ function inSchemaFolder<F extends Record<string, FlagInfo> & typeof BASE_FLAGS>(
     run(ctx, args, flags) {
       const [target] = args;
       if (!target) {
-        ctx.err(`usage: ${usageText(cmd(), ['schema', cmd().name])}\n`);
+        ctx.err(`usage: ${usageText(cmd(), ['ontology', cmd().name])}\n`);
         return EXIT_ERROR;
       }
       const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
@@ -176,39 +176,31 @@ function inSchemaFolder<F extends Record<string, FlagInfo> & typeof BASE_FLAGS>(
   }).run!;
 }
 
-const schemaExport: Command = {
+/** `tg ontology export`: the schema notes as SHACL shapes or an OWL ontology. */
+export const exportCommand: Command = {
   name: 'export',
   summary: 'Export the schema notes as SHACL shapes or an OWL ontology',
-  seeAlso: [{ type: 'command', target: ['schema', 'import'] }],
+  seeAlso: [{ type: 'command', target: ['ontology', 'import'] }],
   args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, complete: 'file', description: 'Turtle file to write' }],
   flags: EXPORT_FLAGS,
   exitCodes: {
     [EXIT_OK]: 'shapes exported',
     [EXIT_ERROR]: 'usage error, the vault is not a directory or the schema folder is bad',
   },
-  run: inSchemaFolder(() => schemaExport, EXPORT_FLAGS, runExport),
+  run: inSchemaFolder(() => exportCommand, EXPORT_FLAGS, runExport),
 };
 
-const schemaImport: Command = {
+/** `tg ontology import`: SHACL shapes or an OWL ontology into schema notes. */
+export const importCommand: Command = {
   name: 'import',
   summary: 'Import SHACL shapes or an OWL ontology into schema notes',
   args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, complete: 'file', description: 'Turtle file to read' }],
   flags: IMPORT_FLAGS,
-  seeAlso: [{ type: 'command', target: ['schema', 'export'] }],
+  seeAlso: [{ type: 'command', target: ['ontology', 'export'] }],
   exitCodes: {
     [EXIT_OK]: 'shapes imported',
     [EXIT_FINDINGS]: st`some schema notes were left unchanged because they declare more than the import (use ${st.flag('--force')})`,
     [EXIT_ERROR]: 'usage error, an unreadable Turtle file or a bad schema folder',
   },
-  run: inSchemaFolder(() => schemaImport, IMPORT_FLAGS, runImport),
+  run: inSchemaFolder(() => importCommand, IMPORT_FLAGS, runImport),
 };
-
-export const schema = command({
-  name: 'schema',
-  summary: 'Export schema notes as SHACL or OWL, or import SHACL or OWL into schema notes',
-  group: 'Ontology and schema',
-  subCommands: { export: schemaExport, import: schemaImport },
-  noProject: true,
-});
-
-register(schema);

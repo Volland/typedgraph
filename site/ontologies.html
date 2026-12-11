@@ -188,8 +188,8 @@
     <p>The rules that keep it that way: each type and edge type is declared by one ontology only (the reader reports a duplicate and uses the first by path). An ontology that needs another's types builds on it and ships it in its download, as Requirements and Team build on Code. A type that others build on leaves its outgoing edges open, so their edge types can start at it. In a project set up with <code>tg init</code>, <code>core-types.md</code> and <code>code-types.md</code> are already there under the same names, so copying a download's <code>Types/</code> folder replaces them instead of declaring anything twice.</p>
 
     <h2>Use it from a project or another tool</h2>
-<pre>tg schema export shapes.ttl --vault path/to/vault     # any ontology as W3C SHACL
-tg schema import shapes.ttl --vault path/to/vault     # SHACL shapes back into schema notes</pre>
+<pre>tg ontology export shapes.ttl --vault path/to/vault   # any ontology as W3C SHACL
+tg ontology import shapes.ttl --vault path/to/vault   # SHACL shapes back into schema notes</pre>
     <p>In a code repository, <code>tg init</code> installs the smaller code ontology with <code>lat.md/</code>. To use a gallery ontology there instead, keep its <code>Types/</code> notes in a folder such as <code>ontology/</code> and pass <code>--schema-folder ontology</code>. The format is the open <a href="spec/tgs/v0.1/">Typed Graph Schema</a>, so other tools can read it.</p>
 
     <h2>Make it yours</h2>

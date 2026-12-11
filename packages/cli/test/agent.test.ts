@@ -360,7 +360,7 @@ it('installs the ontology note, schema in Types/ and templates, and the project 
   const checked = await tg(dir, ['check']);
   expect(checked.err + checked.out).not.toContain('broken');
   expect(checked.code).toBe(0);
-  const exported = await tg(dir, ['schema', 'export', 'shapes.ttl', '--json']);
+  const exported = await tg(dir, ['ontology', 'export', 'shapes.ttl', '--json']);
   const report = JSON.parse(exported.out) as { types: number; edgeTypes: number; diagnostics: unknown[] };
   // Ten edge types of the code ontology and three of the shared core it uses.
   expect(report).toMatchObject({ types: 6, edgeTypes: 13, diagnostics: [] });

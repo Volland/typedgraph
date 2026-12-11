@@ -12,6 +12,10 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
   - `--json` prints an indented array of `{relativePath, types, edgeTypes}` with the names each note declares.
 - **`tg ontology types` and `tg ontology edgeTypes`.** Print the declared type or edge type names, one per line. `edgeTypes` is also `edgetypes`. `--plain` fixes that format for scripts, and `--json` prints the `types` or `edgeTypes` part of `tg ontology --json`.
 
+### Changed
+
+- **`tg schema` is `tg ontology`.** SHACL export and import moved to `tg ontology export` and `tg ontology import`, and `tg schema` is now an alias of `tg ontology`, since the ontology and the schema are the same declarations: `tg schema export` and `tg schema import` keep working, and `tg schema` and `tg schema check` list and check the ontology.
+
 ## 0.39.1 — 2026-12-15
 
 Two fixes to CLI help, contributed by Lukas Waslowski ([@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7)). Thank you!

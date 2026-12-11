@@ -6,10 +6,10 @@ Exchanges vault schemas with the RDF world: exports schema notes as W3C SHACL sh
 ## Requirements
 
 ### Requirement: Export schemas as SHACL
-The system SHALL export every type and edge type in the schema folder as one SHACL document in Turtle, from the CLI (`tg schema export <out.ttl> --format shacl [--vault dir] [--base iri]`) and from a plugin command, the output SHALL be deterministic so unchanged schemas produce byte-identical files, and the document SHALL declare the base prefix and only those other prefixes that its terms use.
+The system SHALL export every type and edge type in the schema folder as one SHACL document in Turtle, from the CLI (`tg ontology export <out.ttl> --format shacl [--vault dir] [--base iri]`, also `tg schema export`) and from a plugin command, the output SHALL be deterministic so unchanged schemas produce byte-identical files, and the document SHALL declare the base prefix and only those other prefixes that its terms use.
 
 #### Scenario: Export from the CLI
-- **WHEN** the user runs `tg schema export shapes.ttl --format shacl` in a vault with `Person` and `Company` schemas
+- **WHEN** the user runs `tg ontology export shapes.ttl --format shacl` in a vault with `Person` and `Company` schemas
 - **THEN** `shapes.ttl` contains one node shape per type and parses as valid Turtle
 
 #### Scenario: Deterministic output
@@ -65,7 +65,7 @@ The system SHALL keep what SHACL cannot express as annotations in the `tgs:` nam
 - **THEN** the Person shape carries `tgs:template` with the link and the Note shape carries `tgs:templateBody` with the note body
 
 ### Requirement: Import SHACL into schema notes
-The system SHALL import a SHACL Turtle file into the schema folder from the CLI (`tg schema import <file.ttl> [--vault dir] [--schema-folder Types] [--layout auto|per-type|single] [--into name] [--force] [--base iri]`) and from a plugin command. The default layout `auto` SHALL group types by `tgs:note` when present and otherwise create one note per type; `per-type` SHALL create one note per type; `single` SHALL put all types in one note. A type already declared in the vault SHALL be written to the note that declares it. Updating SHALL replace only the schema declarations of the imported types and keep each note's body and other frontmatter.
+The system SHALL import a SHACL Turtle file into the schema folder from the CLI (`tg ontology import <file.ttl> [--vault dir] [--schema-folder Types] [--layout auto|per-type|single] [--into name] [--force] [--base iri]`, also `tg schema import`) and from a plugin command. The default layout `auto` SHALL group types by `tgs:note` when present and otherwise create one note per type; `per-type` SHALL create one note per type; `single` SHALL put all types in one note. A type already declared in the vault SHALL be written to the note that declares it. Updating SHALL replace only the schema declarations of the imported types and keep each note's body and other frontmatter.
 
 #### Scenario: One note per type
 - **WHEN** the user imports a file with shapes for `Person` and `Company`

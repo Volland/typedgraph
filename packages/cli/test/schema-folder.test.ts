@@ -115,9 +115,9 @@ describe('commands that read the schema', () => {
     expect((await tg(broken, ['validate', '--schema-only'])).code).toBe(1);
     expect((await tg(broken, ['validate', '--schema-only', '--schema-folder', 'Ontology'])).code).toBe(1);
     expect((await tg(broken, ['validate', '--schema-only', '--schema-folder', 'Types', '--ignore', 'missing-ontology'])).code).toBe(0);
-    const exported = await tg(dir, ['schema', 'export', join(dir, 'out.ttl'), '--json']);
+    const exported = await tg(dir, ['ontology', 'export', join(dir, 'out.ttl'), '--json']);
     expect(JSON.parse(exported.out)).toMatchObject({ types: 3, edgeTypes: 1 });
-    expect((await tg(dir, ['schema', 'export', join(dir, 'empty.ttl'), '--schema-folder', 'Nothing', '--json'])).code).toBe(2);
+    expect((await tg(dir, ['ontology', 'export', join(dir, 'empty.ttl'), '--schema-folder', 'Nothing', '--json'])).code).toBe(2);
     const migrated = await tg(dir, ['migrate', '--dry-run', '--json', '--no-setup', '--no-since', '--force']);
     expect(migrated.code).toBe(0);
     expect(JSON.parse(migrated.out).edges).toEqual([expect.objectContaining({ type: 'motivated_by' })]);
@@ -128,7 +128,7 @@ describe('commands that read the schema', () => {
   // @tg: verifies:: [[openspec:tg-cli#Schema folder#Folder outside the project]]
   it('refuses a schema folder outside the project in every command that takes the flag', async () => {
     const dir = project({ ...DOCS, 'Types/code-types.md': SCHEMA });
-    const commands = [['cypher', 'RETURN 1'], ['ontology'], ['ontology', 'check'], ['validate'], ['schema', 'export', 'x.ttl'], ['migrate', '--dry-run'], ['init', '--yes', '--dry-run', '--no-update-check'], ['upgrade', '--dry-run', '--no-update-check']];
+    const commands = [['cypher', 'RETURN 1'], ['ontology'], ['ontology', 'check'], ['validate'], ['ontology', 'export', 'x.ttl'], ['migrate', '--dry-run'], ['init', '--yes', '--dry-run', '--no-update-check'], ['upgrade', '--dry-run', '--no-update-check']];
     for (const args of commands) {
       const r = await tg(dir, [...args, '--schema-folder', '../up']);
       expect(r.code, args.join(' ')).toBe(2);
