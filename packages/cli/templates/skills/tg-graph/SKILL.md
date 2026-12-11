@@ -87,8 +87,8 @@ MATCH (r:Requirement {status: "pending"}) RETURN r.change, r.requirement
 
 The ontology is a graph too. `tg ontology cypher "<query>"` (MCP: `tg_cypher` with `ontology: "only"`) queries it alone; `tg cypher --ontology` (MCP: `ontology: "join"`) adds it to the docs and code with an `instance_of` edge from each typed node to its type (`inferred: true` for a supertype).
 
-- Nodes, all `SchemaDeclaration` with `name`, `description`, `iri` and `note` (the schema note): `SchemaType` (`declared`, `builtin`, `abstract`, `openEdges`, `aliases`), `SchemaEdgeType` (`inverse`, `symmetric`), `SchemaProperty` (`kind`, `many`, `required`, `values`, `default`), `SchemaElement`, `SchemaSection` and `SchemaEdgeRule` (one entry of a type's `edges` list: `many`, `required`).
-- Edges: `subtype_of`, `has_property`, `has_attribute`, `has_element`, `has_section`, `element_type`, `allows_edge`, `rule_edge_type`, `rule_target`, `edge_from`, `edge_to`, `inverse_of`, `instance_of`. A type holds only what it declares: reach inherited parts with `(t)-[:subtype_of*0..]->()-[:has_property]->(p)`.
+- Nodes, all `SchemaDeclaration` with `name`, `description`, `iri` and `note` (the schema note): `SchemaType` (`declared`, `builtin`, `abstract`, `openEdges`, `aliases`), `SchemaEdgeType` (`inverse`, `symmetric`), `SchemaProperty` (`kind`, `many`, `required`, `values`, `default`), `SchemaElement`, `SchemaSection` and `SchemaEdgeRule` (one entry of a type's `edges` list: `many`, `required`). `SchemaFile` (`name`, `file`) is a schema note itself, not a declaration.
+- Edges: `subtype_of`, `has_property`, `has_attribute`, `has_element`, `has_section`, `element_type`, `allows_edge`, `rule_edge_type`, `rule_target`, `edge_from`, `edge_to`, `inverse_of`, `declared_by` (type or edge type to its `SchemaFile`), `instance_of`. A type holds only what it declares: reach inherited parts with `(t)-[:subtype_of*0..]->()-[:has_property]->(p)`.
 
 ```cypher
 // Edge types that may start at a Decision, with where they may end

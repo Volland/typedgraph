@@ -73,6 +73,13 @@ schemas:
       rule_edge_type: {target: SchemaEdgeType, required: true, many: false}
       rule_target: SchemaType
     visualization: {color: "#64748b", shape: hexagon}
+  SchemaFile:
+    description: A schema note, the file in the schema folder that declares types and edge types. Not a declaration itself; what it declares points at it with declared_by.
+    uri: "owl:Ontology"
+    properties:
+      name: {kind: text, required: true, description: "The file name without its extension."}
+      file: {kind: text, required: true, description: "The path of the schema note."}
+    visualization: {color: "#78716c", shape: rectangle}
 edgeTypes:
   subtype_of:
     description: The type is a kind of the other (is, TGS 0.7) and inherits its properties, edges, elements and sections.
@@ -138,6 +145,11 @@ edgeTypes:
     from: SchemaEdgeType
     to: SchemaEdgeType
     uri: "owl:inverseOf"
+  declared_by:
+    description: The schema note that declares the type or edge type; an inverse name points at the note of the edge type it reverses. Built-in and undeclared types have none.
+    from: [SchemaType, SchemaEdgeType]
+    to: SchemaFile
+    uri: "rdfs:isDefinedBy"
   instance_of:
     description: "A node of the data graph has this type, as a label it carries. Only in a graph that joins the data with its ontology."
     to: SchemaType
@@ -148,5 +160,7 @@ edgeTypes:
 The schema ontology: the ontology itself as a graph. Every type, edge type, property, element, section and edge rule a schema note declares is a node, and how they relate (subtyping, endpoints, inverses, what a type holds) are typed edges.
 
 `tg ontology cypher` queries this graph built from the project's schema folder, and `tg cypher --ontology` joins it to the docs and code with an `instance_of` edge from each typed node to its type. A query can then ask the ontology questions, such as which types require an `owner` property, and join them with the data, such as which decisions nothing motivates although the ontology allows it.
+
+Each type and edge type points with `declared_by` at the `SchemaFile` that declares it, so a query can group the ontology by file.
 
 Names start with `Schema` so they never collide with a domain ontology or with the built-in `Section` label. A type holds only what it declares itself; what it inherits is reached through `subtype_of`, as in `(t)-[:subtype_of*0..]->()-[:has_property]->(p)`.
