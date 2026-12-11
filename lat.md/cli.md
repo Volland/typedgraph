@@ -177,6 +177,8 @@ Docs carry typed edges too: a line `- motivated_by:: [[constraints#GDPR]] {since
 
 `tg ontology` lists the types and edge types declared in `Types/` with their properties and endpoints, so agents discover the vocabulary on the fly instead of guessing.
 
+`tg ontology cypher <query>` queries the same ontology as a graph, and `tg cypher --ontology` joins that graph to the docs and code ([[schema-graph]]).
+
 It lives in `packages/cli/src/commands/ontology.mts` and is also the MCP tool `tg_ontology`.
 
 `tg ontology check` builds the section graph with annotated code and reports typed edges whose name is not declared (with the closest name: same letters ignoring case and separators, else within three edits), whose source or target types the edge type's `from` or `to` exclude (untyped sections are skipped), and whose properties are undeclared or out of range. It also reports `unknown-type`: the schema notes' declaration findings, and each doc file typed with an undeclared type, once per file and type with the closest declared name ([[graph-model#Unknown type names]]); code, spec and element nodes are left to their declarations. `contains`, `references`, `id` and the test-call `test` property are ignored. Exit 1 on findings; `tg check` is untouched, so lat.md parity holds. The instruction block, Cursor rules, the five skills, the ontology guide, the OpenSpec patches and the OpenSpec config rules all teach this loop: `tg ontology`, typed files and typed edges with properties, then `tg check` and `tg ontology check`.

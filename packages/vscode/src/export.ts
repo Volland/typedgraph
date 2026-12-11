@@ -12,7 +12,7 @@ export interface HtmlExport {
   /** Node positions in the panel, so the page shows the same layout without running one. */
   positions: Record<string, { x: number; y: number }>;
   theme: ExportTheme;
-  scope: 'file' | 'project';
+  scope: GraphScope;
   omitted: number;
   limit: number;
   date: Date;
@@ -67,7 +67,10 @@ aside h2{margin:0 0 6px;font-size:14px}aside dt{color:${t.muted};font-size:11px;
 `;
 }
 
+/** What the graph panel shows: the active file's neighborhood, the whole project, or the ontology as a graph. */
+export type GraphScope = 'file' | 'project' | 'ontology';
+
 /** Default file name for a save dialog: `typegraph-<scope>-<yyyy-mm-dd>.<ext>`. */
-export function exportFileName(scope: 'file' | 'project', ext: 'html' | 'pdf', date: Date): string {
-  return `typegraph-${scope === 'project' ? 'project' : 'file'}-${date.toISOString().slice(0, 10)}.${ext}`;
+export function exportFileName(scope: GraphScope, ext: 'html' | 'pdf', date: Date): string {
+  return `typegraph-${scope}-${date.toISOString().slice(0, 10)}.${ext}`;
 }

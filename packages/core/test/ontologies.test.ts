@@ -53,8 +53,8 @@ function check(notes: NoteInput[]) {
 }
 
 describe('ontology gallery', () => {
-  it('has the eight ontologies and the shared core', () => {
-    expect(ALL).toEqual(['agents', 'code', 'core', 'library', 'manuscript', 'okf', 'requirements', 'team', 'zettelkasten']);
+  it('has the nine ontologies and the shared core', () => {
+    expect(ALL).toEqual(['agents', 'code', 'core', 'library', 'manuscript', 'okf', 'requirements', 'schema', 'team', 'zettelkasten']);
   });
 
   // @tg: verifies:: [[tests/ontology-gallery#Same files as tg]] {since: "2026-11-18", level: unit}

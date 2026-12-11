@@ -3,6 +3,12 @@
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
 ## Unreleased
+### Added
+- **The ontology as a graph.** Every type, edge type, property, element, section and edge rule a schema note declares is now a node, typed by the new `schema` ontology in `ontologies/schema/` (`SchemaType`, `SchemaEdgeType`, `SchemaProperty`, ... with edges such as `subtype_of`, `has_property`, `allows_edge`, `edge_from`, `edge_to` and `inverse_of`). Each type and edge type points with `declared_by` (`rdfs:isDefinedBy`) at the `SchemaFile` that declares it.
+  - `tg ontology cypher "<query>"` queries the ontology alone; `tg cypher --ontology` joins it to docs and code with an `instance_of` edge from each typed node to its type (`inferred: true` for supertypes).
+  - MCP: `tg_cypher` takes `ontology: "only" | "join"`; the sidecar's `cypher_query` and `POST /query` take `ontology: "off" | "join" | "only"`.
+  - Obsidian: `graph-query` blocks take `ontology: off | join | only`, and the graph view has an Ontology selector.
+  - VS Code: the graph panel has an Ontology scope and the command "Typed Graph: Open Ontology Graph".
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
 

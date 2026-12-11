@@ -22,7 +22,7 @@ The Backlinks view lists, for the active file, what points at it, grouped by edg
 
 ## Graph webview
 
-A webview renders the active file's neighborhood, or the whole project, with the shared renderer, using VS Code theme colors.
+A webview renders the active file's neighborhood, the whole project or the ontology, with the shared renderer, using VS Code theme colors.
 
 The extension host owns the graph and posts plain element data; the webview bundle runs `graph-ui`, because Cytoscape needs a DOM. [[packages/vscode/src/graph-session.ts#GraphSession]] merges the active file's neighborhood with the neighborhoods of expanded nodes, so expansions survive refreshes of the same file and vanish when their nodes do. Switching the active file clears them, as Obsidian does; when no text editor is active, for example while the webview has focus, the session keeps the last file and its expansions. Opening the panel shows the session the active file first, because the new panel takes focus before it reports ready; an empty graph says why in the toolbar note. Nodes use the built-in type styles only: the webview passes no schema-note or settings styles to the styler. Expand is right-click or long-press, open is double-click, the same as the Obsidian leaf.
 
@@ -30,7 +30,7 @@ The extension host owns the graph and posts plain element data; the webview bund
 
 The graph panel can draw every node and edge of the index instead of the active file's neighborhood, so a project's shape is visible at once.
 
-[[packages/graph-ui/src/view-state.ts#projectElements]] returns all nodes and edges, or, past `typegraph.fullGraphLimit` (default 2000), the most connected nodes (ties broken by id, so the choice is stable) with only the edges among them and a count of what was left out. [[packages/vscode/src/graph-session.ts#GraphSession]] has a scope: `file` (the default, and what `typegraph.openGraph` selects) or `project`, which ignores the active file and expansions and refreshes with file changes like the neighborhood does. `typegraph.openFullGraph` selects `project`; a toolbar at the top of the webview (Active file, Whole project, a size note that says when nodes were left out, and the export buttons) switches it by posting a `scope` message. The panel keeps its context while hidden, so layout survives tab switches.
+[[packages/graph-ui/src/view-state.ts#projectElements]] returns all nodes and edges, or, past `typegraph.fullGraphLimit` (default 2000), the most connected nodes (ties broken by id, so the choice is stable) with only the edges among them and a count of what was left out. [[packages/vscode/src/graph-session.ts#GraphSession]] has a scope: `file` (the default, and what `typegraph.openGraph` selects) or `project`, which ignores the active file and expansions and refreshes with file changes like the neighborhood does. `typegraph.openFullGraph` selects `project`; a toolbar at the top of the webview (Active file, Whole project, a size note that says when nodes were left out, and the export buttons) switches it by posting a `scope` message. The panel keeps its context while hidden, so layout survives tab switches. A third scope, `ontology` (the Ontology button, or `typegraph.openOntologyGraph`), draws the schema graph of the workspace's schema folder with the same cap ([[schema-graph#Hosts]]).
 
 ## Graph export
 

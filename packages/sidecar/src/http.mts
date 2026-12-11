@@ -85,11 +85,11 @@ function parse(raw: string, hint: string): Record<string, unknown> {
  */
 // @tg: implements:: [[sidecar#Interfaces]] {since: "2026-10-03"}
 // @lat: [[sidecar#Interfaces]]
-// @tg: implements:: [[openspec:sidecar-mcp-graphrag#MCP authentication]]
-// @tg: implements:: [[openspec:sidecar-mcp-graphrag#REST parity for hybrid retrieve]]
-// @tg: implements:: [[openspec:sidecar-service#Bounded request handling]]
-// @tg: implements:: [[openspec:sidecar-service#REST API]]
-// @tg: implements:: [[openspec:sidecar-service#Vector search over REST]]
+// @tg: implements:: [[openspec:sidecar-mcp-graphrag#MCP authentication]] {reviewed: "fp:16f66aad4a6b"}
+// @tg: implements:: [[openspec:sidecar-mcp-graphrag#REST parity for hybrid retrieve]] {reviewed: "fp:16f66aad4a6b"}
+// @tg: implements:: [[openspec:sidecar-service#Bounded request handling]] {reviewed: "fp:16f66aad4a6b"}
+// @tg: implements:: [[openspec:sidecar-service#REST API]] {reviewed: "fp:16f66aad4a6b"}
+// @tg: implements:: [[openspec:sidecar-service#Vector search over REST]] {reviewed: "fp:16f66aad4a6b"}
 export function createApi(config: Config, sync: VaultSync, log: Logger = () => {}, extras: ApiExtras = {}, ops?: Ops): Server {
   const redact = redactor(config.token);
   if (!ops) throw new Error('createApi needs the shared operations');
@@ -122,9 +122,9 @@ export function createApi(config: Config, sync: VaultSync, log: Logger = () => {
         });
       }
       case 'POST /query':
-        // @tg: implements:: [[ladybug-mirror#Hosted by the sidecar]] {since: "2026-10-03"}
+        // @tg: implements:: [[ladybug-mirror#Hosted by the sidecar]] {since: "2026-10-03", reviewed: "fp:f3d22cefc493"}
         // @lat: [[ladybug-mirror#Hosted by the sidecar]]
-        return send(res, 200, await ops.cypher(parse(await readBody(req, config.maxBodyBytes), '{"query": "...", "params": {}}')));
+        return send(res, 200, await ops.cypher(parse(await readBody(req, config.maxBodyBytes), '{"query": "...", "params": {}, "ontology": "off"}')));
       case 'POST /search':
         return send(res, 200, await ops.search(parse(await readBody(req, config.maxBodyBytes), '{"query": "...", "target": "nodes", "k": 5}')));
       case 'POST /retrieve':

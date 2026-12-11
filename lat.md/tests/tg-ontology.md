@@ -59,6 +59,18 @@ A doc file typed `Constriant` is reported with the suggestion `Constraint`, and 
 
 Declared edges with allowed endpoints and properties pass with exit 0, plain wiki links and `@lat:` comments are ignored, and a project with no ontology has nothing to check.
 
+## Ontology as a graph
+
+The ontology is queried as a graph, alone or joined with the docs, as [[schema-graph]] describes.
+
+### Schema graph queried
+
+`tg ontology cypher` returns the types `motivated_by` may end at, shows a property's allowed values in its table, finds no `Section` nodes, and exits 2 on a syntax error.
+
+### Joined with the docs
+
+`tg cypher --ontology` takes each typed section to its declared `SchemaType` through `instance_of` and checks a written edge against the edge type's `edge_from`; without the flag there are no schema nodes.
+
 ## Ontology-aware guidance
 
 The instructions, skills and OpenSpec guidance teach the ontology.

@@ -1,6 +1,6 @@
-import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, type CodeMode, type QueryResult, type Value } from '@typedgraph/core';
+import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, joinSchemaGraph, resultToJson, schemaGraph, type CodeMode, type GraphView, type QueryResult, type SchemaSet, type Value } from '@typedgraph/core';
 import { parseYaml } from '@typedgraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
@@ -28,6 +28,7 @@ export const cypher = command({
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query (words are joined)' }],
   flags: {
     code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: 'code nodes to add to the graph (default: TG_CODE, else annotated)' },
+    ontology: { kind: 'bool', description: 'join the ontology as a graph (SchemaType, SchemaEdgeType, ...) with an instance_of edge from each typed node to its type' },
     'schema-folder': SCHEMA_FOLDER_FLAG,
   },
   run(ctx, args, flags) {
@@ -51,31 +52,40 @@ export const cypher = command({
       }
       throw e;
     }
-    let result: QueryResult;
-    try {
-      const mode = codeMode(flags.get('code'), ctx.env.TG_CODE);
-      const files = mode === 'off' ? [] : project.codeSources();
-      const schemas = project.schemas();
-      result = new BuiltinEngine(buildLatGraph(project.index(), { code: { mode, files }, specs: project.specIndex(), schemas, notes: project.noteFiles().map((path) => ({ path, text: project.text(path) ?? '' })), parseYaml }).graph, () => ({ timeoutMs: 10_000, schemas })).run(query);
-    } catch (e) {
-      if (e instanceof CypherError) {
-        ctx.err(`${e.message}${e.line > 0 ? ` (line ${e.line}, column ${e.column})` : ''}\n`);
-        return EXIT_ERROR;
-      }
-      throw e;
-    }
-    if (ctx.json) {
-      ctx.out(`${JSON.stringify(resultToJson(result))}\n`);
-      return EXIT_OK;
-    }
-    const cols = result.columns.map((c) => c.name);
-    const rows = result.rows.map((r) => r.map(cell));
-    const widths = cols.map((c, i) => Math.max(c.length, ...rows.map((r) => r[i]!.length)));
-    const line = (cells: string[]) => cells.map((c, i) => c.padEnd(widths[i]!)).join(' | ').trimEnd();
-    ctx.out(`${[line(cols), widths.map((w) => '-'.repeat(w)).join('-+-'), ...rows.map(line), '', `${rows.length} row${rows.length === 1 ? '' : 's'}`, ...(result.notices ?? [])].join('\n')}\n`);
-    return EXIT_OK;
+    const mode = codeMode(flags.get('code'), ctx.env.TG_CODE);
+    const files = mode === 'off' ? [] : project.codeSources();
+    const schemas = project.schemas();
+    const { graph } = buildLatGraph(project.index(), { code: { mode, files }, specs: project.specIndex(), schemas, notes: project.noteFiles().map((path) => ({ path, text: project.text(path) ?? '' })), parseYaml });
+    // With --ontology the schema graph joins in, with an instance_of edge from each typed node to its type.
+    const view: GraphView = flags.get('ontology') ? joinSchemaGraph(graph, schemaGraph(schemas), { writtenLabels: (id) => graph.writtenLabels(id) }) : graph;
+    return runQuery(ctx, view, query, schemas);
   },
 });
+
+/** Run a read-only query over `view` and print the result as a table, or as JSON with `--json`. */
+// @tg: implements:: [[openspec:schema-graph#Querying the ontology from the CLI]]
+export function runQuery(ctx: Ctx, view: GraphView, query: string, schemas: SchemaSet | undefined): number {
+  let result: QueryResult;
+  try {
+    result = new BuiltinEngine(view, () => ({ timeoutMs: 10_000, schemas })).run(query);
+  } catch (e) {
+    if (e instanceof CypherError) {
+      ctx.err(`${e.message}${e.line > 0 ? ` (line ${e.line}, column ${e.column})` : ''}\n`);
+      return EXIT_ERROR;
+    }
+    throw e;
+  }
+  if (ctx.json) {
+    ctx.out(`${JSON.stringify(resultToJson(result))}\n`);
+    return EXIT_OK;
+  }
+  const cols = result.columns.map((c) => c.name);
+  const rows = result.rows.map((r) => r.map(cell));
+  const widths = cols.map((c, i) => Math.max(c.length, ...rows.map((r) => r[i]!.length)));
+  const line = (cells: string[]) => cells.map((c, i) => c.padEnd(widths[i]!)).join(' | ').trimEnd();
+  ctx.out(`${[line(cols), widths.map((w) => '-'.repeat(w)).join('-+-'), ...rows.map(line), '', `${rows.length} row${rows.length === 1 ? '' : 's'}`, ...(result.notices ?? [])].join('\n')}\n`);
+  return EXIT_OK;
+}
 
 export const edges = command({
   name: 'edges',

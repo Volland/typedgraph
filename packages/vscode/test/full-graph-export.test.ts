@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { schemaGraph, schemasFromGraph } from '@typedgraph/core';
 import { buildHtml, exportFileName } from '../src/export';
 import { GraphSession } from '../src/graph-session';
 import { buildGraphPdf, sizeSummary, type Scene } from '../src/pdf';
@@ -55,6 +56,25 @@ it('draws every node and edge in the project scope, ignoring the active file, an
   expect(session.view(null).elements.nodes).toHaveLength(5);
   session.setScope('file');
   expect(session.view('notes/Carol.md').elements.nodes.map((n) => n.id).sort()).toEqual(['notes/Bob.md', 'notes/Carol.md']);
+});
+
+// @tg: verifies:: [[tests/vscode-extension#Whole project graph#Ontology scope]] {level: unit}
+// @lat: [[tests/vscode-extension#Whole project graph#Ontology scope]]
+// @tg: verifies:: [[openspec:schema-graph#Ontology graph in VS Code#Ontology scope]]
+it('draws the ontology as a graph in the ontology scope', async () => {
+  const dir = workspace({ ...FILES, 'Types/people.md': '---\nschemas:\n  Person: {properties: {born: date}}\nedgeTypes:\n  knows: {from: Person, to: Person}\n---\n' });
+  const idx = new WorkspaceIndex({ workspace: dir, roots: ['.'], ignore: ['node_modules'] });
+  await idx.load();
+  const session = new GraphSession(() => idx.graph, () => 2000, () => schemaGraph(schemasFromGraph(idx.graph, 'Types/')));
+  session.setScope('ontology');
+  const v = session.view('notes/Carol.md');
+  expect(v.scope).toBe('ontology');
+  const ids = v.elements.nodes.map((n) => n.id);
+  expect(ids).toEqual(expect.arrayContaining(['type:Person', 'edge:knows', 'type:Person/property:born', 'type:Section', 'file:Types/people.md']));
+  expect(ids.some((id) => id.startsWith('notes/'))).toBe(false);
+  expect(v.elements.edges.filter((e) => e.source === 'edge:knows').map((e) => e.type).sort()).toEqual(['declared_by', 'edge_from', 'edge_to']);
+  expect(exportFileName('ontology', 'pdf', new Date('2026-12-10T00:00:00Z'))).toBe('typegraph-ontology-2026-12-10.pdf');
+  expect(sizeSummary(3, 2, { scope: 'ontology', omitted: 0, limit: 2000 })).toBe('Ontology: 3 nodes, 2 edges');
 });
 
 // @tg: verifies:: [[tests/vscode-extension#Whole project graph#Limit keeps the most connected]] {since: "2026-10-14", level: unit}
@@ -186,6 +206,7 @@ it('contributes the three commands, their title-bar buttons and the limit settin
     expect(pkg.contributes.menus['view/title'].some((m) => m.command === c && m.when === 'view == typegraph.backlinks')).toBe(true);
   }
   expect(pkg.contributes.commands.find((c) => c.command === 'typegraph.openFullGraph')!.title).toBe('Typed Graph: Open Full Graph');
+  expect(pkg.contributes.commands.find((c) => c.command === 'typegraph.openOntologyGraph')!.title).toBe('Typed Graph: Open Ontology Graph');
   expect(pkg.contributes.configuration.properties['typegraph.fullGraphLimit']!.default).toBe(2000);
   expect(readFileSync(join(import.meta.dirname, '..', '.vscodeignore'), 'utf8')).toContain('!dist/viewer.js');
 });

@@ -183,6 +183,11 @@ it('serves the tools over MCP and tg_cypher returns the tagged result contract',
   expect(json.rows).toHaveLength(1);
   expect(json.rows[0]![0]).toMatchObject({ _type: 'node', labels: ['Section'] });
   expect(json.rows[0]![1]).toBe('Tokens');
+  // @tg: verifies:: [[openspec:schema-graph#Ontology graph for agents#CLI tool]]
+  const only = (await client.callTool({ name: 'tg_cypher', arguments: { query: 'MATCH (t:SchemaType {builtin: true}) RETURN count(t)', ontology: 'only' } })) as { content: { text: string }[] };
+  expect((JSON.parse(only.content[0]!.text) as { rows: unknown[][] }).rows).toEqual([[3]]);
+  const joined = (await client.callTool({ name: 'tg_cypher', arguments: { query: "MATCH (a:Section {title: 'Login'})-[:instance_of]->(t:SchemaType) RETURN t.name", ontology: 'join' } })) as { content: { text: string }[] };
+  expect((JSON.parse(joined.content[0]!.text) as { rows: unknown[][] }).rows).toEqual([['Section']]);
   const check = (await client.callTool({ name: 'tg_check', arguments: {} })) as { content: { text: string }[]; isError?: boolean };
   expect(check.content[0]!.text).toContain('All checks passed');
 });

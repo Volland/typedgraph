@@ -1,7 +1,7 @@
 # ontology-gallery Specification
 
 ## Purpose
-Ships ready-made Typed Graph ontologies (`zettelkasten`, `library`, `manuscript`, `code`, `requirements`, `team`, `agents`, `okf` and the shared `core`) as plain Markdown vaults that load on their own, compose with each other and are offered for download on the website.
+Ships ready-made Typed Graph ontologies (`zettelkasten`, `library`, `manuscript`, `code`, `requirements`, `team`, `agents`, `okf`, `schema` and the shared `core`) as plain Markdown vaults that load on their own, compose with each other and are offered for download on the website.
 
 ## Requirements
 
