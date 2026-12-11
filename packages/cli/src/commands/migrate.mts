@@ -464,10 +464,10 @@ function summary(plan: MigrationPlan): string[] {
   ];
 }
 
-// @tg: implements:: [[openspec:tg-migrate#Migrate command]] {reviewed: "fp:1c03d0168eb4"}
-// @tg: implements:: [[openspec:tg-migrate#Migration safety]] {reviewed: "fp:1c03d0168eb4"}
-// @tg: implements:: [[openspec:tg-migrate#Migration report]] {reviewed: "fp:1c03d0168eb4"}
-// @tg: implements:: [[openspec:tg-migrate#Setup swap]] {reviewed: "fp:1c03d0168eb4"}
+// @tg: implements:: [[openspec:tg-migrate#Migrate command]] {reviewed: "fp:fc9346546846"}
+// @tg: implements:: [[openspec:tg-migrate#Migration safety]] {reviewed: "fp:fc9346546846"}
+// @tg: implements:: [[openspec:tg-migrate#Migration report]] {reviewed: "fp:fc9346546846"}
+// @tg: implements:: [[openspec:tg-migrate#Setup swap]] {reviewed: "fp:fc9346546846"}
 export const migrate = command({
   name: 'migrate',
   group: SETUP_GROUP,

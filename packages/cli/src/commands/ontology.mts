@@ -165,9 +165,9 @@ export function ontologyJson(set: SchemaSet, folder: string) {
   };
 }
 
-// @tg: implements:: [[openspec:tg-cli#Ontology listing]]
-// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
-// @tg: implements:: [[openspec:tg-cli#Colored ontology listing]]
+// @tg: implements:: [[openspec:tg-cli#Ontology listing]] {reviewed: "fp:e94c057c63aa"}
+// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]] {reviewed: "fp:e94c057c63aa"}
+// @tg: implements:: [[openspec:tg-cli#Colored ontology listing]] {reviewed: "fp:e94c057c63aa"}
 function runList(ctx: Ctx, set: SchemaSet, folder: string): number {
   if (ctx.json) {
     ctx.out(`${toJson(ontologyJson(set, folder), ctx.jsonFormat)}\n`);
@@ -342,8 +342,8 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
   return out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.message.localeCompare(b.message));
 }
 
-// @tg: implements:: [[openspec:tg-cli#Ontology check]]
-// @tg: implements:: [[openspec:document-elements#Document shape validation]]
+// @tg: implements:: [[openspec:tg-cli#Ontology check]] {reviewed: "fp:dcc36d07ab4d"}
+// @tg: implements:: [[openspec:document-elements#Document shape validation]] {reviewed: "fp:dcc36d07ab4d"}
 function runCheck(ctx: Ctx, set: SchemaSet, folder: string): number {
   let project: Project;
   try {

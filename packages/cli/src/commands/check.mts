@@ -7,9 +7,9 @@ import { st } from '../cli/styling.mjs';
 
 const SCOPES: Record<string, CheckScope> = { md: 'md', 'code-refs': 'code-refs', index: 'index', sections: 'sections' };
 
-// @tg: implements:: [[openspec:tg-annotations#Annotation validation]]
-// @tg: implements:: [[openspec:tg-check#Check]]
-// @tg: implements:: [[openspec:tg-check#Colored check output]]
+// @tg: implements:: [[openspec:tg-annotations#Annotation validation]] {reviewed: "fp:d796cfb16583"}
+// @tg: implements:: [[openspec:tg-check#Check]] {reviewed: "fp:d796cfb16583"}
+// @tg: implements:: [[openspec:tg-check#Colored check output]] {reviewed: "fp:d796cfb16583"}
 export const check = command({
   name: 'check',
   group: VALIDATION_GROUP,

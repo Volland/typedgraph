@@ -5,8 +5,8 @@ import { computeReview, ReviewInputError, type Review } from '../review.mjs';
 import { DEFAULT_MAX_BYTES, MIN_MAX_BYTES, reviewMarkdown, reviewText } from '../review-format.mjs';
 import { st } from '../cli/styling.mjs';
 
-// @tg: implements:: [[openspec:tg-review#Review command]]
-// @tg: implements:: [[openspec:tg-review#Review exit codes]]
+// @tg: implements:: [[openspec:tg-review#Review command]] {reviewed: "fp:94b194239223"}
+// @tg: implements:: [[openspec:tg-review#Review exit codes]] {reviewed: "fp:94b194239223"}
 export const review = command({
   name: 'review',
   group: TRACEABILITY_GROUP,

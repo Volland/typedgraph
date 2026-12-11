@@ -30,9 +30,9 @@ export function readSchemaNotes(vault: string, folder: string): ExistingNote[] {
     });
 }
 
-// @tg: implements:: [[shacl#Commands]] {since: "2026-10-06"}
+// @tg: implements:: [[shacl#Commands]] {since: "2026-10-06", reviewed: "fp:419dcb6e0f3e"}
 // @lat: [[shacl#Commands]]
-// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]]
+// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]] {reviewed: "fp:419dcb6e0f3e"}
 function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const format = flags.get('format');
   const notes = readSchemaNotes(vault, folder);
@@ -59,9 +59,9 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
   return EXIT_OK;
 }
 
-// @tg: implements:: [[shacl#Commands]] {since: "2026-10-06"}
+// @tg: implements:: [[shacl#Commands]] {since: "2026-10-06", reviewed: "fp:0ff8ca64179a"}
 // @lat: [[shacl#Commands]]
-// @tg: implements:: [[openspec:shacl-interop#Drop report]]
+// @tg: implements:: [[openspec:shacl-interop#Drop report]] {reviewed: "fp:0ff8ca64179a"}
 function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, flags: ParsedFlags<typeof IMPORT_FLAGS>): number {
   const file = resolve(ctx.cwd, fileArg);
   if (!existsSync(file)) {

@@ -39,11 +39,11 @@ function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
   return sarifLog(findings.map((f) => ({ code: f.code, severity: f.severity, message: f.message, uri: f.path === null ? null : uri(f.path), line: f.line })), VALIDATE_DIAGNOSTICS);
 }
 
-// @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09"}
+// @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09", reviewed: "fp:40a11bf7aacf"}
 // @lat: [[cli#Vault validation]]
-// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]]
-// @tg: implements:: [[openspec:tg-validate#Selecting findings]]
-// @tg: implements:: [[openspec:tg-validate#Output formats]]
+// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:40a11bf7aacf"}
+// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:40a11bf7aacf"}
+// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:40a11bf7aacf"}
 async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>): Promise<number> {
   const started = Date.now();
   const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');
