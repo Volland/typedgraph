@@ -148,6 +148,20 @@ Aliases wider than 80 columns wrap between aliases, the `,` ending each line but
 
 A command's declared `exitCodes` are listed last, under `Exit codes:`, in ascending order and in the one column; a main command's codes are its parent's, and a command without any has no such section.
 
+### See also
+
+A command's `seeAlso` entries are listed last, under `See also:`, in the order given and the one column: a command as `tg <path>`, a topic as `tg help <topic>`, each with its summary.
+
+A main command's entries are its parent's, and a command without any has no such section.
+
+### See also in topics
+
+A help topic's `seeAlso` entries follow its text under `See also:`, and a topic without any ends with its text.
+
+### See also targets
+
+`resolveHelpLink` finds commands and sub-commands, and help topics, by name or alias, and every `seeAlso` entry of a registered command names one.
+
 ### Declared exit codes
 
 Every registered command and sub-command that has a `run` declares `exitCodes` with at least `EXIT_OK` and `EXIT_ERROR`.

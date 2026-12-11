@@ -1,7 +1,7 @@
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { helpTopics, run, type Command, type FlagInfo } from '../src/cli.mjs';
-import { aliasLines, argRows, commandHelpText, exitCodeRows, helpText, LINE_WIDTH, topicHelpText, topicText, MAX_LABEL_WIDTH, optionLines, ROW_INDENT, usageLines, usageText, wrap, wrapStyled } from '../src/cli/help.mjs';
+import { helpTopics, resolveHelpLink, run, type Command, type FlagInfo, type HelpTopicLink } from '../src/cli.mjs';
+import { aliasLines, argRows, commandHelpText, seeAlsoRows, exitCodeRows, helpText, LINE_WIDTH, topicHelpText, topicText, MAX_LABEL_WIDTH, optionLines, ROW_INDENT, usageLines, usageText, wrap, wrapStyled } from '../src/cli/help.mjs';
 import { CommandRegistry, globalRegistry } from '../src/cli/registry.mjs';
 import { globalAliasClashes, nameClashes, topicClashes } from './support/name-clashes.js';
 import { plain, st } from '../src/cli/styling.mjs';
@@ -468,6 +468,76 @@ describe('exit codes', () => {
   });
 });
 
+describe('see also', () => {
+  const links: HelpTopicLink[] = [
+    { type: 'command', target: ['ontology', 'check'] },
+    { type: 'topic', target: ['codes'] },
+  ];
+  const targets: Record<string, Command> = { 'command:ontology check': command('check', { summary: 'check the ontology' }), 'topic:codes': topic('codes') };
+  const resolve = (link: HelpTopicLink) => targets[`${link.type}:${link.target.join(' ')}`];
+
+  // @lat: [[tests/cli-core#Help#See also]]
+  // @tg: verifies:: [[openspec:tg-cli#See also#See also in a command's help]] {level: unit}
+  it('lists commands as tg <path> and topics as tg help <topic> after the exit codes, in the order given, with their summaries', () => {
+    const text = commandHelpText(command('check', { exitCodes: { 0: 'ok' }, seeAlso: links }), { json: GLOBALS.json! }, ['check'], undefined, resolve);
+    expect(text.split('Global options:\n')[1]!.trimEnd()).toBe(
+      [
+        '   --json             machine-readable output',
+        '',
+        'Exit codes:',
+        '   0                  ok',
+        '',
+        'See also:',
+        '   tg ontology check  check the ontology',
+        '   tg help codes      about codes',
+      ].join('\n'),
+    );
+    expect(commandHelpText(command('plain'), GLOBALS)).not.toContain('See also:');
+    expect(seeAlsoRows(links).map((r) => [r.label, r.description])).toEqual([['tg ontology check', ''], ['tg help codes', '']]);
+  });
+
+  // @lat: [[tests/cli-core#Help#See also]]
+  it("shows a main command's entries as its parent's, and the parent's own when the main command has none", () => {
+    const withMain = command('ontology', { subCommands: { '': command('', { seeAlso: [links[1]!] }), check: command('check') } });
+    expect(commandHelpText(withMain, {}, ['ontology'], undefined, resolve)).toMatch(/See also:\n {3}tg help codes +about codes\n$/);
+    const onParent = command('hook', { seeAlso: [links[0]!], subCommands: { '': command(''), claude: command('claude') } });
+    expect(commandHelpText(onParent, {}, ['hook'], undefined, resolve)).toMatch(/See also:\n {3}tg ontology check +check the ontology\n$/);
+  });
+
+  // @lat: [[tests/cli-core#Help#See also in topics]]
+  // @tg: verifies:: [[openspec:tg-cli#See also#See also in a help topic]] {level: unit}
+  it("appends a topic's entries after its text", () => {
+    expect(topicHelpText(topic('guide', { seeAlso: links }), undefined, resolve)).toBe(
+      ['Topic: guide', '', 'guide text', 'See also:', '   tg ontology check  check the ontology', '   tg help codes      about codes', ''].join('\n'),
+    );
+    expect(topicHelpText(topic('guide'), undefined, resolve)).toBe('Topic: guide\n\nguide text\n');
+  });
+
+  // @lat: [[tests/cli-core#Help#See also targets]]
+  it('resolves commands and sub-commands by name or alias and topics by name or alias', () => {
+    expect(resolveHelpLink({ type: 'command', target: ['ontology', 'check'] })?.name).toBe('check');
+    expect(resolveHelpLink({ type: 'topic', target: ['alias'] })?.name).toBe('aliases');
+    expect(resolveHelpLink({ type: 'command', target: ['no-such-command'] })).toBeUndefined();
+    expect(resolveHelpLink({ type: 'command', target: ['ontology', 'no-such-sub'] })).toBeUndefined();
+    expect(resolveHelpLink({ type: 'topic', target: ['check'] })).toBeUndefined();
+  });
+
+  // @lat: [[tests/cli-core#Help#See also targets]]
+  // @tg: verifies:: [[openspec:tg-cli#See also#Every entry names a command or topic]] {level: unit}
+  it('links only to commands and help topics that exist, from every registered command, sub-command and topic', () => {
+    // Help topics are sub-commands of `help`, so walking the registry reaches them too.
+    let checked = 0;
+    const broken: string[] = [];
+    const walk = (c: Command, path: string[]): void => {
+      for (const link of c.seeAlso ?? []) if (++checked && !resolveHelpLink(link)) broken.push(`${path.join(' ')} -> ${link.type} ${link.target.join(' ')}`);
+      for (const [name, sub] of Object.entries(c.subCommands ?? {})) walk(sub, name ? [...path, name] : path);
+    };
+    for (const c of globalRegistry.commands()) walk(c, [c.name]);
+    expect(broken).toEqual([]);
+    expect(checked).toBeGreaterThan(0);
+  });
+});
+
 describe('deprecated options', () => {
   // @lat: [[tests/cli-core#Help#Deprecated options]]
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Deprecated options in help]] {level: unit}
@@ -789,6 +859,16 @@ describe('colored help', () => {
     expect(colored).toContain(`${as('cliHeading', 'Additional help topics:')}\n   ${as('cliTopic', 'codes')}`);
     expect(colored).toContain(`${as('cliCommand', 'tg help')} ${as('cliPlaceholder', '<topic>')} to show one of the additional help topics.`);
     expect(topicHelpText(topic('codes'), fmt)).toBe(`${as('cliHeading', 'Topic:')} ${as('cliTopic', 'codes')}\n\ncodes text\n`);
+  });
+
+  // @lat: [[tests/cli-core#Help#See also]]
+  // @tg: verifies:: [[openspec:tg-cli#See also#See also in a command's help]] {level: unit}
+  it('styles See also entries: tg and the command path as commands, the topic as a topic', () => {
+    const seeAlso: HelpTopicLink[] = [{ type: 'command', target: ['ontology', 'check'] }, { type: 'topic', target: ['codes'] }];
+    const colored = commandHelpText(command('check', { seeAlso }), {}, ['check'], fmt);
+    expect(stripVTControlCharacters(colored)).toBe(commandHelpText(command('check', { seeAlso }), {}, ['check']));
+    expect(colored).toContain(`${as('cliHeading', 'See also:')}\n   ${as('cliCommand', 'tg ontology check')}`);
+    expect(colored).toContain(`   ${as('cliCommand', 'tg help')} ${as('cliTopic', 'codes')}`);
   });
 
   // @lat: [[tests/cli-core#Colored help#Styled help pieces]]

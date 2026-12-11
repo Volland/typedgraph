@@ -4,6 +4,15 @@ import type { Formatter, StyleOptions } from '../colors.mjs';
 import type { GLOBAL_FLAGS } from '../cli.mjs';
 import type { StyledText } from './styling.mjs';
 
+/** What a `See also:` entry points at: a command, listed as `tg <command> <subcommand>`, or a help topic, as `tg help <topic>`. */
+export type HelpTopicKind = 'topic' | 'command';
+
+/**
+ * One `See also:` entry: a command by its path after `tg` (`['ontology', 'check']`), or a help topic by its name
+ * (`['aliases']`). Help lists it with the summary of what it points at.
+ */
+export type HelpTopicLink = { type: HelpTopicKind; target: string[] };
+
 export interface Command {
   name: string;
   /**
@@ -44,6 +53,12 @@ export interface Command {
    * shows the main command's, else its own.
    */
   exitCodes?: Record<number, StyledText>;
+  /**
+   * Related commands and help topics; help lists them under `See also:`, after every other section, in the order
+   * given, each with the summary of what it points at. A command with a main command (`subCommands['']`) shows the
+   * main command's, else its own; a help topic shows its own after its text.
+   */
+  seeAlso?: HelpTopicLink[];
   /** Commands that work without a project (init, gen); a sub-command works without one when any command on its path does. */
   noProject?: boolean;
   /**

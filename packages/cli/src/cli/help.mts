@@ -1,6 +1,6 @@
 import type { Formatter, StyleKey, StyleOptions } from '../colors.mjs';
 import type { ArgInfo, FlagInfo } from './args.mjs';
-import { isHelpTopic, type Command } from './command.mjs';
+import { isHelpTopic, type Command, type HelpTopicLink } from './command.mjs';
 import { ALL_GROUPS, GROUPS_BY_NAME } from './groups.mjs';
 import { StyledPart, StyledText, parts, plain, render } from './styling.mjs';
 
@@ -290,10 +290,34 @@ export function helpText(commands: readonly Command[], globalFlags: Record<strin
   ].join('\n');
 }
 
-/** A help topic as `tg help <topic>` prints it: `Topic: <name>` in the heading and topic styles, a blank line, then its text. */
+/** Heading of the section that lists related commands and help topics (`Command.seeAlso`). */
+export const SEE_ALSO_HEADING = 'See also';
+
+/** Finds the command or help topic a `See also:` entry points at; undefined when there is none. */
+export type HelpLinkResolver = (link: HelpTopicLink) => Command | undefined;
+
+/**
+ * Help rows for `See also:` entries, in the order given: a command as `tg <command> <subcommand>` in the command
+ * style, a help topic as `tg help` in the command style and the topic in the topic style, each with the summary of
+ * what `resolve` finds for it (none when it finds nothing).
+ */
+// @tg: implements:: [[openspec:tg-cli#See also]]
+export function seeAlsoRows(links: readonly HelpTopicLink[], resolve: HelpLinkResolver = () => undefined): Row[] {
+  return links.map((link) => {
+    const label: StyledPart[] = link.type === 'command' ? commandPath(link.target) : [...commandPath(['help']), ' ', ['cliTopic', link.target.join(' ')]];
+    return row(label, resolve(link)?.summary ?? '');
+  });
+}
+
+/**
+ * A help topic as `tg help <topic>` prints it: `Topic: <name>` in the heading and topic styles, a blank line, then its
+ * text, then its `See also:` section when it has one.
+ */
 // @tg: implements:: [[openspec:tg-cli#Help topics]]
-export function topicHelpText(topic: Command, fmt?: Formatter<StyleOptions>): string {
-  return `${render([['cliHeading', 'Topic:'], ' ', ['cliTopic', topic.name]], fmt)}\n\n${topic.help!(fmt)}`;
+export function topicHelpText(topic: Command, fmt?: Formatter<StyleOptions>, resolve?: HelpLinkResolver): string {
+  const rows = seeAlsoRows(topic.seeAlso ?? [], resolve);
+  const seeAlso = rows.length ? sectionLines([[SEE_ALSO_HEADING, rows]], labelWidth(rows), fmt).join('\n') : '';
+  return `${render([['cliHeading', 'Topic:'], ' ', ['cliTopic', topic.name]], fmt)}\n\n${topic.help!(fmt)}${seeAlso}`;
 }
 
 /**
@@ -441,14 +465,15 @@ export function exitCodeRows(exitCodes: Record<number, StyledText>): Row[] {
  * `Subcommands:`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order),
  * the help topics among them under `Additional help topics:`, arguments,
  * options (those without a group, then a section per option group, sorted by name, then the deprecated ones), then
- * the global options it does not override, then its exit codes, all in one aligned column. `path` is how it is called
- * (`['schema', 'export']`).
- * The arguments, options and exit codes of a command with a main command (`subCommands['']`) are those of the main
- * command; a command declares exit codes on itself when its main command does not.
+ * the global options it does not override, then its exit codes, then its `See also:` entries (`seeAlsoRows`, described
+ * by what `resolve` finds), all in one aligned column. `path` is how it is called (`['schema', 'export']`).
+ * The arguments, options, exit codes and `See also:` entries of a command with a main command (`subCommands['']`) are
+ * those of the main command; a command declares exit codes or `See also:` entries on itself when its main command does not.
  */
 // @tg: implements:: [[cli#Help]]
 // @tg: implements:: [[openspec:tg-cli#Colored help]]
-export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>): string {
+// @tg: implements:: [[openspec:tg-cli#See also]]
+export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>, resolve?: HelpLinkResolver): string {
   const self = cmd.subCommands?.[''] ?? cmd;
   const [own, ownDeprecated] = byDeprecation(self.flags ?? {});
   const [globals, globalsDeprecated] = byDeprecation(Object.fromEntries(Object.entries(globalFlags).filter(([name]) => !(name in (self.flags ?? {})))));
@@ -464,6 +489,7 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
     ['Global options', optionRows(globals)],
     ['Deprecated global options', optionRows(globalsDeprecated)],
     ['Exit codes', exitCodeRows(self.exitCodes ?? cmd.exitCodes ?? {})],
+    [SEE_ALSO_HEADING, seeAlsoRows(self.seeAlso ?? cmd.seeAlso ?? [], resolve)],
   ];
   // One column for every section, so the descriptions line up.
   const width = labelWidth(sections.flatMap(([, rows]) => rows));

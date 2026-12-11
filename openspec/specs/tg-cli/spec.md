@@ -214,6 +214,21 @@ The CLI SHALL offer help topics, texts about something other than one command, a
 - **WHEN** `tg help config-file`, `tg help .tg/config.json` or `tg help config.json` runs
 - **THEN** it names `.tg/config.json` and lists the keys `notes`, `schemaFolder` and `templatesFolder` under `Keys:`, each with what it means and its default, followed by an example
 
+### Requirement: See also
+A command or help topic MAY declare related commands and help topics; its help SHALL then end with a `See also:` section that lists them in the order declared, each with the summary of what it names. A command SHALL be listed as `tg` and its path (`tg ontology check`) in the command style, a help topic as `tg help` in the command style and the topic's name in the topic style (`tg help aliases`). In a command's help the section SHALL come after `Exit codes:`, in the same column as the other sections, and a command with a main command SHALL show the main command's entries, else its own. In a help topic the section SHALL follow the topic's text. Without entries there SHALL be no such section. Every entry SHALL name a command or sub-command, by name or alias, or a help topic, by name or alias.
+
+#### Scenario: See also in a command's help
+- **WHEN** a command declares `ontology check` and the topic `codes` as related and `tg help <command>` runs
+- **THEN** its help ends with `See also:`, listing `tg ontology check` and `tg help codes`, in that order, each with its summary
+
+#### Scenario: See also in a help topic
+- **WHEN** a help topic declares related commands or topics and `tg help <topic>` runs
+- **THEN** its text is followed by `See also:` and the entries, each with its summary
+
+#### Scenario: Every entry names a command or topic
+- **WHEN** the registered commands, sub-commands and help topics declare related entries
+- **THEN** each one names an existing command or sub-command, or an existing help topic
+
 ### Requirement: Option parsing
 
 The CLI SHALL read a command's options, and the global options, from the declarations of the command that runs, as `--name value`, `--name=value` or `-x`, and SHALL treat every word after `--` as an argument. A bool option given alone SHALL be true without taking the next word, `--name=true`, `on`, `yes` or `1` SHALL set it, and `--name=false`, `off`, `no` or `0` SHALL leave it unset, as if not given. An optional bool option SHALL read the same way, and also `--no-name` as false and `--no-name=true`, `on`, `yes`, `1`, `false`, `off`, `no` or `0` as the opposite of that value; given either way it SHALL count as given, and not given and without a default it SHALL read as no value. An integer option SHALL accept only an integer. A choice option SHALL accept only its declared choices and its hidden choices; a string or choice option that declares a separator SHALL be split at it, each part trimmed and checked. An option that declares a default and is not given SHALL read as its default, parsed like a given value, and a bool option without one SHALL read as false, while the command can still tell that it was not given. An unknown option, a missing value or a rejected value SHALL be reported, with the option's own message when it declares one, and the CLI SHALL exit 2 without running the command.

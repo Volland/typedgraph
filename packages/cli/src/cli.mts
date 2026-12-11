@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { flag, flags, parseArgs, type FlagInfo } from './cli/args.mjs';
-import { commandHelpText, helpText, topicHelpText, usageText } from './cli/help.mjs';
+import { commandHelpText, helpText, topicHelpText, usageText, type HelpLinkResolver } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
 import { createFormatter, isThemePath, loadThemeFile, resolveTheme, shouldColorize, THEME_NAMES, type Formatter, type StyleOptions } from './colors.mjs';
 import { globalRegistry } from './cli/registry.mjs';
@@ -10,7 +10,7 @@ import { Command, isHelpTopic } from './cli/command.mjs';
 import { st } from './cli/styling.mjs';
 
 export { flag, flags, type ArgInfo, type FlagInfo, type ParsedFlags, type ParsedArgs } from './cli/args.mjs';
-export { command, isHelpTopic, type Command } from './cli/command.mjs';
+export { command, isHelpTopic, type Command, type HelpTopicKind, type HelpTopicLink } from './cli/command.mjs';
 export type { Ctx, Io } from './cli/context.mjs';
 export { AGENT_GROUP, EDIT_GROUP, LOWLEVEL_SETUP_GROUP, QUERY_GROUP, SETUP_GROUP, SEARCH_GROUP, TRACEABILITY_GROUP, VALIDATION_GROUP } from './cli/groups.mjs';
 export { commands, register } from './cli/registry.mjs';
@@ -177,15 +177,28 @@ export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'> 
     return EXIT_ERROR;
   }
   if (isHelpTopic(cmd)) return printTopic(cmd, io);
-  io.out(commandHelpText(cmd, GLOBAL_FLAGS, commandNames(path, names), io.fmt));
+  io.out(commandHelpText(cmd, GLOBAL_FLAGS, commandNames(path, names), io.fmt, resolveHelpLink));
   return EXIT_OK;
 }
 
 /** Prints a help topic's text. */
 function printTopic(topic: Command, io: Pick<Io, 'out'> & { fmt?: Formatter<StyleOptions> }): number {
-  io.out(topicHelpText(topic, io.fmt));
+  io.out(topicHelpText(topic, io.fmt, resolveHelpLink));
   return EXIT_OK;
 }
+
+/**
+ * The command or help topic a `See also:` entry points at: a command by its name or alias, then each sub-command by
+ * its key or alias; a help topic by its name or alias. Undefined when there is none.
+ */
+// @tg: implements:: [[openspec:tg-cli#See also]]
+export const resolveHelpLink: HelpLinkResolver = (link) => {
+  if (link.type === 'topic') return helpTopics().find((t) => t.name === link.target[0] || t.aliases?.includes(link.target[0]!));
+  const [name, ...rest] = link.target;
+  let cmd = name === undefined ? undefined : globalRegistry.find(name);
+  for (const word of rest) cmd = cmd && subCommandOf(cmd, word);
+  return cmd;
+};
 
 /** The help topics (`tg help <topic>`): the sub-commands of `help` that are topics, in declaration order. */
 export function helpTopics(): Command[] {
