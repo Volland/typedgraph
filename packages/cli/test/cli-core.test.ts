@@ -5,6 +5,7 @@ import { expect, it } from 'vitest';
 import { command, flags, register, run, type Command, type Io } from '../src/cli.mjs';
 import { parseArgs, type ParsedFlags } from '../src/cli/args.mjs';
 import { findRoot } from '../src/root.mjs';
+import { globalRegistry } from '../src/cli/registry.mjs';
 import { help } from '../src/commands/help.mjs';
 
 function project(): string {
@@ -67,13 +68,35 @@ const fallback: Command = {
   name: 'fallback',
   summary: 'runs itself when no sub-command matches',
   noProject: true,
-  flags: { all: { kind: 'bool' } },
   subCommands: {
+    '': { name: '', summary: 'the main command', flags: { all: { kind: 'bool' } }, run: echo('fallback') },
     group: { name: 'group', summary: 'only groups', subCommands: { leaf: { name: 'leaf', summary: 'a leaf', run: echo('leaf') } } },
   },
-  run: echo('fallback'),
 };
-register(parent, fallback);
+const aliased: Command = {
+  name: 'aliased',
+  aliases: ['al', 'a2'],
+  summary: 'command with aliases',
+  noProject: true,
+  subCommands: {
+    leaf: { name: 'leaf', aliases: ['lf'], summary: 'a leaf with an alias', run: echo('leaf') },
+    other: { name: 'other', summary: 'another leaf', run: echo('other') },
+  },
+};
+const shortcut: Command = {
+  name: 'shortcut',
+  summary: 'command with global aliases',
+  noProject: true,
+  subCommands: {
+    '': { name: '', summary: 'the main command', globalAliases: ['scm'], run: echo('shortcut') },
+    deep: {
+      name: 'deep',
+      summary: 'only groups',
+      subCommands: { leaf: { name: 'leaf', summary: 'a deep leaf', globalAliases: ['deepleaf', 'al'], flags: { all: { kind: 'bool' } }, run: echo('deep leaf') } },
+    },
+  },
+};
+register(parent, fallback, aliased, shortcut);
 
 // @tg: verifies:: [[tests/cli-core#Project root discovery#Run from a subdirectory]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/cli-core#Project root discovery#Run from a subdirectory]]
@@ -150,27 +173,27 @@ it('prints a command\'s options and the global options for --help and tg help', 
   expect(viaCommand.outs.join('')).toBe(text);
   expect(text).toBe(
     [
-      'tg flagged: command with options',
-      '',
       'Usage: tg flagged [--limit 5] [--target <dir>] [--raw <value>] [--quiet]',
       '',
+      'command with options',
+      '',
       'Options:',
-      '  --limit 5       number of results',
-      '  --target <dir>  where to write',
-      '  --raw <value>',
-      '  --quiet         say less',
+      '   --limit 5       number of results',
+      '   --target <dir>  where to write',
+      '   --raw <value>',
+      '   --quiet         say less',
       '',
       'Global options:',
-      '  --dir <path>    project root (default: nearest lat.md/, tg.md/ or .tg/ above',
-      '                  the cwd)',
-      '  --json          machine-readable output',
-      '  --no-color      disable color',
-      '  --theme <name>  color theme: default, monochrome, bright, nocturne, daylight,',
-      '                  pastel, signal (default: default), or the path of a theme file',
-      '                  (./my-theme.json)',
-      '  --verbose       extra diagnostics',
-      '  -V, --version   print the version',
-      '  -h, --help      show help',
+      '   --dir <path>    project root (default: nearest lat.md/, tg.md/ or .tg/ above',
+      '                   the cwd)',
+      '   --json          machine-readable output',
+      '   --no-color      disable color',
+      '   --theme <name>  color theme: default, monochrome, bright, nocturne, daylight,',
+      '                   pastel, signal (default: default), or the path of a theme',
+      '                   file (./my-theme.json)',
+      '   --verbose       extra diagnostics',
+      '   -V, --version   print the version',
+      '   -h, --help      show help',
       '',
     ].join('\n'),
   );
@@ -178,6 +201,53 @@ it('prints a command\'s options and the global options for --help and tg help', 
   const h = io(dir);
   expect(await run(['flagged', '--limit', '7', '--quiet'], h)).toBe(0);
   expect(h.outs.join('')).toBe('limit 7\n');
+});
+
+// @lat: [[tests/cli-core#Help#Topic text]]
+// @tg: verifies:: [[openspec:tg-cli#Help topics#Topic text]] {level: unit}
+it('prints a help topic by its name or alias, after the commands, and refuses words after it', async () => {
+  const dir = project();
+  const guide = command({ name: 'guide', aliases: ['guides'], summary: 'how to', help: () => 'the guide\n' });
+  help.subCommands!.guide = guide;
+  try {
+    for (const argv of [['help', 'guide'], ['help', 'guides'], ['help', 'help', 'guide']]) {
+      const h = io(dir);
+      expect(await run(argv, h)).toBe(0);
+      expect(h.outs.join('')).toBe('Topic: guide\n\nthe guide\n');
+    }
+    const overview = io(dir);
+    expect(await run(['help'], overview)).toBe(0);
+    expect(overview.outs.join('')).toMatch(/Run tg help <command> or tg <command> --help for its options\.\n\nAdditional help topics:\n(?: {3}.*\n)* {3}guide +how to\n[\s\S]*Run tg help <topic> to show one of the additional help topics\.\n$/);
+    const extra = io(dir);
+    expect(await run(['help', 'guide', 'extra'], extra)).toBe(2);
+    expect(extra.errs.join('')).toContain('unknown command "guide extra"');
+    const near = io(dir);
+    expect(await run(['help', 'guid'], near)).toBe(2);
+    expect(near.errs.join('')).toContain('The most similar command is\n   guide\n');
+  } finally {
+    delete help.subCommands!.guide;
+  }
+});
+
+// @lat: [[tests/cli-core#Help#Unknown command]]
+// @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Unknown command]] {level: unit}
+it('reports an unknown command with the tg: prefix and exits 2', async () => {
+  const h = io(project());
+  expect(await run(['frobnicate'], h)).toBe(2);
+  expect(h.outs).toEqual([]);
+  expect(h.errs.join('')).toBe('tg: unknown command "frobnicate"; run tg --help\n');
+});
+
+// @lat: [[tests/cli-core#Help#Similar commands]]
+// @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Similar commands]] {level: unit}
+it('lists the most similar commands and sub-commands after an unknown one', async () => {
+  const dir = project();
+  const top = io(dir);
+  expect(await run(['parnet'], top)).toBe(2);
+  expect(top.errs.join('')).toBe('tg: unknown command "parnet"; run tg --help\n\nThe most similar command is\n   parent\n');
+  const sub = io(dir);
+  expect(await run(['help', 'parent', 'exprt'], sub)).toBe(2);
+  expect(sub.errs.join('')).toBe('tg: unknown command "parent exprt"; run tg --help\n\nThe most similar command is\n   parent export\n');
 });
 
 // @lat: [[tests/cli-core#Help#Unknown command help]]
@@ -192,7 +262,7 @@ it('names an unknown command asked for help and exits 2', async () => {
   }
   const h = io(dir);
   expect(await run(['help'], h)).toBe(0);
-  expect(h.outs.join('')).toContain('Usage: tg [options] <command> [args]');
+  expect(h.outs.join('')).toContain('Usage: tg [<options>] <command> [<args>]');
 });
 
 // @lat: [[tests/cli-core#Help#Sub-command help lookup]]
@@ -206,19 +276,19 @@ it('follows sub-command names in tg help and --help', async () => {
   expect(await run(['parent', 'export', '--help'], viaFlag)).toBe(0);
   const text = viaCommand.outs.join('');
   expect(viaFlag.outs.join('')).toBe(text);
-  expect(text).toContain('tg parent export: export things\n\nUsage: tg parent export <out> [--base <value>]\n');
-  expect(text).toContain('Arguments:\n  <out>');
+  expect(text).toContain('Usage: tg parent export <out> [--base <value>]\n\nexport things\n');
+  expect(text).toContain('Arguments:\n   <out>');
   expect(text).not.toContain('for import');
   const top = io(dir);
   expect(await run(['help', 'parent'], top)).toBe(0);
-  expect(top.outs.join('')).toContain('Commands:\n  export          export things\n  import          import things\n');
+  expect(top.outs.join('')).toContain('Subcommands:\n   parent export   export things\n   parent import   import things\n');
   const unknown = io(dir);
   expect(await run(['help', 'parent', 'frobnicate'], unknown)).toBe(2);
   expect(unknown.errs.join('')).toContain('unknown command "parent frobnicate"');
   // With --help, words that select no sub-command are the command's arguments.
   const lenient = io(dir);
   expect(await run(['parent', 'frobnicate', '--help'], lenient)).toBe(0);
-  expect(lenient.outs.join('')).toContain('tg parent: command with sub-commands');
+  expect(lenient.outs.join('')).toContain('\n\ncommand with sub-commands\n');
 });
 
 // @lat: [[tests/cli-core#Sub-command dispatch#Runs the selected sub-command]]
@@ -249,6 +319,75 @@ it('falls back to the nearest command that runs, else prints usage and exits 2',
   const self = io(project());
   expect(await run(['fallback', '--all', 'group', 'other'], self)).toBe(0);
   expect(self.outs.join('')).toBe('fallback ["group","other"] [["all",true]]\n');
+});
+
+// @lat: [[tests/cli-core#Sub-command dispatch#Main command]]
+// @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Main command]] {level: unit}
+it("runs subCommands[''] without a sub-command, lists it first in help with its options, and refuses run beside subCommands", async () => {
+  const main = io(project());
+  expect(await run(['fallback', '--all'], main)).toBe(0);
+  expect(main.outs.join('')).toBe('fallback [] [["all",true]]\n');
+  // An empty word names no sub-command, so the main command gets it as an argument.
+  const empty = io(project());
+  expect(await run(['fallback', ''], empty)).toBe(0);
+  expect(empty.outs.join('')).toBe('fallback [""] []\n');
+  const h = io(project());
+  expect(await run(['help', 'fallback'], h)).toBe(0);
+  const text = h.outs.join('');
+  expect(text).toContain('Usage: tg fallback [--all]\n       tg fallback group leaf\n');
+  expect(text).toMatch(/\nSubcommands:\n   fallback +the main command\n   fallback group +only groups\n/);
+  expect(text).toMatch(/\nOptions:\n   --all\n/);
+  expect(() => command({ name: 'both', summary: 'both', subCommands: {}, run: () => 0 })).toThrow(
+    `command "both" declares both run and subCommands; declare its main command as subCommands['']`,
+  );
+});
+
+// @lat: [[tests/cli-core#Sub-command dispatch#Command aliases]]
+// @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Command aliases]] {level: unit}
+it('runs and shows help for a command and a sub-command by their aliases, naming them by their names', async () => {
+  const ran = io(project());
+  expect(await run(['al', 'lf', 'x'], ran)).toBe(0);
+  expect(ran.outs.join('')).toBe('leaf ["x"] []\n');
+  const top = io(project());
+  expect(await run(['help', 'a2'], top)).toBe(0);
+  expect(top.outs.join('')).toContain('Usage: tg aliased leaf\n       tg aliased other\nAliases: al, a2\n\ncommand with aliases\n\nSubcommands:\n');
+  const leaf = io(project());
+  expect(await run(['al', 'lf', '--help'], leaf)).toBe(0);
+  expect(leaf.outs.join('')).toContain('Usage: tg aliased leaf\nAliases: lf\n\na leaf with an alias\n');
+  const usage = io(project());
+  expect(await run(['al'], usage)).toBe(2);
+  expect(usage.errs.join('')).toContain('usage: tg aliased leaf\n');
+});
+
+// @lat: [[tests/cli-core#Sub-command dispatch#Global aliases]]
+// @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Global aliases]] {level: unit}
+it('runs and shows help for a sub-command by a global alias, naming it by its path', async () => {
+  const ran = io(project());
+  expect(await run(['deepleaf', '--all', 'x'], ran)).toBe(0);
+  expect(ran.outs.join('')).toBe('deep leaf ["x"] [["all",true]]\n');
+  const main = io(project());
+  expect(await run(['scm', 'y'], main)).toBe(0);
+  expect(main.outs.join('')).toBe('shortcut ["y"] []\n');
+  for (const argv of [['help', 'deepleaf'], ['deepleaf', '--help']]) {
+    const help = io(project());
+    expect(await run(argv, help)).toBe(0);
+    expect(help.outs.join('')).toContain('Usage: tg shortcut deep leaf [--all]\nAliases: tg deepleaf, tg al\n\na deep leaf\n');
+  }
+  const parent = io(project());
+  expect(await run(['help', 'shortcut'], parent)).toBe(0);
+  expect(parent.outs.join('')).toContain('Aliases: tg scm\n');
+  // A top-level command or alias wins over a global alias of the same name.
+  expect(globalRegistry.globalAlias('al')).toBeUndefined();
+  const al = io(project());
+  expect(await run(['al', 'lf', 'x'], al)).toBe(0);
+  expect(al.outs.join('')).toBe('leaf ["x"] []\n');
+  // tg --help leaves global aliases out, and unknown commands are matched against them.
+  const overview = io(project());
+  expect(await run(['--help'], overview)).toBe(0);
+  expect(overview.outs.join('')).not.toMatch(/^ +(deepleaf|scm)\b/m);
+  const typo = io(project());
+  expect(await run(['deeplef'], typo)).toBe(2);
+  expect(typo.errs.join('')).toContain('deepleaf');
 });
 
 const PARSING_FLAGS = flags({
@@ -462,6 +601,6 @@ it('gives a command declared without args or flags empty ones, so help and dispa
   expect(bare.flags).toEqual({});
   const h = io(project());
   expect(await run(['help', 'bare'], h)).toBe(0);
-  expect(h.outs.join('')).toContain('tg bare: declares no arguments or options\n\nUsage: tg bare\n');
+  expect(h.outs.join('')).toContain('Usage: tg bare\n\ndeclares no arguments or options\n');
   expect(await run(['bare'], io(project()))).toBe(0);
 });

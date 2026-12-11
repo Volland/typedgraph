@@ -379,3 +379,7 @@ The system SHALL offer to write the missing end of each inverse or symmetric edg
 #### Scenario: Sources of truth chosen separately
 - **WHEN** `propertyWinner` is `last-edited` and `deletionWinner` is `declared`
 - **THEN** mismatched properties follow the newer note while lone ends are judged by the declared side
+
+#### Scenario: Run from the CLI as tg sync
+- **WHEN** `tg sync` or its alias `tg inverses`, the command's former name, runs on a vault
+- **THEN** both list the same changes as a dry run and exit 1 when there are any, `--write` applies them, and `tg sync --help` lists `inverses` on its `Aliases:` line

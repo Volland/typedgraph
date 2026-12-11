@@ -1,5 +1,6 @@
 import type { Diagnostic, Sign } from '../edges/parse.js';
 import type { EdgeTypeSchema, TypeSchema } from '../schema/schema.js';
+import { st, styledMessage, type StyledText } from '../styling.js';
 
 export const NODE_SHAPES = ['ellipse', 'rectangle', 'round-rectangle', 'diamond', 'hexagon', 'triangle', 'star'] as const;
 export type NodeShape = (typeof NODE_SHAPES)[number];
@@ -76,7 +77,7 @@ export function isCssColor(s: string): boolean {
 interface ReadCtx {
   source: string;
   path: string | null;
-  subject: string;
+  subject: StyledText;
   iconExists?: IconCheck;
   diagnostics: Diagnostic[];
 }
@@ -86,7 +87,7 @@ function bad(ctx: ReadCtx, attr: string, value: unknown, expected: string): void
     path: ctx.path,
     line: 0,
     column: 0,
-    message: `Ignored ${attr} '${String(value)}' for ${ctx.subject} in ${ctx.source}: expected ${expected}`,
+    ...styledMessage(st`Ignored ${st.prop(attr)} '${st.propValue(String(value))}' for ${ctx.subject} in ${ctx.source}: expected ${expected}`),
     code: 'style',
   });
 }
@@ -152,10 +153,10 @@ export function styleSource(
   const nodes: Record<string, NodeStyle> = {};
   const edges: Record<string, EdgeStyle> = {};
   for (const [type, raw] of Object.entries(rawNodes)) {
-    nodes[type] = readNodeStyle(raw, { source: name, path, subject: `type ${type}`, iconExists, diagnostics });
+    nodes[type] = readNodeStyle(raw, { source: name, path, subject: st`type ${st.type(type)}`, iconExists, diagnostics });
   }
   for (const [type, raw] of Object.entries(rawEdges)) {
-    edges[type] = readEdgeStyle(raw, { source: name, path, subject: `edge type ${type}`, iconExists, diagnostics });
+    edges[type] = readEdgeStyle(raw, { source: name, path, subject: st`edge type ${st.edge(type)}`, iconExists, diagnostics });
   }
   return { source: { name, nodes, edges }, diagnostics };
 }
@@ -190,7 +191,7 @@ export function styleSourcesFromSchemas(
     const { edges: rawEdges, ...nodeRaw } = schema.style;
     const r = styleSource(`schema ${schema.path}`, schema.path, { [schema.type]: nodeRaw }, isRecord(rawEdges) ? rawEdges : {}, iconExists);
     if (rawEdges !== undefined && !isRecord(rawEdges)) {
-      r.diagnostics.push({ path: schema.path, line: 0, column: 0, message: `Ignored visualization.edges in schema ${schema.path}: expected a mapping`, code: 'style' });
+      r.diagnostics.push({ path: schema.path, line: 0, column: 0, ...styledMessage(st`Ignored ${st.prop('visualization.edges')} in schema ${st.loc(schema.path)}: expected a mapping`), code: 'style' });
     }
     sources.push({ ...r.source, level: 'schema' });
     diagnostics.push(...r.diagnostics);

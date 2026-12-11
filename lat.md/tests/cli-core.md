@@ -1,6 +1,6 @@
 ---
 type: Scenario
-openspec: ["tg-cli#Schema folder", "tg-cli#Templates folder"]
+openspec: ["tg-cli#Schema folder", "tg-cli#Templates folder", "tg-cli#Shell completion"]
 lat:
   require-code-mention: true
 ---
@@ -54,9 +54,17 @@ Under `--json`, `section`, `refs`, `locate`, `expand`, `search` and `edges` prin
 
 ### Command options
 
-`tg <command> --help` and `tg help <command>` print the summary, the usage, the command's described options, then the global options, in one aligned column.
+`tg <command> --help` and `tg help <command>` print the usage, the summary, the command's described options, then the global options, in one aligned column.
 
 Aliases share a line, and a string or choice option shows its raw placeholder, else `<placeholder>`, else `choice|choice` without brackets, else its default without brackets, else `<value>`.
+
+### Unknown command
+
+`tg <unknown>` prints `tg: unknown command "<unknown>"; run tg --help` on stderr and exits 2.
+
+### Similar commands
+
+An unknown command is followed by the most similar commands, by prefix or by git's weighted edit distance, each indented on its own line by its path; nothing is listed when none is similar.
 
 ### Unknown command help
 
@@ -66,9 +74,21 @@ Aliases share a line, and a string or choice option shows its raw placeholder, e
 
 `helpText` prints the global options and then every command with its summary; options and commands share one column, padded to the longest label (at least eight characters).
 
+### Command groups
+
+The main help lists commands without a `group` under `Commands:`, then a section per group, headed by its summary, in `ALL_GROUPS` order, commands by name; a command's help keeps ungrouped sub-commands under `Subcommands:` in declared order.
+
+### Unlisted command group
+
+A group missing from `ALL_GROUPS` is headed by its name and listed right after `Commands:`, such groups sorted by name, before the listed groups.
+
 ### Wrapped command summaries
 
 A command summary that would run past 80 columns in the main help wraps at word boundaries, continued under the summary column, like an option description.
+
+### Wrapped summary line
+
+The summary below the usage lines of `tg help <command>` wraps at `LINE_WIDTH` at word boundaries, each line starting in the first column.
 
 ### Command help layout
 
@@ -94,15 +114,65 @@ A global option that the command declares itself is listed only among the comman
 
 ### Argument labels
 
-A required argument reads `<name>`, an optional one `[name]`, with the placeholder in place of the name; a raw placeholder or bare choices read `a|b` when required, else `[a|b]`; `...` after a variadic one and its default in the description.
+A required argument reads `<name>`, an optional one `[<name>]`, with the placeholder in place of the name; a raw placeholder or bare choices read `a|b` when required, else `[a|b]`; `...` after a variadic one and its default in the description.
 
 ### Sub-commands in help
 
-A command's help lists its sub-commands, then its arguments, then its options, in the one column; a sub-command's header names its whole path.
+A command's help lists its sub-commands under `Subcommands:` by their path after `tg` (`schema export now`), then its arguments, then its options, in the one column; a sub-command's header names its whole path.
 
 ### Sub-command help lookup
 
 `tg help <command> <sub-command>` and `tg <command> <sub-command> --help` show the sub-command; `tg help` refuses an unknown sub-command, `--help` treats it as an argument.
+
+### Topic text
+
+`tg help <topic>` and `tg help <alias>` print `Topic: <name>` and the help topic's text and exit 0; a word after the topic is an unknown command.
+
+### Topics in the overview
+
+`tg help` lists the topics under `Additional help topics:` after the commands and the line about their options, and ends with the line that points to `tg help <topic>`.
+
+### Topics in the help of help
+
+`tg help help` lists the topics under `Additional help topics:`, not as sub-commands, and gives them no usage lines.
+
+### Aliases
+
+A command's aliases are listed on an `Aliases:` line right after the usage, joined with `, `; a command without aliases has no such line.
+
+### Aliases wrap
+
+Aliases wider than 80 columns wrap between aliases, the `,` ending each line but the last, continuing under the first alias; an alias too wide for a line stands alone.
+
+### Exit codes
+
+A command's declared `exitCodes` are listed last, under `Exit codes:`, in ascending order and in the one column; a main command's codes are its parent's, and a command without any has no such section.
+
+### See also
+
+A command's `seeAlso` entries are listed last, under `See also:`, in the order given and the one column: a command as `tg <path>`, a topic as `tg help <topic>`, each with its summary.
+
+A main command's entries are its parent's, and a command without any has no such section.
+
+### See also in topics
+
+A help topic's `seeAlso` entries follow its text under `See also:`, and a topic without any ends with its text.
+
+### See also targets
+
+`resolveHelpLink` finds commands and sub-commands, and help topics, by name or alias, and every `seeAlso` entry of a registered command names one.
+
+### See also inverses
+
+Every `export` command beside an `import` command (`tg export`, `tg schema export`) lists its `import` in `See also:`, and the `import` lists it back.
+
+### See also diagnostics
+
+Every command whose finding codes `tg help diagnostics` lists links to that topic, and nothing links to or from `tg help topics`.
+
+### Declared exit codes
+
+Every registered command and sub-command that has a `run` declares `exitCodes` with at least `EXIT_OK` and `EXIT_ERROR`.
 
 ### Deprecated options
 
@@ -110,9 +180,41 @@ An option with `deprecated: true` is listed under `Deprecated options:` after th
 
 All sections share one column, and the main help lists deprecated global options under `Deprecated options:`.
 
+### Option groups
+
+An option with a `group` is listed under a section named after it, after the ungrouped `Options:` and before `Deprecated options:`, groups sorted by name; a deprecated option and the global options of a command's help ignore their group.
+
+### Wrapped usage lines
+
+`usageText` wraps a usage line wider than `LINE_WIDTH` between its arguments and options, continuation lines under the first one after the path; a token too wide for any line overflows it unsplit.
+
 ### Generated usage
 
-`usageLines` writes the path, the argument labels and every option, bracketed unless required with aliases joined by `|`, one line per sub-command and one for the parent when it runs alone.
+`usageLines` writes the path, the argument labels and every option, bracketed unless required with aliases joined by `|`, one line for a command without sub-commands, else one per sub-command, the main command first under the parent's path.
+
+## Help topics
+
+The topics `tg help <topic>` prints, beyond the help of single commands, as [[cli#Help#Help topics]] describes.
+
+### Topics topic
+
+`tg help topics` lists every topic, sorted, with its summary and the line that points to `tg help <topic>`, the names in `cliTopic`.
+
+### Commands topic
+
+`tg help commands` lists every command and sub-command once by its path, sorted, with its summary, and no alias or help topic.
+
+### Aliases topic
+
+`tg help aliases` and `tg help alias` list each command alias by its path with what it stands for, and each help topic alias with its topic.
+
+### Diagnostics topic
+
+`tg help diagnostics` and `tg help diagnostic` list every finding code of each reporting command with what it means, in a section per command.
+
+### Config file topic
+
+`tg help config-file`, `tg help .tg/config.json` and `tg help config.json` describe the config file and list each of its keys with what it means.
 
 ## Option parsing
 
@@ -168,6 +270,24 @@ An option's `errorMessage` replaces the default message for a rejected value, an
 
 `run()` in `cli.mts` picks the sub-command from the declared `subCommands`, as described in [[cli#Sub-command dispatch]].
 
+### Unique names and aliases
+
+Among the registered top-level commands, and among the sub-commands of each command, no name or alias is claimed twice; the check flags an alias that repeats a name, another alias or its own name.
+
+No global alias repeats a top-level name, alias or another global alias either, and no help topic name or alias repeats a top-level word, since commands hide topics.
+
+The checks are `nameClashes`, `globalAliasClashes` and `topicClashes` in `packages/cli/test/support/name-clashes.ts`. `name-clashes.test.ts` makes sure they catch every pair of claims on one word, for two commands and for one: a name, an alias, or a global alias declared on a command, its main command or a sub-command at any depth; at the sub-command level a key and an alias; and a topic name or alias against each top-level kind. It also checks that words repeated across levels are not flagged.
+
+### Command aliases
+
+A command and a sub-command run and show help by their aliases, help and usage errors naming them by their names.
+
+### Global aliases
+
+A sub-command and a main command run and show help by a global alias, listed as `tg <alias>` in their help.
+
+A top-level command or alias of the same name wins, `tg --help` leaves global aliases out, and an unknown command is matched against them.
+
 ### Runs the selected sub-command
 
 The words after a command select nested sub-commands while they match; the deepest one runs with its own options and the arguments after its name, even when an option comes before the name.
@@ -178,7 +298,55 @@ An option only a sibling sub-command declares is an unknown option (exit 2), sin
 
 ### No sub-command selected
 
-When the words name no sub-command, the nearest command on the path with a `run` gets them; when there is none, the usage lines are printed and the exit code is 2.
+When the words name no sub-command, the main command of the nearest command on the path that has one gets them; when there is none, the usage lines are printed and the exit code is 2.
+
+### Main command
+
+`subCommands['']` runs when no sub-command is named, also for an empty word; help lists it first under the parent's path, with its options as the parent's, and `command()` refuses `run` beside `subCommands`.
+
+## Shell completion
+
+`tg completion` and the scripts it prints, as described in [[cli#Shell completion]].
+
+### Completion model
+
+Each command path offers its sub-commands and the options `run()` would parse there, an optional-bool also as `--no-name`, never a deprecated option or hidden choice; value options of the whole sub-command tree are known.
+
+### Aliases and main commands
+
+Commands and sub-commands are offered by their names and aliases, a path through an alias completes like the named one, and a command with a main command takes its arguments and options.
+
+### Argument values
+
+Arguments complete from their declaration: files, folders, section ids, or the command names for `tg help`; the last argument repeats when it is variadic.
+
+### Short section ids
+
+Each section is listed by the bare file name without the title heading when that names it, and by a longer id when two files share a name.
+
+### A script per shell
+
+`tg completion bash|zsh|fish|powershell` prints its script with the tg version outside a project; another shell is a usage error.
+
+### Sections command
+
+`tg completion sections` prints the section ids of the project, one per line.
+
+### Bash script
+
+In bash the script completes commands, sub-commands after options with values, options, choice values after `--name `, `--name=` and a separator, escaped section ids, folders and files, and nothing for free text.
+
+### Zsh script
+
+In zsh the script offers commands, sub-commands, options with descriptions, choice values after `--name ` and `--name=`, section ids and folders.
+
+### Fish script
+
+In fish the script completes commands, sub-commands, options, `--name=value` as a whole word, separated values, section ids and folders.
+
+### PowerShell script
+
+In PowerShell the script completes commands, sub-commands and `--name=value`; the test runs only where `pwsh` is installed.
 
 ## Color opt-out
 
@@ -246,11 +414,11 @@ Locations and the path of an unresolved link are gray, `description` has the pro
 
 ### Colored validate
 
-The severities are red and yellow, the codes gray and the summary red, and the stripped text equals the `--no-color` text.
+The severities are red and yellow, the codes gray, type, edge type and property names and values in their `tg ontology` styles, the summary red; the stripped text equals the `--no-color` text, and JSON has plain messages only.
 
-### Marked names
+### Styled message pieces
 
-`formatMessage` styles each marked name of a message by its role and highlights links in the plain runs; without color, or when the parts do not spell the message, it prints the plain message.
+`formatMessage` styles each styled piece of a message (built with `st`) by its style key and highlights links in the plain runs; without color, or when the parts do not spell the message, it prints the plain message.
 
 ## Color themes
 
@@ -297,6 +465,40 @@ How the diffs of `init`, `upgrade` and `migrate` are colored, described in [[cli
 ### Dry runs
 
 `init --dry-run` and `migrate --dry-run` print colored diffs that strip to their `--no-color` text.
+
+## Colored help
+
+How `tg --help` and `tg help` are styled, described in [[cli#Help#Colored help]].
+
+### Styled help pieces
+
+With a palette that gives each `cli*` key its own style, headings, command names, flags, placeholders, brackets and descriptions each carry their key's style, and the help strips to the plain text.
+
+All of `[,...]` after a value that may repeat is a modifier.
+
+### Variadic marks
+
+The `...` of a variadic argument takes `cliPlaceholder` inside `<` and `>`, so `<capability...>` is one placeholder, and `cliModifier` after choices read as is.
+
+### Enum values
+
+Each choice of an option or argument takes `cliEnum` and a default shown as an option's value `cliDefault`, the `|` between choices stays plain, and the help strips to the plain text.
+
+### Styled raw placeholders
+
+A raw placeholder takes the style keys its declaration gives its parts, and none when it is a plain string; the help strips to the plain text.
+
+### Topic names
+
+Each topic name in the overview and in a topic's `Topic:` line takes `cliTopic`, and `<topic>` in the closing line `cliPlaceholder`.
+
+### Styled descriptions
+
+Pieces of a summary or description built with `st` keep their keys (`location`, `cliCommand`, `cliFlag`, `cliDefault`), the rest takes `cliDescription`, wrapping keeps each word's style, and the help strips to the plain text.
+
+### Colored help output
+
+`tg --help`, `tg check --help` and `tg help ontology` print colored help that strips to their `--no-color` text, and the heading falls back to `header`.
 
 ## Single bundled package
 

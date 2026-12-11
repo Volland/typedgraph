@@ -7,18 +7,18 @@
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #667085; --line: #e3e6eb;
-  --accent: #3b5bdb; --bad: #c92a2a; --chip: #eef1f5; --flash: #fff3bf;
+  --accent: #3b5bdb; --bad: #c92a2a; --chip: #eef1f5; --flash: #fff3bf; --hover: var(--accent);
   --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #111318; --panel: #1a1d24; --text: #e4e7ec; --muted: #98a2b3; --line: #2c313b;
-    --accent: #7c95ff; --bad: #ff8787; --chip: #262a33; --flash: #4a3f12;
+    --accent: #7c95ff; --bad: #ff8787; --chip: #262a33; --flash: #4a3f12; --hover: #ffa94d;
   }
 }
 :root[data-theme="dark"] {
   --bg: #111318; --panel: #1a1d24; --text: #e4e7ec; --muted: #98a2b3; --line: #2c313b;
-  --accent: #7c95ff; --bad: #ff8787; --chip: #262a33; --flash: #4a3f12;
+  --accent: #7c95ff; --bad: #ff8787; --chip: #262a33; --flash: #4a3f12; --hover: #ffa94d;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -52,7 +52,7 @@ main.collapsed .editor { display: none; }
 .termwrap h2 { font-size: 12px; margin: 0 0 4px; color: var(--muted); font-weight: 600; }
 .term { border-radius: 8px; padding: 12px 14px; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; max-height: 75vh; overflow: auto; border: 1px solid var(--line); }
 .term span[data-k] { cursor: pointer; }
-.term span[data-k]:hover { outline: 1px dashed currentColor; outline-offset: 1px; }
+.term span[data-k]:hover, .term span[data-k].hover { outline: 1px dashed currentColor; outline-offset: 1px; }
 .term .invalid { text-decoration: underline wavy #ff6b6b; }
 @keyframes blink { 50% { opacity: 0; } }
 .editor { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; align-self: start; position: sticky; top: 70px; max-height: calc(100vh - 86px); overflow: auto; }
@@ -62,6 +62,8 @@ main.collapsed .editor { display: none; }
 .row.flash { background: var(--flash); transition: background .2s; }
 .row .key { font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; }
 .row .key small { color: var(--muted); }
+/* The key of the output run under the pointer. */
+.row .key.hover, .row .key.hover small { color: var(--hover); }
 .row input { font: 12px var(--mono); width: 100%; padding: 4px 6px; }
 .row input.bad { border-color: var(--bad); }
 .row .chipview { font: 12px var(--mono); padding: 2px 6px; border-radius: 4px; white-space: nowrap; min-width: 92px; }
@@ -115,9 +117,9 @@ code { font-family: var(--mono); font-size: 12.5px; }
     <div id="rows"></div>
     <details class="io">
       <summary>Export / import</summary>
-      <p class="hint">The scheme as a <code>StyleOptions</code> object for <code>packages/cli/src/colors.mts</code>. Paste JSON or this object literal here and press Import to load it into the selected scheme.</p>
+      <p class="hint">The selected scheme as a <code>tg</code> theme file, in the JSON format of <code>packages/cli/src/themes/*.json</code>: a <code>name</code>, a <code>description</code> and the <code>styles</code> of every key, each a list of formats, another key's name, or <code>[ ]</code> for plain. Copy it or download it, then use it with <code>tg --theme ./my-theme.json</code> or save it as a theme in <code>packages/cli/src/themes/</code>. To import a theme file, paste it here or load it from disk, then press Import to replace the styles of the selected scheme, or Import (as new theme) to add it as a new scheme named after the theme; either way, keys it leaves out take tg's defaults.</p>
       <textarea id="io" spellcheck="false"></textarea>
-      <div class="group"><button id="copy">Copy</button><button id="import">Import</button><span id="iomsg" class="hint"></span></div>
+      <div class="group"><button id="copy" title="Copy the theme file above to the clipboard">Copy</button><button id="download" title="Save the theme file above as a .json file">Download</button><button id="import" title="Replace the styles of the selected scheme with those of the theme file above; keys it leaves out take tg's defaults">Import</button><button id="import-new" title="Add the theme file above as a new scheme, named after the theme, and select it">Import (as new theme)</button><input type="file" id="load" accept=".json,application/json" hidden><button type="button" id="loadbtn" title="Put a theme file from disk in the box above, to import it with either Import button">Load file…</button><span id="iomsg" class="hint"></span></div>
     </details>
   </aside>
 </main>
@@ -147,6 +149,7 @@ const KNOWN_GROUPS = [
   ['tg ontology: headings and labels', ['header', 'nodeTypeHeading', 'edgeTypeHeading', 'subHeader', 'propertyHeading', 'attributeHeading', 'elementHeading', 'edgeHeading', 'sectionHeading', 'number']],
   ['tg ontology: names', ['nodeType', 'nodeTypeRef', 'nodeTypeAny', 'edgeType', 'edgeTypeRef', 'elementName', 'elementNameRef', 'propertyName', 'propertyType', 'propertyValue', 'propertyRequired', 'sectionPrefix', 'sectionName']],
   ['tg ontology: text', ['description', 'instructions']],
+  ['Help (tg help, tg <command> --help)', ['cliHeading', 'cliCommand', 'cliFlag', 'cliPlaceholder', 'cliEnum', 'cliDefault', 'cliTopic', 'cliModifier', 'cliDescription']],
   ['Findings (check, ontology check, validate, okf check, trace)', ['location', 'wikiLink', 'success', 'error', 'warning', 'summary', 'diagnosticCode', 'heading', 'muted']],
   ['Diffs (init, upgrade, migrate)', ['diffHeader', 'diffAdded', 'diffRemoved', 'diffUnchanged', 'diffHunk']],
 ];
@@ -298,8 +301,8 @@ function renderTerm(sch, pal) {
     const rs = k.map((key) => (cache[key] ??= resolve(sch.styles, key)));
     const formats = rs.flatMap((r) => r.formats);
     const tip = k.map((key, i) => { const r = rs[i]; return `${'  '.repeat(i)}${key}: ${r.error ? r.error : r.formats.join(' ') || '(plain)'}${r.via?.length ? ` (via ${r.via.join(' → ')})` : ''}`; }).join('\n');
-    // A click edits the innermost key, the one that styled this text last.
-    return `<span data-k="${k.at(-1)}" class="${rs.some((r) => r.error) ? 'invalid' : ''}" style="${css(formats, pal)}" title="${esc(tip)}">${esc(t)}</span>`;
+    // A click edits the innermost key, the one that styled this text last; data-keys names every key that styles it.
+    return `<span data-k="${k.at(-1)}" data-keys="${k.join(' ')}" class="${rs.some((r) => r.error) ? 'invalid' : ''}" style="${css(formats, pal)}" title="${esc(tip)}">${esc(t)}</span>`;
   }).join('');
   return `<pre class="term" style="background:${pal.bg};color:${pal.fg}">${html}</pre>`;
 }
@@ -399,14 +402,62 @@ function renderFormats() {
   $('hexpick').classList.toggle('on', !!h);
 }
 
-function renderIo() {
-  const sch = scheme();
-  const lines = KEYS.map((k) => {
+/** The theme name a scheme exports under: its own name, without the " (built-in)" the page adds. */
+const themeName = (sch) => sch.name.replace(/ \(built-in\)$/, '');
+/** The description a scheme exports with: a built-in theme's own, an imported theme's, or none. */
+const themeDescription = (sch) => THEMES.find((t) => themeId(t.key) === sch.id)?.description ?? sch.description;
+
+/**
+ * A scheme as a tg theme file, written like packages/cli/src/themes/*.json: every key in KEYS order, another key's
+ * name as a string, formats as a list (`[ ]` for plain).
+ */
+function themeJson(sch) {
+  const q = (s) => JSON.stringify(s);
+  const styles = KEYS.map((k) => {
     const words = (sch.styles[k] ?? '').trim().split(/\s+/).filter(Boolean);
-    const v = words.length === 1 && KEYS.includes(words[0]) ? `'${words[0]}'` : `[${words.map((w) => `'${w}'`).join(', ')}]`;
-    return `    ${k}: ${v},`;
+    const v = words.length === 1 && KEYS.includes(words[0]) ? q(words[0]) : `[ ${words.map(q).join(', ')}${words.length ? ' ' : ''}]`;
+    return `    ${q(k)}: ${v}`;
   });
-  $('io').value = `export const DEFAULT_STYLE_OPTIONS: StyleOptions = {\n${lines.join('\n')}\n};\n`;
+  const description = themeDescription(sch);
+  return `{\n  "name": ${q(themeName(sch))},\n${description ? `  "description": ${q(description)},\n` : ''}  "styles": {\n${styles.join(',\n')}\n  }\n}\n`;
+}
+
+function renderIo() {
+  $('io').value = themeJson(scheme());
+}
+
+/**
+ * Imports a tg theme file: with `asNew`, as a new scheme named after the theme, which is then selected; otherwise
+ * into the selected scheme, whose name stays. Keys the file leaves out take tg's defaults, as `tg --theme` reads it;
+ * keys tg does not have are skipped and named. Throws when the text is not a theme file.
+ */
+function importTheme(text, asNew) {
+  const theme = JSON.parse(text);
+  if (!theme || typeof theme !== 'object' || Array.isArray(theme)) throw new Error('not a JSON object');
+  const { name, description, styles } = theme;
+  if (!styles || typeof styles !== 'object' || Array.isArray(styles)) throw new Error('"styles" is missing or not an object; expected a tg theme file such as packages/cli/src/themes/signal.json');
+  const read = {};
+  const skipped = [];
+  for (const [k, v] of Object.entries(styles)) {
+    if (!KEYS.includes(k)) { skipped.push(k); continue; }
+    const parts = Array.isArray(v) ? v : [v];
+    if (!parts.every((p) => typeof p === 'string')) throw new Error(`the style of "${k}" is not a string or a list of strings`);
+    read[k] = parts.join(' ');
+  }
+  const n = Object.keys(read).length;
+  const counts = `${n} of ${KEYS.length} keys${n < KEYS.length ? ', the rest from the defaults' : ''}.${skipped.length ? ` Skipped unknown key${skipped.length === 1 ? '' : 's'} ${skipped.join(', ')}.` : ''}`;
+  if (!asNew) {
+    scheme().styles = scheme_(read);
+    renderAll();
+    return `Imported into "${label(scheme())}": ${counts}`;
+  }
+  const title = typeof name === 'string' && name.trim() ? name.trim() : 'Imported theme';
+  const s = { id: newId(), name: title, desc: typeof description === 'string' ? description : `Imported from a theme file.`, styles: scheme_(read) };
+  if (typeof description === 'string') s.description = description;
+  state.schemes.push(s);
+  state.current = s.id;
+  renderAll();
+  return `Imported "${title}" as a new scheme: ${counts}`;
 }
 
 /** Shows or collapses the editor; collapsed, the outputs take the full width. */
@@ -432,7 +483,7 @@ $('add').onclick = () => { const s = { id: newId(), name: 'New scheme', desc: 'S
 $('dup').onclick = () => {
   const c = scheme();
   // A copy is the viewer's own scheme: it drops the built-in suffix and goes after the schemes made before it.
-  const s = { id: newId(), name: `${c.name.replace(/ \(built-in\)$/, '')} copy`, desc: c.desc, styles: { ...c.styles } };
+  const s = { id: newId(), name: `${c.name.replace(/ \(built-in\)$/, '')} copy`, desc: c.desc, ...(themeDescription(c) ? { description: themeDescription(c) } : {}), styles: { ...c.styles } };
   state.schemes.push(s);
   state.current = s.id;
   renderAll();
@@ -469,6 +520,17 @@ $('rows').addEventListener('input', (e) => {
   for (const k of KEYS) renderRow(k); // aliases may depend on this key
   renderLabel(); renderFormats(); renderTerms(); renderIo(); save();
 });
+// Hovering a key outlines the output runs it styles, as if each were hovered; hovering a run colors its key.
+function setHover(all, matching) {
+  for (const el of document.querySelectorAll(`${all}.hover`)) el.classList.remove('hover');
+  if (matching) for (const el of document.querySelectorAll(matching)) el.classList.add('hover');
+}
+const runsOf = (key) => key && `.term span[data-keys~="${CSS.escape(key)}"]`;
+const keyOf = (key) => key && `#rows > .row[data-key="${CSS.escape(key)}"] > .key`;
+$('rows').addEventListener('mouseover', (e) => setHover('.term span', runsOf(e.target.closest('.row > .key')?.parentElement.dataset.key)));
+$('rows').addEventListener('mouseleave', () => setHover('.term span', null));
+$('terms').addEventListener('mouseover', (e) => setHover('.row .key', keyOf(e.target.closest('[data-k]')?.dataset.k)));
+$('terms').addEventListener('mouseleave', () => setHover('.row .key', null));
 $('rows').addEventListener('focusin', (e) => { focusedKey = e.target.closest('.row')?.dataset.key ?? focusedKey; renderFormats(); });
 $('formats').addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the input
 $('formats').addEventListener('click', (e) => {
@@ -507,24 +569,27 @@ $('terms').addEventListener('click', (e) => {
   row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 900);
 });
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('io').value); $('iomsg').textContent = 'Copied.'; } catch { $('io').select(); $('iomsg').textContent = 'Press Ctrl+C to copy.'; } };
-$('import').onclick = () => {
-  let text = $('io').value.trim();
-  const body = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
-  try {
-    let obj;
-    try { obj = JSON.parse(body); } catch {
-      // The object literal form: quote keys, turn single quotes into double ones, drop trailing commas.
-      obj = JSON.parse(body.replace(/'/g, '"').replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":').replace(/,\s*([}\]])/g, '$1'));
-    }
-    let n = 0;
-    for (const [k, v] of Object.entries(obj)) {
-      if (!KEYS.includes(k)) continue;
-      scheme().styles[k] = Array.isArray(v) ? v.join(' ') : String(v);
-      n++;
-    }
-    renderAll();
-    $('iomsg').textContent = `Imported ${n} keys.`;
-  } catch (err) { $('iomsg').textContent = `Could not read it: ${err.message}`; }
+$('download').onclick = () => {
+  const url = URL.createObjectURL(new Blob([themeJson(scheme())], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${themeName(scheme()).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'theme'}.json` });
+  a.click();
+  URL.revokeObjectURL(url);
+  $('iomsg').textContent = `Downloaded ${a.download}.`;
+};
+/** Imports theme-file text, then shows what happened; renderAll() has put the imported scheme's file in the box. */
+function importAndReport(text, asNew) {
+  try { const message = importTheme(text, asNew); $('iomsg').textContent = message; } catch (err) { $('iomsg').textContent = `Could not import it: ${err.message}`; }
+}
+$('import').onclick = () => importAndReport($('io').value, false);
+$('import-new').onclick = () => importAndReport($('io').value, true);
+$('loadbtn').onclick = () => $('load').click();
+$('load').onchange = async () => {
+  const file = $('load').files[0];
+  if (file) {
+    $('io').value = await file.text();
+    $('iomsg').textContent = `Loaded ${file.name}; press Import or Import (as new theme).`;
+  }
+  $('load').value = '';
 };
 
 setEditor(state.editor);

@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { run, type Io } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
 import { getRules } from '../src/commands/openspec-config.mjs';
@@ -108,6 +108,115 @@ it('lists the ontology tg init installs', async () => {
   expect(o.edgeTypes.find((e) => e.type === 'motivated_by')).toMatchObject({ from: ['Decision'], to: ['Constraint', 'Concept', 'Decision'] });
   const text = await tg(dir, ['ontology']);
   expect(text.out).toContain('motivated_by: Decision → Constraint|Concept|Decision');
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology listing#Schema files listed]] {since: "2026-12-10", level: unit}
+// @lat: [[tests/tg-ontology#Ontology listing#Schema files listed]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology listing#Schema files listed]]
+it('lists each schema file with the types and edge types it declares', async () => {
+  const dir = project({ ...ONTOLOGY, 'Types/extra.md': '---\nschemas:\n  Risk: {}\n---\n# Extra\n\nOne more type.\n', 'Types/links.md': '---\nedgeTypes:\n  cites: {}\n---\n# Links\n\nOne more edge type.\n' });
+  const text = await tg(dir, ['ontology']);
+  expect(text.out).toContain('Ontology from Types/: 3 schema files, 4 types, 3 edge types\n\nSchema files\n');
+  expect(text.out).toContain('  Types/code-types.md (3 types, 2 edge types)\n  Types/extra.md (1 type, 0 edge types)\n  Types/links.md (0 types, 1 edge type)\n\nTypes\n');
+  const o = JSON.parse((await tg(dir, ['ontology', '--json'])).out) as { files: unknown[] };
+  expect(o.files).toEqual([
+    { relativePath: 'Types/code-types.md', types: ['Decision', 'Constraint', 'Concept'], edgeTypes: ['motivated_by', 'supersedes'] },
+    { relativePath: 'Types/extra.md', types: ['Risk'], edgeTypes: [] },
+    { relativePath: 'Types/links.md', types: [], edgeTypes: ['cites'] },
+  ]);
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology schema files#Schema files printed]] {since: "2026-12-10", level: unit}
+// @lat: [[tests/tg-ontology#Ontology schema files#Schema files printed]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology schema files#Schema files printed]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology schema files#No schema notes]]
+it('prints only the schema files with tg ontology files', async () => {
+  const dir = project({ ...ONTOLOGY, 'Types/extra.md': '---\nschemas:\n  Risk: {}\n---\n# Extra\n\nOne more type.\n', 'Types/links.md': '---\nedgeTypes:\n  cites: {}\n---\n# Links\n\nOne more edge type.\n' });
+  for (const alias of ['files', 'file']) {
+    const text = await tg(dir, ['ontology', alias]);
+    expect(text.code).toBe(0);
+    expect(text.out).toBe('Types/code-types.md (3 types, 2 edge types)\nTypes/extra.md (1 type, 0 edge types)\nTypes/links.md (0 types, 1 edge type)\n');
+  }
+  // An alias is listed in its command's own help, not as a sub-command of its own.
+  const help = await tg(dir, ['ontology', '--help']);
+  expect(help.out).toContain('ontology files ');
+  expect(help.out).not.toMatch(/ontology file\b/);
+  expect((await tg(dir, ['ontology', 'file', '--help'])).out).toContain('Aliases: file\n');
+  const none = await tg(project({}), ['ontology', 'files']);
+  expect(none.code).toBe(0);
+  expect(none.out).toContain('No schema notes in Types/');
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology schema files#Plain paths for scripts]] {since: "2026-12-10", level: unit}
+// @lat: [[tests/tg-ontology#Ontology schema files#Plain paths for scripts]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology schema files#Plain schema file paths]]
+// @tg: verifies:: [[openspec:tg-cli#Plain output#Plain output is never colored]]
+it('prints bare paths with --plain, never colored', async () => {
+  const dir = project({ ...ONTOLOGY, 'Types/links.md': '---\nedgeTypes:\n  cites: {}\n---\n# Links\n\nOne more edge type.\n' });
+  // styleText checks the process environment as well as Ctx.color, so color is forced in both.
+  vi.stubEnv('FORCE_COLOR', '3');
+  vi.stubEnv('NO_COLOR', undefined);
+  onTestFinished(() => void vi.unstubAllEnvs());
+  let out = '';
+  const io: Io = { cwd: dir, out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '3' }, isTTY: true, stdin: () => '' };
+  // Colored without --plain, so the check below shows --plain turns the color off.
+  expect(await run(['ontology', 'files', '--theme', 'bright'], io)).toBe(0);
+  expect(out).toContain('\x1b[');
+  out = '';
+  expect(await run(['ontology', 'files', '--theme', 'bright', '--plain'], io)).toBe(0);
+  expect(out).toBe('Types/code-types.md\nTypes/links.md\n');
+  expect((await tg(project({}), ['ontology', 'files', '--plain'])).out).toBe('');
+  const both = await tg(dir, ['ontology', 'files', '--plain', '--json']);
+  expect(both.code).toBe(2);
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology schema files#Schema files as JSON]] {since: "2026-12-10", level: unit}
+// @lat: [[tests/tg-ontology#Ontology schema files#Schema files as JSON]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology schema files#Schema files as JSON]]
+it('prints the schema files as a pretty JSON array with --json', async () => {
+  const dir = project({ ...ONTOLOGY, 'Types/links.md': '---\nedgeTypes:\n  cites: {}\n---\n# Links\n\nOne more edge type.\n' });
+  const r = await tg(dir, ['ontology', 'files', '--json']);
+  const files = [
+    { relativePath: 'Types/code-types.md', types: ['Decision', 'Constraint', 'Concept'], edgeTypes: ['motivated_by', 'supersedes'] },
+    { relativePath: 'Types/links.md', types: [], edgeTypes: ['cites'] },
+  ];
+  expect(r.out).toBe(`${JSON.stringify(files, null, 2)}\n`);
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology names#Type and edge type names]] {since: "2026-12-10", level: unit}
+// @lat: [[tests/tg-ontology#Ontology names#Type and edge type names]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology type and edge type names#Edge type names listed]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology type and edge type names#Names as JSON]]
+it('lists type and edge type names under every alias, plain and as JSON', async () => {
+  const dir = project(ONTOLOGY);
+  for (const alias of ['types', 'type', 'nodes']) {
+    for (const extra of [[], ['--plain']]) {
+      const r = await tg(dir, ['ontology', alias, ...extra]);
+      expect(r.code).toBe(0);
+      expect(r.out).toBe('Decision\nConstraint\nConcept\n');
+    }
+  }
+  for (const alias of ['edgeTypes', 'edge', 'edgeType', 'edgetype', 'edge-type', 'edgetypes', 'edge-types', 'edges']) {
+    for (const extra of [[], ['--plain']]) {
+      const r = await tg(dir, ['ontology', alias, ...extra]);
+      expect(r.code).toBe(0);
+      expect(r.out).toBe('motivated_by\nsupersedes\n');
+    }
+  }
+  const full = JSON.parse((await tg(dir, ['ontology', '--json'])).out) as { types: unknown; edgeTypes: unknown };
+  expect(JSON.parse((await tg(dir, ['ontology', 'types', '--json'])).out)).toEqual(full.types);
+  const edges = await tg(dir, ['ontology', 'edges', '--json']);
+  expect(edges.out).toBe(`${JSON.stringify(full.edgeTypes, null, 2)}\n`);
+  expect((await tg(dir, ['ontology', 'types', '--plain', '--json'])).code).toBe(2);
+  expect((await tg(project({}), ['ontology', 'edgeTypes', '--plain'])).out).toBe('');
+  expect((await tg(project({}), ['ontology', 'edgeTypes'])).out).toContain('No edge types declared');
+  // Aliases are listed in each command's own help, not as sub-commands of their own.
+  const help = await tg(dir, ['ontology', '--help']);
+  expect(help.out).toContain('ontology edgeTypes ');
+  expect(help.out).toContain('ontology types ');
+  expect(help.out).not.toMatch(/ontology (edges|nodes)\b/);
+  expect((await tg(dir, ['ontology', 'edges', '--help'])).out).toContain('Aliases: edge, edgeType, edgetype, edge-type, edgetypes, edge-types, edges\n');
+  expect((await tg(dir, ['ontology', 'nodes', '--help'])).out).toContain('Aliases: type, nodes\n');
 });
 
 // @tg: verifies:: [[tests/tg-ontology#Ontology listing#No ontology]] {since: "2026-10-14", level: unit}

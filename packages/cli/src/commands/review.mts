@@ -1,23 +1,31 @@
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, TRACEABILITY_GROUP } from '../cli.mjs';
 import { DriftInputError } from '../drift.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { computeReview, ReviewInputError, type Review } from '../review.mjs';
 import { DEFAULT_MAX_BYTES, MIN_MAX_BYTES, reviewMarkdown, reviewText } from '../review-format.mjs';
+import { st } from '../cli/styling.mjs';
 
 // @tg: implements:: [[openspec:tg-review#Review command]]
 // @tg: implements:: [[openspec:tg-review#Review exit codes]]
 export const review = command({
   name: 'review',
+  group: TRACEABILITY_GROUP,
   summary: 'Summarize a diff for its pull request: intent touched, binding constraints, lost coverage, tests to run, doc edges, drift, trace gaps and unapproved decisions',
+  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   flags: {
-    since: { kind: 'string', placeholder: 'ref', description: 'review the diff from the merge base of <ref> and HEAD to the working tree (required)' },
-    approvers: { kind: 'string', placeholder: 'logins', description: 'comma-separated logins that approved the change; a decided_by naming anyone else is an error' },
+    since: { kind: 'string', placeholder: 'ref', description: st`review the diff from the merge base of ${st.placeholder('<ref>')} and HEAD to the working tree (required)` },
+    approvers: { kind: 'string', placeholder: 'logins', description: st`comma-separated logins that approved the change; a ${st.edge('decided_by')} naming anyone else is an error` },
     'as-of': { kind: 'string', placeholder: 'date', description: 'the date deadlines are checked against, YYYY-MM-DD (default: today, UTC)' },
-    format: { kind: 'choice', choices: ['text', 'markdown', 'json'], description: 'output format (default: text, json with --json)', errorMessage: (v) => `unknown format "${v}"; expected text, markdown or json` },
-    'max-bytes': { kind: 'string', placeholder: 'n', description: `largest Markdown output in bytes (default: ${DEFAULT_MAX_BYTES})` },
-    'repo-url': { kind: 'string', placeholder: 'url', description: 'link Markdown locations to files at --head in this repository, e.g. https://github.com/o/r' },
-    head: { kind: 'string', placeholder: 'sha', description: 'the commit Markdown links point at (default: HEAD)' },
-    strict: { kind: 'bool', description: 'exit 1 on warnings too' },
+    format: { kind: 'choice', choices: ['text', 'markdown', 'json'], description: st`output format (default: ${st.default('text')}, ${st.value('json')} with ${st.flag('--json')})`, errorMessage: (v) => `unknown format "${v}"; expected text, markdown or json` },
+    'max-bytes': { kind: 'string', placeholder: 'n', description: st`largest Markdown output in bytes (default: ${st.default(String(DEFAULT_MAX_BYTES))})` },
+    'repo-url': { kind: 'string', placeholder: 'url', description: st`link Markdown locations to files at ${st.flag('--head')} in this repository, e.g. ${st.loc('https://github.com/o/r')}` },
+    head: { kind: 'string', placeholder: 'sha', description: st`the commit Markdown links point at (default: ${st.default('HEAD')})` },
+    strict: { kind: 'bool', description: st`exit ${st.value('1')} on warnings too` },
+  },
+  exitCodes: {
+    [EXIT_OK]: st`nothing blocks (and, with ${st.flag('--strict')}, no warnings)`,
+    [EXIT_FINDINGS]: st`blocking findings, or warnings with ${st.flag('--strict')}`,
+    [EXIT_ERROR]: 'usage error, a bad option value, or no git work tree',
   },
   async run(ctx, _args, flags) {
     const since = flags.get('since');

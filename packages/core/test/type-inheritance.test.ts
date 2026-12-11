@@ -21,6 +21,7 @@ import {
   type SchemaSet,
 } from '../src/index.js';
 import { exportShacl, importShacl, planImport } from '../src/shacl.js';
+import { withoutStyles } from './support/plain.js';
 
 const LEGAL = {
   tgs: '0.7',
@@ -227,7 +228,7 @@ describe('type inheritance', () => {
   // @tg: verifies:: [[openspec:schema-notes#Abstract types#Note of an abstract type]]
   it('reports a note whose written type is abstract as an error, naming the subtypes', () => {
     const findings = validateVault([legalNote, note('Somebody.md', 'LegalEntity', '', { name: 'X' }), note('Alice.md', 'Person', '', { name: 'A', email: 'a' })]);
-    expect(findings).toEqual([{ code: 'abstract-type', severity: 'error', path: 'Somebody.md', line: null, message: "Type 'LegalEntity' is abstract; use one of its subtypes (Person, Company, GeneralLegalEntity)" }]);
+    expect(withoutStyles(findings)).toEqual([{ code: 'abstract-type', severity: 'error', path: 'Somebody.md', line: null, message: "Type 'LegalEntity' is abstract; use one of its subtypes (Person, Company, GeneralLegalEntity)" }]);
   });
 
   // @tg: verifies:: [[tests/type-inheritance#Abstract types not offered]] {level: unit}

@@ -106,6 +106,15 @@ tg record Decision --title "…" --summary "…"   # add a typed section: a diff
 
 Code points at docs with `// @lat: [[section]]` (a plain link) or a typed edge, `// @tg: implements:: [[auth#Login]] {since: 2}`. `tg mcp` serves the same commands to agents over MCP, including `tg_record` and `tg_link`, which let an agent propose docs but never write `decided_by`. In Obsidian, **Code in the graph** (settings or the Graph view dropdown) shows annotated symbols as nodes without writing anything to the vault. Design: `lat.md/cli.md`.
 
+Tab completion for commands, sub-commands, options, their values and section ids, like git's: load the script your shell needs, and regenerate it after upgrading tg.
+
+```bash
+source <(tg completion bash)                         # in ~/.bashrc
+source <(tg completion zsh)                          # in ~/.zshrc, after compinit
+tg completion fish > ~/.config/fish/completions/tg.fish
+tg completion powershell | Out-String | Invoke-Expression   # in $PROFILE
+```
+
 ## Pull requests: the GitHub Action
 
 `Volland/typedgraph/action/check@v1` runs `tg check`, `tg validate`, `tg drift` and `tg review` on every pull request. It keeps one comment with the review up to date, sends drift findings to code scanning, and fails only on blocking findings. Add it with `tg init --integrations github-action`, or write the workflow yourself:

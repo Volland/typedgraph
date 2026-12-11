@@ -1,7 +1,8 @@
 import { qualifiedGroup, specEntries, traceRequirements, type RequirementTrace, type TraceLink } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, TRACEABILITY_GROUP } from '../cli.mjs';
 import { type Formatter, type StyleOptions } from '../colors.mjs';
 import { NoLatDir, Project } from '../project.mjs';
+import { st } from '../cli/styling.mjs';
 
 /** A code or test location in the location style, the test name after it plain. */
 const loc = (fmt: Formatter<StyleOptions>, l: TraceLink): string => `${fmt.location(`${l.file}${l.symbol ? `#${l.symbol}` : ''}:${l.line}`)}${l.test ? ` "${l.test}"` : ''}`;
@@ -22,11 +23,17 @@ function gaps(r: RequirementTrace): string[] {
 // @tg: implements:: [[openspec:tg-trace#Colored trace output]]
 export const trace = command({
   name: 'trace',
+  group: TRACEABILITY_GROUP,
   summary: 'Show which code implements, which tests verify and which lat.md files explain each requirement of the project\'s spec frameworks (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs)',
-  args: [{ name: 'capability', kind: 'string', variadic: true, description: 'capabilities to trace (default: all)' }],
+  args: [{ name: 'capability', kind: 'string', variadic: true, description: st`capabilities to trace (default: ${st.default('all')})` }],
   flags: {
     gaps: { kind: 'bool', description: 'list only requirements that are unimplemented or unverified' },
-    strict: { kind: 'bool', description: 'exit 1 on any unimplemented or unverified requirement' },
+    strict: { kind: 'bool', description: st`exit ${st.value('1')} on any unimplemented or unverified requirement` },
+  },
+  exitCodes: {
+    [EXIT_OK]: st`traced (without ${st.flag('--strict')}, also when there are gaps)`,
+    [EXIT_FINDINGS]: st`unimplemented or unverified requirements, with ${st.flag('--strict')}`,
+    [EXIT_ERROR]: 'usage error, no spec framework or unknown capability',
   },
   run(ctx, args, flags) {
     let project: Project;

@@ -2,45 +2,13 @@ import { existsSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { validateVault, type VaultFinding, type NoteInput } from '@typedgraph/core';
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, VALIDATION_GROUP } from '../cli.mjs';
 import { formatLocation, type Formatter, type StyleOptions, formatMessage } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
 import { sarifLog } from '../sarif.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
-
-
-/** Short descriptions for SARIF rules, from the TGS specification's diagnostics table. */
-const RULES: Record<string, string> = {
-  'invalid-declaration': 'A schema key has a value of the wrong shape',
-  'invalid-name': 'An edge type or inverse name is not one an edge line can carry',
-  'unknown-kind': 'A property declares an unsupported kind',
-  'duplicate-declaration': 'A type, edge type or prefix is declared in more than one schema note',
-  'unknown-prefix': 'A uri uses a prefix that is not declared',
-  'unsupported-version': 'The schema note declares a TGS version this reader does not support',
-  'unknown-key': 'A schema declares a key from a newer TGS version',
-  'missing-property': 'A required property is absent, null or empty',
-  'value-not-allowed': 'A property value is not one of its allowed values',
-  'unexpected-list': 'A property that is not many holds a list',
-  'edge-not-allowed': 'An outgoing edge type is not allowed for the note type',
-  'missing-edge': 'A required edge is missing',
-  'too-many-edges': 'An edge that is not many appears more than once',
-  'wrong-target-type': 'The edge target has none of the allowed target types',
-  'wrong-source-type': 'The edge source has none of the edge type\'s source types',
-  'missing-edge-property': 'A required edge property is absent',
-  'edge-value-not-allowed': 'An edge property value is not one of its allowed values',
-  'inverse-conflict': 'An inverse edge name is claimed by two edge types, or also declared as a different edge type',
-  'inverse-duplicate': 'An inverse edge name is also declared as an edge type that says the same, reversed; that declaration is ignored',
-  'inverse-mismatch': 'The two ends of one inverse or symmetric edge have different properties, or one denies what the other asserts',
-  'missing-inverse': 'An inverse or symmetric edge is written at one end only',
-  'edge-syntax': 'A malformed edge line, property block or duplicate edge id',
-  style: 'An invalid visualization value',
-  embed: 'A malformed, ambiguous or unpinned edge embed',
-  'ambiguous-link': 'A bare link matches both a Markdown and an AsciiDoc note; write the extension',
-  'adoc-include': 'An AsciiDoc include path uses an attribute the file does not set',
-  'adoc-visible-edge': 'Edge syntax in AsciiDoc outside a comment renders as a description list',
-  'adoc-meta-conflict': 'A property is set by both the leading block and a :tg-*: attribute',
-  'frontmatter-yaml': 'The frontmatter of a Markdown note or the leading comment block of an AsciiDoc note is not a valid YAML mapping',
-};
+import { VALIDATE_DIAGNOSTICS } from '../diagnostics.mjs';
+import { st } from '../cli/styling.mjs';
 
 const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
 /** The finding codes of `--only` or `--ignore`, already split and trimmed by the parser; `null` when the option is not given. */
@@ -68,7 +36,7 @@ function text(findings: VaultFinding[], notes: number, fmt: Formatter<StyleOptio
 // @tg: implements:: [[openspec:tg-validate#Output formats]]
 function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
   const uri = (p: string) => relative(cwd, join(vault, p)).split(sep).join('/');
-  return sarifLog(findings.map((f) => ({ code: f.code, severity: f.severity, message: f.message, uri: f.path === null ? null : uri(f.path), line: f.line })), RULES);
+  return sarifLog(findings.map((f) => ({ code: f.code, severity: f.severity, message: f.message, uri: f.path === null ? null : uri(f.path), line: f.line })), VALIDATE_DIAGNOSTICS);
 }
 
 // @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09"}
@@ -111,20 +79,27 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
 
 const VALIDATE_FLAGS = flags({
   vault: VAULT_FLAG,
-  'schema-folder': { ...SCHEMA_FOLDER_FLAG, description: 'folder of the schema notes (else schemaFolder in the vault\'s .tg/config.json, else Types/)' },
+  'schema-folder': { ...SCHEMA_FOLDER_FLAG, description: st`folder of the schema notes (else ${st.value('schemaFolder')} in the vault's ${st.loc('.tg/config.json')}, else ${st.loc('Types/')})` },
   only: { kind: 'string', separator: ',', placeholder: 'code', description: 'report only these comma-separated finding codes' },
   ignore: { kind: 'string', separator: ',', placeholder: 'code', description: 'skip these comma-separated finding codes' },
   'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
   'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
-  strict: { kind: 'bool', description: 'exit 1 on warnings too' },
-  format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: 'output format (default: text, json with --json)', errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
+  strict: { kind: 'bool', description: st`exit ${st.value('1')} on warnings too` },
+  format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: st`output format (default: ${st.default('text')}, ${st.value('json')} with ${st.flag('--json')})`, errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
 });
 
 export const validate = command({
   name: 'validate',
+  group: VALIDATION_GROUP,
   summary: 'Validate a vault against its schema notes: edge syntax, schema, style and embed findings',
+  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   flags: VALIDATE_FLAGS,
   noProject: true,
+  exitCodes: {
+    [EXIT_OK]: st`no errors (and, with ${st.flag('--strict')}, no warnings)`,
+    [EXIT_FINDINGS]: st`errors found, or warnings with ${st.flag('--strict')}`,
+    [EXIT_ERROR]: 'usage error, the vault is not a directory or the schema folder is bad',
+  },
   run(ctx, args, flags) {
     if (args.length) {
       ctx.err(`usage: ${usageText(validate)}\n`);
