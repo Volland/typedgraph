@@ -7,6 +7,8 @@ export const QUERY_GROUP = 'Queries';
 export const SEARCH_GROUP = 'Search and read';
 export const TRACEABILITY_GROUP = 'Traceability';
 export const VALIDATION_GROUP = 'Validation';
+/** Sub-commands that move data in and out of tg, such as `ontology export` and `ontology import`; headed by its name. */
+export const IMPORT_EXPORT_GROUP = 'Import and export';
 
 export interface GroupDefinition {
     name?: string;

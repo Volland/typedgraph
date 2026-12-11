@@ -171,7 +171,7 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 
 #### Scenario: Sub-command help
 - **WHEN** `tg help ontology export` or `tg ontology export --help` runs
-- **THEN** stdout shows `tg ontology export`, its usage, its `<out.ttl>` argument and only the options of `ontology export`, while `tg help ontology` lists `ontology export` and `ontology import` under `Subcommands:`
+- **THEN** stdout shows `tg ontology export`, its usage, its `<out.ttl>` argument and only the options of `ontology export`, while `tg help ontology` lists `ontology export` and `ontology import` under `Import and export:`, after `ontology` and `ontology check` under `Subcommands:`
 
 #### Scenario: Deprecated options in help
 - **WHEN** `init` declares the option `dry-run` and the deprecated options `write` and `no-ontology`, and the global option `legacy` is deprecated

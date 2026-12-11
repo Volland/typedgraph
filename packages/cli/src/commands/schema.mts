@@ -5,6 +5,7 @@ import { exportOwl, importOwl, type OwlImport } from '@typedgraph/core/src/owl.j
 import { exportShacl, importShacl, planImport, type ExistingNote, type ShaclImport } from '@typedgraph/core/src/shacl.js';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
+import { IMPORT_EXPORT_GROUP } from '../cli/groups.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
 import { missingOntology, readSchemaNotes } from '../schema-folder.mjs';
@@ -179,6 +180,7 @@ function inSchemaFolder<F extends Record<string, FlagInfo> & typeof BASE_FLAGS>(
 /** `tg ontology export`: the schema notes as SHACL shapes or an OWL ontology. */
 export const exportCommand: Command = {
   name: 'export',
+  group: IMPORT_EXPORT_GROUP,
   summary: 'Export the schema notes as SHACL shapes or an OWL ontology',
   seeAlso: [{ type: 'command', target: ['ontology', 'import'] }],
   args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, complete: 'file', description: 'Turtle file to write' }],
@@ -193,6 +195,7 @@ export const exportCommand: Command = {
 /** `tg ontology import`: SHACL shapes or an OWL ontology into schema notes. */
 export const importCommand: Command = {
   name: 'import',
+  group: IMPORT_EXPORT_GROUP,
   summary: 'Import SHACL shapes or an OWL ontology into schema notes',
   args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, complete: 'file', description: 'Turtle file to read' }],
   flags: IMPORT_FLAGS,
