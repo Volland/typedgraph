@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { isMap, isScalar, isSeq, parse as parseYaml, parseDocument, visit, type Document, type Node } from 'yaml';
 import type { SpecFrameworkId } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_OK, register, VERSION, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, SETUP_GROUP, VERSION, type Ctx, toJson, jsonFlag } from '../cli.mjs';
 import { CONFIG_FILE, folderClash, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { existingDocsDir, type DocsDir } from '../root.mjs';
@@ -13,6 +13,7 @@ import { AGENTS, detectAgents, type Agent } from './agents.mjs';
 import { forTemplates, SKILLS, TEMPLATES } from './gen.mjs';
 import { detectIntegrations, type IntegrationId } from '../integrations.mjs';
 import { BEGIN, forDocs, forSchema, inSchemaFolder, ONTOLOGY_SCHEMA, planInit, type Change, type Part } from './init.mjs';
+import { st } from '../cli/styling.mjs';
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/;
 
@@ -202,9 +203,12 @@ export function planUpgrade(root: string, setup: Setup, options: { record?: bool
 
 export const upgrade = command({
   name: 'upgrade',
-  summary: 'Check for a newer tg, then refresh the instructions, skills, hooks, spec steps and ontology an earlier tg init set up (asks in a terminal; --dry-run only prints the diff)',
-  args: [{ name: 'dir', kind: 'string', description: 'project to upgrade (default: the project root)' }],
+  group: SETUP_GROUP,
+  summary: st`Check for a newer tg, then refresh the instructions, skills, hooks, spec steps and ontology an earlier ${st.cmd('tg init')} set up (asks in a terminal; ${st.flag('--dry-run')} only prints the diff)`,
+  seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['gen'] }],
+  args: [{ name: 'dir', kind: 'string', complete: 'dir', description: st`project to upgrade (default: the project root)` }],
   flags: {
+    json: jsonFlag('minify'),
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,
     'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
@@ -212,7 +216,11 @@ export const upgrade = command({
     'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
   },
   noProject: true,
-  // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]]
+  exitCodes: {
+    [EXIT_OK]: 'upgraded, previewed, or already up to date',
+    [EXIT_ERROR]: 'usage error or a bad schema or templates folder',
+  },
+  // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]] {reviewed: "fp:7b0308027881"}
   async run(ctx: Ctx, args, flags) {
     const root = resolve(ctx.cwd, args[0] ?? ctx.root);
     const interactive = !!ctx.select && !ctx.json && !flags.get('yes');
@@ -229,7 +237,7 @@ export const upgrade = command({
     if (update.relaunched !== null) return update.relaunched;
     const setup = detectSetup(root, schema.folder, templates.folder);
     if (!setup.parts.length) {
-      if (ctx.json) ctx.out(`${JSON.stringify({ root, version: ctx.version ?? VERSION, latest: update.latest, setup: null, changes: [], notes: update.notes })}\n`);
+      if (ctx.json) ctx.out(`${toJson({ root, version: ctx.version ?? VERSION, latest: update.latest, setup: null, changes: [], notes: update.notes }, ctx.jsonFormat)}\n`);
       else ctx.out(`${basename(root)} has no tg setup to upgrade; run tg init.\n`);
       return EXIT_OK;
     }
@@ -239,7 +247,7 @@ export const upgrade = command({
     let write = !dryRun;
     if (ctx.json) {
       ctx.out(
-        `${JSON.stringify({ root, version: ctx.version ?? VERSION, latest: update.latest, write, setup: { agents: setup.agents.map((a) => a.id), parts: setup.parts, docs: setup.docs, specs: setup.specs, schemaFolder: setup.schemaFolder, templatesFolder: setup.templatesFolder }, changes: plan.changes.map((c) => ({ path: c.path, created: c.before === null })), ontology: plan.ontology, notes })}\n`,
+        `${toJson({ root, version: ctx.version ?? VERSION, latest: update.latest, write, setup: { agents: setup.agents.map((a) => a.id), parts: setup.parts, docs: setup.docs, specs: setup.specs, schemaFolder: setup.schemaFolder, templatesFolder: setup.templatesFolder }, changes: plan.changes.map((c) => ({ path: c.path, created: c.before === null })), ontology: plan.ontology, notes }, ctx.jsonFormat)}\n`,
       );
     } else if (!plan.changes.length) {
       for (const n of notes) ctx.out(`Note: ${n}\n`);

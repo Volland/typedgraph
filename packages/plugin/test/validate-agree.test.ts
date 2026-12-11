@@ -44,7 +44,8 @@ it('gives the same findings for the example vault through tg validate and the pl
   vi.stubGlobal('window', globalThis);
   const index = new VaultIndex(app(), () => 0, () => 'Types/', () => ({ nodes: {}, edges: {} }), () => true);
   await index.build();
-  const plugin = toFindings(index.diagnostics().filter((d) => d.code !== 'lat-link'));
+  // The command's JSON leaves out the styled messageParts, so compare plain findings.
+  const plugin = toFindings(index.diagnostics().filter((d) => d.code !== 'lat-link')).map(({ messageParts: _, ...f }) => f);
   index.destroy();
   vi.unstubAllGlobals();
 

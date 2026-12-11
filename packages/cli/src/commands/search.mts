@@ -1,9 +1,10 @@
 import { join } from 'node:path';
 import { buildSearchDocs, exactMatches, LexicalIndex, rankSections, vectorRank, type RankedHit } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { embedConfig, VectorCache, type EmbedConfig } from '../embed.mjs';
 import { NoLatDir, Project } from '../project.mjs';
+import { st } from '../cli/styling.mjs';
 
 const quote = (s: string): string => (s ? s.split('\n').map((l) => (l ? `  > ${l}` : '  >')).join('\n') : '  > (no leading paragraph)');
 
@@ -19,14 +20,21 @@ function open(ctx: Ctx): Project | null {
   }
 }
 
-// @tg: implements:: [[openspec:tg-search#Hybrid ranking]]
+// @tg: implements:: [[openspec:tg-search#Hybrid ranking]] {reviewed: "fp:8945222484d1"}
 export const search = command({
   name: 'search',
   summary: 'Search sections: lexical by default, hybrid when embeddings are configured',
+  group: 'Search and read',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'what to search for (words are joined)' }],
   flags: {
+    json: jsonFlag('minify'),
     limit: { kind: 'int', placeholder: 'N', description: 'number of results' },
     lexical: { kind: 'bool', description: 'skip embeddings and rank lexically only' },
+  },
+  exitCodes: {
+    [EXIT_OK]: 'matches found',
+    [EXIT_FINDINGS]: 'nothing matches',
+    [EXIT_ERROR]: 'usage error or search failed',
   },
   async run(ctx, args, flags) {
     const project = open(ctx);
@@ -67,7 +75,7 @@ export const search = command({
     }
     if (ctx.json) {
       const out = hits.map((h) => ({ id: h.id, score: h.score, file: h.doc.file, startLine: h.doc.startLine, endLine: h.doc.endLine, summary: h.doc.summary, tier: h.tier, ranks: h.ranks, ...(h.similarity === undefined ? {} : { similarity: h.similarity }) }));
-      ctx.out(`${JSON.stringify({ mode, notice, query, hits: out })}\n`);
+      ctx.out(`${toJson({ mode, notice, query, hits: out }, ctx.jsonFormat)}\n`);
       return hits.length ? EXIT_OK : EXIT_FINDINGS;
     }
     if (!hits.length) {
@@ -87,7 +95,12 @@ export const search = command({
 // @tg: implements:: [[openspec:tg-search#Derived cache]]
 export const reindex = command({
   name: 'reindex',
-  summary: 'Rebuild the derived embedding cache in .tg/',
+  summary: st`Rebuild the derived embedding cache in ${st.loc('.tg/')}`,
+  group: 'Search and read',
+  exitCodes: {
+    [EXIT_OK]: 'index rebuilt or up to date',
+    [EXIT_ERROR]: 'usage error or embedding failed',
+  },
   async run(ctx) {
     const project = open(ctx);
     if (!project) return EXIT_ERROR;

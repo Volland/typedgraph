@@ -1,4 +1,4 @@
-import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, type Ctx } from '../cli.mjs';
+import { EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, type Ctx, toJson } from '../cli.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { runWrite, WriteInputError, type RunOptions, type WriteResult } from '../write.mjs';
 
@@ -24,7 +24,7 @@ export function writeCommand(ctx: Ctx, plan: (project: Project) => Parameters<ty
     }
     throw e;
   }
-  if (ctx.json) ctx.out(`${JSON.stringify(r, null, 2)}\n`);
+  if (ctx.json) ctx.out(`${toJson(r, ctx.jsonFormat)}\n`);
   else ctx.out(writeText(ctx, r));
   return r.findings.length ? EXIT_FINDINGS : EXIT_OK;
 }

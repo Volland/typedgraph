@@ -207,12 +207,12 @@ describe('canonical edge view', () => {
     expect(diagnostics.map(({ messageParts: _, ...d }) => d)).toEqual([
       { path: 'Acme.md', line: 1, column: 0, code: 'inverse-mismatch', message: `Edge 'worksAt' from Ada to Acme is written on both ends with different properties (role: "engineer" vs "manager"); both ends must agree` },
     ]);
-    // The names in the message are marked for colored output.
+    // The names in the message are styled for colored output.
     expect(diagnostics[0]!.messageParts!.filter((p) => typeof p !== 'string')).toEqual([
-      { role: 'edge', text: 'worksAt' },
-      { role: 'property', text: 'role' },
-      { role: 'value', text: '"engineer"' },
-      { role: 'value', text: '"manager"' },
+      ['edgeTypeRef', 'worksAt'],
+      ['propertyName', 'role'],
+      ['propertyValue', '"engineer"'],
+      ['propertyValue', '"manager"'],
     ]);
     expect(validateSchemas(differ, set).map((d) => d.code)).toEqual(['inverse-mismatch']);
   });
@@ -312,8 +312,8 @@ describe('validation with inverse edges', () => {
     const lone = validateSchemas(g, schemasFromGraph(g, 'Types/')).filter((d) => d.code === 'missing-inverse');
     // Not reported: the friendship written on both ends, the self-loop, and the edge to a missing note.
     expect(lone.map((d) => [d.path, d.line, d.message])).toEqual([
-      ['Ada.md', 0, "Edge 'worksAt' to Acme is written only here; Acme has no 'hasEmployee:: [[Ada]]' (tg inverses --write adds it)"],
-      ['Acme.md', 1, "Edge 'hasEmployee' to Cy is written only here; Cy has no '-worksAt:: [[Acme]]' (tg inverses --write adds it)"],
+      ['Ada.md', 0, "Edge 'worksAt' to Acme is written only here; Acme has no 'hasEmployee:: [[Ada]]' (tg sync --write adds it)"],
+      ['Acme.md', 1, "Edge 'hasEmployee' to Cy is written only here; Cy has no '-worksAt:: [[Acme]]' (tg sync --write adds it)"],
     ]);
   });
 });

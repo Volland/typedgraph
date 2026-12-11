@@ -2,13 +2,14 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, sym
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@typedgraph/core';
 import { existingDocsDir } from '../root.mjs';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, SETUP_GROUP } from '../cli.mjs';
 import { formatFinding } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
 import { readOkfNotes } from '../okf.mjs';
 import { Project } from '../project.mjs';
 import { walkProject } from '../walk.mjs';
 import { VAULT_FLAG } from '../config.mjs';
+import { st } from '../cli/styling.mjs';
 
 const isEmptyDir = (p: string): boolean => {
   try {
@@ -34,9 +35,9 @@ function verify(out: string): Finding[] {
 
 
 /** Write an OKF v0.2 bundle into `out`, copy embedded attachments, then verify it with the OKF check. */
-// @tg: implements:: [[okf#Export]] {since: "2026-10-06"}
+// @tg: implements:: [[okf#Export]] {since: "2026-10-06", reviewed: "fp:82cd03d89003"}
 // @lat: [[okf#Export]]
-// @tg: implements:: [[openspec:okf-compat#OKF change report]]
+// @tg: implements:: [[openspec:okf-compat#OKF change report]] {reviewed: "fp:82cd03d89003"}
 function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const { notes, others } = readOkfNotes(base);
   if (!notes.length) {
@@ -55,7 +56,7 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
   }
   const errors = checkOkf(readOkfNotes(out).notes).filter((f) => f.severity === 'error');
   if (ctx.json) {
-    ctx.out(`${toJson({ out, format: 'okf', files: files.length, attachments: attachments.length, report, errors })}\n`);
+    ctx.out(`${toJson({ out, format: 'okf', files: files.length, attachments: attachments.length, report, errors }, ctx.jsonFormat)}\n`);
     return errors.length ? EXIT_FINDINGS : EXIT_OK;
   }
   const lines = [`Exported ${notes.length} notes to ${relative(ctx.cwd, out) || '.'} as an OKF v0.2 bundle (${files.length} files${attachments.length ? `, ${attachments.length} attachments` : ''}).`, ''];
@@ -73,22 +74,29 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
 }
 
 const EXPORT_FLAGS = flags({
-  format: { kind: 'choice', choices: ['lat', 'okf'], default: 'lat', description: 'a lat.md folder or an OKF bundle (default: lat)', errorMessage: (v) => `unknown format "${v}"; expected lat or okf` },
+  format: { kind: 'choice', choices: ['lat', 'okf'], default: 'lat', description: st`a lat.md folder or an OKF bundle (default: ${st.default('lat')})`, errorMessage: (v) => `unknown format "${v}"; expected lat or okf` },
   vault: VAULT_FLAG,
   folder: { kind: 'string', placeholder: 'sub', description: 'export only this subfolder of the vault' },
   force: { kind: 'bool', description: 'write into a target directory that is not empty' },
-  'default-type': { kind: 'string', placeholder: 'type', description: 'okf: type for notes that declare none' },
-  title: { kind: 'string', placeholder: 'title', description: 'okf: title of the bundle' },
+  'default-type': { kind: 'string', placeholder: 'type', description: st`${st.value('okf')}: type for notes that declare none` },
+  title: { kind: 'string', placeholder: 'title', description: st`${st.value('okf')}: title of the bundle` },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Export projection]]
-// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]]
+// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:baf9ae8ee56d"}
+// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:baf9ae8ee56d"}
 export const exportCmd = command({
   name: 'export',
+  group: SETUP_GROUP,
   summary: 'Project vault notes into a lat.md folder (lossy) or an OKF bundle, with a report',
-  args: [{ name: 'outDir', kind: 'string', required: true, description: 'folder to write the export into' }],
+  seeAlso: [{ type: 'command', target: ['import'] }, { type: 'topic', target: ['diagnostics'] }],
+  args: [{ name: 'outDir', kind: 'string', required: true, complete: 'dir', description: 'folder to write the export into' }],
   flags: EXPORT_FLAGS,
   noProject: true,
+  exitCodes: {
+    [EXIT_OK]: 'exported, and the output passes its check',
+    [EXIT_FINDINGS]: 'exported, but the output has findings',
+    [EXIT_ERROR]: 'usage error, no notes to export, or an output folder that is not empty or lies inside the notes',
+  },
   run(ctx: Ctx, args, flags): number {
     const outArg = args[0];
     if (!outArg) {
@@ -128,7 +136,7 @@ export const exportCmd = command({
     }
     const findings = verify(out);
     if (ctx.json) {
-      ctx.out(`${JSON.stringify({ out, files: files.length, report, findings }, null, 2)}\n`);
+      ctx.out(`${toJson({ out, files: files.length, report, findings }, ctx.jsonFormat)}\n`);
       return findings.length ? EXIT_FINDINGS : EXIT_OK;
     }
     const lines = [`Exported ${notes.length} notes to ${relative(ctx.cwd, join(out, 'lat.md')) || 'lat.md'} (${files.length} files).`, ''];
@@ -144,16 +152,22 @@ export const exportCmd = command({
   },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Import]]
+// @tg: implements:: [[openspec:lat-vault-integration#Import]] {reviewed: "fp:cac698651e04"}
 export const importCmd = command({
   name: 'import',
-  summary: 'Adopt an existing lat.md/ folder into the current vault or project, by copy or mount',
-  args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', description: 'a lat.md/ folder, or a project that has one' }],
+  group: SETUP_GROUP,
+  summary: st`Adopt an existing ${st.loc('lat.md/')} folder into the current vault or project, by copy or mount`,
+  args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', complete: 'dir', description: st`a ${st.loc('lat.md/')} folder, or a project that has one` }],
   flags: {
     mount: { kind: 'bool', description: 'symlink the folder instead of copying it' },
-    into: { kind: 'string', placeholder: 'dir', description: 'destination folder in the current vault or project' },
+    into: { kind: 'string', placeholder: 'dir', complete: 'dir', description: 'destination folder in the current vault or project' },
   },
   noProject: true,
+  seeAlso: [{ type: 'command', target: ['export'] }],
+  exitCodes: {
+    [EXIT_OK]: 'imported',
+    [EXIT_ERROR]: st`usage error, no ${st.loc('lat.md/')} folder at the path, or a destination that overlaps the source or is not empty`,
+  },
   run(ctx: Ctx, args, flags) {
     const srcArg = args[0];
     if (!srcArg) {

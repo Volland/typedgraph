@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Graph, type NoteInput } from '../src/index.js';
+import { withoutStyles } from './support/plain.js';
 
 /** A tiny vault: resolver maps link text to `<text>.md` when that note exists. */
 function vault() {
@@ -76,7 +77,7 @@ describe('edge notes', () => {
     const { graph, put } = vault();
     put(edgeNote('e.md', { from: '[[Alice]]', to: '[[Bob]]' }));
     expect(graph.size).toEqual({ nodes: 0, edges: 0 });
-    expect(graph.diagnostics()).toEqual([{ path: 'e.md', line: 0, column: 0, message: 'Edge note is missing edgeType; it declares no edge', code: 'edge-note' }]);
+    expect(withoutStyles(graph.diagnostics())).toEqual([{ path: 'e.md', line: 0, column: 0, message: 'Edge note is missing edgeType; it declares no edge', code: 'edge-note' }]);
   });
 
   // @tg: verifies:: [[tests/edge-notes#Links to edge notes refused]] {since: "2026-10-11", level: unit}
@@ -91,7 +92,7 @@ describe('edge notes', () => {
     put(edgeNote('Alice knows Bob.md', { from: '[[Alice]]', to: '[[Bob]]', edgeType: 'knows' }));
     expect(graph.outEdges('Carol.md')).toEqual([]);
     expect(graph.node('Alice knows Bob')).toBeUndefined();
-    expect(graph.diagnostics()).toContainEqual({ path: 'Carol.md', line: 1, column: 0, message: "'Alice knows Bob' is an edge note, not a node; no edge is created", code: 'edge-note' });
+    expect(withoutStyles(graph.diagnostics())).toContainEqual({ path: 'Carol.md', line: 1, column: 0, message: "'Alice knows Bob' is an edge note, not a node; no edge is created", code: 'edge-note' });
     put({ path: 'Alice knows Bob.md', text: '' });
     expect(graph.outEdges('Carol.md').map((e) => e.target)).toEqual(['Alice knows Bob.md']);
     expect(graph.diagnostics()).toEqual([]);

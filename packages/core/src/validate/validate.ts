@@ -1,4 +1,4 @@
-import type { MessagePart } from '../message.js';
+import type { StyledPart } from '../styling.js';
 import type { YamlParser } from '../asciidoc/meta.js';
 import type { Diagnostic } from '../edges/parse.js';
 import { EmbedIndex } from '../embeds/embeds.js';
@@ -19,8 +19,8 @@ export interface VaultFinding {
   /** 1-based line, or null for a note-level finding. */
   line: number | null;
   message: string;
-  /** `message` with its names marked, for colored output; absent when nobody marked it. */
-  messageParts?: MessagePart[];
+  /** `message` as styled pieces, for colored output; absent for plain messages. */
+  messageParts?: StyledPart[];
 }
 
 /** Declaration problems make the schema unusable; everything else is advisory. */

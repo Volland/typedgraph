@@ -1,25 +1,33 @@
 import { checkLattice, type CheckScope } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, VALIDATION_GROUP } from '../cli.mjs';
 import { formatFinding, formatLocation, highlightLinks } from '../colors.mjs';
 import { checkNotes } from '../notes.mjs';
 import { countByExt, NoLatDir, Project } from '../project.mjs';
+import { st } from '../cli/styling.mjs';
 
 const SCOPES: Record<string, CheckScope> = { md: 'md', 'code-refs': 'code-refs', index: 'index', sections: 'sections' };
 
-// @tg: implements:: [[openspec:tg-annotations#Annotation validation]]
-// @tg: implements:: [[openspec:tg-check#Check]]
-// @tg: implements:: [[openspec:tg-check#Colored check output]]
+// @tg: implements:: [[openspec:tg-annotations#Annotation validation]] {reviewed: "fp:d796cfb16583"}
+// @tg: implements:: [[openspec:tg-check#Check]] {reviewed: "fp:d796cfb16583"}
+// @tg: implements:: [[openspec:tg-check#Colored check output]] {reviewed: "fp:d796cfb16583"}
 export const check = command({
   name: 'check',
+  group: VALIDATION_GROUP,
   summary: 'Validate links, code references, index files and section structure',
+  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   args: [
     {
       name: 'scope',
       kind: 'choice',
       choices: Object.keys(SCOPES),
-      description: 'run one check only: links (md), code references and coverage (code-refs), index files (index) or leading paragraphs (sections); default: all',
+      description: st`run one check only: links (${st.value('md')}), code references and coverage (${st.value('code-refs')}), index files (${st.value('index')}) or leading paragraphs (${st.value('sections')}); default: ${st.default('all')}`,
     },
   ],
+  exitCodes: {
+    [EXIT_OK]: 'no errors found',
+    [EXIT_FINDINGS]: 'errors found in links, code refs, indexes or sections',
+    [EXIT_ERROR]: 'usage error, unknown check or unreadable docs folder',
+  },
   run(ctx, args) {
     const started = Date.now();
     let project: Project;
@@ -60,7 +68,7 @@ export const check = command({
     const elapsed = Date.now() - started;
     const warnings = [...annotations.diagnostics, ...notes.warnings];
     if (ctx.json) {
-      ctx.out(`${toJson({ ok: findings.length === 0, findings, warnings, files, elapsedMs: elapsed })}\n`);
+      ctx.out(`${toJson({ ok: findings.length === 0, findings, warnings, files, elapsedMs: elapsed }, ctx.jsonFormat)}\n`);
       return findings.length ? EXIT_FINDINGS : EXIT_OK;
     }
     // Colors only wrap pieces of the lat-style lines, so the text without them is unchanged (see the parity suite).

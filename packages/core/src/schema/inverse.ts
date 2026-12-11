@@ -1,4 +1,4 @@
-import { edgeName, joinParts, msg, propertyName, propertyValue, type Message } from '../message.js';
+import { st, styledMessage, type StyledText } from '../styling.js';
 import type { Diagnostic } from '../edges/parse.js';
 import type { Props } from '../edges/props.js';
 import type { Graph, GraphEdge, GraphNode, GraphView } from '../graph/graph.js';
@@ -89,7 +89,7 @@ export function edgesFrom(view: GraphView, nodeId: string, sem: EdgeSemantics): 
  * note at its other end does not write it back. Edges declared in edge notes, self-loops and edges to
  * stubs are not reported. Reported at the written end.
  */
-// @tg: implements:: [[openspec:schema-notes#Inverse edge validation]]
+// @tg: implements:: [[openspec:schema-notes#Inverse edge validation]] {reviewed: "fp:013425da662d"}
 export function loneEnds(view: CanonicalView): Diagnostic[] {
   const sem = view.semantics;
   const out: Diagnostic[] = [];
@@ -107,7 +107,7 @@ export function loneEnds(view: CanonicalView): Diagnostic[] {
       line: e.line,
       column: 0,
       code: 'missing-inverse',
-      ...marked(msg`Edge '${edgeName(e.written?.type ?? e.type)}' to ${title(to)} is written only here; ${title(to)} has no '${e.sign < 0 ? '-' : ''}${edgeName(back)}:: [[${title(from)}]]' (tg inverses --write adds it)`),
+      ...styledMessage(st`Edge '${st.edge(e.written?.type ?? e.type)}' to ${title(to)} is written only here; ${title(to)} has no '${e.sign < 0 ? '-' : ''}${st.edge(back)}:: [[${title(from)}]]' (${st.cmd('tg sync')} ${st.flag('--write')} adds it)`),
     });
   }
   return out;
@@ -184,7 +184,7 @@ export function buildView(graph: GraphView, sem: EdgeSemantics): CanonicalView {
           line: other.line,
           column: 0,
           code: 'inverse-mismatch',
-          ...marked(msg`Edge '${edgeName(g.type)}' from ${String(label(keep.source))} to ${String(label(keep.target))} is written on both ends with different properties (${joinParts(diff, '; ')}); both ends must agree`),
+          ...styledMessage(st`Edge '${st.edge(g.type)}' from ${String(label(keep.source))} to ${String(label(keep.target))} is written on both ends with different properties (${st.join(diff, '; ')}); both ends must agree`),
         });
       }
       replace.set(keep.id, { ...keep, props: { ...other.props, ...keep.props }, merged: [...(keep.merged ?? []), other.id] });
@@ -209,7 +209,7 @@ export function buildView(graph: GraphView, sem: EdgeSemantics): CanonicalView {
         line: other.line,
         column: 0,
         code: 'inverse-mismatch',
-        ...marked(msg`Edge '${edgeName(g.type)}' between ${String(label(g.ends[0]))} and ${String(label(g.ends[1]))} is asserted on one end and denied on the other; both ends must agree`),
+        ...styledMessage(st`Edge '${st.edge(g.type)}' between ${String(label(g.ends[0]))} and ${String(label(g.ends[1]))} is asserted on one end and denied on the other; both ends must agree`),
       });
     }
   }
@@ -263,15 +263,12 @@ function push(m: Map<string, GraphEdge[]>, k: string, e: GraphEdge): void {
 }
 
 /** Properties the two ends of one edge disagree on; `id` is each written edge's own and is not compared. */
-function propDiff(a: Props, b: Props): Message[] {
-  const out: Message[] = [];
+function propDiff(a: Props, b: Props): StyledText[] {
+  const out: StyledText[] = [];
   const show = (v: unknown) => (v === undefined ? '(none)' : JSON.stringify(v));
   for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
     if (k === 'id') continue;
-    if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out.push(msg`${propertyName(k)}: ${propertyValue(show(a[k]))} vs ${propertyValue(show(b[k]))}`);
+    if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out.push(st`${st.prop(k)}: ${st.propValue(show(a[k]))} vs ${st.propValue(show(b[k]))}`);
   }
   return out;
 }
-
-/** A diagnostic's `message` and `messageParts` from one message. */
-const marked = (m: Message) => ({ message: m.text, messageParts: m.parts });

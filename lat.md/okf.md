@@ -26,7 +26,7 @@ The command prints a change report (kinds in `OKF_CHANGE_DESCRIPTIONS`), verifie
 
 ## Conformance check
 
-`tg okf check [dir]` runs [[packages/core/src/okf/check.ts#checkOkf]], failing only on the spec's conformance rules and reporting everything consumers must tolerate as warnings.
+`tg okf check [<dir>]` runs [[packages/core/src/okf/check.ts#checkOkf]], failing only on the spec's conformance rules and reporting everything consumers must tolerate as warnings.
 
 Errors: a non-reserved `.md` without frontmatter or with unparseable YAML, a missing, empty or list `type`, frontmatter in a nested `index.md` or keys other than `okf_version` in the root one, and `log.md` date headings that are not `YYYY-MM-DD`. Warnings: broken markdown links, wikilinks (OKF consumers do not follow them), a missing `description`, and the v0.1 `timestamp` key without `generated`. Exit code 1 means errors; `--json` gives `{ok, files, errors, warnings}`. Google's sample bundles pass. YAML is parsed in the CLI (`packages/cli/src/okf.mts`), keeping core dependency-free.
 

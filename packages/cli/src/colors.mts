@@ -1,5 +1,5 @@
 import { WriteStream } from "node:tty";
-import type { MessagePart, MessageRole } from "@typedgraph/core";
+import { STYLE_KEYS, type StyledPart, type StyleKey, type StyleKeys } from "@typedgraph/core";
 import { readFileSync } from "node:fs";
 import { InspectColor, styleText } from "node:util";
 import brightTheme from "./themes/bright.json" with { type: "json" };
@@ -31,111 +31,9 @@ export function shouldColorize(noColorFlag: boolean, isTTY: boolean, env: Record
 
 export type TextStyle = string;
 
-const GENERIC_STYLE_KEYS = {
-  /** Generic: A file path, or a location within a file. */
-  location: {},
-  /** Generic: A wikilink. */
-  wikiLink: {},
-  /** Generic: A numeric value that should be highlighted. */
-  number: {},
-  /** Generic: A block of instructions for the user. */
-  instructions: {},
-  /** Generic: A summary message, like `Scanned 5 files in 230 ms`. */
-  summary: {},
-  /** Generic: A diagnostic code. */
-  diagnosticCode: {},
-  /** Status/Success: A success message, a successful test or similar. */
-  success: {},
-  /** Status/Error: An error message, a failed test, or similar. */
-  error: {},
-  /** Status/Warning: A warning message. */
-  warning: {},
-  /** Status/Muted: A skipped or disabled test. */
-  muted: {},
-} as const;
-
-const TRACE_STYLE_KEYS = {
-  /** Generic: A heading text. */
-  heading: {},
-} as const;
-
-const ONTOLOGY_STYLE_KEYS = {
-  /** Ontology: The `Types` and `Edge types` headers. */
-  header: {},
-  /** Ontology: The `properties:`, `elements:` etc. sub-headers. */
-  subHeader: {},
-  /** Ontology: The description of an element, node type, edge type, property or section. */
-  description: {},
-
-  /** Ontology: The `elements:` heading in an ontology. */
-  elementHeading: {},
-  /** Ontology: The name of an element at its declaration site */
-  elementName: {},
-  /** Ontology: A reference to an element */
-  elementNameRef: {},
-
-  /** Ontology: The `Types` heading in an ontology. */
-  nodeTypeHeading: {},
-  /** Ontology: The name of a node type at its declaration site */
-  nodeType: {},
-  /** Ontology: A reference to a node type */
-  nodeTypeRef: {},
-  /** Ontology: A keyword representing `any` node type. */
-  nodeTypeAny: {},
-
-  /** Ontology: The `Edge types` heading in an ontology. */
-  edgeTypeHeading: {},
-  /** The `edges:` heading in an ontology. */
-  edgeHeading: {},
-  /** Ontology: The name of an edge type at its declaration site */
-  edgeType: {},
-  /** Ontology: A reference to an edge type */
-  edgeTypeRef: {},
-
-  /** The `properties:` heading in an ontology. */
-  propertyHeading: {},
-  /** The `attributes:` heading in an ontology. */
-  attributeHeading: {},
-  /** Ontology: The name of a property. */
-  propertyName: {},
-  /** Ontology: The type of a property. */
-  propertyType: {},
-  /** Ontology: A value of a property. */
-  propertyValue: {},
-  /** Ontology: Keyword marking that a property is required. */
-  propertyRequired: {},
-
-  /** Ontology: The `sections:` heading in an ontology. */
-  sectionHeading: {},
-  /** Ontology: The prefix for a section (i.e. `##`). */
-  sectionPrefix: {},
-  /** Ontology: The heading for a section. */
-  sectionName: {},
-} as const;
-
-const DIFF_STYLE_KEYS = {
-  /** Diff: The header for a diff */
-  diffHeader: {},
-  /** Diff: A line added in a diff */
-  diffAdded: {},
-  /** Diff: The line removed in a diff */
-  diffRemoved: {},
-  /** Diff: An unchanged context line in a diff; plain unless a theme styles it */
-  diffUnchanged: {},
-  /** Diff: The header for a diff hunk */
-  diffHunk: {}
-} as const;
-
-export const STYLE_KEYS = {
-  ...GENERIC_STYLE_KEYS,
-  ...ONTOLOGY_STYLE_KEYS,
-  ...TRACE_STYLE_KEYS,
-  ...DIFF_STYLE_KEYS,
-} as const;
-
-export type StyleKeys = typeof STYLE_KEYS;
-
-export type StyleKey = keyof typeof STYLE_KEYS;
+// The style keys are declared in core, next to the styled text that names them.
+export { STYLE_KEYS };
+export type { StyleKey, StyleKeys };
 
 export type StyleOptions = { [Key in keyof typeof STYLE_KEYS]: TextStyle | keyof typeof STYLE_KEYS | (TextStyle | keyof typeof STYLE_KEYS)[] };
 
@@ -154,6 +52,7 @@ export const BASE_STYLE_OPTIONS: StyleOptions = {
   sectionHeading: 'subHeader',
   diffAdded: 'success',
   diffRemoved: 'error',
+  cliHeading: 'header',
 };
 
 export interface ThemeInfo {
@@ -340,24 +239,13 @@ export function formatLocation(fmt: Formatter<StyleOptions>, file: string, line?
   return fmt.location(`${file}${line == null ? '' : `:${line}`}`);
 }
 
-/** The style of each kind of name a message marks (see `msg` in core). */
-const ROLE_STYLES: Record<MessageRole, StyleKey> = {
-  edge: 'edgeTypeRef',
-  type: 'nodeTypeRef',
-  property: 'propertyName',
-  value: 'propertyValue',
-  path: 'location',
-  element: 'elementNameRef',
-  section: 'sectionName',
-};
-
 /**
- * A finding's message: its marked names in their styles when the finding has `messageParts`, `[[links]]` highlighted
+ * A finding's message: its styled pieces in their styles when the finding has `messageParts`, `[[links]]` highlighted
  * in the plain runs. Falls back to the plain message when the parts are absent or do not spell it.
  */
-export function formatMessage(fmt: Formatter<StyleOptions>, message: string, parts?: readonly MessagePart[]): string {
-  if (!parts || parts.map((p) => (typeof p === 'string' ? p : p.text)).join('') !== message) return highlightLinks(fmt, message);
-  return parts.map((p) => (typeof p === 'string' ? highlightLinks(fmt, p) : fmt[ROLE_STYLES[p.role]](p.text))).join('');
+export function formatMessage(fmt: Formatter<StyleOptions>, message: string, parts?: readonly StyledPart[]): string {
+  if (!parts || parts.map((p) => (typeof p === 'string' ? p : p[1])).join('') !== message) return highlightLinks(fmt, message);
+  return parts.map((p) => (typeof p === 'string' ? highlightLinks(fmt, p) : fmt[p[0]](p[1]))).join('');
 }
 
 /**
@@ -365,6 +253,6 @@ export function formatMessage(fmt: Formatter<StyleOptions>, message: string, par
  * its own bullet or severity around it. Only pieces are wrapped, so without color the text is exactly the plain one.
  */
 // @tg: implements:: [[openspec:tg-cli#Colored findings]]
-export function formatFinding(fmt: Formatter<StyleOptions>, file: string, line: number | null | undefined, message: string, parts?: readonly MessagePart[]): string {
+export function formatFinding(fmt: Formatter<StyleOptions>, file: string, line: number | null | undefined, message: string, parts?: readonly StyledPart[]): string {
   return `${formatLocation(fmt, file, line)}: ${formatMessage(fmt, message, parts)}`;
 }

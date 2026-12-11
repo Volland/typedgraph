@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EmbedIndex, findEmbeds, Graph, parseEmbed, resolveEmbed, viewEmbed, type NoteInput } from '../src/index.js';
+import { withoutStyles } from './support/plain.js';
 
 function vault(notes: NoteInput[]) {
   const paths = new Set(notes.map((n) => n.path));
@@ -103,7 +104,7 @@ describe('edge embeds', () => {
     const idx = new EmbedIndex();
     idx.upsert('Notes.md', ['intro', '{{edge: Alice -knows-> Bob . since}}', '{{edge: Alice -likes-> Eve}}', '{{edge: a-likes-e}}'].join('\n'));
     const warnings = idx.warnings(graph);
-    expect(warnings).toEqual([
+    expect(withoutStyles(warnings)).toEqual([
       {
         path: 'Notes.md',
         line: 1,
