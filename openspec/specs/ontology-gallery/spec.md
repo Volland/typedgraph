@@ -6,7 +6,7 @@ Ships ready-made Typed Graph ontologies (`zettelkasten`, `library`, `manuscript`
 ## Requirements
 
 ### Requirement: Each ontology stands alone
-Every ontology in `ontologies/` SHALL read without schema diagnostics, SHALL validate its own example notes without diagnostics, SHALL pass the TGS JSON Schema and SHALL export to SHACL, and `core` SHALL declare only the edge types several ontologies share.
+Every ontology in `ontologies/`, except `builtin`, which describes tg's own node types and is not part of the gallery, SHALL read without schema diagnostics, SHALL validate its own example notes without diagnostics, SHALL pass the TGS JSON Schema and SHALL export to SHACL, and `core` SHALL declare only the edge types several ontologies share.
 
 #### Scenario: Ontology checked alone
 - **WHEN** the `library` ontology's `Types/` and `Examples/` are loaded with `core`

@@ -3,6 +3,12 @@
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
 ## Unreleased
+### Fixed
+- **`Element` is a built-in type.** Like `Section`, `CodeFile` and `CodeSymbol`, the `Element` label tg gives element nodes no longer raises `unknown-type` when an ontology names it without declaring it.
+
+### Added
+- **Built-in ontology.** `ontologies/builtin/Types/builtin-types.md` declares `Section`, `CodeFile`, `CodeSymbol` and `Element` with the properties tg sets on them (required where tg always sets them), and the derived `contains` and `references` edge types. Copy it into `Types/` to see them in `tg ontology`, export them to SHACL or check notes typed with them by hand. It is not part of the ontology gallery.
+
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
 

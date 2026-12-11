@@ -81,12 +81,12 @@ describe('unknown-type', () => {
   // @tg: verifies:: [[tests/unknown-type#Built-in types are declared]] {level: unit}
   // @lat: [[tests/unknown-type#Built-in types are declared]]
   // @tg: verifies:: [[openspec:schema-notes#Unknown type names#Built-in node types]]
-  it('counts the built-in Section, CodeFile and CodeSymbol as declared without a schema', () => {
-    expect([...BUILTIN_TYPES]).toEqual(['Section', 'CodeFile', 'CodeSymbol']);
-    const fm = { schemas: { Decision: { edges: { about: 'Section' }, elements: { snippet: { type: 'CodeSymbol' } } } }, edgeTypes: { implements: { from: ['CodeSymbol', 'CodeFile'], to: 'Decision' } } };
+  it('counts the built-in Section, CodeFile, CodeSymbol and Element as declared without a schema', () => {
+    expect([...BUILTIN_TYPES]).toEqual(['Section', 'CodeFile', 'CodeSymbol', 'Element']);
+    const fm = { schemas: { Decision: { edges: { about: 'Section' }, elements: { snippet: { type: 'CodeSymbol' } } } }, edgeTypes: { implements: { from: ['CodeSymbol', 'CodeFile'], to: 'Decision' }, cites: { from: 'Element', to: 'Section' } } };
     const set = setOf({ 'Types/T.md': fm });
     expect(set.diagnostics).toEqual([]);
-    const notes = [{ path: 'Types/T.md', text: '', frontmatter: fm }, note('Overview.md', ['Decision', 'Section']), note('store.ts.md', 'CodeFile')];
+    const notes = [{ path: 'Types/T.md', text: '', frontmatter: fm }, note('Overview.md', ['Decision', 'Section']), note('store.ts.md', 'CodeFile'), note('opt.md', 'Element')];
     expect(validateSchemas(vault(notes), set)).toEqual([]);
   });
 

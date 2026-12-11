@@ -94,9 +94,17 @@ A type name that no schema declares is reported as the warning `unknown-type` (T
 - defines:: [[packages/core/src/schema/schema.ts#checkTypeNames]] {note: "names in from, to, edge rule targets and element types"}
 - defines:: [[packages/core/src/schema/schema.ts#validateSchemas]] {note: "a note's written types"}
 
-A name counts as declared when a schema note declares it under `schemas`, abstract or not, or when it is one of the built-in types `Section`, `CodeFile` and `CodeSymbol` that tg gives the nodes it makes ([[packages/core/src/schema/schema.ts#BUILTIN_TYPES]], checked by [[packages/core/src/schema/schema.ts#isKnownType]]); `unknown-base-type` covers `is` ([[graph-model#Type inheritance]]). `schemaSetFromNotes` reports the names in an edge type's `from` and `to`, in a type's edge rule targets and in an element's `type`, nested elements included, at the schema note. `validateSchemas` reports each written type of a note once. Nothing is reported while no schema declares a type (the built-in types do not count), so the shared core, which declares only edge types, stays quiet on its own.
+A name counts as declared when a schema note declares it under `schemas`, abstract or not, or when it is one of the built-in types `Section`, `CodeFile`, `CodeSymbol` and `Element` that tg gives the nodes it makes ([[packages/core/src/schema/schema.ts#BUILTIN_TYPES]], checked by [[packages/core/src/schema/schema.ts#isKnownType]]); `unknown-base-type` covers `is` ([[graph-model#Type inheritance]]). `schemaSetFromNotes` reports the names in an edge type's `from` and `to`, in a type's edge rule targets and in an element's `type`, nested elements included, at the schema note. `validateSchemas` reports each written type of a note once. Nothing is reported while no schema declares a type (the built-in types do not count), so the shared core, which declares only edge types, stays quiet on its own.
 
 The name is not dropped: an endpoint of unknown types still accepts no typed node, and a note keeps the label and the schemas of its declared types ([[architecture#Unknown type names are warnings]]). The code, requirements and team ontologies name `CodeSymbol` and `CodeFile` as endpoints without declaring them ([[cli#Code ontology]]); as built-in types they raise nothing.
+
+## Built-in ontology
+
+`ontologies/builtin/Types/builtin-types.md` writes the built-in types and the edges tg derives between them as an ordinary schema note, for reading, SHACL export and checking hand-typed notes.
+
+- defines:: [[packages/core/src/schema/schema.ts#BUILTIN_TYPES]] {note: "the types the schema note declares, with contains and references"}
+
+It declares `Section`, `CodeFile`, `CodeSymbol` and `Element` with the properties tg sets on them, required where tg always sets them ([[packages/core/src/latmd/graph.ts#buildLatGraph]], [[packages/core/src/code/layer.ts#buildCodeLayer]]), and the derived edge types `contains`, whose ends stay open because spec requirements contain scenarios, and `references`, from any of the four, since a bare `@lat:` annotation is a plain link too. A project does not need it: the four types count as declared anyway ([[graph-model#Unknown type names]]). It is not part of the gallery ([[publishing#Ontology gallery]]): no examples, no download, not in `requires.json`; its own tests are in [[tests/builtin-ontology]].
 
 ## Edges
 

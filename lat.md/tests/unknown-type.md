@@ -26,7 +26,7 @@ Abstract types and supertypes named by `is`, `from` and `to` count as declared, 
 
 ## Built-in types are declared
 
-`Section`, `CodeFile` and `CodeSymbol`, the labels tg gives the nodes it makes, count as declared in endpoints, edge rules, element types and note types without any schema.
+`Section`, `CodeFile`, `CodeSymbol` and `Element`, the labels tg gives the nodes it makes, count as declared in endpoints, edge rules, element types and note types without any schema.
 
 ## Edge types alone stay quiet
 

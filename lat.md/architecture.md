@@ -164,7 +164,7 @@ Drop the unknown name from `from`, `to` or the targets. An endpoint that named o
 
 <option id="host-labels" outcome="chosen">
 
-tg treats the labels it gives the nodes it makes itself, `Section`, `CodeFile` and `CodeSymbol`, as declared. Those nodes exist in every tg graph whatever the ontology says, so a project whose own schema or code ontology names them without declaring them gets no warning. TGS lets a host do this with a MAY. The built-in types do not switch the check on: an ontology of edge types alone stays quiet.
+tg treats the labels it gives the nodes it makes itself, `Section`, `CodeFile`, `CodeSymbol` and `Element`, as declared. Those nodes exist in every tg graph whatever the ontology says, so a project whose own schema or code ontology names them without declaring them gets no warning. TGS lets a host do this with a MAY. The built-in types do not switch the check on: an ontology of edge types alone stays quiet.
 
 </option>
 
