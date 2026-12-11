@@ -10,7 +10,7 @@ Schemas can already be exchanged with RDF tools as SHACL. SHACL says what a vali
 - Supertypes (`is`) map to `rdfs:subClassOf`, abstract types to `tgs:abstract`, named inverse edges to `owl:inverseOf` and symmetric edge types to `owl:SymmetricProperty`.
 - The TGS 0.8 draft gains a normative OWL mapping section, an OWL exporter conformance level, the annotation term `tgs:edgeType`, and expected `ontology.ttl` files for conformance examples 05, 09, 10 and 12. It adds no key and changes no rule. 0.7 stays the latest published version.
 - The Turtle writer that the SHACL export used internally moves to `packages/core/src/rdf/turtle.ts` so both exporters share it. SHACL output is unchanged.
-- Export only: there is no OWL import. Open-world axioms do not map back to validation rules without guessing.
+- Export only: this change adds no OWL import. Open-world axioms do not map back to validation rules without guessing, so the import, with its own loss report and the export changes it needs for a round trip, is the follow-up change add-owl-import.
 
 ## Capabilities
 

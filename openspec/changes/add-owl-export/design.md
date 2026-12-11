@@ -10,7 +10,7 @@
 - A normative mapping in the TGS specification, with conformance examples checked by tests.
 
 **Non-Goals:**
-- Importing OWL into schema notes.
+- Importing OWL into schema notes, which the follow-up change add-owl-import adds.
 - Exporting notes as OWL individuals, or edge properties of data as `owl:Axiom` annotations.
 - Running a reasoner or an OWL profile checker in tests. The tests check the OWL 2 DL declaration rules directly on the parsed triples.
 - `extends` between types (`rdfs:subClassOf` between classes), which waits on inheritance in TGS itself.
