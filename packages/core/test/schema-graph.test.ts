@@ -70,8 +70,21 @@ describe('schema graph', () => {
     ]);
     expect(rows(g, "MATCH (:SchemaType {name: 'Person'})-[:has_element]->(q:SchemaElement)-[:element_type]->(t) MATCH (q)-[:has_element]->(s) MATCH (q)-[:has_attribute]->(a) RETURN q.name, t.name, s.name, s.description, a.name")).toEqual([['quote', 'Quote', 'source', 'Where it was said.', 'id']]);
     expect(rows(g, "MATCH (:SchemaType {name: 'Person'})-[:has_section]->(s:SchemaSection) RETURN s.name, s.required, s.description")).toEqual([['Background', true, 'Where they come from.']]);
-    // Every node is a SchemaDeclaration, the abstract supertype.
-    expect(rows(g, 'MATCH (n) WHERE NOT n:SchemaDeclaration RETURN count(n)')).toEqual([[0]]);
+    // Every node but the schema note's is a SchemaDeclaration, the abstract supertype.
+    expect(rows(g, 'MATCH (n) WHERE NOT n:SchemaDeclaration RETURN labels(n)')).toEqual([[['SchemaFile']]]);
+  });
+
+  // @tg: verifies:: [[openspec:schema-graph#Schema graph from the ontology#Declared by their schema file]]
+  it('links each declared type and edge type to the schema note that declares it', () => {
+    const g = schemaGraph(setOf({ ...SAMPLE, 'Types/extra.md': 'schemas:\n  Robot: {}\n' }));
+    expect(rows(g, 'MATCH (n:SchemaFile) RETURN n.name, n.file ORDER BY n.file')).toEqual([
+      ['extra', 'Types/extra.md'],
+      ['sample', 'Types/sample.md'],
+    ]);
+    expect(rows(g, "MATCH (d)-[:declared_by]->(:SchemaFile {name: 'sample'}) RETURN d.name ORDER BY d.name")).toEqual([['Company'], ['Party'], ['Person'], ['employs'], ['knows'], ['works_at']]);
+    expect(rows(g, "MATCH (:SchemaType {name: 'Robot'})-[:declared_by]->(n) RETURN n.file")).toEqual([['Types/extra.md']]);
+    // Built-in and undeclared names have no note.
+    expect(rows(g, 'MATCH (t:SchemaType) OPTIONAL MATCH (t)-[d:declared_by]->() WITH t, count(d) AS n WHERE n = 0 RETURN t.name ORDER BY t.name')).toEqual([['CodeFile'], ['CodeSymbol'], ['Quote'], ['Section']]);
   });
 
   // @tg: verifies:: [[openspec:schema-graph#Schema graph from the ontology#Inverses and undeclared names]]
@@ -96,7 +109,7 @@ describe('schema graph', () => {
     for (const set of [all, meta]) {
       const g = schemaGraph(set);
       expect(validateSchemas(g, meta).map((d) => `${d.path}: ${d.message}`)).toEqual([]);
-      expect(rows(g, "MATCH (n) WHERE n.path STARTS WITH 'type:' OR n.path STARTS WITH 'edge:' RETURN count(n)")[0]![0]).toBe(g.size.nodes);
+      expect(rows(g, "MATCH (n) WHERE n.path STARTS WITH 'type:' OR n.path STARTS WITH 'edge:' OR n.path STARTS WITH 'file:' RETURN count(n)")[0]![0]).toBe(g.size.nodes);
     }
     // The schema ontology describes itself: SchemaType is a node of its own graph, typed SchemaType.
     expect(rows(schemaGraph(meta), "MATCH (t:SchemaType {name: 'SchemaType'})-[:subtype_of]->(s) RETURN s.name, s.abstract")).toEqual([['SchemaDeclaration', true]]);

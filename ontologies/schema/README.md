@@ -9,8 +9,9 @@ The ontology itself as a graph. Every type, edge type, property, element, sectio
 | `SchemaProperty` | a property of a type or edge type, or an attribute of an element |
 | `SchemaElement`, `SchemaSection` | what a type's documents hold |
 | `SchemaEdgeRule` | one entry of a type's `edges` list, with `rule_edge_type` and `rule_target` |
+| `SchemaFile` | a schema note (file) that declares types or edge types |
 
-All of them are a `SchemaDeclaration` (abstract) with `name`, `description`, `iri` and `note`. Edges: `subtype_of`, `has_property`, `has_attribute`, `has_element`, `has_section`, `element_type`, `allows_edge`, `rule_edge_type`, `rule_target`, `edge_from`, `edge_to`, `inverse_of`, and `instance_of` from a data node to its type.
+All but `SchemaFile` are a `SchemaDeclaration` (abstract) with `name`, `description`, `iri` and `note`. Edges: `subtype_of`, `has_property`, `has_attribute`, `has_element`, `has_section`, `element_type`, `allows_edge`, `rule_edge_type`, `rule_target`, `edge_from`, `edge_to`, `inverse_of`, `declared_by` (`rdfs:isDefinedBy`) from a type or edge type to its `SchemaFile`, and `instance_of` from a data node to its type.
 
 ## Query it with tg
 
@@ -25,4 +26,4 @@ A type node holds only what it declares; what it inherits is reached through `su
 
 ## Examples
 
-`Examples/` holds a slice of the code ontology (`Decision`, `Constraint`, `motivated_by`, a property, an element and an edge rule) written as notes, so the shape of the graph can be read in a vault.
+`Examples/` holds a slice of the code ontology (`Decision`, `Constraint`, `motivated_by`, a property, an element, an edge rule and the schema note that declares them) written as notes, so the shape of the graph can be read in a vault.

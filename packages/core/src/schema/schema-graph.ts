@@ -3,10 +3,12 @@ import type { Props } from '../edges/props.js';
 import { Graph, type GraphEdge, type GraphNode, type GraphView } from '../graph/graph.js';
 import { BUILTIN_TYPES, DEFAULT_BASE_IRI, iriOf, type ElementSchema, type PropertySchema, type SchemaSet } from './schema.js';
 
-/** The abstract supertype of every node in the schema graph (`ontologies/schema`). */
+/** The abstract supertype of every declaration in the schema graph (`ontologies/schema`). */
 export const SCHEMA_DECLARATION = 'SchemaDeclaration';
-/** Labels of the schema graph's nodes, as the schema ontology declares them. */
+/** Labels of the schema graph's declaration nodes, as the schema ontology declares them. */
 export const SCHEMA_LABELS = ['SchemaType', 'SchemaEdgeType', 'SchemaProperty', 'SchemaElement', 'SchemaSection', 'SchemaEdgeRule'] as const;
+/** Label of a schema note's node, which the types and edge types it declares point at with `declared_by`. */
+export const SCHEMA_FILE = 'SchemaFile';
 /** The edge from a data node to the schema node of a type it carries, in a joined graph. */
 export const INSTANCE_OF = 'instance_of';
 
@@ -19,6 +21,8 @@ export interface SchemaGraphOptions {
 export const schemaTypeId = (name: string): string => `type:${name}`;
 /** Node id of an edge type, or of an inverse name, in the schema graph. */
 export const schemaEdgeTypeId = (name: string): string => `edge:${name}`;
+/** Node id of a schema note in the schema graph. */
+export const schemaFileId = (path: string): string => `file:${path}`;
 
 /** A string as written, any other value as JSON, so a query compares `p.default = 'draft'`. */
 const text = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify(v));
@@ -35,8 +39,10 @@ interface Pending {
  * (built-in or unknown), a `SchemaEdgeType` node per edge type and inverse name, and
  * `SchemaProperty`, `SchemaElement`, `SchemaSection` and `SchemaEdgeRule` nodes for
  * what they declare. Each node holds only its own declaration (`SchemaSet.declared`);
- * inherited parts are reached through `subtype_of`. Node ids are `type:Name`,
- * `edge:name` and, below them, `/property:p`, `/rule:e`, `/element:tag`,
+ * inherited parts are reached through `subtype_of`. A `SchemaFile` node stands for
+ * each schema note that declares a type or edge type, and those declarations point
+ * at it with `declared_by`. Node ids are `type:Name`, `edge:name`, `file:path` and,
+ * below types and edge types, `/property:p`, `/rule:e`, `/element:tag`,
  * `/attribute:a` and `/section:heading`.
  */
 // @tg: implements:: [[openspec:schema-graph#Schema graph from the ontology]]
@@ -63,6 +69,12 @@ export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Grap
   const edgeRef = (name: string): string => {
     const id = schemaEdgeTypeId(name);
     if (!nodes.has(id)) add(id, 'SchemaEdgeType', { name, declared: false, inverse: false, symmetric: false });
+    return id;
+  };
+  /** The node of the schema note at `path`, made on first use. */
+  const noteRef = (path: string): string => {
+    const id = schemaFileId(path);
+    if (!nodes.has(id)) add(id, SCHEMA_FILE, { name: (path.split('/').pop() ?? path).replace(/\.(md|adoc)$/i, ''), file: path });
     return id;
   };
   const property = (owner: Pending, edge: 'has_property' | 'has_attribute', p: PropertySchema, i: number, note: string) => {
@@ -123,6 +135,7 @@ export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Grap
 
   for (const t of set.declared.values()) {
     const n = nodes.get(schemaTypeId(t.type))!;
+    link(n, 'declared_by', noteRef(t.path));
     (t.is ?? []).forEach((s, i) => link(n, 'subtype_of', typeRef(s), { order: i + 1 }));
     t.properties.forEach((p, i) => property(n, 'has_property', p, i, t.path));
     const seen = new Map<string, number>();
@@ -146,6 +159,7 @@ export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Grap
 
   for (const e of set.edgeTypes.values()) {
     const n = nodes.get(schemaEdgeTypeId(e.type))!;
+    link(n, 'declared_by', noteRef(e.path));
     for (const f of e.from ?? []) link(n, 'edge_from', typeRef(f));
     for (const t of e.to ?? []) link(n, 'edge_to', typeRef(t));
     e.properties.forEach((p, i) => property(n, 'has_property', p, i, e.path));
@@ -167,6 +181,7 @@ export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Grap
       visualization: inv.style ? JSON.stringify(inv.style) : null,
     });
     link(i, 'inverse_of', n.id);
+    link(i, 'declared_by', noteRef(e.path));
     for (const t of e.to ?? []) link(i, 'edge_from', typeRef(t));
     for (const f of e.from ?? []) link(i, 'edge_to', typeRef(f));
   }
