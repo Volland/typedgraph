@@ -327,6 +327,17 @@ describe('TGS AsciiDoc notes', () => {
     expect(existsSync(join(SPEC, 'archive/v0.7/examples/12-owl'))).toBe(false);
   });
 
+  // @tg: verifies:: [[openspec:tgs-spec#TGS 0.8 draft#Draft 0.8 with the OWL import]] {level: unit}
+  // @lat: [[tests/tgs-spec#Version 0.8 adds the OWL import]]
+  it('drafts 0.8 with the OWL import and an OWL importer level, 0.7 archived without them', () => {
+    const spec = readFileSync(join(SPEC, 'SPEC.md'), 'utf8');
+    expect(spec).toContain('### 14.8 Import');
+    expect(spec).toContain('### 14.9 Round trip');
+    expect(spec).toContain('| **OWL importer** |');
+    expect(spec).toContain('| `owl-open-edges` |');
+    expect(readFileSync(join(SPEC, 'archive/v0.7/SPEC.md'), 'utf8')).not.toContain('OWL importer');
+  });
+
   // @tg: verifies:: [[openspec:tgs-spec#Namespace IRI#Former namespace imported]] {level: unit}
   // @lat: [[tests/tgs-spec#Former namespace imports unchanged]]
   it('imports an export written with the former tgs: namespace as the same declarations', () => {

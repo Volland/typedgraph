@@ -33,7 +33,9 @@ Declared types and types named only as targets are `owl:Class`es with label and 
 
 ## Properties are global with local restrictions
 
-A property declared on two types is one property with a union domain and no range when its kinds differ, and `required`, single values and `values` are restrictions on the declaring class.
+A property declared on two types is one property with a union domain, and `required`, single values and `values` are restrictions on the declaring class.
+
+When its kinds differ it has no range but a datatype restriction on each type. A link property has `tgs:kind "link"`.
 
 ## Edge types become object properties
 
@@ -41,11 +43,11 @@ An edge type is an object property with domain from `from`, a union range from `
 
 ## Edges of a type become restrictions
 
-Targets, required edges with and without targets, single edges and the allow-list of a type become the matching restrictions and `tgs:edgesClosed` on its class.
+Targets, required edges with and without targets, single edges and the allow-list of a type become the matching restrictions and `tgs:edgesClosed` on its class, and an entry that constrains nothing becomes `owl:allValuesFrom owl:Thing`.
 
 ## Edge descriptions annotate their axiom
 
-The description of an edge entry annotates the `rdfs:subClassOf` axiom of its first restriction through `owl:Axiom`, and a description with nothing to annotate is a loss.
+The description of an edge entry annotates the `rdfs:subClassOf` axiom of its first restriction through `owl:Axiom`, the `owl:Thing` restriction of an unconstrained entry included, so no description is lost.
 
 ## Edge properties become annotation properties
 
@@ -53,7 +55,7 @@ Edge properties are annotation properties with their datatype as range and `tgs:
 
 ## Loss report lists what OWL cannot say
 
-Closed edges, defaults, constrained edge properties, foreign terms and conflicting ranges are reported, sorted by code and subject, each with a message.
+Closed edges, defaults, constrained edge properties and foreign terms are reported, sorted by code and subject, each with a message; a property with two kinds is not a loss.
 
 ## A term has one role
 

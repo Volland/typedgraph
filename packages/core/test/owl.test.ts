@@ -11,6 +11,7 @@ const OWL = 'http://www.w3.org/2002/07/owl#';
 const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
 const RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
 const SH = 'http://www.w3.org/ns/shacl#';
+const XSD = 'http://www.w3.org/2001/XMLSchema#';
 const DECLARATIONS = ['Class', 'ObjectProperty', 'DatatypeProperty', 'AnnotationProperty', 'Ontology'].map((t) => `${OWL}${t}`);
 
 const setOf = (notes: Record<string, Record<string, unknown>>): SchemaSet => schemaSetFromNotes(Object.entries(notes).map(([p, fm]) => readSchemaNote(p, fm)));
@@ -138,12 +139,15 @@ describe('OWL export', () => {
     expect(d.get('urn:tgs:site')).toEqual(['ObjectProperty']);
     expect(objects(qs, 'urn:tgs:email', `${RDFS}range`)).toEqual(['http://www.w3.org/2001/XMLSchema#string']);
     expect(objects(qs, 'urn:tgs:aliases', 'https://typedgraph.org/ns/tgs#kind')).toEqual(['list']);
-    // born is a date on Person and a datetime on Bot: one property, a union domain and no range.
+    expect(objects(qs, 'urn:tgs:site', 'https://typedgraph.org/ns/tgs#kind')).toEqual(['link']);
+    // born is a date on Person and a datetime on Bot: one property, a union domain, no range, and a datatype per type.
     const domain = objects(qs, 'urn:tgs:born', `${RDFS}domain`)[0]!;
     expect(objects(qs, domain, `${OWL}unionOf`)).toHaveLength(1);
     expect(objects(qs, 'urn:tgs:born', `${RDFS}range`)).toEqual([]);
     const r = restrictions(qs, 'urn:tgs:Person');
-    expect(r).toEqual(expect.arrayContaining(['born maxCardinality 1', 'email minCardinality 1', 'email maxCardinality 1', 'status allValuesFrom _']));
+    expect(r).toEqual(expect.arrayContaining(['born maxCardinality 1', 'born allValuesFrom date', 'email minCardinality 1', 'email maxCardinality 1', 'status allValuesFrom _']));
+    expect(restrictions(qs, 'urn:tgs:Bot')).toContain('born allValuesFrom dateTime');
+    expect(r.filter((x) => x.startsWith('email allValuesFrom'))).toEqual([]);
     expect(r.filter((x) => x.startsWith('aliases'))).toEqual([]);
     expect(qs.some((q) => q.object.value === `${OWL}FunctionalProperty`)).toBe(false);
   });
@@ -174,6 +178,9 @@ describe('OWL export', () => {
         'likes minCardinality 1',
       ]),
     );
+    // An entry that constrains nothing still gets a restriction, so the import reads it back.
+    const open = exportOwl(setOf({ 'Types/A.md': { schemas: { A: { edges: ['e'] } } } }));
+    expect(restrictions(quadsOf(open.turtle), 'urn:tgs:A')).toEqual(['e allValuesFrom Thing']);
     expect(declared(qs).get('urn:tgs:likes')).toEqual(['ObjectProperty']);
     expect(objects(qs, 'urn:tgs:Person', 'https://typedgraph.org/ns/tgs#edgesClosed')).toEqual(['true']);
   });
@@ -199,7 +206,11 @@ describe('OWL export', () => {
     expect(objects(q, 'urn:tgs:A', `${RDFS}subClassOf`)).toContain(target);
     expect(objects(q, target, `${OWL}allValuesFrom`)).toEqual(['urn:tgs:B']);
     expect(objects(q, axiom, `${RDFS}comment`)).toEqual(['Why A points at B.']);
-    expect(r.losses.map((l) => `${l.code} ${l.subject}`)).toContain('owl-edge-description A.f');
+    // An entry without targets or constraints is annotated on its owl:Thing restriction.
+    const axioms = q.filter((x) => x.predicate.value === `${RDF}type` && x.object.value === `${OWL}Axiom`).map((x) => x.subject.value);
+    const f = axioms.find((a) => objects(q, a, `${RDFS}comment`)[0] === 'Nothing to annotate.')!;
+    expect(objects(q, objects(q, f, `${OWL}annotatedTarget`)[0]!, `${OWL}allValuesFrom`)).toEqual([`${OWL}Thing`]);
+    expect(r.losses.map((l) => l.code)).toEqual(['owl-closed-edges']);
   });
 
   // @tg: verifies:: [[openspec:owl-export#Loss report#Losses listed]] {level: unit}
@@ -211,7 +222,6 @@ describe('OWL export', () => {
       'owl-default Person.status',
       'owl-edge-property-constraint worksAt.role',
       'owl-foreign-term schema:Organization',
-      'owl-range-conflict :born',
     ]);
     for (const l of losses) expect(l.message.length).toBeGreaterThan(10);
   });
@@ -269,7 +279,10 @@ describe('OWL export of the conformance examples', () => {
       if (q.object.termType !== 'NamedNode') continue;
       const p = q.predicate.value;
       if (p === `${OWL}onProperty`) expect(['ObjectProperty', 'DatatypeProperty'], q.object.value).toContain(kind(q.object.value));
-      if ([`${OWL}allValuesFrom`, `${OWL}someValuesFrom`, `${RDFS}domain`].includes(p)) expect(kind(q.object.value), q.object.value).toBe('Class');
+      // A filler is a class, owl:Thing, or a datatype when the restriction is on a datatype property.
+      const onData = kind(objects(qs, q.subject.value, `${OWL}onProperty`)[0] ?? '') === 'DatatypeProperty';
+      if (onData && q.object.value.startsWith(XSD)) continue;
+      if ([`${OWL}allValuesFrom`, `${OWL}someValuesFrom`, `${RDFS}domain`].includes(p) && q.object.value !== `${OWL}Thing`) expect(kind(q.object.value), q.object.value).toBe('Class');
     }
     // No reserved vocabulary is declared or punned.
     for (const iri of d.keys()) expect([RDF, RDFS, OWL, SH].some((ns) => iri.startsWith(ns)), iri).toBe(false);

@@ -51,6 +51,10 @@ Archived 0.7 `SPEC.md` has section 4.10 Inheritance. Its JSON Schema `$id` is th
 
 `SPEC.md` is the 0.8 draft with section 14, the OWL mapping, an OWL exporter conformance level and the `owl-abstract` loss; `namespace.json` has `tgs:edgeType` and example `12-owl` ships an `ontology.ttl`. The archived 0.7 has neither.
 
+## Version 0.8 adds the OWL import
+
+`SPEC.md` has sections 14.8 Import and 14.9 Round trip, an OWL importer conformance level and the `owl-open-edges` loss; the archived 0.7 has no OWL importer.
+
 ## Former namespace imports unchanged
 
 A SHACL export rewritten to the former `tgs:` namespace imports to the same types, edge types, prefixes and dropped constructs as the current one, and keeps no `tgs` vault prefix.

@@ -46,6 +46,11 @@ schema:Organization
         a owl:Restriction ;
         owl:onProperty :value ;
         owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :value ;
+        owl:allValuesFrom xsd:decimal
     ] .
 
 :Building
@@ -58,6 +63,11 @@ schema:Organization
         a owl:Restriction ;
         owl:onProperty :value ;
         owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :value ;
+        owl:allValuesFrom xsd:date
     ] .
 
 :Employee
@@ -193,6 +203,11 @@ schema:Organization
         a owl:Restriction ;
         owl:onProperty :value ;
         owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :value ;
+        owl:allValuesFrom xsd:string
     ] .
 
 :Vehicle

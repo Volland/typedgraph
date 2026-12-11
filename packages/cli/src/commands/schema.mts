@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@typedgraph/core';
-import { exportOwl } from '@typedgraph/core/src/owl.js';
-import { exportShacl, importShacl, planImport, type ExistingNote } from '@typedgraph/core/src/shacl.js';
+import { exportOwl, importOwl, type OwlImport } from '@typedgraph/core/src/owl.js';
+import { exportShacl, importShacl, planImport, type ExistingNote, type ShaclImport } from '@typedgraph/core/src/shacl.js';
 import { parse as parseYaml } from 'yaml';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
@@ -70,6 +70,9 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
 // @tg: implements:: [[rdf#Commands]] {since: "2026-10-06"}
 // @lat: [[rdf#Commands]]
 // @tg: implements:: [[openspec:shacl-interop#Drop report]]
+// @tg: implements:: [[owl#Import]] {since: "2026-12-11"}
+// @tg: implements:: [[openspec:owl-import#Import OWL into schema notes]]
+// @tg: implements:: [[openspec:owl-import#Import loss report]]
 function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, flags: ParsedFlags<typeof IMPORT_FLAGS>): number {
   const file = resolve(ctx.cwd, fileArg);
   if (!existsSync(file)) {
@@ -81,14 +84,16 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
     ctx.err(`unknown layout "${layout}"; expected auto, per-type or single\n`);
     return EXIT_ERROR;
   }
-  let imp;
+  const format = flags.get('format');
+  let imp: ShaclImport | OwlImport;
   try {
-    imp = importShacl(readFileSync(file, 'utf8'), { base: flags.get('base') });
+    const text = readFileSync(file, 'utf8');
+    imp = format === 'owl' ? importOwl(text, { base: flags.get('base') }) : importShacl(text, { base: flags.get('base') });
   } catch (e) {
     ctx.err(`cannot read ${relative(ctx.cwd, file)} as Turtle: ${(e as Error).message}\n`);
     return EXIT_ERROR;
   }
-  const plan = planImport(imp, readSchemaNotes(vault, folder), { folder, layout, into: flags.get('into'), force: !!flags.get('force') });
+  const plan = planImport(imp, readSchemaNotes(vault, folder), { folder, layout, into: flags.get('into') ?? (format === 'owl' ? 'Ontology' : undefined), force: !!flags.get('force') });
   for (const w of plan.writes) {
     const full = join(vault, w.path);
     mkdirSync(dirname(full), { recursive: true });
@@ -96,7 +101,8 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
   }
   const code = plan.conflicts.length ? EXIT_FINDINGS : EXIT_OK;
   if (ctx.json) {
-    ctx.out(`${JSON.stringify({ file, types: imp.types.length, edgeTypes: imp.edgeTypes.length, writes: plan.writes.map(({ text: _t, ...w }) => w), unchanged: plan.unchanged, conflicts: plan.conflicts, warnings: plan.warnings, dropped: imp.dropped }, null, 2)}\n`);
+    const report = 'losses' in imp ? { losses: imp.losses } : { dropped: imp.dropped };
+    ctx.out(`${JSON.stringify({ file, types: imp.types.length, edgeTypes: imp.edgeTypes.length, writes: plan.writes.map(({ text: _t, ...w }) => w), unchanged: plan.unchanged, conflicts: plan.conflicts, warnings: plan.warnings, ...report }, null, 2)}\n`);
     return code;
   }
   const lines = [`Imported ${imp.types.length} type${imp.types.length === 1 ? '' : 's'} and ${imp.edgeTypes.length} edge type${imp.edgeTypes.length === 1 ? '' : 's'} from ${relative(ctx.cwd, file)}.`];
@@ -110,8 +116,13 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
     lines.push('', 'Not kept by this layout:');
     for (const w of plan.warnings) lines.push(`  ${w}`);
   }
-  lines.push('', imp.dropped.length ? `Drop report (${imp.dropped.length} construct${imp.dropped.length === 1 ? '' : 's'} outside the TGS subset):` : 'Drop report: everything was imported.');
-  for (const d of imp.dropped) lines.push(`  ${d.shape}: ${d.construct}`);
+  if ('losses' in imp) {
+    lines.push('', imp.losses.length ? `Loss report (${imp.losses.length} thing${imp.losses.length === 1 ? '' : 's'} TGS does not express):` : 'Loss report: everything was imported.');
+    for (const l of imp.losses) lines.push(`  ${l.code} ${l.subject}: ${l.message}`);
+  } else {
+    lines.push('', imp.dropped.length ? `Drop report (${imp.dropped.length} construct${imp.dropped.length === 1 ? '' : 's'} outside the TGS subset):` : 'Drop report: everything was imported.');
+    for (const d of imp.dropped) lines.push(`  ${d.shape}: ${d.construct}`);
+  }
   ctx.out(`${lines.join('\n')}\n`);
   return code;
 }
@@ -134,10 +145,11 @@ const EXPORT_FLAGS = flags({
 });
 
 const IMPORT_FLAGS = flags({
+  format: { kind: 'choice', choices: ['shacl', 'owl'], default: 'shacl', description: 'import format: SHACL shapes or an OWL ontology', errorMessage: (v) => `unknown format "${v}"; expected shacl or owl` },
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
   layout: { kind: 'choice', choices: ['auto', 'per-type', 'single'], description: 'one schema note per type, a single note, or auto (default: auto)' },
-  into: { kind: 'string', placeholder: 'name', description: 'note that receives new declarations (default: Shapes)' },
+  into: { kind: 'string', placeholder: 'name', description: 'note that receives new declarations with --layout single (default: Shapes, or Ontology for --format owl)' },
   force: { kind: 'bool', description: 'also rewrite notes that declare types missing from the import' },
   base: BASE_FLAG,
 });
@@ -186,7 +198,7 @@ const schemaExport: Command = {
 
 const schemaImport: Command = {
   name: 'import',
-  summary: 'Import SHACL shapes into schema notes',
+  summary: 'Import SHACL shapes or an OWL ontology into schema notes',
   args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, description: 'Turtle file to read' }],
   flags: IMPORT_FLAGS,
   run: inSchemaFolder(() => schemaImport, IMPORT_FLAGS, runImport),
@@ -194,7 +206,7 @@ const schemaImport: Command = {
 
 export const schema = command({
   name: 'schema',
-  summary: 'Export schema notes as SHACL or OWL, or import SHACL shapes into schema notes',
+  summary: 'Export schema notes as SHACL or OWL, or import SHACL or OWL into schema notes',
   subCommands: { export: schemaExport, import: schemaImport },
   noProject: true,
 });

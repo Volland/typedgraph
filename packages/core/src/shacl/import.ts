@@ -235,7 +235,7 @@ export function importShacl(turtle: string, opts: ShaclImportOptions = {}): Shac
    * IRI, read back as a `uri` when it differs from the base IRI plus the name), `sh:description` and
    * `tgs:visualization`. A plain string literal is read as the name alone.
    */
-  // @tg: implements:: [[openspec:shacl-interop#Inverse edges in SHACL]]
+  // @tg: implements:: [[openspec:shacl-interop#Inverse edges in SHACL]] {reviewed: "fp:4bfd90057115"}
   const inverseOf = (s: string, owner: string): { inverseEdge?: ImportedEdgeType['inverseEdge'] } => {
     const t = one(s, `${TGS}inverseEdge`);
     if (!t) return {};
@@ -326,7 +326,8 @@ function nonEmpty<K extends string, T>(k: K, list: T[]): Partial<Record<K, T[]>>
   return list.length ? ({ [k]: list } as Record<K, T[]>) : {};
 }
 
-function literalValue(t: Term): unknown {
+/** The value of an RDF literal: a boolean or number for those datatypes, else its lexical form. */
+export function literalValue(t: Term): unknown {
   if (t.termType !== 'Literal') return t.value;
   const dt = (t as Term & { datatype?: { value: string } }).datatype?.value;
   if (dt === `${XSD}boolean`) return t.value === 'true';
@@ -337,7 +338,7 @@ function literalValue(t: Term): unknown {
   return t.value;
 }
 
-function parseJson(s: string, onError: () => void): unknown {
+export function parseJson(s: string, onError: () => void): unknown {
   try {
     return JSON.parse(s);
   } catch {

@@ -31,10 +31,8 @@ export type OwlLossCode =
   | 'owl-closed-edges'
   | 'owl-edge-property-constraint'
   | 'owl-default'
-  | 'owl-range-conflict'
   | 'owl-property-conflict'
   | 'owl-link-values'
-  | 'owl-edge-description'
   | 'owl-foreign-term'
   | 'owl-abstract';
 
@@ -74,16 +72,16 @@ const use = (): PropertyUse => ({ labels: new Set(), comments: new Set(), owners
  */
 // @tg: implements:: [[owl#Export]] {since: "2026-11-26"}
 // @lat: [[owl#Export]]
-// @tg: implements:: [[openspec:owl-export#Export schemas as OWL]]
-// @tg: implements:: [[openspec:owl-export#Class mapping]] {reviewed: "fp:05e19e65a561"}
-// @tg: implements:: [[openspec:owl-export#Property mapping]] {reviewed: "fp:05e19e65a561"}
-// @tg: implements:: [[openspec:owl-export#Edge type mapping]] {reviewed: "fp:05e19e65a561"}
-// @tg: implements:: [[openspec:owl-export#Edges of a type as restrictions]] {reviewed: "fp:05e19e65a561"}
-// @tg: implements:: [[openspec:owl-export#Edge properties as annotation properties]] {reviewed: "fp:05e19e65a561"}
-// @tg: implements:: [[openspec:owl-export#OWL 2 DL output]] {reviewed: "fp:05e19e65a561"}
-// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:05e19e65a561"}
+// @tg: implements:: [[openspec:owl-export#Export schemas as OWL]] {reviewed: "fp:64a6f521d432"}
+// @tg: implements:: [[openspec:owl-export#Class mapping]] {reviewed: "fp:64a6f521d432"}
+// @tg: implements:: [[openspec:owl-export#Property mapping]] {reviewed: "fp:64a6f521d432"}
+// @tg: implements:: [[openspec:owl-export#Edge type mapping]] {reviewed: "fp:64a6f521d432"}
+// @tg: implements:: [[openspec:owl-export#Edges of a type as restrictions]] {reviewed: "fp:64a6f521d432"}
+// @tg: implements:: [[openspec:owl-export#Edge properties as annotation properties]] {reviewed: "fp:64a6f521d432"}
+// @tg: implements:: [[openspec:owl-export#OWL 2 DL output]] {reviewed: "fp:64a6f521d432"}
+// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:64a6f521d432"}
 // @tg: implements:: [[openspec:tgs-spec#Conformance levels]] {confidence: partial, note: "the OWL exporter level", reviewed: "fp:05e19e65a561"}
-// @tg: implements:: [[openspec:owl-export#Inheritance and inverse edges]] {reviewed: "fp:05e19e65a561"}
+// @tg: implements:: [[openspec:owl-export#Inheritance and inverse edges]] {reviewed: "fp:64a6f521d432"}
 export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExport {
   const base = opts.base ?? DEFAULT_BASE_IRI;
   const ontology = opts.ontologyIri ?? ontologyIriOf(base);
@@ -262,7 +260,7 @@ export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExpor
       lose('owl-closed-edges', t.type, `${t.type} allows only the edges it declares; OWL keeps this only as the annotation tgs:edgesClosed`);
     }
     for (const p of t.properties) e.push(...propertyRestrictions(t, p));
-    for (const r of t.edges ?? []) e.push(...edgeRestrictions(iri, t, r));
+    for (const r of t.edges ?? []) e.push(...edgeRestrictions(iri, r));
     return e;
   }
 
@@ -272,6 +270,8 @@ export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExpor
     const out: Entry[] = [];
     if (p.required) out.push([rdfs('subClassOf'), restriction(iri, 'minCardinality', count(1))]);
     if (!p.many) out.push([rdfs('subClassOf'), restriction(iri, 'maxCardinality', count(1))]);
+    // A property whose types give it different datatypes has no global range; each type restricts its own.
+    if (p.kind !== 'link' && (datatypes.get(iri)?.datatypes.size ?? 0) > 1) out.push([rdfs('subClassOf'), restriction(iri, 'allValuesFrom', term(KIND_DATATYPE[p.kind]))]);
     if (p.values) {
       if (p.kind === 'link') lose('owl-link-values', `${t.type}.${p.name}`, `the allowed values of link property ${p.name} of ${t.type} are not exported`);
       else out.push([rdfs('subClassOf'), restriction(iri, 'allValuesFrom', [['a', rdfs('Datatype')], [owl('oneOf'), `( ${p.values.map((v) => literal(isScalar(v) ? v : stableJson(v))).join(' ')} )`]])]);
@@ -280,31 +280,31 @@ export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExpor
     return out;
   }
 
-  function edgeRestrictions(source: string, t: TypeSchema, r: EdgeRule): Entry[] {
+  function edgeRestrictions(source: string, r: EdgeRule): Entry[] {
     const iri = edgeIri(r.type);
     if (roles.get(iri) !== 'object') return [];
     const rs: Entry[][] = [];
     if (r.targets?.length) rs.push(restriction(iri, 'allValuesFrom', classExpr(r.targets)));
     if (r.required) rs.push(r.targets?.length ? restriction(iri, 'someValuesFrom', classExpr(r.targets)) : restriction(iri, 'minCardinality', count(1)));
     if (!r.many) rs.push(restriction(iri, 'maxCardinality', count(1)));
+    // An entry that constrains nothing still names an edge the type allows, so it gets the restriction that holds
+    // for every class. The import reads it back, and a description has an axiom to annotate.
+    if (!rs.length) rs.push(restriction(iri, 'allValuesFrom', owl('Thing')));
     const out: Entry[] = rs.map((x) => [rdfs('subClassOf'), x]);
     if (r.description) {
-      if (!rs.length) lose('owl-edge-description', `${t.type}.${r.type}`, `the description of edge ${r.type} on ${t.type} has no restriction to annotate`);
-      else {
-        // The first restriction gets a label so the axiom that states it can be annotated.
-        const node = `_:r${blank++}`;
-        out[0] = [rdfs('subClassOf'), node];
-        after.push(statement(node, rs[0]!));
-        after.push(
-          statement('[]', [
-            ['a', owl('Axiom')],
-            [owl('annotatedSource'), term(source)],
-            [owl('annotatedProperty'), rdfs('subClassOf')],
-            [owl('annotatedTarget'), node],
-            [rdfs('comment'), literal(r.description)],
-          ]),
-        );
-      }
+      // The first restriction gets a label so the axiom that states it can be annotated.
+      const node = `_:r${blank++}`;
+      out[0] = [rdfs('subClassOf'), node];
+      after.push(statement(node, rs[0]!));
+      after.push(
+        statement('[]', [
+          ['a', owl('Axiom')],
+          [owl('annotatedSource'), term(source)],
+          [owl('annotatedProperty'), rdfs('subClassOf')],
+          [owl('annotatedTarget'), node],
+          [rdfs('comment'), literal(r.description)],
+        ]),
+      );
     }
     return out;
   }
@@ -322,6 +322,8 @@ export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExpor
     if (o.inverseOf && roles.get(o.inverseOf) === 'object') e.push([owl('inverseOf'), term(o.inverseOf)]);
     if (et?.from?.length) e.push([rdfs('domain'), classExpr(et.from)]);
     else if (!et && o.linkOwners.size) e.push([rdfs('domain'), unionOf([...o.linkOwners].sort().map(typeIri))]);
+    // A link property is an object property like an edge; tgs:kind tells the import which one it is.
+    if (!et && o.linkOwners.size) e.push([tgs('kind'), literal('link')]);
     if (et?.to?.length) e.push([rdfs('range'), classExpr(et.to)]);
     if (et) e.push([tgs('note'), literal(et.path)]);
     const style = et?.style ?? o.style;
@@ -335,7 +337,6 @@ export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExpor
     const e: Entry[] = [['a', owl('DatatypeProperty')], ...labelled(iri, u.labels, u.comments)];
     e.push([rdfs('domain'), unionOf([...u.owners].sort().map(typeIri))]);
     if (u.datatypes.size === 1) e.push([rdfs('range'), term([...u.datatypes][0]!)]);
-    else lose('owl-range-conflict', name(iri), `${name(iri)} has different kinds on different types (${[...u.kinds].sort().join(', ')}); no rdfs:range is written`);
     if (u.kinds.size === 1 && u.kinds.has('list')) e.push([tgs('kind'), literal('list')]);
     blocks.push(statement(term(iri), e));
   }
@@ -345,7 +346,8 @@ export function exportOwl(set: SchemaSet, opts: OwlExportOptions = {}): OwlExpor
     const u = annotations.get(iri)!;
     const e: Entry[] = [['a', owl('AnnotationProperty')], ...labelled(iri, u.labels, u.comments)];
     if (u.datatypes.size === 1) e.push([rdfs('range'), term([...u.datatypes][0]!)]);
-    if (u.kinds.size === 1 && u.kinds.has('list')) e.push([tgs('kind'), literal('list')]);
+    // A link edge property has no datatype to name as its range, so its kind is kept like a list's.
+    if (u.kinds.size === 1 && (u.kinds.has('list') || u.kinds.has('link'))) e.push([tgs('kind'), literal([...u.kinds][0]!)]);
     for (const edge of [...u.owners].sort(cmp)) e.push([tgs('edgeType'), term(edge)]);
     blocks.push(statement(term(iri), e));
   }

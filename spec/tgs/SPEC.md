@@ -762,7 +762,7 @@ For schemas written in TGS, export followed by import MUST reproduce the same ty
 
 ## 14. OWL mapping
 
-TGS exports to the W3C Web Ontology Language (OWL 2) so that reasoners, ontology editors and knowledge-graph tools can load what the types and relations of a vault mean. An **OWL exporter** writes a schema set as one OWL 2 ontology in Turtle. The mapping is one way. SHACL (section 13) stays the format for exchanging and round-tripping schemas, and validation stays with section 9.
+TGS exports to the W3C Web Ontology Language (OWL 2) so that reasoners, ontology editors and knowledge-graph tools can load what the types and relations of a vault mean. An **OWL exporter** writes a schema set as one OWL 2 ontology in Turtle. An **OWL importer** reads an ontology back into schema declarations (section 14.8), so that an exported ontology round-trips (section 14.9) and an ontology written in another tool can seed a vault's schemas. Validation stays with section 9, and SHACL (section 13) stays the format that round-trips every key.
 
 The two mappings describe the same schema in different ways. SHACL says what a valid note looks like and is checked under the closed-world assumption: a missing required value is reported. OWL says what the terms mean and is read under the open-world assumption: from the same missing value a reasoner infers that the value exists but is unknown. Every rule below is faithful to TGS for notes that pass validation. On notes that fail it, OWL draws inferences where SHACL reports.
 
@@ -803,10 +803,10 @@ A SHACL property shape belongs to one node shape. An OWL property is a global te
 | TGS | OWL |
 |---|---|
 | kind `text`, `number`, `boolean`, `date`, `datetime`, `list` | `owl:DatatypeProperty` with `rdfs:range` the XSD datatype of section 5.2 |
-| kind `link` | `owl:ObjectProperty` with no range |
+| kind `link` | `owl:ObjectProperty` with no range and `tgs:kind "link"` |
 | kind `list` (every declaration) | also `tgs:kind "list"` |
 | declared by types `A` and `B` | `rdfs:domain [ a owl:Class ; owl:unionOf ( :A :B ) ]`; `rdfs:domain :A` for one type |
-| declarations with different datatypes | no `rdfs:range`; reported as `owl-range-conflict` |
+| declarations with different datatypes | no `rdfs:range`; each declaring class restricts it to its own datatype (below) |
 | name, `description` | `rdfs:label`, `rdfs:comment` (one per distinct value) |
 
 Constraints are type-local in TGS, so they become restrictions on the class of the declaring type, `:A rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :p ; … ]`, and not global axioms such as `owl:FunctionalProperty`:
@@ -815,6 +815,7 @@ Constraints are type-local in TGS, so they become restrictions on the class of t
 |---|---|---|
 | `required: true` | `owl:minCardinality 1` | `sh:minCount 1` |
 | not `many` | `owl:maxCardinality 1` | `sh:maxCount 1` |
+| a datatype that differs from another type's | `owl:allValuesFrom` the XSD datatype | `sh:datatype` |
 | `values` of a datatype property | `owl:allValuesFrom [ a rdfs:Datatype ; owl:oneOf ( … ) ]` | `sh:in ( … )` |
 | `values` of a `link` property | not exported; `owl-link-values` | `sh:in ( … )` |
 | `default` | not exported; `owl-default` | `sh:defaultValue` or `tgs:default` |
@@ -840,13 +841,13 @@ Each entry of a type's `edges` becomes restrictions on the class of that type, s
 | Entry on type `A` | Restriction on `:A` | SHACL (section 13.2) |
 |---|---|---|
 | target types | `owl:allValuesFrom` the target class, or a union for several | `sh:class` or `sh:or` |
-| any target | none | `sh:nodeKind sh:IRI ; tgs:edge true` |
+| any target, with no other restriction | `owl:allValuesFrom owl:Thing` | `sh:nodeKind sh:IRI ; tgs:edge true` |
 | `required: true` with target types | `owl:someValuesFrom` the same class expression | `sh:minCount 1` |
 | `required: true`, any target | `owl:minCardinality 1` | `sh:minCount 1` |
 | `many: false` | `owl:maxCardinality 1` | `sh:maxCount 1` |
 | `edges` declared | `tgs:edgesClosed true` on the class; `owl-closed-edges` | `tgs:edgesClosed true` on the node shape |
 
-The `description` of an entry annotates the axiom of its first restriction, `[] a owl:Axiom ; owl:annotatedSource :A ; owl:annotatedProperty rdfs:subClassOf ; owl:annotatedTarget _:r ; rdfs:comment "…"`, where `_:r` is that restriction. An entry without a restriction has no axiom to annotate. Its description is reported as `owl-edge-description`.
+The `description` of an entry annotates the axiom of its first restriction, `[] a owl:Axiom ; owl:annotatedSource :A ; owl:annotatedProperty rdfs:subClassOf ; owl:annotatedTarget _:r ; rdfs:comment "…"`, where `_:r` is that restriction. An entry that constrains nothing still gets the restriction `owl:allValuesFrom owl:Thing`, which holds for every class, so that the entry has an axiom to annotate and an importer reads it back.
 
 The allow-list of a type is not written as `owl:maxCardinality 0` for the other edge types. Under the open-world assumption one stray edge would make the whole ontology inconsistent, and edges that no schema declares would still be allowed.
 
@@ -858,7 +859,7 @@ OWL has no properties on a property assertion. The reification shape SHACL uses 
 |---|---|
 | property of edge type `worksAt` | `owl:AnnotationProperty` with `tgs:edgeType :worksAt` (one per edge type) |
 | kind other than `link` | `rdfs:range` the XSD datatype of section 5.2, which carries no OWL semantics |
-| kind `list` | also `tgs:kind "list"` |
+| kind `list` or `link` | also `tgs:kind "list"` or `tgs:kind "link"` |
 | name, `description` | `rdfs:label`, `rdfs:comment` |
 | `required`, `values` | not exported; `owl-edge-property-constraint` |
 | `default` | not exported; `owl-default` |
@@ -872,14 +873,58 @@ An exporter MUST report what it does not express in OWL. Each loss has a code, a
 | `owl-abstract` | a type declared `abstract: true` |
 | `owl-closed-edges` | a type that declares `edges` |
 | `owl-default` | a property or edge property with a `default` |
-| `owl-edge-description` | the description of an edge entry without a restriction |
 | `owl-edge-property-constraint` | `required` or `values` on an edge property |
 | `owl-foreign-term` | a class or property IRI outside the base IRI, because the ontology makes statements about another vocabulary |
 | `owl-link-values` | `values` on a `link` property |
 | `owl-property-conflict` | an IRI with two roles (section 14.1) |
-| `owl-range-conflict` | a property declared with different datatypes |
 
 The report does not change the ontology. An exporter SHOULD produce byte-identical output for the same schema set. The reference implementation orders declarations by IRI and restrictions by declaration order.
+
+### 14.8 Import
+
+An importer reads an OWL 2 ontology in Turtle by reversing sections 14.2 to 14.6, and also reads the global axioms that ontologies written in other tools use instead of restrictions.
+
+Each named term has the role it is declared with (`owl:Class` or `rdfs:Class`, `owl:ObjectProperty`, `owl:DatatypeProperty`, `owl:AnnotationProperty`); a term declared in two roles keeps the first in the order of section 14.1 and is reported. A term is named by its one `rdfs:label` without a language tag, else by the local name of its IRI, and gets a `uri` when its IRI differs from the base IRI plus that name, as in section 13.6. Terms of the `rdf:`, `rdfs:`, `owl:`, `xsd:`, `sh:` and `tgs:` vocabularies are never schema terms.
+
+An ontology in which any term has `tgs:note` was written by an exporter. In it a class is a type when it has `tgs:note` or any statement other than its declaration, `rdfs:label` and `rdfs:isDefinedBy`; the other classes are only targets and endpoints. In any other ontology every class is a type. An importer MUST read:
+
+| OWL | TGS |
+|---|---|
+| a class | a type; `rdfs:comment` as `description`, the annotations of section 13.5 as in SHACL |
+| `rdfs:subClassOf` a named class other than `owl:Thing` | `is` |
+| `owl:DatatypeProperty`, or `owl:ObjectProperty` with `tgs:kind "link"` | a property of every type in its `rdfs:domain` (a class or a union) and of every type that restricts it |
+| `rdfs:range` of a datatype property, `owl:allValuesFrom` a datatype on a class | the kind of section 5.2 (`owl:real` and `owl:rational` are `number`, `rdfs:Literal` is `text`); `tgs:kind "list"` makes it `list` |
+| `owl:FunctionalProperty` | single (not `many`) on every type that declares it |
+| any other `owl:ObjectProperty` that has `tgs:note` (exported) or a domain, range, comment, edge property or `owl:SymmetricProperty` (other ontologies), or is the declared end of `owl:inverseOf` | an edge type; `rdfs:domain` as `from`, `rdfs:range` as `to` |
+| `owl:inverseOf` between two object properties | the edge type with `tgs:note`, else the object of the statement, keeps the declaration; the other is its `inverseEdge`, with its own `uri`, `description` and `visualization` |
+| `owl:SymmetricProperty` | `inverseEdge` equal to the edge type's name |
+| `owl:AnnotationProperty` with `tgs:edgeType` | a property of each named edge type, its kind from `rdfs:range` and `tgs:kind` |
+| on class `A`, a restriction on a property: `owl:minCardinality 1`, `owl:maxCardinality 1`, `owl:cardinality 1`, `owl:allValuesFrom [ owl:oneOf ( … ) ]` | `required`, single, both, `values` of that property on `A` |
+| on class `A`, a restriction on an edge: `owl:allValuesFrom` a class or union (`owl:Thing` for any target), `owl:someValuesFrom`, `owl:minCardinality 1`, `owl:maxCardinality 1` | an entry of `A`'s `edges` with those targets, `required`, single; an `owl:Axiom` comment on the restriction as its `description` |
+| `tgs:edgesClosed true` | `edges` declared, even when empty |
+
+A type whose class restricts edges but has no `tgs:edgesClosed` declares `edges` all the same, because TGS cannot constrain some edges of a type and leave the others open; the entries then also list, with any target, every edge type whose domain names the type, and the importer reports `owl-open-edges`. `owl:someValuesFrom` alone makes an edge required with any target, and is reported unless the edge type's range names the same classes.
+
+An importer MUST report, and otherwise skip, everything else, and MUST import the rest of the ontology. Each loss has a code, a subject and a message:
+
+| Code | Reported for |
+|---|---|
+| `owl-ambiguous-description` | a term with several `rdfs:comment`s; the first is kept |
+| `owl-invalid-annotation` | a `tgs:` annotation whose JSON does not parse |
+| `owl-inverse-declaration` | an inverse name with its own domain, range, schema note or edge properties that do not repeat the edge type's, or a second inverse |
+| `owl-name-conflict` | two classes, or two properties of one type, with one name |
+| `owl-open-edges` | edge restrictions on a class without `tgs:edgesClosed` |
+| `owl-role-conflict` | a term declared in two roles |
+| `owl-some-values` | `owl:someValuesFrom` whose classes are not kept as targets |
+| `owl-unknown-datatype` | a datatype outside section 5.2 or this section, or a datatype property without a range, read as `text` |
+| `owl-unplaced-property` | a property that no type declares, because it has no domain and no restriction names it |
+| `owl-unsupported` | any other construct, such as `owl:equivalentClass`, disjointness, property characteristics other than functional and symmetric, `rdfs:subPropertyOf`, qualified or other cardinalities, `owl:hasValue`, class expressions other than unions, general class axioms, individuals, `owl:imports` and unknown annotations |
+
+Notes are written as in section 13.6. An importer reads Turtle; other OWL syntaxes are out of scope.
+
+### 14.9 Round trip
+
+For schemas written in TGS, OWL export followed by import MUST reproduce the same types, edge types, properties, edges, identifiers, templates, visualization, elements, sections, supertypes, abstract flags, inverse names and aliases, except what the export reported as lost (section 14.7) and the `description` of a property that several types declare with different descriptions, which OWL merges into one property. A property description that only one type declares is given to every type that declares the property. Exporting the result again yields the same ontology; the reference implementation produces byte-identical Turtle.
 
 ## 15. Conformance
 
@@ -889,7 +934,8 @@ The report does not change the ontology. An exporter SHOULD produce byte-identic
 | **Validator** | Reader, plus section 9 |
 | **SHACL exchanger** | Validator, plus section 13 |
 | **Document validator** | Validator, plus sections 4.2 to 4.6 and 4.8 |
-| **OWL exporter** | Reader, plus section 14 |
+| **OWL exporter** | Reader, plus sections 14.1 to 14.7 |
+| **OWL importer** | Reader, plus sections 14.8 and 14.9 |
 
 The `examples/` folder next to this document contains conformance cases. Each case has a `vault/` folder (schema folder `Types/`, base IRI `urn:tgs:`) and an `expected.json` with:
 

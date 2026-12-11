@@ -66,6 +66,11 @@ tgs:sections
     rdfs:subClassOf [
         a owl:Restriction ;
         owl:onProperty :status ;
+        owl:allValuesFrom xsd:string
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :status ;
         owl:allValuesFrom [
             a rdfs:Datatype ;
             owl:oneOf ( "active" "retired" )
@@ -100,6 +105,7 @@ tgs:sections
             owl:unionOf ( :Person :Bot )
         ]
     ] ;
+    rdfs:subClassOf _:r1 ;
     rdfs:subClassOf [
         a owl:Restriction ;
         owl:onProperty :member ;
@@ -125,6 +131,11 @@ tgs:sections
         a owl:Restriction ;
         owl:onProperty :status ;
         owl:maxCardinality "1"^^xsd:nonNegativeInteger
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :status ;
+        owl:allValuesFrom xsd:decimal
     ] .
 
 :Team
@@ -144,11 +155,24 @@ _:r0
     owl:annotatedTarget _:r0 ;
     rdfs:comment "The projects a person spends time on." .
 
+_:r1
+    a owl:Restriction ;
+    owl:onProperty :likes ;
+    owl:allValuesFrom owl:Thing .
+
+[]
+    a owl:Axiom ;
+    owl:annotatedSource :Person ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedTarget _:r1 ;
+    rdfs:comment "Anything a person likes." .
+
 :email
     a owl:ObjectProperty ;
     rdfs:label "email" ;
     rdfs:isDefinedBy <urn:tgs> ;
-    rdfs:domain :Person .
+    rdfs:domain :Person ;
+    tgs:kind "link" .
 
 :knows
     a owl:ObjectProperty ;

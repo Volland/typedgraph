@@ -6,7 +6,7 @@ openspec: [shacl-interop]
 
 Exchange of schemas with SHACL tools: export of schema notes as W3C SHACL shapes and import of SHACL shapes back into schema notes, losslessly for schemas written in TGS.
 
-The schema format is described in [[graph-model#Schema notes]]; the shared identifiers, annotations, commands and the Typed Graph Schema specification are in [[rdf]], and the one-way OWL export in [[owl]].
+The schema format is described in [[graph-model#Schema notes]]; the shared identifiers, annotations, commands and the Typed Graph Schema specification are in [[rdf]], and the OWL export and import in [[owl]].
 
 ## Export
 
@@ -32,6 +32,6 @@ Export each type with every property it inherits and no subclass statement. SHAC
 
 ## Import
 
-`importShacl` reads shapes into TGS declarations and a drop report; `planImport` places them into schema notes, both in [[packages/core/src/shacl/import.ts#importShacl]] and [[packages/core/src/shacl/write.ts#planImport]].
+`importShacl` reads shapes into TGS declarations and a drop report; `planImport` places them into schema notes, both in [[packages/core/src/shacl/import.ts#importShacl]] and [[packages/core/src/shacl/write.ts#planImport]]. `planImport` places the declarations of an [[owl#Import]] the same way.
 
 A node shape with a target class is a type; a property shape with a datatype or `sh:nodeKind sh:IRI` is a property; one with `sh:class`, `sh:node` or an `sh:or` of classes is an edge; a shape constraining `rdf:predicate` with `sh:hasValue` is an edge type. IRIs that differ from the base IRI plus the name are written as `uri`, as a CURIE when a prefix matches. Terms in the former `tgs:` namespace `https://volland.github.io/obsigraph/ns/tgs#` (TGS 0.1 to 0.5) are read as terms of `https://typedgraph.org/ns/tgs#`, and a former `tgs` prefix is not kept as a vault prefix, so earlier exports import unchanged. Everything outside that subset (`sh:closed`, `sh:pattern`, property paths, unknown datatypes, ...) is listed in the drop report and the rest of the shape is still imported. Notes are written one per type, grouped by `tgs:note`, or all in one; only the `schema`, `schemas`, `edgeTypes` and `prefixes` keys of an existing note are replaced, bodies and other frontmatter stay as written, and a note that also declares types missing from the import is left alone without `--force`. Nothing is ever deleted. Only a newly created note named after its type receives that type's `tgs:templateBody`, so the import warns for every template body it does not write, naming the type and suggesting `--layout per-type`: a note holding several types keeps no per-type body, and an existing note keeps its own body unless it already matches.
