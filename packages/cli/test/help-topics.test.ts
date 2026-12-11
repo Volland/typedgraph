@@ -87,16 +87,19 @@ describe('tg help aliases', () => {
     const check = commands().find((c) => c.name === 'ontology')!.subCommands!.check!;
     const before = check.aliases;
     check.aliases = ['chk'];
+    check.globalAliases = ['ontocheck'];
     try {
       for (const name of ['aliases', 'alias']) {
         const { code, out } = await tgHelp(name);
         expect(code).toBe(0);
         expect(out).toMatch(/Command aliases:\n(?: {3}.*\n)* {3}ontology chk +tg ontology check\n/);
+        expect(out).toMatch(/Command aliases:\n(?: {3}.*\n)* {3}ontocheck +tg ontology check\n/);
         expect(out).toMatch(/Help topic aliases:\n(?: {3}.*\n)* {3}alias +tg help aliases\n/);
         expect(out).not.toContain('No command declares aliases.');
       }
     } finally {
       check.aliases = before;
+      delete check.globalAliases;
     }
     // Without command aliases the topic says so.
     if (!commandAliasRows().length) expect((await tgHelp('aliases')).out).toContain('No command declares aliases.');

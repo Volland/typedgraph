@@ -11,6 +11,14 @@ export interface Command {
    * level, as a sub-command and in `tg help`. Help lists them under `Aliases:` and names the command by `name`.
    */
   aliases?: string[];
+  /**
+   * Top-level words that stand for this command's whole path (`tg drift` for `tg requirements drift`): the CLI
+   * replaces such a word with the path before dispatch, so options, usage errors and help are the target's. A
+   * top-level command and its aliases win over a global alias. Help lists them on the target's `Aliases:` line as
+   * `tg <alias>` and in `tg help aliases`, never in `tg --help`. On a main command (`subCommands['']`) the alias
+   * stands for the parent's path.
+   */
+  globalAliases?: string[];
   /** One line on what the command does, in help and command lists; styled pieces follow the conventions of `st`. */
   summary: StyledText;
   /**

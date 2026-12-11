@@ -5,15 +5,19 @@ import { commandPaths } from './commands.mjs';
 
 const byLabel = (a: Row, b: Row) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0);
 
-/** Rows of command aliases: the path with the alias in place of the name (`ontology chk`), and the path it stands for. */
+/**
+ * Rows of command aliases, and the path each stands for: an alias by the path with the alias in place of the name
+ * (`ontology chk`), a global alias as the word alone (`drift` for `tg requirements drift`).
+ */
 export function commandAliasRows(): Row[] {
   return commandPaths(commands())
     .flatMap(([path, c]) => {
       const parent = path.split(' ').slice(0, -1);
-      return (c.aliases ?? []).map((alias): Row => {
-        const label = [...parent, alias].join(' ');
-        return { label, pieces: [['cliCommand', label]], description: st`${st.cmd(`tg ${path}`)}` };
-      });
+      return [...(c.aliases ?? []).map((alias) => [...parent, alias].join(' ')), ...[c, c.subCommands?.['']].flatMap((x) => x?.globalAliases ?? [])].map((label): Row => ({
+        label,
+        pieces: [['cliCommand', label]],
+        description: st`${st.cmd(`tg ${path}`)}`,
+      }));
     })
     .sort(byLabel);
 }

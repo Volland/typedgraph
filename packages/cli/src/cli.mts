@@ -49,6 +49,7 @@ export const GLOBAL_FLAGS = flags({
 // @tg: implements:: [[openspec:tg-cli#Output and exit codes]]
 export async function run(argv: string[], io: Io): Promise<number> {
   try {
+    argv = expandGlobalAlias(argv);
     const first = argv.findIndex((a) => !a.startsWith('-') && !isFlagValue(argv, a));
     const top = first === -1 ? undefined : globalRegistry.find(argv[first]);
     const path = top ? selectSubCommands(argv, top) : [];
@@ -72,7 +73,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
       return EXIT_ERROR;
     }
     if (!top) {
-      io.err(unknownCommandMessage([name], commandWords(globalRegistry.commands())));
+      io.err(unknownCommandMessage([name], topLevelWords()));
       return EXIT_ERROR;
     }
     if (!command?.run) {
@@ -152,12 +153,14 @@ export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'> 
     io.out(helpText(globalRegistry.commands(), GLOBAL_FLAGS, io.fmt, helpTopics()));
     return EXIT_OK;
   }
+  const aliased = globalRegistry.globalAlias(names[0]);
+  if (aliased) names = [...aliased, ...names.slice(1)];
   let cmd = globalRegistry.find(names[0]);
   if (!cmd) {
     const topic = helpTopics().find((t) => t.name === names[0] || t.aliases?.includes(names[0]!));
     if (topic && !(strict && names.length > 1)) return printTopic(topic, io);
     if (!topic) {
-      io.err(unknownCommandMessage(names.slice(0, 1), [...commandWords(globalRegistry.commands()), ...commandWords(helpTopics())]));
+      io.err(unknownCommandMessage(names.slice(0, 1), [...topLevelWords(), ...commandWords(helpTopics())]));
       return EXIT_ERROR;
     }
   }
@@ -187,6 +190,22 @@ function printTopic(topic: Command, io: Pick<Io, 'out'> & { fmt?: Formatter<Styl
 /** The help topics (`tg help <topic>`): the sub-commands of `help` that are topics, in declaration order. */
 export function helpTopics(): Command[] {
   return Object.values(globalRegistry.find('help')?.subCommands ?? {}).filter(isHelpTopic);
+}
+
+/** The top-level words as suggestion candidates: each command with its aliases, then each global alias. */
+function topLevelWords(): Candidate[] {
+  return [...commandWords(globalRegistry.commands()), ...globalRegistry.globalAliasPaths().map(([alias]) => alias)];
+}
+
+/**
+ * The arguments with a global alias in the command's place replaced by the path it stands for (`drift --json` to
+ * `requirements drift --json`); unchanged when the command word is a command, one of its aliases or no global alias.
+ */
+// @tg: implements:: [[openspec:tg-cli#Sub-command dispatch]]
+export function expandGlobalAlias(argv: string[]): string[] {
+  const first = argv.findIndex((a) => !a.startsWith('-') && !isFlagValue(argv, a));
+  const path = first === -1 ? undefined : globalRegistry.globalAlias(argv[first]);
+  return path ? [...argv.slice(0, first), ...path, ...argv.slice(first + 1)] : argv;
 }
 
 /** Commands as suggestion candidates: each command's name, then its aliases. */

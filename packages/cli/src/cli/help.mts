@@ -469,7 +469,7 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
   const width = labelWidth(sections.flatMap(([, rows]) => rows));
   return [
     `${render([['cliHeading', 'Usage:']], fmt)} ${usageText(cmd, path, fmt)}`,
-    ...aliasLines(cmd.aliases ?? [], fmt),
+    ...aliasLines([...(cmd.aliases ?? []), ...[cmd, cmd.subCommands?.['']].flatMap((c) => c?.globalAliases ?? []).map((a) => `tg ${a}`)], fmt),
     '',
     ...summaryLines(cmd.summary, fmt),
     '',

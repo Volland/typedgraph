@@ -5,6 +5,7 @@ import { expect, it } from 'vitest';
 import { command, flags, register, run, type Command, type Io } from '../src/cli.mjs';
 import { parseArgs, type ParsedFlags } from '../src/cli/args.mjs';
 import { findRoot } from '../src/root.mjs';
+import { globalRegistry } from '../src/cli/registry.mjs';
 import { help } from '../src/commands/help.mjs';
 
 function project(): string {
@@ -82,7 +83,20 @@ const aliased: Command = {
     other: { name: 'other', summary: 'another leaf', run: echo('other') },
   },
 };
-register(parent, fallback, aliased);
+const shortcut: Command = {
+  name: 'shortcut',
+  summary: 'command with global aliases',
+  noProject: true,
+  subCommands: {
+    '': { name: '', summary: 'the main command', globalAliases: ['scm'], run: echo('shortcut') },
+    deep: {
+      name: 'deep',
+      summary: 'only groups',
+      subCommands: { leaf: { name: 'leaf', summary: 'a deep leaf', globalAliases: ['deepleaf', 'al'], flags: { all: { kind: 'bool' } }, run: echo('deep leaf') } },
+    },
+  },
+};
+register(parent, fallback, aliased, shortcut);
 
 // @tg: verifies:: [[tests/cli-core#Project root discovery#Run from a subdirectory]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/cli-core#Project root discovery#Run from a subdirectory]]
@@ -343,6 +357,37 @@ it('runs and shows help for a command and a sub-command by their aliases, naming
   const usage = io(project());
   expect(await run(['al'], usage)).toBe(2);
   expect(usage.errs.join('')).toContain('usage: tg aliased leaf\n');
+});
+
+// @lat: [[tests/cli-core#Sub-command dispatch#Global aliases]]
+// @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Global aliases]] {level: unit}
+it('runs and shows help for a sub-command by a global alias, naming it by its path', async () => {
+  const ran = io(project());
+  expect(await run(['deepleaf', '--all', 'x'], ran)).toBe(0);
+  expect(ran.outs.join('')).toBe('deep leaf ["x"] [["all",true]]\n');
+  const main = io(project());
+  expect(await run(['scm', 'y'], main)).toBe(0);
+  expect(main.outs.join('')).toBe('shortcut ["y"] []\n');
+  for (const argv of [['help', 'deepleaf'], ['deepleaf', '--help']]) {
+    const help = io(project());
+    expect(await run(argv, help)).toBe(0);
+    expect(help.outs.join('')).toContain('Usage: tg shortcut deep leaf [--all]\nAliases: tg deepleaf, tg al\n\na deep leaf\n');
+  }
+  const parent = io(project());
+  expect(await run(['help', 'shortcut'], parent)).toBe(0);
+  expect(parent.outs.join('')).toContain('Aliases: tg scm\n');
+  // A top-level command or alias wins over a global alias of the same name.
+  expect(globalRegistry.globalAlias('al')).toBeUndefined();
+  const al = io(project());
+  expect(await run(['al', 'lf', 'x'], al)).toBe(0);
+  expect(al.outs.join('')).toBe('leaf ["x"] []\n');
+  // tg --help leaves global aliases out, and unknown commands are matched against them.
+  const overview = io(project());
+  expect(await run(['--help'], overview)).toBe(0);
+  expect(overview.outs.join('')).not.toMatch(/^ +(deepleaf|scm)\b/m);
+  const typo = io(project());
+  expect(await run(['deeplef'], typo)).toBe(2);
+  expect(typo.errs.join('')).toContain('deepleaf');
 });
 
 const PARSING_FLAGS = flags({

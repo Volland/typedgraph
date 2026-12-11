@@ -34,6 +34,30 @@ export class CommandRegistry {
     if (!name) return undefined;
     return this.commandRegistry.find((r) => r.name === name) ?? this.commandRegistry.find((r) => r.aliases?.includes(name));
   }
+
+  /**
+   * The path a top-level word stands for as a global alias (`['requirements', 'drift']` for `drift`), or undefined
+   * when it is none; a top-level command or alias of that name wins, and of two paths claiming one alias the first
+   * declared wins (a unit test keeps them unique).
+   * @param name The word typed in place of a command
+   */
+  globalAlias(name: string | undefined | null): string[] | undefined {
+    if (!name || this.find(name)) return undefined;
+    return this.globalAliasPaths().find(([alias]) => alias === name)?.[1];
+  }
+
+  /**
+   * Every global alias declared in the registered command trees, with the path of names and sub-command keys it
+   * stands for, in declaration order; a main command's (`subCommands['']`) stands for its parent's path.
+   */
+  // @tg: implements:: [[openspec:tg-cli#Sub-command dispatch]]
+  globalAliasPaths(): [alias: string, path: string[]][] {
+    const walk = (cmd: Command, path: string[]): [string, string[]][] => [
+      ...(cmd.globalAliases ?? []).map((alias): [string, string[]] => [alias, path]),
+      ...Object.entries(cmd.subCommands ?? {}).flatMap(([key, sub]) => walk(sub, key ? [...path, key] : path)),
+    ];
+    return this.commandRegistry.flatMap((c) => walk(c, [c.name]));
+  }
 }
 
 export const globalRegistry: CommandRegistry = new CommandRegistry();
