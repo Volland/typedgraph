@@ -207,6 +207,10 @@ describe('completion scripts in their shells', () => {
     expect(bash(['tg', 'help', 'diag'])).toEqual(['diagnostics', 'diagnostic']);
     expect(bash(['tg', 'help', 'sch'])).toEqual(['schema']);
     expect(bash(['tg', 'ontology', ''])).toEqual(['check']);
+    expect(bash(['tg', '--no-'])).toEqual(['--no-interactive', '--no-color']);
+    expect(bash(['tg', 'check', '--col'])).toEqual(['--color']);
+    expect(bash(['tg', '--no-interactive', '--color', 'sch'])).toEqual(['schema']);
+    expect(bash(['tg', '--color', 'schema', ''])).toEqual(['export', 'import']);
   });
 
   // @lat: [[tests/cli-core#Shell completion#Zsh script]]
@@ -220,6 +224,8 @@ describe('completion scripts in their shells', () => {
     expect(zsh(['tg', 'refs', '--scope='])).toEqual(['md', 'code', 'md+code']);
     expect(zsh(['tg', 'section', ''])).toEqual(['cli#Help', 'cli#Test specs', 'okf']);
     expect(zsh(['tg', 'init', ''])).toEqual(['<files-/>']);
+    expect(zsh(['tg', '--'])).toEqual(expect.arrayContaining(['--color', '--no-color', '--interactive', '--no-interactive']));
+    expect(zsh(['tg', '--no-interactive', '--color', 'schema', ''])).toEqual(['export', 'import']);
   });
 
   // @lat: [[tests/cli-core#Shell completion#Fish script]]
@@ -233,6 +239,9 @@ describe('completion scripts in their shells', () => {
     expect(fish('tg init --agent claude,cu')).toEqual(['claude,cursor']);
     expect(fish('tg section cli#')).toEqual(['cli#Help', 'cli#Test specs']);
     expect(fish('tg init docs-')).toEqual(['docs-folder/']);
+    expect(fish('tg --no-')).toEqual(['--no-color', '--no-interactive']);
+    expect(fish('tg check --col')).toEqual(['--color']);
+    expect(fish('tg --no-interactive --color sch')).toEqual(['schema']);
   });
 
   // @lat: [[tests/cli-core#Shell completion#PowerShell script]]
@@ -245,5 +254,8 @@ describe('completion scripts in their shells', () => {
     expect(complete('tg sch')).toEqual(['schema']);
     expect(complete('tg schema ')).toEqual(['export', 'import']);
     expect(complete('tg refs --scope=m')).toEqual(['--scope=md', '--scope=md+code']);
+    expect(complete('tg --no-')).toEqual(['--no-interactive', '--no-color']);
+    expect(complete('tg check --col')).toEqual(['--color']);
+    expect(complete('tg --no-interactive --color sch')).toEqual(['schema']);
   });
 });

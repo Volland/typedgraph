@@ -354,19 +354,19 @@ Each section is listed by the bare file name without the title heading when that
 
 ### Bash script
 
-In bash the script completes commands, sub-commands after options with values, options, choice values after `--name `, `--name=` and a separator, escaped section ids, folders and files, and nothing for free text.
+In bash the script completes commands, sub-commands after options and their values, options (`--no-name` too), choice values after `--name `, `--name=` and a separator, escaped section ids, folders and files, and nothing for free text.
 
 ### Zsh script
 
-In zsh the script offers commands, sub-commands, options with descriptions, choice values after `--name ` and `--name=`, section ids and folders.
+In zsh the script offers commands, sub-commands after optional bools, options with descriptions (`--no-name` for an optional bool), choice values after `--name ` and `--name=`, section ids and folders.
 
 ### Fish script
 
-In fish the script completes commands, sub-commands, options, `--name=value` as a whole word, separated values, section ids and folders.
+In fish the script completes commands, sub-commands after optional bools, options and the `--no-name` of an optional bool, `--name=value` as a whole word, separated values, section ids and folders.
 
 ### PowerShell script
 
-In PowerShell the script completes commands, sub-commands and `--name=value`; the test runs only where `pwsh` is installed.
+In PowerShell the script completes commands, sub-commands after optional bools, options with the `--no-name` of an optional bool, and `--name=value`; the test runs only where `pwsh` is installed.
 
 ## Color opt-out
 
