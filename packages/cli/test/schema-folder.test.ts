@@ -97,7 +97,7 @@ describe('commands that read the schema', () => {
   // @tg: verifies:: [[tests/cli-core#Schema folder#Reading commands]] {level: integration}
   // @lat: [[tests/cli-core#Schema folder#Reading commands]]
   // @tg: verifies:: [[openspec:tg-cli#Schema folder#Every reading command]]
-  it('cypher, ontology, validate, schema export and migrate read the configured folder, and the flag overrides it', async () => {
+  it('cypher, ontology, validate, ontology export and migrate read the configured folder, and the flag overrides it', async () => {
     const dir = project({ ...DOCS, 'Ontology/code-types.md': SCHEMA, '.tg/config.json': '{"schemaFolder": "Ontology"}' });
     const ontology = await tg(dir, ['ontology', '--json']);
     expect(JSON.parse(ontology.out)).toMatchObject({ folder: 'Ontology/' });

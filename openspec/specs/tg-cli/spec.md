@@ -260,8 +260,8 @@ A command or help topic MAY declare related commands and help topics; its help S
 - **THEN** its text is followed by `See also:` and the entries, each with its summary
 
 #### Scenario: Inverse commands link to each other
-- **WHEN** `tg help export`, `tg help import`, `tg help schema export` or `tg help schema import` runs
-- **THEN** its `See also:` section lists the inverse command (`tg import`, `tg export`, `tg schema import`, `tg schema export`)
+- **WHEN** `tg help export`, `tg help import`, `tg help ontology export` or `tg help ontology import` runs
+- **THEN** its `See also:` section lists the inverse command (`tg import`, `tg export`, `tg ontology import`, `tg ontology export`)
 
 #### Scenario: Commands with findings link to the diagnostics
 - **WHEN** the help of `tg check`, `tg ontology check`, `tg okf check`, `tg export`, `tg validate`, `tg drift`, `tg review`, `tg record` or `tg link` runs

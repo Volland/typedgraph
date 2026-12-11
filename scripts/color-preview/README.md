@@ -19,4 +19,4 @@ node scripts/color-preview/render.mjs . /tmp/tg-color-preview /tmp/tg-colors.htm
 node scripts/color-preview/screenshot.cjs /tmp/tg-colors.html /tmp/tg-colors.png
 ```
 
-The clean `tg check` and `tg ontology check` runs and the help (`tg help`, `tg schema --help`) use this repository itself. `picker.mjs` loads `packages/cli/src/tui.mts` directly, which needs Node 22.6 or later for `--experimental-strip-types`.
+The clean `tg check` and `tg ontology check` runs and the help (`tg help`, `tg ontology --help`) use this repository itself. `picker.mjs` loads `packages/cli/src/tui.mts` directly, which needs Node 22.6 or later for `--experimental-strip-types`.

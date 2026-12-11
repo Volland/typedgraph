@@ -95,7 +95,7 @@ it('runs tg schema and its sub-commands as tg ontology', async () => {
   const help = await tg(v, 'help', 'schema', '--no-color');
   expect(help.out).toMatch(/\nSubcommands:\n {3}ontology +.*\n(?: .*\n)* {3}ontology check +.*\n(?: .*\n)*\nImport and export:\n {3}ontology export +.*\n(?: .*\n)* {3}ontology import +/);
   const aliases = await tg(v, 'help', 'aliases', '--no-color');
-  expect(aliases.out).toMatch(/Command aliases:\n {3}schema +tg ontology\n/);
+  expect(aliases.out).toMatch(/Command aliases:\n(?: .*\n)* {3}schema +tg ontology\n/);
 });
 
 // @tg: verifies:: [[tests/owl-export#Export from the CLI as OWL]] {level: unit}

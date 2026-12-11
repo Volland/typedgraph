@@ -164,7 +164,7 @@ A help topic's `seeAlso` entries follow its text under `See also:`, and a topic 
 
 ### See also inverses
 
-Every `export` command beside an `import` command (`tg export`, `tg schema export`) lists its `import` in `See also:`, and the `import` lists it back.
+Every `export` command beside an `import` command (`tg export`, `tg ontology export`) lists its `import` in `See also:`, and the `import` lists it back.
 
 ### See also diagnostics
 
@@ -562,7 +562,7 @@ Templates name the schema and type template folders only as `{{schema-folder}}` 
 
 ### Reading commands
 
-With the config naming `Ontology/`, `ontology` lists its types, `cypher` finds the element node its schema declares, `validate` and `schema export` read it, and `migrate` types a link from it.
+With the config naming `Ontology/`, `ontology` lists its types, `cypher` finds the element node its schema declares, `validate` and `ontology export` read it, and `migrate` types a link from it.
 
 With `--schema-folder Nothing`, `cypher` and `schema export` exit 2; with `--ignore missing-ontology` added, cypher finds no node.
 
@@ -570,7 +570,7 @@ A broken declaration in `Ontology/` fails `validate`, but not with `--schema-fol
 
 ### Bad flag value
 
-`--schema-folder ../up` exits 2 with the same message in `cypher`, `ontology`, `ontology check`, `validate`, `schema export`, `migrate`, `init` and `upgrade`.
+`--schema-folder ../up` exits 2 with the same message in `cypher`, `ontology`, `ontology check`, `validate`, `ontology export`, `migrate`, `init` and `upgrade`.
 
 ## Templates folder
 

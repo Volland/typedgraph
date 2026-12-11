@@ -554,7 +554,7 @@ describe('see also', () => {
       for (const [name, sub] of Object.entries(cmd.subCommands ?? {})) if (name) visit(sub, [...path, name]);
     };
     for (const c of globalRegistry.commands()) visit(c, [c.name]);
-    expect(pairs.map(([e]) => e.join(' ')).sort()).toEqual(['export', 'schema export']);
+    expect(pairs.map(([e]) => e.join(' ')).sort()).toEqual(['export', 'ontology export']);
     for (const [exp, imp] of pairs) {
       expect(seeAlsoOf(find(...exp))).toContain(`tg ${imp.join(' ')}`);
       expect(seeAlsoOf(find(...imp))).toContain(`tg ${exp.join(' ')}`);
