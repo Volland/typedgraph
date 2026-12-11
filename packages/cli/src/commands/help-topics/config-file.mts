@@ -7,7 +7,7 @@ import { CONFIG_FILE, CONFIG_KEYS, TG_GITIGNORE } from '../../config.mjs';
 // @tg: implements:: [[openspec:tg-cli#Help topics]]
 export const configFileTopic = command({
   name: 'config-file',
-  aliases: [CONFIG_FILE],
+  aliases: [CONFIG_FILE, 'config.json'],
   summary: st`The project settings file, ${st.loc(CONFIG_FILE)}`,
   help: (fmt) => {
     const derived = TG_GITIGNORE.trim().split('\n').flatMap((f, i) => (i ? [', ', ...st.loc(f)] : st.loc(f)));

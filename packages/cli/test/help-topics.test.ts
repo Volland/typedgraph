@@ -127,8 +127,8 @@ describe('tg help diagnostics', () => {
 describe('tg help config-file', () => {
   // @lat: [[tests/cli-core#Help topics#Config file topic]]
   // @tg: verifies:: [[openspec:tg-cli#Help topics#Config file topic]] {level: unit}
-  it('describes .tg/config.json and each of its keys, by either name', async () => {
-    for (const name of ['config-file', '.tg/config.json']) {
+  it('describes .tg/config.json and each of its keys, by any of its names', async () => {
+    for (const name of ['config-file', '.tg/config.json', 'config.json']) {
       const { code, out } = await tgHelp(name);
       expect(code).toBe(0);
       expect(out).toContain('.tg/config.json');
