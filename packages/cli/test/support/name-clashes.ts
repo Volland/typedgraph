@@ -14,8 +14,8 @@ function clashesOf(claims: readonly (readonly [word: string, by: string])[], pat
 /**
  * Names and aliases claimed twice at one level of the command tree, at every level: among the top-level commands, or
  * among the sub-commands of one command, a name or alias that another entry, or the same one, also claims. Global
- * aliases are left to `globalAliasClashes`. The input is a list rather than a registry, which drops a second command
- * of the same name.
+ * aliases are left to `globalAliasClashes`. The input is a list rather than a registry, which refuses a second
+ * command of the same name, so that the check can be tested on such a list.
  */
 export function nameClashes(commands: NamedCommands, path: readonly string[] = []): string[] {
   // The main command (subCommands['']) is never named, so it claims no word.

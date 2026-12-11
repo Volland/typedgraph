@@ -4,15 +4,18 @@ export class CommandRegistry {
   private commandRegistry: Command[] = [];
 
   /**
-   * Registers one or more commands.
+   * Registers one or more commands. Registering a command again is a no-op, but another command with the name of a
+   * registered one is an error, since it would be unreachable.
    * @param cmds The commands to register
    * @returns The current instance of the command registry, for chaining
+   * @throws When a different command with the same name is already registered
    */
   register(...cmds: Command[]): this {
     for (const c of cmds) {
-      if (!this.commandRegistry.some((r) => r.name === c.name)) {
-        this.commandRegistry.push(c);
-      }
+      const registered = this.commandRegistry.find((r) => r.name === c.name);
+      if (registered === c) continue;
+      if (registered) throw new Error(`command "${c.name}" is already registered`);
+      this.commandRegistry.push(c);
     }
     return this;
   }

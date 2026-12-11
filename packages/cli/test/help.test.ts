@@ -2,7 +2,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { helpTopics, run, type Command, type FlagInfo } from '../src/cli.mjs';
 import { aliasLines, argRows, commandHelpText, exitCodeRows, helpText, LINE_WIDTH, topicHelpText, topicText, MAX_LABEL_WIDTH, optionLines, ROW_INDENT, usageLines, usageText, wrap, wrapStyled } from '../src/cli/help.mjs';
-import { globalRegistry } from '../src/cli/registry.mjs';
+import { CommandRegistry, globalRegistry } from '../src/cli/registry.mjs';
 import { globalAliasClashes, nameClashes, topicClashes } from './support/name-clashes.js';
 import { plain, st } from '../src/cli/styling.mjs';
 import { EXIT_ERROR, EXIT_OK } from '../src/cli.mjs';
@@ -404,6 +404,15 @@ describe('alias clashes', () => {
   // @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Unique names and aliases]] {level: unit}
   it('finds no name or alias claimed twice among the registered commands, at any level', () => {
     expect(nameClashes(registered())).toEqual([]);
+  });
+
+  it('refuses to register a second command of a registered name, but accepts the same command again', () => {
+    const first: Command = { name: 'dup', summary: 'first', run: () => 0 };
+    const registry = new CommandRegistry().register(first);
+    expect(() => registry.register(first)).not.toThrow();
+    expect(() => registry.register({ ...first, summary: 'second' })).toThrow('command "dup" is already registered');
+    expect(() => new CommandRegistry().register(first, { ...first })).toThrow('command "dup" is already registered');
+    expect(registry.commands()).toEqual([first]);
   });
 
   it('finds no global alias that repeats a top-level name, alias or another global alias', () => {
