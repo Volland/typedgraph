@@ -77,7 +77,9 @@ The maintainer adds the missing end of an inverse or symmetric edge to the other
 
 ## Frontmatter ends keep their properties
 
-A missing end written in frontmatter carries the edge's properties as a mapping, whatever shape the property already has, a second run changes nothing, and a mismatch with a frontmatter end is reported, never rewritten.
+A missing end written in frontmatter carries the edge's properties as a mapping, in any shape of property, and a second run changes nothing.
+
+A frontmatter end that loses a mismatch is rewritten in place; one sharing its entry with other links is reported.
 
 ## Mismatches are fixed
 

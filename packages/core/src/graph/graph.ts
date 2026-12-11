@@ -94,7 +94,7 @@ interface FileState {
  * links, typed edges with derived or pinned IDs. Updates are per file.
  */
 // @lat: [[graph-model]]
-// @tg: implements:: [[openspec:graph-model#Plain link edges]] {reviewed: "fp:0b6635dae13f"}
+// @tg: implements:: [[openspec:graph-model#Plain link edges]] {reviewed: "fp:25b83f9bc9e1"}
 export class Graph implements GraphView {
   /** Bumped on every change, so derived views know when to rebuild. */
   private changes = 0;
@@ -237,6 +237,10 @@ export class Graph implements GraphView {
   }
   inEdges(nodeId: string): GraphEdge[] {
     return [...(this.in.get(nodeId) ?? [])].map((id) => this.edgeMap.get(id)!);
+  }
+  /** The YAML parser the host gave this graph, if any; edits to frontmatter read entries with it. */
+  get yamlParser(): YamlParser | undefined {
+    return this.options.parseYaml;
   }
   /** Resolve link text written in `sourcePath` to a node id (real note or existing stub). */
   resolveLink(link: string, sourcePath: string): string | null {
