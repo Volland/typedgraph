@@ -123,6 +123,7 @@ export const gen = command({
     'templates-folder': TEMPLATES_FOLDER_FLAG,
   },
   noProject: true,
+  seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['upgrade'] }],
   exitCodes: {
     [EXIT_OK]: 'file printed or written',
     [EXIT_ERROR]: 'usage error or unknown target',

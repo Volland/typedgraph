@@ -57,7 +57,7 @@ describe('tg help commands', () => {
   it('lists every command and sub-command once by path, sorted, without aliases or topics', async () => {
     const { code, out } = await tgHelp('commands');
     expect(code).toBe(0);
-    const listed = out.split('Commands:\n')[1]!.split('\n').filter((l) => /^ {3}\S/.test(l)).map((l) => l.trim().split(/ {2,}/)[0]);
+    const listed = out.split('Commands:\n')[1]!.split('\n\n')[0]!.split('\n').filter((l) => /^ {3}\S/.test(l)).map((l) => l.trim().split(/ {2,}/)[0]);
     expect(listed).toEqual([...listed].sort());
     expect(new Set(listed).size).toBe(listed.length);
     expect(listed).toEqual(expect.arrayContaining(['check', 'help', 'ontology', 'ontology check', 'schema export']));

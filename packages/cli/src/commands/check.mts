@@ -22,6 +22,7 @@ export const check = command({
       description: st`run one check only: links (${st.value('md')}), code references and coverage (${st.value('code-refs')}), index files (${st.value('index')}) or leading paragraphs (${st.value('sections')}); default: ${st.default('all')}`,
     },
   ],
+  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   exitCodes: {
     [EXIT_OK]: 'no errors found',
     [EXIT_FINDINGS]: 'errors found in links, code refs, indexes or sections',

@@ -37,6 +37,7 @@ export const drift = command({
     strict: { kind: 'bool', description: st`exit ${st.value('1')} on warnings too` },
     format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: st`output format (default: ${st.default('text')}, ${st.value('json')} with ${st.flag('--json')})`, errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
   },
+  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   exitCodes: {
     [EXIT_OK]: st`no drift errors (and, with ${st.flag('--strict')}, no warnings)`,
     [EXIT_FINDINGS]: st`drift errors found, or warnings with ${st.flag('--strict')}`,

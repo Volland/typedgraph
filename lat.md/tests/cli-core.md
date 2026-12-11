@@ -162,6 +162,14 @@ A help topic's `seeAlso` entries follow its text under `See also:`, and a topic 
 
 `resolveHelpLink` finds commands and sub-commands, and help topics, by name or alias, and every `seeAlso` entry of a registered command names one.
 
+### See also inverses
+
+Every `export` command beside an `import` command (`tg export`, `tg schema export`) lists its `import` in `See also:`, and the `import` lists it back.
+
+### See also diagnostics
+
+Every command whose finding codes `tg help diagnostics` lists links to that topic, and nothing links to or from `tg help topics`.
+
 ### Declared exit codes
 
 Every registered command and sub-command that has a `run` declares `exitCodes` with at least `EXIT_OK` and `EXIT_ERROR`.

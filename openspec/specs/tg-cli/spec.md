@@ -215,7 +215,7 @@ The CLI SHALL offer help topics, texts about something other than one command, a
 - **THEN** it names `.tg/config.json` and lists the keys `notes`, `schemaFolder` and `templatesFolder` under `Keys:`, each with what it means and its default, followed by an example
 
 ### Requirement: See also
-A command or help topic MAY declare related commands and help topics; its help SHALL then end with a `See also:` section that lists them in the order declared, each with the summary of what it names. A command SHALL be listed as `tg` and its path (`tg ontology check`) in the command style, a help topic as `tg help` in the command style and the topic's name in the topic style (`tg help aliases`). In a command's help the section SHALL come after `Exit codes:`, in the same column as the other sections, and a command with a main command SHALL show the main command's entries, else its own. In a help topic the section SHALL follow the topic's text. Without entries there SHALL be no such section. Every entry SHALL name a command or sub-command, by name or alias, or a help topic, by name or alias.
+A command or help topic MAY declare related commands and help topics; its help SHALL then end with a `See also:` section that lists them in the order declared, each with the summary of what it names. A command SHALL be listed as `tg` and its path (`tg ontology check`) in the command style, a help topic as `tg help` in the command style and the topic's name in the topic style (`tg help aliases`). In a command's help the section SHALL come after `Exit codes:`, in the same column as the other sections, and a command with a main command SHALL show the main command's entries, else its own. In a help topic the section SHALL follow the topic's text. Without entries there SHALL be no such section. Every entry SHALL name a command or sub-command, by name or alias, or a help topic, by name or alias. An export command and the import command that is its inverse (`tg export` and `tg import`, `tg schema export` and `tg schema import`) SHALL each list the other. Every command that reports finding codes listed in `tg help diagnostics` SHALL list `tg help diagnostics`. No command or topic SHALL list `tg help topics`, and `tg help topics` SHALL list none.
 
 #### Scenario: See also in a command's help
 - **WHEN** a command declares `ontology check` and the topic `codes` as related and `tg help <command>` runs
@@ -224,6 +224,14 @@ A command or help topic MAY declare related commands and help topics; its help S
 #### Scenario: See also in a help topic
 - **WHEN** a help topic declares related commands or topics and `tg help <topic>` runs
 - **THEN** its text is followed by `See also:` and the entries, each with its summary
+
+#### Scenario: Inverse commands link to each other
+- **WHEN** `tg help export`, `tg help import`, `tg help schema export` or `tg help schema import` runs
+- **THEN** its `See also:` section lists the inverse command (`tg import`, `tg export`, `tg schema import`, `tg schema export`)
+
+#### Scenario: Commands with findings link to the diagnostics
+- **WHEN** the help of `tg check`, `tg ontology check`, `tg okf check`, `tg export`, `tg validate`, `tg drift`, `tg review`, `tg record` or `tg link` runs
+- **THEN** its `See also:` section lists `tg help diagnostics`, and no help lists `tg help topics`
 
 #### Scenario: Every entry names a command or topic
 - **WHEN** the registered commands, sub-commands and help topics declare related entries

@@ -21,6 +21,7 @@ export const link = command({
     base: { kind: 'string', placeholder: 'hash', description: st`with ${st.flag('--write')}, refuse when the file changed since the dry run that printed this base` },
     'no-decided-by': { kind: 'bool', description: st`refuse any ${st.edge('decided_by')} edge (${st.cmd('tg mcp')} sets it: only people decide)` },
   },
+  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   exitCodes: {
     [EXIT_OK]: 'edge written, previewed, or already present',
     [EXIT_FINDINGS]: 'not written: the edge would add findings, or the file changed since the dry run',

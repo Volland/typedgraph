@@ -19,6 +19,7 @@ export function commandPaths(list: readonly Command[], path: readonly string[] =
 export const commandsTopic = command({
   name: 'commands',
   summary: 'All commands and sub-commands, in alphabetical order',
+  seeAlso: [{ type: 'topic', target: ['aliases'] }],
   help: (fmt) => {
     const rows: Row[] = commandPaths(commands())
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))

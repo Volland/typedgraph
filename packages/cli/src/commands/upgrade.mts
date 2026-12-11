@@ -215,6 +215,7 @@ export const upgrade = command({
   },
   noProject: true,
   // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]]
+  seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['gen'] }],
   exitCodes: {
     [EXIT_OK]: 'upgraded, previewed, or already up to date',
     [EXIT_ERROR]: 'usage error or a bad schema or templates folder',

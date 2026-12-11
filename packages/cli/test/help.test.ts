@@ -508,7 +508,7 @@ describe('see also', () => {
   // @tg: verifies:: [[openspec:tg-cli#See also#See also in a help topic]] {level: unit}
   it("appends a topic's entries after its text", () => {
     expect(topicHelpText(topic('guide', { seeAlso: links }), undefined, resolve)).toBe(
-      ['Topic: guide', '', 'guide text', 'See also:', '   tg ontology check  check the ontology', '   tg help codes      about codes', ''].join('\n'),
+      ['Topic: guide', '', 'guide text', '', 'See also:', '   tg ontology check  check the ontology', '   tg help codes      about codes', ''].join('\n'),
     );
     expect(topicHelpText(topic('guide'), undefined, resolve)).toBe('Topic: guide\n\nguide text\n');
   });
@@ -535,6 +535,43 @@ describe('see also', () => {
     for (const c of globalRegistry.commands()) walk(c, [c.name]);
     expect(broken).toEqual([]);
     expect(checked).toBeGreaterThan(0);
+  });
+
+  /** The See also entries of a command or topic, as `tg ...` labels. */
+  const seeAlsoOf = (cmd: Command | undefined) => seeAlsoRows(cmd?.seeAlso ?? []).map((r) => r.label);
+  const find = (...path: string[]) => resolveHelpLink({ type: 'command', target: path });
+
+  // @lat: [[tests/cli-core#Help#See also inverses]]
+  // @tg: verifies:: [[openspec:tg-cli#See also#Inverse commands link to each other]] {level: unit}
+  it('links every export command to its import command and back', () => {
+    // Every `export` beside an `import` at the same level, at any depth.
+    const pairs: [string[], string[]][] = [];
+    const visit = (cmd: Command, path: string[]): void => {
+      const imp = [...path.slice(0, -1), 'import'];
+      if (path[path.length - 1] === 'export' && find(...imp)) pairs.push([path, imp]);
+      for (const [name, sub] of Object.entries(cmd.subCommands ?? {})) if (name) visit(sub, [...path, name]);
+    };
+    for (const c of globalRegistry.commands()) visit(c, [c.name]);
+    expect(pairs.map(([e]) => e.join(' ')).sort()).toEqual(['export', 'schema export']);
+    for (const [exp, imp] of pairs) {
+      expect(seeAlsoOf(find(...exp))).toContain(`tg ${imp.join(' ')}`);
+      expect(seeAlsoOf(find(...imp))).toContain(`tg ${exp.join(' ')}`);
+    }
+  });
+
+  // @lat: [[tests/cli-core#Help#See also diagnostics]]
+  // @tg: verifies:: [[openspec:tg-cli#See also#Commands with findings link to the diagnostics]] {level: unit}
+  it('links every command that reports finding codes to tg help diagnostics, and nothing links to tg help topics', () => {
+    const reporting = [['check'], ['ontology', 'check'], ['okf', 'check'], ['export'], ['validate'], ['drift'], ['review'], ['record'], ['link']];
+    for (const path of reporting) expect(seeAlsoOf(find(...path)), path.join(' ')).toContain('tg help diagnostics');
+    const all: Command[] = [...helpTopics()];
+    const walk = (c: Command): void => {
+      all.push(c);
+      for (const sub of Object.values(c.subCommands ?? {})) walk(sub);
+    };
+    for (const c of globalRegistry.commands()) walk(c);
+    expect(all.filter((c) => seeAlsoOf(c).includes('tg help topics')).map((c) => c.name)).toEqual([]);
+    expect(seeAlsoOf(helpTopics().find((t) => t.name === 'topics'))).toEqual([]);
   });
 });
 

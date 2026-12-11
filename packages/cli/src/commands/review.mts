@@ -21,6 +21,7 @@ export const review = command({
     head: { kind: 'string', placeholder: 'sha', description: st`the commit Markdown links point at (default: ${st.default('HEAD')})` },
     strict: { kind: 'bool', description: st`exit ${st.value('1')} on warnings too` },
   },
+  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   exitCodes: {
     [EXIT_OK]: st`nothing blocks (and, with ${st.flag('--strict')}, no warnings)`,
     [EXIT_FINDINGS]: st`blocking findings, or warnings with ${st.flag('--strict')}`,

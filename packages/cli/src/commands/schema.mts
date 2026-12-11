@@ -171,6 +171,7 @@ const schemaExport: Command = {
   summary: 'Export the schema notes as SHACL shapes',
   args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, description: 'Turtle file to write' }],
   flags: EXPORT_FLAGS,
+  seeAlso: [{ type: 'command', target: ['schema', 'import'] }],
   exitCodes: {
     [EXIT_OK]: 'shapes exported',
     [EXIT_ERROR]: 'usage error, the vault is not a directory or the schema folder is bad',
@@ -183,6 +184,7 @@ const schemaImport: Command = {
   summary: 'Import SHACL shapes into schema notes',
   args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, description: 'Turtle file to read' }],
   flags: IMPORT_FLAGS,
+  seeAlso: [{ type: 'command', target: ['schema', 'export'] }],
   exitCodes: {
     [EXIT_OK]: 'shapes imported',
     [EXIT_FINDINGS]: st`some schema notes were left unchanged because they declare more than the import (use ${st.flag('--force')})`,

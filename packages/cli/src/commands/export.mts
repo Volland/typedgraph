@@ -91,6 +91,7 @@ export const exportCmd = command({
   args: [{ name: 'outDir', kind: 'string', required: true, description: 'folder to write the export into' }],
   flags: EXPORT_FLAGS,
   noProject: true,
+  seeAlso: [{ type: 'command', target: ['import'] }, { type: 'topic', target: ['diagnostics'] }],
   exitCodes: {
     [EXIT_OK]: 'exported, and the output passes its check',
     [EXIT_FINDINGS]: 'exported, but the output has findings',
@@ -162,6 +163,7 @@ export const importCmd = command({
     into: { kind: 'string', placeholder: 'dir', description: 'destination folder in the current vault or project' },
   },
   noProject: true,
+  seeAlso: [{ type: 'command', target: ['export'] }],
   exitCodes: {
     [EXIT_OK]: 'imported',
     [EXIT_ERROR]: st`usage error, no ${st.loc('lat.md/')} folder at the path, or a destination that overlaps the source or is not empty`,

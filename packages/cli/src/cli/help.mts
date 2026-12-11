@@ -311,12 +311,12 @@ export function seeAlsoRows(links: readonly HelpTopicLink[], resolve: HelpLinkRe
 
 /**
  * A help topic as `tg help <topic>` prints it: `Topic: <name>` in the heading and topic styles, a blank line, then its
- * text, then its `See also:` section when it has one.
+ * text, then a blank line and its `See also:` section when it has one.
  */
 // @tg: implements:: [[openspec:tg-cli#Help topics]]
 export function topicHelpText(topic: Command, fmt?: Formatter<StyleOptions>, resolve?: HelpLinkResolver): string {
   const rows = seeAlsoRows(topic.seeAlso ?? [], resolve);
-  const seeAlso = rows.length ? sectionLines([[SEE_ALSO_HEADING, rows]], labelWidth(rows), fmt).join('\n') : '';
+  const seeAlso = rows.length ? ['', ...sectionLines([[SEE_ALSO_HEADING, rows]], labelWidth(rows), fmt)].join('\n') : '';
   return `${render([['cliHeading', 'Topic:'], ' ', ['cliTopic', topic.name]], fmt)}\n\n${topic.help!(fmt)}${seeAlso}`;
 }
 

@@ -484,6 +484,7 @@ export const migrate = command({
     force: { kind: 'bool', description: 'write even to files with uncommitted changes' },
   },
   noProject: true,
+  seeAlso: [{ type: 'command', target: ['init'] }],
   exitCodes: {
     [EXIT_OK]: 'migrated or previewed',
     [EXIT_ERROR]: 'usage error, no docs folder, uncommitted changes, or symlinks that lead outside the project',
