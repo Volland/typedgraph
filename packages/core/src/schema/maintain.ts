@@ -180,6 +180,10 @@ export function planInverseSync(graph: Graph, set: SchemaSet, text: (path: strin
         act({ kind: 'skip', path: w.target, line: null, text: 'a denied edge cannot be written in frontmatter', cause });
         continue;
       }
+      if (!canAddFrontmatterEdge(text(w.target)?.split(/\r?\n/) ?? [], name)) {
+        act({ kind: 'skip', path: w.target, line: null, text: `its frontmatter property ${name} is a flow collection over several lines`, cause });
+        continue;
+      }
       const props = stripId(w.props);
       edit(w.target, { op: 'frontmatter', key: name, link, props });
       act({ kind: 'add', path: w.target, line: null, text: `${yamlKey(name)}: ${frontmatterItem(name, link, props).flow}`, cause });
@@ -369,6 +373,8 @@ const yamlKey = (k: string) => (BARE.test(k) && !YAML_WORDS.test(k) ? k : JSON.s
 interface FrontmatterItem {
   block: string[];
   flow: string;
+  /** The item as a mapping even without properties, `key: "[[X]]"` and its properties: how a single mapping is written. */
+  pairs: string[];
 }
 
 /**
@@ -378,50 +384,117 @@ interface FrontmatterItem {
 function frontmatterItem(key: string, link: string, props: Props): FrontmatterItem {
   const target = JSON.stringify(link);
   const entries = Object.entries(props);
-  if (!entries.length) return { block: [target], flow: target };
   const pairs = [[key in props ? '_' : yamlKey(key), target] as const, ...entries.map(([k, v]) => [yamlKey(k), yamlValue(v)] as const)];
-  return { block: pairs.map(([k, v]) => `${k}: ${v}`), flow: `{${pairs.map(([k, v]) => `${k}: ${v}`).join(', ')}}` };
+  const lines = pairs.map(([k, v]) => `${k}: ${v}`);
+  if (!entries.length) return { block: [target], flow: target, pairs: lines };
+  return { block: lines, flow: `{${lines.join(', ')}}`, pairs: lines };
+}
+
+/** A line split into its content and a trailing YAML comment (with the blanks before it), outside quotes. */
+function splitComment(line: string): [string, string] {
+  let quote: string | null = null;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]!;
+    if (quote) {
+      if (c === '\\' && quote === '"') i++;
+      else if (c === quote) quote = null;
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === '#' && (i === 0 || line[i - 1] === ' ' || line[i - 1] === '\t')) {
+      const at = line.slice(0, i).trimEnd().length;
+      return [line.slice(0, at), line.slice(at)];
+    }
+  }
+  return [line, ''];
+}
+
+const isCommentLine = (l: string) => /^\s*#/.test(l);
+const isBlank = (l: string) => l.trim() === '';
+const indentOf = (l: string) => l.length - l.trimStart().length;
+/** A comment line moved to `indent`. */
+const commentAt = (l: string, indent: string) => `${indent}${l.trim()}`;
+
+/** Where the frontmatter property `key` is and how its value is written, comments set apart. */
+interface FrontmatterProperty {
+  /** The key line, the key as written, the value after it and the comment after that. */
+  line: number;
+  written: string;
+  value: string;
+  comment: string;
+  /** One past the last line of the block value; trailing comments and blank lines are not part of it. */
+  end: number;
+  /** The first content line of the block value, or `end` when it has none. */
+  first: number;
+}
+
+/** The frontmatter of `lines`: null without one, otherwise its closing line and the property `key`, if any. */
+function frontmatterProperty(lines: string[], key: string): { close: number; prop: FrontmatterProperty | null } | null {
+  if (lines[0] !== '---') return null;
+  const close = lines.findIndex((l, i) => i > 0 && /^(?:---|\.\.\.)[ \t]*$/.test(l));
+  if (close < 0) return null;
+  const keyLine = new RegExp(`^(${escape(key)}|${escape(JSON.stringify(key))}|'${escape(key)}'):(.*)$`);
+  const i = lines.findIndex((l, n) => n > 0 && n < close && keyLine.test(l));
+  if (i < 0) return { close, prop: null };
+  const [, written, after] = keyLine.exec(lines[i]!)!;
+  const [value, comment] = splitComment(after!);
+  // The block value: indented lines and list items at column 0, with comment and blank lines between them.
+  let end = i + 1;
+  let first = -1;
+  for (let j = i + 1; j < close; j++) {
+    const l = lines[j]!;
+    if (isBlank(l) || isCommentLine(l)) continue;
+    if (!/^[ \t]+\S/.test(l) && !/^-(?:\s|$)/.test(l)) break;
+    if (first < 0) first = j;
+    end = j + 1;
+  }
+  return { close, prop: { line: i, written: written!, value: value.trim(), comment, end, first: first < 0 ? end : first } };
+}
+
+/** Whether a frontmatter value is a flow collection left open on its line, which these edits do not take apart. */
+const openFlow = (value: string) => (value.startsWith('[') && !value.endsWith(']')) || (value.startsWith('{') && !value.endsWith('}'));
+
+/** Whether the frontmatter property `key` has a shape an edge can be added to (any but a flow collection over several lines). */
+function canAddFrontmatterEdge(lines: string[], key: string): boolean {
+  const prop = frontmatterProperty(lines, key)?.prop;
+  return !prop || !openFlow(prop.value);
 }
 
 /**
  * Add an edge to the frontmatter property `key`: a new key (a scalar link, or a one-item list for a
  * mapping), a scalar or single mapping turned into a list, one more block list item, or one more
- * flow list item.
+ * flow list item. Comments stay where they are.
  */
 function addFrontmatterEdge(lines: string[], key: string, item: FrontmatterItem): string[] {
   const k = yamlKey(key);
   const fresh = item.block.length === 1 ? [`${k}: ${item.flow}`] : [`${k}:`, ...listItem(item.block, '  ')];
+  const found = frontmatterProperty(lines, key);
+  if (!found) return ['---', ...fresh, '---', ...lines];
   const out = [...lines];
-  if (out[0] !== '---') return ['---', ...fresh, '---', ...out];
-  const close = out.findIndex((l, i) => i > 0 && /^(?:---|\.\.\.)[ \t]*$/.test(l));
-  if (close < 0) return out;
-  const keyLine = new RegExp(`^(${escape(key)}|${escape(JSON.stringify(key))}|'${escape(key)}'):(.*)$`);
-  const i = out.findIndex((l, n) => n > 0 && n < close && keyLine.test(l));
-  if (i < 0) {
+  const { close, prop } = found;
+  if (!prop) {
     out.splice(close, 0, ...fresh);
     return out;
   }
-  const [, written, value] = keyLine.exec(out[i]!)!;
-  const rest = value!.trim();
-  if (rest === '') {
-    // The block value: indented lines, or list items at column 0.
-    let j = i + 1;
-    while (j < close && (/^[ \t]+\S/.test(out[j]!) || /^-(?:\s|$)/.test(out[j]!))) j++;
-    const block = out.slice(i + 1, j);
-    if (block.length && !/^\s*-(?:\s|$)/.test(block[0]!)) {
-      // A single mapping (`key:` then `key: "[[X]]"` and its properties) becomes the first list item.
-      const indent = Math.min(...block.map((l) => l.length - l.trimStart().length));
-      out.splice(i + 1, block.length, ...listItem(block.map((l) => l.slice(indent)), '  '), ...listItem(item.block, '  '));
+  const { line: i, written, value, comment, end, first } = prop;
+  if (openFlow(value)) return out;
+  if (value === '') {
+    if (first === end) {
+      out.splice(end, 0, ...listItem(item.block, '  '));
       return out;
     }
-    const indent = block.length ? /^\s*/.exec(block[0]!)![0] : '  ';
-    out.splice(j, 0, ...listItem(item.block, indent));
-  } else if (rest.startsWith('[') && rest.endsWith(']')) {
-    const inner = rest.slice(1, -1).trim();
-    out[i] = `${written}: [${inner ? `${inner}, ` : ''}${item.flow}]`;
+    const indent = /^\s*/.exec(out[first]!)![0];
+    if (!/^\s*-(?:\s|$)/.test(out[first]!)) {
+      // A single mapping (`key:` then `key: "[[X]]"` and its properties) becomes the first list item.
+      const moved = out.slice(first, end).map((l, n) => (isBlank(l) ? l : isCommentLine(l) ? commentAt(l, '    ') : `  ${n ? '  ' : '- '}${l.slice(Math.min(indent.length, indentOf(l)))}`));
+      out.splice(first, end - first, ...moved, ...listItem(item.block, '  '));
+      return out;
+    }
+    out.splice(end, 0, ...listItem(item.block, indent));
+  } else if (value.startsWith('[') && value.endsWith(']')) {
+    const inner = value.slice(1, -1).trim();
+    out[i] = `${written}: [${inner ? `${inner}, ` : ''}${item.flow}]${comment}`;
   } else {
     // A scalar or a flow mapping: the first item of a new list.
-    out.splice(i, 1, `${written}:`, `  - ${rest}`, ...listItem(item.block, '  '));
+    out.splice(i, 1, `${written}:${comment}`, `  - ${value}`, ...listItem(item.block, '  '));
   }
   return out;
 }
@@ -431,58 +504,112 @@ interface FrontmatterEntry {
   /** First line of the entry and the lines it covers, as they are now. */
   line: number;
   expect: string[];
+  /** The entry's YAML without its comments. */
   yaml: string;
-  /** The replacement lines for an entry written as `item`. */
+  /** The replacement lines for an entry written as `item`, with its comments kept. */
   write(item: FrontmatterItem): string[];
 }
 
 /**
  * The entries of the frontmatter property `key`: a scalar or flow mapping after the key, each item of a
  * one-line flow list, a single block mapping, or each block list item. Empty when the key is missing
- * or its value has another shape, such as a flow list over several lines.
+ * or its value has another shape, such as a flow list over several lines. Comment lines before an
+ * entry or after its last line are not part of it.
  */
 function frontmatterEntries(lines: string[], key: string): FrontmatterEntry[] {
-  if (lines[0] !== '---') return [];
-  const close = lines.findIndex((l, i) => i > 0 && /^(?:---|\.\.\.)[ \t]*$/.test(l));
-  if (close < 0) return [];
-  const keyLine = new RegExp(`^(${escape(key)}|${escape(JSON.stringify(key))}|'${escape(key)}'):(.*)$`);
-  const i = lines.findIndex((l, n) => n > 0 && n < close && keyLine.test(l));
-  if (i < 0) return [];
-  const [, written, value] = keyLine.exec(lines[i]!)!;
-  const rest = value!.trim();
+  const prop = frontmatterProperty(lines, key)?.prop;
+  if (!prop) return [];
+  const { line: i, written, value, comment, end, first } = prop;
   const whole = lines[i]!;
-  if (rest.startsWith('[') && rest.endsWith(']')) {
-    const items = splitFlow(rest.slice(1, -1));
+  if (value.startsWith('[') && value.endsWith(']')) {
+    const items = splitFlow(value.slice(1, -1));
     return items.map((yaml, n) => ({
       line: i,
       expect: [whole],
       yaml,
-      write: (item) => [`${written}: [${items.map((it, m) => (m === n ? item.flow : it)).join(', ')}]`],
+      write: (item) => [`${written}: [${items.map((it, m) => (m === n ? item.flow : it)).join(', ')}]${comment}`],
     }));
   }
-  if (rest.startsWith('[') || (rest.startsWith('{') && !rest.endsWith('}'))) return [];
-  if (rest !== '') return [{ line: i, expect: [whole], yaml: rest, write: (item) => [`${written}: ${item.flow}`] }];
-  let j = i + 1;
-  while (j < close && (/^[ \t]+\S/.test(lines[j]!) || /^-(?:\s|$)/.test(lines[j]!))) j++;
-  const block = lines.slice(i + 1, j);
-  if (!block.length) return [];
-  const indent = /^\s*/.exec(block[0]!)![0];
-  if (!/^\s*-(?:\s|$)/.test(block[0]!)) {
-    // A single mapping: the key line and its block become `key: "[[X]]"` without properties.
-    const yaml = block.map((l) => l.slice(indent.length)).join('\n');
-    return [{ line: i, expect: [whole, ...block], yaml, write: (item) => (item.block.length === 1 ? [`${written}: ${item.flow}`] : [whole, ...item.block.map((l) => indent + l)]) }];
+  if (openFlow(value)) return [];
+  if (value !== '') return [{ line: i, expect: [whole], yaml: value, write: (item) => [`${written}: ${item.flow}${comment}`] }];
+  if (first === end) return [];
+  const indent = /^\s*/.exec(lines[first]!)![0];
+  const yamlOf = (own: string[], cut: number) => own.filter((l) => !isBlank(l) && !isCommentLine(l)).map((l) => splitComment(l.slice(Math.min(cut, indentOf(l))))[0]).join('\n');
+  if (!/^\s*-(?:\s|$)/.test(lines[first]!)) {
+    // A single mapping, written back under the same key line.
+    const own = lines.slice(first, end);
+    return [{ line: first, expect: own, yaml: yamlOf(own, indent.length), write: (item) => rewriteBlock(own, indent, indent, item.pairs) }];
   }
   const out: FrontmatterEntry[] = [];
   const itemStart = new RegExp(`^${escape(indent)}-(?:\\s|$)`);
-  for (let a = 0; a < block.length; ) {
+  for (let a = first; a < end; ) {
     let b = a + 1;
-    while (b < block.length && !itemStart.test(block[b]!)) b++;
-    const own = block.slice(a, b);
-    const yaml = own.map((l) => l.slice(indent.length + 2)).join('\n');
-    out.push({ line: i + 1 + a, expect: own, yaml, write: (item) => listItem(item.block, indent) });
+    while (b < end && !itemStart.test(lines[b]!)) b++;
+    // Comment and blank lines before the next item belong to neither.
+    let last = b;
+    while (last > a + 1 && (isBlank(lines[last - 1]!) || isCommentLine(lines[last - 1]!))) last--;
+    const own = lines.slice(a, last);
+    const body = [own[0]!.replace(/^(\s*)-(?:\s|$)/, (_m, s: string) => `${s}  `), ...own.slice(1)];
+    out.push({ line: a, expect: own, yaml: yamlOf(body, indent.length + 2), write: (item) => rewriteBlock(body, `${indent}  `, `${indent}- `, item.block) });
     a = b;
   }
   return out;
+}
+
+/**
+ * The lines of a block entry rewritten as `block` (a frontmatter item's lines), keeping its comments: a key's trailing comment and
+ * the comment lines above it go with that key (the target key with the new target), and comments of
+ * keys that are gone, or of lines inside a value, follow as comment lines. `own` is the entry with its
+ * list marker turned into blanks; `at` indents its keys, and `lead` replaces `at` on the first line.
+ */
+function rewriteBlock(own: string[], at: string, lead: string, block: string[]): string[] {
+  const TARGET = '\u0000target';
+  const keyOf = (content: string): string => {
+    const m = /^("(?:[^"\\]|\\.)*"|'[^']*'|[^\s:#'"][^:#]*?)\s*:(?:\s|$)/.exec(content);
+    if (!m) return TARGET;
+    const k = m[1]!;
+    return k.startsWith('"') ? (JSON.parse(k) as string) : k.startsWith("'") ? k.slice(1, -1) : k;
+  };
+  const slots = new Map<string, { above: string[]; trail: string }>();
+  const loose: string[] = [];
+  let above: string[] = [];
+  let keys: string[] = [];
+  for (const l of own) {
+    if (isBlank(l)) continue;
+    if (isCommentLine(l)) {
+      above.push(l);
+      continue;
+    }
+    const [content, trail] = splitComment(l);
+    if (indentOf(l) > at.length) {
+      // A line inside a value (a block list of a property, say): its comments are kept as lines.
+      loose.push(...above, ...(trail ? [trail] : []));
+      above = [];
+      continue;
+    }
+    const k = keyOf(content.slice(at.length));
+    keys.push(k);
+    slots.set(k, { above, trail });
+    above = [];
+  }
+  loose.push(...above);
+  // The old target key is `_` when there is one, otherwise the key named like the edge type, or a bare link.
+  const target = slots.has('_') ? '_' : keys.find((k) => k === TARGET) ?? keys.find((k) => block[0]!.startsWith(`${k}:`)) ?? null;
+  if (target !== null && target !== TARGET) {
+    slots.set(TARGET, slots.get(target)!);
+    slots.delete(target);
+    keys = keys.map((k) => (k === target ? TARGET : k));
+  }
+  const out: string[] = [];
+  const used = new Set<string>();
+  block.forEach((l, n) => {
+    const k = n === 0 ? TARGET : keyOf(l);
+    const slot = slots.get(k);
+    if (slot) used.add(k);
+    out.push(...(slot?.above.map((c) => commentAt(c, at)) ?? []), `${n ? at : lead}${l}${slot?.trail ?? ''}`);
+  });
+  for (const k of keys) if (!used.has(k)) loose.push(...slots.get(k)!.above, ...(slots.get(k)!.trail ? [slots.get(k)!.trail] : []));
+  return [...out, ...loose.map((c) => commentAt(c, at))];
 }
 
 /** The items of a flow list's inside, split at top-level commas, each trimmed. */

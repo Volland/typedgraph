@@ -7,6 +7,7 @@ Frontmatter edges can carry properties now (add-frontmatter-edge-properties), bu
 - **Properties kept.** With frontmatter placement, a missing end that has properties is written as a frontmatter edge mapping, `{hasEmployee: "[[Ada]]", role: engineer}`, with the target under `_` when a property has the edge's name. An end without properties stays a quoted link.
 - **Any existing shape.** The end is added to whatever the property holds: nothing, a link, a block or flow list, or a single mapping, which becomes the first list item.
 - **Mismatches fixed in frontmatter too.** When the end that loses a property mismatch is a frontmatter entry, that entry is rewritten in place, in the shape a missing end would be written, keeping a pinned `id`. An entry that lists several links, or one that cannot be found, is reported as a skip instead.
+- **Comments kept.** Adding or rewriting a frontmatter end keeps the YAML comments around it and on the keys it rewrites.
 
 ## Capabilities
 

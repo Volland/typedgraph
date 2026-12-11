@@ -33,6 +33,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
   - The target goes under `_` when a property has the edge's name.
   - The Obsidian and VS Code "Write missing inverse edges" commands and on-save sync do the same.
   - When the end that loses a property mismatch is in frontmatter, its entry is rewritten in place, so plain links written by earlier versions get their properties. An entry that lists several links is reported as a `skip`.
+  - YAML comments in frontmatter are kept, including those on the keys of a rewritten entry.
 
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.

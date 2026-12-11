@@ -81,6 +81,10 @@ A missing end written in frontmatter carries the edge's properties as a mapping,
 
 A frontmatter end that loses a mismatch is rewritten in place, several in one property in the same run, so a second run changes nothing; one sharing its entry with other links is reported.
 
+## Frontmatter comments are kept
+
+Adding or rewriting a frontmatter end keeps YAML comments: lines around the entry stay put, a key's comments follow that key, and a flow list over several lines is reported, not touched.
+
 ## Mismatches are fixed
 
 The losing end's property block is rewritten with the winner's properties, the winner being the declared end or the more recently edited note; this choice is independent of the one for deletions.
