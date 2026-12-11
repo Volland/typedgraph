@@ -63,7 +63,7 @@ export { ELEMENT_LABEL, elementDeclarations, findElementDecl, isElementNode, lat
 export type { ElementNode } from './elements/nodes.js';
 export { checkDocuments, noteDocumentDiagnostics } from './elements/validate.js';
 export type { DocumentFinding, DocumentFindingKind } from './elements/validate.js';
-export { INSTANCE_OF, joinSchemaGraph, ONTOLOGY_MODES, queryView, SCHEMA_DECLARATION, SCHEMA_LABELS, schemaEdgeTypeId, schemaGraph, schemaTypeId } from './schema/schema-graph.js';
+export { INSTANCE_OF, joinSchemaGraph, ONTOLOGY_MODES, queryView, SCHEMA_DECLARATION, SCHEMA_LABELS, SCHEMA_FILE, schemaEdgeTypeId, schemaGraph, schemaFileId, schemaTypeId } from './schema/schema-graph.js';
 export type { JoinOptions, OntologyMode, SchemaGraphOptions } from './schema/schema-graph.js';
 export { buildView, canonicalType, canonicalView, edgeSemantics, edgesFrom, isPlain, loneEnds, nameFrom, readsFrom, writtenAt } from './schema/inverse.js';
 export type { CanonicalView, EdgeSemantics } from './schema/inverse.js';

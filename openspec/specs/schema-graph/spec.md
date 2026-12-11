@@ -6,7 +6,7 @@ Makes the ontology itself queryable as a graph: every declaration of the schema 
 ## Requirements
 
 ### Requirement: Schema graph from the ontology
-The schema graph SHALL have a `SchemaType` node for every declared type and for every type name a declaration uses without declaring it (`declared: false`; `builtin: true` for `Section`, `CodeFile` and `CodeSymbol`, which are always present), a `SchemaEdgeType` node for every edge type and every inverse name (`inverse: true`, with `inverse_of` to the edge type; a symmetric edge type has `inverse_of` to itself), and `SchemaProperty`, `SchemaElement`, `SchemaSection` and `SchemaEdgeRule` nodes for the properties, element attributes, elements, sections and edge rules declared. Each node SHALL hold only its own declaration, with what a type inherits reached through `subtype_of`, and every node SHALL carry the label `SchemaDeclaration`.
+The schema graph SHALL have a `SchemaType` node for every declared type and for every type name a declaration uses without declaring it (`declared: false`; `builtin: true` for `Section`, `CodeFile` and `CodeSymbol`, which are always present), a `SchemaEdgeType` node for every edge type and every inverse name (`inverse: true`, with `inverse_of` to the edge type; a symmetric edge type has `inverse_of` to itself), and `SchemaProperty`, `SchemaElement`, `SchemaSection` and `SchemaEdgeRule` nodes for the properties, element attributes, elements, sections and edge rules declared. Each node SHALL hold only its own declaration, with what a type inherits reached through `subtype_of`, and every such node SHALL carry the label `SchemaDeclaration`. Each schema note that declares a type or edge type SHALL be a `SchemaFile` node, not a declaration, and every type, edge type and inverse name it declares SHALL have a `declared_by` edge (`rdfs:isDefinedBy`) to it.
 
 #### Scenario: Types, edge types and what they hold
 - **WHEN** a schema note declares `Person is Party` with properties, an `edges` list, an element with an attribute and a nested element, and a section
@@ -15,6 +15,10 @@ The schema graph SHALL have a `SchemaType` node for every declared type and for 
 #### Scenario: Inverses and undeclared names
 - **WHEN** `works_at` declares the inverse `employs` and `knows` is symmetric, and an edge rule names an undeclared type `Robot`
 - **THEN** `employs` is a `SchemaEdgeType` with `inverse: true`, its ends swapped and `inverse_of` to `works_at`, `knows` has `inverse_of` to itself with `symmetric: true`, and `Robot` is a `SchemaType` with `declared: false`
+
+#### Scenario: Declared by their schema file
+- **WHEN** one schema note declares `Party`, `Person`, `Company`, `works_at` with the inverse `employs`, and `knows`, and another declares `Robot`
+- **THEN** each note is a `SchemaFile` with its file name and path, each of those types and edge types has `declared_by` to its note, and the built-in and undeclared types have none
 
 ### Requirement: Schema graph conforms to the schema ontology
 The schema graph of any ontology SHALL validate against `ontologies/schema/Types/schema-types.md` without diagnostics, and the schema ontology SHALL describe itself.

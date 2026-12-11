@@ -6,3 +6,5 @@ note: Types/code-types.md
 openEdges: false
 ---
 The code ontology's `Constraint`: the end of a `motivated_by` edge.
+
+- declared_by:: [[code-types]]

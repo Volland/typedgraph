@@ -10,6 +10,7 @@ The code ontology's `Decision`, as the schema graph has it: the node a decision 
 
 ## Holds
 
+- declared_by:: [[code-types]]
 - has_property:: [[Decision status]] {order: 1}
 - has_element:: [[Decision option]] {order: 1}
 - allows_edge:: [[Decision may be motivated_by]] {order: 1}
