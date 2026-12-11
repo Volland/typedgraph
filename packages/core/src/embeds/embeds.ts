@@ -1,4 +1,5 @@
 import { noteFormat } from '../notes.js';
+import { st, styledMessage } from '../styling.js';
 import type { Diagnostic, Sign } from '../edges/parse.js';
 import type { PropValue } from '../edges/props.js';
 import { titleOf, type Graph, type GraphEdge } from '../graph/graph.js';
@@ -168,7 +169,7 @@ export class EmbedIndex {
         if (res.edge.props.id === undefined && !res.edge.file) {
           out.push({
             ...at,
-            message: `${occ.raw} refers to an unpinned edge in ${res.edge.source} line ${res.edge.line + 1}; add {id: "${suggestId(res.edge)}"} to keep the reference stable`,
+            ...styledMessage(st`${occ.raw} refers to an unpinned edge in ${st.loc(res.edge.source)} line ${res.edge.line + 1}; add {${st.prop('id')}: ${st.propValue(`"${suggestId(res.edge)}"`)}} to keep the reference stable`),
           });
         }
       }

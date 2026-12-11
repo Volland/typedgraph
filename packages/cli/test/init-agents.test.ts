@@ -21,13 +21,15 @@ interface Script {
   answers?: string[];
   /** Id to pick, per single-choice title; absent picks the first. */
   picked?: Record<string, string>;
+  /** The host's guess whether a person is at the terminal; default true, false offers the prompts to a host that guessed no. */
+  interactive?: boolean;
 }
 
 /** Run tg; with a script, as a person at a terminal who ticks and answers as scripted. */
 async function tg(cwd: string, args: string[], script?: Script) {
   let out = '';
   const shown: Record<string, { id: string; checked: boolean }[]> = {};
-  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (out += t), env: {}, stdin: () => '' };
+  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (out += t), env: {}, interactive: script?.interactive ?? !!script, stdin: () => '' };
   if (script) {
     const answers = [...(script.answers ?? [])];
     io.choose = async (title, items) => {
@@ -177,7 +179,8 @@ it('offers the parts as a checklist with every part ticked', async () => {
 it('writes and lists the files after the checklists, asking no further question', async () => {
   const dir = project();
   const r = await tg(dir, ['init'], { answers: ['n'] });
-  expect(r.out).toContain('+ created\x1b[0m CLAUDE.md');
+  // Plain: this host does not say stdout is a terminal (see Color by default).
+  expect(r.out).toContain('  + created CLAUDE.md');
   expect(r.out).toContain('Wrote ');
   expect(existsSync(join(dir, 'CLAUDE.md'))).toBe(true);
 });
@@ -287,3 +290,35 @@ it('notes an ontology/code-types.md left by an older tg init', async () => {
 function read(dir: string, rel: string): string {
   return readFileSync(join(dir, rel), 'utf8');
 }
+
+// @lat: [[tests/cli-core#Interactive mode#Interactive forced off]]
+// @tg: verifies:: [[openspec:tg-cli#Interactive mode#Interactive forced off]] {level: unit}
+it('asks nothing with --no-interactive at a terminal', async () => {
+  const dir = project();
+  const r = await tg(dir, ['init', '--no-interactive'], {});
+  expect(r.shown).toEqual({});
+  expect(existsSync(join(dir, 'CLAUDE.md'))).toBe(true);
+});
+
+// @lat: [[tests/cli-core#Interactive mode#Interactive forced on]]
+// @tg: verifies:: [[openspec:tg-cli#Interactive mode#Interactive forced on]] {level: unit}
+it('asks with --interactive where the host guessed no person is at a terminal', async () => {
+  const r = await tg(project(), ['init', '--interactive'], { interactive: false, answers: ['n'] });
+  expect(Object.keys(r.shown)).toContain('Coding agents to set up');
+});
+
+// @lat: [[tests/cli-core#Interactive mode#Last interactive option wins]]
+// @tg: verifies:: [[openspec:tg-cli#Interactive mode#Last interactive option wins]] {level: unit}
+it('lets the interactive option written last win', async () => {
+  for (const interactive of [true, false]) {
+    expect((await tg(project(), ['init', '--interactive', '--no-interactive'], { interactive })).shown).toEqual({});
+    expect(Object.keys((await tg(project(), ['init', '--no-interactive', '--interactive'], { interactive, answers: ['n'] })).shown)).toContain('Coding agents to set up');
+  }
+});
+
+// @lat: [[tests/cli-core#Interactive mode#Interactive detected]]
+// @tg: verifies:: [[openspec:tg-cli#Interactive mode#Interactive detected]] {level: unit}
+it("follows the host's guess without an interactive option", async () => {
+  expect(Object.keys((await tg(project(), ['init'], { answers: ['n'] })).shown)).toContain('Coding agents to set up');
+  expect((await tg(project(), ['init'], { interactive: false })).shown).toEqual({});
+});

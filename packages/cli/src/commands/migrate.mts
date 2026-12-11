@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { DEFAULT_SCHEMA_FOLDER, isSpecTarget, LatIndex, parseMarkdown, readSchemaNote, schemaSetFromNotes, splitFrontmatter, type EdgeTypeSchema, type SchemaSet, type Section, type SpecIndex } from '@typedgraph/core';
 import { parse as parseYaml } from 'yaml';
-import { command, EXIT_ERROR, EXIT_OK, register, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, SETUP_GROUP, type Ctx } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { existingDocsDir, type DocsDir } from '../root.mjs';
@@ -12,6 +12,7 @@ import { forTemplates, TEMPLATES } from './gen.mjs';
 import { planInit, type Change } from './init.mjs';
 import { readSchemaNotes } from './schema.mjs';
 import { folderClash, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
+import { st } from '../cli/styling.mjs';
 
 // Split so tg check does not read these patterns in this file as annotations.
 const LAT = '@' + 'lat:';
@@ -463,25 +464,31 @@ function summary(plan: MigrationPlan): string[] {
   ];
 }
 
-// @tg: implements:: [[openspec:tg-migrate#Migrate command]]
-// @tg: implements:: [[openspec:tg-migrate#Migration safety]]
-// @tg: implements:: [[openspec:tg-migrate#Migration report]]
-// @tg: implements:: [[openspec:tg-migrate#Setup swap]]
+// @tg: implements:: [[openspec:tg-migrate#Migrate command]] {reviewed: "fp:1c03d0168eb4"}
+// @tg: implements:: [[openspec:tg-migrate#Migration safety]] {reviewed: "fp:1c03d0168eb4"}
+// @tg: implements:: [[openspec:tg-migrate#Migration report]] {reviewed: "fp:1c03d0168eb4"}
+// @tg: implements:: [[openspec:tg-migrate#Setup swap]] {reviewed: "fp:1c03d0168eb4"}
 export const migrate = command({
   name: 'migrate',
+  group: SETUP_GROUP,
   summary: 'Migrate a lat.md project to an ontology-aware tg project: type files, turn links into typed edges with metadata, upgrade @lat comments, swap the agent setup',
-  args: [{ name: 'dir', kind: 'string', default: '.', description: 'project to migrate' }],
+  seeAlso: [{ type: 'command', target: ['init'] }],
+  args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'project to migrate' }],
   flags: {
     'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
     infer: { kind: 'bool', description: 'also type a link that has a single candidate edge type but no cue word' },
     'keep-lat': { kind: 'bool', description: 'keep the original @lat: comments next to the new @tg: ones' },
     'no-setup': { kind: 'bool', description: 'leave the agent setup (instructions, hooks, MCP) alone' },
-    'no-since': { kind: 'bool', description: 'do not add since properties from git blame' },
+    'no-since': { kind: 'bool', description: st`do not add ${st.value('since')} properties from git blame` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,
     force: { kind: 'bool', description: 'write even to files with uncommitted changes' },
   },
   noProject: true,
+  exitCodes: {
+    [EXIT_OK]: 'migrated or previewed',
+    [EXIT_ERROR]: 'usage error, no docs folder, uncommitted changes, or symlinks that lead outside the project',
+  },
   run(ctx: Ctx, args, flags) {
     const root = resolve(ctx.cwd, args[0] ?? '.');
     if (!existingDocsDir(root)) {

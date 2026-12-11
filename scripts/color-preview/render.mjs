@@ -70,6 +70,8 @@ const runs = [
   { title: 'tg init --agent claude --dry-run', where: 'folder with a CLAUDE.md', note: 'Every file init would write; CLAUDE.md keeps its own lines as context and gains the tg block in green.', ...capture(join(fixtures, 'fresh'), ['init', '--agent', 'claude', '--dry-run']) },
   { title: 'tg init (agent picker)', where: 'interactive terminal', note: 'One frame of the checklist, cursor on Cursor: bold title, dim hints, cyan cursor, green ticks.', ...picker() },
   { title: 'tg ontology', where: 'project', note: 'The ontology listing, the first command that used the formatter.', ...capture(join(fixtures, 'project'), ['ontology']) },
+  { title: 'tg help', where: 'typedgraph repository', note: 'The overview from the help command: headings, command names, flags, placeholders, optional brackets and descriptions in their own styles.', ...capture(repo, ['help']) },
+  { title: 'tg schema --help', where: 'typedgraph repository', note: 'Help of a command with sub-commands, arguments and options, through the --help option rather than the help command.', ...capture(repo, ['schema', '--help']) },
   { title: 'styleText formats (reference)', where: 'node:util', note: 'Every styleText format written in itself, and hex colors (#rgb, #rrggbb; Node 26.1+, built by hand before that), to check that this page renders the full syntax.', ...styleTextFormats() },
 ];
 

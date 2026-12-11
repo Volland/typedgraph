@@ -228,7 +228,7 @@ When OpenSpec skills exist in a selected agent's skills folder, or OpenSpec comm
 - **THEN** upgraded files and hook messages ask for `lat check` exactly when the setup did
 
 ### Requirement: Interactive setup
-`tg init` SHALL treat a run as interactive when it has a terminal on standard input and output and neither `--json` nor `--yes` is given. An interactive run SHALL show its checklists, then write the files and list each one as created or updated, without a further question, and write nothing when every agent or every part is left unticked; with `--dry-run` it SHALL print the diff instead. A non-interactive run SHALL never prompt.
+`tg init` SHALL treat a run as interactive when the CLI is interactive (a terminal on standard input and output, unless `--[no-]interactive` says otherwise, see the `tg-cli` Interactive mode requirement) and neither `--json` nor `--yes` is given. An interactive run SHALL show its checklists, then write the files and list each one as created or updated, without a further question, and write nothing when every agent or every part is left unticked; with `--dry-run` it SHALL print the diff instead. A non-interactive run SHALL never prompt.
 
 #### Scenario: Confirmed
 - **WHEN** an interactive `tg init` finishes its checklists with at least one agent and one part ticked

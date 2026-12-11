@@ -1,3 +1,4 @@
+/// <reference path="./templates.d.ts" />
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { VERSION } from './cli.mjs';

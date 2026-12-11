@@ -39,7 +39,7 @@ The system SHALL read an `openspec:` list in a lat.md file's frontmatter, each e
 - **THEN** its root section references every requirement of `tg-check`
 
 ### Requirement: Trace command
-The system SHALL print, with `tg trace [capability...]`, each requirement's implementing code, verifying tests per scenario and explaining lat.md files, mark requirements that are unimplemented, unverified or undocumented, and support `--gaps` (only incomplete requirements), `--json` and `--strict`.
+The system SHALL print, with `tg trace [<capability...>]`, each requirement's implementing code, verifying tests per scenario and explaining lat.md files, mark requirements that are unimplemented, unverified or undocumented, and support `--gaps` (only incomplete requirements), `--json` and `--strict`.
 
 #### Scenario: Full trace
 - **WHEN** a requirement has an `implements` annotation on a function and each scenario has a `verifies` annotation on a test

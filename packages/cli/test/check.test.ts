@@ -19,7 +19,7 @@ async function tg(cwd: string, ...args: string[]): Promise<{ code: number; out: 
 async function tgIn(env: Record<string, string>, cwd: string, ...args: string[]): Promise<{ code: number; out: string; err: string }> {
   let out = '';
   let err = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env, interactive: false });
   return { code, out, err };
 }
 

@@ -1,20 +1,27 @@
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { checkOkf } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, VALIDATION_GROUP, type Ctx } from '../cli.mjs';
 import { formatFinding } from '../colors.mjs';
 import { readOkfNotes } from '../okf.mjs';
 
-// @tg: implements:: [[openspec:okf-compat#OKF conformance check]]
+// @tg: implements:: [[openspec:okf-compat#OKF conformance check]] {reviewed: "fp:1bbec93bfcd5"}
 export const okf = command({
   name: 'okf',
+  group: VALIDATION_GROUP,
   summary: 'Check a folder against Open Knowledge Format v0.2 conformance',
   noProject: true,
   subCommands: {
     check: command({
       name: 'check',
       summary: 'Check a folder against OKF v0.2 conformance',
-      args: [{ name: 'dir', kind: 'string', default: '.', description: 'folder to check' }],
+      seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
+      args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'folder to check' }],
+      exitCodes: {
+        [EXIT_OK]: 'conformant with OKF v0.2',
+        [EXIT_FINDINGS]: 'conformance errors found',
+        [EXIT_ERROR]: 'usage error or the folder is not a directory',
+      },
       run: checkFolder,
     }),
   },

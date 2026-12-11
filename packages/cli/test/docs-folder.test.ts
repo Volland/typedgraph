@@ -18,7 +18,7 @@ function project(files: Record<string, string> = {}): string {
 async function tg(cwd: string, args: string[], picked?: string, stdin = '') {
   let out = '';
   const asked: string[] = [];
-  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (out += t), env: {}, stdin: () => stdin };
+  const io: Io = { cwd, out: (t) => (out += t), err: (t) => (out += t), env: {}, interactive: !!picked, stdin: () => stdin };
   if (picked) {
     io.choose = async (_, items) => items.filter((i) => i.checked).map((i) => i.id);
     io.ask = async () => '';

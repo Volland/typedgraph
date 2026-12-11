@@ -83,9 +83,13 @@ The losing end's property block is rewritten with the winner's properties, the w
 
 With `deletionWinner` set to `declared` or `last-edited`, a lone end that source of truth finds left over (written with the inverse name, or older than its other note) is removed; with `keep` it is completed.
 
-## tg inverses writes on request
+## tg sync writes on request
 
-`tg inverses` lists missing and differing ends as a dry run (exit 1), writes them with `--write`, and takes placement, heading, both sources of truth and deletions as flags.
+`tg sync` lists missing and differing ends as a dry run (exit 1), writes them with `--write`, and takes placement, heading, both sources of truth and deletions as flags.
+
+## tg inverses is an alias of tg sync
+
+`tg inverses`, the command's former name, runs `tg sync` with the same output and exit code, and `tg sync --help` and `tg help inverses` list it on an `Aliases:` line.
 
 ## Plugin writes inverse edges on command and on save
 

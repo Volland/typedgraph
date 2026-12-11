@@ -2,28 +2,29 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { flag } from './cli/args.mjs';
 import { configFolder, DEFAULT_SCHEMA_FOLDER, normalizeFolder, schemaFolderProblem } from '@typedgraph/core';
+import { st, type StyledText } from './cli/styling.mjs';
 
 export { configFolder, schemaFolderProblem };
 
-/** `--vault`, shared by every command that reads a vault folder (`validate`, `inverses`, `export`, `schema`). */
+/** `--vault`, shared by every command that reads a vault folder (`validate`, `sync`, `export`, `schema`). */
 export const VAULT_FLAG = flag({
   kind: 'string',
   placeholder: 'dir',
-  description: 'vault folder to read (default: the current directory)',
+  description: st`vault folder to read (default: the current directory)`,
 });
 
 /** `--schema-folder`, shared by every command that reads or writes the ontology. */
 export const SCHEMA_FOLDER_FLAG = flag({
   kind: 'string',
-  placeholderRaw: 'Types',
-  description: 'folder of the schema notes (else schemaFolder in .tg/config.json, else Types/)',
+  placeholderRaw: [['cliDefault', 'Types']],
+  description: st`folder of the schema notes (else ${st.value('schemaFolder')} in ${st.loc('.tg/config.json')}, else ${st.loc('Types/')})`,
 });
 
 /** `--templates-folder`, shared by every command that writes the type templates. */
 export const TEMPLATES_FOLDER_FLAG = flag({
   kind: 'string',
-  placeholderRaw: 'Templates',
-  description: 'folder of the type template notes (else templatesFolder in .tg/config.json, else Templates/)',
+  placeholderRaw: [['cliDefault', 'Templates']],
+  description: st`folder of the type template notes (else ${st.value('templatesFolder')} in ${st.loc('.tg/config.json')}, else ${st.loc('Templates/')})`,
 });
 
 export interface TgConfig {
@@ -34,6 +35,14 @@ export interface TgConfig {
   /** The folder of the type template notes, relative to the project root, as written (`Templates`); absent means `Templates/`. */
   templatesFolder?: string;
 }
+
+/** What each key of `.tg/config.json` means, for `tg help config-file`; typed by `TgConfig`, so a new key needs one. */
+// @tg: implements:: [[openspec:tg-cli#Help topics]]
+export const CONFIG_KEYS: Record<keyof TgConfig, StyledText> = {
+  notes: st`A list of globs, relative to the project root, of AsciiDoc (${st.loc('.adoc')}) files read as notes: checked by ${st.cmd('tg check')}, found by ${st.cmd('tg locate')}, ${st.cmd('tg section')} and ${st.cmd('tg search')}, and queryable with ${st.cmd('tg cypher')} (default: ${st.default('none')})`,
+  schemaFolder: st`The folder of the schema notes, relative to the project root, for every command that reads or writes the ontology; ${st.flag('--schema-folder')} overrides it (default: ${st.default('Types')})`,
+  templatesFolder: st`The folder of the type template notes that ${st.cmd('tg init')}, ${st.cmd('tg upgrade')}, ${st.cmd('tg migrate')} and ${st.cmd('tg gen')} write; ${st.flag('--templates-folder')} overrides it (default: ${st.default('Templates')})`,
+};
 
 /** The folder, with a trailing slash, that holds the code ontology's template notes unless a project names another. */
 export const DEFAULT_TEMPLATES_FOLDER = 'Templates/';

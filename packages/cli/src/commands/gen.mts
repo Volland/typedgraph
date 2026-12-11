@@ -30,10 +30,11 @@ import kiroSteering from '../../templates/specs/kiro-steering.md';
 import adrTemplate from '../../templates/specs/adr-template.md';
 import adrFirst from '../../templates/specs/adr-first.md';
 import { detectSpecs, forSpecs, forStage, SPEC_SETUPS, SPEC_STAGES, specOntology, specSection, type SpecStage } from '../specs.mjs';
-import { command, EXIT_ERROR, EXIT_OK, register } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, LOWLEVEL_SETUP_GROUP, register } from '../cli.mjs';
 import { detectIntegrations, forIntegrations, INTEGRATION_IDS, parseIntegrations } from '../integrations.mjs';
 import { DEFAULT_TEMPLATES_FOLDER, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { DEFAULT_SCHEMA_FOLDER } from '@typedgraph/core';
+import { st } from '../cli/styling.mjs';
 
 /**
  * Template text for a project whose schema folder is `folder` (with a trailing slash): the bundled text names
@@ -113,14 +114,20 @@ const TARGETS: Record<string, string> = {
 // @tg: implements:: [[openspec:spec-frameworks#Skills follow the frameworks]]
 export const gen = command({
   name: 'gen',
-  summary: 'Print agent instructions, skills, spec framework patch blocks and the spec ontology (tg gen <target>; an unknown target lists them all)',
+  group: LOWLEVEL_SETUP_GROUP,
+  summary: st`Print agent instructions, skills, spec framework patch blocks and the spec ontology (${st.cmd('tg gen')} ${st.placeholder('<target>')}; an unknown target lists them all)`,
+  seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['upgrade'] }],
   args: [{ name: 'target', kind: 'string', required: true, description: 'file to print; an unknown target lists them all' }],
   flags: {
-    integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: 'comma-separated integrations, or none (default: those in use)' },
+    integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: st`comma-separated integrations, or ${st.value('none')} (default: those in use)` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,
   },
   noProject: true,
+  exitCodes: {
+    [EXIT_OK]: 'file printed or written',
+    [EXIT_ERROR]: 'usage error or unknown target',
+  },
   run(ctx, args, flags) {
     // Text that names spec frameworks is filled for the ones this folder uses (OpenSpec when none).
     const specs = detectSpecs(ctx.cwd);

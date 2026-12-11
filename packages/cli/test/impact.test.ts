@@ -21,7 +21,7 @@ afterEach(() => {
 async function tg(cwd: string, ...args: string[]): Promise<{ code: number; out: string; err: string }> {
   let out = '';
   let err = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {} });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {}, interactive: false });
   return { code, out, err };
 }
 
@@ -356,7 +356,7 @@ describe('tg impact', () => {
 
   describe('Impact MCP tool', () => {
     async function client(dir: string): Promise<Client> {
-      const server = createTgMcpServer(dir, { cwd: dir, out: () => undefined, err: () => undefined, env: {} });
+      const server = createTgMcpServer(dir, { cwd: dir, out: () => undefined, err: () => undefined, env: {}, interactive: false });
       const [a, b] = InMemoryTransport.createLinkedPair();
       await server.connect(a);
       const c = new Client({ name: 'test', version: '1' });

@@ -1,3 +1,5 @@
+import { StyledText } from "./styling.mjs";
+
 /**
  * How a value parses: `bool` takes none, `int` an integer, `string` any text, `choice` one of its `choices`.
  * `optional-bool` takes none like `bool`, but is `undefined` unless given, also reads `--no-name` as false,
@@ -8,11 +10,12 @@ export type FlagKind = 'bool' | 'optional-bool' | 'int' | 'string' | 'choice';
 /** A command-line option: how it parses, and how `--help` shows it. */
 export interface FlagInfo {
   kind: FlagKind;
-  description?: string;
+  /** What the option does, in help; styled pieces follow the conventions of `st`. */
+  description?: StyledText;
   /** Name of a string option's value in help, shown as `<placeholder>` (default `value`). */
   placeholder?: string;
   /** Names the value in help as is, without angle brackets (`--schema-folder Types`); wins over `placeholder`, `choices` and `default`. For help only: the parser never applies it. */
-  placeholderRaw?: string;
+  placeholderRaw?: StyledText;
   /** The values a `choice` option or argument accepts, required for that kind and only allowed on it; shown as `a|b|c` in help when there is no placeholder. The parser rejects any other value of an option. */
   choices?: readonly string[];
   /** Additional values a `choice` option accepts that help does not show. */
@@ -31,14 +34,30 @@ export interface FlagInfo {
   required?: boolean;
   /** Still accepted, but superseded: help lists it under `Deprecated options` and usage lines leave it out. */
   deprecated?: boolean;
+  /**
+   * Heading of the help section that lists the option (`Output`): help lists it after the options without a group,
+   * a section per group in alphabetical order, before `Deprecated options`. Ignored for a deprecated option, for the
+   * global options in a command's help, which all stand under `Global options`, and for positional arguments.
+   */
+  group?: string;
   /** Custom error message to display when the flag's value is invalid. */
   errorMessage?: (value: string, flag: FlagInfo) => string;
+  /**
+   * What shell completion offers for the value besides its `choices`: files, folders, section ids of the project,
+   * or tg's command names. For completion only: the parser never applies it.
+   */
+  complete?: ValueCompletion | readonly ValueCompletion[];
+  /** Values shell completion offers for a string option or argument that also accepts others (`--theme`). For completion only. */
+  suggestions?: readonly string[];
 }
+
+/** A kind of value shell completion computes rather than lists: `section` asks the project at completion time. */
+export type ValueCompletion = 'file' | 'dir' | 'section' | 'command';
 
 /** A positional argument of a command, in the order the command reads it; for help only, the parser does not read it. */
 export interface ArgInfo extends FlagInfo {
   name: string;
-  /** Takes all remaining positionals (`<query...>`, `[capability...]`). */
+  /** Takes all remaining positionals (`<query...>`, `[<capability...>]`). */
   variadic?: boolean;
 }
 

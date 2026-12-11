@@ -4,6 +4,7 @@ import { frontmatterClose, splitFrontmatter } from '../schema/frontmatter.js';
 import { oneLineYaml, parseMapping, type YamlParser } from './meta.js';
 import { scanLines, type ScannedLine } from './scan.js';
 import { noteFormat } from '../notes.js';
+import { st, styledMessage, type StyledText } from '../styling.js';
 
 export interface AsciidocOptions {
   /** YAML parser for the leading block and `:tg-*:` values; without one a small flat-YAML reader is used. */
@@ -195,7 +196,7 @@ export function parseAsciidoc(text: string, path: string, options: AsciidocOptio
   const sections: AsciidocSection[] = [];
   const attrs = new Map<string, string>();
   const unsetAttrs = new Set<string>();
-  const warn = (n: number, message: string, code: string) => warnings.push({ path, line: n, column: 0, message, code });
+  const warn = (n: number, message: StyledText, code: string) => warnings.push({ path, line: n, column: 0, ...styledMessage(message), code });
 
   // ---- leading property block ----
   let block: Record<string, unknown> | null = null;
@@ -370,7 +371,7 @@ export function parseAsciidoc(text: string, path: string, options: AsciidocOptio
           return v ?? m;
         });
         if (missing.length) {
-          warn(l.n, `Unresolved include: attribute {${missing[0]}} is not set in the header of this file`, 'adoc-include');
+          warn(l.n, st`Unresolved include: attribute ${st.prop(`{${missing[0]}}`)} is not set in the header of this file`, 'adoc-include');
         } else if (!SCHEME.test(resolved)) {
           const target = relativeTo(path, resolved);
           if (target) {
@@ -426,7 +427,7 @@ export function parseAsciidoc(text: string, path: string, options: AsciidocOptio
   for (const [k, v] of Object.entries(attrProps)) {
     if (block && k in block && JSON.stringify(block[k]) !== JSON.stringify(v)) conflicts.push(k);
   }
-  for (const k of conflicts) warn(0, `Property '${k}' is set by the leading block and by :tg-${k}:; the block wins`, 'adoc-meta-conflict');
+  for (const k of conflicts) warn(0, st`Property '${st.prop(k)}' is set by the leading block and by ${st.prop(`:tg-${k}:`)}; the block wins`, 'adoc-meta-conflict');
   const merged: Record<string, unknown> = { ...attrProps, ...(block ?? {}) };
   const meta = block || Object.keys(attrProps).length ? merged : null;
 

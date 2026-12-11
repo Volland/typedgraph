@@ -87,7 +87,7 @@ export const DEFAULT_SETTINGS: ObsigraphSettings = {
   inverseDeletionWinner: 'keep',
 };
 
-/** The choices of the inverse-edge deletion setting, as in `tg inverses --deletion-winner`. */
+/** The choices of the inverse-edge deletion setting, as in `tg sync --deletion-winner`. */
 const DELETION_OPTIONS = { keep: 'Keep lone ends', declared: 'Mirror deletions, judged by the declared end', 'last-edited': 'Mirror deletions, judged by the last edited note' };
 
 /** Inverse-edge setting descriptions, as HTML where they hold markup (see htmlToFragment()). */
@@ -360,7 +360,7 @@ export class ObsigraphSettingTab extends PluginSettingTab {
     // The edge options are read when a note is indexed, so existing notes need another pass.
     if (key === 'frontmatterEdges' || key === 'linkEdges' || key === 'asciidoc') await this.plugin.index.reindex();
     // Folder lists are typed a key at a time, so their re-index waits for the typing to pause.
-    // @tg: implements:: [[openspec:graph-model#Indexed folders]] {since: "0.25.0"}
+    // @tg: implements:: [[openspec:graph-model#Indexed folders]] {since: "0.25.0", reviewed: "fp:64df1a3a062f"}
     if (SCOPE_KEYS.has(key)) this.plugin.requestReindex();
     else if (key === 'schemaFolder' && this.plugin.hasScope()) this.plugin.requestReindex();
   }

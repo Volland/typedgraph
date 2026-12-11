@@ -53,6 +53,8 @@ try {
     ['migrate', 'tg migrate --dry-run --no-setup', at('lat'), 'migrate', '--dry-run', '--no-setup'],
     ['upgrade', 'tg upgrade --dry-run', at('upgrade'), 'upgrade', '--dry-run'],
     ['init', 'tg init --agent claude --dry-run', at('fresh'), 'init', '--agent', 'claude', '--dry-run'],
+    ['help', 'tg help', repo, 'help'],
+    ['help-command', 'tg schema --help', repo, 'schema', '--help'],
   ];
   const samples = Object.fromEntries(runs.map(([id, title, cwd, ...args]) => [id, { title, segments: capture(cwd, ...args) }]));
   const themes = capture(repo, '--themes');

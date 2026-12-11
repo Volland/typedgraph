@@ -6,7 +6,7 @@ import { resolveElementDecl } from './nodes.js';
 import { scanHeadings, type ElementOccurrence } from './scan.js';
 import type { Graph } from '../graph/graph.js';
 import type { Diagnostic } from '../edges/parse.js';
-import { asMessage, elementName, joinParts, msg, propertyName, propertyValue, sectionName, typeName, type Message, type MessagePart } from '../message.js';
+import { st, styledMessage, type StyledPart, type StyledText } from '../styling.js';
 
 export type DocumentFindingKind = 'missing-element' | 'too-many-elements' | 'missing-attribute' | 'attribute-value-not-allowed' | 'unclosed-element' | 'missing-section';
 
@@ -20,8 +20,8 @@ export interface DocumentFinding {
   /** The section, requirement or record whose type declares the shape. */
   scope: string;
   message: string;
-  /** `message` with its names marked, for colored output. */
-  messageParts?: MessagePart[];
+  /** `message` as styled pieces, for colored output. */
+  messageParts?: StyledPart[];
 }
 
 /** One typed part of a document: a lat.md section below the title, or a spec requirement or record. */
@@ -38,8 +38,8 @@ interface Scope {
 
 const show = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 
-type Push = (kind: DocumentFindingKind, line: number, message: string | Message) => void;
-const tag = (name: string) => elementName(`<${name}>`);
+type Push = (kind: DocumentFindingKind, line: number, message: StyledText) => void;
+const tag = (name: string) => st.element(`<${name}>`);
 
 /** Last line of a section including its subsections. */
 function subtreeEnd(s: Section): number {
@@ -96,10 +96,10 @@ function checkAttributes(e: ElementOccurrence, attrs: PropertySchema[], push: Pu
   for (const a of attrs) {
     const v = e.attrs[a.name];
     if (v === undefined || v === '') {
-      if (a.required) push('missing-attribute', e.line, msg`${tag(e.tag)} needs the attribute '${propertyName(a.name)}'${a.description ? ` (${a.description})` : ''}`);
+      if (a.required) push('missing-attribute', e.line, st`${tag(e.tag)} needs the attribute '${st.prop(a.name)}'${a.description ? ` (${a.description})` : ''}`);
       continue;
     }
-    if (a.values && !a.values.some((x) => String(x) === v)) push('attribute-value-not-allowed', e.line, msg`${tag(e.tag)} attribute '${propertyName(a.name)}' is '${propertyValue(v)}'; allowed: ${joinParts(a.values.map((x) => propertyValue(show(x))))}`);
+    if (a.values && !a.values.some((x) => String(x) === v)) push('attribute-value-not-allowed', e.line, st`${tag(e.tag)} attribute '${st.prop(a.name)}' is '${st.propValue(v)}'; allowed: ${st.join(a.values.map((x) => st.propValue(show(x))))}`);
   }
 }
 
@@ -111,7 +111,7 @@ interface Container {
   decls: ElementSchema[];
   lines: Map<ElementSchema, number[]>;
   line: number;
-  where: Message;
+  where: StyledText;
 }
 
 /**
@@ -130,13 +130,13 @@ function walkTree(list: ElementOccurrence[], chain: Container[], all: Container[
     const { decl } = hit;
     const owner = chain[hit.level]!;
     owner.lines.set(decl, [...(owner.lines.get(decl) ?? []), e.line]);
-    if (e.unclosed) push('unclosed-element', e.line, msg`${tag(e.tag)} is never closed with ${elementName(`</${e.tag}>`)}, so it holds no text`);
+    if (e.unclosed) push('unclosed-element', e.line, st`${tag(e.tag)} is never closed with ${st.element(`</${e.tag}>`)}, so it holds no text`);
     checkAttributes(e, decl.attributes, push);
     if (!decl.elements.length) {
       walkTree(e.children, chain, all, push);
       continue;
     }
-    const inner: Container = { decls: decl.elements, lines: new Map(), line: e.line, where: msg`${tag(e.tag)}` };
+    const inner: Container = { decls: decl.elements, lines: new Map(), line: e.line, where: st`${tag(e.tag)}` };
     all.push(inner);
     walkTree(e.children, [inner, ...chain], all, push);
   }
@@ -147,8 +147,8 @@ function checkCounts(all: Container[], push: Push): void {
   for (const c of all)
     for (const d of c.decls) {
       const lines = c.lines.get(d) ?? [];
-      if (d.required && lines.length === 0) push('missing-element', c.line, msg`${c.where} has no ${tag(d.tag)}${d.description ? `: ${d.description}` : ''}`);
-      if (!d.many && lines.length > 1) push('too-many-elements', lines[1]!, msg`${c.where} allows one ${tag(d.tag)}, found ${lines.length}`);
+      if (d.required && lines.length === 0) push('missing-element', c.line, st`${c.where} has no ${tag(d.tag)}${d.description ? `: ${d.description}` : ''}`);
+      if (!d.many && lines.length > 1) push('too-many-elements', lines[1]!, st`${c.where} allows one ${tag(d.tag)}, found ${lines.length}`);
     }
 }
 
@@ -157,12 +157,11 @@ function checkScope(scope: Scope, set: SchemaSet, out: DocumentFinding[]): void 
   const schema: TypeSchema | null = mergeSchemas(scope.labels, set.schemas, set.aliases);
   if (!schema || (!schema.elements?.length && !schema.sections?.length)) return;
   const push: Push = (kind, line, message) => {
-    const m = asMessage(message);
-    out.push({ kind, file: scope.file, line, scope: scope.id, message: m.text, messageParts: m.parts });
+    out.push({ kind, file: scope.file, line, scope: scope.id, ...styledMessage(message) });
   };
-  const name = msg`'${sectionName(scope.id.slice(scope.id.lastIndexOf('#') + 1))}' (${typeName(schema.type)})`;
+  const name = st`'${st.section(scope.id.slice(scope.id.lastIndexOf('#') + 1))}' (${st.type(schema.type)})`;
   for (const h of schema.sections ?? []) {
-    if (h.required && !scope.headings.some((x) => x.toLowerCase() === h.heading.toLowerCase())) push('missing-section', scope.line, msg`${name} has no '${sectionName(h.heading)}' heading${h.description ? `: ${h.description}` : ''}`);
+    if (h.required && !scope.headings.some((x) => x.toLowerCase() === h.heading.toLowerCase())) push('missing-section', scope.line, st`${name} has no '${st.section(h.heading)}' heading${h.description ? `: ${h.description}` : ''}`);
   }
   const doc: Container = { decls: schema.elements ?? [], lines: new Map(), line: scope.line, where: name };
   const all = [doc];

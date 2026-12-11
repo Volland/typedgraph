@@ -51,6 +51,7 @@ async function pickerColor(args: string[], env: Record<string, string | undefine
     err: () => {},
     env: { TERM: 'xterm-256color', ...env },
     isTTY,
+    interactive: true,
     stdin: () => '',
     choose: async (_, items, options) => (seen.push(options?.color), items.filter((i) => i.checked).map((i) => i.id)),
     select: async (_, items, options) => (seen.push(options?.color), items[0]!.id),
@@ -74,6 +75,16 @@ it('passes the command color setting to the pickers', async () => {
 // @tg: verifies:: [[openspec:tg-cli#Color opt-out#--no-color flag]] {level: unit}
 it('turns color off under --no-color', async () => {
   expect(await pickerColor(['--no-color'], {})).toBe(false);
+});
+
+// @lat: [[tests/cli-core#Color override#Last color option wins]]
+// @tg: verifies:: [[openspec:tg-cli#Color override#Last color option wins]] {level: unit}
+it('lets the color option written last win, whatever the terminal and environment', async () => {
+  for (const [isTTY, env] of [[true, {}], [false, {}], [true, { NO_COLOR: '1' }], [false, { FORCE_COLOR: '1' }]] as const) {
+    expect(await pickerColor(['--color', '--no-color'], env, isTTY)).toBe(false);
+    expect(await pickerColor(['--no-color', '--color'], env, isTTY)).toBe(true);
+    expect(await pickerColor(['--color'], env, isTTY)).toBe(true);
+  }
 });
 
 // @lat: [[tests/cli-core#Color opt-out#NO_COLOR set]]

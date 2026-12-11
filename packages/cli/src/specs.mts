@@ -1,3 +1,4 @@
+/// <reference path="./templates.d.ts" />
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { ADR_DIRS, SPEC_FRAMEWORKS, type SpecFile, type SpecFrameworkId } from '@typedgraph/core';

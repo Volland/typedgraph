@@ -49,7 +49,7 @@ function folder(files: Record<string, string>): string {
 /** Runs tg with output that is not a terminal and FORCE_COLOR set, so color is on unless `--no-color` is passed. */
 async function tg(cwd: string, ...args: string[]) {
   let out = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' } });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' }, interactive: false });
   return { code, out };
 }
 
@@ -83,7 +83,7 @@ it('uses a palette in which every tested key looks different', () => {
 // @tg: verifies:: [[openspec:tg-cli#Colored findings#Colored ontology check]] {level: unit}
 it('colors locations, edge, type and property names, values and the count of ontology check', async () => {
   const dir = folder({ 'lat.md/lat.md': '# Project\n\nIndex.\n\n- [[dec]] — decisions\n- [[rules]] — constraints\n' });
-  expect(await run(['init', '--agent', 'claude'], { cwd: dir, out: () => {}, err: () => {}, env: {} })).toBe(0);
+  expect(await run(['init', '--agent', 'claude'], { cwd: dir, out: () => {}, err: () => {}, env: {}, interactive: false })).toBe(0);
   writeFileSync(join(dir, 'lat.md/dec.md'), '---\ntype: Decision\n---\n# Dec\n\nIntro.\n\n## A\n\nA.\n\n- motivatedBy:: [[dec#B]]\n- supersedes:: [[dec#B]] {ticket: "X-1"}\n\n## B\n\nB.\n');
   writeFileSync(join(dir, 'lat.md/rules.md'), '---\ntype: Concept\n---\n# Rules\n\nIntro.\n\n## Limit\n\nL.\n\n- constrains:: [[dec#A]] {strength: medium}\n');
   const r = await both(dir, 'ontology', 'check');
@@ -93,7 +93,7 @@ it('colors locations, edge, type and property names, values and the count of ont
   expect(r.out).toContain(`'${F.edgeTypeRef('constrains')}' starts at ${F.nodeTypeRef('Constraint')}, not ${F.nodeTypeRef('Concept')}`);
   expect(r.out).toContain(`'${F.edgeTypeRef('constrains')}' property '${F.propertyName('strength')}' is ${F.propertyValue('medium')}; allowed: ${F.propertyValue('must')}, ${F.propertyValue('should')}`);
   expect(r.out).toContain(`${F.error('4 findings.')} ${F.instructions('Run tg ontology to see the declared types and edges.')}`);
-  // JSON keeps its shape: plain messages, no marked parts.
+  // JSON keeps its shape: plain messages, no styled parts.
   const json = JSON.parse((await tg(dir, 'ontology', 'check', '--json')).out) as { findings: Record<string, unknown>[] };
   expect(json.findings.every((f) => !('messageParts' in f) && typeof f.message === 'string')).toBe(true);
 });
@@ -113,17 +113,26 @@ it('colors locations, paths, property names and the error and warning counts of 
 
 // @lat: [[tests/cli-core#Colored findings#Colored validate]]
 // @tg: verifies:: [[openspec:tg-cli#Colored findings#Colored validate]] {level: unit}
-it('colors severities, codes and the summary of validate', async () => {
+it('colors severities, codes, the names in messages and the summary of validate', async () => {
   const dir = folder({
-    'Types/Person.md': '---\nschema:\n  properties: {email: {required: true}}\n---\n',
+    'Types/Person.md': '---\nschema:\n  properties: {email: {required: true}, level: {values: [junior, senior]}}\n  edges: {knows: {target: Person}}\n---\n',
     'Types/Thing.md': '---\nschema:\n  edges: 5\n---\n',
-    'Bob.md': '---\ntype: Person\n---\n',
+    'Types/Robot.md': '---\nschema:\n  is: Machine\n---\n',
+    'Bob.md': '---\ntype: Person\nlevel: lead\n---\n- knows:: [[Thing]]\n- likes:: [[Thing]]\n',
+    'Thing.md': '---\ntype: Thing\n---\n',
   });
   const r = await both(dir, 'validate');
   expect(r.code).toBe(1);
   expect(r.out).toContain(`${F.location('Types/Thing.md')}: ${F.error('error')} ${F.diagnosticCode('invalid-declaration')}: `);
-  expect(r.out).toContain(`${F.location('Bob.md')}: ${F.warning('warning')} ${F.diagnosticCode('missing-property')}: `);
-  expect(r.out).toContain(F.error('1 error and 1 warning in 3 notes.'));
+  expect(r.out).toContain(`${F.location('Bob.md')}: ${F.warning('warning')} ${F.diagnosticCode('missing-property')}: Missing required property '${F.propertyName('email')}' for type ${F.nodeTypeRef('Person')}`);
+  expect(r.out).toContain(`Property '${F.propertyName('level')}' value '${F.propertyValue('lead')}' is not one of: ${F.propertyValue('junior')}, ${F.propertyValue('senior')}`);
+  expect(r.out).toContain(`Edge '${F.edgeTypeRef('knows')}' expects target type ${F.nodeTypeRef('Person')}, found ${F.nodeTypeRef('Thing')}`);
+  expect(r.out).toContain(`Edge type '${F.edgeTypeRef('likes')}' is not allowed for ${F.nodeTypeRef('Person')} (allowed: ${F.edgeTypeRef('knows')})`);
+  expect(r.out).toContain(`Type '${F.nodeTypeRef('Robot')}': \`is\` names '${F.nodeTypeRef('Machine')}', which is not a declared type; ignored`);
+  expect(r.out).toContain(F.error('2 errors and 4 warnings in 5 notes.'));
+  // JSON keeps its shape: plain messages, no styled parts.
+  const json = JSON.parse((await tg(dir, 'validate', '--json')).out) as { findings: Record<string, unknown>[] };
+  expect(json.findings.every((f) => !('messageParts' in f) && typeof f.message === 'string')).toBe(true);
 });
 
 // @lat: [[tests/cli-core#Colored ontology listing#Heading keys]]
