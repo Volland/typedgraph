@@ -93,7 +93,7 @@ it('colors locations, edge, type and property names, values and the count of ont
   expect(r.out).toContain(`'${F.edgeTypeRef('constrains')}' starts at ${F.nodeTypeRef('Constraint')}, not ${F.nodeTypeRef('Concept')}`);
   expect(r.out).toContain(`'${F.edgeTypeRef('constrains')}' property '${F.propertyName('strength')}' is ${F.propertyValue('medium')}; allowed: ${F.propertyValue('must')}, ${F.propertyValue('should')}`);
   expect(r.out).toContain(`${F.error('4 findings.')} ${F.instructions('Run tg ontology to see the declared types and edges.')}`);
-  // JSON keeps its shape: plain messages, no marked parts.
+  // JSON keeps its shape: plain messages, no styled parts.
   const json = JSON.parse((await tg(dir, 'ontology', 'check', '--json')).out) as { findings: Record<string, unknown>[] };
   expect(json.findings.every((f) => !('messageParts' in f) && typeof f.message === 'string')).toBe(true);
 });

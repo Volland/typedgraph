@@ -473,6 +473,13 @@ When color is on (see Color opt-out and Color by default), `tg --help`, `tg <com
 - **WHEN** `tg --help`, `tg check --help` and `tg help ontology` run with color on
 - **THEN** their output is colored and the text without escape sequences equals the same command with `--no-color`
 
+### Requirement: Styled text
+Output that names things SHALL be built as styled text: a sequence of plain runs and pieces, each piece tagged with the style key that names what it is (a command, an option, a path, a wiki link, an edge type, a node type, a property name, a property value, a document element, a section heading, ...), never with escape sequences or concrete colors. The style keys SHALL be one shared registry, used by the help texts of every command and by the findings that core and the CLI build alike. The plain text of styled text SHALL be its runs and pieces joined without styles; layout, JSON, SARIF and output without color SHALL use only that plain text, and rendering with color SHALL wrap each piece in the styles the theme gives its key, so that the colored output with its escape sequences removed is exactly the plain output. A finding SHALL keep its plain `message` and MAY carry the same text as styled pieces, which `--json` leaves out; a renderer given pieces that do not spell the message SHALL print the plain message.
+
+#### Scenario: Styled messages
+- **WHEN** a message is built from plain text, an edge type, a property name and a wiki link, and is rendered once with a palette that styles those keys and once with color off
+- **THEN** the edge type and the property name have their keys' styles and the link the `wikiLink` style, the pieces' plain text equals the message, the uncolored rendering is the message itself, and pieces that do not spell the message are ignored for the plain message
+
 ### Requirement: Docs folder
 The system SHALL read a project's documentation from `lat.md/` when that folder exists and from `tg.md/` otherwise, for every command, hook and MCP tool. Section ids SHALL start with the folder's name, the root index file SHALL be named after the folder (`lat.md/lat.md` or `tg.md/tg.md`), files under the docs folder SHALL NOT be scanned as source code, and messages SHALL name the folder in use.
 

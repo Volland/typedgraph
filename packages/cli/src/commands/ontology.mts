@@ -1,4 +1,4 @@
-import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, edgeName, joinParts, msg, propertyName, propertyValue, typeName, type Message, type MessagePart } from '@typedgraph/core';
+import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, st, styledMessage, type StyledPart, type StyledText } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
@@ -6,7 +6,6 @@ import { readSchemaNotes } from './schema.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { TypedMap } from '../cli/args.mjs';
 import { Formatter, formatFinding, StyleOptions } from '../colors.mjs';
-import { st } from '../cli/styling.mjs';
 
 // Split so tg check does not read the help text as an annotation.
 const TG = '@' + 'tg:';
@@ -228,8 +227,8 @@ export interface OntologyFinding {
   line: number;
   edge: string;
   message: string;
-  /** `message` with its names marked, for colored output; left out of `--json`. */
-  messageParts?: MessagePart[];
+  /** `message` as styled pieces, for colored output; left out of `--json`. */
+  messageParts?: StyledPart[];
 }
 
 class OntologyError extends Error {
@@ -294,8 +293,8 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
         if (seen.has(`${at.file}\0${t}`)) continue;
         seen.add(`${at.file}\0${t}`);
         const hint = suggestEdgeName(t, set.declared.keys());
-        const m = msg`type '${typeName(t)}' is not in the ontology${hint ? msg`; did you mean '${typeName(hint)}'?` : ''}`;
-        out.push({ kind: 'unknown-type', ...at, edge: '', message: m.text, messageParts: m.parts });
+        const m = st`type '${st.type(t)}' is not in the ontology${hint ? st`; did you mean '${st.type(hint)}'?` : ''}`;
+        out.push({ kind: 'unknown-type', ...at, edge: '', ...styledMessage(m) });
         continue;
       }
       if (!set.schemas.get(t)?.abstract) continue;
@@ -303,18 +302,18 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
       if (seen.has(`${at.file}\0${t}`)) continue;
       seen.add(`${at.file}\0${t}`);
       const subs = subtypesOf(t, set);
-      const m = msg`type '${typeName(t)}' is abstract; use one of its subtypes${subs.length ? msg` (${joinParts(subs.map(typeName))})` : ''}`;
-      out.push({ kind: 'abstract-type', ...at, edge: '', message: m.text, messageParts: m.parts });
+      const m = st`type '${st.type(t)}' is abstract; use one of its subtypes${subs.length ? st` (${st.join(subs.map(st.type))})` : ''}`;
+      out.push({ kind: 'abstract-type', ...at, edge: '', ...styledMessage(m) });
     }
   }
   for (const e of graph.edges()) {
     if (STRUCTURAL.has(e.type)) continue;
     const at = where(graph, e.source, e.line);
-    const push = (kind: OntologyFinding['kind'], m: Message) => out.push({ kind, ...at, edge: e.type, message: m.text, messageParts: m.parts });
-    const types = (names: string[], separator?: string) => joinParts(names.map(typeName), separator);
+    const push = (kind: OntologyFinding['kind'], m: StyledText) => out.push({ kind, ...at, edge: e.type, ...styledMessage(m) });
+    const types = (names: string[], separator?: string) => st.join(names.map(st.type), separator);
     if (!declared.has(e.type)) {
       const hint = suggestEdgeName(e.type, declared);
-      push('unknown-edge', msg`edge type '${edgeName(e.type)}' is not in the ontology${hint ? msg`; did you mean '${edgeName(hint)}'?` : ''}`);
+      push('unknown-edge', st`edge type '${st.edge(e.type)}' is not in the ontology${hint ? st`; did you mean '${st.edge(hint)}'?` : ''}`);
       continue;
     }
     // An inverse name is the declared edge type read from its target: its ends swap.
@@ -325,17 +324,17 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
     const [starts, ends] = canonical.reversed ? [et.to, et.from] : [et.from, et.to];
     const from = writtenTypesOf(graph, graph.node(e.source));
     const to = writtenTypesOf(graph, graph.node(e.target));
-    if (starts && from.length && !withSupertypes(from, set).some((t) => starts.includes(t))) push('wrong-source', msg`'${edgeName(e.type)}' starts at ${types(starts, ' or ')}, not ${types(from)}`);
-    if (ends && to.length && !withSupertypes(to, set).some((t) => ends.includes(t))) push('wrong-target', msg`'${edgeName(e.type)}' ends at ${types(ends, ' or ')}, not ${types(to)}`);
+    if (starts && from.length && !withSupertypes(from, set).some((t) => starts.includes(t))) push('wrong-source', st`'${st.edge(e.type)}' starts at ${types(starts, ' or ')}, not ${types(from)}`);
+    if (ends && to.length && !withSupertypes(to, set).some((t) => ends.includes(t))) push('wrong-target', st`'${st.edge(e.type)}' ends at ${types(ends, ' or ')}, not ${types(to)}`);
     const props = new Map(et.properties.map((p) => [p.name, p]));
     for (const [k, v] of Object.entries(e.props)) {
       if (BUILTIN_PROPS.has(k)) continue;
       const p = props.get(k);
       if (!p) {
-        push('undeclared-property', msg`'${edgeName(e.type)}' declares no property '${propertyName(k)}'${props.size ? msg` (declared: ${joinParts([...props.keys()].map(propertyName))})` : ''}`);
+        push('undeclared-property', st`'${st.edge(e.type)}' declares no property '${st.prop(k)}'${props.size ? st` (declared: ${st.join([...props.keys()].map(st.prop))})` : ''}`);
         continue;
       }
-      if (p.values && !(Array.isArray(v) ? v : [v]).every((x) => p.values!.some((a) => String(a) === String(x)))) push('value-not-allowed', msg`'${edgeName(e.type)}' property '${propertyName(k)}' is ${propertyValue(show(v))}; allowed: ${joinParts(p.values.map((x) => propertyValue(show(x))))}`);
+      if (p.values && !(Array.isArray(v) ? v : [v]).every((x) => p.values!.some((a) => String(a) === String(x)))) push('value-not-allowed', st`'${st.edge(e.type)}' property '${st.prop(k)}' is ${st.propValue(show(v))}; allowed: ${st.join(p.values.map((x) => st.propValue(show(x))))}`);
     }
   }
   // Both ends of one edge written, and disagreeing.

@@ -1,4 +1,4 @@
-import type { MessagePart } from '../message.js';
+import type { StyledPart } from '../styling.js';
 import { parseProps, PropsSyntaxError, type Props } from './props.js';
 import { frontmatterClose } from '../schema/frontmatter.js';
 
@@ -26,8 +26,8 @@ export interface Diagnostic {
   message: string;
   /** Stable finding code such as `edge-syntax` or a TGS diagnostic name; see `severityOf`. */
   code?: string;
-  /** `message` with its names marked, for colored output; absent for messages nobody marked. Never serialized by the CLI. */
-  messageParts?: MessagePart[];
+  /** `message` as styled pieces, for colored output; absent for plain messages. Never serialized by the CLI. */
+  messageParts?: StyledPart[];
 }
 
 export interface ParseResult {

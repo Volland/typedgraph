@@ -207,12 +207,12 @@ describe('canonical edge view', () => {
     expect(diagnostics.map(({ messageParts: _, ...d }) => d)).toEqual([
       { path: 'Acme.md', line: 1, column: 0, code: 'inverse-mismatch', message: `Edge 'worksAt' from Ada to Acme is written on both ends with different properties (role: "engineer" vs "manager"); both ends must agree` },
     ]);
-    // The names in the message are marked for colored output.
+    // The names in the message are styled for colored output.
     expect(diagnostics[0]!.messageParts!.filter((p) => typeof p !== 'string')).toEqual([
-      { role: 'edge', text: 'worksAt' },
-      { role: 'property', text: 'role' },
-      { role: 'value', text: '"engineer"' },
-      { role: 'value', text: '"manager"' },
+      ['edgeTypeRef', 'worksAt'],
+      ['propertyName', 'role'],
+      ['propertyValue', '"engineer"'],
+      ['propertyValue', '"manager"'],
     ]);
     expect(validateSchemas(differ, set).map((d) => d.code)).toEqual(['inverse-mismatch']);
   });

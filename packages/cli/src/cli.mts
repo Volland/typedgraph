@@ -21,7 +21,7 @@ export const VERSION = typeof __TG_VERSION__ === 'string' ? __TG_VERSION__ : 'de
 /** Exit codes: findings are not errors in the tool itself. */
 /**
  * A value as indented JSON for `--json` output, without the `messageParts` that findings carry for colored text,
- * so JSON output is the same whether or not a message was marked.
+ * so JSON output is the same whether or not a message is styled.
  */
 export const toJson = (value: unknown): string => JSON.stringify(value, (key, v: unknown) => (key === 'messageParts' ? undefined : v), 2);
 
