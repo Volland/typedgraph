@@ -149,7 +149,7 @@ describe('completion scripts in their shells', () => {
   const env = { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config') };
   const model = completionModel(commands(), GLOBAL_FLAGS);
   const script = (shell: Shell): string => {
-    const path = join(dir, `tg.${shell}`);
+    const path = join(dir, `tg.${shell === 'powershell' ? 'ps1' : shell}`);
     writeFileSync(path, completionScript(shell, model, 'test'));
     return path;
   };
