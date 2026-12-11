@@ -192,7 +192,7 @@ The topics `tg help <topic>` prints, beyond the help of single commands, as [[cl
 
 ### Config file topic
 
-`tg help config-file` and `tg help .tg/config.json` describe the config file and list each of its keys with what it means.
+`tg help config-file`, `tg help .tg/config.json` and `tg help config.json` describe the config file and list each of its keys with what it means.
 
 ## Option parsing
 
