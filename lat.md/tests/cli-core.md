@@ -414,7 +414,7 @@ Locations and the path of an unresolved link are gray, `description` has the pro
 
 ### Colored validate
 
-The severities are red and yellow, the codes gray and the summary red, and the stripped text equals the `--no-color` text.
+The severities are red and yellow, the codes gray, type, edge type and property names and values in their `tg ontology` styles, the summary red; the stripped text equals the `--no-color` text, and JSON has plain messages only.
 
 ### Styled message pieces
 

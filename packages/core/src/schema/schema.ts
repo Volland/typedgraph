@@ -3,6 +3,7 @@ import { titleOf, type Graph, type GraphNode } from '../graph/graph.js';
 import { canonicalView, edgeSemantics, edgesFrom, isPlain, loneEnds, writtenAt } from './inverse.js';
 import { toYaml } from './frontmatter.js';
 import { ID_KINDS, type IdKind, type IdRule } from './ids.js';
+import { plain as plainText, st, styledMessage, type StyledText } from '../styling.js';
 
 export type PropertyKind = 'text' | 'number' | 'boolean' | 'date' | 'datetime' | 'link' | 'list';
 // @tg: implements:: [[openspec:schema-notes#Property declarations]]
@@ -207,7 +208,7 @@ export function isSchemaPath(path: string, folder: string): boolean {
 }
 
 /** Report a declaration problem; the code defaults to `invalid-declaration`. */
-type Diag = (message: string, code?: string) => void;
+type Diag = (message: StyledText, code?: string) => void;
 
 /**
  * Read every declaration in a schema note: the type named by the title
@@ -220,15 +221,15 @@ type Diag = (message: string, code?: string) => void;
 export function readSchemaNote(path: string, frontmatter: Record<string, unknown> | null | undefined): SchemaNote {
   const fm = frontmatter ?? {};
   const out: SchemaNote = { path, types: [], edgeTypes: [], prefixes: {}, diagnostics: [] };
-  const diag: Diag = (message, code = 'invalid-declaration') => out.diagnostics.push({ path, line: 0, column: 0, message, code });
+  const diag: Diag = (message, code = 'invalid-declaration') => out.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(message), code });
 
   let strict = false;
   if (fm.tgs !== undefined) {
     const v = typeof fm.tgs === 'number' && Number.isInteger(fm.tgs) ? `${fm.tgs}.0` : String(fm.tgs);
     const m = /^(\d+)\.(\d+)$/.exec(v);
-    if (!m) diag(`\`tgs\` must be a version such as "${TGS_VERSION}"`);
+    if (!m) diag(st`\`tgs\` must be a version such as "${st.propValue(TGS_VERSION)}"`);
     else if (Number(m[1]) !== 0) {
-      diag(`TGS version ${v} is not supported (this reader implements ${TGS_VERSION}); schema ignored`, 'unsupported-version');
+      diag(st`TGS version ${st.propValue(v)} is not supported (this reader implements ${st.propValue(TGS_VERSION)}); schema ignored`, 'unsupported-version');
       return out;
     } else if (Number(m[2]) > 2) strict = true;
   }
@@ -243,7 +244,7 @@ export function readSchemaNote(path: string, frontmatter: Record<string, unknown
     if (!isRecord(fm.schemas)) diag('`schemas` must be a mapping from type name to schema');
     else
       for (const [name, raw] of Object.entries(fm.schemas)) {
-        const d: Diag = (m, c) => diag(`Type '${name}': ${m}`, c);
+        const d: Diag = (m, c) => diag(st`Type '${st.type(name)}': ${m}`, c);
         if (raw !== null && !isRecord(raw)) d('schema must be a mapping');
         out.types.push(readTypeBlock(name, path, isRecord(raw) ? raw : {}, false, d, strict));
       }
@@ -252,7 +253,7 @@ export function readSchemaNote(path: string, frontmatter: Record<string, unknown
     if (!isRecord(fm.edgeTypes)) diag('`edgeTypes` must be a mapping from edge type name to declaration');
     else
       for (const [name, raw] of Object.entries(fm.edgeTypes)) {
-        const d: Diag = (m, c) => diag(`Edge type '${name}': ${m}`, c);
+        const d: Diag = (m, c) => diag(st`Edge type '${st.edge(name)}': ${m}`, c);
         // Edge lines cannot carry the name, but edge notes and frontmatter edges can, so the declaration is still read.
         if (!isEdgeTypeName(name)) d(NAME_RULE, 'invalid-name');
         if (raw !== null && !isRecord(raw)) d('declaration must be a mapping');
@@ -277,7 +278,7 @@ export function readSchemaNote(path: string, frontmatter: Record<string, unknown
 export function readSchema(path: string, frontmatter: Record<string, unknown> | null | undefined): { schema: TypeSchema; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
   const raw = frontmatter?.schema;
-  const diag: Diag = (message, code = 'invalid-declaration') => diagnostics.push({ path, line: 0, column: 0, message, code });
+  const diag: Diag = (message, code = 'invalid-declaration') => diagnostics.push({ path, line: 0, column: 0, ...styledMessage(message), code });
   if (raw !== undefined && raw !== null && !isRecord(raw)) diag('`schema` must be a mapping');
   const schema = readTypeBlock(titleOf(path), path, isRecord(raw) ? raw : {}, true, diag, false);
   return { schema, diagnostics };
@@ -285,7 +286,7 @@ export function readSchema(path: string, frontmatter: Record<string, unknown> | 
 
 // @tg: implements:: [[openspec:document-elements#Descriptions]]
 function readTypeBlock(type: string, path: string, decl: Record<string, unknown>, bodyIsTemplate: boolean, diag: Diag, strict: boolean): TypeSchema {
-  if (strict) for (const k of Object.keys(decl)) if (!TYPE_KEYS.has(k)) diag(`Unknown key '${k}' (newer TGS version?)`, 'unknown-key');
+  if (strict) for (const k of Object.keys(decl)) if (!TYPE_KEYS.has(k)) diag(st`Unknown key '${st.prop(k)}' (newer TGS version?)`, 'unknown-key');
   // `visualization` is the documented key; `style` is accepted as an alias.
   const vis = decl.visualization ?? decl.style;
   if (vis !== undefined && !isRecord(vis)) diag('`visualization` must be a mapping');
@@ -325,7 +326,7 @@ function readAliases(type: string, raw: unknown, diag: Diag): string[] {
   const out: string[] = [];
   for (const n of names.map((x) => x.trim())) {
     if (!n) diag('`aliases` must not contain an empty name');
-    else if (n === type) diag(`Alias '${n}' is the type's own name; ignored`);
+    else if (n === type) diag(st`Alias '${st.type(n)}' is the type's own name; ignored`);
     else if (!out.includes(n)) out.push(n);
   }
   return out;
@@ -350,7 +351,7 @@ function readElements(raw: unknown, diag: Diag, strict: boolean): ElementSchema[
       ? Object.entries(raw)
       : (diag('`elements` must be a mapping from tag name to declaration'), []);
   for (const [tag, v] of entries) {
-    const d: Diag = (m, c) => diag(`Element '${tag}': ${m}`, c);
+    const d: Diag = (m, c) => diag(st`Element '${st.element(tag)}': ${m}`, c);
     if (!/^[A-Za-z][\w.-]*$/.test(tag)) {
       d('is not a valid tag name; ignored');
       continue;
@@ -379,12 +380,12 @@ function readElements(raw: unknown, diag: Diag, strict: boolean): ElementSchema[
 
 /** Read an `elements` value (as written in YAML, or from a `tgs:elements` annotation) into declarations. */
 export function readElementDeclarations(raw: unknown, report: (message: string) => void = () => {}): ElementSchema[] {
-  return readElements(raw, (m) => report(m), false);
+  return readElements(raw, (m) => report(plainText(m)), false);
 }
 
 /** Read a `sections` value into declarations. */
 export function readSectionDeclarations(raw: unknown, report: (message: string) => void = () => {}): SectionSchema[] {
-  return readSections(raw, (m) => report(m));
+  return readSections(raw, (m) => report(plainText(m)));
 }
 
 /** Element declarations as TGS YAML, using shorthands where they are lossless: a description string, or null for a bare tag. */
@@ -441,7 +442,7 @@ function readSections(raw: unknown, diag: Diag): SectionSchema[] {
       : (diag('`sections` must be a mapping from heading to declaration'), []);
   const out: SectionSchema[] = [];
   for (const [heading, v] of entries) {
-    const d: Diag = (m, c) => diag(`Section '${heading}': ${m}`, c);
+    const d: Diag = (m, c) => diag(st`Section '${st.section(heading)}': ${m}`, c);
     const decl: Record<string, unknown> = typeof v === 'string' ? { description: v } : isRecord(v) ? v : {};
     if (out.some((s) => s.heading.toLowerCase() === heading.toLowerCase())) continue;
     out.push({ heading, description: readString(decl.description, '`description`', d), required: decl.required === true });
@@ -459,17 +460,17 @@ function readIds(raw: unknown, diag: Diag): IdRule[] {
     const spec: Record<string, unknown> = isRecord(item) ? item : { kind: item };
     const kind = typeof spec.kind === 'string' ? (spec.kind.toLowerCase() as IdKind) : null;
     if (!kind || !ID_KINDS.includes(kind)) {
-      diag(`\`id\` kind '${String(spec.kind)}' is not one of: ${ID_KINDS.join(', ')}; ignored`);
+      diag(st`\`id\` kind '${st.propValue(String(spec.kind))}' is not one of: ${st.join(ID_KINDS.map(st.propValue))}; ignored`);
       continue;
     }
-    for (const k of Object.keys(spec)) if (!['kind', 'property', 'auto', 'filename'].includes(k)) diag(`Unknown key '${k}' in \`id\``);
+    for (const k of Object.keys(spec)) if (!['kind', 'property', 'auto', 'filename'].includes(k)) diag(st`Unknown key '${st.prop(k)}' in \`id\``);
     if (Array.isArray(raw) && typeof spec.property !== 'string') {
       diag('Each `id` in a list must name its `property`; ignored');
       continue;
     }
     const property = typeof spec.property === 'string' && spec.property.trim() ? spec.property.trim() : 'id';
     if (rules.some((r) => r.property === property)) {
-      diag(`\`id\` property '${property}' is declared twice; the first wins`);
+      diag(st`\`id\` property '${st.prop(property)}' is declared twice; the first wins`);
       continue;
     }
     rules.push({ kind, property, auto: typeof spec.auto === 'boolean' ? spec.auto : kind !== 'luhmann', filename: spec.filename === true });
@@ -479,7 +480,7 @@ function readIds(raw: unknown, diag: Diag): IdRule[] {
 
 // @tg: implements:: [[openspec:schema-notes#Edge type declarations]]
 function readEdgeTypeBlock(type: string, path: string, decl: Record<string, unknown>, diag: Diag, strict: boolean): EdgeTypeSchema {
-  if (strict) for (const k of Object.keys(decl)) if (!EDGE_TYPE_KEYS.has(k)) diag(`Unknown key '${k}' (newer TGS version?)`, 'unknown-key');
+  if (strict) for (const k of Object.keys(decl)) if (!EDGE_TYPE_KEYS.has(k)) diag(st`Unknown key '${st.prop(k)}' (newer TGS version?)`, 'unknown-key');
   const vis = decl.visualization ?? decl.style;
   if (vis !== undefined && !isRecord(vis)) diag('`visualization` must be a mapping');
   return {
@@ -512,7 +513,7 @@ function inverseOf(raw: unknown, type: string, diag: Diag, strict: boolean): { i
   if (raw === undefined || raw === null) return {};
   // A name edge lines cannot carry is reported, and still read like any other.
   const checkName = (n: string) => {
-    if (!isEdgeTypeName(n)) diag(`\`inverseEdge\` '${n}': ${NAME_RULE}`, 'invalid-name');
+    if (!isEdgeTypeName(n)) diag(st`\`inverseEdge\` '${st.edge(n)}': ${NAME_RULE}`, 'invalid-name');
   };
   if (typeof raw === 'string' && raw.trim()) {
     checkName(raw.trim());
@@ -524,8 +525,8 @@ function inverseOf(raw: unknown, type: string, diag: Diag, strict: boolean): { i
   }
   const name = raw.name.trim();
   checkName(name);
-  const d: Diag = (m, c) => diag(`\`inverseEdge\`: ${m}`, c);
-  if (strict) for (const k of Object.keys(raw)) if (!INVERSE_KEYS.has(k)) d(`Unknown key '${k}' (newer TGS version?)`, 'unknown-key');
+  const d: Diag = (m, c) => diag(st`\`inverseEdge\`: ${m}`, c);
+  if (strict) for (const k of Object.keys(raw)) if (!INVERSE_KEYS.has(k)) d(st`Unknown key '${st.prop(k)}' (newer TGS version?)`, 'unknown-key');
   const vis = raw.visualization ?? raw.style;
   if (vis !== undefined && !isRecord(vis)) d('`visualization` must be a mapping');
   const inverse: InverseEdgeSchema = {
@@ -549,13 +550,13 @@ function readProperties(props: unknown, diag: Diag): PropertySchema[] {
     const s = isRecord(spec) ? spec : { kind: spec ?? undefined };
     let kind = typeof s.kind === 'string' ? (s.kind.toLowerCase() as PropertyKind) : s.kind === undefined ? 'text' : (String(s.kind) as PropertyKind);
     if (!PROPERTY_KINDS.includes(kind)) {
-      diag(`Property '${name}' has unknown kind '${String(s.kind)}'; treated as text`, 'unknown-kind');
+      diag(st`Property '${st.prop(name)}' has unknown kind '${st.propType(String(s.kind))}'; treated as ${st.propType('text')}`, 'unknown-kind');
       kind = 'text';
     }
     if (properties.some((p) => p.name === name)) return;
     let values: unknown[] | null = null;
     if (Array.isArray(s.values)) values = s.values;
-    else if (s.values !== undefined) diag(`Property '${name}': \`values\` must be a list`);
+    else if (s.values !== undefined) diag(st`Property '${st.prop(name)}': \`values\` must be a list`);
     properties.push({
       name,
       kind,
@@ -563,8 +564,8 @@ function readProperties(props: unknown, diag: Diag): PropertySchema[] {
       required: s.required === true,
       many: kind === 'list' || s.many === true,
       values,
-      uri: readString(s.uri, `Property '${name}': \`uri\``, diag),
-      ...described(readString(s.description, `Property '${name}': \`description\``, diag)),
+      uri: readString(s.uri, st`Property '${st.prop(name)}': \`uri\``, diag),
+      ...described(readString(s.description, st`Property '${st.prop(name)}': \`description\``, diag)),
     });
   };
   if (Array.isArray(props)) {
@@ -590,25 +591,25 @@ function readEdges(raw: unknown, diag: Diag): EdgeRule[] | null {
     return null;
   }
   return Object.entries(raw).map(([type, v]) => {
-    const d: Diag = (m, c) => diag(`Edge '${type}': ${m}`, c);
+    const d: Diag = (m, c) => diag(st`Edge '${st.edge(type)}': ${m}`, c);
     if (isRecord(v)) return { type, targets: readNames(v.target, '`target`', d), many: v.many !== false, required: v.required === true, ...described(readString(v.description, '`description`', d)) };
     return { type, targets: readNames(v, 'target', d), many: true, required: false };
   });
 }
 
 // @tg: implements:: [[openspec:schema-notes#Edge type declarations]]
-function readNames(raw: unknown, what: string, diag: Diag): string[] | null {
+function readNames(raw: unknown, what: StyledText, diag: Diag): string[] | null {
   if (raw === undefined || raw === null) return null;
   if (typeof raw === 'string') return [raw];
   if (Array.isArray(raw) && raw.every((x) => typeof x === 'string')) return raw;
-  diag(`${what} must be a type name or a list of type names`);
+  diag(st`${what} must be a type name or a list of type names`);
   return null;
 }
 
-function readString(raw: unknown, what: string, diag: Diag): string | null {
+function readString(raw: unknown, what: StyledText, diag: Diag): string | null {
   if (raw === undefined || raw === null) return null;
   if (typeof raw === 'string' && raw.trim()) return raw.trim();
-  diag(`${what} must be a non-empty string`);
+  diag(st`${what} must be a non-empty string`);
   return null;
 }
 
@@ -676,19 +677,19 @@ export function trackTypeAliases(graph: Graph, folder: () => string): { refresh:
 export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
   const set: SchemaSet = { schemas: new Map(), declared: new Map(), supertypes: new Map(), aliases: new Map(), edgeTypes: new Map(), prefixes: { ...BUILTIN_PREFIXES }, diagnostics: [] };
   const userPrefix = new Map<string, string>();
-  const dup = (what: string, name: string, first: string, path: string) =>
-    set.diagnostics.push({ path, line: 0, column: 0, message: `${what} '${name}' is declared in both ${first} and ${path}; using ${first}`, code: 'duplicate-declaration' });
+  const dup = (what: string, name: StyledText, first: string, path: string) =>
+    set.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(st`${what} '${name}' is declared in both ${st.loc(first)} and ${st.loc(path)}; using ${st.loc(first)}`), code: 'duplicate-declaration' });
   const sorted = [...notes].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   for (const note of sorted) {
     set.diagnostics.push(...note.diagnostics);
     for (const t of note.types) {
       const prev = set.schemas.get(t.type);
-      if (prev) dup('Type', t.type, prev.path, note.path);
+      if (prev) dup('Type', st.type(t.type), prev.path, note.path);
       else set.schemas.set(t.type, t);
     }
     for (const e of note.edgeTypes) {
       const prev = set.edgeTypes.get(e.type);
-      if (prev) dup('Edge type', e.type, prev.path, note.path);
+      if (prev) dup('Edge type', st.edge(e.type), prev.path, note.path);
       else set.edgeTypes.set(e.type, e);
     }
     for (const [p, iri] of Object.entries(note.prefixes)) {
@@ -703,8 +704,8 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
   }
   // Aliases after every type is known, so a declared type name wins over an alias wherever it is declared.
   // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0"}
-  const clash = (alias: string, type: string, prev: string, prevPath: string, path: string) =>
-    set.diagnostics.push({ path, line: 0, column: 0, message: `Alias '${alias}' of type '${type}' clashes with the ${prev} in ${prevPath}; using ${prevPath === path ? 'the first declaration' : prevPath}`, code: 'duplicate-declaration' });
+  const clash = (alias: string, type: string, prev: StyledText, prevPath: string, path: string) =>
+    set.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(st`Alias '${st.type(alias)}' of type '${st.type(type)}' clashes with the ${prev} in ${st.loc(prevPath)}; using ${prevPath === path ? 'the first declaration' : st.loc(prevPath)}`), code: 'duplicate-declaration' });
   for (const note of sorted) {
     for (const t of note.types) {
       if (!t.aliases || set.schemas.get(t.type) !== t) continue;
@@ -712,8 +713,8 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
       for (const a of t.aliases) {
         const type = set.schemas.get(a);
         const primary = set.aliases.get(a);
-        if (type) clash(a, t.type, `type '${a}'`, type.path, note.path);
-        else if (primary) clash(a, t.type, `alias of '${primary}'`, set.schemas.get(primary)!.path, note.path);
+        if (type) clash(a, t.type, st`type '${st.type(a)}'`, type.path, note.path);
+        else if (primary) clash(a, t.type, st`alias of '${st.type(primary)}'`, set.schemas.get(primary)!.path, note.path);
         else {
           set.aliases.set(a, t.type);
           kept.push(a);
@@ -723,19 +724,19 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
     }
   }
   resolveAliasReferences(set);
-  const check = (uri: string | null, subject: string, path: string) => {
+  const check = (uri: string | null, subject: StyledText, path: string) => {
     if (!uri) return;
     const r = expandIri(uri, set.prefixes);
-    if ('error' in r) set.diagnostics.push({ path, line: 0, column: 0, message: `${subject} has uri '${uri}': ${r.error}`, code: r.error.startsWith('unknown prefix') ? 'unknown-prefix' : 'invalid-declaration' });
+    if ('error' in r) set.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(st`${subject} has uri '${st.propValue(uri)}': ${r.error}`), code: r.error.startsWith('unknown prefix') ? 'unknown-prefix' : 'invalid-declaration' });
   };
   for (const t of set.schemas.values()) {
-    check(t.uri, `Type '${t.type}'`, t.path);
-    for (const p of t.properties) check(p.uri, `Property '${p.name}' of type '${t.type}'`, t.path);
+    check(t.uri, st`Type '${st.type(t.type)}'`, t.path);
+    for (const p of t.properties) check(p.uri, st`Property '${st.prop(p.name)}' of type '${st.type(t.type)}'`, t.path);
   }
   for (const e of set.edgeTypes.values()) {
-    check(e.uri, `Edge type '${e.type}'`, e.path);
-    if (e.inverseEdge) check(e.inverseEdge.uri, `Inverse '${e.inverseEdge.name}' of edge type '${e.type}'`, e.path);
-    for (const p of e.properties) check(p.uri, `Property '${p.name}' of edge type '${e.type}'`, e.path);
+    check(e.uri, st`Edge type '${st.edge(e.type)}'`, e.path);
+    if (e.inverseEdge) check(e.inverseEdge.uri, st`Inverse '${st.edge(e.inverseEdge.name)}' of edge type '${st.edge(e.type)}'`, e.path);
+    for (const p of e.properties) check(p.uri, st`Property '${st.prop(p.name)}' of edge type '${st.edge(e.type)}'`, e.path);
   }
   resolveInheritance(set);
   checkInverses(set);
@@ -768,29 +769,29 @@ export function primaryTypes(names: readonly string[], aliases: ReadonlyMap<stri
 // @tg: implements:: [[openspec:schema-notes#Aliases in type references]]
 function resolveAliasReferences(set: SchemaSet): void {
   if (!set.aliases.size) return;
-  const fix = (names: string[] | null, where: string, path: string): string[] | null => {
+  const fix = (names: string[] | null, where: StyledText, path: string): string[] | null => {
     if (!names?.some((n) => set.aliases.has(n))) return names;
     for (const n of names) {
       const p = set.aliases.get(n);
-      if (p) set.diagnostics.push({ path, line: 0, column: 0, message: `${where} names '${n}', an alias of '${p}'; use the primary name '${p}'`, code: 'type-alias' });
+      if (p) set.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(st`${where} names '${st.type(n)}', an alias of '${st.type(p)}'; use the primary name '${st.type(p)}'`), code: 'type-alias' });
     }
     return primaryTypes(names, set.aliases);
   };
-  const fixElements = (list: ElementSchema[], where: string, path: string): ElementSchema[] =>
+  const fixElements = (list: ElementSchema[], where: StyledText, path: string): ElementSchema[] =>
     list.map((e) => {
-      const w = `${where}, element '${e.tag}'`;
-      const types = fix(e.types, `${w}: \`type\``, path) ?? [];
+      const w = st`${where}, element '${st.element(e.tag)}'`;
+      const types = fix(e.types, st`${w}: \`type\``, path) ?? [];
       const elements = fixElements(e.elements, w, path);
       return types === e.types && elements.every((x, i) => x === e.elements[i]) ? e : { ...e, types, elements };
     });
   for (const [name, t] of set.schemas) {
-    const where = `Type '${name}'`;
-    const fixedIs = t.is && fix(t.is, `${where}: \`is\``, t.path);
+    const where = st`Type '${st.type(name)}'`;
+    const fixedIs = t.is && fix(t.is, st`${where}: \`is\``, t.path);
     // `is` naming the type through one of its own aliases is a self-reference.
-    if (fixedIs && fixedIs.includes(name)) set.diagnostics.push({ path: t.path, line: 0, column: 0, message: `${where}: \`is\` names the type itself`, code: 'inheritance-cycle' });
+    if (fixedIs && fixedIs.includes(name)) set.diagnostics.push({ path: t.path, line: 0, column: 0, ...styledMessage(st`${where}: \`is\` names the type itself`), code: 'inheritance-cycle' });
     const is = fixedIs?.filter((n) => n !== name);
     const edges = t.edges?.map((r) => {
-      const targets = fix(r.targets, `${where}: edge '${r.type}'`, t.path);
+      const targets = fix(r.targets, st`${where}: edge '${st.edge(r.type)}'`, t.path);
       return targets === r.targets ? r : { ...r, targets };
     }) ?? null;
     const elements = t.elements && fixElements(t.elements, where, t.path);
@@ -800,8 +801,8 @@ function resolveAliasReferences(set: SchemaSet): void {
     }
   }
   for (const [name, e] of set.edgeTypes) {
-    const from = fix(e.from, `Edge type '${name}': \`from\``, e.path);
-    const to = fix(e.to, `Edge type '${name}': \`to\``, e.path);
+    const from = fix(e.from, st`Edge type '${st.edge(name)}': \`from\``, e.path);
+    const to = fix(e.to, st`Edge type '${st.edge(name)}': \`to\``, e.path);
     if (from !== e.from || to !== e.to) set.edgeTypes.set(name, { ...e, from, to });
   }
 }
@@ -827,22 +828,22 @@ export function isKnownType(name: string, set: Pick<SchemaSet, 'declared'>): boo
 // @tg: implements:: [[openspec:schema-notes#Unknown type names]]
 function checkTypeNames(set: SchemaSet): void {
   if (set.declared.size === 0) return;
-  const check = (names: readonly string[] | null | undefined, path: string, where: string) => {
-    for (const n of names ?? []) if (!isKnownType(n, set)) set.diagnostics.push({ path, line: 0, column: 0, message: `${where} names '${n}', which is not a declared type`, code: 'unknown-type' });
+  const check = (names: readonly string[] | null | undefined, path: string, where: StyledText) => {
+    for (const n of names ?? []) if (!isKnownType(n, set)) set.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(st`${where} names '${st.type(n)}', which is not a declared type`), code: 'unknown-type' });
   };
-  const elements = (list: readonly ElementSchema[] | undefined, path: string, owner: string) => {
+  const elements = (list: readonly ElementSchema[] | undefined, path: string, owner: StyledText) => {
     for (const el of list ?? []) {
-      check(el.types, path, `Element <${el.tag}> of ${owner}: \`type\``);
+      check(el.types, path, st`Element ${st.element(`<${el.tag}>`)} of ${owner}: \`type\``);
       elements(el.elements, path, owner);
     }
   };
   for (const t of set.declared.values()) {
-    for (const r of t.edges ?? []) check(r.targets, t.path, `Type '${t.type}': edge '${r.type}'`);
-    elements(t.elements, t.path, `type '${t.type}'`);
+    for (const r of t.edges ?? []) check(r.targets, t.path, st`Type '${st.type(t.type)}': edge '${st.edge(r.type)}'`);
+    elements(t.elements, t.path, st`type '${st.type(t.type)}'`);
   }
   for (const e of set.edgeTypes.values()) {
-    check(e.from, e.path, `Edge type '${e.type}': \`from\``);
-    check(e.to, e.path, `Edge type '${e.type}': \`to\``);
+    check(e.from, e.path, st`Edge type '${st.edge(e.type)}': \`from\``);
+    check(e.to, e.path, st`Edge type '${st.edge(e.type)}': \`to\``);
   }
 }
 
@@ -856,14 +857,14 @@ function checkTypeNames(set: SchemaSet): void {
 // @tg: implements:: [[openspec:schema-notes#Inheritance diagnostics]]
 function resolveInheritance(set: SchemaSet): void {
   for (const [name, t] of set.schemas) set.declared.set(name, t);
-  const report = (t: TypeSchema, code: string, message: string) => set.diagnostics.push({ path: t.path, line: 0, column: 0, message: `Type '${t.type}': ${message}`, code });
+  const report = (t: TypeSchema, code: string, message: StyledText) => set.diagnostics.push({ path: t.path, line: 0, column: 0, ...styledMessage(st`Type '${st.type(t.type)}': ${message}`), code });
   // Direct supertypes that may be used: declared and not the type itself. Abstract or not, any type can be a supertype.
   const bases = new Map<string, string[]>();
   for (const t of set.declared.values()) {
     const ok: string[] = [];
     for (const b of t.is ?? []) {
       const base = set.declared.get(b);
-      if (!base) report(t, 'unknown-base-type', `\`is\` names '${b}', which is not a declared type; ignored`);
+      if (!base) report(t, 'unknown-base-type', st`\`is\` names '${st.type(b)}', which is not a declared type; ignored`);
       else ok.push(b);
     }
     bases.set(t.type, ok);
@@ -876,7 +877,7 @@ function resolveInheritance(set: SchemaSet): void {
     const kept: string[] = [];
     for (const b of bases.get(name) ?? []) {
       if (state.get(b) === 'visiting') {
-        report(set.declared.get(name)!, 'inheritance-cycle', `\`is\` names '${b}', which inherits from '${name}'; ignored`);
+        report(set.declared.get(name)!, 'inheritance-cycle', st`\`is\` names '${st.type(b)}', which inherits from '${st.type(name)}'; ignored`);
         continue;
       }
       visit(b);
@@ -921,8 +922,8 @@ function resolveInheritance(set: SchemaSet): void {
           own,
           'property-conflict',
           first === name
-            ? `property '${p.name}' is declared as ${prev.kind} but inherited from '${direct[i]}' as ${p.kind}`
-            : `property '${p.name}' is inherited as ${prev.kind} from '${first}' and as ${p.kind} from '${direct[i]}'`,
+            ? st`property '${st.prop(p.name)}' is declared as ${st.propType(prev.kind)} but inherited from '${st.type(direct[i]!)}' as ${st.propType(p.kind)}`
+            : st`property '${st.prop(p.name)}' is inherited as ${st.propType(prev.kind)} from '${st.type(first)}' and as ${st.propType(p.kind)} from '${st.type(direct[i]!)}'`,
         );
       }
     }
@@ -972,9 +973,9 @@ export function concreteTypes(set: Pick<SchemaSet, 'schemas'>): TypeSchema[] {
 // @tg: implements:: [[openspec:schema-notes#Inverse edge declarations]]
 function checkInverses(set: SchemaSet): void {
   const claimed = new Map<string, EdgeTypeSchema>();
-  const report = (path: string, message: string, code: string) => set.diagnostics.push({ path, line: 0, column: 0, message, code });
-  const drop = (e: EdgeTypeSchema, message: string) => {
-    report(e.path, `Edge type '${e.type}': ${message}; inverseEdge ignored`, 'inverse-conflict');
+  const report = (path: string, message: StyledText, code: string) => set.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(message), code });
+  const drop = (e: EdgeTypeSchema, message: StyledText) => {
+    report(e.path, st`Edge type '${st.edge(e.type)}': ${message}; inverseEdge ignored`, 'inverse-conflict');
     const copy: EdgeTypeSchema = { ...e };
     delete copy.inverseEdge;
     set.edgeTypes.set(e.type, copy);
@@ -987,11 +988,11 @@ function checkInverses(set: SchemaSet): void {
     if (inv === undefined || inv === e.type) continue;
     const other = set.edgeTypes.get(inv);
     if (other && repeatsInverse(e, other)) {
-      report(other.path, `Edge type '${inv}' repeats '${e.type}' read from its target (${e.path}), with the same properties; declare one direction only; this declaration is ignored`, 'inverse-duplicate');
+      report(other.path, st`Edge type '${st.edge(inv)}' repeats '${st.edge(e.type)}' read from its target (${st.loc(e.path)}), with the same properties; declare one direction only; this declaration is ignored`, 'inverse-duplicate');
       set.edgeTypes.delete(inv);
       claimed.set(inv, e);
-    } else if (other) drop(e, `inverse '${inv}' is also declared as an edge type in ${other.path}, and the two declarations differ; declare one direction only`);
-    else if (claimed.has(inv)) drop(e, `inverse '${inv}' is already the inverse of '${claimed.get(inv)!.type}' (${claimed.get(inv)!.path})`);
+    } else if (other) drop(e, st`inverse '${st.edge(inv)}' is also declared as an edge type in ${st.loc(other.path)}, and the two declarations differ; declare one direction only`);
+    else if (claimed.has(inv)) drop(e, st`inverse '${st.edge(inv)}' is already the inverse of '${st.edge(claimed.get(inv)!.type)}' (${st.loc(claimed.get(inv)!.path)})`);
     else claimed.set(inv, e);
   }
 }
@@ -1067,7 +1068,8 @@ const show = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 export function validateSchemas(graph: Graph, set: SchemaSet): Diagnostic[] {
   const out: Diagnostic[] = [];
   if (set.schemas.size === 0 && set.edgeTypes.size === 0) return out;
-  const at = (path: string, line: number, code: string, message: string) => out.push({ path, line, column: 0, message, code });
+  const at = (path: string, line: number, code: string, message: StyledText) => out.push({ path, line, column: 0, ...styledMessage(message), code });
+  const types = (names: readonly string[], separator?: string) => st.join(names.map(st.type), separator);
   const sem = edgeSemantics(set);
   // Endpoints, properties and counts are checked on the canonical edges; which names a note may write, on the edges as written.
   const view = isPlain(sem) ? null : canonicalView(graph, set);
@@ -1075,35 +1077,35 @@ export function validateSchemas(graph: Graph, set: SchemaSet): Diagnostic[] {
   // A node's labels by primary name with the supertypes of each, so checks are right whether or not the graph has the aliases and hierarchy applied.
   const full = (node: GraphNode) => withSupertypes(primaryTypes(node.labels, set.aliases), set);
   const writtenOf = (node: GraphNode) => primaryTypes(graph.writtenLabels(node.id), set.aliases);
-  const shown = (node: GraphNode) => writtenOf(node).join(', ');
+  const shown = (node: GraphNode) => types(writtenOf(node));
   for (const n of graph.nodes()) {
     if (n.stub) continue;
     const written = writtenOf(n);
-    const labels = written.join(', ');
+    const labels = types(written);
     // A written type that no schema declares (TGS 0.8); the note is still read with its other labels.
-    if (set.declared.size > 0) for (const l of written) if (!isKnownType(l, set)) at(n.id, 0, 'unknown-type', `Type '${l}' is not a declared type`);
-    for (const l of written) if (set.schemas.get(l)?.abstract) at(n.id, 0, 'abstract-type', `Type '${l}' is abstract; use one of its subtypes${subtypesOf(l, set).length ? ` (${subtypesOf(l, set).join(', ')})` : ''}`);
+    if (set.declared.size > 0) for (const l of written) if (!isKnownType(l, set)) at(n.id, 0, 'unknown-type', st`Type '${st.type(l)}' is not a declared type`);
+    for (const l of written) if (set.schemas.get(l)?.abstract) at(n.id, 0, 'abstract-type', st`Type '${st.type(l)}' is abstract; use one of its subtypes${subtypesOf(l, set).length ? st` (${types(subtypesOf(l, set))})` : ''}`);
     const schema = mergeSchemas(full(n), set.schemas);
     if (!schema) continue;
     for (const p of schema.properties) {
       const v = n.props[p.name];
       if (!present(v)) {
-        if (p.required) at(n.id, 0, 'missing-property', `Missing required property '${p.name}' for type ${labels}`);
+        if (p.required) at(n.id, 0, 'missing-property', st`Missing required property '${st.prop(p.name)}' for type ${labels}`);
         continue;
       }
-      if (!p.many && Array.isArray(v)) at(n.id, 0, 'unexpected-list', `Property '${p.name}' holds a list but is not declared many for type ${labels}`);
-      if (p.values) for (const x of Array.isArray(v) ? v : [v]) if (!inValues(p.values, x)) at(n.id, 0, 'value-not-allowed', `Property '${p.name}' value '${show(x)}' is not one of: ${p.values.map(show).join(', ')}`);
+      if (!p.many && Array.isArray(v)) at(n.id, 0, 'unexpected-list', st`Property '${st.prop(p.name)}' holds a list but is not declared many for type ${labels}`);
+      if (p.values) for (const x of Array.isArray(v) ? v : [v]) if (!inValues(p.values, x)) at(n.id, 0, 'value-not-allowed', st`Property '${st.prop(p.name)}' value '${st.propValue(show(x))}' is not one of: ${st.join(p.values.map((v) => st.propValue(show(v))))}`);
     }
     if (!schema.edges) continue;
     const names = schema.edges.map((r) => r.type);
     for (const e of graph.outEdges(n.id)) {
-      if (!names.includes(e.type)) at(e.file ?? n.id, e.line, 'edge-not-allowed', `Edge type '${e.type}' is not allowed for ${labels} (allowed: ${names.join(', ') || 'none'})`);
+      if (!names.includes(e.type)) at(e.file ?? n.id, e.line, 'edge-not-allowed', st`Edge type '${st.edge(e.type)}' is not allowed for ${labels} (allowed: ${names.length ? st.join(names.map(st.edge)) : 'none'})`);
     }
     const sides = view ? edgesFrom(view, n.id, sem) : graph.outEdges(n.id).map((e) => ({ name: e.type, edge: e }));
     for (const r of schema.edges) {
       const own = sides.filter((x) => x.name === r.type).map((x) => x.edge);
-      if (r.required && own.length === 0) at(n.id, 0, 'missing-edge', `Missing required edge '${r.type}' for type ${labels}`);
-      if (!r.many && own.length > 1) at(writtenAt(own[1]!), own[1]!.line, 'too-many-edges', `Edge type '${r.type}' allows one edge for ${labels}, found ${own.length}`);
+      if (r.required && own.length === 0) at(n.id, 0, 'missing-edge', st`Missing required edge '${st.edge(r.type)}' for type ${labels}`);
+      if (!r.many && own.length > 1) at(writtenAt(own[1]!), own[1]!.line, 'too-many-edges', st`Edge type '${st.edge(r.type)}' allows one edge for ${labels}, found ${own.length}`);
     }
   }
   for (const e of (view ?? graph).edges()) {
@@ -1116,25 +1118,25 @@ export function validateSchemas(graph: Graph, set: SchemaSet): Diagnostic[] {
     const typed = (node: GraphNode | undefined): node is GraphNode => !!node && !node.stub && node.labels.length > 0;
     const targets = rules(src)?.find((r) => r.type === e.type)?.targets ?? et?.to ?? null;
     if (targets && typed(tgt) && !full(tgt).some((l) => targets.includes(l))) {
-      at(where, e.line, 'wrong-target-type', `Edge '${e.type}' expects target type ${targets.join(' or ')}, found ${shown(tgt)}`);
+      at(where, e.line, 'wrong-target-type', st`Edge '${st.edge(e.type)}' expects target type ${types(targets, ' or ')}, found ${shown(tgt)}`);
     }
     // A type's rule for the inverse name constrains the other end, read from that type.
     const inv = sem.inverseName.get(e.type);
     const back = inv ? rules(tgt)?.find((r) => r.type === inv)?.targets : null;
     if (inv && back && typed(src) && !full(src).some((l) => back.includes(l))) {
-      at(where, e.line, 'wrong-target-type', `Edge '${inv}' expects target type ${back.join(' or ')}, found ${shown(src)}`);
+      at(where, e.line, 'wrong-target-type', st`Edge '${st.edge(inv)}' expects target type ${types(back, ' or ')}, found ${shown(src)}`);
     }
     if (!et) continue;
     if (et.from && typed(src) && !full(src).some((l) => et.from!.includes(l))) {
-      at(where, e.line, 'wrong-source-type', `Edge '${e.type}' expects source type ${et.from.join(' or ')}, found ${shown(src)}`);
+      at(where, e.line, 'wrong-source-type', st`Edge '${st.edge(e.type)}' expects source type ${types(et.from, ' or ')}, found ${shown(src)}`);
     }
     for (const p of et.properties) {
       const v = e.props[p.name];
       if (!present(v)) {
-        if (p.required) at(where, e.line, 'missing-edge-property', `Missing required property '${p.name}' on edge '${e.type}'`);
+        if (p.required) at(where, e.line, 'missing-edge-property', st`Missing required property '${st.prop(p.name)}' on edge '${st.edge(e.type)}'`);
         continue;
       }
-      if (p.values) for (const x of Array.isArray(v) ? v : [v]) if (!inValues(p.values, x)) at(where, e.line, 'edge-value-not-allowed', `Edge property '${p.name}' value '${show(x)}' is not one of: ${p.values.map(show).join(', ')}`);
+      if (p.values) for (const x of Array.isArray(v) ? v : [v]) if (!inValues(p.values, x)) at(where, e.line, 'edge-value-not-allowed', st`Edge property '${st.prop(p.name)}' value '${st.propValue(show(x))}' is not one of: ${st.join(p.values.map((v) => st.propValue(show(v))))}`);
     }
   }
   return out;

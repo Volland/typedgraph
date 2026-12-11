@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
+import { withoutStyles } from './support/plain.js';
 import {
   chooseTemplate,
   edgeNames,
@@ -82,7 +83,7 @@ describe('schema notes', () => {
   it('treats an unknown kind as text and reports it', () => {
     const r = readSchema('Types/Person.md', { schema: { properties: { mood: { kind: 'emotion' } } } });
     expect(r.schema.properties[0]!.kind).toBe('text');
-    expect(r.diagnostics).toEqual([{ path: 'Types/Person.md', line: 0, column: 0, message: "Property 'mood' has unknown kind 'emotion'; treated as text", code: 'unknown-kind' }]);
+    expect(withoutStyles(r.diagnostics)).toEqual([{ path: 'Types/Person.md', line: 0, column: 0, message: "Property 'mood' has unknown kind 'emotion'; treated as text", code: 'unknown-kind' }]);
   });
 
   // @tg: verifies:: [[tests/schema-notes#Disallowed edge reported]] {since: "2026-10-03", level: unit}
@@ -97,7 +98,7 @@ describe('schema notes', () => {
       { path: 'Acme.md', text: 'owns:: [[Car]]', frontmatter: { type: 'Company' } },
     ]);
     const diags = validateSchemas(graph, schemasFromGraph(graph, 'Types/'));
-    expect(diags).toEqual([
+    expect(withoutStyles(diags)).toEqual([
       { path: 'Alice.md', line: 1, column: 0, message: "Edge type 'owns' is not allowed for Person (allowed: knows, worksAt)", code: 'edge-not-allowed' },
     ]);
   });
@@ -108,7 +109,7 @@ describe('schema notes', () => {
   it('reports a missing required property but keeps the node', () => {
     const graph = vault([person({ properties: { born: { kind: 'date', required: true } } }), { path: 'Alice.md', text: '', frontmatter: { type: 'Person' } }]);
     const diags = validateSchemas(graph, schemasFromGraph(graph, 'Types/'));
-    expect(diags).toEqual([{ path: 'Alice.md', line: 0, column: 0, message: "Missing required property 'born' for type Person", code: 'missing-property' }]);
+    expect(withoutStyles(diags)).toEqual([{ path: 'Alice.md', line: 0, column: 0, message: "Missing required property 'born' for type Person", code: 'missing-property' }]);
     expect(graph.node('Alice.md')).toBeDefined();
   });
 
@@ -233,7 +234,7 @@ describe('typed graph schema (TGS) declarations', () => {
     ]);
     const set = schemasFromGraph(graph, 'Types/');
     expect(set.schemas.get('Person')!.path).toBe('Types/A.md');
-    expect(set.diagnostics).toEqual([{ path: 'Types/B.md', line: 0, column: 0, message: "Type 'Person' is declared in both Types/A.md and Types/B.md; using Types/A.md", code: 'duplicate-declaration' }]);
+    expect(withoutStyles(set.diagnostics)).toEqual([{ path: 'Types/B.md', line: 0, column: 0, message: "Type 'Person' is declared in both Types/A.md and Types/B.md; using Types/A.md", code: 'duplicate-declaration' }]);
   });
 
   // @tg: verifies:: [[tests/schema-notes#Identifiers expanded]] {since: "2026-10-06", level: unit}
@@ -249,7 +250,7 @@ describe('typed graph schema (TGS) declarations', () => {
     ]);
     const set = schemasFromGraph(graph, 'Types/');
     expect(set.prefixes.ex).toBe('https://example.org/');
-    expect(set.diagnostics).toEqual([{ path: 'Types/Org.md', line: 0, column: 0, message: "Type 'Other' has uri 'zz:Other': unknown prefix 'zz'", code: 'unknown-prefix' }]);
+    expect(withoutStyles(set.diagnostics)).toEqual([{ path: 'Types/Org.md', line: 0, column: 0, message: "Type 'Other' has uri 'zz:Other': unknown prefix 'zz'", code: 'unknown-prefix' }]);
   });
 
   // @tg: verifies:: [[tests/schema-notes#TGS version handling]] {since: "2026-10-06", level: unit}
@@ -309,7 +310,7 @@ describe('TGS validation', () => {
       note('Carol.md', { type: 'Person' }, 'worksAt:: [[Acme]] {role: cto}'),
     ]);
     const diags = validateSchemas(graph, schemasFromGraph(graph, 'Types/'));
-    expect(diags).toEqual([
+    expect(withoutStyles(diags)).toEqual([
       { path: 'Alice.md', line: 0, column: 0, message: "Missing required property 'role' on edge 'worksAt'", code: 'missing-edge-property' },
       { path: 'Carol.md', line: 0, column: 0, message: "Edge property 'role' value 'cto' is not one of: dev, ops", code: 'edge-value-not-allowed' },
     ]);
@@ -326,7 +327,7 @@ describe('TGS validation', () => {
       note('Alice.md', { type: 'Person' }),
       note('Alice at Acme.md', { type: 'edge', from: '[[Alice]]', to: '[[Acme]]', edgeType: 'worksAt', since: 2020 }),
     ]);
-    expect(validateSchemas(graph, schemasFromGraph(graph, 'Types/'))).toEqual([
+    expect(withoutStyles(validateSchemas(graph, schemasFromGraph(graph, 'Types/')))).toEqual([
       { path: 'Alice at Acme.md', line: 0, column: 0, message: "Missing required property 'role' on edge 'worksAt'", code: 'missing-edge-property' },
     ]);
   });

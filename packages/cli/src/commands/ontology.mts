@@ -283,7 +283,7 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
   // A doc typed with an abstract type: reported once per file and type, at the first node that has it.
   const seen = new Set<string>();
   // A type name in a declaration that no schema declares (TGS 0.8), at the schema note.
-  for (const d of set.diagnostics) if (d.code === 'unknown-type') out.push({ kind: 'unknown-type', file: d.path ?? '', line: 1, edge: '', message: d.message });
+  for (const d of set.diagnostics) if (d.code === 'unknown-type') out.push({ kind: 'unknown-type', file: d.path ?? '', line: 1, edge: '', message: d.message, ...(d.messageParts ? { messageParts: d.messageParts } : {}) });
   for (const n of graph.nodes()) {
     for (const t of writtenTypesOf(graph, n)) {
       // A doc typed with a type the ontology does not declare: reported once per file and type, like an abstract one.

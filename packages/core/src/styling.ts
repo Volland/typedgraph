@@ -197,7 +197,7 @@ function join(items: readonly StyledText[], separator = ', '): StyledText {
 /**
  * The styled text template tag (`st`) and its helpers, one per convention: a `tg` command, an option (`--write`), a
  * file or folder (`lat.md/`), a wiki link (`[[refs]]`), a literal value or choice (`json`), a default value, a
- * placeholder (`<ref>`), a finding code, an edge type, a type, a help topic, a property and its value, a document
+ * placeholder (`<ref>`), a finding code, an edge type, a type, a help topic, a property, its value and its kind, a document
  * element (`<rule>`) and a section heading. `st.join` joins a list of styled items.
  */
 // @tg: implements:: [[openspec:tg-cli#Colored help]]
@@ -216,6 +216,7 @@ export const st = Object.assign(styledTemplate, {
   topic: piece('cliTopic'),
   prop: piece('propertyName'),
   propValue: piece('propertyValue'),
+  propType: piece('propertyType'),
   element: piece('elementNameRef'),
   section: piece('sectionName'),
   join,
