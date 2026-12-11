@@ -40,8 +40,12 @@ export const DEFAULT_INVERSE_HEADING = 'Relations';
 export type InverseEdit =
   | { op: 'replace'; line: number; expect: string; text: string }
   | { op: 'remove'; line: number; expect: string }
-  /** Replace the lines from `line` on that hold `expect` (a frontmatter entry) with `text`. */
-  | { op: 'splice'; line: number; expect: string[]; text: string[] }
+  /**
+   * Rewrite entry `index` of the frontmatter property `key` (see `frontmatterEntries`) as an edge to
+   * `link` with `props`, provided its YAML is still `expect`. Entries keep their count, so several
+   * rewrites of one property apply in the same run.
+   */
+  | { op: 'rewrite'; key: string; index: number; expect: string; link: string; props: Props }
   | { op: 'append'; placement: 'heading' | 'end'; heading: string; text: string }
   /** Add the edge to the frontmatter property `key`: a plain link without properties, otherwise a mapping (see `frontmatterItem`). */
   | { op: 'frontmatter'; key: string; link: string; props: Props };
@@ -139,7 +143,7 @@ export function planInverseSync(graph: Graph, set: SchemaSet, text: (path: strin
         const fix = rewriteFrontmatterEdge(graph, text(lose.source)?.split(/\r?\n/) ?? [], lose, props);
         if (typeof fix === 'string') act({ kind: 'skip', path: lose.source, line: null, text: `properties differ, but ${fix}`, cause: { path: win.source, line: win.line } });
         else {
-          edit(lose.source, { op: 'splice', line: fix.line, expect: fix.expect, text: fix.text });
+          edit(lose.source, { op: 'rewrite', key: lose.type, index: fix.index, expect: fix.expect, link: fix.link, props });
           act({ kind: 'update', path: lose.source, line: fix.line, text: fix.shown, cause: { path: win.source, line: win.line } });
         }
         continue;
@@ -192,23 +196,14 @@ export function planInverseSync(graph: Graph, set: SchemaSet, text: (path: strin
 /**
  * Apply planned edits to the text they were planned from. An edit whose line no longer holds the
  * expected text is left out and counted in `stale`, so a note changed in between is never damaged.
+ * Frontmatter rewrites find their entry again by position, so several in one property all apply.
  */
 // @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]]
 export function applyInverseEdits(text: string, edits: readonly InverseEdit[]): { text: string; stale: number } {
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
-  const lines: (string | string[] | null)[] = text.split(/\r?\n/);
+  const lines: (string | null)[] = text.split(/\r?\n/);
   let stale = 0;
   for (const e of edits) {
-    if (e.op === 'splice') {
-      // Every line of the entry must still be there, untouched by an earlier edit.
-      if (e.expect.some((l, n) => lines[e.line + n] !== l)) {
-        stale++;
-        continue;
-      }
-      lines[e.line] = e.text;
-      for (let n = 1; n < e.expect.length; n++) lines[e.line + n] = null;
-      continue;
-    }
     if (e.op !== 'replace' && e.op !== 'remove') continue;
     if (lines[e.line] !== e.expect) {
       stale++;
@@ -216,7 +211,17 @@ export function applyInverseEdits(text: string, edits: readonly InverseEdit[]): 
     }
     lines[e.line] = e.op === 'replace' ? e.text : null;
   }
-  let out = lines.flatMap((l) => (l === null ? [] : Array.isArray(l) ? l : [l]));
+  let out = lines.filter((l): l is string => l !== null);
+  // Frontmatter entries are found again before each rewrite, since an earlier one may have moved lines.
+  for (const e of edits) {
+    if (e.op !== 'rewrite') continue;
+    const entry = frontmatterEntries(out, e.key)[e.index];
+    if (entry?.yaml !== e.expect) {
+      stale++;
+      continue;
+    }
+    out = [...out.slice(0, entry.line), ...entry.write(frontmatterItem(e.key, e.link, e.props)), ...out.slice(entry.line + entry.expect.length)];
+  }
   for (const e of edits) if (e.op === 'append') out = e.placement === 'end' ? appendAtEnd(out, e.text) : appendUnderHeading(out, e.heading, e.text);
   for (const e of edits) if (e.op === 'frontmatter') out = addFrontmatterEdge(out, e.key, frontmatterItem(e.key, e.link, e.props));
   return { text: out.join(eol), stale };
@@ -509,12 +514,12 @@ function splitFlow(inner: string): string[] {
  * the edge's target, preferring one with the edge's own properties. Returns why it cannot be done when
  * the host gave the graph no YAML parser, no entry matches, or the entry lists several links.
  */
-function rewriteFrontmatterEdge(graph: Graph, lines: string[], e: { source: string; target: string; type: string; props: Props }, props: Props): { line: number; expect: string[]; text: string[]; shown: string } | string {
+function rewriteFrontmatterEdge(graph: Graph, lines: string[], e: { source: string; target: string; type: string; props: Props }, props: Props): { line: number; index: number; expect: string; link: string; shown: string } | string {
   const parseYaml = graph.yamlParser;
   if (!parseYaml) return 'the frontmatter end cannot be read without a YAML parser';
-  const hits: { entry: FrontmatterEntry; link: string; same: boolean }[] = [];
+  const hits: { entry: FrontmatterEntry; index: number; link: string; same: boolean }[] = [];
   let shared = false;
-  for (const entry of frontmatterEntries(lines, e.type)) {
+  for (const [index, entry] of frontmatterEntries(lines, e.type).entries()) {
     let value: unknown;
     try {
       value = parseYaml(entry.yaml);
@@ -533,12 +538,12 @@ function rewriteFrontmatterEdge(graph: Graph, lines: string[], e: { source: stri
     }
     const raw = typeof value === 'string' ? value : (value as Record<string, unknown>)['_' in (value as object) ? '_' : e.type];
     if (typeof raw !== 'string') continue;
-    hits.push({ entry, link: raw.trim(), same: samePropsBut(edges[0]!.props, e.props) && edges[0]!.props.id === e.props.id });
+    hits.push({ entry, index, link: raw.trim(), same: samePropsBut(edges[0]!.props, e.props) && edges[0]!.props.id === e.props.id });
   }
   const hit = hits.find((h) => h.same) ?? hits[0];
   if (!hit) return shared ? 'its frontmatter entry lists other links too; make them agree by hand' : 'its frontmatter entry was not found; make them agree by hand';
   const item = frontmatterItem(e.type, hit.link, props);
-  return { line: hit.entry.line, expect: hit.entry.expect, text: hit.entry.write(item), shown: `${yamlKey(e.type)}: ${item.flow}` };
+  return { line: hit.entry.line, index: hit.index, expect: hit.entry.yaml, link: hit.link, shown: `${yamlKey(e.type)}: ${item.flow}` };
 }
 
 /** Block lines as one list item at `indent`: `- ` before the first line, two spaces before the rest. */

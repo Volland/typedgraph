@@ -130,6 +130,32 @@ describe('maintaining inverse edges', () => {
 
   // @tg: verifies:: [[tests/inverse-edges#Frontmatter ends keep their properties]] {level: unit}
   // @lat: [[tests/inverse-edges#Frontmatter ends keep their properties]]
+  // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#One run reaches a consistent vault]]
+  it('rewrites several entries of one property in the same run, and a second run changes nothing', () => {
+    const v = vault(
+      {
+        'Ada.md': ada1('{role: engineer}'),
+        'Bo.md': '- worksAt:: [[Acme]] {role: cto}\n- worksAt:: [[Initech]] {role: cfo}\n',
+        'Cy.md': '- worksAt:: [[Acme]] {role: intern, since: 2024}\n- worksAt:: [[Initech]]\n- friendsWith:: [[Di]] {since: 2001}\n',
+        'Di.md': '---\nfriendsWith: ["[[Cy]]"]\n---\n',
+        'Eve.md': '- worksAt:: [[Initech]] {role: ceo}\n',
+        'Acme.md': '---\nhasEmployee: ["[[Ada]]", "[[Bo]]", {hasEmployee: "[[Cy]]", role: cto}]\n---\n',
+        'Initech.md': '---\nhasEmployee:\n  - hasEmployee: "[[Bo]]"\n    role: ceo\n    since: 1999\n  - hasEmployee: "[[Cy]]"\n    role: temp\ntype: Company\n---\n',
+      },
+      true,
+    );
+    const plan = v.sync({ placement: 'frontmatter' });
+    expect(plan.actions.filter((a) => a.kind === 'skip')).toEqual([]);
+    expect(v.texts.get('Acme.md')).toBe('---\nhasEmployee: [{hasEmployee: "[[Ada]]", role: engineer}, {hasEmployee: "[[Bo]]", role: cto}, {hasEmployee: "[[Cy]]", role: intern, since: 2024}]\n---\n');
+    expect(v.texts.get('Initech.md')).toBe(
+      '---\nhasEmployee:\n  - hasEmployee: "[[Bo]]"\n    role: cfo\n  - "[[Cy]]"\n  - hasEmployee: "[[Eve]]"\n    role: ceo\ntype: Company\n---\n',
+    );
+    expect(v.texts.get('Di.md')).toBe('---\nfriendsWith: [{friendsWith: "[[Cy]]", since: 2001}]\n---\n');
+    for (const opts of [{ placement: 'frontmatter' as const }, { placement: 'heading' as const }, { placement: 'frontmatter' as const, propertyWinner: 'last-edited' as const, mtime: () => 0 }]) expect(v.sync(opts).actions).toEqual([]);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Frontmatter ends keep their properties]] {level: unit}
+  // @lat: [[tests/inverse-edges#Frontmatter ends keep their properties]]
   // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Frontmatter end shared with other links]]
   it('reports a frontmatter end it cannot rewrite on its own, and changes nothing', () => {
     const shared = vault({ 'Ada.md': ada1('{role: engineer}'), 'Bo.md': '- worksAt:: [[Acme]] {role: cto}\n', 'Acme.md': '---\nhasEmployee: {hasEmployee: ["[[Ada]]", "[[Bo]]"], role: cto}\n---\n' }, true);
