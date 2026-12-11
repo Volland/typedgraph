@@ -209,24 +209,24 @@ describe('commandHelpText', () => {
   it('aligns the command options and the global options in one column', () => {
     const cmd = command('export', {
       flags: {
-        'templates-folder': { kind: 'string', default: 'Templates', description: 'template notes' },
+        'schema-folder': { kind: 'string', default: 'Types', description: 'schema notes' },
         force: { kind: 'bool', description: 'overwrite' },
       },
     });
     expect(commandHelpText(cmd, GLOBALS)).toBe(
       [
-        'Usage: tg export [--templates-folder Templates] [--force]',
+        'Usage: tg export [--schema-folder Types] [--force]',
         '',
         'export things',
         '',
         'Options:',
-        '   --templates-folder Templates  template notes',
-        '   --force                       overwrite',
+        '   --schema-folder Types  schema notes',
+        '   --force                overwrite',
         '',
         'Global options:',
-        '   --dir <path>                  project root',
-        '   --json                        machine-readable output',
-        '   -h, --help                    show help',
+        '   --dir <path>           project root',
+        '   --json                 machine-readable output',
+        '   -h, --help             show help',
         '',
       ].join('\n'),
     );
@@ -732,6 +732,14 @@ describe('optionLines', () => {
     expect(lines[0]).toBe('   -a  short');
     expect(lines[2]).toBe('       long');
   });
+
+  it('keeps a label of 22 characters beside its description and puts a 23-character one on a line of its own', () => {
+    expect(MAX_LABEL_WIDTH).toBe(22);
+    const fits = '-'.repeat(22);
+    expect(optionLines([{ label: fits, description: 'fits' }])).toEqual([`   ${fits}  fits`]);
+    const wide = '-'.repeat(23);
+    expect(optionLines([{ label: '-a', description: 'short' }, { label: wide, description: 'wide' }])).toEqual(['   -a  short', `   ${wide}`, '       wide']);
+  });
 });
 
 describe('wrap', () => {
@@ -887,18 +895,18 @@ describe('colored help', () => {
         { name: 'format', kind: 'choice', choices: ['json', 'yaml'], required: true },
       ],
       flags: {
-        layout: { kind: 'choice', choices: ['auto', 'per-type', 'single'], description: 'note layout' },
+        layout: { kind: 'choice', choices: ['auto', 'single'], description: 'note layout' },
         size: { kind: 'string', default: '5', description: 'how many' },
       },
     });
     const enums = (...values: string[]) => values.map((v) => as('cliEnum', v)).join('|');
     expect(usageText(cmd, ['schema'], fmt)).toBe(
       `${as('cliCommand', 'tg schema')} ${as('cliModifier', '[')}${enums('md', 'index')}${as('cliModifier', ']')} ${enums('json', 'yaml')} ` +
-        `${as('cliModifier', '[')}${as('cliFlag', '--layout')} ${enums('auto', 'per-type', 'single')}${as('cliModifier', ']')} ` +
+        `${as('cliModifier', '[')}${as('cliFlag', '--layout')} ${enums('auto', 'single')}${as('cliModifier', ']')} ` +
         `${as('cliModifier', '[')}${as('cliFlag', '--size')} ${as('cliDefault', '5')}${as('cliModifier', ']')}`,
     );
     const help = commandHelpText(cmd, {}, ['schema'], fmt);
-    expect(help).toContain(`   ${as('cliFlag', '--layout')} ${enums('auto', 'per-type', 'single')}  `);
+    expect(help).toContain(`   ${as('cliFlag', '--layout')} ${enums('auto', 'single')}  `);
     expect(stripVTControlCharacters(help)).toBe(commandHelpText(cmd, {}, ['schema']));
   });
 

@@ -115,7 +115,7 @@ describe('tg help diagnostics', () => {
       }
       for (const { title, codes } of DIAGNOSTICS) {
         expect(out).toContain(`\n${title}:\n`);
-        for (const c of Object.keys(codes)) expect(out).toMatch(new RegExp(`\\n {3}${c} `));
+        for (const c of Object.keys(codes)) expect(out).toMatch(new RegExp(`\\n {3}${c}[ \\n]`));
       }
     }
     // Every code drift and review report is described: review's own, and drift's through the drift section.

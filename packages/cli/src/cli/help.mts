@@ -82,7 +82,7 @@ export function optionRows(flags: Record<string, FlagInfo>): Row[] {
 }
 
 /** Widest label that still gets its description on the same line; a longer label stands on a line of its own. */
-export const MAX_LABEL_WIDTH = 30;
+export const MAX_LABEL_WIDTH = 22;
 
 /** Spaces before each row of a help section: an option, command, sub-command, argument or exit code. */
 export const ROW_INDENT = 3;
