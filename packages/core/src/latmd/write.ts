@@ -35,6 +35,7 @@ export function edgeInsertion(text: string, start: number, end: number, edgeLine
   let lastEdge = 0;
   let paraStart = 0;
   let paraEnd = 0;
+  let comment = false;
   for (let n = start + 1; n <= Math.min(end, lines.length); n++) {
     const line = lines[n - 1]!;
     const f = FENCE.exec(line);
@@ -44,6 +45,16 @@ export function edgeInsertion(text: string, start: number, end: number, edgeLine
     }
     if (f) {
       fence = f[1]!;
+      continue;
+    }
+    // Edge lines inside an HTML comment, such as an evidence block, are not the section's edge list.
+    if (comment) {
+      if (line.includes('-->')) comment = false;
+      continue;
+    }
+    if (/^\s*<!--/.test(line)) {
+      comment = !line.slice(line.indexOf('<!--') + 4).includes('-->');
+      if (paraStart && !paraEnd) paraEnd = n - 1;
       continue;
     }
     if (OPEN_ELEMENT.test(line)) depth++;

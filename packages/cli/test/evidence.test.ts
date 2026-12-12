@@ -157,6 +157,18 @@ describe('evidence blocks', () => {
     expect(readFileSync(join(root, 'lat.md/decisions.md'), 'utf8')).toContain('{quote: "keep them in memory"}\n- evidenced_by:: [[session:claude/5f1c2a9e#t1]] {quote: "make refresh tokens rotate"}\n-->');
   });
 
+  // @lat: [[tests/tg-sessions#Plain edges stay out of the evidence block]]
+  it('writes a plain edge after the leading paragraph, not inside the evidence block', async () => {
+    const { root, env } = await setup({ evidence: `${BLOCK}\n\n## Cache tokens in Redis\n\nAn earlier choice.` });
+    const r = await tg(root, env, 'link', 'decisions#Keep refresh tokens in memory', 'supersedes', 'decisions#Cache tokens in Redis', '--write');
+    expect(r.err).toBe('');
+    expect(readFileSync(join(root, 'lat.md/decisions.md'), 'utf8')).toContain(
+      'never on disk.\n\n- supersedes:: [[decisions#Cache tokens in Redis]]\n\n<!-- tg:evidence\n- evidenced_by:: [[session:claude/5f1c2a9e#t11]] {quote: "keep them in memory", at: 2026-12-10}\n-->',
+    );
+    const graph = await tg(root, env, '--json', 'cypher', 'MATCH (a)-[:supersedes]->(b) RETURN a.title AS a, b.title AS b');
+    expect(graph.out).toContain('Cache tokens in Redis');
+  });
+
   // @tg: verifies:: [[openspec:tg-sessions#Evidence writes#Invented quote]]
   // @lat: [[tests/tg-sessions#Quote verified on write]]
   it('refuses a quote the cited turn does not hold, or one holding a redaction marker', async () => {

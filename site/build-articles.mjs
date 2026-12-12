@@ -107,8 +107,16 @@ POSTS.push(
     date: '10 December 2026',
     related: ['blog-specs-that-know-their-code.html', 'Specs that know where their code is'],
   },
+  {
+    src: 'articles/sessions-are-evidence.md',
+    out: 'site/blog-session-harvest.html',
+    title: 'Sessions Are Evidence',
+    description: 'tg sessions reads the transcripts Claude Code and Codex already write into a local, redacted cache, and tg harvest turns the decisions made in them into quoted, checked proposals that your team reviews in a pull request.',
+    date: '12 December 2026',
+    related: ['blog-change-loop.html', 'The change loop: context, impact, drift and review'],
+  },
 );
-const LINKS = { 'shared-space-for-agents-and-humans.md': 'blog-shared-space.html', 'claude-code-memory-in-five-minutes.md': 'blog-claude-code-memory.html', 'typed-graph-for-coders.md': 'blog-typed-graph-for-coders.html', 'code-ontology-in-practice.md': 'blog-code-ontology.html', 'composable-ontologies.md': 'blog-composable-ontologies.html', 'zettelkasten-thinking-machine.md': 'blog-zettelkasten-thinking-machine.html', 'specs-that-know-their-code.md': 'blog-specs-that-know-their-code.html', 'bring-your-own-spec-framework.md': 'blog-spec-frameworks.html', 'one-file-or-a-graph.md': 'blog-one-file-or-a-graph.html', 'explainable-blocks.md': 'blog-explainable-blocks.html', 'declaring-document-elements.md': 'blog-declaring-elements.html', 'team-map-people-and-agents.md': 'blog-team-map.html', 'the-change-loop.md': 'blog-change-loop.html' };
+const LINKS = { 'shared-space-for-agents-and-humans.md': 'blog-shared-space.html', 'claude-code-memory-in-five-minutes.md': 'blog-claude-code-memory.html', 'typed-graph-for-coders.md': 'blog-typed-graph-for-coders.html', 'code-ontology-in-practice.md': 'blog-code-ontology.html', 'composable-ontologies.md': 'blog-composable-ontologies.html', 'zettelkasten-thinking-machine.md': 'blog-zettelkasten-thinking-machine.html', 'specs-that-know-their-code.md': 'blog-specs-that-know-their-code.html', 'bring-your-own-spec-framework.md': 'blog-spec-frameworks.html', 'one-file-or-a-graph.md': 'blog-one-file-or-a-graph.html', 'explainable-blocks.md': 'blog-explainable-blocks.html', 'declaring-document-elements.md': 'blog-declaring-elements.html', 'team-map-people-and-agents.md': 'blog-team-map.html', 'the-change-loop.md': 'blog-change-loop.html', 'sessions-are-evidence.md': 'blog-session-harvest.html' };
 const DATE = '6 October 2026';
 
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

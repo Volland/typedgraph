@@ -739,3 +739,38 @@ footer .wrap {
   .cheat-card { padding: 16px; }
   .cheat-card td:first-child { white-space: normal; }
 }
+
+/* Home: the change loop as five steps, chips under the hero, and a "new" marker. */
+.loop {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 28px;
+  counter-reset: loop;
+}
+.loop .card { position: relative; padding: 18px 16px 16px; }
+.loop .card::before {
+  counter-increment: loop;
+  content: counter(loop);
+  position: absolute;
+  top: -12px;
+  left: 16px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+}
+.loop .when { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+.loop h3 { font-size: 16px; }
+.loop code { font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chips a { text-decoration: none; }
+.tag.new { background: var(--accent-2); color: #04211e; }
+@media (max-width: 860px) {
+  .loop { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}

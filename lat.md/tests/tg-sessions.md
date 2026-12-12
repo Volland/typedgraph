@@ -80,6 +80,10 @@ A `session:` link outside an evidence block is an error that names the block.
 
 `tg record` and `tg link` refuse a quote that the cited turn does not hold, or one holding a redaction marker.
 
+## Plain edges stay out of the evidence block
+
+`tg link` puts an edge to a section or code after the leading paragraph of a section whose only list is its evidence block, never inside the block, where lat.md and the graph would not see it.
+
 ## Session nodes on request
 
 `tg cypher` adds session and episode nodes to the graph only with `--sessions`.
