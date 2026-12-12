@@ -4,6 +4,12 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ## Unreleased
 
+### Added
+
+- **Agent sessions as evidence.** `tg sessions enable` lets a project read its own Claude Code and Codex transcripts into a local, redacted cache in `.tg/sessions/` that git ignores. `tg sessions index`, `list`, `show`, `search`, `status` and `prune` work on the cache, and `SessionEnd` and `SessionStart` hooks keep it current before Claude Code deletes transcripts after 30 days. A section cites what was said in a `<!-- tg:evidence -->` block of `evidenced_by:: [[session:claude/5f1c2a9e#t11]] {quote: "...", at: 2026-12-10}` lines, which lat.md's validator does not see. `tg check` reports a session link outside the block and an anchor it cannot read here as info, and `tg record` and `tg link` refuse a quote the cited turn does not hold. `tg gen session-types.md` prints the opt-in session ontology, and `tg cypher --sessions` adds session and episode nodes. The MCP server lists `tg_sessions_search` and `tg_sessions_show` when sessions are enabled.
+- **`tg harvest`.** Lists candidate decisions, constraints and concepts from cached sessions that no section records yet: corrections after an edit, refused edits with a reason, `tg_record` dry runs never applied, reverted approaches, decision phrases and definitions. Each comes with its quote, the files it touched, whether that code survives, the intent that already binds it and a dry-run `tg record` or `tg link` to run. `tg harvest dismiss` hides a candidate. The `tg-harvest` skill and the `tg_harvest` MCP tool use it, and `npm run eval:harvest` measures it on synthetic transcripts.
+- **Episodes in `tg context`.** With sessions enabled, the agent episodes that edited a target file in the last 90 days follow the intent, newest first, with their quoted opening prompt; `--episodes <n>` sets how many, `0` none.
+
 ## 0.38.0 — 2026-12-12
 
 Every change in this release was contributed by Lukas Waslowski ([@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7)). Thank you!

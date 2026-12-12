@@ -9,6 +9,37 @@ import { existingDocsDir, findRoot } from '../root.mjs';
 import { detectIntegrations } from '../integrations.mjs';
 import { computeContext, contextMarkdown } from '../context.mjs';
 import { st } from '../cli/styling.mjs';
+import { sessionEnd, sessionStart } from '../session-hooks.mjs';
+
+/** The session capture events, the same for Claude Code and Codex; each does nothing unless sessions are enabled. */
+const sessionEvents = (agent: 'claude' | 'codex') => ({
+  SessionEnd: {
+    name: 'SessionEnd',
+    summary: 'Index the ending session into the local cache, detached, when sessions are enabled',
+    exitCodes: { [EXIT_OK]: 'always, so a hook never blocks the agent', [EXIT_ERROR]: 'usage error in the hook command line' },
+    run: async (ctx: Ctx) => {
+      try {
+        sessionEnd(ctx, findRoot(ctx.cwd), agent);
+      } catch {
+        // A session end is never slowed or reported by a failing hook.
+      }
+      return EXIT_OK;
+    },
+  },
+  SessionStart: {
+    name: 'SessionStart',
+    summary: 'Catch up on sessions that ended without SessionEnd, detached, when the cache is over a day old',
+    exitCodes: { [EXIT_OK]: 'always, so a hook never blocks the agent', [EXIT_ERROR]: 'usage error in the hook command line' },
+    run: async (ctx: Ctx) => {
+      try {
+        sessionStart(ctx, findRoot(ctx.cwd), agent);
+      } catch {
+        // Silent.
+      }
+      return EXIT_OK;
+    },
+  },
+});
 
 const reminder = (docs: string, lat: boolean): string[] => [
   "Before starting work, run `tg search` with one or more queries describing the user's intent.",
@@ -29,6 +60,7 @@ function capture(io: Io): { io: Io; text: () => string } {
   return { io: { ...io, out: (t) => (out += t), err: () => undefined }, text: () => out };
 }
 
+// @tg: implements:: [[openspec:tg-agent-integration#Prompt hook stays offline]]
 // @tg: implements:: [[openspec:tg-agent-integration#Agent hooks]]
 async function promptSubmit(ctx: Ctx, root: string | null): Promise<string> {
   const parts = reminder((root && existingDocsDir(root)) || 'lat.md', !!root && detectIntegrations(root).includes('lat'));
@@ -112,8 +144,9 @@ export function preToolUse(ctx: Ctx, root: string | null, now: number = Date.now
   let text: string;
   try {
     const project = new Project(root);
-    const c = computeContext(project, { targets: [target], budget: EDIT_BUDGET });
-    if (!c.items.length) return '';
+    // At most one episode, and only in room the intent left: episodes rank last.
+    const c = computeContext(project, { targets: [target], budget: EDIT_BUDGET, episodes: 1 });
+    if (!c.items.some((i) => i.kind !== 'episode')) return '';
     text = contextMarkdown(c, [target]);
   } catch {
     return '';
@@ -252,7 +285,13 @@ export const hook = command({
             } else if (reason) ctx.out(JSON.stringify({ decision: 'block', reason }));
           }),
         },
+        ...sessionEvents('claude'),
       },
+    }),
+    codex: command({
+      name: 'codex',
+      summary: 'Handle a Codex hook event',
+      subCommands: sessionEvents('codex'),
     }),
     cursor: command({
       name: 'cursor',

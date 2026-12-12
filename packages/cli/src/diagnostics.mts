@@ -18,6 +18,7 @@ export const CHECK_DIAGNOSTICS: Record<FindingKind, StyledText> = {
   index: st`A folder of ${st.loc('lat.md/')} lacks its index file, the index misses entries or lists files that do not exist, or a file is not markdown`,
   section: `A section has no leading paragraph, or one longer than ${MAX_LEADING_LENGTH} characters`,
   element: 'An element id is used twice in one file, so links reach only the first',
+  evidence: st`A ${st.value('session:')} link outside a ${st.value('<!-- tg:evidence -->')} block, an evidence line that is not a session anchor, or one whose quote is missing or longer than 200 characters`,
 };
 
 /** `tg ontology check`: the `kind` of each finding in `--json` output. */

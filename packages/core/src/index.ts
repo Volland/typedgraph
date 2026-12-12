@@ -122,3 +122,4 @@ export { isSchemaNote, MISSING_ONTOLOGY, noOntologyMessage, severityOf, toFindin
 export type { DiagnosticSources, Severity, ValidateOptions, VaultFinding } from './validate/validate.js';
 export * from './asciidoc/index.js';
 export * from './notes.js';
+export * from './sessions/index.js';

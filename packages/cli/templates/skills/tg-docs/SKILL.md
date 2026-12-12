@@ -101,6 +101,18 @@ Server sessions in Redis: one more stateful service to run.
 
 Spec requirements are targets too (see the `tg-trace` skill for each framework's ids): `// @tg: implements:: [[openspec:auth#Login]] {confidence: partial}` on code, `// @tg: verifies:: [[openspec:auth#Login#Expired token]] {level: integration}` above a test call (it attaches to the test, with its name). `tg check` rejects a target that does not resolve and suggests the nearest one; `tg trace [capability] --gaps` lists requirements with no implementation or unverified scenarios.
 
+## Evidence from agent sessions
+
+With sessions enabled (`tg sessions enable`), a section may cite the agent session it came from. Session links go only in an evidence block after the leading paragraph, because lat.md's own validator reports a `session:` link anywhere else as broken:
+
+```markdown
+<!-- tg:evidence
+- evidenced_by:: [[session:claude/5f1c2a9e#t42]] {quote: "don't cache tokens on disk", at: 2026-12-10}
+-->
+```
+
+Each line needs a `quote` of at most 200 characters, in the turn's own words. `tg record --edge` and `tg link … evidenced_by session:…` write the block for you and refuse a quote the cited turn does not hold. The transcript is evidence; the section stays the source of truth. The `tg-harvest` skill finds candidates.
+
 ## Test specs
 
 Describe tests as leaf sections in `lat.md/tests/*.md` typed `Scenario`, link each to what it proves with `- refines:: [[requirements#...]]` or an OpenSpec requirement, and put exactly one `@lat:` comment next to the test that covers each.

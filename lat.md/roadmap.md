@@ -140,6 +140,7 @@ Planned for 0.41 and later. It cuts the time from install to the first useful tr
 
 - **`tg infer`:** deterministic candidate `implements` edges from symbol and requirement names, reviewed by a skill and written with `{confidence: inferred}` through `tg link`.
 - **`tg lsp`:** one language server for VS Code, Cursor, Zed and Neovim, with completion of edge types and targets, ontology descriptions on hover and `tg validate` diagnostics.
+- **`tg harvest`:** candidate decisions and constraints from the agent sessions a team already has, proposed with quoted evidence ([[cli#Harvest]]), so the docs start from what was said instead of from an empty folder.
 
 Gate: a new user gets a first useful `tg trace` on an existing repository in under 10 minutes, with three outside testers.
 

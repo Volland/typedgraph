@@ -9,7 +9,7 @@ export type { CheckInput, CheckScope, Finding, FindingKind } from './latmd/check
 export { buildSearchDocs, exactMatches, fuseRanks, identifierTokens, LexicalIndex, queryIdentifier, rankSections, tokenize, vectorRank } from './latmd/search.js';
 export type { ListName, RankedHit, SearchDoc, SearchHit } from './latmd/search.js';
 export { buildLatGraph } from './latmd/graph.js';
-export type { LatGraphOptions } from './latmd/graph.js';
+export type { GraphSession, LatGraphOptions } from './latmd/graph.js';
 export { exportLattice, LOSS_DESCRIPTIONS } from './latmd/export.js';
 export type { ExportFile, ExportNote, ExportResult, LossEntry, LossKind } from './latmd/export.js';
-export { appendBlock, EDGE_LIST_LINE, edgeInsertion, insertLines, isEdgeOrHeadingLine, keepsEveryLine, pluralFileStem, sectionBlock, shapeTemplate } from './latmd/write.js';
+export { appendBlock, EDGE_LIST_LINE, edgeInsertion, evidenceBlock, evidenceInsertion, EVIDENCE_BLOCK_CLOSE, EVIDENCE_BLOCK_OPEN, insertLines, isEdgeOrHeadingLine, keepsEveryLine, pluralFileStem, sectionBlock, shapeTemplate } from './latmd/write.js';

@@ -53,3 +53,7 @@ Unbound files, other tools, broken input and files outside the project get nothi
 ## Context evaluation
 
 Recall of the labelled targets in `eval/context/targets.json` within the default budget stays at the recorded baseline, and a labelled item outside the budget lowers it.
+
+## Episodes in context
+
+With sessions enabled, cached episodes that edited the target come last, newest first, with their quoted prompts; `--episodes 0` and disabled sessions leave the output as before.

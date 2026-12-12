@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { run, type Io } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
 import { createTgMcpServer } from '../src/commands/mcp-server.mjs';
@@ -94,6 +94,7 @@ it('removes a lat block left next to an existing tg block with --migrate', async
 // @tg: verifies:: [[tests/tg-agent#Migration from lat#Migration applied]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/tg-agent#Migration from lat#Migration applied]]
 // @tg: verifies:: [[openspec:tg-agent-integration#Migration from lat#Migration applied]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Claude Code registration#Other servers kept]]
 it('replaces the lat block, hooks and MCP entry with --write --migrate', async () => {
   const dir = project();
   writeFileSync(join(dir, 'CLAUDE.md'), '# Mine\n\nKeep me.\n\n%% lat:begin %%\nRun `lat search`.\n%% lat:end %%\n\nAfter.\n');
@@ -138,6 +139,24 @@ it('the prompt hook reminds, expands refs and adds search hits', async () => {
   expect(ctx.additionalContext).toContain('Search results for the user prompt');
 });
 
+// @tg: verifies:: [[openspec:tg-agent-integration#Prompt hook stays offline#Provider configured]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Prompt hook stays offline#No store yet]]
+// @lat: [[tests/tg-agent#Agent hooks#Prompt hook offline]]
+it('the prompt hook searches lexically with a provider configured, makes no request and creates no store', async () => {
+  const dir = project();
+  const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network in a hook'));
+  try {
+    let out = '';
+    const code = await run(['hook', 'claude', 'UserPromptSubmit'], { cwd: dir, out: (t) => (out += t), err: () => undefined, env: { TG_EMBED_PROVIDER: 'openai', OPENAI_API_KEY: 'test' }, stdin: () => JSON.stringify({ prompt: 'the token expiry' }) });
+    expect(code).toBe(0);
+    expect(out).toContain('Search results for the user prompt');
+    expect(fetch).not.toHaveBeenCalled();
+    expect(existsSync(join(dir, '.tg/graph.lbug'))).toBe(false);
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
 // @tg: verifies:: [[tests/tg-agent#Agent hooks#Internal failure]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/tg-agent#Agent hooks#Internal failure]]
 // @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Internal failure]]
@@ -170,6 +189,7 @@ it('writes Cursor rules and skills and no Cursor hook configuration', async () =
 // @lat: [[tests/tg-agent#MCP server#Cypher over docs and code]]
 // @tg: verifies:: [[openspec:tg-agent-integration#MCP server#Cypher over docs and code]]
 // @tg: verifies:: [[openspec:tg-agent-integration#MCP server#Tool names]]
+// @tg: verifies:: [[openspec:tg-agent-integration#MCP server#Session tools gated]]
 it('serves the tools over MCP and tg_cypher returns the tagged result contract', async () => {
   const dir = project();
   mkdirSync(join(dir, 'Types'));
@@ -202,10 +222,10 @@ it('serves the tools over MCP and tg_cypher returns the tagged result contract',
 // @tg: verifies:: [[tests/tg-agent#Bundled skills#Skills installed]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/tg-agent#Bundled skills#Skills installed]]
 // @tg: verifies:: [[openspec:tg-agent-integration#Bundled skills#Skills installed]]
-it('installs all seven skills for Claude Code', async () => {
+it('installs all eight skills for Claude Code', async () => {
   const dir = project();
   await tg(dir, ['init', '--write']);
-  for (const name of ['tg-docs', 'tg-graph', 'tg-trace', 'tg-impact', 'tg-audit', 'tg-migrate', 'tg-team']) expect(read(dir, `.claude/skills/${name}/SKILL.md`)).toContain(`name: ${name}`);
+  for (const name of ['tg-docs', 'tg-graph', 'tg-trace', 'tg-impact', 'tg-audit', 'tg-migrate', 'tg-team', 'tg-harvest']) expect(read(dir, `.claude/skills/${name}/SKILL.md`)).toContain(`name: ${name}`);
 });
 
 // @tg: verifies:: [[tests/tg-agent#Team ontology#Team ontology printed]] {since: "2026-11-18", level: unit}
@@ -308,7 +328,7 @@ it('writes only skills and OpenSpec patches with --skills-only', async () => {
   writeFileSync(join(dir, 'CLAUDE.md'), '%% lat:begin %%\nlat block\n%% lat:end %%\n');
   const r = await tg(dir, ['init', '--skills-only', '--write', '--json']);
   const paths = (JSON.parse(r.out) as { changes: { path: string }[] }).changes.map((c) => c.path);
-  expect(paths.length).toBe(9);
+  expect(paths.length).toBe(10);
   expect(paths.every((p) => p.startsWith('.claude/skills/') || p.startsWith('.claude/commands/'))).toBe(true);
   expect(read(dir, 'CLAUDE.md')).toBe('%% lat:begin %%\nlat block\n%% lat:end %%\n');
   expect(existsSync(join(dir, '.claude/settings.json'))).toBe(false);
@@ -348,6 +368,7 @@ it('installs the ontology note, schema in Types/ and templates, and the project 
 
 // @tg: verifies:: [[tests/tg-agent#Code ontology#Ontology kept on re-run]] {since: "2026-10-06", level: unit}
 // @lat: [[tests/tg-agent#Code ontology#Ontology kept on re-run]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Code ontology install#Existing ontology kept]]
 it('does not overwrite an edited ontology note on a later init', async () => {
   const dir = project();
   await tg(dir, ['init', '--write']);
@@ -359,6 +380,7 @@ it('does not overwrite an edited ontology note on a later init', async () => {
 
 // @tg: verifies:: [[tests/tg-agent#Code ontology#Ontology opt-out]] {since: "2026-10-06", level: unit}
 // @lat: [[tests/tg-agent#Code ontology#Ontology opt-out]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Code ontology install#Opt out]]
 it('leaves the ontology out with --no-ontology', async () => {
   const dir = project();
   await tg(dir, ['init', '--write', '--no-ontology']);

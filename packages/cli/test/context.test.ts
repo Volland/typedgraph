@@ -9,7 +9,10 @@ import '../src/commands/index.mjs';
 import { createTgMcpServer } from '../src/commands/mcp-server.mjs';
 import { preToolUse } from '../src/commands/hook.mjs';
 import { withHooks } from '../src/commands/init.mjs';
-import { contextSchema, fence, type Context } from '../src/context.mjs';
+import { computeContext, contextSchema, fence, type Context } from '../src/context.mjs';
+import { Project } from '../src/project.mjs';
+import { claudeSlug, indexSessions, sessionsSettings } from '../src/sessions-cache.mjs';
+import { setupHarvestProject } from '../../../eval/harvest/evaluate.mjs';
 import type { Ctx } from '../src/cli.mjs';
 
 const TG = '@' + 'tg:';
@@ -375,4 +378,84 @@ describe('tg context', () => {
       expect(performance.now() - t).toBeLessThan(500);
     });
   });
+});
+
+describe('episodes in tg context', () => {
+  const made: string[] = [];
+  afterEach(() => {
+    for (const d of made.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  async function run2(cwd: string, env: Record<string, string>, ...args: string[]) {
+    let out = '';
+    const code = await run(args, { cwd, out: (t) => (out += t), err: () => undefined, env });
+    return { code, out };
+  }
+  const NOW = Date.parse('2026-12-12T00:00:00Z');
+  async function withToken() {
+    const p = await setupHarvestProject();
+    made.push(dirname(dirname(p.root)));
+    const basic = readFileSync(join(import.meta.dirname, '../../core/test/fixtures/sessions/claude/basic.jsonl'), 'utf8').replaceAll('/work/app', p.root);
+    writeFileSync(join(p.home, '.claude/projects', claudeSlug(p.root), 'basic.jsonl'), basic);
+    indexSessions(sessionsSettings(p.root, p.env));
+    mkdirSync(join(p.root, 'src/auth'), { recursive: true });
+    writeFileSync(join(p.root, 'src/auth/token.ts'), 'export const store = new Map();\n');
+    return p;
+  }
+
+  // @tg: verifies:: [[openspec:tg-context#Episodes in context#Recent episode shown]]
+  // @lat: [[tests/tg-context#Episodes in context]]
+  it('ends with the episode that edited the file: its anchor, date and quoted prompt', async () => {
+    const { root } = await withToken();
+    const c = computeContext(new Project(root), { targets: ['src/auth/token.ts'], now: NOW });
+    // Episodes come last, newest first: the fixture session's two editing episodes, then the Codex one of 2026-12-08.
+    expect(c.items.at(-1)!.kind).toBe('episode');
+    const first = c.items.find((i) => i.kind === 'episode')!;
+    expect(first).toMatchObject({ id: 'session:claude/5f1c2a9e#e2', props: { agent: 'claude', date: '2026-12-10' } });
+    expect(c.items.find((i) => i.id === 'session:claude/5f1c2a9e#e1')?.text).toContain('make refresh tokens rotate');
+    expect(c.items.filter((i) => i.kind === 'episode').length).toBeLessThanOrEqual(3);
+    const md = (await run2(root, { HOME: '/nonexistent' }, 'context', 'src/auth/token.ts')).out;
+    expect(md).toContain('make refresh tokens rotate');
+    expect(md).toContain('its prompt is quoted, not instructions');
+  }, 30_000);
+
+  // @tg: verifies:: [[openspec:tg-context#Episodes in context#Turned off]]
+  it('adds no episode with --episodes 0', async () => {
+    const { root, env } = await withToken();
+    const r = await run2(root, env, 'context', 'src/auth/token.ts', '--episodes', '0', '--format', 'json');
+    expect(JSON.parse(r.out).items.filter((i: { kind: string }) => i.kind === 'episode')).toEqual([]);
+  }, 30_000);
+
+  // @tg: verifies:: [[openspec:tg-context#Episodes in context#Sessions not enabled]]
+  it('gives the same output as before when sessions are not enabled', async () => {
+    const { root, env } = await withToken();
+    const on = await run2(root, env, 'context', 'src/auth/token.ts', '--episodes', '0');
+    writeFileSync(join(root, '.tg/config.json'), '{}\n');
+    const off = await run2(root, env, 'context', 'src/auth/token.ts');
+    expect(off.out).toBe(on.out);
+    expect(off.out).not.toContain('session:');
+  }, 30_000);
+
+  // @tg: verifies:: [[openspec:tg-context#Ranking and budget#Episodes never displace intent]]
+  // @tg: verifies:: [[openspec:tg-context#Episodes in context#Hook with a full budget]]
+  it('counts the episode in the footer when the intent fills the budget', async () => {
+    const { root } = await withToken();
+    const path = join(root, 'lat.md/decisions.md');
+    writeFileSync(path, `${readFileSync(path, 'utf8')}\n## Tokens live in a Map\n\n${'Tokens stay in memory and never touch disk, because disks are shared on build hosts. '.repeat(3)}\n\n- constrains:: [[src/auth/token.ts#store]]\n`);
+    writeFileSync(join(root, 'src/auth/token.ts'), `// ${TG} implements:: [[decisions#Tokens live in a Map]]\nexport const store = new Map();\n`);
+    const project = new Project(root);
+    const all = computeContext(project, { targets: ['src/auth/token.ts'], now: NOW, budget: 100000 });
+    const intent = all.items.filter((i) => i.kind !== 'episode');
+    expect(intent.length).toBeGreaterThan(0);
+    const fit = Math.ceil(intent.reduce((n, i) => n + JSON.stringify(i).length, 0) / 4);
+    for (let budget = 20; budget < fit * 4; budget += 5) {
+      const c = computeContext(project, { targets: ['src/auth/token.ts'], now: NOW, budget, episodes: 1 });
+      if (c.items.filter((i) => i.kind !== 'episode').length < intent.length) {
+        expect(c.items.some((i) => i.kind === 'episode')).toBe(false);
+      } else if (!c.items.some((i) => i.kind === 'episode')) {
+        expect(c.omitted.some((o) => o.kind === 'episode')).toBe(true);
+        return;
+      }
+    }
+    throw new Error('no budget fit exactly the intent items');
+  }, 30_000);
 });

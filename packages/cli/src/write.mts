@@ -7,6 +7,10 @@ import {
   checkDocuments,
   checkLattice,
   edgeInsertion,
+  evidenceBlock,
+  evidenceInsertion,
+  isSessionTarget,
+  resolveAnchor,
   formatProps,
   insertLines,
   isEdgeOrHeadingLine,
@@ -28,6 +32,7 @@ import { checkOntology } from './commands/ontology.mjs';
 import { resolveTemplatesFolder } from './config.mjs';
 import { unifiedDiff } from './diff.mjs';
 import { Project } from './project.mjs';
+import { anchorSessions, readManifest, readTurns } from './sessions-cache.mjs';
 
 // ---- output schema ------------------------------------------------------------------------------------------------
 
@@ -111,6 +116,37 @@ function edgeLine(spec: string): string {
   const r = parseEdges(`- ${text}\n`);
   if (r.edges.length !== 1 || r.diagnostics.length) throw new WriteInputError(`not one typed edge: ${JSON.stringify(spec)}; write it as type:: [[target]] {props}`);
   return `- ${text}`;
+}
+
+// ---- evidence -----------------------------------------------------------------------------------------------------
+
+/** Text redaction leaves behind; a quote holding one quotes nothing a person said. */
+const REDACTION_MARK = /\[(?:redacted:[\w-]+|dropped:[^\]]*|private)\]/;
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+
+/** True for an edge line whose target is a `session:` anchor: it belongs in the evidence block. */
+export function isEvidenceLine(line: string): boolean {
+  const e = parseEdges(`${line}\n`).edges[0];
+  return !!e && isSessionTarget(e.subpath ? `${e.target}#${e.subpath}` : e.target);
+}
+
+/**
+ * Check an evidence edge line before it is written: a quote is required, may not hold a redaction marker, and, when
+ * the anchor's session is cached here, must occur in the cited turns (case and runs of whitespace ignored).
+ */
+// @tg: implements:: [[openspec:tg-sessions#Evidence writes]]
+export function verifyEvidence(root: string, line: string): void {
+  const e = parseEdges(`${line}\n`).edges[0]!;
+  const anchor = e.subpath ? `${e.target}#${e.subpath}` : e.target;
+  const quote = e.props.quote;
+  if (typeof quote !== 'string' || !quote.trim()) throw new WriteInputError(`evidence ${anchor} needs a quote: the words of the cited turn, as {quote: "..."}`);
+  if (quote.length > 200) throw new WriteInputError(`the quote of ${anchor} is ${quote.length} characters; keep it to 200`);
+  if (REDACTION_MARK.test(quote)) throw new WriteInputError(`the quote of ${anchor} holds a redaction marker; quote words a person can read, not redacted text`);
+  const r = resolveAnchor(anchor, anchorSessions(readManifest(root)));
+  if (r.kind === 'invalid' || r.kind === 'range' || r.kind === 'ambiguous') throw new WriteInputError(`${anchor}: ${r.message}`);
+  if (r.kind !== 'ok') return;
+  const turns = readTurns(root, r.session.agent, r.session.id).filter((t) => t.n >= r.from && t.n <= r.to);
+  if (!turns.some((t) => norm(t.text).includes(norm(quote)))) throw new WriteInputError(`the quote is not in ${anchor}; quote the turn's own words (run tg sessions show ${anchor})`);
 }
 
 // ---- scope --------------------------------------------------------------------------------------------------------
@@ -201,7 +237,10 @@ function indexEntry(project: Project, path: string, type: string): PlannedFile {
 export function planRecord(project: Project, o: RecordOptions): Plan {
   const title = checkTitle(o.title);
   const summary = checkSummary(o.summary);
-  const edges = (o.edges ?? []).map(edgeLine);
+  const all = (o.edges ?? []).map(edgeLine);
+  const evidence = all.filter(isEvidenceLine);
+  for (const e of evidence) verifyEvidence(project.root, e);
+  const edges = all.filter((e) => !isEvidenceLine(e));
   if (o.proposedBy !== undefined) edges.push(`- proposed_by:: [[${bareTarget(o.proposedBy)}]]`);
   const type = o.type.trim();
   const path = placeRecord(project, type, o.file);
@@ -218,7 +257,7 @@ export function planRecord(project: Project, o: RecordOptions): Plan {
 
   const template = project.text(`${resolveTemplatesFolder(project.root, undefined).folder}${type}.md`);
   const body = o.body !== undefined ? o.body : template ? shapeTemplate(template, title, depth) : '';
-  const block = sectionBlock(depth, title, summary, edges, body);
+  const block = sectionBlock(depth, title, summary, edges, evidence.length ? [evidenceBlock(evidence.map((e) => e)), body].filter((x) => x.trim()).join('\n\n') : body);
   const files: PlannedFile[] = [];
   if (before === null) {
     const stem = basename(path, '.md');
@@ -263,7 +302,9 @@ export function planLink(project: Project, o: LinkOptions): Plan {
   if (parseEdges(own).edges.some((e) => key(e) === key(wanted))) {
     return { command: 'link', files: [], findings: [], noop: `${section.id} already has ${line.slice(2)}`, title: null, section: section.id };
   }
-  const ins = edgeInsertion(before, section.startLine, end, line);
+  const evidence = isEvidenceLine(line);
+  if (evidence) verifyEvidence(project.root, line);
+  const ins = evidence ? evidenceInsertion(before, section.startLine, end, line) : edgeInsertion(before, section.startLine, end, line);
   return { command: 'link', files: [{ path: section.filePath, before, after: insertLines(before, ins.after, ins.lines) }], findings: [], noop: null, title: null, section: section.id };
 }
 

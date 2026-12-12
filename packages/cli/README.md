@@ -163,12 +163,23 @@ The relations come from your ontology, the cue words from the sentence (`because
 | `tg validate` | Check a notes vault against its schema notes, with JSON or SARIF for CI |
 | `tg schema export` / `import` | Exchange schemas with RDF tools as SHACL, or as an OWL 2 ontology with `--format owl` |
 | `tg export` / `import` | Move notes between an Obsidian vault and a `lat.md/` folder or an OKF bundle |
+| `tg sessions` | Opt in to reading this project's Claude Code and Codex transcripts into a local, redacted cache; list, show and search them |
+| `tg harvest` | Candidate decisions and constraints from cached sessions that the docs lack, each with a quote and a dry-run `tg record` |
 | `tg mcp` | MCP server over stdio for any agent |
 | `tg hook` | Agent hook handler (installed by `tg init`) |
 
 Every command takes `--json`. Exit code 0 means clean, 1 means findings, 2 means a usage error.
 
 The ontology lives in `Types/` unless you say otherwise: commands that read or write it (`cypher`, `ontology`, `validate`, `schema`, `migrate`, `init`, `upgrade`) take `--schema-folder dir`, and without the flag read `schemaFolder` from `.tg/config.json`. `tg init --schema-folder Ontology` records it there for you.
+
+## Agent sessions and privacy
+
+Reading agent transcripts is off until you run `tg sessions enable` in a project.
+
+- **What is read:** the Claude Code transcripts in `~/.claude/projects/` and the Codex rollouts in `~/.codex/sessions/` whose working folder is this project, and nothing else.
+- **Where it is stored:** a redacted copy in `.tg/sessions/`, which `tg sessions enable` adds to `.tg/.gitignore`. Tokens, keys, passwords in URLs, reads of `.env` files and the output of commands that print them are removed before anything is written. Put `tg:no-index` in a prompt to keep a session out, or `tg:private` to keep only an episode's tool names and files.
+- **What never leaves the machine:** the cache and the transcripts. No command uploads them, no export or embedding includes them, and the graph holds session nodes only when you ask with `tg cypher --sessions`. What reaches git is the quote a person chose to record in an evidence block.
+- **Turning it off:** `tg sessions enable --off` removes the setting and the hooks. `rm -rf .tg/sessions` deletes the cache, and `tg sessions prune --older-than <days>` deletes the sessions that ended before then.
 
 ## The rest of Typed Graph
 

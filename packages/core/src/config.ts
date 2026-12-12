@@ -39,7 +39,47 @@ export interface TgConfig {
    * complete or repair what they say, such as writing the missing end of an inverse edge.
    */
   sync?: SyncConfig;
+  /**
+   * Agent session transcripts (Claude Code, Codex) read as evidence for typed intent. Off until `enabled` is true:
+   * nothing reads a transcript before then, and the cache in `.tg/sessions/` never leaves the machine.
+   */
+  sessions?: SessionsConfig;
+  /** How `tg harvest` finds candidate intent in cached sessions. */
+  harvest?: HarvestConfig;
 }
+
+/** The `sessions` object of `.tg/config.json`: whether and how tg reads agent session transcripts. */
+export interface SessionsConfig {
+  /**
+   * Read this project's agent transcripts into the local cache. The team agrees to it by committing it; each machine
+   * still indexes only its own transcripts.
+   * @default false
+   */
+  enabled?: boolean;
+  /** The agents whose transcripts are read. */
+  agents?: ('claude' | 'codex')[];
+  /** The folder of Claude Code's project transcripts, in place of `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects`. */
+  claudeDir?: string;
+  /** The folder of Codex sessions, in place of `$CODEX_HOME/sessions` or `~/.codex/sessions`. */
+  codexDir?: string;
+  /** Regular expressions whose matches are replaced by `[redacted:project]` before anything is cached. */
+  redact?: string[];
+  /** File name globs whose reads are dropped whole, beside `.env*`, `*.pem`, `*.key`, `id_rsa*` and `id_ed25519*`. */
+  dropFiles?: string[];
+}
+
+/** The `harvest` object of `.tg/config.json`: how candidate intent is found in cached sessions. */
+export interface HarvestConfig {
+  /** Extra phrases per detector, such as `{"phrase": ["we agreed"]}`; matched case-insensitively. */
+  phrases?: Record<string, string[]>;
+  /** Detectors to run; all of them when absent. */
+  detectors?: ('rejected' | 'correction' | 'unapplied-record' | 'revert' | 'phrase' | 'term')[];
+  /** The `proposed_by` target of suggested records, such as `team#Claude`. */
+  proposedBy?: string;
+}
+
+/** The detectors `tg harvest` runs, strongest first. */
+export const HARVEST_DETECTORS = ['rejected', 'correction', 'unapplied-record', 'revert', 'phrase', 'term'] as const;
 
 /**
  * The `parser` object of `.tg/config.json`: how notes are read into the graph. Its options change what the graph
@@ -177,6 +217,14 @@ export function checkConfig(raw: RawTgConfig): { config: TgConfig; error: string
     const sync = checkSync(raw.sync, errors);
     if (sync) config.sync = sync;
   }
+  if (raw.sessions !== undefined) {
+    const sessions = checkSessions(raw.sessions, errors);
+    if (sessions) config.sessions = sessions;
+  }
+  if (raw.harvest !== undefined) {
+    const harvest = checkHarvest(raw.harvest, errors);
+    if (harvest) config.harvest = harvest;
+  }
   return { config, error: errors.length ? errors.join('; ') : null };
 }
 
@@ -229,6 +277,65 @@ function checkInverseEdges(raw: unknown, errors: string[]): InverseEdgesConfig |
   return inverse as InverseEdgesConfig;
 }
 
+const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
+
+/** The checked `sessions` object, null when it is not an object; each broken key is reported and left out. */
+function checkSessions(raw: unknown, errors: string[]): SessionsConfig | null {
+  const at = `${TG_CONFIG_PATH}: "sessions`;
+  if (!isObject(raw)) {
+    errors.push(`${at}" must be an object`);
+    return null;
+  }
+  const out: SessionsConfig = {};
+  if (raw.enabled !== undefined) {
+    if (typeof raw.enabled === 'boolean') out.enabled = raw.enabled;
+    else errors.push(`${at}.enabled" must be true or false`);
+  }
+  if (raw.agents !== undefined) {
+    if (isStrings(raw.agents) && raw.agents.every((a) => a === 'claude' || a === 'codex')) out.agents = raw.agents as ('claude' | 'codex')[];
+    else errors.push(`${at}.agents" must be a list of claude and codex`);
+  }
+  for (const key of ['claudeDir', 'codexDir'] as const) {
+    if (raw[key] === undefined) continue;
+    if (typeof raw[key] === 'string' && (raw[key] as string).trim()) out[key] = raw[key] as string;
+    else errors.push(`${at}.${key}" must be a folder path`);
+  }
+  if (raw.redact !== undefined) {
+    const bad = isStrings(raw.redact) ? raw.redact.find((r) => { try { new RegExp(r); return false; } catch { return true; } }) : null;
+    if (!isStrings(raw.redact)) errors.push(`${at}.redact" must be a list of regular expressions`);
+    else if (bad !== undefined && bad !== null) errors.push(`${at}.redact" holds an invalid regular expression: ${bad}`);
+    else out.redact = raw.redact;
+  }
+  if (raw.dropFiles !== undefined) {
+    if (isStrings(raw.dropFiles)) out.dropFiles = raw.dropFiles;
+    else errors.push(`${at}.dropFiles" must be a list of file name globs`);
+  }
+  return out;
+}
+
+/** The checked `harvest` object, null when it is not an object; each broken key is reported and left out. */
+function checkHarvest(raw: unknown, errors: string[]): HarvestConfig | null {
+  const at = `${TG_CONFIG_PATH}: "harvest`;
+  if (!isObject(raw)) {
+    errors.push(`${at}" must be an object`);
+    return null;
+  }
+  const out: HarvestConfig = {};
+  if (raw.phrases !== undefined) {
+    if (isObject(raw.phrases) && Object.values(raw.phrases).every(isStrings)) out.phrases = raw.phrases as Record<string, string[]>;
+    else errors.push(`${at}.phrases" must map detector names to lists of phrases`);
+  }
+  if (raw.detectors !== undefined) {
+    if (isStrings(raw.detectors) && raw.detectors.every((d) => (HARVEST_DETECTORS as readonly string[]).includes(d))) out.detectors = raw.detectors as HarvestConfig['detectors'];
+    else errors.push(`${at}.detectors" must be a list of ${HARVEST_DETECTORS.join(', ')}`);
+  }
+  if (raw.proposedBy !== undefined) {
+    if (typeof raw.proposedBy === 'string' && raw.proposedBy.trim()) out.proposedBy = raw.proposedBy.trim();
+    else errors.push(`${at}.proposedBy" must be a section id`);
+  }
+  return out;
+}
+
 /** True for a JSON object: not null, not an array. */
 function isObject(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
@@ -255,7 +362,7 @@ export function parseConfig(text: string | null): { config: TgConfig; error: str
 }
 
 /** A patch of the stored config: any key, at any depth, may be left out. */
-export type TgConfigPatch = Omit<Partial<TgConfig>, 'parser' | 'sync'> & { parser?: Partial<ParserConfig>; sync?: { inverseEdges?: Partial<InverseEdgesConfig> } };
+export type TgConfigPatch = Omit<Partial<TgConfig>, 'parser' | 'sync' | 'sessions' | 'harvest'> & { parser?: Partial<ParserConfig>; sync?: { inverseEdges?: Partial<InverseEdgesConfig> }; sessions?: Partial<SessionsConfig>; harvest?: Partial<HarvestConfig> };
 
 /**
  * The stored config with `patch` merged in, keeping every other key and their order. Objects such as `parser` and `sync` are

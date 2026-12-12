@@ -343,7 +343,9 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
     // A node of a subtype is a node of each of its supertypes, so `from: LegalEntity` accepts a Person.
     const [starts, ends] = canonical.reversed ? [et.to, et.from] : [et.from, et.to];
     const from = writtenTypesOf(graph, graph.node(e.source));
-    const to = writtenTypesOf(graph, graph.node(e.target));
+    // A session anchor not cached here ends at a `SessionRef` placeholder, which stands for the Session or Episode it names.
+    const writtenTo = writtenTypesOf(graph, graph.node(e.target));
+    const to = writtenTo.includes('SessionRef') ? [/#e\d+|#t\d+/.test(e.target) ? 'Episode' : 'Session'] : writtenTo;
     if (starts && from.length && !withSupertypes(from, set).some((t) => starts.includes(t))) push('wrong-source', st`'${st.edge(e.type)}' starts at ${types(starts, ' or ')}, not ${types(from)}`);
     if (ends && to.length && !withSupertypes(to, set).some((t) => ends.includes(t))) push('wrong-target', st`'${st.edge(e.type)}' ends at ${types(ends, ' or ')}, not ${types(to)}`);
     const props = new Map(et.properties.map((p) => [p.name, p]));

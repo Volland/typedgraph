@@ -1,6 +1,6 @@
 ---
 type: Decision
-openspec: [code-layer, lat-resolver, lat-vault-integration, schema-notes, spec-frameworks, symbol-provider, tg-agent-integration, tg-annotations, tg-check, tg-cli, tg-context, tg-drift, tg-impact, tg-review, tg-search, tg-trace, tg-upgrade, tg-validate, tg-write]
+openspec: [code-layer, lat-resolver, lat-vault-integration, schema-notes, spec-frameworks, symbol-provider, tg-agent-integration, tg-annotations, tg-check, tg-cli, tg-context, tg-drift, tg-impact, tg-review, tg-search, tg-trace, tg-upgrade, tg-validate, tg-write, tg-sessions, tg-harvest]
 ---
 # CLI
 
@@ -206,19 +206,21 @@ The queries in `eval/search/queries.json` are identifiers, keywords, paraphrases
 
 ## Agent integration
 
-`tg init`, `gen`, `hook` and `mcp` match lat.md's agent layer and add `cypher` and `edges` over the section graph, six bundled skills and tg steps in OpenSpec's own skills.
+`tg init`, `gen`, `hook` and `mcp` match lat.md's agent layer and add `cypher` and `edges` over the section graph, eight bundled skills and tg steps in OpenSpec's own skills.
 
 `tg init` sets up one or more coding agents from `--agent` (comma-separated `claude`, `codex`, `cursor`, `github-copilot`, `opencode`, `kilocode`, `pi`, `oh-my-pi`, `agents`, OpenSpec's ids) and any of five parts from `--only` or `--skip`: `instructions`, `hooks`, `skills`, `specs` (formerly `openspec`, still accepted) and `ontology` (`packages/cli/src/commands/init.mts`, `agents.mts`). The `specs` part runs the spec framework step described in [[cli#Spec frameworks]].
 
 In a terminal, without `--json` or `--yes`, it is a small setup TUI (`packages/cli/src/tui.mts`, reached through the optional `Io.choose` and `Io.ask` that `main.mts` provides only when stdin and stdout are terminals): an arrow-key checklist of agents with the detected ones ticked, a checklist of parts (all ticked), the docs folder choice, the spec frameworks checklist, an installer choice per missing framework and an integrations checklist, then the files are written and listed. Agents are detected from their folders and instruction files and from the `openspec-*` skill folders OpenSpec writes. Each agent's skills go to its own folder (`.claude/skills`, `.agents/skills` shared by Codex and generic agents, `.cursor/skills`, `.github/skills`, `.opencode/skills`, `.kilocode/skills`, `.pi/skills`, `.omp/skills`), written once per folder; Claude Code gets `CLAUDE.md`, Cursor `.cursor/rules/tg.mdc`, the rest one `AGENTS.md` block. Hooks and MCP registration stay Claude Code only.
 
-`tg init` writes by default and lists each file it created or updated; `--dry-run` prints the diff instead and writes nothing, and `--write` is accepted for older scripts and changes nothing. Outside a terminal nothing is asked: detected agents (or Claude Code) and all parts are used. The managed block is bounded by `%% tg:begin %%` markers so re-runs replace only it; an existing `lat:begin` block is replaced only with `--migrate`, which also swaps `lat hook claude` hooks and the `lat` MCP entry. `--agent` picks Claude Code (CLAUDE.md, `.claude/settings.json` hooks, `.mcp.json`, skills), `agents` (AGENTS.md) or `cursor`. Templates and skills are markdown files in `packages/cli/templates/`, bundled as text. For Claude Code, `init` installs the skills `tg-docs` (lat.md maintenance), `tg-graph` (Cypher over the section graph), `tg-trace` (linking OpenSpec requirements to code, tests and docs), `tg-impact` (what a code change touches, before and after) `tg-audit` (specs against code, classified as stale spec, code bug or open decision) `tg-migrate` (finishing a [[cli#Migration]] by resolving the links `tg migrate` left plain) and `tg-team` (the team map: who owns, knows and decided what, and which agent acts for whom, routing a "why" to the people who can answer it). The team ontology the `tg-team` skill uses is opt-in: `tg gen team-types.md` prints it (`packages/cli/templates/ontology/team-types.md`) with `Member`, `Team` and `TeamAgent` (names no gallery ontology declares, so a note can be `[Person, Member]` or `[Agent, TeamAgent]`), edges such as `owns`, `knows_about`, `acts_for` and a `decided_by` that ends only at a `Member`, so an agent can propose but `tg ontology check` refuses it as the decider. `tg init` never writes it, and the skill asks before saving it as `Types/team-types.md`. When OpenSpec's propose, apply, archive or explore skills exist in a selected agent's skills folder (`<skills>/openspec-*/SKILL.md`), or Claude Code's `/opsx` commands do, `withOpenspecBlock` in `packages/cli/src/commands/init.mts` appends the matching block from `packages/cli/templates/openspec/` between `<!-- tg:begin -->` and `<!-- tg:end -->` and replaces only that block later, so `openspec update` followed by `tg init --write` restores it. When `openspec/config.yaml` exists, `withOpenspecRules` in `packages/cli/src/commands/openspec-config.mts` adds the rules in `packages/cli/templates/openspec/config-rules.md` to its `rules` for `proposal`, `specs`, `design` and `tasks`, prefixed `tg:` so later runs replace only them, keeping other rules and comments through the `yaml` document API. OpenSpec injects these rules into what it generates, so its task lists ask for `implements` and `verifies` annotations, `openspec:` frontmatter in the lat.md docs and a closing `tg check` (with the `lat` integration below, `lat check` too) and `tg trace`. The bundled templates ask for `lat check` wherever they ask for `tg check` only for projects that use the `lat` integration, which keeps them passing lat.md's own validator too. The `github-action` integration writes `.github/workflows/typed-graph.yml` instead, described in [[publishing#GitHub Action]]. `tg init --integrations lat,github-action|none` chooses them (`INTEGRATIONS` in `packages/cli/src/integrations.mts`); without the flag a terminal run shows an integrations checklist after the spec frameworks, apart from the parts so `--only` and `--skip` leave it alone, and otherwise the integrations the project already uses are kept, none for a new project. The templates mark the text an integration adds as `{{if:lat-integration}}...{{end}}`, with `{{if:lat-integration}}...{{else}}...{{end}}` where the count of checks that must pass changes; `renderConditions` in `packages/cli/src/template-conditions.mts` keeps or drops each section for every generated text (`forIntegrations`), removes lines that hold only a marker, and rejects unknown conditions, stray markers and nesting. `detectIntegrations` reads the choice back from the generated instructions and tg skills, so a re-run keeps it and `tg upgrade`, `tg gen` (which also takes `--integrations`) and the hooks follow it. `--no-openspec` skips the patches and rules and `--skills-only` sets up nothing but the `skills` and `openspec` parts. `tg gen` prints every skill and block. `tg hook claude UserPromptSubmit|Stop` and `cursor stop` follow lat's JSON protocol, accept the prompt as `prompt` or `user_prompt`, search lexically only (no network in a hook), flag a stale lat.md after 5 or more changed code lines, and always exit 0.
+`tg init` writes by default and lists each file it created or updated; `--dry-run` prints the diff instead and writes nothing, and `--write` is accepted for older scripts and changes nothing. Outside a terminal nothing is asked: detected agents (or Claude Code) and all parts are used. The managed block is bounded by `%% tg:begin %%` markers so re-runs replace only it; an existing `lat:begin` block is replaced only with `--migrate`, which also swaps `lat hook claude` hooks and the `lat` MCP entry. `--agent` picks Claude Code (CLAUDE.md, `.claude/settings.json` hooks, `.mcp.json`, skills), `agents` (AGENTS.md) or `cursor`. Templates and skills are markdown files in `packages/cli/templates/`, bundled as text. For Claude Code, `init` installs the skills `tg-docs` (lat.md maintenance), `tg-graph` (Cypher over the section graph), `tg-trace` (linking OpenSpec requirements to code, tests and docs), `tg-impact` (what a code change touches, before and after) `tg-audit` (specs against code, classified as stale spec, code bug or open decision) `tg-migrate` (finishing a [[cli#Migration]] by resolving the links `tg migrate` left plain) `tg-team` (the team map: who owns, knows and decided what, and which agent acts for whom, routing a "why" to the people who can answer it) and `tg-harvest` (turning `tg harvest` candidates into dry-run records with quoted evidence, see [[cli#Harvest]]). The team ontology the `tg-team` skill uses is opt-in: `tg gen team-types.md` prints it (`packages/cli/templates/ontology/team-types.md`) with `Member`, `Team` and `TeamAgent` (names no gallery ontology declares, so a note can be `[Person, Member]` or `[Agent, TeamAgent]`), edges such as `owns`, `knows_about`, `acts_for` and a `decided_by` that ends only at a `Member`, so an agent can propose but `tg ontology check` refuses it as the decider. `tg init` never writes it, and the skill asks before saving it as `Types/team-types.md`. When OpenSpec's propose, apply, archive or explore skills exist in a selected agent's skills folder (`<skills>/openspec-*/SKILL.md`), or Claude Code's `/opsx` commands do, `withOpenspecBlock` in `packages/cli/src/commands/init.mts` appends the matching block from `packages/cli/templates/openspec/` between `<!-- tg:begin -->` and `<!-- tg:end -->` and replaces only that block later, so `openspec update` followed by `tg init --write` restores it. When `openspec/config.yaml` exists, `withOpenspecRules` in `packages/cli/src/commands/openspec-config.mts` adds the rules in `packages/cli/templates/openspec/config-rules.md` to its `rules` for `proposal`, `specs`, `design` and `tasks`, prefixed `tg:` so later runs replace only them, keeping other rules and comments through the `yaml` document API. OpenSpec injects these rules into what it generates, so its task lists ask for `implements` and `verifies` annotations, `openspec:` frontmatter in the lat.md docs and a closing `tg check` (with the `lat` integration below, `lat check` too) and `tg trace`. The bundled templates ask for `lat check` wherever they ask for `tg check` only for projects that use the `lat` integration, which keeps them passing lat.md's own validator too. The `github-action` integration writes `.github/workflows/typed-graph.yml` instead, described in [[publishing#GitHub Action]]. `tg init --integrations lat,github-action|none` chooses them (`INTEGRATIONS` in `packages/cli/src/integrations.mts`); without the flag a terminal run shows an integrations checklist after the spec frameworks, apart from the parts so `--only` and `--skip` leave it alone, and otherwise the integrations the project already uses are kept, none for a new project. The templates mark the text an integration adds as `{{if:lat-integration}}...{{end}}`, with `{{if:lat-integration}}...{{else}}...{{end}}` where the count of checks that must pass changes; `renderConditions` in `packages/cli/src/template-conditions.mts` keeps or drops each section for every generated text (`forIntegrations`), removes lines that hold only a marker, and rejects unknown conditions, stray markers and nesting. `detectIntegrations` reads the choice back from the generated instructions and tg skills, so a re-run keeps it and `tg upgrade`, `tg gen` (which also takes `--integrations`) and the hooks follow it. `--no-openspec` skips the patches and rules and `--skills-only` sets up nothing but the `skills` and `openspec` parts. `tg gen` prints every skill and block. `tg hook claude UserPromptSubmit|Stop` and `cursor stop` follow lat's JSON protocol, accept the prompt as `prompt` or `user_prompt`, search lexically only (no network in a hook), flag a stale lat.md after 5 or more changed code lines, and always exit 0.
 
 ### Write tools
 
 `tg mcp` also serves `tg_record` and `tg_link`, the only tools not marked read-only: a dry run unless `apply` is set, one write at a time, never `decided_by`, and `proposed_by` when started with `--proposed-by`.
 
 `tg init` adds `--proposed-by "[[agents#<name>]]"` to the MCP entry when the schema folder has the team ontology and exactly one section is typed `TeamAgent`. See [[cli#Agent writes]].
+
+With sessions enabled, an `evidenced_by` edge to a `session:` anchor goes into the section's evidence block, and the write is refused unless the cited turn holds the quote ([[cli#Sessions]]). The read-only tools `tg_sessions_search`, `tg_sessions_show` and `tg_harvest` are listed only then.
 
 ## Updates and upgrade
 
@@ -335,6 +337,8 @@ Every git call of Phase A goes through `packages/cli/src/git.mts` with an argume
 
 `computeContext` in `packages/cli/src/context.mts` starts from files, folders, `path#symbol`, lat.md sections, spec requirements or `--since <ref>` (the changed units of [[cli#Change impact]]), and walks a fixed set of named relations on `intentGraph`: `implements` and `verifies` out of the code; `constrains` and `contradicts` into the code and the intents; `motivated_by`, `supersedes` and `contradicts` out of what the code implements; scenarios with their verifying tests; and, when the ontology declares them, `decided_by`, `owns` and `knows_about`. Items rank by kind (a `must` constraint, implemented decisions, requirements, contradictions, other constraints, further decisions, superseded decisions, owners, scenarios and tests), then trust, hop count and id, and whole items fill the budget at four characters a token. JSON (`contextSchema`, `version: 1`) is the `outputSchema` of `tg_context`. `tg hook claude PreToolUse` (installed by `tg init` and `tg upgrade` for `Edit|Write|MultiEdit`) returns a file's context with budget 600 once per file and session, keyed in `.tg/cache/hook-context.json` by the hash of the text. `npm run eval:context` measures recall of labelled items in `eval/context/targets.json` against `baseline.json`.
 
+With sessions enabled, cached episodes that edited a target file in the last 90 days follow the intent items: at most 3 (`--episodes <n>`, `0` turns them off), newest first, each with its anchor, agent, date, quoted opening prompt and files, never tool output. They are read from the manifest through `.tg/cache/episodes.json`, rebuilt when the manifest changes. The edit hook adds at most one, only in room the intent left.
+
 ### Fixed walk over named relations
 
 The walk follows only the relations of the code ontology with their meaning, at most two hops from the code, never a free neighbourhood, so `references` noise stays out and the answer is stable as docs grow.
@@ -362,6 +366,8 @@ An item is `decided` with `decided_by` to a `Member`, `proposed` with only `prop
 The edit hook builds the same graph as `tg cypher`: about 1 s on this repository with its reference folders, under 500 ms on a 300-file project.
 
 A persistent scan cache keyed by file size and mtime is the next step for large repositories; the hook gives up silently after 2 s meanwhile.
+
+The episode tier costs little on top: with 200 cached sessions on this repository the hook's median over 15 runs was 1186 to 1196 ms against 1185 to 1189 ms without sessions, within the 50 ms allowed.
 
 - motivated_by:: [[cli#Change context#Fixed walk over named relations]] {weight: secondary, since: "0.36"}
 
@@ -442,6 +448,69 @@ Through MCP every write runs with `--no-decided-by`, and `tg mcp --proposed-by` 
 The refusal is a guard rail, not a boundary: an agent with file tools can still edit markdown. [[cli#Pull request review#Approval by handle]] is the gate that catches it.
 
 - motivated_by:: [[cli#Agent integration]] {weight: primary, since: "0.38", note: "the team ontology lets only a Member decide"}
+
+## Sessions
+
+`tg sessions` reads Claude Code and Codex transcripts into a local, redacted cache, so a section can cite the turn where its intent was said. Reading is opt-in per project.
+
+`packages/core/src/sessions/` reads both transcript formats into turns (`claude.ts`, `codex.ts`), cuts them into episodes at each prompt (`episodes.ts`), redacts them (`redact.ts`) and parses `session:<agent>/<id>[#e<n>|#t<n>|#t<n>-t<m>]` anchors (`anchor.ts`). The CLI side is `packages/cli/src/sessions-cache.mts` (settings, discovery, the `.tg/sessions/` manifest, turns, lock and prune), `sessions-view.mts` (show, search, list and status as quoted Markdown or JSON), `session-hooks.mts` and `commands/sessions.mts` with `enable`, `index`, `list`, `show`, `search`, `status` and `prune`. `tg sessions enable` sets `sessions.enabled` in `.tg/config.json`, ignores `sessions/` in `.tg/.gitignore` and registers `SessionEnd` and `SessionStart` hooks for Claude Code and Codex; `--ontology` writes `session-types.md` (`Session`, `Episode`, `evidenced_by`, `touched`, `part_of`) to the schema folder. Evidence lives in a `<!-- tg:evidence ... -->` block after the leading paragraph: core `parseEdges` reads edge lines only from such comments (with `evidence: true`), `tg check` reports a `session:` link anywhere else and an evidence line without a quote of at most 200 characters, and `evidenceNotes` reports an uncached anchor as info. `tg cypher --sessions` turns `SessionRef` placeholders into `Session` and `Episode` nodes.
+
+### Transcripts are evidence, never a source of truth
+
+A transcript says what was said, not what holds. A section stays the intent; a cited turn only backs it, and the cache can be deleted and rebuilt at any time.
+
+- motivated_by:: [[architecture#Source of truth]] {weight: primary, since: "0.39"}
+
+### Opt-in per project, local per machine
+
+A project turns reading on in its shared config, and each machine reads only its own transcripts. Nothing from a transcript reaches git except the quote a person chose to record.
+
+- motivated_by:: [[session-constraints#Transcripts hold secrets and personal data]] {weight: primary, since: "0.39"}
+
+### Evidence in an HTML-comment block
+
+Session links go in a `tg:evidence` comment, so lat.md's own validator never sees them; a probe confirmed `lat check` passes with such blocks.
+
+`tg` reads edges only from comments that open with `<!-- tg:evidence`, so links in other comments stay ignored.
+
+- motivated_by:: [[cli#Spec frameworks#Scheme per framework]] {weight: secondary, since: "0.39"}
+- motivated_by:: [[session-constraints#lat check rejects scheme links in prose]] {weight: primary, since: "0.39"}
+
+### The quote travels with the edge
+
+Each evidence edge carries the words it cites and their date, so a teammate without the transcript still reads the evidence. `tg record` and `tg link` check the quote against the cached turn.
+
+- motivated_by:: [[session-constraints#Claude Code deletes transcripts after 30 days]] {weight: primary, since: "0.39"}
+
+### Session nodes only on request
+
+The graph holds `SessionRef` placeholders unless `--sessions` asks for the cache, so every other command, export and embedding sees the same graph on every machine.
+
+- motivated_by:: [[cli#Sessions#Opt-in per project, local per machine]] {weight: primary, since: "0.39"}
+
+### Capture at SessionEnd
+
+The session end hook starts a detached index of that one session and returns at once; session start catches up when the cache is over a day old.
+
+- motivated_by:: [[session-constraints#Claude Code deletes transcripts after 30 days]] {weight: primary, since: "0.39"}
+
+## Harvest
+
+`tg harvest` lists candidate decisions, constraints and concepts found in cached sessions that no section records yet, each with its quote, files, outcome and a suggested dry-run command.
+
+`packages/core/src/sessions/detect.ts` runs six detectors on main-thread turns: `rejected` (a refused tool call followed by a reason), `correction` (a correction right after an edit it overlaps), `unapplied-record` (a `tg_record` dry run never applied), `revert` (a file restored, then edited another way), `phrase` (a decision phrase in a prompt, or in an assistant turn the user agreed to) and `term` (a definition). `packages/cli/src/harvest.mts` gives each candidate a stable `h-` id from its detector and turn, skips one already cited as evidence, adds `binds` from [[cli#Change context]], `similar` sections, the `outcome` of its code (`kept`, `changed` or `gone`) and a suggestion: `tg record` with an `evidenced_by` edge, or `tg link` for a possible duplicate. `tg harvest dismiss` keeps dismissals in `.tg/sessions/harvest.json`. `npm run eval:harvest` measures recall and precision on the synthetic transcripts in `eval/harvest/` and fails when a planted secret reaches the cache.
+
+### Harvest is deterministic; the skill judges
+
+The command only finds and ranks candidates from fixed rules, with no model. The `tg-harvest` skill reads the cited turns, drops what is not intent and proposes the rest as a dry run.
+
+- motivated_by:: [[cli#Agent writes#Agents propose, people decide]] {weight: primary, since: "0.39"}
+
+### Episodes rank last, prompts only
+
+Episodes in `tg context` come after every intent item and quote only the opening prompt, so they never push out intent and tool output never reaches a prompt.
+
+- motivated_by:: [[cli#Change context#Context is data]] {weight: primary, since: "0.39"}
 
 ## Pull request review
 

@@ -72,6 +72,7 @@ Tell the person who owns each decision or requirement the change touches.
 When you draft a decision:
 
 - Write it with `proposed_by:: [[agents#<your agent section>]] {session: "<pull request or session link>"}`. Through MCP, `tg_record` adds the `proposed_by` line itself when `tg mcp` runs with `--proposed-by` (which `tg init` sets when there is one `TeamAgent`); dry run first, then call again with `apply: true` and the base hash.
+- When the decision came out of an agent session, put the session anchor on the edge, `proposed_by:: [[agents#Claude]] {session: "session:claude/5f1c2a9e#e3"}`, and cite the turn itself in the section's evidence block (`evidenced_by:: [[session:…#t42]] {quote: "…"}`), so a reviewer can read what was said.
 - Never write `decided_by` pointing at an agent. The ontology only allows a `Member`, and `tg ontology check` reports anything else. The `tg_record` and `tg_link` tools refuse `decided_by` outright.
 - Leave `decided_by` for the person you act for. When they accept, they add `decided_by:: [[people#<name>]] {role: driver, date: <date>, assisted_by: "<agent>"}`. `assisted_by` is disclosure as data: routine, not a confession. Add `role: consulted` lines for the colleagues they asked.
 

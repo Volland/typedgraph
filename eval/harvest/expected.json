@@ -1,0 +1,11 @@
+{
+  "note": "Labelled candidates of the synthetic transcripts in eval/harvest/sessions/. A detected candidate matches a label by detector, session id prefix and kind. Every other candidate counts against precision.",
+  "candidates": [
+    { "detector": "rejected", "session": "a6000000", "kind": "Constraint" },
+    { "detector": "correction", "session": "a1000000", "kind": "Constraint" },
+    { "detector": "unapplied-record", "session": "a2000000", "kind": "Decision" },
+    { "detector": "revert", "session": "a3000000", "kind": "Decision" },
+    { "detector": "phrase", "session": "01b00000", "kind": "Decision", "possibleDuplicate": true },
+    { "detector": "term", "session": "a4000000", "kind": "Concept" }
+  ]
+}
