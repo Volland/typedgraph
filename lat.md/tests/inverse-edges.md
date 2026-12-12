@@ -91,6 +91,12 @@ With `deletionWinner` set to `declared` or `last-edited`, a lone end that source
 
 `tg inverses`, the command's former name, runs `tg sync` with the same output and exit code, and `tg sync --help` and `tg help inverses` list it on an `Aliases:` line.
 
+## tg inverses options from the config
+
+`tg inverses` reads frontmatter links as edges when the vault's `.tg/config.json` sets `parser.frontmatterEdges`, and not with `--no-frontmatter-edges`.
+
+Without their flags, placement, heading and both sources of truth come from `sync.inverseEdges`: the config's heading and deletion winner apply, `--deletion-winner keep` overrides the latter, and frontmatter placement from the config writes frontmatter links.
+
 ## Plugin writes inverse edges on command and on save
 
 The Obsidian plugin syncs with its settings (placement, heading and the two sources of truth; off, heading, declared and keep by default), limited to saved notes, once saves pause and never for its own writes.

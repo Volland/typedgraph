@@ -40,6 +40,11 @@
           "default": true,
           "markdownDescription": "Index `.adoc` files as notes beside markdown: properties from a leading `////` block and `:tg-*:` attributes, edges from `// @tg:` comments."
         },
+        "typegraph.frontmatterEdges": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "**Frontmatter links as edges.** Read wikilinks and markdown links in frontmatter properties as edges typed by the property name (`requirement: \"[[Login]]\"`). Leave unset to follow `parser.frontmatterEdges` in the workspace's `.tg/config.json` (the `tg` CLI's config), or off without one; a value set here overrides it. With `#typegraph.inverseEdges.placement#` set to frontmatter, frontmatter links are always edges."
+        },
         "typegraph.fullGraphLimit": {
           "type": "number",
           "default": 2000,
@@ -56,29 +61,32 @@
           "enum": ["heading", "end", "frontmatter"],
           "enumDescriptions": ["Under a heading", "End of the note", "Frontmatter"],
           "default": "heading",
-          "markdownDescription": "**Inverse edge placement.** Where a missing end goes in the other note: under `#typegraph.inverseEdges.heading#` (created at the end when missing), at the end of the note, or as a frontmatter link. Frontmatter links carry no properties; with this placement the index reads frontmatter links as edges."
+          "markdownDescription": "**Inverse edge placement.** Where a missing end goes in the other note: under `#typegraph.inverseEdges.heading#` (created at the end when missing), at the end of the note, or as a frontmatter link. Frontmatter links carry no properties; with this placement the index reads frontmatter links as edges. Leave unset to follow `sync.inverseEdges.placement` in the workspace's `.tg/config.json` (the `tg` CLI's config); a value set here overrides it."
         },
         "typegraph.inverseEdges.heading": {
           "type": "string",
           "default": "Relations",
-          "markdownDescription": "**Inverse edge heading.** Heading the missing ends are written under."
+          "markdownDescription": "**Inverse edge heading.** Heading the missing ends are written under. Leave unset to follow `sync.inverseEdges.heading` in the workspace's `.tg/config.json` (the `tg` CLI's config); a value set here overrides it."
         },
         "typegraph.inverseEdges.propertyWinner": {
           "type": "string",
           "enum": ["declared", "last-edited"],
           "enumDescriptions": ["Declared end", "Last edited note"],
           "default": "declared",
-          "markdownDescription": "**Inverse edge properties: source of truth.** When the two ends of an edge have different properties, whose are kept. Declared: the end written with the declared name (`worksAt`, not `hasEmployee`). Last edited: the end in the more recently modified note."
+          "markdownDescription": "**Inverse edge properties: source of truth.** When the two ends of an edge have different properties, whose are kept. Declared: the end written with the declared name (`worksAt`, not `hasEmployee`). Last edited: the end in the more recently modified note. Leave unset to follow `sync.inverseEdges.propertyWinner` in the workspace's `.tg/config.json` (the `tg` CLI's config); a value set here overrides it."
         },
         "typegraph.inverseEdges.deletionWinner": {
           "type": "string",
           "enum": ["keep", "declared", "last-edited"],
           "enumDescriptions": ["Keep lone ends", "Mirror deletions, judged by the declared end", "Mirror deletions, judged by the last edited note"],
           "default": "keep",
-          "markdownDescription": "**Inverse edge deletions.** What happens to a lone end, an edge written at one end only. Keep: its other end is always written. Declared: deletions are mirrored, so an end written with the inverse name lost its declared end and is removed, and one written with the declared name is completed. Last edited: deletions are mirrored, so an end is removed when the note at its other end changed after its own note."
+          "markdownDescription": "**Inverse edge deletions.** What happens to a lone end, an edge written at one end only. Keep: its other end is always written. Declared: deletions are mirrored, so an end written with the inverse name lost its declared end and is removed, and one written with the declared name is completed. Last edited: deletions are mirrored, so an end is removed when the note at its other end changed after its own note. Leave unset to follow `sync.inverseEdges.deletionWinner` in the workspace's `.tg/config.json` (the `tg` CLI's config); a value set here overrides it."
         }
       }
     },
+    "jsonValidation": [
+      { "fileMatch": "**/.tg/config.json", "url": "./dist/tg-config.schema.json" }
+    ],
     "viewsContainers": {
       "activitybar": [{ "id": "typegraph", "title": "Typed Graph", "icon": "media/activity.svg" }]
     },

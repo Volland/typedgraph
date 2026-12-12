@@ -15,7 +15,7 @@ export interface ObsigraphSettings {
   edgeStyles: Record<string, EdgeStyle>;
   /** Folder whose notes declare type schemas. */
   schemaFolder: string;
-  /** Keep the schema folder and `schemaFolder` in the vault's `.tg/config.json` (the tg CLI's config) in step, both ways. */
+  /** Keep the settings in `SYNCED_KEYS` (schema folder, frontmatter edges, inverse edge options) and the vault's `.tg/config.json` (the tg CLI's config) in step, both ways. */
   syncTgConfig: boolean;
   /** Base IRI for schema declarations without a `uri`, used by SHACL export and import. */
   schemaBaseIri: string;
@@ -105,8 +105,9 @@ const INVERSE_DESCS = {
   deletionWinner: 'What happens to a lone end, an edge written at one end only. Keep: its other end is always written. Declared: deletions are mirrored, so an end written with the inverse name lost its declared end and is removed, and one written with the declared name is completed. Last edited: deletions are mirrored, so an end is removed when the note at its other end changed after its own note.',
 };
 
+/** As HTML (see htmlToFragment()). */
 const SYNC_TG_CONFIG_DESC =
-  "Keep the schema folder the same as schemaFolder in the vault's .tg/config.json, the tg command line's config: a change on either side is copied to the other. On for a new configuration when the vault has that file.";
+  'Keep these settings the same as in the vault\'s <code>.tg/config.json</code>, the tg command line\'s config: the schema folder (<code>schemaFolder</code>), "Frontmatter links as edges" (<code>parser.frontmatterEdges</code>) and the inverse edge placement, heading, property source of truth and deletions (<code>sync.inverseEdges</code>). Writing inverse edges on save stays a setting of this vault. A change on either side is copied to the other. On for a new configuration when the vault has that file.';
 
 const INDEX_FOLDERS_DESC = 'Only notes in these folders are indexed, one folder per line. Leave empty to index the whole vault. The schema folder is always indexed.';
 const EXCLUDE_FOLDERS_DESC = 'Notes in these folders are not indexed, one folder per line. Links into them end at stub nodes, as links to missing notes do. Re-indexes the vault when changed.';
@@ -289,7 +290,7 @@ export class ObsigraphSettingTab extends PluginSettingTab {
         heading: 'Types and styles',
         items: [
           { name: 'Schema folder', desc: 'Each note directly in this folder declares the schema for the type named by its title.', control: { type: 'folder', key: 'schemaFolder', placeholder: DEFAULT_SCHEMA_FOLDER } },
-          { name: 'Sync settings with .tg/config.json', desc: SYNC_TG_CONFIG_DESC, aliases: ['tg config', 'cli'], control: { type: 'toggle', key: 'syncTgConfig' } },
+          { name: 'Sync settings with .tg/config.json', desc: htmlToFragment(SYNC_TG_CONFIG_DESC), aliases: ['tg config', 'cli'], control: { type: 'toggle', key: 'syncTgConfig' } },
           { name: 'Schema base IRI', desc: htmlToFragment('Names types, properties and edge types without a <code>uri</code> when exporting to or importing from SHACL.'), control: { type: 'text', key: 'schemaBaseIri', placeholder: DEFAULT_BASE_IRI } },
           { name: 'OWL ontology IRI', desc: htmlToFragment('Names the ontology when exporting to OWL. Leave empty to use the schema base IRI without a trailing <code>#</code> or <code>:</code>.'), aliases: ['owl'], control: { type: 'text', key: 'owlOntologyIri', placeholder: 'derived from the base IRI' } },
           { name: 'OWL ontology version IRI', desc: htmlToFragment('Written as the ontology\'s <code>owl:versionIRI</code> when exporting to OWL. Leave empty for none.'), aliases: ['owl'], control: { type: 'text', key: 'owlVersionIri', placeholder: 'none' } },

@@ -2,20 +2,19 @@ import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   applyInverseEdits,
+  DEFAULT_INVERSE_HEADING,
   Graph,
+  INVERSE_EDGE_CHOICES,
   normalizeFolder,
   pathResolver,
   planInverseSync,
   schemasFromGraph,
-  type DeletionPolicy,
-  type InversePlacement,
-  type SourceOfTruth,
   type NoteInput,
 } from '@typedgraph/core';
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
 import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
-import { VAULT_FLAG } from '../config.mjs';
+import { FRONTMATTER_EDGES_FLAG, resolveFrontmatterEdges, resolveInverseOptions, VAULT_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
 
 /**
@@ -23,28 +22,30 @@ import { st } from '../cli/styling.mjs';
  * and with `--write` add the missing ends, fix mismatches and, unless `--deletion-winner` is `keep`, remove ends
  * left over from deleted edges. A dry run by default; exit 1 when a dry run finds something to do.
  */
-// @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]]
+// @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]] {reviewed: "fp:308955c93a37"}
 // @lat: [[cli#Inverse edges]]
 async function runSync(ctx: Ctx, flags: ParsedFlags<typeof SYNC_FLAGS>): Promise<number> {
-  const placement: InversePlacement | null = flags.get('placement');
-  const propertyWinner: SourceOfTruth | null = flags.get('property-winner');
-  const deletionWinner: DeletionPolicy | null = flags.get('deletion-winner');
-  if (!placement || !propertyWinner || !deletionWinner) return EXIT_ERROR;
   const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
     ctx.err(`${vault} is not a directory\n`);
     return EXIT_ERROR;
   }
+  const { placement, heading, propertyWinner, deletionWinner } = resolveInverseOptions(vault, {
+    placement: flags.get('placement'),
+    heading: flags.get('heading'),
+    propertyWinner: flags.get('property-winner'),
+    deletionWinner: flags.get('deletion-winner'),
+  });
   const notes: NoteInput[] = await Promise.all((await listNotes(vault)).map(async (f) => (await readNote(vault, f.path)).note));
   const paths = notes.map((n) => n.path);
   // Frontmatter placement writes links there, so they must be read as edges to count as written.
-  const graph = new Graph(pathResolver(() => paths), undefined, { frontmatterEdges: placement === 'frontmatter' || flags.get('frontmatter-edges'), parseYaml });
+  const graph = new Graph(pathResolver(() => paths), undefined, { frontmatterEdges: placement === 'frontmatter' || resolveFrontmatterEdges(vault, flags.get('frontmatter-edges')), parseYaml });
   for (const n of notes) graph.upsertNote(n);
   const set = schemasFromGraph(graph, normalizeFolder(flags.get('schema-folder')));
   const texts = new Map(notes.map((n) => [n.path, n.text]));
   const plan = planInverseSync(graph, set, (p) => texts.get(p) ?? null, {
     placement,
-    heading: flags.get('heading'),
+    heading,
     propertyWinner,
     deletionWinner,
     mtime: (p) => {
@@ -78,11 +79,12 @@ const SYNC_FLAGS = flags({
   vault: VAULT_FLAG,
   'schema-folder': { kind: 'string', default: 'Types', complete: 'dir', description: 'folder of the schema notes in the vault' },
   write: { kind: 'bool', description: st`apply the edits (default: dry run)` },
-  placement: { kind: 'choice', choices: ['heading', 'end', 'frontmatter'], default: 'heading', description: st`where a missing end is written (default: ${st.default('heading')})` },
-  heading: { kind: 'string', default: 'Relations', description: st`heading that collects written ends (default: ${st.default('Relations')})` },
-  'property-winner': { kind: 'choice', choices: ['declared', 'last-edited'], default: 'declared', description: st`which end wins when properties disagree (default: ${st.default('declared')})` },
-  'deletion-winner': { kind: 'choice', choices: ['keep', 'declared', 'last-edited'], default: 'keep', description: st`what happens when one end was removed (default: ${st.default('keep')})` },
-  'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
+  // Without a flag the option comes from sync.inverseEdges in .tg/config.json, so none has a default of its own.
+  placement: { kind: 'choice', choices: INVERSE_EDGE_CHOICES.placement, description: st`where a missing end is written (else ${st.value('sync.inverseEdges.placement')} in ${st.loc('.tg/config.json')}, else ${st.default('heading')})` },
+  heading: { kind: 'string', placeholderRaw: DEFAULT_INVERSE_HEADING, description: st`heading that collects written ends (else ${st.value('sync.inverseEdges.heading')}, else ${st.default('Relations')})` },
+  'property-winner': { kind: 'choice', choices: INVERSE_EDGE_CHOICES.propertyWinner, description: st`which end wins when properties disagree (else ${st.value('sync.inverseEdges.propertyWinner')}, else ${st.default('declared')})` },
+  'deletion-winner': { kind: 'choice', choices: INVERSE_EDGE_CHOICES.deletionWinner, description: st`what happens when one end was removed (else ${st.value('sync.inverseEdges.deletionWinner')}, else ${st.default('keep')})` },
+  'frontmatter-edges': FRONTMATTER_EDGES_FLAG,
 });
 
 export const sync = command({

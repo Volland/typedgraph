@@ -1,9 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { configFolder, DEFAULT_SCHEMA_FOLDER, normalizeFolder, schemaFolderProblem } from '@typedgraph/core';
-
-/** The tg CLI's committed project config, relative to the workspace folder. */
-export const TG_CONFIG_PATH = '.tg/config.json';
+import { TG_CONFIG_PATH, configFolder, DEFAULT_SCHEMA_FOLDER, deserializeConfig, normalizeFolder, schemaFolderProblem } from '@typedgraph/core';
 
 export interface SchemaFolderChoice {
   /** The folder, relative to the workspace folder, with a trailing slash. */
@@ -16,12 +13,13 @@ export interface SchemaFolderChoice {
 
 /** `schemaFolder` from the workspace's `.tg/config.json`: undefined when the file or key is absent. */
 function configValue(workspace: string): unknown {
+  let text: string;
   try {
-    const v: unknown = JSON.parse(readFileSync(join(workspace, TG_CONFIG_PATH), 'utf8'));
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as { schemaFolder?: unknown }).schemaFolder : undefined;
+    text = readFileSync(join(workspace, TG_CONFIG_PATH), 'utf8');
   } catch {
     return undefined;
   }
+  return deserializeConfig(text).raw?.schemaFolder;
 }
 
 /**
@@ -47,6 +45,6 @@ export function workspaceSchemaFolder(workspace: string, override: string | unde
 }
 
 /** The value the user set for a setting at the most specific scope, from `WorkspaceConfiguration.inspect`. */
-export function overrideOf(inspected: { globalValue?: string; workspaceValue?: string; workspaceFolderValue?: string } | undefined): string | undefined {
+export function overrideOf<T>(inspected: { globalValue?: T; workspaceValue?: T; workspaceFolderValue?: T } | undefined): T | undefined {
   return inspected?.workspaceFolderValue ?? inspected?.workspaceValue ?? inspected?.globalValue;
 }

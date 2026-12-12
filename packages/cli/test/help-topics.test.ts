@@ -137,7 +137,7 @@ describe('tg help config-file', () => {
       expect(out).toContain('.tg/config.json');
       const keys = out.split('Keys:\n')[1]!.split('\n\n')[0]!.split('\n').filter((l) => /^ {3}\S/.test(l)).map((l) => l.trim().split(/\s+/)[0]);
       expect(keys).toEqual(Object.keys(CONFIG_KEYS));
-      expect(keys).toEqual(['notes', 'schemaFolder', 'templatesFolder']);
+      expect(keys).toEqual(['notes', 'schemaFolder', 'templatesFolder', 'parser', 'sync']);
       expect(out).toContain('(default: Types)');
       expect(out).toMatch(/Example:\n\n {3}\{ "schemaFolder": /);
     }

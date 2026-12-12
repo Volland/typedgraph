@@ -32,8 +32,8 @@ import adrFirst from '../../templates/specs/adr-first.md';
 import { detectSpecs, forSpecs, forStage, SPEC_SETUPS, SPEC_STAGES, specOntology, specSection, type SpecStage } from '../specs.mjs';
 import { command, EXIT_ERROR, EXIT_OK, LOWLEVEL_SETUP_GROUP, register } from '../cli.mjs';
 import { detectIntegrations, forIntegrations, INTEGRATION_IDS, parseIntegrations } from '../integrations.mjs';
-import { DEFAULT_TEMPLATES_FOLDER, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
-import { DEFAULT_SCHEMA_FOLDER } from '@typedgraph/core';
+import { resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
+import { DEFAULT_SCHEMA_FOLDER, DEFAULT_TEMPLATES_FOLDER } from '@typedgraph/core';
 import { st } from '../cli/styling.mjs';
 
 /**

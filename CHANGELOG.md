@@ -69,6 +69,10 @@ Schemas can now be exported to OWL 2 and imported from it. The TGS 0.8 draft gai
 - **SHACL and OWL exports declare only the prefixes they use.** The Turtle header lists the base prefix and the prefixes of the terms the document writes, instead of every built-in and vault prefix. A prefix declared in the vault that no `uri` uses is no longer exported. The expected `shapes.ttl` and `ontology.ttl` of the conformance examples changed accordingly.
 - `examples/10-inverse-edges/ontology.ttl` is now the exporter's output. A named inverse uses its own `uri` as its IRI, as in the SHACL export (`schema:employee`, not `:hasEmployee`), and carries `owl:inverseOf` itself.
 
+### Added
+- **Frontmatter edges from `.tg/config.json`.** `"parser": {"frontmatterEdges": true}` makes `tg validate` and `tg sync` read frontmatter links as edges by default. `--frontmatter-edges` and the new `--no-frontmatter-edges` override it either way. The Obsidian plugin's "Sync settings with .tg/config.json" now also syncs "Frontmatter links as edges" with that key; it writes the key only when the file already names it or the setting is on.
+- **Inverse edge options from `.tg/config.json`.** `"sync": {"inverseEdges": {"placement", "heading", "propertyWinner", "deletionWinner"}}` sets the defaults of `tg sync --placement`, `--heading`, `--property-winner` and `--deletion-winner`. The Obsidian plugin syncs its inverse edge settings with those keys. "Write inverse edges on save" stays a per-vault setting. `parser` holds options for how notes are read, `sync` options for commands that rewrite notes to keep them consistent.
+
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
 

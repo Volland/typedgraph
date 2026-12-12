@@ -239,7 +239,7 @@ The CLI SHALL offer help topics, texts about something other than one command, a
 
 #### Scenario: Config file topic
 - **WHEN** `tg help config-file`, `tg help .tg/config.json` or `tg help config.json` runs
-- **THEN** it names `.tg/config.json` and lists the keys `notes`, `schemaFolder` and `templatesFolder` under `Keys:`, each with what it means and its default, followed by an example
+- **THEN** it names `.tg/config.json` and lists the keys `notes`, `schemaFolder`, `templatesFolder`, `parser` and `sync` under `Keys:`, each with what it means and its default, followed by an example
 
 ### Requirement: See also
 A command or help topic MAY declare related commands and help topics; its help SHALL then end with a `See also:` section that lists them in the order declared, each with the summary of what it names. A command SHALL be listed as `tg` and its path (`tg ontology check`) in the command style, a help topic as `tg help` in the command style and the topic's name in the topic style (`tg help aliases`). In a command's help the section SHALL come after `Exit codes:`, in the same column as the other sections, and a command with a main command SHALL show the main command's entries, else its own. In a help topic the section SHALL follow the topic's text. Without entries there SHALL be no such section. Every entry SHALL name a command or sub-command, by name or alias, or a help topic, by name or alias. An export command and the import command that is its inverse (`tg export` and `tg import`, `tg schema export` and `tg schema import`) SHALL each list the other. Every command that reports finding codes listed in `tg help diagnostics` SHALL list `tg help diagnostics`. No command or topic SHALL list `tg help topics`, and `tg help topics` SHALL list none.
@@ -596,3 +596,17 @@ Every command that builds the graph from the ontology or exports it (`tg cypher`
 #### Scenario: Ignore a missing ontology
 - **WHEN** `tg cypher --ignore missing-ontology` runs without schema notes
 - **THEN** cypher runs the query on a graph without types; `tg schema export` rejects `--ignore` as an unknown option
+
+### Requirement: Parser options from the project config
+`tg validate` and `tg sync` SHALL take `--[no-]frontmatter-edges`, an optional-bool option. Without either form they SHALL use `parser.frontmatterEdges` from the `.tg/config.json` of the `--vault` folder, else read no frontmatter links as edges. A `parser` that is not an object, or a `frontmatterEdges` that is not a boolean, SHALL be reported as a config error and fall back to off, without discarding the config's other keys. `tg sync --placement frontmatter` SHALL read frontmatter links as edges whatever the option and the config say.
+
+#### Scenario: Flag over config over default
+- **WHEN** the vault's `.tg/config.json` holds `{"parser": {"frontmatterEdges": true}}` and a note's frontmatter links to a note of the wrong type
+- **THEN** `tg validate` reports the link, `tg validate --no-frontmatter-edges` does not, and in a vault without the key only `--frontmatter-edges` reports it
+
+### Requirement: Sync options from the project config
+The `parser` object of `.tg/config.json` SHALL hold only options for how notes are read into the graph, and the `sync` object options for the commands that rewrite notes to keep them consistent with each other. `tg sync` SHALL take `--placement`, `--heading`, `--property-winner` and `--deletion-winner`, when not given, from `placement`, `heading`, `propertyWinner` and `deletionWinner` in `sync.inverseEdges`, else use `heading`, `Relations`, `declared` and `keep`. A key with a value the option would refuse, a blank heading, or a `sync` or `inverseEdges` that is not an object SHALL be reported as a config error and fall back to the default. Writing on save is an editor setting and SHALL NOT be read from the config.
+
+#### Scenario: Inverse edge options from the config
+- **WHEN** the vault's config holds `{"sync": {"inverseEdges": {"heading": "Links", "deletionWinner": "declared"}}}`
+- **THEN** `tg sync --write` writes missing ends under `## Links` and removes lone ends written with the inverse name, while `--deletion-winner keep` completes them instead

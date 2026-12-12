@@ -78,3 +78,28 @@ it('still runs as tg inverses and lists that alias in its help', async () => {
     expect(help.out).toContain('\nAliases: inverses\n');
   }
 });
+
+// @lat: [[tests/inverse-edges#tg inverses options from the config]]
+it('reads frontmatter links as edges when the config says so, unless --no-frontmatter-edges', async () => {
+  const dir = folder({ ...VAULT, 'Ada.md': '---\nworksAt: "[[Acme]]"\n---\n', '.tg/config.json': '{"parser": {"frontmatterEdges": true}}' });
+  expect((await tg(dir, 'inverses')).out).toContain('add    Acme.md: - hasEmployee:: [[Ada]]');
+  expect((await tg(dir, 'inverses', '--no-frontmatter-edges')).out).toContain('Every inverse and symmetric edge is written on both ends.');
+});
+
+// @lat: [[tests/inverse-edges#tg inverses options from the config]]
+// @tg: verifies:: [[openspec:tg-cli#Sync options from the project config#Inverse edge options from the config]]
+it('takes placement, heading and both sources of truth from the config unless a flag is given', async () => {
+  const config = { sync: { inverseEdges: { heading: 'Links', deletionWinner: 'declared' } } };
+  const dir = folder({ ...VAULT, 'Acme.md': '- hasEmployee:: [[Bob]]\n', 'Bob.md': '', '.tg/config.json': JSON.stringify(config) });
+  // The config's deletion winner removes Bob's lone end; --deletion-winner keep completes it instead.
+  const kinds = async (...a: string[]) => (JSON.parse((await tg(dir, '--json', 'inverses', ...a)).out) as { actions: { kind: string; path: string }[] }).actions.map((x) => [x.kind, x.path]).sort();
+  expect(await kinds()).toEqual([['add', 'Acme.md'], ['remove', 'Acme.md']]);
+  expect(await kinds('--deletion-winner', 'keep')).toEqual([['add', 'Acme.md'], ['add', 'Bob.md']]);
+  await tg(dir, 'inverses', '--write', '--deletion-winner', 'keep');
+  expect(readFileSync(join(dir, 'Acme.md'), 'utf8')).toBe('- hasEmployee:: [[Bob]]\n\n## Links\n\n- hasEmployee:: [[Ada]] {role: engineer}\n');
+  // Frontmatter placement from the config writes frontmatter links.
+  writeFileSync(join(dir, '.tg/config.json'), JSON.stringify({ sync: { inverseEdges: { placement: 'frontmatter' } } }));
+  writeFileSync(join(dir, 'Cy.md'), '- worksAt:: [[Acme]]\n');
+  await tg(dir, 'inverses', '--write');
+  expect(readFileSync(join(dir, 'Acme.md'), 'utf8')).toMatch(/^---\nhasEmployee: "\[\[Cy\]\]"\n---\n/);
+});

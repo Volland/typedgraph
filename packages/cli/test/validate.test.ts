@@ -176,6 +176,26 @@ describe('tg validate', () => {
     expect(f.map((x) => [x.code, x.path])).toEqual([['wrong-target-type', 'Bad.md']]);
   });
 
+  // @lat: [[tests/tg-validate#Frontmatter edges from the config]]
+  // @tg: verifies:: [[openspec:tg-cli#Parser options from the project config#Flag over config over default]]
+  it('reads frontmatter links as edges when the config says so, unless --no-frontmatter-edges', async () => {
+    const notes = {
+      'Types/Edges.md': '---\nedgeTypes:\n  requirement: {from: [Task], to: [Requirement]}\n---\n',
+      'Bug1.md': '---\ntype: Bug\n---\n',
+      'Bad.md': '---\ntype: Task\nrequirement: "[[Bug1]]"\n---\n',
+    };
+    const on = folder({ ...notes, '.tg/config.json': '{"parser": {"frontmatterEdges": true}}' });
+    const codes = async (v: string, ...a: string[]) => json((await tg(v, 'validate', '--json', ...a)).out).findings.map((x: { code: string }) => x.code);
+    expect(await codes(on)).toEqual(['wrong-target-type']);
+    expect(await codes(on, '--no-frontmatter-edges')).toEqual([]);
+    expect(await codes(on, '--frontmatter-edges=false')).toEqual([]);
+    const off = folder({ ...notes, '.tg/config.json': '{"parser": {"frontmatterEdges": false}}' });
+    expect(await codes(off)).toEqual([]);
+    expect(await codes(off, '--frontmatter-edges')).toEqual(['wrong-target-type']);
+    // A broken value falls back to off.
+    expect(await codes(folder({ ...notes, '.tg/config.json': '{"parser": {"frontmatterEdges": "yes"}}' }))).toEqual([]);
+  });
+
   // @tg: verifies:: [[tests/tg-validate#Output formats]] {since: "2026-10-09", level: unit}
   // @lat: [[tests/tg-validate#Output formats]]
   // @tg: verifies:: [[openspec:tg-validate#Output formats#JSON output]]

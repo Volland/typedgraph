@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { typesIn } from '../src/new-note';
@@ -40,4 +40,13 @@ it('lets a typegraph.schemaFolder the user set override the config, and refuses 
   expect(overrideOf({ globalValue: 'A' })).toBe('A');
   expect(overrideOf({})).toBeUndefined();
   expect(overrideOf(undefined)).toBeUndefined();
+});
+
+// @lat: [[tests/vscode-extension#Creating notes#Config file schema registered]]
+it('registers the generated .tg/config.json schema, built into dist/ and shipped', () => {
+  const root = join(import.meta.dirname, '..');
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { contributes: { jsonValidation: { fileMatch: string; url: string }[] } };
+  expect(pkg.contributes.jsonValidation).toContainEqual({ fileMatch: '**/.tg/config.json', url: './dist/tg-config.schema.json' });
+  expect(readFileSync(join(root, 'esbuild.config.mjs'), 'utf8')).toContain("copyFileSync('../../spec/tg-config.schema.json', 'dist/tg-config.schema.json')");
+  expect(readFileSync(join(root, '.vscodeignore'), 'utf8').split('\n')).toContain('!dist/tg-config.schema.json');
 });

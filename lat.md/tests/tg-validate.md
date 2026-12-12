@@ -45,6 +45,12 @@ Warnings exit 0, `--strict` makes them exit 1, and a missing vault or an unknown
 
 `--frontmatter-edges` makes a frontmatter link to the wrong type a finding, and without it the same vault is clean.
 
+## Frontmatter edges from the config
+
+`parser.frontmatterEdges: true` in the vault's `.tg/config.json` reads frontmatter links as edges without the flag, and a value that is not a boolean is off.
+
+`--no-frontmatter-edges` and `--frontmatter-edges=false` turn it off, and `--frontmatter-edges` turns it on over `false`.
+
 ## Output formats
 
 `--json` and `--format json` print one document with `ok`, note count, counts by severity and findings; `--format sarif` prints a SARIF 2.1.0 log with rules, levels and physical locations.

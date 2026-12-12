@@ -6,7 +6,7 @@ import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx,
 import { formatLocation, type Formatter, type StyleOptions, formatMessage } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
 import { sarifLog } from '../sarif.mjs';
-import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
+import { FRONTMATTER_EDGES_FLAG, resolveFrontmatterEdges, resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 import { VALIDATE_DIAGNOSTICS } from '../diagnostics.mjs';
 import { st } from '../cli/styling.mjs';
 import { codeFilter, IGNORE_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
@@ -63,7 +63,7 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
   const findings = validateVault(notes, {
     schemaFolder: schema.folder,
     schemaOnly: flags.get('schema-only'),
-    frontmatterEdges: flags.get('frontmatter-edges'),
+    frontmatterEdges: resolveFrontmatterEdges(vault, flags.get('frontmatter-edges')),
     parseYaml,
   }).filter((f) => filter.keeps(f.code));
   const errors = findings.filter((f) => f.severity === 'error').length;
@@ -83,7 +83,7 @@ const VALIDATE_FLAGS = flags({
   only: ONLY_FLAG,
   ignore: IGNORE_FLAG,
   'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
-  'frontmatter-edges': { kind: 'bool', description: 'read links in frontmatter properties as edges' },
+  'frontmatter-edges': FRONTMATTER_EDGES_FLAG,
   strict: { kind: 'bool', description: st`exit ${st.value('1')} on warnings too` },
   format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: st`output format (default: ${st.default('text')}, ${st.value('json')} with ${st.flag('--json')})`, errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
 });

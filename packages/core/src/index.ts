@@ -57,6 +57,7 @@ export {
   withSupertypes,
 } from './schema/schema.js';
 export type { EdgeRule, EdgeTypeSchema, ElementSchema, PropertyKind, PropertySchema, SchemaNote, SchemaSet, SectionSchema, TypeSchema } from './schema/schema.js';
+export * from './config.js';
 export { flattenElements, parseAttributes, scanElements, scanHeadings } from './elements/scan.js';
 export type { ElementOccurrence } from './elements/scan.js';
 export { ELEMENT_LABEL, elementDeclarations, findElementDecl, isElementNode, latElementNodes, specElementNodes } from './elements/nodes.js';

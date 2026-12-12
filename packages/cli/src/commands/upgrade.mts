@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { isMap, isScalar, isSeq, parse as parseYaml, parseDocument, visit, type Document, type Node } from 'yaml';
-import type { SpecFrameworkId } from '@typedgraph/core';
+import { TG_CONFIG_PATH, type SpecFrameworkId } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_OK, register, SETUP_GROUP, VERSION, type Ctx } from '../cli.mjs';
 import { CONFIG_FILE, folderClash, resolveSchemaFolder, resolveTemplatesFolder, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { unifiedDiff } from '../diff.mjs';
@@ -171,7 +171,7 @@ export function planUpgrade(root: string, setup: Setup, options: { record?: bool
   });
   const skillDirs = new Set(setup.agents.map((a) => a.skills));
   const schema = inSchemaFolder(ONTOLOGY_SCHEMA, folder);
-  const tgOwned = new Set([inSchemaFolder(SPEC_ONTOLOGY_FILE, folder), inSchemaFolder(CORE_ONTOLOGY_FILE, folder), ...(options.record || options.recordTemplates ? [CONFIG_FILE, '.tg/.gitignore'] : [])]);
+  const tgOwned = new Set([inSchemaFolder(SPEC_ONTOLOGY_FILE, folder), inSchemaFolder(CORE_ONTOLOGY_FILE, folder), ...(options.record || options.recordTemplates ? [TG_CONFIG_PATH, '.tg/.gitignore'] : [])]);
   const owned = (c: Change) => c.before !== null || tgOwned.has(c.path) || [...skillDirs].some((d) => Object.keys(SKILLS).some((s) => c.path === `${d}/${s}/SKILL.md`));
   const kept = changes.filter(owned);
   // A note about a file upgrade does not create (a proposed `.tg/config.json`, a docs index) would only confuse.
