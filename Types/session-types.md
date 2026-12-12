@@ -6,7 +6,7 @@ schemas:
     visualization: {color: "#64748b", shape: barrel}
   Episode:
     description: "The work from one prompt to the next inside a session, made by tg from the local cache; never write a note of this type. Its anchor is session:<agent>/<id>#e<n>."
-    visualization: {color: "#94a3b8", shape: round-tag}
+    visualization: {color: "#94a3b8", shape: tag}
 edgeTypes:
   evidenced_by:
     description: "The conversation this intent came from, quoted. Written only inside a <!-- tg:evidence --> block; the transcript is evidence, the section stays the source of truth."
