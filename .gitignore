@@ -2,7 +2,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 .omc/
-lat.md/.cache/
+**/lat.md/.cache/
 .DS_Store
 site/assets/demo.js
 site/spec/

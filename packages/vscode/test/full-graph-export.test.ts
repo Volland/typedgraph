@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { NODE_SHAPES } from '@typedgraph/core';
 import { buildHtml, exportFileName } from '../src/export';
 import { GraphSession } from '../src/graph-session';
 import { buildGraphPdf, sizeSummary, type Scene } from '../src/pdf';
@@ -144,6 +145,17 @@ it('writes a valid one-page PDF of paths and text with no image, and labels can 
   expect(pdf.match(/\/Type \/Page /g)).toHaveLength(1);
   const length = Number(/\/Length (\d+)/.exec(pdf)![1]);
   expect(pdf.slice(pdf.indexOf('stream\n') + 7).indexOf('\nendstream')).toBe(length);
+});
+
+// @tg: verifies:: [[tests/vscode-extension#Graph export#PDF draws every shape]] {since: "2026-12-10", level: unit}
+// @lat: [[tests/vscode-extension#Graph export#PDF draws every shape]]
+it('draws each accepted node shape as its own path', () => {
+  const stream = (shape: string) => {
+    const pdf = buildGraphPdf({ nodes: [{ id: 'n', x: 0, y: 0, w: 40, h: 24, shape, color: '#4e79a7', label: 'N', stub: false }], edges: [] }, META).toString('latin1');
+    return pdf.slice(pdf.indexOf('stream\n'), pdf.indexOf('\nendstream'));
+  };
+  const paths = NODE_SHAPES.map(stream);
+  expect(new Set(paths).size).toBe(NODE_SHAPES.length);
 });
 
 // @tg: verifies:: [[tests/vscode-extension#Graph export#PDF size metadata]] {since: "2026-10-14", level: unit}
