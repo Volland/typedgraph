@@ -58,7 +58,7 @@ The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 eve
 - **THEN** `.cursor/rules/tg.mdc` and the tg skills under `.cursor/skills/` are written and no Cursor hook configuration is created
 
 ### Requirement: MCP server
-The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges` over stdio MCP with `tg mcp`, each sharing its implementation with the CLI command of the same name and marked read-only unless it writes files, and SHALL report the server name `tg` and the installed CLI version. Tools added by other capabilities, such as `tg_trace`, SHALL follow the same `tg_` naming.
+The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges` over stdio MCP with `tg mcp`. Each SHALL share its implementation with the CLI command of the same name and be marked read-only unless it writes files. The server SHALL report the server name `tg` and the installed CLI version. Tools added by other capabilities, such as `tg_trace`, SHALL follow the same `tg_` naming. Tools that read the session cache (`tg_sessions_search`, `tg_sessions_show` and `tg_harvest`) SHALL be listed only when sessions are enabled.
 
 #### Scenario: Cypher over docs and code
 - **WHEN** an agent calls `tg_cypher` with a query over `Section` and `CodeSymbol` nodes
@@ -72,12 +72,24 @@ The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_searc
 - **WHEN** an MCP client lists the tools of `tg mcp`
 - **THEN** `tg_record` and `tg_link` are marked not read-only and not destructive, and every other tool is marked read-only
 
+#### Scenario: Session tools gated
+- **WHEN** an MCP client lists the tools of `tg mcp` in a project without sessions enabled
+- **THEN** none of `tg_sessions_search`, `tg_sessions_show` and `tg_harvest` is listed
+
 ### Requirement: Bundled skills
-The system SHALL ship the skills `tg-docs` (docs maintenance), `tg-graph` (graph queries), `tg-trace` (OpenSpec traceability), `tg-impact` (change impact), `tg-audit` (spec audit), `tg-migrate` (lat.md to typed graph migration) and `tg-team` (the team map: who owns, knows and decided what) and install all of them with `tg init --write` into the skills folder of every selected agent.
+The system SHALL ship eight skills and install all of them with `tg init --write` into the skills folder of every selected agent:
+- `tg-docs`: docs maintenance;
+- `tg-graph`: graph queries;
+- `tg-trace`: OpenSpec traceability;
+- `tg-impact`: change impact;
+- `tg-audit`: spec audit;
+- `tg-migrate`: lat.md to typed graph migration;
+- `tg-team`: the team map, covering who owns, knows and decided what;
+- `tg-harvest`: proposing intent from past agent sessions.
 
 #### Scenario: Skills installed
 - **WHEN** `tg init --write` runs for Claude Code
-- **THEN** all seven skills exist under the project's skills directory
+- **THEN** all eight skills exist under the project's skills directory
 
 ### Requirement: Team ontology template
 `tg gen team-types.md` SHALL print the team ontology, a schema note declaring the types `Member`, `Team` and `TeamAgent` and the edge types `member_of`, `owns`, `knows_about`, `decided_by`, `proposed_by`, `acts_for` and `hands_off_to`, whose `decided_by` ends only at `Member`. Its type names SHALL NOT be ones another gallery ontology declares, so it composes with OKF's `Person` and the agents ontology's `Agent` through notes with two labels. `tg init` SHALL NOT write it, so a project adds the team map only by choice.
@@ -117,11 +129,19 @@ The system SHALL ship the skills `tg-docs` (docs maintenance), `tg-graph` (graph
 - **THEN** neither `lat.md/code-ontology.md`, `Types/` nor `Templates/` is created
 
 ### Requirement: Claude Code registration
-For Claude Code, `tg init --write` SHALL register `tg hook claude UserPromptSubmit` and `tg hook claude Stop` in `.claude/settings.json` and an MCP server `tg` (`tg mcp`) in `.mcp.json`, preserving every other setting, hook and server, and with `--migrate` SHALL remove the `lat` MCP server.
+For Claude Code, `tg init --write` SHALL register `tg hook claude UserPromptSubmit` and `tg hook claude Stop` in `.claude/settings.json`. When `sessions.enabled` is true in `.tg/config.json`, `tg init --write`, `tg upgrade` and `tg sessions enable` SHALL also register `tg hook claude SessionEnd` and `tg hook claude SessionStart`. `tg init --write` SHALL register an MCP server `tg` (`tg mcp`) in `.mcp.json`. Every other setting, hook and server SHALL be preserved, and with `--migrate` the `lat` MCP server SHALL be removed.
 
 #### Scenario: Other servers kept
 - **WHEN** `.mcp.json` already defines a server `github` and `tg init --write` runs
 - **THEN** `.mcp.json` defines both `github` and `tg`
+
+#### Scenario: Session hook only when enabled
+- **WHEN** `tg init --write` runs in a project without `sessions.enabled`
+- **THEN** `.claude/settings.json` has no `SessionEnd` entry for `tg`
+
+#### Scenario: Session hook when enabled
+- **WHEN** `tg upgrade` runs in a project with `sessions.enabled: true`
+- **THEN** `.claude/settings.json` has a `SessionEnd` entry running `tg hook claude SessionEnd` and a `SessionStart` entry running `tg hook claude SessionStart`
 
 ### Requirement: Prompt hook stays offline
 The prompt-submit hook SHALL search the project lexically only and SHALL NOT call an embedding provider or any other network service, even when one is configured.
@@ -330,3 +350,10 @@ The agent instruction block, the Cursor rules, the bundled skills and the OpenSp
 #### Scenario: Init writes templates into another folder
 - **WHEN** `tg init --yes --templates-folder Blueprints` runs in an empty project
 - **THEN** `Blueprints/` holds a note per code ontology type, no `Templates/` exists, `Types/code-types.md` links `[[Blueprints/Decision]]`, `.tg/config.json` is `{"templatesFolder": "Blueprints"}`, and a later `tg init` or `tg upgrade` without the flag changes nothing
+
+### Requirement: Codex session hooks
+When Codex is a selected agent and `sessions.enabled` is true, `tg init --write`, `tg upgrade` and `tg sessions enable` SHALL register `tg hook codex SessionEnd` and `tg hook codex SessionStart` in the project's `.codex/hooks.json`, preserving every other hook. `tg sessions enable --off` SHALL remove them. The output SHALL say that Codex runs project hooks only in a trusted project.
+
+#### Scenario: Codex hooks registered
+- **WHEN** `tg sessions enable --agent codex` runs in a project set up for Codex
+- **THEN** `.codex/hooks.json` has `SessionEnd` and `SessionStart` entries running `tg hook codex`, and any existing hook is kept

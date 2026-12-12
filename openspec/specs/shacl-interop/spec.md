@@ -6,7 +6,7 @@ Exchanges vault schemas with the RDF world: exports schema notes as W3C SHACL sh
 ## Requirements
 
 ### Requirement: Export schemas as SHACL
-The system SHALL export every type and edge type in the schema folder as one SHACL document in Turtle, from the CLI (`tg schema export <out.ttl> --format shacl [--vault dir] [--base iri]`) and from a plugin command, and the output SHALL be deterministic so unchanged schemas produce byte-identical files. The CLI SHALL refuse to export, as [[openspec:tg-cli#Schema folder required]] says, when the schema folder holds no schema notes, unless `--ignore missing-ontology` is given.
+The system SHALL export every type and edge type in the schema folder as one SHACL document in Turtle, from the CLI (`tg schema export <out.ttl> --format shacl [--vault dir] [--base iri]`) and from a plugin command, the output SHALL be deterministic so unchanged schemas produce byte-identical files, and the document SHALL declare the base prefix and only those other prefixes that its terms use.
 
 #### Scenario: Export from the CLI
 - **WHEN** the user runs `tg schema export shapes.ttl --format shacl` in a vault with `Person` and `Company` schemas
@@ -16,9 +16,13 @@ The system SHALL export every type and edge type in the schema folder as one SHA
 - **WHEN** the export runs twice without schema changes
 - **THEN** both files are byte-identical
 
+#### Scenario: Only used prefixes
+- **WHEN** a vault declares prefix `ex` that no `uri` uses, and one type has `uri: schema:Person`
+- **THEN** the document declares `schema`, `sh` and the other prefixes its terms use, and declares neither `ex` nor unused built-in prefixes such as `foaf` and `owl`
+
 #### Scenario: Empty schema folder
 - **WHEN** the vault has no schema notes
-- **THEN** the CLI prints the "No ontology declared" message to stderr, writes no file and exits 2; it has no option to export without schema notes
+- **THEN** the export writes a document with only the base prefix and reports that no types were found
 
 ### Requirement: Node type mapping
 The system SHALL export each type as a `sh:NodeShape` whose `sh:targetClass` is the type's `uri` or the base IRI plus the type name, and each property as a property shape with `sh:path`, a datatype from its kind (text → `xsd:string`, number → `xsd:decimal`, boolean → `xsd:boolean`, date → `xsd:date`, datetime → `xsd:dateTime`, link → `sh:nodeKind sh:IRI`, list → `xsd:string` with many), `sh:minCount 1` when required, `sh:maxCount 1` unless many, `sh:defaultValue` for a default and `sh:in` for `values`.
