@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.19.0
+
+Thanks to [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski) for the `.tg/config.json` support in this release.
+
+- **Set up Typed Graph installs the harvest skill.** The setup flow runs Typed Graph 0.39.0, so it adds the `tg-harvest` skill, which proposes decisions and constraints from past agent sessions with quoted evidence. The confirmation lists the file.
 - **Options from `.tg/config.json`.** A new `typegraph.frontmatterEdges` setting reads links in frontmatter properties as edges. It and the inverse edge placement, heading, property winner and deletion winner follow `parser.frontmatterEdges` and `sync.inverseEdges` in the workspace's `.tg/config.json` unless you set them, the same as `tg validate` and `tg inverses`. The extension never writes the file. Writing inverse edges on save stays a VS Code setting.
 - **`.tg/config.json` is checked as you type.** The extension registers a JSON Schema for every `.tg/config.json`, so its keys get completion and descriptions, and an unknown key or a schema or templates folder outside the project is underlined.
 - **Renamed to Typed Graph.** The extension's display name, activity bar, command titles (`Typed Graph: Open Graph`, ...) and graph export and PDF titles say Typed Graph instead of TypeGraph. Command ids and `typegraph.*` settings are unchanged, so keybindings and settings keep working.
