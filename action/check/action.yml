@@ -11,7 +11,7 @@ branding:
 inputs:
   version:
     description: The @typedgraph/cli version to run. Pinned to the release this action ships with.
-    default: '0.37.1'
+    default: '0.38.0'
   base:
     description: The base branch to compare with. Default - the pull request's base branch.
     default: ''

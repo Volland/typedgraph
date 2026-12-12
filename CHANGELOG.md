@@ -4,78 +4,36 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ## Unreleased
 
+## 0.38.0 — 2026-12-12
+
+Every change in this release was contributed by Lukas Waslowski ([@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7)). Thank you!
+
+Schemas export to and import from OWL 2, `.tg/config.json` sets how notes are parsed and synced for the CLI, Obsidian and VS Code alike, frontmatter edges carry properties, and the CLI gets colored, restructured help with shell completion. `tg inverses` is now `tg sync` (the old name still works), and commands that need the ontology fail when there is none. The TGS 0.8 draft gains the OWL mapping; TGS 0.7 stays the latest published specification.
+
 ### Added
 
-- **Additional help topics.** `tg help <topic>` prints a help topic, a text about something other than one command, and `tg help` lists the topics under `Additional help topics:`. The topics:
+- **Additional help topics.** ([#40](https://github.com/Volland/typedgraph/pull/40)) `tg help <topic>` prints a help topic, a text about something other than one command, and `tg help` lists the topics under `Additional help topics:`. The topics:
   - `tg help topics` lists the help topics.
   - `tg help commands` lists every command and sub-command in one alphabetical list.
   - `tg help aliases` lists the aliases of commands and help topics.
   - `tg help diagnostics` lists the finding codes of `tg check`, `tg ontology check`, `tg okf check`, `tg validate`, `tg drift`, `tg review`, `tg record` and `tg link`, and what each means. The SARIF output of `tg validate` now describes all of its codes, including the 14 its rule table lacked (type inheritance, type names, edge notes, annotations and document structure).
   - `tg help config-file` describes the config file and the keys it supports.
-- **Shell completion.** `tg completion bash|zsh|fish|powershell` prints a completion script for command and sub-command names, options and their values: choices, comma-separated values, files and folders, and section ids. The script holds the whole command tree, so Tab is instant. Only section ids come from the project, through `tg completion sections`. Regenerate the script after upgrading `tg`.
-
-### Changed
-
-- **`tg inverses` is now `tg sync`.** The command that writes the missing end of inverse and symmetric edges is renamed `tg sync`, with the same options, output and exit codes. `tg inverses` keeps working as an alias.
-- **Colored names in `tg validate`.** The messages of `tg validate` color the names they mention, as `tg ontology check` does. The plain text and `--json` output are unchanged.
-- **Improve `tg help` output.** The layout and output of `tg help` and `tg help <command>` has been improved in multiple aspects:
-  - **Colored help.** `tg --help`, `tg <command> --help` and `tg help <command>` are colored like the rest of tg's output, and stylable through themes.
-  - **Layout & wrapping.**
-    - **Wrap lines at 80 characters.** Usage lines wider than 80 columns wrap between their arguments and options.
-    - **Restrict label column to 22 characters.** The label column of options, commands, arguments etc. is at most 22 characters wide instead of 30 to improve readability.
-    - **Larger indent.** Options, commands, sub-commands, arguments and exit codes are indented by three spaces instead of two, mirroring e.g. `git`.
-  - **New help sections.**
-    - **Section ordering.** The ordering of the help sections has been changed: usage, summary, sub-commands, options, exit codes, related topics.
-    - **New `Aliases:` section.** A command (or sub-command) can declare `aliases`, other names it can be invoked by. These are included in shell completion, and shown by `tg help <command>` in a new `Aliases:` section.
-    - **New `Exit codes:` section.** A command can declare its exit codes in `Command.exitCodes`, which is shown by `tg help <command>` under a new `Exit codes:` section.
-    - **New `See also:` section.** A command or help topic can name related commands and help topics in `Command.seeAlso`, which is shown by `tg help <command>` under a new `See also:` section.
-  - **Small tweaks.** A few small things have been changed in the output of `tg help`.
-    - **Reference subcommands by full path.** Subcommands are listed by the path you type (`ontology check`), and a command that also runs on its own lists that main command first (`ontology`).
-    - **Optional arguments now read `[<name>]` instead of `[name]`.** Examples: `tg [<options>] <command> [<args>]`, `tg okf check [<dir>]`, `tg trace [<capability...>]`. A raw placeholder or bare choices keep their plain brackets (`tg check [md|code-refs|index|sections]`).
-- **Error handling in the CLI.**
-  - **Similar commands.** An unknown command is reported as `tg: unknown command "xx"; run tg --help`, followed by the most similar commands (that is, `tg chek` suggests `check`, `tg help ontology chek` suggests `ontology check`).
-
-
-### Fixed
-
-- **No schema notes is an error.** When the schema folder (`Types/`, `--schema-folder` or `schemaFolder` in `.tg/config.json`) is missing, is not a directory or holds no schema note (a `*.md` note directly inside it whose frontmatter parses as a YAML mapping), the commands that need the ontology now fail instead of carrying on with an empty one. They use the message `tg ontology` already prints: `No ontology declared: Types/ has no schema notes. Run tg init to install one of the packaged ontologies, or add schema notes to Types/.` Before, a typo in `--schema-folder`, the wrong working directory or a project without `tg init` looked like a clean result, in CI too. When the folder holds markdown notes that are no schema notes, the message says so instead and names them with the reason, for example `No ontology declared: Types/ has one markdown note, but it is not a schema note: README.md has no frontmatter. A schema note declares its types in YAML frontmatter: fix the notes meant as schema notes, or run tg init to install one of the packaged ontologies.`
-  - `tg validate` reports a `missing-ontology` finding with severity error on the folder, so it exits 1 even without `--strict`; `--ignore missing-ontology` validates a vault that has no schemas on purpose. The finding is in text, JSON and SARIF output, and `--schema-only` reports it too.
-  - `tg schema export` and `tg cypher` (and the MCP tool `tg_cypher`) print the message to stderr, write nothing to stdout even with `--json`, and exit 2. `tg schema export` then writes no file. `tg cypher` takes `--ignore missing-ontology` to query a graph without types, as before; `tg schema export` has no such option, since without schema notes there is nothing to export.
-  - The check is in the core library: `validateVault` puts the `missing-ontology` error first when no parsed note is a schema note directly in the schema folder, and `MISSING_ONTOLOGY` and `noOntologyMessage` are exported for other hosts.
-  - `tg ontology` prints the message to stderr, writes nothing to stdout even with `--json`, and exits 2, so the MCP tool `tg_ontology` reports an error. `--ignore missing-ontology` lists an empty ontology and exits 0.
-  - `tg ontology check` reports a `missing-ontology` finding first and exits 1. It now takes `--only` and `--ignore` with comma-separated finding codes, as `tg validate` does; when `--only` hides `missing-ontology`, a warning on stderr says how to report or skip it.
-  - `tg schema import` is unchanged, since it creates the folder, and so are `tg check` and the other commands that do not read `Types/`.
-
-
-Schemas can now be exported to OWL 2 and imported from it. The TGS 0.8 draft gains the OWL mapping; TGS 0.7 stays the latest published specification.
-
-### Added
-
-- **OWL export of schemas.** `tg schema export ontology.ttl --format owl [--ontology-iri iri] [--ontology-version-iri iri]` and the plugin command *Export schemas as OWL* write the schema folder as one OWL 2 DL ontology in Turtle, with the same IRIs as the SHACL export. Reasoners, Protégé and other ontology tools can load it. The ontology IRI is the base IRI without a trailing `#` or `:` (`--base https://example.org/people#` gives `<https://example.org/people>`), unless `--ontology-iri` names another, and `--ontology-version-iri` adds an `owl:versionIRI`; a SHACL export ignores both options. In the plugin, the settings *OWL ontology IRI* and *OWL ontology version IRI* do the same.
+- **Shell completion.** ([#40](https://github.com/Volland/typedgraph/pull/40)) `tg completion bash|zsh|fish|powershell` prints a completion script for command and sub-command names, options and their values: choices, comma-separated values, files and folders, and section ids. The script holds the whole command tree, so Tab is instant. Only section ids come from the project, through `tg completion sections`. Regenerate the script after upgrading `tg`.
+- **OWL export of schemas.** ([#43](https://github.com/Volland/typedgraph/pull/43)) `tg schema export ontology.ttl --format owl [--ontology-iri iri] [--ontology-version-iri iri]` and the plugin command *Export schemas as OWL* write the schema folder as one OWL 2 DL ontology in Turtle, with the same IRIs as the SHACL export. Reasoners, Protégé and other ontology tools can load it. The ontology IRI is the base IRI without a trailing `#` or `:` (`--base https://example.org/people#` gives `<https://example.org/people>`), unless `--ontology-iri` names another, and `--ontology-version-iri` adds an `owl:versionIRI`; a SHACL export ignores both options. In the plugin, the settings *OWL ontology IRI* and *OWL ontology version IRI* do the same.
   - Types become `owl:Class`es. A frontmatter property becomes one datatype or object property with a union domain, and its `required`, single-value and `values` constraints become restrictions on the declaring class. A property with different kinds on different types has no range, and each type restricts it to its own datatype.
   - Edge types become object properties with `rdfs:domain` and `rdfs:range`. The edges of a type become `allValuesFrom`, `someValuesFrom` and cardinality restrictions. Edge properties become annotation properties tied to their edge with the new term `tgs:edgeType`.
   - A loss report names what OWL cannot express: allowed-edge lists, defaults, constraints on edge properties, terms of other vocabularies and conflicting roles. The CLI prints it, `--json` returns it as `losses`, and the plugin shows it in a dialog.
   - Inheritance and inverse edges carry over: `is` becomes `rdfs:subClassOf` and each type's own restrictions stay on its class, an inverse name becomes an object property with `owl:inverseOf`, and a symmetric edge type is an `owl:SymmetricProperty`. `abstract` is kept as `tgs:abstract` and reported, because OWL cannot forbid direct instances of a class.
   - OWL describes meaning and does not validate notes: use `tg validate` or the plugin for that.
-- **OWL import of schemas.** `tg schema import ontology.ttl --format owl` and the plugin command *Import OWL ontology* read an OWL 2 ontology in Turtle into schema notes, placed like a SHACL import (`--layout`, `--into`, which defaults to `Ontology`, and `--force`).
+- **OWL import of schemas.** ([#43](https://github.com/Volland/typedgraph/pull/43)) `tg schema import ontology.ttl --format owl` and the plugin command *Import OWL ontology* read an OWL 2 ontology in Turtle into schema notes, placed like a SHACL import (`--layout`, `--into`, which defaults to `Ontology`, and `--force`).
   - An exported ontology reads back into the schema it came from, except what the export reported as lost, and exports again byte for byte. To make that hold, the export marks link properties with `tgs:kind "link"` and writes an edge entry that constrains nothing as `owl:allValuesFrom owl:Thing`.
   - Ontologies from Protégé and other tools import too: every class becomes a type named by its plain label or local name, `rdfs:domain` and `rdfs:range` place properties and give edge types their ends, and `owl:FunctionalProperty`, `owl:SymmetricProperty`, `owl:inverseOf`, `owl:cardinality 1` and `owl:someValuesFrom` are read.
   - A loss report names what TGS cannot express, such as `owl:equivalentClass`, disjointness, transitive properties, qualified cardinalities, individuals and `owl:imports`, and what the import had to guess, such as edge restrictions that close a class's allowed edges. The CLI prints it, `--json` returns it as `losses`, and the plugin shows it after the import.
-- **Built-in `owl` prefix.** A schema note can write `uri: owl:Thing` without declaring `owl` under `prefixes:`, like `rdf`, `rdfs`, `xsd`, `sh`, `schema`, `foaf` and `tgs`.
-- **Specification (TGS 0.8 draft).** The draft adds the built-in prefix `owl` (section 7), the OWL mapping (section 14) with its import and round trip (sections 14.8 and 14.9), OWL exporter and OWL importer conformance levels (section 15), the value `link` of `tgs:kind`, the term `tgs:edgeType` and conformance example `12-owl`, with an expected `ontology.ttl` for examples 05, 09, 10 and 12. It adds no key.
-
-### Changed
-
-- **SHACL and OWL exports declare only the prefixes they use.** The Turtle header lists the base prefix and the prefixes of the terms the document writes, instead of every built-in and vault prefix. A prefix declared in the vault that no `uri` uses is no longer exported. The expected `shapes.ttl` and `ontology.ttl` of the conformance examples changed accordingly.
-- `examples/10-inverse-edges/ontology.ttl` is now the exporter's output. A named inverse uses its own `uri` as its IRI, as in the SHACL export (`schema:employee`, not `:hasEmployee`), and carries `owl:inverseOf` itself.
-
-### Added
-- **Frontmatter edges from `.tg/config.json`.** `"parser": {"frontmatterEdges": true}` makes `tg validate` and `tg sync` read frontmatter links as edges by default. `--frontmatter-edges` and the new `--no-frontmatter-edges` override it either way. The Obsidian plugin's "Sync settings with .tg/config.json" now also syncs "Frontmatter links as edges" with that key; it writes the key only when the file already names it or the setting is on.
-- **Inverse edge options from `.tg/config.json`.** `"sync": {"inverseEdges": {"placement", "heading", "propertyWinner", "deletionWinner"}}` sets the defaults of `tg sync --placement`, `--heading`, `--property-winner` and `--deletion-winner`. The Obsidian plugin syncs its inverse edge settings with those keys. "Write inverse edges on save" stays a per-vault setting. `parser` holds options for how notes are read, `sync` options for commands that rewrite notes to keep them consistent.
-
-### Added
-
-- **Edge properties in frontmatter.** With frontmatter edges on, a mapping in a property is one edge with properties. Its target goes under the edge type's own key, and every other key is an edge property:
+- **Built-in `owl` prefix.** ([#43](https://github.com/Volland/typedgraph/pull/43)) A schema note can write `uri: owl:Thing` without declaring `owl` under `prefixes:`, like `rdf`, `rdfs`, `xsd`, `sh`, `schema`, `foaf` and `tgs`.
+- **Specification (TGS 0.8 draft).** ([#43](https://github.com/Volland/typedgraph/pull/43)) The draft adds the built-in prefix `owl` (section 7), the OWL mapping (section 14) with its import and round trip (sections 14.8 and 14.9), OWL exporter and OWL importer conformance levels (section 15), the value `link` of `tgs:kind`, the term `tgs:edgeType` and conformance example `12-owl`, with an expected `ontology.ttl` for examples 05, 09, 10 and 12. It adds no key.
+- **Frontmatter edges from `.tg/config.json`.** ([#47](https://github.com/Volland/typedgraph/pull/47)) `"parser": {"frontmatterEdges": true}` makes `tg validate` and `tg sync` read frontmatter links as edges by default. `--frontmatter-edges` and the new `--no-frontmatter-edges` override it either way. The Obsidian plugin's "Sync settings with .tg/config.json" now also syncs "Frontmatter links as edges" with that key; it writes the key only when the file already names it or the setting is on.
+- **Inverse edge options from `.tg/config.json`.** ([#47](https://github.com/Volland/typedgraph/pull/47)) `"sync": {"inverseEdges": {"placement", "heading", "propertyWinner", "deletionWinner"}}` sets the defaults of `tg sync --placement`, `--heading`, `--property-winner` and `--deletion-winner`. The Obsidian plugin syncs its inverse edge settings with those keys. "Write inverse edges on save" stays a per-vault setting. `parser` holds options for how notes are read, `sync` options for commands that rewrite notes to keep them consistent.
+- **Edge properties in frontmatter.** ([#52](https://github.com/Volland/typedgraph/pull/52)) With frontmatter edges on, a mapping in a property is one edge with properties. Its target goes under the edge type's own key, and every other key is an edge property:
 
   ```yaml
   extends:
@@ -90,7 +48,28 @@ Schemas can now be exported to OWL 2 and imported from it. The TGS 0.8 draft gai
   - A target without a link, or a property whose value is a mapping, gives an `edge-syntax` finding.
   - Mappings with neither key are left alone, as before.
   - The example vault declares `extends` between papers.
-- **`tg inverses --placement frontmatter` keeps edge properties.** The missing end is written as a mapping:
+
+### Changed
+
+- **`tg inverses` is now `tg sync`.** ([#40](https://github.com/Volland/typedgraph/pull/40)) The command that writes the missing end of inverse and symmetric edges is renamed `tg sync`, with the same options, output and exit codes. `tg inverses` keeps working as an alias.
+- **Improve `tg help` output.** ([#40](https://github.com/Volland/typedgraph/pull/40)) The layout and output of `tg help` and `tg help <command>` has been improved in multiple aspects:
+  - **Colored help.** `tg --help`, `tg <command> --help` and `tg help <command>` are colored like the rest of tg's output, and stylable through themes.
+  - **Layout & wrapping.**
+    - **Wrap lines at 80 characters.** Usage lines wider than 80 columns wrap between their arguments and options.
+    - **Restrict label column to 22 characters.** The label column of options, commands, arguments etc. is at most 22 characters wide instead of 30 to improve readability.
+    - **Larger indent.** Options, commands, sub-commands, arguments and exit codes are indented by three spaces instead of two, mirroring e.g. `git`.
+  - **New help sections.**
+    - **Section ordering.** The ordering of the help sections has been changed: usage, summary, sub-commands, options, exit codes, related topics.
+    - **New `Aliases:` section.** A command (or sub-command) can declare `aliases`, other names it can be invoked by. These are included in shell completion, and shown by `tg help <command>` in a new `Aliases:` section.
+    - **New `Exit codes:` section.** A command can declare its exit codes in `Command.exitCodes`, which is shown by `tg help <command>` under a new `Exit codes:` section.
+    - **New `See also:` section.** A command or help topic can name related commands and help topics in `Command.seeAlso`, which is shown by `tg help <command>` under a new `See also:` section.
+  - **Small tweaks.** A few small things have been changed in the output of `tg help`.
+    - **Reference subcommands by full path.** Subcommands are listed by the path you type (`ontology check`), and a command that also runs on its own lists that main command first (`ontology`).
+    - **Optional arguments now read `[<name>]` instead of `[name]`.** Examples: `tg [<options>] <command> [<args>]`, `tg okf check [<dir>]`, `tg trace [<capability...>]`. A raw placeholder or bare choices keep their plain brackets (`tg check [md|code-refs|index|sections]`).
+- **Error handling in the CLI.** ([#40](https://github.com/Volland/typedgraph/pull/40))
+  - **Similar commands.** An unknown command is reported as `tg: unknown command "xx"; run tg --help`, followed by the most similar commands (that is, `tg chek` suggests `check`, `tg help ontology chek` suggests `ontology check`).
+- **Colored names in `tg validate`.** ([#40](https://github.com/Volland/typedgraph/pull/40)) The messages of `tg validate` color the names they mention, as `tg ontology check` does. The plain text and `--json` output are unchanged.
+- **`tg sync --placement frontmatter` keeps edge properties.** ([#52](https://github.com/Volland/typedgraph/pull/52)) The missing end is written as a mapping:
 
   ```yaml
   hasEmployee:
@@ -104,6 +83,19 @@ Schemas can now be exported to OWL 2 and imported from it. The TGS 0.8 draft gai
   - The Obsidian and VS Code "Write missing inverse edges" commands and on-save sync do the same.
   - When the end that loses a property mismatch is in frontmatter, its entry is rewritten in place, so plain links written by earlier versions get their properties. An entry that lists several links is reported as a `skip`.
   - YAML comments in frontmatter are kept, including those on the keys of a rewritten entry.
+- **SHACL and OWL exports declare only the prefixes they use.** ([#43](https://github.com/Volland/typedgraph/pull/43)) The Turtle header lists the base prefix and the prefixes of the terms the document writes, instead of every built-in and vault prefix. A prefix declared in the vault that no `uri` uses is no longer exported. The expected `shapes.ttl` and `ontology.ttl` of the conformance examples changed accordingly.
+- `examples/10-inverse-edges/ontology.ttl` is now the exporter's output. A named inverse uses its own `uri` as its IRI, as in the SHACL export (`schema:employee`, not `:hasEmployee`), and carries `owl:inverseOf` itself. ([#43](https://github.com/Volland/typedgraph/pull/43))
+
+### Fixed
+
+- **No schema notes is an error.** ([#50](https://github.com/Volland/typedgraph/pull/50)) When the schema folder (`Types/`, `--schema-folder` or `schemaFolder` in `.tg/config.json`) is missing, is not a directory or holds no schema note (a `*.md` note directly inside it whose frontmatter parses as a YAML mapping), the commands that need the ontology now fail instead of carrying on with an empty one. They use the message `tg ontology` already prints: `No ontology declared: Types/ has no schema notes. Run tg init to install one of the packaged ontologies, or add schema notes to Types/.` Before, a typo in `--schema-folder`, the wrong working directory or a project without `tg init` looked like a clean result, in CI too. When the folder holds markdown notes that are no schema notes, the message says so instead and names them with the reason, for example `No ontology declared: Types/ has one markdown note, but it is not a schema note: README.md has no frontmatter. A schema note declares its types in YAML frontmatter: fix the notes meant as schema notes, or run tg init to install one of the packaged ontologies.`
+  - `tg validate` reports a `missing-ontology` finding with severity error on the folder, so it exits 1 even without `--strict`; `--ignore missing-ontology` validates a vault that has no schemas on purpose. The finding is in text, JSON and SARIF output, and `--schema-only` reports it too.
+  - `tg schema export` and `tg cypher` (and the MCP tool `tg_cypher`) print the message to stderr, write nothing to stdout even with `--json`, and exit 2. `tg schema export` then writes no file. `tg cypher` takes `--ignore missing-ontology` to query a graph without types, as before; `tg schema export` has no such option, since without schema notes there is nothing to export.
+  - The check is in the core library: `validateVault` puts the `missing-ontology` error first when no parsed note is a schema note directly in the schema folder, and `MISSING_ONTOLOGY` and `noOntologyMessage` are exported for other hosts.
+  - `tg ontology` prints the message to stderr, writes nothing to stdout even with `--json`, and exits 2, so the MCP tool `tg_ontology` reports an error. `--ignore missing-ontology` lists an empty ontology and exits 0.
+  - `tg ontology check` reports a `missing-ontology` finding first and exits 1. It now takes `--only` and `--ignore` with comma-separated finding codes, as `tg validate` does; when `--only` hides `missing-ontology`, a warning on stderr says how to report or skip it.
+  - `tg schema import` is unchanged, since it creates the folder, and so are `tg check` and the other commands that do not read `Types/`.
+- **`tag` and `barrel` node shapes.** ([#41](https://github.com/Volland/typedgraph/pull/41)) The bundled ontologies draw **Change** (code ontology) as a `tag` and **Capability** (spec ontology) as a `barrel`, but neither was an accepted shape, so those nodes fell back to ellipses and `tg validate` warned about `Types/code-types.md` and `Types/spec-types.md`. Both are now valid shapes in schema notes, settings and style blocks, the VS Code PDF export draws them as vector paths, and the docs list all nine shapes.
 
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
