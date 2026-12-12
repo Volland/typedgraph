@@ -1,0 +1,3 @@
+{"sessionId": "7b3d4e5f-0000-4000-8000-000000000004", "cwd": "/work/app", "gitBranch": "main", "version": "2.1.0", "isSidechain": false, "userType": "external", "type": "user", "uuid": "v1", "timestamp": "2026-12-10T10:00:26.000Z", "message": {"role": "user", "content": "add a test for refresh"}}
+{"sessionId": "7b3d4e5f-0000-4000-8000-000000000004", "cwd": "/work/app", "gitBranch": "main", "version": "2.1.0", "isSidechain": false, "userType": "external", "type": "assistant", "uuid": "v2", "timestamp": "2026-12-10T10:00:27.000Z", "message": {"role": "assistant", "model": "claude-opus-5-5", "content": [{"type": "text", "text": "Adding it."}]}}
+{"type":"assistant","uuid":"v3","message":{"content":[{"type":"te

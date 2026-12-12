@@ -136,7 +136,7 @@ it('init proposes notes globs and a .tg/.gitignore that keeps the config, only w
   const r = await tg(dir, 'init', '--yes', '--only', 'instructions');
   expect(r.code).toBe(0);
   expect(JSON.parse(readFileSync(join(dir, '.tg/config.json'), 'utf8'))).toEqual({ notes: ['*.adoc', 'book/**/*.adoc'] });
-  expect(readFileSync(join(dir, '.tg/.gitignore'), 'utf8')).toBe('vectors.json\nvectors.f32\n');
+  expect(readFileSync(join(dir, '.tg/.gitignore'), 'utf8')).toBe('vectors.json\nvectors.f32\nsessions/\n');
   expect(r.out).toContain('.tg/config.json proposes');
   // A second run leaves the edited config alone.
   writeFileSync(join(dir, '.tg/config.json'), CONFIG);
@@ -152,7 +152,7 @@ it('init proposes notes globs and a .tg/.gitignore that keeps the config, only w
 it('replaces an old catch-all .tg/.gitignore so the committed config is not ignored', async () => {
   const dir = project({ 'book/a.adoc': '= A\n', '.tg/.gitignore': '*\n', '.tg/config.json': CONFIG });
   await tg(dir, 'init', '--yes', '--only', 'instructions');
-  expect(readFileSync(join(dir, '.tg/.gitignore'), 'utf8')).toBe('vectors.json\nvectors.f32\n');
+  expect(readFileSync(join(dir, '.tg/.gitignore'), 'utf8')).toBe('vectors.json\nvectors.f32\nsessions/\n');
 });
 
 // @tg: verifies:: [[openspec:asciidoc-notes#Includes become ordered edges#Code include]] {level: integration}

@@ -129,3 +129,33 @@ export function keepsEveryLine(before: string, after: string): boolean {
   }
   return true;
 }
+
+/** The first and last lines of a section's evidence block; `tg record` and `tg link` write session edges only inside. */
+export const EVIDENCE_BLOCK_OPEN = '<!-- tg:evidence';
+export const EVIDENCE_BLOCK_CLOSE = '-->';
+const EVIDENCE_OPEN_LINE = /^\s*<!--\s*tg:evidence\b/;
+
+/** An evidence block holding the given edge lines, as a section's text carries it. */
+export function evidenceBlock(edgeLines: readonly string[]): string {
+  return [EVIDENCE_BLOCK_OPEN, ...edgeLines, EVIDENCE_BLOCK_CLOSE].join('\n');
+}
+
+/**
+ * Where one more evidence line goes in a section (heading on line `start`, own body ending on line `end`): before
+ * the close of its evidence block, else in a new block after its edge list or leading paragraph.
+ */
+// @tg: implements:: [[openspec:tg-sessions#Evidence writes]]
+export function evidenceInsertion(text: string, start: number, end: number, edgeLine: string): { after: number; lines: string[] } {
+  const lines = text.split('\n');
+  const last = Math.min(end, lines.length);
+  for (let n = start + 1; n <= last; n++) {
+    if (!EVIDENCE_OPEN_LINE.test(lines[n - 1]!)) continue;
+    // A block that closes on its own open line gets a new block instead; the multi-line form is what tg writes.
+    if (lines[n - 1]!.includes('-->')) break;
+    for (let m = n + 1; m <= last; m++) if (lines[m - 1]!.trim().startsWith('-->') || lines[m - 1]!.trimEnd().endsWith('-->')) return { after: m - 1, lines: [edgeLine] };
+    break;
+  }
+  const at = edgeInsertion(text, start, end, edgeLine).after;
+  const next = lines[at];
+  return { after: at, lines: ['', EVIDENCE_BLOCK_OPEN, edgeLine, EVIDENCE_BLOCK_CLOSE, ...(next !== undefined && next.trim() ? [''] : [])] };
+}

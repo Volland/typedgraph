@@ -41,13 +41,15 @@ export const CONFIG_KEYS: Record<keyof TgConfig, StyledText> = {
   templatesFolder: st`The folder of the type template notes that ${st.cmd('tg init')}, ${st.cmd('tg upgrade')}, ${st.cmd('tg migrate')} and ${st.cmd('tg gen')} write; ${st.flag('--templates-folder')} overrides it (default: ${st.default('Templates')})`,
   parser: st`How notes are read into the graph, for the CLI, the Obsidian plugin and VS Code alike: ${st.value('frontmatterEdges')} (${st.value('true')} or ${st.value('false')}) reads links in frontmatter properties as edges; ${st.flag('--[no-]frontmatter-edges')} overrides it (default: ${st.default('false')})`,
   sync: st`How ${st.cmd('tg sync')} and the editors keep notes consistent: ${st.value('inverseEdges')} holds the defaults of ${st.flag('--placement')}, ${st.flag('--heading')}, ${st.flag('--property-winner')} and ${st.flag('--deletion-winner')} (${st.value('placement')}, ${st.value('heading')}, ${st.value('propertyWinner')}, ${st.value('deletionWinner')}); a flag overrides each`,
+  sessions: st`Agent session transcripts read as evidence, off by default: ${st.value('enabled')} (set by ${st.cmd('tg sessions enable')}), ${st.value('agents')} (${st.value('claude')}, ${st.value('codex')}), ${st.value('claudeDir')} and ${st.value('codexDir')} in place of the agents' own folders, ${st.value('redact')} (regular expressions replaced before caching) and ${st.value('dropFiles')} (file globs whose reads are dropped); the cache in ${st.loc('.tg/sessions/')} never leaves the machine`,
+  harvest: st`How ${st.cmd('tg harvest')} finds candidates: ${st.value('phrases')} (extra phrases per detector), ${st.value('detectors')} (the detectors to run) and ${st.value('proposedBy')} (the ${st.edge('proposed_by')} target of suggested records)`,
 };
 
 /** Where the committed config lives; the derived caches beside it are ignored. */
 export const CONFIG_FILE = TG_CONFIG_PATH;
 
 /** Contents of the `.tg/.gitignore` that keeps derived files out of git but `config.json` in. */
-export const TG_GITIGNORE = 'vectors.json\nvectors.f32\n';
+export const TG_GITIGNORE = 'vectors.json\nvectors.f32\nsessions/\n';
 
 /** Read `.tg/config.json` under `root` and check it ({@link parseConfig}); a missing file is the empty config. */
 // @tg: implements:: [[openspec:tg-cli#Schema folder]]

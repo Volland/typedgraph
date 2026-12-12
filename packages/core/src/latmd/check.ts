@@ -2,9 +2,10 @@ import type { Annotation } from '../code/annotations.js';
 import { isSpecTarget, type SpecIndex } from '../openspec/index.js';
 import { ELEMENT_MARK, type LatIndex } from './index.js';
 import { isSourceTarget, splitTarget, SOURCE_EXTENSIONS } from './links.js';
+import { isSessionTarget, parseAnchor } from '../sessions/anchor.js';
 import { leadingParagraphIssue, MAX_LEADING_LENGTH, flattenSections, specEntries } from './markdown.js';
 
-export type FindingKind = 'link' | 'code-ref' | 'index' | 'section' | 'annotation' | 'element';
+export type FindingKind = 'link' | 'code-ref' | 'index' | 'section' | 'annotation' | 'element' | 'evidence';
 
 export interface Finding {
   kind: FindingKind;
@@ -54,6 +55,10 @@ function checkLinks(input: CheckInput): Finding[] {
   const { index } = input;
   for (const ref of index.refs()) {
     const file = `${ref.file}.md`;
+    if (isSessionTarget(ref.target)) {
+      out.push({ kind: 'evidence', file, line: ref.line, target: ref.target, message: `[[${ref.target}]] — a session link belongs in a <!-- tg:evidence --> block, as an evidenced_by:: line with a quote; lat check reports it as broken anywhere else` });
+      continue;
+    }
     // A spec requirement, scenario or element is checked against the spec index, as a `@tg:` target is.
     if (isSpecTarget(ref.target)) {
       if (input.specs === undefined) continue;
@@ -260,6 +265,38 @@ function checkSections(input: CheckInput): Finding[] {
   return out;
 }
 
+/** The longest `quote` an evidence edge may carry. */
+export const MAX_EVIDENCE_QUOTE = 200;
+
+/**
+ * Evidence edges: a `session:` anchor written as an edge line outside a `<!-- tg:evidence` block, an evidence anchor
+ * that is not one, and a `quote` that is missing or longer than 200 characters. Whether the cited session is cached
+ * is the CLI's to check.
+ */
+// @tg: implements:: [[openspec:tg-sessions#Evidence block]]
+export function checkEvidence(input: CheckInput): Finding[] {
+  const out: Finding[] = [];
+  for (const [path, f] of input.index.files) {
+    for (const e of f.edges) {
+      const target = e.subpath ? `${e.target}#${e.subpath}` : e.target;
+      const line = e.line + 1;
+      if (!isSessionTarget(target)) continue;
+      if (!e.evidence) {
+        out.push({ kind: 'evidence', file: path, line, target, message: `${e.type}:: [[${target}]] — a session link belongs in a <!-- tg:evidence --> block; lat check reports it as broken anywhere else` });
+        continue;
+      }
+      if (!parseAnchor(target)) {
+        out.push({ kind: 'evidence', file: path, line, target, message: `[[${target}]] is not a session anchor; write session:<agent>/<id>, with #e<n>, #t<n> or #t<n>-t<m>` });
+        continue;
+      }
+      const quote = e.props.quote;
+      if (typeof quote !== 'string' || !quote.trim()) out.push({ kind: 'evidence', file: path, line, target, message: `${e.type}:: [[${target}]] has no quote; evidence carries the words it cites as {quote: "..."}` });
+      else if (quote.length > MAX_EVIDENCE_QUOTE) out.push({ kind: 'evidence', file: path, line, target, message: `${e.type}:: [[${target}]] quotes ${quote.length} characters; keep a quote to ${MAX_EVIDENCE_QUOTE}` });
+    }
+  }
+  return out;
+}
+
 export type CheckScope = 'md' | 'code-refs' | 'index' | 'sections';
 
 /** Run every check, in lat.md's order: links, code references, index files, section structure. */
@@ -267,7 +304,7 @@ export type CheckScope = 'md' | 'code-refs' | 'index' | 'sections';
 // @tg: implements:: [[openspec:tg-check#Parity with lat.md]]
 export function checkLattice(input: CheckInput, scopes: CheckScope[] = ['md', 'code-refs', 'index', 'sections']): Finding[] {
   const out: Finding[] = [];
-  if (scopes.includes('md')) out.push(...checkLinks(input), ...checkSpecFrontmatter(input));
+  if (scopes.includes('md')) out.push(...checkLinks(input), ...checkSpecFrontmatter(input), ...checkEvidence(input));
   if (scopes.includes('code-refs')) out.push(...checkCodeRefs(input));
   if (scopes.includes('index')) out.push(...checkIndex(input));
   if (scopes.includes('sections')) out.push(...checkSections(input), ...checkElements(input));

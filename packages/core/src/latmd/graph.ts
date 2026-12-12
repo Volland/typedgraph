@@ -8,6 +8,8 @@ import type { YamlParser } from '../asciidoc/meta.js';
 import { Graph } from '../graph/graph.js';
 import { isSourceTarget } from './links.js';
 import { isSpecTarget, type SpecIndex } from '../openspec/index.js';
+import { isSessionTarget, resolveAnchor, parseAnchor } from '../sessions/anchor.js';
+import type { Episode, SessionMeta } from '../sessions/model.js';
 import type { LatIndex } from './index.js';
 import { specEntries } from './markdown.js';
 
@@ -22,6 +24,17 @@ export interface LatGraphOptions {
   parseYaml?: YamlParser;
   /** The project ontology: element declarations decide which untagged elements become nodes and what labels they get. */
   schemas?: SchemaSet | null;
+  /**
+   * Cached agent sessions (`tg cypher --sessions`): `Session` and `Episode` nodes join the graph, and evidence edges
+   * end at them. Without it, an evidence edge ends at a `SessionRef` placeholder carrying its anchor.
+   */
+  sessions?: readonly GraphSession[] | null;
+}
+
+/** A cached session as the graph reads it: its meta and its episodes. */
+export interface GraphSession extends SessionMeta {
+  turns: number;
+  episodes: readonly Episode[];
 }
 
 function edge(type: string, target: string, line: number): ParsedEdge {
@@ -48,6 +61,7 @@ function edge(type: string, target: string, line: number): ParsedEdge {
 // @tg: implements:: [[openspec:tg-trace#Docs frontmatter]]
 // @tg: implements:: [[openspec:tg-cli#Typed edges in docs]]
 // @tg: implements:: [[openspec:spec-frameworks#Framework nodes in the graph]]
+// @tg: implements:: [[openspec:tg-sessions#Session nodes in the graph]]
 export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): { graph: Graph; code: CodeLayer } {
   const known = new Set<string>(index.sections().map((s) => s.id));
   const specs = options.specs ?? null;
@@ -92,6 +106,28 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
     for (const sc of r.scenarios) known.add(sc.id);
   }
   for (const n of elementNodes) known.add(n.id);
+  // Session nodes when cached sessions are given; otherwise one `SessionRef` placeholder per anchor cited.
+  const sessions = options.sessions ?? null;
+  const sessionId = (s: { agent: string; id: string }) => `session:${s.agent}/${s.id}`;
+  for (const s of sessions ?? []) {
+    known.add(sessionId(s));
+    for (const e of s.episodes) known.add(`${sessionId(s)}#e${e.n}`);
+  }
+  const sessionRefs = new Set<string>();
+  /** The node an evidence anchor ends at, and the turn it names, or null when it names nothing cached. */
+  const resolveSession = (anchor: string): { id: string; turn: number | null } | null => {
+    if (!sessions) {
+      if (!parseAnchor(anchor)) return null;
+      sessionRefs.add(anchor);
+      known.add(anchor);
+      return { id: anchor, turn: null };
+    }
+    const r = resolveAnchor(anchor, sessions);
+    if (r.kind !== 'ok') return null;
+    const base = sessionId(r.session);
+    if (r.episode !== null) return { id: `${base}#e${r.episode}`, turn: parseAnchor(anchor)?.turns ? r.from : null };
+    return { id: base, turn: null };
+  };
   // The innermost element node around a line of a file, which owns the edges and links written there.
   const elementsByFile = new Map<string, ElementNode[]>();
   for (const n of elementNodes) elementsByFile.set(n.file, [...(elementsByFile.get(n.file) ?? []), n]);
@@ -136,7 +172,17 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
   // Typed edge lines in a section's own text become typed edges from that section, or from the element node they are written in.
   const typedBySection = new Map<string, ParsedEdge[]>();
   const addTyped = (owner: string, e: ParsedEdge, line: number) => {
-    const target = resolveTarget(e.subpath ? `${e.target}#${e.subpath}` : e.target);
+    const written = e.subpath ? `${e.target}#${e.subpath}` : e.target;
+    if (isSessionTarget(written)) {
+      // Session anchors count only inside an evidence block; `tg check` reports them elsewhere.
+      const to = e.evidence ? resolveSession(written) : null;
+      if (!to) return;
+      const list = typedBySection.get(owner) ?? [];
+      list.push({ type: e.type, sign: e.sign, target: to.id, subpath: null, alias: null, props: { ...e.props, ...(to.turn !== null ? { turn: to.turn } : {}) }, line, heading: null });
+      typedBySection.set(owner, list);
+      return;
+    }
+    const target = resolveTarget(written);
     if (!target || target === owner) return;
     const list = typedBySection.get(owner) ?? [];
     list.push({ type: e.type, sign: e.sign, target, subpath: null, alias: null, props: e.props, line, heading: null });
@@ -212,6 +258,21 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
   }
 
   for (const n of code.nodes) upsertCodeNode(graph, n);
+  for (const s of sessions ?? []) {
+    const id = sessionId(s);
+    graph.upsertNote({ path: id, text: '', edges: [], frontmatter: { type: ['Session'], agent: s.agent, id: s.id, started: s.started, ended: s.ended, model: s.model ?? null, branch: s.branch ?? null, title: s.title ?? null } });
+    graph.node(id)!.props.title = s.title || `${s.agent}/${s.id.slice(0, 8)}`;
+    for (const e of s.episodes) {
+      const eid = `${id}#e${e.n}`;
+      const touched = e.files.filter((f) => known.has(f)).map((f) => edge('touched', f, e.from));
+      graph.upsertNote({ path: eid, text: '', edges: [edge('episode_of', id, e.from), ...touched], frontmatter: { type: ['Episode'], session: id, n: e.n, prompt: e.prompt, started: e.started, turns: e.to - e.from + 1 } });
+      graph.node(eid)!.props.title = e.prompt.slice(0, 80) || `episode ${e.n}`;
+    }
+  }
+  for (const ref of sessionRefs) {
+    graph.upsertNote({ path: ref, text: '', edges: [], frontmatter: { type: ['SessionRef'], anchor: ref } });
+    graph.node(ref)!.props.title = ref;
+  }
   // Notes last, so their includes and links end at the code and section nodes already there.
   for (const n of parsedNotes) graph.upsertNote({ path: n.path, text: n.text, frontmatter: n.parsed.meta });
   // A section of a `Person` file also matches `(:LegalEntity)` when the ontology says `Person is LegalEntity`.

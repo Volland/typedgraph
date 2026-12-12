@@ -1,0 +1,89 @@
+---
+type: Scenario
+openspec: [tg-sessions]
+lat:
+  require-code-mention: true
+---
+# TG Sessions Tests
+
+Test specifications for reading agent transcripts, the local session cache, `tg sessions`, the capture hooks and evidence blocks. See [[cli#Sessions]].
+
+## Opt-in
+
+Nothing is read until a project enables sessions; `tg sessions index` exits 2 and names `tg sessions enable`.
+
+## Enable command
+
+`tg sessions enable` writes the config, ignores `.tg/sessions/` and registers the Claude Code session hooks.
+
+## Discovery and index
+
+Indexing reads the project's Claude Code and Codex transcripts and skips other projects and subagent folders.
+
+## Tolerant readers
+
+An unknown record type is skipped and counted, never an error.
+
+## Episodes
+
+An episode starts at each user prompt and runs to the turn before the next one.
+
+## Redaction
+
+A GitHub token in a prompt is replaced by a typed marker before anything is cached.
+
+## Private episodes
+
+Every turn of a `tg:private` episode is reduced to `[private]`, keeping only tool names and files.
+
+## Anchors
+
+`tg sessions show` resolves a short anchor and reports a turn past the end of the session.
+
+## Search
+
+`tg sessions list --file` lists the sessions that edited a file, and `search` finds a correction by its words.
+
+## Quoted tool output
+
+A tool result holding a fence is quoted inside a longer fence and marked as tool output.
+
+## Cache stays local
+
+The cache is written only under `.tg/sessions/`, which the generated `.tg/.gitignore` lists.
+
+## Capture hooks
+
+At session end the hook starts a detached index of that session and returns at once, printing nothing.
+
+## Gated MCP tools
+
+The session MCP tools are listed only when sessions are enabled, read-only and with output schemas.
+
+## No turn text in exports
+
+No export format holds a session node or the text of a turn.
+
+## Evidence block
+
+Edge lines are read only from `tg:evidence` comments; links in other HTML comments are ignored.
+
+## Uncached anchor is info
+
+`tg check` passes with an info line when the cited session is not cached on this machine.
+
+## Session link in prose
+
+A `session:` link outside an evidence block is an error that names the block.
+
+## Quote verified on write
+
+`tg record` and `tg link` refuse a quote that the cited turn does not hold, or one holding a redaction marker.
+
+## Session nodes on request
+
+`tg cypher` adds session and episode nodes to the graph only with `--sessions`.
+
+## Session ontology composes
+
+The session ontology and the spec ontology validate together: `episode_of` is named apart from the spec ontology's `part_of`.

@@ -17,6 +17,8 @@ export interface ParsedEdge {
   line: number;
   /** Nearest preceding heading text, or null at top level. */
   heading: string | null;
+  /** True for an edge read from a `<!-- tg:evidence` block. */
+  evidence?: true;
 }
 
 export interface Diagnostic {
@@ -66,6 +68,9 @@ const INLINE_CODE = /(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g;
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const FENCE = /^\s*(```|~~~)/;
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
+const COMMENT_OPEN = /^\s*<!--/;
+/** The HTML comment whose edge lines tg reads: `<!-- tg:evidence`, which `lat check` and Markdown renderers ignore. */
+export const EVIDENCE_OPEN = /^\s*<!--\s*tg:evidence\b/;
 
 /**
  * Extract typed, signed edges from a note body.
@@ -90,6 +95,8 @@ export function parseEdges(text: string, path: string | null = null, options: Pa
   let fence: string | null = null;
   let heading: string | null = null;
   let start = 0;
+  // Inside an HTML comment: 'evidence' for a `<!-- tg:evidence` block, whose edge lines are read; 'other' otherwise.
+  let comment: 'evidence' | 'other' | null = null;
 
   // Skip YAML frontmatter.
   const fmClose = frontmatterClose(lines);
@@ -105,6 +112,36 @@ export function parseEdges(text: string, path: string | null = null, options: Pa
       continue;
     }
     if (fence !== null) continue;
+
+    // Links in HTML comments are ignored, as lat.md ignores them, except the edge lines of an evidence block.
+    let body = line;
+    if (comment === null && COMMENT_OPEN.test(line)) {
+      comment = EVIDENCE_OPEN.test(line) ? 'evidence' : 'other';
+      body = line.replace(comment === 'evidence' ? EVIDENCE_OPEN : COMMENT_OPEN, '');
+    }
+    if (comment !== null) {
+      const close = body.indexOf('-->');
+      const inside = close === -1 ? body : body.slice(0, close);
+      const kind = comment;
+      if (close !== -1) comment = null;
+      if (kind === 'other') continue;
+      const m = EDGE_LINE.exec(inside);
+      const links = m ? scanLinks(m[3]!, path) : null;
+      if (!m || !links || links.links.length === 0) continue;
+      const value = m[3]!;
+      let props: Props = {};
+      const rest = value.slice(links.end).trimStart();
+      if (rest.startsWith('{')) {
+        try {
+          props = parseProps(rest).props;
+        } catch (err) {
+          if (!(err instanceof PropsSyntaxError)) throw err;
+          diagnostics.push({ path, line: n, column: line.indexOf(rest) + err.offset, message: `Malformed edge property block: ${err.message}`, code: 'edge-syntax' });
+        }
+      }
+      for (const link of links.links) edges.push({ type: m[2]!, sign: m[1] === '-' ? -1 : 1, ...link, props: { ...props }, line: n, heading, evidence: true });
+      continue;
+    }
 
     const h = HEADING.exec(line);
     if (h) {

@@ -13,6 +13,7 @@ export const context = command({
     since: { kind: 'string', placeholder: 'ref', description: st`use the declarations changed since the merge base of ${st.placeholder('<ref>')} and HEAD` },
     budget: { kind: 'int', placeholder: 'tokens', description: st`estimated tokens to fill, four characters each (default: ${st.default('1500')})` },
     format: { kind: 'choice', choices: ['md', 'json'], description: st`${st.default('md')} (default) or ${st.value('json')}` },
+    episodes: { kind: 'int', placeholder: 'n', description: st`cached agent episodes that edited the target to add last, when sessions are enabled (default: ${st.default('3')}; ${st.value('0')} turns them off)` },
   },
   exitCodes: {
     [EXIT_OK]: 'context printed',
@@ -41,7 +42,9 @@ export const context = command({
     }
     let c: Context;
     try {
-      c = computeContext(project, { targets: args, since: typeof since === 'string' ? since : undefined, budget: typeof budget === 'number' ? budget : undefined });
+      const episodes = flags.get('episodes');
+      if (episodes !== undefined && episodes < 0) throw new ContextInputError('--episodes must be 0 or more');
+      c = computeContext(project, { targets: args, since: typeof since === 'string' ? since : undefined, budget: typeof budget === 'number' ? budget : undefined, episodes });
     } catch (e) {
       if (e instanceof ContextInputError) {
         ctx.err(`${e.message}\n`);

@@ -39,7 +39,7 @@ Packages share one model: `core` (no Obsidian APIs), `plugin` (Obsidian UI), `si
 
 ## Source of truth
 
-Markdown files are the only source of truth; every other store (in-memory index, Ladybug mirror, vector index) is derived and rebuildable.
+Markdown files are the only source of truth; every other store (in-memory index, Ladybug mirror, vector index, session cache) is derived and rebuildable.
 
 See [[ladybug-mirror#One-way mirror]] for why writes never flow from a database back into notes.
 

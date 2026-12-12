@@ -56,6 +56,11 @@ Behavior of `tg hook`.
 
 The prompt hook emits the search-first reminder, expands `[[refs]]` in the user's prompt and appends the top lexical hits.
 
+
+### Prompt hook offline
+
+With an embedding provider configured, the prompt hook still answers from the lexical index, makes no network request and creates no graph store.
+
 ### Internal failure
 
 Outside a project, or with unreadable input, a hook exits 0 and never blocks the agent.
@@ -78,7 +83,7 @@ Skills shipped with the package.
 
 ### Skills installed
 
-`tg init --write` for Claude Code creates the seven skills (`tg-docs`, `tg-graph`, `tg-trace`, `tg-impact`, `tg-audit`, `tg-migrate`, `tg-team`) under `.claude/skills/`.
+`tg init --write` for Claude Code creates the eight skills (`tg-docs`, `tg-graph`, `tg-trace`, `tg-impact`, `tg-audit`, `tg-migrate`, `tg-team`, `tg-harvest`) under `.claude/skills/`.
 
 ## Shared core ontology
 

@@ -97,6 +97,98 @@
       "description": "How notes are kept consistent with each other: options of the commands and editor actions that rewrite notes to complete or repair what they say, such as writing the missing end of an inverse edge.",
       "markdownDescription": "How notes are kept consistent with each other: options of the commands and editor actions that rewrite notes to complete or repair what they say, such as writing the missing end of an inverse edge."
     },
+    "sessions": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Read this project's agent transcripts into the local cache. The team agrees to it by committing it; each machine still indexes only its own transcripts.",
+          "default": false,
+          "markdownDescription": "Read this project's agent transcripts into the local cache. The team agrees to it by committing it; each machine still indexes only its own transcripts."
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "codex"
+            ]
+          },
+          "description": "The agents whose transcripts are read.",
+          "markdownDescription": "The agents whose transcripts are read."
+        },
+        "claudeDir": {
+          "type": "string",
+          "description": "The folder of Claude Code's project transcripts, in place of `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects`.",
+          "markdownDescription": "The folder of Claude Code's project transcripts, in place of `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects`."
+        },
+        "codexDir": {
+          "type": "string",
+          "description": "The folder of Codex sessions, in place of `$CODEX_HOME/sessions` or `~/.codex/sessions`.",
+          "markdownDescription": "The folder of Codex sessions, in place of `$CODEX_HOME/sessions` or `~/.codex/sessions`."
+        },
+        "redact": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Regular expressions whose matches are replaced by `[redacted:project]` before anything is cached.",
+          "markdownDescription": "Regular expressions whose matches are replaced by `[redacted:project]` before anything is cached."
+        },
+        "dropFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "File name globs whose reads are dropped whole, beside `.env*`, `*.pem`, `*.key`, `id_rsa*` and `id_ed25519*`.",
+          "markdownDescription": "File name globs whose reads are dropped whole, beside `.env*`, `*.pem`, `*.key`, `id_rsa*` and `id_ed25519*`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Agent session transcripts (Claude Code, Codex) read as evidence for typed intent. Off until `enabled` is true: nothing reads a transcript before then, and the cache in `.tg/sessions/` never leaves the machine.",
+      "markdownDescription": "Agent session transcripts (Claude Code, Codex) read as evidence for typed intent. Off until `enabled` is true: nothing reads a transcript before then, and the cache in `.tg/sessions/` never leaves the machine."
+    },
+    "harvest": {
+      "type": "object",
+      "properties": {
+        "phrases": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "Extra phrases per detector, such as `{\"phrase\": [\"we agreed\"]}`; matched case-insensitively.",
+          "markdownDescription": "Extra phrases per detector, such as `{\"phrase\": [\"we agreed\"]}`; matched case-insensitively."
+        },
+        "detectors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "rejected",
+              "correction",
+              "unapplied-record",
+              "revert",
+              "phrase",
+              "term"
+            ]
+          },
+          "description": "Detectors to run; all of them when absent.",
+          "markdownDescription": "Detectors to run; all of them when absent."
+        },
+        "proposedBy": {
+          "type": "string",
+          "description": "The `proposed_by` target of suggested records, such as `team#Claude`.",
+          "markdownDescription": "The `proposed_by` target of suggested records, such as `team#Claude`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "How `tg harvest` finds candidate intent in cached sessions.",
+      "markdownDescription": "How `tg harvest` finds candidate intent in cached sessions."
+    },
     "$schema": {
       "type": "string",
       "description": "The JSON Schema editors check the file against.",

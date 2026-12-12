@@ -1,4 +1,5 @@
-import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, type CodeMode, type QueryResult, type Value } from '@typedgraph/core';
+import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, type CodeMode, type GraphSession, type QueryResult, type Value } from '@typedgraph/core';
+import { anchorSessions, mayRead, NOT_ENABLED, readManifest, sessionsSettings } from '../sessions-cache.mjs';
 import { parseYaml } from '@typedgraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
@@ -34,6 +35,7 @@ export const cypher = command({
     code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: st`code nodes to add to the graph (default: ${st.value('TG_CODE')}, else ${st.default('annotated')})` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     ignore: IGNORE_MISSING_ONTOLOGY_FLAG,
+    sessions: { kind: 'bool', description: st`add the cached agent sessions as ${st.value('Session')} and ${st.value('Episode')} nodes (needs ${st.cmd('tg sessions enable')})` },
   },
   exitCodes: {
     [EXIT_OK]: 'query ran',
@@ -65,12 +67,20 @@ export const cypher = command({
       ctx.err(`${noOntology}\n`);
       return EXIT_ERROR;
     }
+    let sessions: GraphSession[] | null = null;
+    if (flags.get('sessions')) {
+      if (!mayRead(sessionsSettings(ctx.root, ctx.env))) {
+        ctx.err(`${NOT_ENABLED}\n`);
+        return EXIT_ERROR;
+      }
+      sessions = anchorSessions(readManifest(ctx.root));
+    }
     let result: QueryResult;
     try {
       const mode = codeMode(flags.get('code'), ctx.env.TG_CODE);
       const files = mode === 'off' ? [] : project.codeSources();
       const schemas = project.schemas();
-      result = new BuiltinEngine(buildLatGraph(project.index(), { code: { mode, files }, specs: project.specIndex(), schemas, notes: project.noteFiles().map((path) => ({ path, text: project.text(path) ?? '' })), parseYaml }).graph, () => ({ timeoutMs: 10_000, schemas })).run(query);
+      result = new BuiltinEngine(buildLatGraph(project.index(), { code: { mode, files }, specs: project.specIndex(), schemas, notes: project.noteFiles().map((path) => ({ path, text: project.text(path) ?? '' })), parseYaml, sessions }).graph, () => ({ timeoutMs: 10_000, schemas })).run(query);
     } catch (e) {
       if (e instanceof CypherError) {
         ctx.err(`${e.message}${e.line > 0 ? ` (line ${e.line}, column ${e.column})` : ''}\n`);

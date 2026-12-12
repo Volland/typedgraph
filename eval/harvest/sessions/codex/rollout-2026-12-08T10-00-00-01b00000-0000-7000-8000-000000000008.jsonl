@@ -1,0 +1,6 @@
+{"timestamp": "2026-12-08T10:00:01.000Z", "type": "session_meta", "payload": {"id": "01b00000-0000-7000-8000-000000000008", "timestamp": "2026-12-08T10:00:00.000Z", "cwd": "/work/app", "cli_version": "0.174.0", "git": {"commit_hash": "abc1234def5678", "branch": "main"}}}
+{"timestamp": "2026-12-08T10:00:02.000Z", "type": "turn_context", "payload": {"cwd": "/work/app", "model": "gpt-5.5-codex"}}
+{"timestamp": "2026-12-08T10:00:03.000Z", "type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "cache tokens in memory, let's go with a Map instead of Redis"}]}}
+{"timestamp": "2026-12-08T10:00:04.000Z", "type": "response_item", "payload": {"type": "custom_tool_call", "name": "apply_patch", "call_id": "k1", "status": "completed", "input": "*** Begin Patch\n*** Update File: src/auth/token.ts\n@@\n-const store = redis;\n+const store = new Map();\n*** End Patch"}}
+{"timestamp": "2026-12-08T10:00:05.000Z", "type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "k1", "output": "Success. Updated the following files:\nM src/auth/token.ts"}}
+{"timestamp": "2026-12-08T10:00:06.000Z", "type": "response_item", "payload": {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Tokens are cached in a Map now."}]}}

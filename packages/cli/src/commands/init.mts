@@ -96,6 +96,31 @@ export function withHooks(settings: Record<string, unknown>, migrate: boolean): 
   return out;
 }
 
+/** The session capture hooks, registered only while `sessions.enabled` is true. */
+export const SESSION_HOOK_EVENTS = ['SessionEnd', 'SessionStart'] as const;
+const sessionCommand = (agent: 'claude' | 'codex', event: string) => `tg hook ${agent} ${event}`;
+
+/**
+ * Add the session capture hooks (`SessionEnd`, `SessionStart`) of an agent to its hooks settings, or, with `on`
+ * false, remove them; every other hook is kept. Claude Code's `.claude/settings.json` and Codex's `.codex/hooks.json`
+ * share the shape.
+ */
+// @tg: implements:: [[openspec:tg-agent-integration#Claude Code registration]]
+// @tg: implements:: [[openspec:tg-agent-integration#Codex session hooks]]
+export function withSessionHooks(settings: Record<string, unknown>, agent: 'claude' | 'codex', on: boolean): Record<string, unknown> {
+  const out = JSON.parse(JSON.stringify(settings)) as { hooks?: Record<string, HookEntry[]> };
+  out.hooks ??= {};
+  for (const event of SESSION_HOOK_EVENTS) {
+    const command = sessionCommand(agent, event);
+    let entries = (out.hooks[event] ?? []).map((e) => ({ ...e, hooks: e.hooks?.filter((h) => on || h.command !== command) })).filter((e) => (e.hooks?.length ?? 0) > 0);
+    if (on && !entries.some((e) => e.hooks?.some((h) => h.command === command))) entries = [...entries, { hooks: [{ type: 'command', command }] }];
+    if (entries.length) out.hooks[event] = entries;
+    else delete out.hooks[event];
+  }
+  if (!Object.keys(out.hooks).length) delete out.hooks;
+  return out;
+}
+
 export function withMcp(config: Record<string, unknown>, migrate: boolean, proposedBy: string | null = null): Record<string, unknown> {
   const out = JSON.parse(JSON.stringify(config)) as { mcpServers?: Record<string, unknown> };
   out.mcpServers ??= {};
@@ -252,9 +277,14 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
       add(doc, r.text);
     }
   }
+  const sessionsOn = readConfig(root).config.sessions?.enabled === true;
   if (parts.has('hooks') && ids.has('claude')) {
-    add('.claude/settings.json', `${JSON.stringify(withHooks(readJson(join(root, '.claude/settings.json')), migrate), null, 2)}\n`);
+    const settings = withHooks(readJson(join(root, '.claude/settings.json')), migrate);
+    add('.claude/settings.json', `${JSON.stringify(sessionsOn ? withSessionHooks(settings, 'claude', true) : settings, null, 2)}\n`);
     add('.mcp.json', `${JSON.stringify(withMcp(readJson(join(root, '.mcp.json')), migrate, teamAgent(root, docs, schemaFolder)), null, 2)}\n`);
+  }
+  if (parts.has('hooks') && ids.has('codex') && sessionsOn) {
+    add('.codex/hooks.json', `${JSON.stringify(withSessionHooks(readJson(join(root, '.codex/hooks.json')), 'codex', true), null, 2)}\n`);
   }
   if (parts.has('skills')) {
     for (const dir of skillDirs) for (const [name, skill] of Object.entries(SKILLS)) add(`${dir}/${name}/SKILL.md`, text(skill));
