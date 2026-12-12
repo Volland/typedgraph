@@ -95,7 +95,7 @@ interface FileState {
  * links, typed edges with derived or pinned IDs. Updates are per file.
  */
 // @lat: [[graph-model]]
-// @tg: implements:: [[openspec:graph-model#Plain link edges]]
+// @tg: implements:: [[openspec:graph-model#Plain link edges]] {reviewed: "fp:25b83f9bc9e1"}
 export class Graph implements GraphView {
   /** Bumped on every change, so derived views know when to rebuild. */
   private changes = 0;
@@ -239,6 +239,10 @@ export class Graph implements GraphView {
   inEdges(nodeId: string): GraphEdge[] {
     return [...(this.in.get(nodeId) ?? [])].map((id) => this.edgeMap.get(id)!);
   }
+  /** The YAML parser the host gave this graph, if any; edits to frontmatter read entries with it. */
+  get yamlParser(): YamlParser | undefined {
+    return this.options.parseYaml;
+  }
   /** Resolve link text written in `sourcePath` to a node id (real note or existing stub). */
   resolveLink(link: string, sourcePath: string): string | null {
     const target = link.trim();
@@ -286,10 +290,10 @@ export class Graph implements GraphView {
 
   /** Add or replace a note and its outgoing edges. */
   // @lat: [[graph-model#Nodes]]
-  // @tg: implements:: [[openspec:graph-model#Frontmatter title]]
-  // @tg: implements:: [[openspec:graph-model#Incremental updates]]
-  // @tg: implements:: [[openspec:graph-model#Node properties]]
-  // @tg: implements:: [[openspec:graph-model#One note is one node]]
+  // @tg: implements:: [[openspec:graph-model#Frontmatter title]] {reviewed: "fp:05cb3c92cf10"}
+  // @tg: implements:: [[openspec:graph-model#Incremental updates]] {reviewed: "fp:05cb3c92cf10"}
+  // @tg: implements:: [[openspec:graph-model#Node properties]] {reviewed: "fp:05cb3c92cf10"}
+  // @tg: implements:: [[openspec:graph-model#One note is one node]] {reviewed: "fp:05cb3c92cf10"}
   upsertNote(note: NoteInput): void {
     const isNew = !this.files.has(note.path);
     const wasEdgeNote = this.files.get(note.path)?.from !== undefined || this.isIncompleteEdgeNote(note.path);
@@ -318,9 +322,9 @@ export class Graph implements GraphView {
       props: { ...(frontmatter ?? {}), ...canonicalTypeProps(types, this.typeAliases), path: note.path, title: frontmatterTitle(frontmatter) ?? adoc?.title ?? titleOf(note.path) },
       stub: false,
     });
-    const { edges: parsed, diagnostics: found } = adoc ? { edges: adoc.edges, diagnostics: adoc.warnings } : parseEdges(note.text, note.path, this.options);
-    const diagnostics = note.frontmatterError && !adoc?.metaError ? [frontmatterYaml(note.path, note.frontmatterError), ...found] : found;
-    const fromFrontmatter = this.options.frontmatterEdges ? frontmatterEdges(frontmatter, note.path) : [];
+    const { edges: parsed, diagnostics: bodyDiagnostics } = adoc ? { edges: adoc.edges, diagnostics: adoc.warnings } : parseEdges(note.text, note.path, this.options);
+    const diagnostics = note.frontmatterError && !adoc?.metaError ? [frontmatterYaml(note.path, note.frontmatterError), ...bodyDiagnostics] : bodyDiagnostics;
+    const fromFrontmatter = this.options.frontmatterEdges ? frontmatterEdges(frontmatter, note.path, diagnostics) : [];
     const edges = fromFrontmatter.length || note.edges?.length ? [...parsed, ...fromFrontmatter, ...(note.edges ?? [])] : parsed;
     this.files.set(note.path, { parsed: edges, diagnostics, edgeIds: [], skipped: [] });
     this.addEdges(note.path);

@@ -5,11 +5,11 @@ import { parse as parseYaml } from 'yaml';
 const ONTOLOGY = '---\nedgeTypes:\n  worksAt: {from: Person, to: Company, inverseEdge: hasEmployee}\n  friendsWith: {inverseEdge: friendsWith}\n---\n';
 
 /** A vault of note texts; `sync` plans, applies and returns the new texts. */
-function vault(files: Record<string, string>, frontmatterEdges = false) {
+function vault(files: Record<string, string>, frontmatterEdges = false, yaml = true) {
   const texts = new Map(Object.entries({ 'Types/Edges.md': ONTOLOGY, ...files }));
   const build = () => {
     const paths = [...texts.keys()];
-    const graph = new Graph((l) => paths.find((p) => p === `${l}.md` || p.endsWith(`/${l}.md`)) ?? null, undefined, { frontmatterEdges });
+    const graph = new Graph((l) => paths.find((p) => p === `${l}.md` || p.endsWith(`/${l}.md`)) ?? null, undefined, { frontmatterEdges, parseYaml: yaml ? parseYaml : undefined });
     for (const [path, text] of texts) graph.upsertNote({ path, text, frontmatter: (parseYaml(splitFrontmatter(text).yaml ?? '') as Record<string, unknown>) ?? null });
     return graph;
   };
@@ -21,6 +21,8 @@ function vault(files: Record<string, string>, frontmatterEdges = false) {
   };
   return { texts, sync };
 }
+
+const ada1 = (props: string) => `- worksAt:: [[Acme]]${props ? ` ${props}` : ''}\n`;
 
 describe('maintaining inverse edges', () => {
   // @tg: verifies:: [[tests/inverse-edges#Missing ends are written]] {level: unit}
@@ -48,9 +50,159 @@ describe('maintaining inverse edges', () => {
 
     const fm = vault({ 'Ada.md': '- worksAt:: [[Acme]] {role: engineer}\n', 'Cy.md': '- worksAt:: [[Acme]]\n', 'Acme.md': '---\ntype: Company\n---\nText.\n' }, true);
     const plan = fm.sync({ placement: 'frontmatter' });
-    expect(fm.texts.get('Acme.md')).toBe('---\ntype: Company\nhasEmployee:\n  - "[[Ada]]"\n  - "[[Cy]]"\n---\nText.\n');
-    expect(plan.actions[0]!.text).toContain('properties are not kept in frontmatter');
+    expect(fm.texts.get('Acme.md')).toBe('---\ntype: Company\nhasEmployee:\n  - hasEmployee: "[[Ada]]"\n    role: engineer\n  - "[[Cy]]"\n---\nText.\n');
+    expect(plan.actions.map((a) => a.text)).toEqual(['hasEmployee: {hasEmployee: "[[Ada]]", role: engineer}', 'hasEmployee: "[[Cy]]"']);
     expect(fm.sync({ placement: 'frontmatter' }).actions).toEqual([]);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Frontmatter ends keep their properties]] {level: unit}
+  // @lat: [[tests/inverse-edges#Frontmatter ends keep their properties]]
+  // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Properties written in frontmatter]]
+  it('writes properties into frontmatter for every shape the property can already have, and reads them back', () => {
+    const ada = '- worksAt:: [[Acme]] {role: engineer, since: 2020, tags: [core, "on call"], note: "yes", id: ada-acme}\n';
+    const ITEM = ['hasEmployee: "[[Ada]]"', 'role: engineer', 'since: 2020', 'tags: [core, "on call"]', 'note: "yes"'];
+    const item = (indent: string) => ITEM.map((l, n) => `${indent}${n ? '  ' : '- '}${l}`).join('\n');
+    const cases: [string, string][] = [
+      ['Text.\n', `---\nhasEmployee:\n${item('  ')}\n---\nText.\n`],
+      ['---\ntype: Company\n---\n', `---\ntype: Company\nhasEmployee:\n${item('  ')}\n---\n`],
+      ['---\nhasEmployee: "[[Bo]]"\n---\n', `---\nhasEmployee:\n  - "[[Bo]]"\n${item('  ')}\n---\n`],
+      ['---\nhasEmployee:\n- "[[Bo]]"\nother: 1\n---\n', `---\nhasEmployee:\n- "[[Bo]]"\n${item('')}\nother: 1\n---\n`],
+      ['---\nhasEmployee: ["[[Bo]]"]\n---\n', `---\nhasEmployee: ["[[Bo]]", {hasEmployee: "[[Ada]]", role: engineer, since: 2020, tags: [core, "on call"], note: "yes"}]\n---\n`],
+      ['---\nhasEmployee:\n    hasEmployee: "[[Bo]]"\n    role: cto\n---\n', `---\nhasEmployee:\n  - hasEmployee: "[[Bo]]"\n    role: cto\n${item('  ')}\n---\n`],
+    ];
+    for (const [acme, expected] of cases) {
+      const v = vault({ 'Ada.md': ada, 'Bo.md': '', 'Acme.md': acme }, true);
+      const plan = v.sync({ placement: 'frontmatter', only: new Set(['Ada.md']) });
+      expect(plan.actions.map((a) => [a.kind, a.path, a.text])).toEqual([['add', 'Acme.md', 'hasEmployee: {hasEmployee: "[[Ada]]", role: engineer, since: 2020, tags: [core, "on call"], note: "yes"}']]);
+      expect(v.texts.get('Acme.md')).toBe(expected);
+      expect(v.sync({ placement: 'frontmatter', only: new Set(['Ada.md']) }).actions).toEqual([]);
+    }
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Frontmatter ends keep their properties]] {level: unit}
+  // @lat: [[tests/inverse-edges#Frontmatter ends keep their properties]]
+  // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Properties written in frontmatter]]
+  it('puts the target under `_` when a property is named like the edge type', () => {
+    const v = vault({ 'Ada.md': '- friendsWith:: [[Bob]] {friendsWith: since-school}\n', 'Bob.md': '' }, true);
+    v.sync({ placement: 'frontmatter' });
+    expect(v.texts.get('Bob.md')).toBe('---\nfriendsWith:\n  - _: "[[Ada]]"\n    friendsWith: "since-school"\n---\n');
+    expect(v.sync({ placement: 'frontmatter' }).actions).toEqual([]);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Frontmatter ends keep their properties]] {level: unit}
+  // @lat: [[tests/inverse-edges#Frontmatter ends keep their properties]]
+  // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Frontmatter end rewritten]]
+  it('rewrites a frontmatter end that loses a mismatch, in every shape the property can have', () => {
+    const ada = '- worksAt:: [[Acme]] {role: engineer}\n';
+    const cases: [string, string][] = [
+      ['---\nhasEmployee: "[[Ada]]"\n---\n', '---\nhasEmployee: {hasEmployee: "[[Ada]]", role: engineer}\n---\n'],
+      ['---\nhasEmployee: {hasEmployee: "[[Ada]]", role: cto}\n---\n', '---\nhasEmployee: {hasEmployee: "[[Ada]]", role: engineer}\n---\n'],
+      ['---\nhasEmployee: ["[[Bo]]", "[[Ada]]"]\n---\n', '---\nhasEmployee: ["[[Bo]]", {hasEmployee: "[[Ada]]", role: engineer}]\n---\n'],
+      ['---\nhasEmployee:\n  - "[[Bo]]"\n  - hasEmployee: "[[Ada]]"\n    role: cto\n    since: 2019\nother: 1\n---\n', '---\nhasEmployee:\n  - "[[Bo]]"\n  - hasEmployee: "[[Ada]]"\n    role: engineer\nother: 1\n---\n'],
+      ['---\nhasEmployee:\n- "[[Ada]]"\n---\n', '---\nhasEmployee:\n- hasEmployee: "[[Ada]]"\n  role: engineer\n---\n'],
+      ['---\nhasEmployee:\n  _: "[[Ada]]"\n  role: cto\n---\n', '---\nhasEmployee:\n  hasEmployee: "[[Ada]]"\n  role: engineer\n---\n'],
+    ];
+    for (const [acme, expected] of cases) {
+      const v = vault({ 'Ada.md': ada, 'Bo.md': '', 'Acme.md': acme }, true);
+      const plan = v.sync({ placement: 'frontmatter', only: new Set(['Ada.md']) });
+      expect(plan.actions.map((a) => [a.kind, a.path, a.text])).toEqual([['update', 'Acme.md', 'hasEmployee: {hasEmployee: "[[Ada]]", role: engineer}']]);
+      expect(v.texts.get('Acme.md')).toBe(expected);
+      expect(v.sync({ placement: 'frontmatter', only: new Set(['Ada.md']) }).actions).toEqual([]);
+    }
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Frontmatter ends keep their properties]] {level: unit}
+  // @lat: [[tests/inverse-edges#Frontmatter ends keep their properties]]
+  // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Frontmatter end rewritten]]
+  it('keeps a pinned id, writes a plain link when the winner has no properties, and lets a frontmatter end win', () => {
+    const pinned = vault({ 'Ada.md': ada1('{role: engineer}'), 'Acme.md': '---\nhasEmployee:\n  - hasEmployee: "[[Ada]]"\n    id: ada-acme\n---\n' }, true);
+    pinned.sync({ placement: 'frontmatter' });
+    expect(pinned.texts.get('Acme.md')).toBe('---\nhasEmployee:\n  - hasEmployee: "[[Ada]]"\n    role: engineer\n    id: \"ada-acme\"\n---\n');
+
+    const plain = vault({ 'Ada.md': ada1(''), 'Acme.md': '---\nhasEmployee:\n  - hasEmployee: "[[Ada]]"\n    role: cto\n---\n' }, true);
+    plain.sync({ placement: 'frontmatter' });
+    expect(plain.texts.get('Acme.md')).toBe('---\nhasEmployee:\n  - "[[Ada]]"\n---\n');
+
+    const wins = vault({ 'Ada.md': '---\nworksAt: {worksAt: "[[Acme]]", role: cto}\n---\n', 'Acme.md': '- hasEmployee:: [[Ada]] {role: engineer}\n' }, true);
+    wins.sync({ placement: 'frontmatter' });
+    expect(wins.texts.get('Acme.md')).toBe('- hasEmployee:: [[Ada]] {role: cto}\n');
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Frontmatter ends keep their properties]] {level: unit}
+  // @lat: [[tests/inverse-edges#Frontmatter ends keep their properties]]
+  // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#One run reaches a consistent vault]]
+  it('rewrites several entries of one property in the same run, and a second run changes nothing', () => {
+    const v = vault(
+      {
+        'Ada.md': ada1('{role: engineer}'),
+        'Bo.md': '- worksAt:: [[Acme]] {role: cto}\n- worksAt:: [[Initech]] {role: cfo}\n',
+        'Cy.md': '- worksAt:: [[Acme]] {role: intern, since: 2024}\n- worksAt:: [[Initech]]\n- friendsWith:: [[Di]] {since: 2001}\n',
+        'Di.md': '---\nfriendsWith: ["[[Cy]]"]\n---\n',
+        'Eve.md': '- worksAt:: [[Initech]] {role: ceo}\n',
+        'Acme.md': '---\nhasEmployee: ["[[Ada]]", "[[Bo]]", {hasEmployee: "[[Cy]]", role: cto}]\n---\n',
+        'Initech.md': '---\nhasEmployee:\n  - hasEmployee: "[[Bo]]"\n    role: ceo\n    since: 1999\n  - hasEmployee: "[[Cy]]"\n    role: temp\ntype: Company\n---\n',
+      },
+      true,
+    );
+    const plan = v.sync({ placement: 'frontmatter' });
+    expect(plan.actions.filter((a) => a.kind === 'skip')).toEqual([]);
+    expect(v.texts.get('Acme.md')).toBe('---\nhasEmployee: [{hasEmployee: "[[Ada]]", role: engineer}, {hasEmployee: "[[Bo]]", role: cto}, {hasEmployee: "[[Cy]]", role: intern, since: 2024}]\n---\n');
+    expect(v.texts.get('Initech.md')).toBe(
+      '---\nhasEmployee:\n  - hasEmployee: "[[Bo]]"\n    role: cfo\n  - "[[Cy]]"\n  - hasEmployee: "[[Eve]]"\n    role: ceo\ntype: Company\n---\n',
+    );
+    expect(v.texts.get('Di.md')).toBe('---\nfriendsWith: [{friendsWith: "[[Cy]]", since: 2001}]\n---\n');
+    for (const opts of [{ placement: 'frontmatter' as const }, { placement: 'heading' as const }, { placement: 'frontmatter' as const, propertyWinner: 'last-edited' as const, mtime: () => 0 }]) expect(v.sync(opts).actions).toEqual([]);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Frontmatter comments are kept]] {level: unit}
+  // @lat: [[tests/inverse-edges#Frontmatter comments are kept]]
+  // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Comments kept in frontmatter]]
+  it('keeps YAML comments when it rewrites or adds frontmatter ends', () => {
+    const cases: [string, string][] = [
+      ['---\n# top\nhasEmployee: "[[Ada]]"  # Ada note\n---\n', '---\n# top\nhasEmployee:  # Ada note\n  - {hasEmployee: "[[Ada]]", role: engineer}\n  - hasEmployee: "[[Bo]]"\n    role: cto\n---\n'],
+      ['---\nhasEmployee: ["[[Ada]]", "[[Bo]]"]  # both\n---\n', '---\nhasEmployee: [{hasEmployee: "[[Ada]]", role: engineer}, {hasEmployee: "[[Bo]]", role: cto}]  # both\n---\n'],
+      [
+        '---\nhasEmployee:\n  # first\n  - "[[Ada]]"  # inline\n  # between\n  - hasEmployee: "[[Bo]]"  # bo\n    # about the role\n    role: x  # old role\n    gone: 1  # dropped key\n    # inside\n# col0\nother: 1\n---\n',
+        '---\nhasEmployee:\n  # first\n  - hasEmployee: "[[Ada]]"  # inline\n    role: engineer\n  # between\n  - hasEmployee: "[[Bo]]"  # bo\n    # about the role\n    role: cto  # old role\n    # dropped key\n    # inside\n# col0\nother: 1\n---\n',
+      ],
+      ['---\nhasEmployee:\n  - "[[Ada]]"\n# col0 between items\n  - "[[Bo]]"\n---\n', '---\nhasEmployee:\n  - hasEmployee: "[[Ada]]"\n    role: engineer\n# col0 between items\n  - hasEmployee: "[[Bo]]"\n    role: cto\n---\n'],
+      ['---\nhasEmployee:  # single mapping\n  hasEmployee: "[[Ada]]"  # target\n  role: x  # r\n---\n', '---\nhasEmployee:  # single mapping\n  - hasEmployee: "[[Ada]]"  # target\n    role: engineer  # r\n  - hasEmployee: "[[Bo]]"\n    role: cto\n---\n'],
+    ];
+    for (const [acme, expected] of cases) {
+      const v = vault({ 'Ada.md': ada1('{role: engineer}'), 'Bo.md': '- worksAt:: [[Acme]] {role: cto}\n', 'Acme.md': acme }, true);
+      const plan = v.sync({ placement: 'frontmatter' });
+      expect(plan.actions.filter((a) => a.kind === 'skip')).toEqual([]);
+      expect(v.texts.get('Acme.md')).toBe(expected);
+      expect(v.sync({ placement: 'frontmatter' }).actions).toEqual([]);
+    }
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Frontmatter comments are kept]] {level: unit}
+  // @lat: [[tests/inverse-edges#Frontmatter comments are kept]]
+  // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Comments kept in frontmatter]]
+  it('leaves a flow list over several lines alone and reports it', () => {
+    const acme = '---\nhasEmployee: [\n  "[[Ada]]",\n]\n---\n';
+    const v = vault({ 'Ada.md': ada1('{role: engineer}'), 'Bo.md': '- worksAt:: [[Acme]]\n', 'Acme.md': acme }, true);
+    const plan = v.sync({ placement: 'frontmatter' });
+    expect(plan.actions.map((a) => [a.kind, a.text])).toEqual([
+      ['skip', 'properties differ, but its frontmatter entry was not found; make them agree by hand'],
+      ['skip', 'its frontmatter property hasEmployee is a flow collection over several lines'],
+    ]);
+    expect(v.texts.get('Acme.md')).toBe(acme);
+  });
+
+  // @tg: verifies:: [[tests/inverse-edges#Frontmatter ends keep their properties]] {level: unit}
+  // @lat: [[tests/inverse-edges#Frontmatter ends keep their properties]]
+  // @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Frontmatter end shared with other links]]
+  it('reports a frontmatter end it cannot rewrite on its own, and changes nothing', () => {
+    const shared = vault({ 'Ada.md': ada1('{role: engineer}'), 'Bo.md': '- worksAt:: [[Acme]] {role: cto}\n', 'Acme.md': '---\nhasEmployee: {hasEmployee: ["[[Ada]]", "[[Bo]]"], role: cto}\n---\n' }, true);
+    const before = new Map(shared.texts);
+    const plan = shared.sync({ placement: 'frontmatter' });
+    expect(plan.actions.map((a) => [a.kind, a.path, a.text])).toEqual([['skip', 'Acme.md', 'properties differ, but its frontmatter entry lists other links too; make them agree by hand']]);
+    expect(shared.texts).toEqual(before);
+
+    const noYaml = vault({ 'Ada.md': ada1('{role: engineer}'), 'Acme.md': '---\nhasEmployee: "[[Ada]]"\n---\n' }, true, false);
+    expect(noYaml.sync({ placement: 'frontmatter' }).actions.map((a) => a.kind)).toEqual(['skip']);
   });
 
   // @tg: verifies:: [[tests/inverse-edges#Mismatches are fixed]] {level: unit}

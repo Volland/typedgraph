@@ -1,5 +1,5 @@
 import type { StyledPart } from '../styling.js';
-import { parseProps, PropsSyntaxError, type Props } from './props.js';
+import { parseProps, PropsSyntaxError, type Props, type PropValue } from './props.js';
 import { frontmatterClose } from '../schema/frontmatter.js';
 
 export type Sign = 1 | -1;
@@ -190,19 +190,70 @@ export const FRONTMATTER_EDGE_SKIP: ReadonlySet<string> = new Set(['tags', 'alia
  * or markdown link yields one edge per link, typed by the property name and recorded at line 0
  * with no heading. Values without links (text, numbers, `[[]]` placeholders) yield nothing, and
  * so do `tags`, `aliases`, `cssclasses`, `type` and `types`.
+ *
+ * A mapping in the value, or in its list, is an edge with properties: its `_` key, or failing that
+ * the key named like the property, holds the target link or links, and every other key is an edge
+ * property. A mapping with neither key is ordinary data and yields nothing. A target that holds no
+ * link, and an edge property whose value is a mapping, are reported to `diagnostics` and skipped.
  */
 // @lat: [[edge-syntax#Frontmatter edges]]
 // @tg: implements:: [[openspec:edge-parsing#Frontmatter link edges]]
-export function frontmatterEdges(frontmatter: Record<string, unknown> | null | undefined, path: string | null = null): ParsedEdge[] {
+export function frontmatterEdges(frontmatter: Record<string, unknown> | null | undefined, path: string | null = null, diagnostics: Diagnostic[] = []): ParsedEdge[] {
   const edges: ParsedEdge[] = [];
   for (const [type, value] of Object.entries(frontmatter ?? {})) {
     if (FRONTMATTER_EDGE_SKIP.has(type)) continue;
     for (const v of Array.isArray(value) ? value.flat(Infinity) : [value]) {
-      if (typeof v !== 'string') continue;
-      for (const link of scanLinks(v, path).links) edges.push({ type, sign: 1, ...link, props: {}, line: 0, heading: null });
+      if (typeof v === 'string') {
+        for (const link of scanLinks(v, path).links) edges.push({ type, sign: 1, ...link, props: {}, line: 0, heading: null });
+      } else if (isMapping(v)) {
+        edges.push(...frontmatterEdgeEntry(type, v, path, diagnostics));
+      }
     }
   }
   return edges;
+}
+
+const isMapping = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v) && !(v instanceof Date);
+
+/** The edges of one frontmatter mapping such as `{works_at: "[[Acme]]", role: engineer}`, all sharing its properties. */
+// @lat: [[edge-syntax#Frontmatter edges#Edge properties in frontmatter]]
+// @tg: implements:: [[openspec:edge-parsing#Frontmatter edge properties]]
+function frontmatterEdgeEntry(type: string, entry: Record<string, unknown>, path: string | null, diagnostics: Diagnostic[]): ParsedEdge[] {
+  const report = (message: string) => diagnostics.push({ path, line: 0, column: 0, message, code: 'edge-syntax' });
+  // `_` names the target even when a property shares the edge type's name.
+  const targetKey = '_' in entry ? '_' : type in entry ? type : null;
+  // Without one it is an ordinary structured property, such as a schema note's `edgeTypes`.
+  if (targetKey === null) return [];
+  const raw = entry[targetKey];
+  const links = (Array.isArray(raw) ? raw.flat(Infinity) : [raw]).flatMap((t) => (typeof t === 'string' ? scanLinks(t, path).links : []));
+  if (!links.length) {
+    report(`Frontmatter edge '${type}' has no link in \`${targetKey}\`; it declares no edge`);
+    return [];
+  }
+  const props: Props = {};
+  for (const [key, value] of Object.entries(entry)) {
+    if (key === targetKey || value === undefined) continue;
+    const prop = propValue(value);
+    if (prop === undefined) report(`Frontmatter edge '${type}' property '${key}' is a mapping; edge properties hold text, numbers, booleans and lists, so it is dropped`);
+    else props[key] = prop;
+  }
+  return links.map((link) => ({ type, sign: 1 as Sign, ...link, props: { ...props }, line: 0, heading: null }));
+}
+
+/** A YAML value as an edge property value; undefined for mappings, which edge properties cannot hold. */
+function propValue(v: unknown): PropValue | undefined {
+  if (v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v;
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? String(v) : v.toISOString().replace(/T00:00:00\.000Z$/, '');
+  if (Array.isArray(v)) {
+    const out: PropValue[] = [];
+    for (const item of v) {
+      const p = propValue(item);
+      if (p === undefined) return undefined;
+      out.push(p);
+    }
+    return out;
+  }
+  return undefined;
 }
 
 /**

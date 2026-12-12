@@ -61,7 +61,7 @@
           "enum": ["heading", "end", "frontmatter"],
           "enumDescriptions": ["Under a heading", "End of the note", "Frontmatter"],
           "default": "heading",
-          "markdownDescription": "**Inverse edge placement.** Where a missing end goes in the other note: under `#typegraph.inverseEdges.heading#` (created at the end when missing), at the end of the note, or as a frontmatter link. Frontmatter links carry no properties; with this placement the index reads frontmatter links as edges. Leave unset to follow `sync.inverseEdges.placement` in the workspace's `.tg/config.json` (the `tg` CLI's config); a value set here overrides it."
+          "markdownDescription": "**Inverse edge placement.** Where a missing end goes in the other note: under `#typegraph.inverseEdges.heading#` (created at the end when missing), at the end of the note, or in frontmatter. A frontmatter end with properties is written as a mapping, such as `{hasEmployee: \"[[Ada]]\", role: engineer}`. With this placement the index reads frontmatter links as edges. Leave unset to follow `sync.inverseEdges.placement` in the workspace's `.tg/config.json` (the `tg` CLI's config); a value set here overrides it."
         },
         "typegraph.inverseEdges.heading": {
           "type": "string",

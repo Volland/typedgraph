@@ -16,8 +16,14 @@ edgeTypes:
   about:
     from: Work
     to: Topic
+  extends:
+    from: Paper
+    to: Paper
+    properties:
+      adds: {kind: link, many: true}
+      section: number
 ---
-Edge types shared by the whole vault: who works where, who mentors whom, and what a piece of [[Work]] is about.
+Edge types shared by the whole vault: who works where, who mentors whom, what a piece of [[Work]] is about, and which paper builds on which.
 
 `about` starts at `Work`, an abstract type, so it accepts papers and projects alike: both are kinds of Work.
 

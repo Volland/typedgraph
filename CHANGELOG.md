@@ -73,6 +73,38 @@ Schemas can now be exported to OWL 2 and imported from it. The TGS 0.8 draft gai
 - **Frontmatter edges from `.tg/config.json`.** `"parser": {"frontmatterEdges": true}` makes `tg validate` and `tg sync` read frontmatter links as edges by default. `--frontmatter-edges` and the new `--no-frontmatter-edges` override it either way. The Obsidian plugin's "Sync settings with .tg/config.json" now also syncs "Frontmatter links as edges" with that key; it writes the key only when the file already names it or the setting is on.
 - **Inverse edge options from `.tg/config.json`.** `"sync": {"inverseEdges": {"placement", "heading", "propertyWinner", "deletionWinner"}}` sets the defaults of `tg sync --placement`, `--heading`, `--property-winner` and `--deletion-winner`. The Obsidian plugin syncs its inverse edge settings with those keys. "Write inverse edges on save" stays a per-vault setting. `parser` holds options for how notes are read, `sync` options for commands that rewrite notes to keep them consistent.
 
+### Added
+
+- **Edge properties in frontmatter.** With frontmatter edges on, a mapping in a property is one edge with properties. Its target goes under the edge type's own key, and every other key is an edge property:
+
+  ```yaml
+  extends:
+    - extends: "[[Typed Links in Practice]]"
+      adds: ["[[Graph Databases]]", "[[Information Retrieval]]"]
+  ```
+
+  This reads as `extends:: [[Typed Links in Practice]] {adds: ["[[Graph Databases]]", "[[Information Retrieval]]"]}`.
+  - `_:` also names the target and wins over the type-named key, which then becomes an ordinary property.
+  - A single mapping can stand in for the list.
+  - A target listing several links gives one edge per link.
+  - A target without a link, or a property whose value is a mapping, gives an `edge-syntax` finding.
+  - Mappings with neither key are left alone, as before.
+  - The example vault declares `extends` between papers.
+- **`tg inverses --placement frontmatter` keeps edge properties.** The missing end is written as a mapping:
+
+  ```yaml
+  hasEmployee:
+    - hasEmployee: "[[Ada]]"
+      role: engineer
+  ```
+
+  Before, it was written as a plain link and its properties were dropped.
+  - The edge goes into whatever the property already holds: nothing, a link, a block or flow list, or a single mapping.
+  - The target goes under `_` when a property has the edge's name.
+  - The Obsidian and VS Code "Write missing inverse edges" commands and on-save sync do the same.
+  - When the end that loses a property mismatch is in frontmatter, its entry is rewritten in place, so plain links written by earlier versions get their properties. An entry that lists several links is reported as a `skip`.
+  - YAML comments in frontmatter are kept, including those on the keys of a rewritten entry.
+
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
 
@@ -142,6 +174,7 @@ Schemas can now be exported to OWL 2 and imported from it. The TGS 0.8 draft gai
   - Through MCP they are `tg_record` and `tg_link`, the first tools that write. They run one at a time and refuse `decided_by`. `tg mcp --proposed-by "[[agents#Claude]]"` adds `proposed_by` to every recorded section; `tg init` sets this when the team ontology has exactly one `TeamAgent`.
 
 ### Fixed
+
 - **`tg check` accepts doc links to spec requirements and scenarios** ([#36](https://github.com/Volland/typedgraph/issues/36)). `[[openspec:cap#Requirement]]` and `[[openspec:cap#Requirement#Scenario]]` in lat.md files, plain or as typed edge lines, were reported as broken links even though `tg cypher` resolved them. They are now checked against the spec index like `@tg:` targets, so only a misspelled one is reported, with a did-you-mean suggestion. A plain spec link is now also a `references` edge in the graph; before, it was dropped.
 
 ## 0.34.0 — 2026-12-08

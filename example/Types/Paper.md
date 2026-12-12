@@ -6,7 +6,7 @@ schema:
     year: {kind: number, required: true}
     venue: text
     short: text
-  edges: [cites]
+  edges: [cites, extends]
   visualization:
     color: "#3e63dd"
     shape: rectangle

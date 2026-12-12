@@ -30,3 +30,27 @@ Changing or removing a property replaces or removes its edge, and an unresolved 
 ## Schemas check frontmatter edges
 
 An edge type declaration with `from` and `to` produces a wrong-target-type finding for a frontmatter link to the wrong type, only when the option is on.
+
+## Mappings carry edge properties
+
+A list of mappings, mixed with plain links, yields one edge per mapping with its other keys, link lists included, as properties.
+
+## Underscore names the target
+
+A `_` key holds the target, and a key named like the edge type is then an ordinary property.
+
+## Single mapping shorthand
+
+A single mapping as the property value reads as a one-item list.
+
+## Several targets share properties
+
+A target key listing several links gives one edge per link, each with its own copy of the properties.
+
+## Malformed mappings are reported
+
+Mappings without a target key are ignored, a target without a link gives an `edge-syntax` finding and no edge, and a mapping-valued property is reported and dropped.
+
+## Graph edges with properties
+
+A frontmatter edge with properties and a pinned `id` gives the same graph edge as the inline form, and its findings reach `validateVault`.
