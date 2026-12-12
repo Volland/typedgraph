@@ -159,7 +159,7 @@ The relations come from your ontology, the cue words from the sentence (`because
 | `tg drift` | Code newer than its intent, symbols newer than their docs, expired contradictions, code on superseded decisions; SARIF |
 | `tg review --since <ref>` | The pull request summary of a diff, as text, JSON or a Markdown comment; checks that decisions were approved |
 | `tg record <Type>` / `tg link` | Add a typed section or one typed edge line to the docs: validated, a diff first, written with `--write` |
-| `tg trace [capability] --gaps` | Which code implements, which tests verify and which docs explain each OpenSpec requirement |
+| `tg trace [<capability...>] --gaps` | Which code implements, which tests verify and which docs explain each OpenSpec requirement |
 | `tg validate` | Check a notes vault against its schema notes, with JSON or SARIF for CI |
 | `tg schema export` / `import` | Exchange schemas with RDF tools as SHACL |
 | `tg export` / `import` | Move notes between an Obsidian vault and a `lat.md/` folder or an OKF bundle |

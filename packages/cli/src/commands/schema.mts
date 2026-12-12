@@ -6,6 +6,7 @@ import { parse as parseYaml } from 'yaml';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
+import { st } from '../cli/styling.mjs';
 
 
 /** Markdown notes directly in the schema folder, with parsed frontmatter. */
@@ -107,7 +108,7 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
   return code;
 }
 
-const BASE_FLAG = flag({ kind: 'string', placeholder: 'iri', description: 'base IRI for declarations without a uri (default: urn:tgs:)' });
+const BASE_FLAG = flag({ kind: 'string', placeholder: 'iri', description: st`base IRI for declarations without a uri (default: ${st.default('urn:tgs:')})` });
 
 const BASE_FLAGS = flags({
   vault: VAULT_FLAG,
@@ -125,8 +126,8 @@ const EXPORT_FLAGS = flags({
 const IMPORT_FLAGS = flags({
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
-  layout: { kind: 'choice', choices: ['auto', 'per-type', 'single'], description: 'one schema note per type, a single note, or auto (default: auto)' },
-  into: { kind: 'string', placeholder: 'name', description: 'note that receives new declarations (default: Shapes)' },
+  layout: { kind: 'choice', choices: ['auto', 'per-type', 'single'], description: st`one schema note per type, a single note, or auto (default: ${st.default('auto')})` },
+  into: { kind: 'string', placeholder: 'name', description: st`note that receives new declarations (default: ${st.default('Shapes')})` },
   force: { kind: 'bool', description: 'also rewrite notes that declare types missing from the import' },
   base: BASE_FLAG,
 });
@@ -168,22 +169,34 @@ function inSchemaFolder<F extends Record<string, FlagInfo> & typeof BASE_FLAGS>(
 const schemaExport: Command = {
   name: 'export',
   summary: 'Export the schema notes as SHACL shapes',
-  args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, description: 'Turtle file to write' }],
+  seeAlso: [{ type: 'command', target: ['schema', 'import'] }],
+  args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, complete: 'file', description: 'Turtle file to write' }],
   flags: EXPORT_FLAGS,
+  exitCodes: {
+    [EXIT_OK]: 'shapes exported',
+    [EXIT_ERROR]: 'usage error, the vault is not a directory or the schema folder is bad',
+  },
   run: inSchemaFolder(() => schemaExport, EXPORT_FLAGS, runExport),
 };
 
 const schemaImport: Command = {
   name: 'import',
   summary: 'Import SHACL shapes into schema notes',
-  args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, description: 'Turtle file to read' }],
+  args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, complete: 'file', description: 'Turtle file to read' }],
   flags: IMPORT_FLAGS,
+  seeAlso: [{ type: 'command', target: ['schema', 'export'] }],
+  exitCodes: {
+    [EXIT_OK]: 'shapes imported',
+    [EXIT_FINDINGS]: st`some schema notes were left unchanged because they declare more than the import (use ${st.flag('--force')})`,
+    [EXIT_ERROR]: 'usage error, an unreadable Turtle file or a bad schema folder',
+  },
   run: inSchemaFolder(() => schemaImport, IMPORT_FLAGS, runImport),
 };
 
 export const schema = command({
   name: 'schema',
   summary: 'Export schema notes as SHACL or import SHACL shapes into schema notes',
+  group: 'Ontology and schema',
   subCommands: { export: schemaExport, import: schemaImport },
   noProject: true,
 });

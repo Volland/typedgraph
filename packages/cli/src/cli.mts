@@ -1,15 +1,18 @@
 import { resolve } from 'node:path';
 import { flag, flags, parseArgs, type FlagInfo } from './cli/args.mjs';
-import { commandHelpText, helpText, usageText } from './cli/help.mjs';
+import { commandHelpText, helpText, topicHelpText, usageText, type HelpLinkResolver } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
-import { createFormatter, isThemePath, loadThemeFile, resolveTheme, shouldColorize, THEME_NAMES, type StyleOptions } from './colors.mjs';
+import { createFormatter, isThemePath, loadThemeFile, resolveTheme, shouldColorize, THEME_NAMES, type Formatter, type StyleOptions } from './colors.mjs';
 import { globalRegistry } from './cli/registry.mjs';
+import { unknownCommandMessage, type Candidate } from './cli/suggest.mjs';
 import { Ctx, Io } from './cli/context.mjs';
-import { Command } from './cli/command.mjs';
+import { Command, isHelpTopic } from './cli/command.mjs';
+import { st } from './cli/styling.mjs';
 
 export { flag, flags, type ArgInfo, type FlagInfo, type ParsedFlags, type ParsedArgs } from './cli/args.mjs';
-export { command, type Command } from './cli/command.mjs';
+export { command, isHelpTopic, type Command, type HelpTopicKind, type HelpTopicLink } from './cli/command.mjs';
 export type { Ctx, Io } from './cli/context.mjs';
+export { AGENT_GROUP, EDIT_GROUP, LOWLEVEL_SETUP_GROUP, QUERY_GROUP, SETUP_GROUP, SEARCH_GROUP, TRACEABILITY_GROUP, VALIDATION_GROUP } from './cli/groups.mjs';
 export { commands, register } from './cli/registry.mjs';
 
 declare const __TG_VERSION__: string;
@@ -18,7 +21,7 @@ export const VERSION = typeof __TG_VERSION__ === 'string' ? __TG_VERSION__ : 'de
 /** Exit codes: findings are not errors in the tool itself. */
 /**
  * A value as indented JSON for `--json` output, without the `messageParts` that findings carry for colored text,
- * so JSON output is the same whether or not a message was marked.
+ * so JSON output is the same whether or not a message is styled.
  */
 export const toJson = (value: unknown): string => JSON.stringify(value, (key, v: unknown) => (key === 'messageParts' ? undefined : v), 2);
 
@@ -31,10 +34,10 @@ const HELP_FLAG = flag({ kind: 'bool', description: 'show help' });
 const VERSION_FLAG = flag({ kind: 'bool', description: 'print the version' });
 
 export const GLOBAL_FLAGS = flags({
-  dir: { kind: 'string', placeholder: 'path', description: 'project root (default: nearest lat.md/, tg.md/ or .tg/ above the cwd)' },
+  dir: { kind: 'string', placeholder: 'path', complete: 'dir', description: st`project root (default: nearest ${st.loc('lat.md/')}, ${st.loc('tg.md/')} or ${st.loc('.tg/')} above the cwd)` },
   json: { kind: 'bool', description: 'machine-readable output' },
   'no-color': { kind: 'bool', description: 'disable color' },
-  theme: { kind: 'string', placeholder: 'name', default: 'default', description: `color theme: ${THEME_NAMES.join(', ')} (default: default), or the path of a theme file (./my-theme.json)` },
+  theme: { kind: 'string', placeholder: 'name', default: 'default', suggestions: THEME_NAMES, description: st`color theme: ${THEME_NAMES.flatMap((n, i) => (i ? [', ', ...st.value(n)] : st.value(n)))} (default: ${st.default('default')}), or the path of a theme file (${st.loc('./my-theme.json')})` },
   verbose: { kind: 'bool', description: 'extra diagnostics' },
   version: VERSION_FLAG,
   V: VERSION_FLAG,
@@ -46,37 +49,39 @@ export const GLOBAL_FLAGS = flags({
 // @tg: implements:: [[openspec:tg-cli#Output and exit codes]]
 export async function run(argv: string[], io: Io): Promise<number> {
   try {
+    argv = expandGlobalAlias(argv);
     const first = argv.findIndex((a) => !a.startsWith('-') && !isFlagValue(argv, a));
     const top = first === -1 ? undefined : globalRegistry.find(argv[first]);
     const path = top ? selectSubCommands(argv, top) : [];
-    // The nearest command on the path that runs; its options are the ones parsed.
-    let runs = path.length - 1;
-    while (runs >= 0 && !path[runs]!.run) runs--;
-    const parsed = parseArgs(argv, { ...GLOBAL_FLAGS, ...(path[runs === -1 ? path.length - 1 : runs]?.flags ?? {}) });
+    // The command that runs, and the depth on the path whose words it takes; its options are the ones parsed.
+    const { command, depth: runs } = runner(path);
+    const parsed = parseArgs(argv, { ...GLOBAL_FLAGS, ...((command ?? path[path.length - 1])?.flags ?? {}) });
     if (parsed.flags.get('version') || parsed.flags.get('V')) {
       io.out(`${VERSION}\n`);
       return EXIT_OK;
     }
     const name = parsed.positionals[0];
     if (!name || parsed.flags.get('help') || parsed.flags.get('h')) {
+      const styles = themeStyles(parsed.flags.get('theme'), io);
+      if (!styles) return EXIT_ERROR;
+      const fmt = createFormatter(styles, shouldColorize(parsed.flags.has('no-color'), io.isTTY === true, io.env));
       // Words after the command select sub-commands while they match; the rest are its arguments.
-      return printHelp(parsed.positionals, io, false);
+      return printHelp(parsed.positionals, { ...io, fmt }, false);
     }
     if (parsed.errors.length) {
       io.err(`${parsed.errors.join('\n')}\n`);
       return EXIT_ERROR;
     }
     if (!top) {
-      io.err(`unknown command "${name}"; run tg --help\n`);
+      io.err(unknownCommandMessage([name], topLevelWords()));
       return EXIT_ERROR;
     }
-    const command = path[runs];
     if (!command?.run) {
       const leaf = path[path.length - 1]!;
-      io.err(`usage: ${usageText(leaf, parsed.positionals.slice(0, path.length))}\n`);
+      io.err(`usage: ${usageText(leaf, commandNames(path, parsed.positionals))}\n`);
       return EXIT_ERROR;
     }
-    const noProject = path.some((c) => c.noProject);
+    const noProject = [...path, command].some((c) => c.noProject);
     const dirFlag = parsed.flags.get('dir');
     let root: string | null;
     if (typeof dirFlag === 'string') {
@@ -92,24 +97,8 @@ export async function run(argv: string[], io: Io): Promise<number> {
         return EXIT_ERROR;
       }
     }
-    const theme = parsed.flags.get('theme');
-    let styles: StyleOptions;
-    if (typeof theme === 'string' && isThemePath(theme)) {
-      // A value with a path separator or drive colon is a theme file, relative to the working directory.
-      try {
-        styles = loadThemeFile(resolve(io.cwd, theme)).styles;
-      } catch (e) {
-        io.err(`cannot use theme file "${theme}": ${e instanceof Error ? e.message : String(e)}\n`);
-        return EXIT_ERROR;
-      }
-    } else if (typeof theme === 'string' && THEME_NAMES.includes(theme)) {
-      styles = resolveTheme(theme);
-    } else {
-      const named = typeof theme === 'string' ? `"${theme}"` : '(none given)';
-      const file = typeof theme === 'string' && theme ? theme : 'my-theme.json';
-      io.err(`unknown theme ${named}; choose one of: ${THEME_NAMES.join(', ')}, or give a theme file as a path starting with ./, ../ or / (such as ./${file})\n`);
-      return EXIT_ERROR;
-    }
+    const styles = themeStyles(parsed.flags.get('theme'), io);
+    if (!styles) return EXIT_ERROR;
     const color = shouldColorize(parsed.flags.has('no-color'), io.isTTY === true, io.env);
     const ctx: Ctx = {
       ...io,
@@ -130,29 +119,111 @@ export async function run(argv: string[], io: Io): Promise<number> {
 }
 
 /**
- * `tg --help`, `tg <command> [sub-command...] --help` and `tg help [command...]`. With `strict`
+ * The styles of the `--theme` value: a predefined theme by name, or a theme file by path, relative to the working
+ * directory. On a bad value it prints why on stderr and returns `undefined`.
+ */
+function themeStyles(theme: unknown, io: Pick<Io, 'cwd' | 'err'>): StyleOptions | undefined {
+  if (typeof theme === 'string' && isThemePath(theme)) {
+    // A value with a path separator or drive colon is a theme file, relative to the working directory.
+    try {
+      return loadThemeFile(resolve(io.cwd, theme)).styles;
+    } catch (e) {
+      io.err(`cannot use theme file "${theme}": ${e instanceof Error ? e.message : String(e)}\n`);
+      return undefined;
+    }
+  }
+  if (typeof theme === 'string' && THEME_NAMES.includes(theme)) return resolveTheme(theme);
+  const named = typeof theme === 'string' ? `"${theme}"` : '(none given)';
+  const file = typeof theme === 'string' && theme ? theme : 'my-theme.json';
+  io.err(`unknown theme ${named}; choose one of: ${THEME_NAMES.join(', ')}, or give a theme file as a path starting with ./, ../ or / (such as ./${file})\n`);
+  return undefined;
+}
+
+/**
+ * `tg --help`, `tg <command> [sub-command...] --help`, `tg help [<command...>]` and `tg help <topic>`. With `strict`
  * (the help command) every name must select a sub-command; otherwise names after the last match are arguments.
- * An unknown command is a usage error.
+ * Commands are looked up first, then the help topics (`helpTopics`), so a topic never hides a command; a command
+ * path that ends at a topic (`tg help help topics`) prints the topic too.
+ * An unknown command is a usage error. Help is styled with `io.fmt` when it is given, and plain otherwise.
  */
 // @tg: implements:: [[cli#Help]]
-export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'>, strict = true): number {
+// @tg: implements:: [[openspec:tg-cli#Help topics]]
+export function printHelp(names: readonly string[], io: Pick<Io, 'out' | 'err'> & { fmt?: Formatter<StyleOptions> }, strict = true): number {
   if (!names.length) {
-    io.out(helpText(globalRegistry.commands(), GLOBAL_FLAGS));
+    io.out(helpText(globalRegistry.commands(), GLOBAL_FLAGS, io.fmt, helpTopics()));
     return EXIT_OK;
   }
+  const aliased = globalRegistry.globalAlias(names[0]);
+  if (aliased) names = [...aliased, ...names.slice(1)];
   let cmd = globalRegistry.find(names[0]);
+  if (!cmd) {
+    const topic = helpTopics().find((t) => t.name === names[0] || t.aliases?.includes(names[0]!));
+    if (topic && !(strict && names.length > 1)) return printTopic(topic, io);
+    if (!topic) {
+      io.err(unknownCommandMessage(names.slice(0, 1), [...topLevelWords(), ...commandWords(helpTopics())]));
+      return EXIT_ERROR;
+    }
+  }
+  const path = cmd ? [cmd] : [];
   let depth = 1;
   for (; cmd && depth < names.length; depth++) {
-    const sub = cmd.subCommands?.[names[depth]!];
+    const sub = subCommandOf(cmd, names[depth]);
     if (!sub) break;
-    cmd = sub;
+    path.push((cmd = sub));
   }
   if (!cmd || (strict && depth < names.length)) {
-    io.err(`unknown command "${names.slice(0, depth + 1).join(' ')}"; run tg --help\n`);
+    const candidates = cmd ? commandWords(Object.entries(cmd.subCommands ?? {}).filter(([key]) => key).map(([key, sub]) => ({ ...sub, name: key }))) : [];
+    io.err(unknownCommandMessage(names.slice(0, depth + 1), candidates));
     return EXIT_ERROR;
   }
-  io.out(commandHelpText(cmd, GLOBAL_FLAGS, names.slice(0, depth)));
+  if (isHelpTopic(cmd)) return printTopic(cmd, io);
+  io.out(commandHelpText(cmd, GLOBAL_FLAGS, commandNames(path, names), io.fmt, resolveHelpLink));
   return EXIT_OK;
+}
+
+/** Prints a help topic's text. */
+function printTopic(topic: Command, io: Pick<Io, 'out'> & { fmt?: Formatter<StyleOptions> }): number {
+  io.out(topicHelpText(topic, io.fmt, resolveHelpLink));
+  return EXIT_OK;
+}
+
+/**
+ * The command or help topic a `See also:` entry points at: a command by its name or alias, then each sub-command by
+ * its key or alias; a help topic by its name or alias. Undefined when there is none.
+ */
+// @tg: implements:: [[openspec:tg-cli#See also]]
+export const resolveHelpLink: HelpLinkResolver = (link) => {
+  if (link.type === 'topic') return helpTopics().find((t) => t.name === link.target[0] || t.aliases?.includes(link.target[0]!));
+  const [name, ...rest] = link.target;
+  let cmd = name === undefined ? undefined : globalRegistry.find(name);
+  for (const word of rest) cmd = cmd && subCommandOf(cmd, word);
+  return cmd;
+};
+
+/** The help topics (`tg help <topic>`): the sub-commands of `help` that are topics, in declaration order. */
+export function helpTopics(): Command[] {
+  return Object.values(globalRegistry.find('help')?.subCommands ?? {}).filter(isHelpTopic);
+}
+
+/** The top-level words as suggestion candidates: each command with its aliases, then each global alias. */
+function topLevelWords(): Candidate[] {
+  return [...commandWords(globalRegistry.commands()), ...globalRegistry.globalAliasPaths().map(([alias]) => alias)];
+}
+
+/**
+ * The arguments with a global alias in the command's place replaced by the path it stands for (`drift --json` to
+ * `requirements drift --json`); unchanged when the command word is a command, one of its aliases or no global alias.
+ */
+// @tg: implements:: [[openspec:tg-cli#Sub-command dispatch]]
+export function expandGlobalAlias(argv: string[]): string[] {
+  const first = argv.findIndex((a) => !a.startsWith('-') && !isFlagValue(argv, a));
+  const path = first === -1 ? undefined : globalRegistry.globalAlias(argv[first]);
+  return path ? [...argv.slice(0, first), ...path, ...argv.slice(first + 1)] : argv;
+}
+
+/** Commands as suggestion candidates: each command's name, then its aliases. */
+function commandWords(commands: readonly Pick<Command, 'name' | 'aliases'>[]): Candidate[] {
+  return commands.map((c) => [c.name, ...(c.aliases ?? [])] as const);
 }
 
 /**
@@ -168,8 +239,41 @@ export function selectSubCommands(argv: string[], top: Command): Command[] {
   return path;
 }
 
+/**
+ * The sub-command a word names, by its key or one of its aliases (a key wins over another sub-command's alias);
+ * `''` names none, since the main command runs only when no other one is named.
+ */
 function subCommandOf(cmd: Command, name: string | undefined): Command | undefined {
-  return name !== undefined && cmd.subCommands && Object.hasOwn(cmd.subCommands, name) ? cmd.subCommands[name] : undefined;
+  const key = subCommandKey(cmd, name);
+  return key === undefined ? undefined : cmd.subCommands![key];
+}
+
+/** The key under `subCommands` of the sub-command a word names, by its key or one of its aliases. */
+function subCommandKey(cmd: Command, name: string | undefined): string | undefined {
+  if (!name || !cmd.subCommands) return undefined;
+  if (Object.hasOwn(cmd.subCommands, name)) return name;
+  return Object.entries(cmd.subCommands).find(([key, sub]) => key && sub.aliases?.includes(name))?.[0];
+}
+
+/** How help names a path of selected commands: the top command's name and each sub-command's key, not aliases. */
+function commandNames(path: readonly Command[], words: readonly string[]): string[] {
+  return path.map((c, i) => (i === 0 ? c.name : subCommandKey(path[i - 1]!, words[i]) ?? words[i]!));
+}
+
+/**
+ * The command that runs for a path of selected commands, and the depth of the path entry whose following words it
+ * gets as arguments: the last entry when it has a `run`, else the main command (`subCommands['']`) of the nearest
+ * entry that has one. `command` is undefined when no entry runs.
+ */
+// @tg: implements:: [[openspec:tg-cli#Sub-command dispatch]]
+export function runner(path: readonly Command[]): { command: Command | undefined; depth: number } {
+  for (let depth = path.length - 1; depth >= 0; depth--) {
+    const cmd = path[depth]!;
+    if (cmd.run) return { command: cmd, depth };
+    const main = cmd.subCommands?.[''];
+    if (main?.run) return { command: main, depth };
+  }
+  return { command: undefined, depth: -1 };
 }
 
 function treeFlags(cmd: Command): Record<string, FlagInfo> {

@@ -33,6 +33,15 @@
     "diffAdded": "success",
     "diffRemoved": "error",
     "diffUnchanged": [ "#9399b2" ],
-    "diffHunk": [ "#94e2d5" ]
+    "diffHunk": [ "#94e2d5" ],
+    "cliHeading": [ "bold", "white" ],
+    "cliCommand": [ "bold", "#89dceb" ],
+    "cliFlag": [ "#89b4fa" ],
+    "cliPlaceholder": [ "italic", "#a6e3a1" ],
+    "cliDefault": [ "#a6e3a1" ],
+    "cliEnum": [ "#fab387" ],
+    "cliTopic": [ "#fab387" ],
+    "cliModifier": [ "#a6adc8" ],
+    "cliDescription": [ ]
   }
 }

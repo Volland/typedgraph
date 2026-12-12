@@ -3,6 +3,38 @@
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
 ## Unreleased
+
+### Added
+
+- **Additional help topics.** `tg help <topic>` prints a help topic, a text about something other than one command, and `tg help` lists the topics under `Additional help topics:`. The topics:
+  - `tg help topics` lists the help topics.
+  - `tg help commands` lists every command and sub-command in one alphabetical list.
+  - `tg help aliases` lists the aliases of commands and help topics.
+  - `tg help diagnostics` lists the finding codes of `tg check`, `tg ontology check`, `tg okf check`, `tg validate`, `tg drift`, `tg review`, `tg record` and `tg link`, and what each means. The SARIF output of `tg validate` now describes all of its codes, including the 14 its rule table lacked (type inheritance, type names, edge notes, annotations and document structure).
+  - `tg help config-file` describes the config file and the keys it supports.
+- **Shell completion.** `tg completion bash|zsh|fish|powershell` prints a completion script for command and sub-command names, options and their values: choices, comma-separated values, files and folders, and section ids. The script holds the whole command tree, so Tab is instant. Only section ids come from the project, through `tg completion sections`. Regenerate the script after upgrading `tg`.
+
+### Changed
+
+- **`tg inverses` is now `tg sync`.** The command that writes the missing end of inverse and symmetric edges is renamed `tg sync`, with the same options, output and exit codes. `tg inverses` keeps working as an alias.
+- **Colored names in `tg validate`.** The messages of `tg validate` color the names they mention, as `tg ontology check` does. The plain text and `--json` output are unchanged.
+- **Improve `tg help` output.** The layout and output of `tg help` and `tg help <command>` has been improved in multiple aspects:
+  - **Colored help.** `tg --help`, `tg <command> --help` and `tg help <command>` are colored like the rest of tg's output, and stylable through themes.
+  - **Layout & wrapping.**
+    - **Wrap lines at 80 characters.** Usage lines wider than 80 columns wrap between their arguments and options.
+    - **Restrict label column to 22 characters.** The label column of options, commands, arguments etc. is at most 22 characters wide instead of 30 to improve readability.
+    - **Larger indent.** Options, commands, sub-commands, arguments and exit codes are indented by three spaces instead of two, mirroring e.g. `git`.
+  - **New help sections.**
+    - **Section ordering.** The ordering of the help sections has been changed: usage, summary, sub-commands, options, exit codes, related topics.
+    - **New `Aliases:` section.** A command (or sub-command) can declare `aliases`, other names it can be invoked by. These are included in shell completion, and shown by `tg help <command>` in a new `Aliases:` section.
+    - **New `Exit codes:` section.** A command can declare its exit codes in `Command.exitCodes`, which is shown by `tg help <command>` under a new `Exit codes:` section.
+    - **New `See also:` section.** A command or help topic can name related commands and help topics in `Command.seeAlso`, which is shown by `tg help <command>` under a new `See also:` section.
+  - **Small tweaks.** A few small things have been changed in the output of `tg help`.
+    - **Reference subcommands by full path.** Subcommands are listed by the path you type (`ontology check`), and a command that also runs on its own lists that main command first (`ontology`).
+    - **Optional arguments now read `[<name>]` instead of `[name]`.** Examples: `tg [<options>] <command> [<args>]`, `tg okf check [<dir>]`, `tg trace [<capability...>]`. A raw placeholder or bare choices keep their plain brackets (`tg check [md|code-refs|index|sections]`).
+- **Error handling in the CLI.**
+  - **Similar commands.** An unknown command is reported as `tg: unknown command "xx"; run tg --help`, followed by the most similar commands (that is, `tg chek` suggests `check`, `tg help ontology chek` suggests `ontology check`).
+
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
 

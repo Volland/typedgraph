@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { CONFIG_FILE, configFolder, DEFAULT_TEMPLATES_FOLDER, folderClash, readConfig, resolveSchemaFolder, resolveTemplatesFolder, TG_GITIGNORE, withConfig, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { walkProject } from '../walk.mjs';
-import { command, EXIT_ERROR, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, flags, register, SETUP_GROUP, type Ctx, type ParsedFlags } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
 import { DEFAULT_SCHEMA_FOLDER, parseMarkdown, type SpecFrameworkId } from '@typedgraph/core';
@@ -13,6 +13,7 @@ import { withOpenspecRules } from './openspec-config.mjs';
 import { detectIntegrations, forIntegrations, INTEGRATION_IDS, INTEGRATIONS, parseIntegrations, WORKFLOW_PATH, workflowText, type IntegrationId } from '../integrations.mjs';
 import { offerUpdate } from '../update.mjs';
 import { adrDirs, detectSpecs, forSpecs, forStage, installOptions, showCommand, SPEC_IDS, SPEC_ONTOLOGY_FILE, SPEC_SETUPS, SPEC_STAGES, specOntology, specSetup } from '../specs.mjs';
+import { st } from '../cli/styling.mjs';
 
 export { forSchema };
 
@@ -594,35 +595,41 @@ async function chooseDocs(ctx: Ctx, root: string, flag: string | undefined, ask:
 }
 
 const INIT_FLAGS = flags({
-  agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: 'comma-separated agents to set up (default: detected)', errorMessage: (v, f) => `unknown agent "${v}"; expected one or more of ${f.choices?.join(', ')}` },
+  agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: st`comma-separated agents to set up (default: ${st.default('detected')})`, errorMessage: (v, f) => `unknown agent "${v}"; expected one or more of ${f.choices?.join(', ')}` },
   only: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up only these comma-separated parts', errorMessage: (v) => `unknown part "${v}" for --only; expected ${PART_IDS.join(', ')}, comma-separated` },
   skip: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up every part except these comma-separated ones', errorMessage: (v) => `unknown part "${v}" for --skip; expected ${PART_IDS.join(', ')}, comma-separated`  },
-  spec: { kind: 'choice', separator: ',', choices: [...SPEC_IDS, 'none'], description: `comma-separated spec frameworks, or none`, errorMessage: (v) => `unknown spec framework "${v}"; expected one or more of ${SPEC_IDS.join(', ')}, comma-separated, or none` },
+  spec: { kind: 'choice', separator: ',', choices: [...SPEC_IDS, 'none'], description: st`comma-separated spec frameworks, or ${st.value('none')}`, errorMessage: (v) => `unknown spec framework "${v}"; expected one or more of ${SPEC_IDS.join(', ')}, comma-separated, or none` },
   'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking' },
-  docs: { kind: 'choice', choices: DOCS_DIRS, description: 'docs folder to create when there is none (default: lat.md)' },
+  docs: { kind: 'choice', choices: DOCS_DIRS, description: st`docs folder to create when there is none (default: ${st.default('lat.md')})` },
   'schema-folder': SCHEMA_FOLDER_FLAG,
   'templates-folder': TEMPLATES_FOLDER_FLAG,
   'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
-  write: { kind: 'bool', deprecated: true, description: 'no effect: tg init writes unless --dry-run is given' },
+  write: { kind: 'bool', deprecated: true, description: st`no effect: ${st.cmd('tg init')} writes unless ${st.flag('--dry-run')} is given` },
   yes: { kind: 'bool', description: 'write without asking, also in a terminal' },
-  migrate: { kind: 'bool', description: 'replace an existing lat.md setup (lat:begin block, lat hooks and MCP entry)' },
-  'no-ontology': { kind: 'bool', deprecated: true, description: 'same as --skip ontology' },
-  'no-openspec': { kind: 'bool', deprecated: true, description: 'same as --skip specs' },
-  'skills-only': { kind: 'bool', deprecated: true, description: 'same as --only skills,specs' },
-  integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: 'comma-separated integrations, or none (default: those in use)', errorMessage: (v) => `unknown integration "${v}"` },
+  migrate: { kind: 'bool', description: st`replace an existing lat.md setup (${st.value('lat:begin')} block, lat hooks and MCP entry)` },
+  'no-ontology': { kind: 'bool', deprecated: true, description: st`same as ${st.flag('--skip')} ${st.value('ontology')}` },
+  'no-openspec': { kind: 'bool', deprecated: true, description: st`same as ${st.flag('--skip')} ${st.value('specs')}` },
+  'skills-only': { kind: 'bool', deprecated: true, description: st`same as ${st.flag('--only')} ${st.value('skills,specs')}` },
+  integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: st`comma-separated integrations, or ${st.value('none')} (default: those in use)`, errorMessage: (v) => `unknown integration "${v}"` },
   'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
 });
 
-// @tg: implements:: [[openspec:tg-agent-integration#Safe init]]
-// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]]
-// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]]
-// @tg: implements:: [[openspec:spec-frameworks#Framework choice]]
+// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:5cf33fd8657a"}
+// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:5cf33fd8657a"}
+// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:5cf33fd8657a"}
+// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:5cf33fd8657a"}
 export const init = command({
   name: 'init',
-  summary: 'Set up the docs folder (lat.md/ or tg.md/), the code ontology, agent instructions, hooks, MCP, skills and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; --dry-run only prints the diff)',
-  args: [{ name: 'dir', kind: 'string', default: '.', description: 'folder to set up' }],
+  group: SETUP_GROUP,
+  summary: st`Set up the docs folder (${st.loc('lat.md/')} or ${st.loc('tg.md/')}), the code ontology, agent instructions, hooks, MCP, skills and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; ${st.flag('--dry-run')} only prints the diff)`,
+  seeAlso: [{ type: 'command', target: ['upgrade'] }, { type: 'command', target: ['gen'] }, { type: 'command', target: ['migrate'] }],
+  args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'folder to set up' }],
   flags: INIT_FLAGS,
   noProject: true,
+  exitCodes: {
+    [EXIT_OK]: 'set up, or nothing selected',
+    [EXIT_ERROR]: 'usage error, an unknown agent, part, docs folder or spec framework, or a cancelled choice',
+  },
   async run(ctx, args, flags) {
     // Init sets up the folder it is pointed at, never a parent: a stray docs folder higher up must not capture it.
     const root = resolve(ctx.cwd, args[0] ?? (flags.has('dir') ? ctx.root : '.'));

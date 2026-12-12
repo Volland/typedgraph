@@ -3,16 +3,16 @@
   "description": "Any terminal, no colors; robust on any palette and for color-blind readers.",
   "styles": {
     "header": [ "bold", "underline" ],
-    "subHeader": [ "dim" ],
+    "subHeader": [ "bold", "dim", "italic" ],
     "number": [ "bold" ],
-    "nodeType": [ "bold" ],
+    "nodeType": [ "bold", "underline" ],
     "nodeTypeRef": [ "underline" ],
     "nodeTypeAny": [ "dim" ],
-    "edgeType": [ "bold", "italic" ],
+    "edgeType": [ "bold", "italic", "underline" ],
     "edgeTypeRef": [ "italic", "underline" ],
     "elementName": [ "bold" ],
     "elementNameRef": [ "underline" ],
-    "propertyName": [ ],
+    "propertyName": [ "bold" ],
     "propertyType": [ "dim" ],
     "propertyValue": [ "italic" ],
     "propertyRequired": [ "bold" ],
@@ -33,6 +33,14 @@
     "diffAdded": [ "italic" ],
     "diffRemoved": [ "strikethrough" ],
     "diffUnchanged": [ "dim" ],
-    "diffHunk": [ "bold" ]
+    "diffHunk": [ "bold" ],
+    "cliCommand": [ "bold" ],
+    "cliFlag": [ "bold" ],
+    "cliPlaceholder": [ "italic" ],
+    "cliDefault": [ "italic" ],
+    "cliEnum": [ "italic" ],
+    "cliTopic": [ ],
+    "cliModifier": [ "dim" ],
+    "cliDescription": [ ]
   }
 }

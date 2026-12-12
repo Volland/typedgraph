@@ -2,6 +2,7 @@ import { frontmatterEdges, markdownTarget, parseEdges, type Diagnostic, type Par
 import type { Props } from '../edges/props.js';
 import { parseAsciidoc, type AsciidocSection } from '../asciidoc/parse.js';
 import { noteFormat } from '../notes.js';
+import { st, styledMessage } from '../styling.js';
 import type { YamlParser } from '../asciidoc/meta.js';
 import { scanElements, scanHeadings, type ElementOccurrence } from '../elements/scan.js';
 
@@ -350,7 +351,7 @@ export class Graph implements GraphView {
     const diagnostics: Diagnostic[] = [];
     const parsed: ParsedEdge[] = [];
     if (missing.length) {
-      diagnostics.push({ path: note.path, line: 0, column: 0, message: `Edge note is missing ${missing.join(', ')}; it declares no edge`, code: 'edge-note' });
+      diagnostics.push({ path: note.path, line: 0, column: 0, ...styledMessage(st`Edge note is missing ${st.join(missing.map(st.prop))}; it declares no edge`), code: 'edge-note' });
       this.incompleteEdgeNotes.add(note.path);
     } else {
       this.incompleteEdgeNotes.delete(note.path);
@@ -453,7 +454,7 @@ export class Graph implements GraphView {
       };
       if (file.from) edge.file = path;
       if (this.edgeMap.has(id)) {
-        file.diagnostics.push({ path, line: p.line, column: 0, message: `Duplicate edge id '${id}' ignored`, code: 'edge-syntax' });
+        file.diagnostics.push({ path, line: p.line, column: 0, ...styledMessage(st`Duplicate edge id '${st.propValue(id)}' ignored`), code: 'edge-syntax' });
         this.releaseEndpoint(target);
         if (file.from) this.releaseEndpoint(source);
         continue;
@@ -477,10 +478,10 @@ export class Graph implements GraphView {
     const resolved = sub && this.nodeMap.has(sub) ? sub : this.resolve(link, path);
     const ambiguous = resolved ? null : this.resolve.ambiguous?.(link, path);
     if (ambiguous) {
-      file.diagnostics.push({ path, line, column: 0, message: `Ambiguous link '${link}' matches ${ambiguous.join(' and ')}; write the extension, e.g. [[${ambiguous[0]}]]`, code: 'ambiguous-link' });
+      file.diagnostics.push({ path, line, column: 0, ...styledMessage(st`Ambiguous link '${st.loc(link)}' matches ${st.join(ambiguous.map(st.loc), ' and ')}; write the extension, e.g. ${st.link(`[[${ambiguous[0]}]]`)}`), code: 'ambiguous-link' });
     }
     if (resolved && (this.files.get(resolved)?.from !== undefined || this.incompleteEdgeNotes.has(resolved))) {
-      file.diagnostics.push({ path, line, column: 0, message: `'${link}' is an edge note, not a node; no edge is created`, code: 'edge-note' });
+      file.diagnostics.push({ path, line, column: 0, ...styledMessage(st`'${st.loc(link)}' is an edge note, not a node; no edge is created`), code: 'edge-note' });
       file.skipped.push(resolved);
       setAdd(this.incoming, resolved, path);
       return null;
