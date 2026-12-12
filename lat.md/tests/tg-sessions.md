@@ -83,3 +83,7 @@ A `session:` link outside an evidence block is an error that names the block.
 ## Session nodes on request
 
 `tg cypher` adds session and episode nodes to the graph only with `--sessions`.
+
+## Session ontology composes
+
+The session ontology and the spec ontology validate together: `episode_of` is named apart from the spec ontology's `part_of`.

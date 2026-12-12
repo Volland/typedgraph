@@ -60,7 +60,7 @@ Two probes on Dec 12, 2026 fixed the shape of the evidence syntax:
 **7. The quote travels with the edge; the anchor is a bonus.** `quote` is required, so the evidence stays meaningful for teammates and after the cache is pruned. An anchor missing from the cache is `info`, never an error.
 - Motivated by decision 2: transcripts are per machine, so a reviewer usually cannot resolve the anchor.
 
-**8. Session nodes enter the graph only on request.** `--sessions` on `tg cypher` adds `Session` and `Episode` nodes, `part_of` edges and `touched` edges to `CodeFile`. This mirrors `--code annotated`. Without the flag, evidence edges end at `SessionRef` placeholders, so queries over docs give the same answer on every machine.
+**8. Session nodes enter the graph only on request.** `--sessions` on `tg cypher` adds `Session` and `Episode` nodes, `episode_of` edges and `touched` edges to `CodeFile`. This mirrors `--code annotated`. Without the flag, evidence edges end at `SessionRef` placeholders, so queries over docs give the same answer on every machine.
 - Rejected: always loading the cache. Query results would differ between teammates, and the hook would pay the cost.
 
 **9. Harvest is deterministic detection; the skill does the judgement.** `tg harvest` runs six detectors: `rejected`, `correction`, `unapplied-record`, `revert`, `phrase` and `term`. Candidates have stable ids, and the output is byte-identical across runs. The `tg-harvest` skill reads the cited turns, writes the wording, and proposes each candidate through `tg record`.
@@ -107,10 +107,10 @@ edgeTypes:
       turn: {kind: number}
       agent: {kind: text}
   touched: {from: Episode, to: CodeFile, description: Edited in this episode.}
-  part_of: {from: Episode, to: Session}
+  episode_of: {from: Episode, to: Session}
 ```
 
-If `part_of` is already declared by the composed spec ontology, the session note adds its endpoints through the same union rule ([[cli#Spec frameworks#Composed spec ontology]]) instead of declaring the edge type twice.
+The edge is `episode_of`, not `part_of`: the composed spec ontology already owns `part_of` ([[cli#Spec frameworks#Composed spec ontology]]), and `tg validate` reports an edge type declared in two schema notes as `duplicate-declaration`.
 
 ### Evidence block example
 

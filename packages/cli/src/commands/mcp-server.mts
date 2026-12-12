@@ -45,7 +45,7 @@ export function createTgMcpServer(root: string, io: Io, options: { proposedBy?: 
   const sessionsOn = mayRead(sessionsSettings(root, io.env));
   tool(
     'tg_cypher',
-    `Run a read-only openCypher query over the section graph (nodes labeled Section, Requirement and Scenario, plus CodeFile and CodeSymbol for annotated code; edges contains, references and annotation types such as implements and verifies). Results are JSON.${sessionsOn ? ' sessions=true adds the cached agent sessions as Session and Episode nodes, with part_of and touched edges.' : ''}`,
+    `Run a read-only openCypher query over the section graph (nodes labeled Section, Requirement and Scenario, plus CodeFile and CodeSymbol for annotated code; edges contains, references and annotation types such as implements and verifies). Results are JSON.${sessionsOn ? ' sessions=true adds the cached agent sessions as Session and Episode nodes, with episode_of and touched edges.' : ''}`,
     { query: z.string().describe('openCypher read query'), ...(sessionsOn ? { sessions: z.boolean().optional().describe('add the cached agent sessions') } : {}) },
     (a) => ['cypher', '--json', ...(a.sessions ? ['--sessions'] : []), a.query],
   );

@@ -89,7 +89,7 @@
 
 - [x] 6.1 Parse `<!-- tg:evidence … -->` blocks in `packages/core/src/latmd/` as `evidenced_by` edges of the enclosing section, leaving every other comment ignored. Also report a `session:` link outside the block, and a missing or overlong `quote`. Annotate `@tg: implements:: [[openspec:tg-sessions#Evidence block]]`. Verify with the tests in 6.4.
 - [x] 6.2 In `tg check`, resolve evidence anchors against the cache when present: a missing session is `info` and leaves the exit code unchanged, and a turn out of range is a warning. Annotate `@tg: implements:: [[openspec:tg-sessions#Missing evidence is info]]`. Verify with the tests in 6.4.
-- [x] 6.3 Add `--sessions` to `tg cypher` and `tg_cypher`. It adds `Session` and `Episode` nodes, `part_of` edges and `touched` edges to `CodeFile`, and ends evidence edges at cached nodes or at `SessionRef` placeholders. Annotate `@tg: implements:: [[openspec:tg-sessions#Session nodes in the graph]]`. Verify with the tests in 6.4.
+- [x] 6.3 Add `--sessions` to `tg cypher` and `tg_cypher`. It adds `Session` and `Episode` nodes, `episode_of` edges and `touched` edges to `CodeFile`, and ends evidence edges at cached nodes or at `SessionRef` placeholders. Annotate `@tg: implements:: [[openspec:tg-sessions#Session nodes in the graph]]`. Verify with the tests in 6.4.
 - [x] 6.4 Add tests with `@tg: verifies::` on:
   - `[[openspec:tg-sessions#Evidence block#Evidence read as edges]]`
   - `#lat check unaffected`: run `lat check` on a fixture when `lat` is on PATH, and skip otherwise.

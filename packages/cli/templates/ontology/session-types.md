@@ -21,8 +21,8 @@ edgeTypes:
     description: An episode edited this file.
     from: Episode
     to: CodeFile
-  part_of:
-    description: An episode belongs to its session.
+  episode_of:
+    description: An episode belongs to its session. Named apart from the spec ontology's part_of, which groups requirements.
     from: Episode
     to: Session
 ---

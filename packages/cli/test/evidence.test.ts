@@ -131,7 +131,7 @@ describe('evidence blocks', () => {
     const touched = await tg(root, env, '--json', 'cypher', '--sessions', "MATCH (e:Episode)-[:touched]->(f:CodeFile {path: 'src/auth/token.ts'}) RETURN e.prompt AS prompt");
     expect(touched.code).toBe(0);
     expect(touched.out).toContain('make refresh tokens rotate');
-    const ev = await tg(root, env, '--json', 'cypher', '--sessions', 'MATCH (d)-[r:evidenced_by]->(e:Episode)-[:part_of]->(s:Session) RETURN r.turn AS turn, s.agent AS agent');
+    const ev = await tg(root, env, '--json', 'cypher', '--sessions', 'MATCH (d)-[r:evidenced_by]->(e:Episode)-[:episode_of]->(s:Session) RETURN r.turn AS turn, s.agent AS agent');
     expect(JSON.parse(ev.out).rows).toEqual([[11, 'claude']]);
   });
 

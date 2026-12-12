@@ -377,6 +377,17 @@ describe('tg sessions', () => {
     expect(existsSync(join(root, 'Types/session-types.md'))).toBe(false);
   });
 
+  // @lat: [[tests/tg-sessions#Session ontology composes]]
+  it('declares no edge type the spec ontology owns, so both schema notes validate together', async () => {
+    const { root, env } = setup();
+    mkdirSync(join(root, 'Types'), { recursive: true });
+    writeFileSync(join(root, 'Types/session-types.md'), (await tg(root, env, 'gen', 'session-types.md')).out);
+    cpSync(join(import.meta.dirname, '../../../Types/spec-types.md'), join(root, 'Types/spec-types.md'));
+    const r = await tg(root, env, 'validate', '--schema-only', '--format', 'json');
+    const errors = (JSON.parse(r.out) as { findings: { code: string; severity: string; message: string }[] }).findings.filter((f) => f.severity === 'error');
+    expect(errors).toEqual([]);
+  });
+
   /** Every file under a folder, as one string. */
   const allText = (dir: string): string =>
     existsSync(dir) ? readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => readFileSync(join(e.parentPath, e.name), 'utf8')).join('\n') : '';

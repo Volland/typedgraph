@@ -265,7 +265,7 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
     for (const e of s.episodes) {
       const eid = `${id}#e${e.n}`;
       const touched = e.files.filter((f) => known.has(f)).map((f) => edge('touched', f, e.from));
-      graph.upsertNote({ path: eid, text: '', edges: [edge('part_of', id, e.from), ...touched], frontmatter: { type: ['Episode'], session: id, n: e.n, prompt: e.prompt, started: e.started, turns: e.to - e.from + 1 } });
+      graph.upsertNote({ path: eid, text: '', edges: [edge('episode_of', id, e.from), ...touched], frontmatter: { type: ['Episode'], session: id, n: e.n, prompt: e.prompt, started: e.started, turns: e.to - e.from + 1 } });
       graph.node(eid)!.props.title = e.prompt.slice(0, 80) || `episode ${e.n}`;
     }
   }

@@ -285,7 +285,7 @@ An evidence anchor whose session is not in the local cache SHALL be reported by 
 With `--sessions`, `tg cypher` and `tg_cypher` SHALL add the cached sessions to the graph:
 - `Session` nodes (`agent`, `id`, `started`, `ended`, `model`, `branch`);
 - `Episode` nodes (`session`, `n`, `prompt`, `started`, `turns`);
-- `part_of` edges from each episode to its session;
+- `episode_of` edges from each episode to its session;
 - `touched` edges from each episode to the `CodeFile` nodes of the files it edited, when the code layer is on.
 
 Evidence edges SHALL end at the cached `Session` or `Episode` node they name. An evidence edge to a turn SHALL end at the turn's episode, with the turn in the edge property `turn`. Without `--sessions` these nodes SHALL be absent, and evidence edges SHALL end at a placeholder node of label `SessionRef` carrying the anchor.
@@ -303,7 +303,7 @@ Evidence edges SHALL end at the cached `Session` or `Episode` node they name. An
 - the types `Session` and `Episode`, both described as made by tg from the cache, so that nobody writes a note of them;
 - `evidenced_by` from `Decision`, `Constraint`, `Requirement`, `Concept` and `Change` to `Session` and `Episode`, with properties `quote` (text, required), `at` (date), `turn` (number) and `agent` (text);
 - `touched` from `Episode` to `CodeFile`;
-- `part_of` from `Episode` to `Session`.
+- `episode_of` from `Episode` to `Session`.
 
 Its type names SHALL NOT be ones another gallery ontology declares. `tg init` SHALL NOT write it.
 
