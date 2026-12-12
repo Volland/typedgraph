@@ -1,40 +1,27 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@typedgraph/core';
 import { exportShacl, importShacl, planImport, type ExistingNote } from '@typedgraph/core/src/shacl.js';
-import { parse as parseYaml } from 'yaml';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
+import { missingOntology, readSchemaNotes } from '../schema-folder.mjs';
 
+export { readSchemaNotes };
 
-/** Markdown notes directly in the schema folder, with parsed frontmatter. */
-export function readSchemaNotes(vault: string, folder: string): ExistingNote[] {
-  const dir = join(vault, folder);
-  if (!existsSync(dir) || !statSync(dir).isDirectory()) return [];
-  return readdirSync(dir)
-    .filter((f) => f.endsWith('.md') && statSync(join(dir, f)).isFile())
-    .sort()
-    .map((f) => {
-      const text = readFileSync(join(dir, f), 'utf8');
-      const { yaml } = splitFrontmatter(text);
-      let frontmatter: Record<string, unknown> | null = null;
-      try {
-        const parsed: unknown = yaml === null ? null : parseYaml(yaml);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) frontmatter = parsed as Record<string, unknown>;
-      } catch {
-        frontmatter = null;
-      }
-      return { path: `${folder}${f}`, text, frontmatter };
-    });
-}
 
 // @tg: implements:: [[shacl#Commands]] {since: "2026-10-06"}
 // @lat: [[shacl#Commands]]
 // @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]]
+// @tg: implements:: [[openspec:tg-cli#Schema folder required]]
 function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const format = flags.get('format');
+  const noOntology = missingOntology(vault, folder);
+  if (noOntology) {
+    ctx.err(`${noOntology}\n`);
+    return EXIT_ERROR;
+  }
   const notes = readSchemaNotes(vault, folder);
   const set = schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter)));
   const bodies = new Map(notes.map((n) => [n.path, splitFrontmatter(n.text).body]));

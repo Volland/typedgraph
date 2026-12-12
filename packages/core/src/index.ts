@@ -117,7 +117,7 @@ export * from './okf.js';
 export { parts as styledParts, plain as plainText, st, STYLE_KEYS, styledMessage } from './styling.js';
 export type { StyledPart, StyledText, StyleKey, StyleKeys } from './styling.js';
 export * from './openspec.js';
-export { severityOf, toFindings, validateVault, vaultDiagnostics } from './validate/validate.js';
+export { isSchemaNote, MISSING_ONTOLOGY, noOntologyMessage, severityOf, toFindings, validateVault, vaultDiagnostics } from './validate/validate.js';
 export type { DiagnosticSources, Severity, ValidateOptions, VaultFinding } from './validate/validate.js';
 export * from './asciidoc/index.js';
 export * from './notes.js';

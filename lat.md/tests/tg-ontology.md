@@ -33,7 +33,11 @@ After `tg init`, the JSON listing has six types with `Decision` declaring `statu
 
 ### No ontology
 
-Without schema notes the listing says no ontology is declared, points at `tg init` and exits 0.
+Without schema notes, also when the only notes in `Types/` have unparseable or no frontmatter, `tg ontology` prints the "No ontology declared" message to stderr, nothing to stdout even with `--json`, and exits 2.
+
+### Listing without an ontology on purpose
+
+`tg ontology --ignore missing-ontology` says no types or edge types are declared and exits 0, as do schema notes that declare nothing; `--ignore` takes no other code.
 
 ### Type aliases listed and resolved
 
@@ -57,7 +61,33 @@ A doc file typed `Constriant` is reported with the suggestion `Constraint`, and 
 
 ### Clean ontology use
 
-Declared edges with allowed endpoints and properties pass with exit 0, plain wiki links and `@lat:` comments are ignored, and a project with no ontology has nothing to check.
+Declared edges with allowed endpoints and properties pass with exit 0, plain wiki links and `@lat:` comments are ignored, and with `--ignore missing-ontology` a project with no ontology has nothing to check.
+
+### Check without an ontology
+
+Without schema notes the check reports one `missing-ontology` finding on `Types` with no line, in text and as `kind` in `--json`, and exits 1.
+
+### Selecting findings by code
+
+With an undeclared edge and an undeclared doc type, `--only unknown-edge` reports only the first, `--ignore unknown-edge` only the second, `--ignore` wins over `--only`, and ignoring both exits 0.
+
+### Only hides a missing ontology
+
+Without schema notes, `--only unknown-edge` exits 0 and warns on stderr with the message, `--only unknown-edge,missing-ontology` and `--ignore missing-ontology`.
+
+Adding `--ignore missing-ontology` drops the warning, and naming `missing-ontology` in `--only` reports it.
+
+## Missing ontology
+
+Commands that need the ontology to build the graph refuse to run without one.
+
+### Cypher without an ontology
+
+With no schema notes, because `Types/` is missing or holds no `*.md` note with readable frontmatter, `tg cypher` prints the "No ontology declared" message of `tg ontology` to stderr, prints nothing to stdout and exits 2.
+
+`--ignore missing-ontology` runs the query anyway, and a `schemaFolder` in `.tg/config.json` is the folder checked.
+
+When `Types/` holds markdown notes that are no schema notes, the message says so and names each with its reason instead of saying the folder has no schema notes.
 
 ## Ontology-aware guidance
 

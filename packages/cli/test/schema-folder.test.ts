@@ -107,17 +107,17 @@ describe('commands that read the schema', () => {
     const count = async (...flags: string[]) => JSON.parse((await tg(dir, ['cypher', '--json', ...flags, query])).out).rows;
     expect(await count()).toEqual([[1]]);
     expect(await count('--schema-folder', 'Ontology')).toEqual([[1]]);
-    expect(await count('--schema-folder', 'Nothing')).toEqual([[0]]);
+    expect((await tg(dir, ['cypher', '--json', '--schema-folder', 'Nothing', query])).code).toBe(2);
+    expect(await count('--schema-folder', 'Nothing', '--ignore', 'missing-ontology')).toEqual([[0]]);
     expect((await tg(dir, ['validate', '--json'])).code).toBe(0);
     // A broken declaration in Ontology/ fails validate only when it reads that folder.
     const broken = project({ 'Ontology/Person.md': '---\nschema:\n  edges: 5\n---\n', '.tg/config.json': '{"schemaFolder": "Ontology"}' });
     expect((await tg(broken, ['validate', '--schema-only'])).code).toBe(1);
     expect((await tg(broken, ['validate', '--schema-only', '--schema-folder', 'Ontology'])).code).toBe(1);
-    expect((await tg(broken, ['validate', '--schema-only', '--schema-folder', 'Types'])).code).toBe(0);
+    expect((await tg(broken, ['validate', '--schema-only', '--schema-folder', 'Types', '--ignore', 'missing-ontology'])).code).toBe(0);
     const exported = await tg(dir, ['schema', 'export', join(dir, 'out.ttl'), '--json']);
     expect(JSON.parse(exported.out)).toMatchObject({ types: 3, edgeTypes: 1 });
-    const empty = await tg(dir, ['schema', 'export', join(dir, 'empty.ttl'), '--schema-folder', 'Nothing', '--json']);
-    expect(JSON.parse(empty.out)).toMatchObject({ types: 0, edgeTypes: 0 });
+    expect((await tg(dir, ['schema', 'export', join(dir, 'empty.ttl'), '--schema-folder', 'Nothing', '--json'])).code).toBe(2);
     const migrated = await tg(dir, ['migrate', '--dry-run', '--json', '--no-setup', '--no-since', '--force']);
     expect(migrated.code).toBe(0);
     expect(JSON.parse(migrated.out).edges).toEqual([expect.objectContaining({ type: 'motivated_by' })]);

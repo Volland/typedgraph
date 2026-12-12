@@ -172,6 +172,8 @@ it('writes Cursor rules and skills and no Cursor hook configuration', async () =
 // @tg: verifies:: [[openspec:tg-agent-integration#MCP server#Tool names]]
 it('serves the tools over MCP and tg_cypher returns the tagged result contract', async () => {
   const dir = project();
+  mkdirSync(join(dir, 'Types'));
+  writeFileSync(join(dir, 'Types', 'code-types.md'), '---\nschemas:\n  Decision: {}\n---\n# Code types\n\nThe ontology the graph commands read.\n');
   const server = createTgMcpServer(dir, { cwd: dir, out: () => undefined, err: () => undefined, env: {} });
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 't', version: '0' });
@@ -185,6 +187,16 @@ it('serves the tools over MCP and tg_cypher returns the tagged result contract',
   expect(json.rows[0]![1]).toBe('Tokens');
   const check = (await client.callTool({ name: 'tg_check', arguments: {} })) as { content: { text: string }[]; isError?: boolean };
   expect(check.content[0]!.text).toContain('All checks passed');
+  const ontology = (await client.callTool({ name: 'tg_ontology', arguments: {} })) as { content: { text: string }[]; isError?: boolean };
+  expect(ontology.isError).toBeUndefined();
+  // Without schema notes tg_ontology reports the missing ontology as an error.
+  const bare = createTgMcpServer(project(), { cwd: dir, out: () => undefined, err: () => undefined, env: {} });
+  const [c, d] = InMemoryTransport.createLinkedPair();
+  const bareClient = new Client({ name: 't', version: '0' });
+  await Promise.all([bare.connect(c), bareClient.connect(d)]);
+  const missing = (await bareClient.callTool({ name: 'tg_ontology', arguments: {} })) as { content: { text: string }[]; isError?: boolean };
+  expect(missing.isError).toBe(true);
+  expect(missing.content[0]!.text).toContain('No ontology declared: Types/ has no schema notes.');
 });
 
 // @tg: verifies:: [[tests/tg-agent#Bundled skills#Skills installed]] {since: "2026-10-04", level: unit}

@@ -21,7 +21,8 @@ export const CHECK_DIAGNOSTICS: Record<FindingKind, StyledText> = {
 };
 
 /** `tg ontology check`: the `kind` of each finding in `--json` output. */
-export const ONTOLOGY_DIAGNOSTICS: Record<OntologyFinding['kind'], string> = {
+export const ONTOLOGY_DIAGNOSTICS: Record<OntologyFinding['kind'] | 'missing-ontology', string> = {
+  'missing-ontology': 'No ontology declared: the schema folder is missing or holds no schema notes',
   'abstract-type': 'A document is typed with an abstract type, which is only for inheritance',
   'unknown-type': 'A document, or a schema declaration, names a type the ontology does not declare',
   'unknown-edge': 'A typed edge uses an edge type the ontology does not declare',
@@ -86,6 +87,7 @@ export const VALIDATE_DIAGNOSTICS: Record<string, string> = {
   'adoc-visible-edge': 'Edge syntax in AsciiDoc outside a comment renders as a description list',
   'adoc-meta-conflict': 'A property is set by both the leading block and a :tg-*: attribute',
   'frontmatter-yaml': 'The frontmatter of a Markdown note or the leading comment block of an AsciiDoc note is not a valid YAML mapping',
+  'missing-ontology': 'No ontology declared: the schema folder is missing or holds no schema notes',
   // Beyond the TGS table: type inheritance, type names, edge notes, annotations and the document structure of a type.
   'unknown-base-type': 'A type\'s is names a type that is not declared; ignored',
   'inheritance-cycle': 'A type\'s is names the type itself, or a type that inherits from it; ignored',
