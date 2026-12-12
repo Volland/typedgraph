@@ -70,3 +70,73 @@ it('exports schema notes as SHACL and imports them into another vault with a rep
   expect((await tg(target, 'schema', 'import', 'missing.ttl')).code).toBe(2);
   expect((await tg(target, 'schema', 'convert', 'x')).code).toBe(2);
 });
+
+// @tg: verifies:: [[tests/owl-export#Export from the CLI as OWL]] {level: unit}
+// @lat: [[tests/owl-export#Export from the CLI as OWL]]
+// @tg: verifies:: [[openspec:owl-export#Export schemas as OWL#Export from the CLI as OWL]]
+// @tg: verifies:: [[openspec:owl-export#Loss report#Losses in the CLI]]
+it('exports schema notes as OWL with a loss report', async () => {
+  const v = folder({
+    'Types/Person.md': '---\nschema:\n  properties: {email: {required: true}, status: {default: new}}\n  edges: {worksAt: Company}\n---\n',
+    'Types/Company.md': '---\nschema: {}\n---\n',
+  });
+  const r = await tg(v, 'schema', 'export', 'out/ontology.ttl', '--format', 'owl', '--ontology-iri', 'https://example.org/people');
+  expect(r.code).toBe(0);
+  expect(r.out).toBe(
+    [
+      'Exported 2 types and 0 edge types from Types/ to out/ontology.ttl as OWL.',
+      '',
+      'Loss report (2 things OWL does not express):',
+      '  owl-closed-edges Person: Person allows only the edges it declares; OWL keeps this only as the annotation tgs:edgesClosed',
+      '  owl-default Person.status: the default of status on Person has no OWL counterpart',
+      '',
+    ].join('\n'),
+  );
+  const ttl = readFileSync(join(v, 'out/ontology.ttl'), 'utf8');
+  expect(ttl).toContain('<https://example.org/people>\n    a owl:Ontology ;\n    rdfs:label "Types" ;');
+  expect(ttl).toContain(':Person\n    a owl:Class ;');
+  const j = await tg(v, 'schema', 'export', 'o.ttl', '--format', 'owl', '--json');
+  expect(JSON.parse(j.out).losses.map((l: { code: string }) => l.code)).toEqual(['owl-closed-edges', 'owl-default']);
+  expect((await tg(v, 'schema', 'export', 'x.ttl', '--format', 'owl2')).code).toBe(2);
+  // The ontology IRI follows the base IRI, without its trailing # or :.
+  expect((await tg(v, 'schema', 'export', 'b.ttl', '--format', 'owl', '--base', 'https://example.org/people#')).code).toBe(0);
+  expect(readFileSync(join(v, 'b.ttl'), 'utf8')).toContain('<https://example.org/people>\n    a owl:Ontology ;');
+  // SHACL accepts --ontology-iri and --ontology-version-iri and ignores them.
+  // --ontology-version-iri sets owl:versionIRI.
+  expect((await tg(v, 'schema', 'export', 'w.ttl', '--format', 'owl', '--ontology-version-iri', 'https://example.org/people/1.0')).code).toBe(0);
+  expect(readFileSync(join(v, 'w.ttl'), 'utf8')).toContain('owl:versionIRI <https://example.org/people/1.0> ;');
+  const shacl = await tg(v, 'schema', 'export', 'x.ttl', '--ontology-iri', 'urn:x', '--ontology-version-iri', 'urn:x:1');
+  expect(shacl.code).toBe(0);
+  expect(readFileSync(join(v, 'x.ttl'), 'utf8')).not.toContain('urn:x');
+});
+
+// @tg: verifies:: [[tests/owl-import#Import from the CLI as OWL]] {level: unit}
+// @lat: [[tests/owl-import#Import from the CLI as OWL]]
+// @tg: verifies:: [[openspec:owl-import#Import OWL into schema notes#Import from the CLI as OWL]]
+// @tg: verifies:: [[openspec:owl-import#Import loss report#Losses in the CLI]]
+it('imports an OWL ontology into schema notes with a loss report', async () => {
+  const v = folder({
+    'Types/Person.md': '---\nschema:\n  properties: {email: {required: true}}\n  edges: {worksAt: Company}\n---\n\n## Notes\n',
+    'Types/Company.md': '---\nschema: {}\n---\n',
+  });
+  expect((await tg(v, 'schema', 'export', 'ontology.ttl', '--format', 'owl')).code).toBe(0);
+  const target = folder({});
+  const i = await tg(target, 'schema', 'import', join(v, 'ontology.ttl'), '--format', 'owl');
+  expect(i.code).toBe(0);
+  expect(i.out).toContain('Imported 2 types and 0 edge types from');
+  expect(i.out).toContain('created Types/Person.md (Person)');
+  expect(i.out).toContain('Loss report: everything was imported.');
+  expect(readFileSync(join(target, 'Types/Person.md'), 'utf8')).toBe('---\nschema:\n  properties:\n    email: {required: true}\n  edges: {worksAt: Company}\n---\n\n## Notes\n');
+  // An ontology that is not a TGS export: every class is a type, and what TGS cannot say is reported.
+  writeFileSync(
+    join(target, 'pizza.ttl'),
+    '@prefix owl: <http://www.w3.org/2002/07/owl#> .\n@prefix : <urn:tgs:> .\n:Pizza a owl:Class ; owl:disjointWith :Food .\n:Food a owl:Class .\n',
+  );
+  const p = await tg(target, 'schema', 'import', 'pizza.ttl', '--format', 'owl', '--layout', 'single');
+  expect(p.code).toBe(0);
+  expect(p.out).toContain('created Types/Ontology.md (Food, Pizza)');
+  expect(p.out).toContain('Loss report (1 thing TGS does not express):\n  owl-unsupported Pizza: owl:disjointWith has no TGS counterpart and is not imported\n');
+  const j = await tg(target, 'schema', 'import', 'pizza.ttl', '--format', 'owl', '--json');
+  expect(JSON.parse(j.out).losses).toEqual([{ code: 'owl-unsupported', subject: 'Pizza', message: 'owl:disjointWith has no TGS counterpart and is not imported' }]);
+  expect((await tg(target, 'schema', 'import', 'pizza.ttl', '--format', 'rdfxml')).code).toBe(2);
+});

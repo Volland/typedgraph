@@ -9,12 +9,13 @@
     { "term": "visualization", "on": "node shape", "range": "JSON string", "comment": "The type's or edge type's visualization mapping, serialized as JSON with sorted keys." },
     { "term": "edgesClosed", "on": "node shape", "range": "boolean", "comment": "True when the type declares edges: outgoing edges of other types are reported. Unlike sh:closed it leaves frontmatter properties open." },
     { "term": "edge", "on": "property shape", "range": "boolean", "comment": "True for an edge entry that allows any target type, which has no sh:class to mark it as an edge." },
-    { "term": "kind", "on": "property shape", "range": "string", "comment": "\"list\" for a property of kind list, which SHACL cannot distinguish from a text property with many values." },
+    { "term": "kind", "on": "property shape", "range": "string", "comment": "\"list\" for a property of kind list, which SHACL cannot distinguish from a text property with many values; in OWL also \"link\" for a link property or edge property, which OWL cannot distinguish from an edge or a text annotation." },
     { "term": "default", "on": "property shape", "range": "JSON string", "comment": "A non-scalar default value, such as a list, serialized as JSON. Scalar defaults use sh:defaultValue." },
     { "term": "elements", "on": "node shape", "range": "JSON string", "comment": "The type's elements declarations (TGS 0.4) as a JSON literal." },
     { "term": "sections", "on": "node shape", "range": "JSON string", "comment": "The type's sections declarations (TGS 0.4) as a JSON literal." },
     { "term": "abstract", "on": "node shape", "range": "boolean", "comment": "True for an abstract type (TGS 0.7): a supertype that no note may have as its type. Its supertype links are rdfs:subClassOf statements on the target classes." },
     { "term": "inverseEdge", "on": "edge shape", "range": "blank node", "comment": "The edge type's inverse (TGS 0.7): the same edge read from its target, as a blank node with sh:path (its IRI), sh:name (its name) and, when declared, sh:description and tgs:visualization. For a symmetric edge type, sh:name is the edge type's own name. Importers also read a plain string as the inverse name." },
-    { "term": "alias", "on": "node shape", "range": "string", "comment": "One alias of the type (TGS 0.8), repeated once per alias in declaration order." }
+    { "term": "alias", "on": "node shape", "range": "string", "comment": "One alias of the type (TGS 0.8), repeated once per alias in declaration order." },
+    { "term": "edgeType", "on": "annotation property (OWL)", "range": "IRI", "comment": "The edge type an edge property belongs to (TGS 0.8). OWL has no properties on a property assertion, so the OWL export declares edge properties as annotation properties and links each to its edge types with this term." }
   ]
 }

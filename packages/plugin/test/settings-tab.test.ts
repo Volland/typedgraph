@@ -169,6 +169,21 @@ describe('settings tab', () => {
     expect(plugin.settings.schemaBaseIri).toBe('urn:x:');
   });
 
+  // @tg: verifies:: [[openspec:owl-export#Export schemas as OWL#Ontology IRIs in the plugin]] {level: unit}
+  // @lat: [[tests/owl-export#Ontology IRIs in the plugin]]
+  it('offers the OWL ontology IRI and version IRI, both empty by default and trimmed', async () => {
+    const { t, plugin } = tab();
+    const items = t.getSettingDefinitions().flatMap((g) => ('items' in g ? (g.items ?? []) : [g]));
+    const keys = items.flatMap((i) => (i && 'control' in i && i.control ? [i.control.key] : []));
+    expect(keys).toEqual(expect.arrayContaining(['owlOntologyIri', 'owlVersionIri']));
+    expect([plugin.settings.owlOntologyIri, plugin.settings.owlVersionIri]).toEqual(['', '']);
+    await t.setControlValue('owlOntologyIri', ' https://example.org/people ');
+    await t.setControlValue('owlVersionIri', ' https://example.org/people/1.0 ');
+    expect([plugin.settings.owlOntologyIri, plugin.settings.owlVersionIri]).toEqual(['https://example.org/people', 'https://example.org/people/1.0']);
+    await t.setControlValue('owlVersionIri', '  ');
+    expect(plugin.settings.owlVersionIri).toBe('');
+  });
+
   // @tg: verifies:: [[openspec:graph-model#Legacy settings match the declarative settings#Names and order]] {since: "2026-11-27", level: unit}
   // @tg: verifies:: [[openspec:graph-model#Legacy settings match the declarative settings#Descriptions]] {since: "2026-11-27", level: unit}
   // @tg: verifies:: [[openspec:graph-model#Legacy settings match the declarative settings#Control types]] {since: "2026-11-27", level: unit}

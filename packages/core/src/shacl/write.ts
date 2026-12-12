@@ -45,13 +45,14 @@ const SCHEMA_KEYS = ['prefixes', 'schema', 'schemas', 'edgeTypes'] as const;
  * Place imported declarations into schema notes. Existing declarations are
  * updated where they live; a note is only rewritten in its schema keys, and
  * one that declares types missing from the import is left alone unless forced.
+ * It places the declarations of a SHACL import and of an OWL import alike.
  */
-// @tg: implements:: [[shacl#Import]] {since: "2026-10-06"}
+// @tg: implements:: [[shacl#Import]] {since: "2026-10-06", reviewed: "fp:f09b78a79f33"}
 // @lat: [[shacl#Import]]
 // @tg: implements:: [[openspec:shacl-interop#Import SHACL into schema notes]]
 // @tg: implements:: [[openspec:shacl-interop#Imports never clobber silently]]
 // @tg: implements:: [[openspec:shacl-interop#Layouts that cannot keep a template are reported]]
-export function planImport(imp: ShaclImport, existing: ExistingNote[], opts: ImportPlanOptions = {}): ImportPlan {
+export function planImport(imp: Pick<ShaclImport, 'types' | 'edgeTypes' | 'prefixes'>, existing: ExistingNote[], opts: ImportPlanOptions = {}): ImportPlan {
   const folder = normalizeFolder(opts.folder ?? 'Types/');
   const layout = opts.layout ?? 'auto';
   const into = `${folder}${opts.into ?? 'Shapes'}.md`;

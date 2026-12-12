@@ -70,7 +70,7 @@ A type declared in two notes uses the first by path and a diagnostic names both 
 
 ## Identifiers expanded
 
-CURIEs expand with built-in and declared prefixes, full IRIs pass through, and an unknown prefix is reported.
+CURIEs expand with built-in and declared prefixes, `owl:` among the built-in ones since TGS 0.8, full IRIs pass through, and an unknown prefix is reported.
 
 ## TGS version handling
 

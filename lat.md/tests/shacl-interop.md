@@ -9,7 +9,11 @@ Test specifications for exporting schema notes as SHACL and importing SHACL shap
 
 ## Export writes valid Turtle
 
-Export produces one node shape per type that parses as Turtle, the same bytes on a second run, and prefixes only for an empty vault.
+Export produces one node shape per type that parses as Turtle, the same bytes on a second run, and only the base prefix for an empty vault.
+
+## Only used prefixes
+
+The shapes document declares the base prefix and only the prefixes its terms use, so a vault prefix that no `uri` uses and unused built-in prefixes such as `foaf` and `owl` are left out.
 
 ## Node type mapping
 

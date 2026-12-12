@@ -1,4 +1,5 @@
 import { concreteTypes, findLuhmannParent, isSchemaPath, luhmannRule, luhmannTypes, normalizeFolder, planNewNote, scaffoldSchemaNote, splitFrontmatter, templatePath, type Diagnostic, type LuhmannParent, type TypeSchema } from '@typedgraph/core';
+import { exportOwl, importOwl, type OwlImport, type OwlLoss } from '@typedgraph/core/src/owl.js';
 import { exportShacl, importShacl, planImport, type ExistingNote, type ImportPlan, type ShaclImport } from '@typedgraph/core/src/shacl.js';
 import { App, getIcon, Menu, Modal, Notice, normalizePath, Setting, SuggestModal, TFile, TFolder } from 'obsidian';
 import type ObsigraphPlugin from './main';
@@ -180,6 +181,12 @@ export function registerSchemaCommands(plugin: ObsigraphPlugin): void {
   });
 
   plugin.addCommand({
+    id: 'export-schemas-owl',
+    name: 'Export schemas as OWL',
+    callback: () => new PromptModal(app, 'Write the OWL ontology to', (path) => void exportOntology(plugin, path), 'ontology.ttl', 'Export').open(),
+  });
+
+  plugin.addCommand({
     id: 'import-shacl-shapes',
     name: 'Import SHACL shapes',
     callback: () =>
@@ -189,6 +196,18 @@ export function registerSchemaCommands(plugin: ObsigraphPlugin): void {
           else new PromptModal(app, 'Note for all imported types', (into) => void importShapes(plugin, path, layout, into), 'Shapes', 'Import').open();
         }).open();
       }, 'shapes.ttl', 'Next').open(),
+  });
+
+  plugin.addCommand({
+    id: 'import-owl-ontology',
+    name: 'Import OWL ontology',
+    callback: () =>
+      new PromptModal(app, 'Import an OWL ontology from (Turtle file in the vault)', (path) => {
+        new LayoutModal(app, (layout) => {
+          if (layout !== 'single') void importShapes(plugin, path, layout, undefined, 'owl');
+          else new PromptModal(app, 'Note for all imported types', (into) => void importShapes(plugin, path, layout, into, 'owl'), 'Ontology', 'Import').open();
+        }).open();
+      }, 'ontology.ttl', 'Next').open(),
   });
 
   plugin.addCommand({
@@ -210,7 +229,7 @@ class LayoutModal extends SuggestModal<{ layout: Layout; label: string; hint: st
   }
   getSuggestions(): { layout: Layout; label: string; hint: string }[] {
     return [
-      { layout: 'auto', label: 'As exported', hint: 'the notes recorded in the shapes, else one note per type' },
+      { layout: 'auto', label: 'As exported', hint: 'the notes recorded in the file, else one note per type' },
       { layout: 'per-type', label: 'One note per type', hint: 'Types/Person.md, Types/Company.md, ...' },
       { layout: 'single', label: 'A single note', hint: 'every type under schemas: in one note' },
     ];
@@ -224,11 +243,11 @@ class LayoutModal extends SuggestModal<{ layout: Layout; label: string; hint: st
   }
 }
 
-/** Shows what an import changed and what it dropped. */
+/** Shows what an import changed and what it dropped (SHACL) or could not map (OWL). */
 class ImportReportModal extends Modal {
   constructor(
     app: App,
-    private readonly imp: ShaclImport,
+    private readonly imp: ShaclImport | OwlImport,
     private readonly plan: ImportPlan,
   ) {
     super(app);
@@ -246,8 +265,34 @@ class ImportReportModal extends Modal {
     list('Unchanged', plan.unchanged);
     list('Not changed', plan.conflicts.map((c) => c.message.replace('--force', 'the CLI with --force')));
     list('Not kept by this layout', plan.warnings);
-    list('Dropped (outside the TGS subset)', imp.dropped.map((d) => `${d.shape}: ${d.construct}`));
-    if (!imp.dropped.length) this.contentEl.createDiv({ text: 'Everything in the file was imported.', cls: 'obsigraph-status' });
+    const lost = 'losses' in imp ? imp.losses.map((l) => `${l.subject}: ${l.message}`) : imp.dropped.map((d) => `${d.shape}: ${d.construct}`);
+    list('losses' in imp ? 'Not imported (no TGS counterpart)' : 'Dropped (outside the TGS subset)', lost);
+    if (!lost.length) this.contentEl.createDiv({ text: 'Everything in the file was imported.', cls: 'obsigraph-status' });
+  }
+  onClose(): void {
+    this.contentEl.empty();
+  }
+}
+
+/** Shows what an OWL export could not express. */
+class LossReportModal extends Modal {
+  constructor(
+    app: App,
+    private readonly title: string,
+    private readonly losses: OwlLoss[],
+  ) {
+    super(app);
+  }
+  onOpen(): void {
+    this.titleEl.setText(this.title);
+    if (!this.losses.length) {
+      this.contentEl.createDiv({ text: 'Everything was expressed in OWL.', cls: 'obsigraph-status' });
+      return;
+    }
+    this.contentEl.createEl('h4', { text: 'Not expressed in OWL' });
+    const ul = this.contentEl.createEl('ul');
+    for (const l of this.losses) ul.createEl('li', { text: `${l.subject}: ${l.message}` });
+    this.contentEl.createEl('small', { text: 'Validation stays with the plugin and the SHACL export; OWL describes meaning, not checks.', cls: 'obsigraph-muted' });
   }
   onClose(): void {
     this.contentEl.empty();
@@ -262,8 +307,8 @@ async function schemaNotes(plugin: ObsigraphPlugin): Promise<ExistingNote[]> {
   return Promise.all(files.map(async (f) => ({ path: f.path, text: await app.vault.cachedRead(f), frontmatter: app.metadataCache.getFileCache(f)?.frontmatter ?? null })));
 }
 
-// @tg: implements:: [[shacl#Commands]] {since: "2026-10-06"}
-// @lat: [[shacl#Commands]]
+// @tg: implements:: [[rdf#Commands]] {since: "2026-10-06"}
+// @lat: [[rdf#Commands]]
 async function exportSchemas(plugin: ObsigraphPlugin, path: string): Promise<void> {
   const { app } = plugin;
   const set = plugin.index.schemas();
@@ -273,18 +318,35 @@ async function exportSchemas(plugin: ObsigraphPlugin, path: string): Promise<voi
   new Notice(`Exported ${set.schemas.size} types and ${set.edgeTypes.size} edge types to ${target}.`);
 }
 
-// @tg: implements:: [[shacl#Commands]] {since: "2026-10-06"}
-// @lat: [[shacl#Commands]]
-async function importShapes(plugin: ObsigraphPlugin, path: string, layout: Layout, into?: string): Promise<void> {
+// @tg: implements:: [[owl#Export]] {since: "2026-11-26"}
+// @lat: [[owl#Export]]
+// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:173188a547a6"}
+async function exportOntology(plugin: ObsigraphPlugin, path: string): Promise<void> {
+  const { app } = plugin;
+  const set = plugin.index.schemas();
+  const bodies = new Map((await schemaNotes(plugin)).map((n) => [n.path, splitFrontmatter(n.text).body]));
+  const target = normalizePath(path);
+  const folder = normalizeFolder(plugin.settings.schemaFolder);
+  const { schemaBaseIri, owlOntologyIri, owlVersionIri } = plugin.settings;
+  const owl = exportOwl(set, { base: schemaBaseIri, ontologyIri: owlOntologyIri || undefined, versionIri: owlVersionIri || undefined, label: folder.replace(/\/$/, '') || undefined, body: (p) => bodies.get(p) ?? null });
+  await app.vault.adapter.write(target, owl.turtle);
+  new LossReportModal(app, `Exported ${set.schemas.size} types and ${set.edgeTypes.size} edge types to ${target}`, owl.losses).open();
+}
+
+// @tg: implements:: [[rdf#Commands]] {since: "2026-10-06"}
+// @lat: [[rdf#Commands]]
+// @tg: implements:: [[owl#Import]] {since: "2026-12-11"}
+async function importShapes(plugin: ObsigraphPlugin, path: string, layout: Layout, into?: string, format: 'shacl' | 'owl' = 'shacl'): Promise<void> {
   const { app } = plugin;
   const source = normalizePath(path);
   if (!(await app.vault.adapter.exists(source))) {
     new Notice(`${source} does not exist.`);
     return;
   }
-  let imp: ShaclImport;
+  let imp: ShaclImport | OwlImport;
   try {
-    imp = importShacl(await app.vault.adapter.read(source), { base: plugin.settings.schemaBaseIri });
+    const text = await app.vault.adapter.read(source);
+    imp = format === 'owl' ? importOwl(text, { base: plugin.settings.schemaBaseIri }) : importShacl(text, { base: plugin.settings.schemaBaseIri });
   } catch (e) {
     new Notice(`Cannot read ${source} as Turtle: ${(e as Error).message}`);
     return;

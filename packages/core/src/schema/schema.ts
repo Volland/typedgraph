@@ -162,12 +162,13 @@ export const TGS_NAMESPACE = 'https://typedgraph.org/ns/tgs#';
 /** Namespaces the `tgs:` terms had before TGS 0.6; SHACL import reads them as {@link TGS_NAMESPACE}. */
 export const TGS_FORMER_NAMESPACES: readonly string[] = ['https://volland.github.io/obsigraph/ns/tgs#'];
 export const DEFAULT_BASE_IRI = 'urn:tgs:';
-// @tg: implements:: [[openspec:schema-notes#Identifiers]]
+// @tg: implements:: [[openspec:schema-notes#Identifiers]] {reviewed: "fp:365f7d327952"}
 export const BUILTIN_PREFIXES: Readonly<Record<string, string>> = {
   rdf: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
   rdfs: 'http://www.w3.org/2000/01/rdf-schema#',
   xsd: 'http://www.w3.org/2001/XMLSchema#',
   sh: 'http://www.w3.org/ns/shacl#',
+  owl: 'http://www.w3.org/2002/07/owl#',
   schema: 'https://schema.org/',
   foaf: 'http://xmlns.com/foaf/0.1/',
   tgs: TGS_NAMESPACE,
@@ -703,7 +704,7 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
     }
   }
   // Aliases after every type is known, so a declared type name wins over an alias wherever it is declared.
-  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0"}
+  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0", reviewed: "fp:bd4c17e8e166"}
   const clash = (alias: string, type: string, prev: StyledText, prevPath: string, path: string) =>
     set.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(st`Alias '${st.type(alias)}' of type '${st.type(type)}' clashes with the ${prev} in ${st.loc(prevPath)}; using ${prevPath === path ? 'the first declaration' : st.loc(prevPath)}`), code: 'duplicate-declaration' });
   for (const note of sorted) {

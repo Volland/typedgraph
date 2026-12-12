@@ -241,15 +241,17 @@ describe('typed graph schema (TGS) declarations', () => {
   // @lat: [[tests/schema-notes#Identifiers expanded]]
   // @tg: verifies:: [[openspec:schema-notes#Identifiers#CURIE expanded]]
   // @tg: verifies:: [[openspec:schema-notes#Identifiers#Unknown prefix]]
+  // @tg: verifies:: [[openspec:schema-notes#Identifiers#Built-in owl prefix]]
   it('expands CURIEs with built-in and declared prefixes and reports unknown ones', () => {
     expect(expandIri('schema:Organization', { schema: 'https://schema.org/' })).toEqual({ iri: 'https://schema.org/Organization' });
     expect(expandIri('https://x.org/a', {})).toEqual({ iri: 'https://x.org/a' });
     expect(expandIri('urn:isbn:1', {})).toEqual({ iri: 'urn:isbn:1' });
     const graph = vault([
-      note('Types/Org.md', { prefixes: { ex: 'https://example.org/' }, schemas: { Company: { uri: 'schema:Organization' }, Thing: { uri: 'ex:Thing' }, Other: { uri: 'zz:Other' } } }),
+      note('Types/Org.md', { prefixes: { ex: 'https://example.org/' }, schemas: { Company: { uri: 'schema:Organization' }, Thing: { uri: 'ex:Thing' }, Other: { uri: 'zz:Other' }, Entity: { uri: 'owl:Thing' } } }),
     ]);
     const set = schemasFromGraph(graph, 'Types/');
     expect(set.prefixes.ex).toBe('https://example.org/');
+    expect(expandIri('owl:Thing', set.prefixes)).toEqual({ iri: 'http://www.w3.org/2002/07/owl#Thing' });
     expect(withoutStyles(set.diagnostics)).toEqual([{ path: 'Types/Org.md', line: 0, column: 0, message: "Type 'Other' has uri 'zz:Other': unknown prefix 'zz'", code: 'unknown-prefix' }]);
   });
 
