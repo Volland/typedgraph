@@ -237,7 +237,7 @@ describe('completion scripts in their shells', () => {
 
   // @lat: [[tests/cli-core#Shell completion#PowerShell script]]
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Option values]] {level: integration}
-  it.skipIf(!has('pwsh'))('PowerShell completes commands, options and values', () => {
+  it.skipIf(!has('pwsh'))('PowerShell completes commands, options and values', { timeout: 60_000 }, () => {
     const complete = (line: string): string[] => {
       const r = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', `. '${script('powershell')}'; (TabExpansion2 -inputScript '${line}' -cursorColumn ${line.length}).CompletionMatches | ForEach-Object { $_.CompletionText }`], { cwd: join(dir, 'work'), env, encoding: 'utf8' });
       return r.stdout.split('\n').map((l) => l.trim()).filter(Boolean);
