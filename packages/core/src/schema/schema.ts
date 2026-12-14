@@ -3,6 +3,7 @@ import { titleOf, type Graph, type GraphNode } from '../graph/graph.js';
 import { canonicalView, edgeSemantics, edgesFrom, isPlain, loneEnds, writtenAt } from './inverse.js';
 import { toYaml } from './frontmatter.js';
 import { ID_KINDS, type IdKind, type IdRule } from './ids.js';
+import { quoteName } from '../cypher/lexer.js';
 import { plain as plainText, st, styledMessage, type StyledText } from '../styling.js';
 
 export type PropertyKind = 'text' | 'number' | 'boolean' | 'date' | 'datetime' | 'link' | 'list';
@@ -256,7 +257,7 @@ export function readSchemaNote(path: string, frontmatter: Record<string, unknown
       for (const [name, raw] of Object.entries(fm.edgeTypes)) {
         const d: Diag = (m, c) => diag(st`Edge type '${st.edge(name)}': ${m}`, c);
         // Edge lines cannot carry the name, but edge notes and frontmatter edges can, so the declaration is still read.
-        if (!isEdgeTypeName(name)) d(NAME_RULE, 'invalid-name');
+        if (!isEdgeTypeName(name)) d(nameRule(name), 'invalid-name');
         if (raw !== null && !isRecord(raw)) d('declaration must be a mapping');
         out.edgeTypes.push(readEdgeTypeBlock(name, path, isRecord(raw) ? raw : {}, d, strict));
       }
@@ -497,8 +498,12 @@ function readEdgeTypeBlock(type: string, path: string, decl: Record<string, unkn
   };
 }
 
-/** Why a name is not an edge type name, as `invalid-name` diagnostics say it. */
-const NAME_RULE = 'not a name an edge line can carry (a letter or _, then letters, digits, _ or -); only edge notes and frontmatter edges can use it';
+/**
+ * Why `name` is not an edge type name, as `invalid-name` diagnostics say it: only edge lines restrict
+ * names, so the message says where else the name works, including Cypher's backtick form of it.
+ */
+const nameRule = (name: string): StyledText =>
+  st`edge lines cannot carry this name (they take a letter or _, then letters, digits, _ or -); edge notes and frontmatter edges can, and Cypher queries write it in backticks as ${st.edge(quoteName(name))}`;
 
 /** Keys of the mapping form of `inverseEdge`. */
 const INVERSE_KEYS = new Set(['name', 'uri', 'visualization', 'style', 'description']);
@@ -514,7 +519,7 @@ function inverseOf(raw: unknown, type: string, diag: Diag, strict: boolean): { i
   if (raw === undefined || raw === null) return {};
   // A name edge lines cannot carry is reported, and still read like any other.
   const checkName = (n: string) => {
-    if (!isEdgeTypeName(n)) diag(st`\`inverseEdge\` '${st.edge(n)}': ${NAME_RULE}`, 'invalid-name');
+    if (!isEdgeTypeName(n)) diag(st`\`inverseEdge\` '${st.edge(n)}': ${nameRule(n)}`, 'invalid-name');
   };
   if (typeof raw === 'string' && raw.trim()) {
     checkName(raw.trim());

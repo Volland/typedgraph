@@ -54,6 +54,7 @@ describe('inverse edge declarations', () => {
     ['/x', false], ['x/', false], ['a/b', false],
     ['.x', false], ['x.', false], ['a.b', false],
     ['-x', false], ['x-', true], ['a-b', true],
+    ['works for', false], ['a`b', false], ['größer_als', true],
   ];
 
   // @tg: verifies:: [[tests/inverse-edges#Edge type and inverse names]] {level: unit}
@@ -83,7 +84,8 @@ describe('inverse edge declarations', () => {
     expect(mapping!.edgeTypes.get('works_at')?.inverseEdge).toMatchObject({ name, uri: 'schema:employee' });
     expect(key!.edgeTypes.get(name)?.from).toEqual(['Person']);
     expect(edgeSemantics(inverse!).inverseOf.get(name)).toBe('works_at');
-    const rule = 'not a name an edge line can carry (a letter or _, then letters, digits, _ or -); only edge notes and frontmatter edges can use it';
+    // The message says where the name still works, with the backtick form a Cypher query uses for it.
+    const rule = `edge lines cannot carry this name (they take a letter or _, then letters, digits, _ or -); edge notes and frontmatter edges can, and Cypher queries write it in backticks as \`${name.replaceAll('`', '``')}\``;
     if (!ok) expect(readSchemaNote('Types/E.md', forms[0]!).diagnostics[0]!.message).toBe(`Edge type 'works_at': \`inverseEdge\` '${name}': ${rule}`);
     if (!ok) expect(readSchemaNote('Types/E.md', forms[2]!).diagnostics[0]!.message).toBe(`Edge type '${name}': ${rule}`);
   });

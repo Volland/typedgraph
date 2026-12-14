@@ -327,7 +327,7 @@ An edge type declaration MAY name its reverse direction with `inverseEdge`: an e
 
 #### Scenario: Names an edge line cannot carry
 - **WHEN** an inverse name or an edge type name starts with, ends with or contains `:`, `/` or `.`, or starts with `-`, such as `schema:employee`, `has.part`, `a/b` or `-x`
-- **THEN** reading does not fail, `invalid-name` is reported for that name, and the edge type, its inverse and the rest of the note are still read; names such as `x-` and `a-b` raise nothing, and `x-:: [[Acme]]` is an edge of type `x-`
+- **THEN** reading does not fail, `invalid-name` is reported for that name with a message that says edge notes and frontmatter edges can carry it and gives its backtick-escaped Cypher form, and the edge type, its inverse and the rest of the note are still read; names such as `x-` and `a-b` raise nothing, and `x-:: [[Acme]]` is an edge of type `x-`
 
 #### Scenario: Symmetric edge type declared
 - **WHEN** a schema note declares `friendsWith: {inverseEdge: friendsWith}`

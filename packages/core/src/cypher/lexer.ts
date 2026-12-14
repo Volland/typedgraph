@@ -27,6 +27,11 @@ export interface Token {
 const PUNCT2 = new Set(['<>', '<=', '>=', '->', '<-', '=~', '..']);
 const PUNCT1 = new Set('()[]{}:,.-+*/%^=<>|;'.split(''));
 
+/** `name` as a backtick-escaped Cypher name, which {@link lex} reads back as `name`: each backtick in it is doubled. */
+export function quoteName(name: string): string {
+  return `\`${name.replaceAll('`', '``')}\``;
+}
+
 export function lex(src: string): Token[] {
   const tokens: Token[] = [];
   let i = 0;

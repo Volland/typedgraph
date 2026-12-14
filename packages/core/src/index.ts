@@ -8,7 +8,7 @@ export { BuiltinEngine } from './cypher/engine.js';
 export type { QueryEngine } from './cypher/engine.js';
 export { AGGREGATE_FUNCTIONS, BINARY_OPERATORS, CLAUSES, containsAgg, FUNCTIONS, parseQuery, PATTERN_FEATURES, queryConstructs, UNARY_OPERATORS } from './cypher/parser.js';
 export type { AggName, BinOp, Clause, Direction, Expr, NodePattern, Pattern, Projection, Query, RelPattern, ReturnItem, SortItem } from './cypher/ast.js';
-export { CypherError, lex } from './cypher/lexer.js';
+export { CypherError, lex, quoteName } from './cypher/lexer.js';
 export type { Token, TokenKind } from './cypher/lexer.js';
 export type { ErrorKind } from './cypher/lexer.js';
 export { DEFAULT_MAX_PATH_DEPTH, execute, queryColumns } from './cypher/exec.js';

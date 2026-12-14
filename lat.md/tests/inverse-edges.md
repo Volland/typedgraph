@@ -17,7 +17,7 @@ Test specifications for inverse and symmetric edge types (TGS 0.7), described in
 
 ## Edge type and inverse names
 
-Inverse names and edge type keys that start with, end with or contain `:`, `/` or `.`, or start with `-`, are read without throwing, kept, and reported as `invalid-name`; names such as `x-` and `a-b` raise nothing.
+Inverse names and edge type keys with `:`, `/`, `.`, spaces or backticks, or a leading `-`, are read and kept, and reported as `invalid-name` with their Cypher form in backticks; `x-` and `a-b` raise nothing.
 
 ## Conflicting inverse names
 
