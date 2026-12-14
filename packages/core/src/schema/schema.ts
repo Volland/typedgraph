@@ -218,8 +218,8 @@ type Diag = (message: StyledText, code?: string) => void;
  * prefixes. A note with none of these keys declares an empty title type.
  */
 // @lat: [[graph-model#Schema notes]]
-// @tg: implements:: [[openspec:schema-notes#Schema notes are discovered by location]]
-// @tg: implements:: [[openspec:tgs-spec#Versioning]]
+// @tg: implements:: [[openspec:schema-notes#Schema notes are discovered by location]] {reviewed: "fp:b975c3d3d1a1"}
+// @tg: implements:: [[openspec:tgs-spec#Versioning]] {reviewed: "fp:b975c3d3d1a1"}
 export function readSchemaNote(path: string, frontmatter: Record<string, unknown> | null | undefined): SchemaNote {
   const fm = frontmatter ?? {};
   const out: SchemaNote = { path, types: [], edgeTypes: [], prefixes: {}, diagnostics: [] };
@@ -741,7 +741,7 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
     }
   }
   // Aliases after every type is known, so a declared type name wins over an alias wherever it is declared.
-  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0", reviewed: "fp:bd4c17e8e166"}
+  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0", reviewed: "fp:1ae1dfcd9adc"}
   const clash = (alias: string, type: string, prev: StyledText, prevPath: string, path: string) =>
     set.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(st`Alias '${st.type(alias)}' of type '${st.type(type)}' clashes with the ${prev} in ${st.loc(prevPath)}; using ${prevPath === path ? 'the first declaration' : st.loc(prevPath)}`), code: 'duplicate-declaration' });
   for (const note of sorted) {
