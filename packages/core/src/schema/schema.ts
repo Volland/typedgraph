@@ -509,7 +509,7 @@ function readEdgeTypeBlock(type: string, path: string, decl: Record<string, unkn
  * names, so the message says where else the name works, including Cypher's backtick form of it.
  */
 const nameRule = (name: string): StyledText =>
-  st`edge lines cannot carry this name (they take a letter or _, then letters, digits, _ or -); edge notes and frontmatter edges can, and Cypher queries write it in backticks as ${st.edge(quoteName(name))}`;
+  st`edge lines cannot carry this name (they take a letter, digit or _, then letters, digits, _, -, /, spaces or emoji); edge notes and frontmatter edges can, and Cypher queries write it in backticks as ${st.edge(quoteName(name))}`;
 
 /**
  * True when a note can carry `name` as a label: labels are read from `type` and `types` with surrounding
@@ -741,7 +741,7 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
     }
   }
   // Aliases after every type is known, so a declared type name wins over an alias wherever it is declared.
-  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0", reviewed: "fp:1ae1dfcd9adc"}
+  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0", reviewed: "fp:d93c12508f5d"}
   const clash = (alias: string, type: string, prev: StyledText, prevPath: string, path: string) =>
     set.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(st`Alias '${st.type(alias)}' of type '${st.type(type)}' clashes with the ${prev} in ${st.loc(prevPath)}; using ${prevPath === path ? 'the first declaration' : st.loc(prevPath)}`), code: 'duplicate-declaration' });
   for (const note of sorted) {

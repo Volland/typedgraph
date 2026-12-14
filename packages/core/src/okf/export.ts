@@ -1,3 +1,4 @@
+import { edgeLine } from '../edges/parse.js';
 import { noteFormat } from '../notes.js';
 import { Graph } from '../graph/graph.js';
 import { pathResolver } from '../graph/resolve.js';
@@ -85,7 +86,6 @@ export const OKF_CHANGE_DESCRIPTIONS: Record<OkfChangeKind, string> = {
 const RESERVED = new Set(['index.md', 'log.md']);
 const WIKI = /(!?)\[\[([^\]|\r\n]+)(?:\|([^\]\r\n]+))?\]\]/g;
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
-const EDGE_LINE = /^\s*(?:(?:[-*+]|\d+[.)])\s+|>\s*)*[+-]?[\p{L}_][\p{L}\p{N}_-]*::/u;
 
 const baseName = (p: string): string => p.slice(p.lastIndexOf('/') + 1);
 const dirName = (p: string): string => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
@@ -145,7 +145,7 @@ function firstSentence(body: string): string | null {
     }
     if (fence) continue;
     const t = line.trim();
-    const prose = t !== '' && !HEADING.test(t) && !/^([-*+>|]|\d+[.)]|<|\{\{|!\[|---)/.test(t) && !EDGE_LINE.test(t);
+    const prose = t !== '' && !HEADING.test(t) && !/^([-*+>|]|\d+[.)]|<|\{\{|!\[|---)/.test(t) && !edgeLine(t);
     if (prose) para.push(t);
     else if (para.length) break;
   }

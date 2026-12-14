@@ -138,11 +138,6 @@
       "path": "Types/Names.md",
       "line": null,
       "diagnostic": "invalid-name"
-    },
-    {
-      "path": "Types/Names.md",
-      "line": null,
-      "diagnostic": "invalid-name"
     }
   ]
 }

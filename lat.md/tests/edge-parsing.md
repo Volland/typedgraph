@@ -43,6 +43,12 @@ Edge syntax inside fenced code blocks, and inside YAML frontmatter, creates no e
 
 List-item edges and comma-separated links are recognized, with the shared props copied to every link and aliases and subpaths split out.
 
+## Dataview inline field keys
+
+Every key Dataview accepts for a full-line inline field is an edge type: spaces, `/`, digits first and emoji, with surrounding markup dropped; task lines and keys with `.` or `:` are not edges.
+
+The rules are in [[edge-syntax#Edge type names]].
+
 ## Unquoted link in a property
 
 `{location: [[Location B]]}` reads as the string `"[[Location B]]"`, as does a list of links with subpaths and aliases, and a quoted link stays the same string (see [[edge-syntax#Links in property values]]).

@@ -29,9 +29,9 @@
     },
     "edgeTypes": {
       "type": "object",
-      "description": "Edge types declared in this note, by edge type name: a letter or _, then letters, digits, _ or - (TGS 0.7).",
+      "description": "Edge types declared in this note, by edge type name: a letter, digit or _, then letters, digits, _, -, /, whitespace or emoji, not ending in whitespace (TGS 0.8; a letter or _, then letters, digits, _ or - in TGS 0.7).",
       "propertyNames": {
-        "pattern": "^[\\p{L}_][\\p{L}\\p{N}_-]*$"
+        "pattern": "^[\\p{L}\\p{N}_](?:[\\p{L}\\p{N}_\\-/\\s\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\p{Regional_Indicator}\\u200D\\uFE0F\\u20E3\\u{E0020}-\\u{E007F}]*[\\p{L}\\p{N}_\\-/\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\p{Regional_Indicator}\\u200D\\uFE0F\\u20E3\\u{E0020}-\\u{E007F}])?$"
       },
       "additionalProperties": {
         "$ref": "#/$defs/edgeTypeDeclaration"
@@ -347,7 +347,7 @@
           "oneOf": [
             {
               "type": "string",
-              "pattern": "^[\\p{L}_][\\p{L}\\p{N}_-]*$"
+              "pattern": "^[\\p{L}\\p{N}_](?:[\\p{L}\\p{N}_\\-/\\s\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\p{Regional_Indicator}\\u200D\\uFE0F\\u20E3\\u{E0020}-\\u{E007F}]*[\\p{L}\\p{N}_\\-/\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\p{Regional_Indicator}\\u200D\\uFE0F\\u20E3\\u{E0020}-\\u{E007F}])?$"
             },
             {
               "type": "object",
@@ -357,7 +357,7 @@
               "properties": {
                 "name": {
                   "type": "string",
-                  "pattern": "^[\\p{L}_][\\p{L}\\p{N}_-]*$"
+                  "pattern": "^[\\p{L}\\p{N}_](?:[\\p{L}\\p{N}_\\-/\\s\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\p{Regional_Indicator}\\u200D\\uFE0F\\u20E3\\u{E0020}-\\u{E007F}]*[\\p{L}\\p{N}_\\-/\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\p{Regional_Indicator}\\u200D\\uFE0F\\u20E3\\u{E0020}-\\u{E007F}])?$"
                 },
                 "uri": {
                   "$ref": "#/$defs/iri"

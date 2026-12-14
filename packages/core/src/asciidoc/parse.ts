@@ -1,4 +1,10 @@
-import { parseEdges, type Diagnostic, type ParsedEdge, LINK_EDGE_TYPE } from '../edges/parse.js';
+import { edgeLine, parseEdges, type Diagnostic, type ParsedEdge, LINK_EDGE_TYPE } from '../edges/parse.js';
+
+/** A line that a Markdown note would read as an edge line with a wikilink, as `knows:: [[Bob]]`. */
+function visibleEdge(text: string): boolean {
+  const m = edgeLine(text);
+  return m !== null && /^\s*(?:[-*+]\s+)?$/.test(m.prefix) && m.value.startsWith('[[');
+}
 import type { Props } from '../edges/props.js';
 import { frontmatterClose, splitFrontmatter } from '../schema/frontmatter.js';
 import { oneLineYaml, parseMapping, type YamlParser } from './meta.js';
@@ -94,7 +100,6 @@ export function noteFrontmatter(path: string, text: string, parseYaml?: YamlPars
 }
 
 const EDGE_PREFIX = /^\/\/\s*@tg:\s*(.*)$/;
-const VISIBLE_EDGE = /^\s*(?:[-*+]\s+)?[+-]?[\p{L}_][\p{L}\p{N}_-]*::\s*\[\[/u;
 const XREF = /xref:([^\s[\]]+)\[([^\]]*)\]/g;
 const SHORT_XREF = /<<([^,>\s][^,>]*?)(?:,\s*([^>]*))?>>/g;
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
@@ -178,15 +183,15 @@ function visible(line: string): string {
  * cross references, includes, and the visible text of each section. A line scanner with a delimiter stack does
  * all of it; nothing is rendered and nothing here needs Asciidoctor.
  */
-// @tg: implements:: [[openspec:asciidoc-notes#AsciiDoc files are notes]]
-// @tg: implements:: [[openspec:asciidoc-notes#Properties from a leading comment block]]
-// @tg: implements:: [[openspec:asciidoc-notes#Properties from tg attributes]]
-// @tg: implements:: [[openspec:asciidoc-notes#Typed edges only in comments]]
-// @tg: implements:: [[openspec:asciidoc-notes#Comment anchoring to sections]]
-// @tg: implements:: [[openspec:asciidoc-notes#Sections and id aliases]]
-// @tg: implements:: [[openspec:asciidoc-notes#Native cross references become links]]
-// @tg: implements:: [[openspec:asciidoc-notes#Includes become ordered edges]]
-// @tg: implements:: [[openspec:asciidoc-notes#Rendering is unchanged by graph metadata]] {confidence: partial}
+// @tg: implements:: [[openspec:asciidoc-notes#AsciiDoc files are notes]] {reviewed: "fp:411b575f0dcf"}
+// @tg: implements:: [[openspec:asciidoc-notes#Properties from a leading comment block]] {reviewed: "fp:411b575f0dcf"}
+// @tg: implements:: [[openspec:asciidoc-notes#Properties from tg attributes]] {reviewed: "fp:411b575f0dcf"}
+// @tg: implements:: [[openspec:asciidoc-notes#Typed edges only in comments]] {reviewed: "fp:411b575f0dcf"}
+// @tg: implements:: [[openspec:asciidoc-notes#Comment anchoring to sections]] {reviewed: "fp:411b575f0dcf"}
+// @tg: implements:: [[openspec:asciidoc-notes#Sections and id aliases]] {reviewed: "fp:411b575f0dcf"}
+// @tg: implements:: [[openspec:asciidoc-notes#Native cross references become links]] {reviewed: "fp:411b575f0dcf"}
+// @tg: implements:: [[openspec:asciidoc-notes#Includes become ordered edges]] {reviewed: "fp:411b575f0dcf"}
+// @tg: implements:: [[openspec:asciidoc-notes#Rendering is unchanged by graph metadata]] {confidence: partial, reviewed: "fp:411b575f0dcf"}
 export function parseAsciidoc(text: string, path: string, options: AsciidocOptions = {}): AsciidocParse {
   const lines = scanLines(text.split(/\r?\n/));
   const warnings: Diagnostic[] = [];
@@ -395,7 +400,7 @@ export function parseAsciidoc(text: string, path: string, options: AsciidocOptio
     if (l.kind === 'delim') continue;
 
     if (!l.verbatim) {
-      if (VISIBLE_EDGE.test(l.text)) {
+      if (visibleEdge(l.text)) {
         warn(l.n, 'Edge syntax outside a comment renders as a description list; write it as `// @tg: …` to make it an edge', 'adoc-visible-edge');
       }
       for (const m of l.text.matchAll(XREF)) addXref(m[1]!, m[2]!, l.n);

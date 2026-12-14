@@ -50,15 +50,60 @@ export interface ParseOptions {
 /** Edge type given to plain links when link edges are on. */
 export const LINK_EDGE_TYPE = 'links_to';
 
-/** An edge type name as an edge line can carry it: a letter or `_`, then letters, digits, `_` or `-`. */
-const EDGE_TYPE = '[\\p{L}_][\\p{L}\\p{N}_-]*';
-const EDGE_TYPE_NAME = new RegExp(`^${EDGE_TYPE}$`, 'u');
-// Optional list marker or blockquote, optional sign, type, `::`, then the value.
-const EDGE_LINE = new RegExp(`^\\s*(?:(?:[-*+]|\\d+[.)])\\s+|>\\s*)*([+-]?)(${EDGE_TYPE})::\\s*(.*)$`, 'u');
+/**
+ * Characters of an edge type name on an edge line, as Dataview reads the key of a full-line inline field: letters,
+ * digits, `_`, `-`, `/`, whitespace, and emoji (pictographs with their modifiers, joiners, variation selectors,
+ * keycaps, flags and tags).
+ */
+const KEY_CHARS = '\\p{L}\\p{N}_\\-/\\s\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\p{Regional_Indicator}\\u200D\\uFE0F\\u20E3\\u{E0020}-\\u{E007F}';
+// Anything but a letter, digit or `_` before the key (`**`, `> `, emoji) is markup and dropped, as Dataview drops it;
+// so is a run of `*`, `~` or `` ` `` after it.
+const EDGE_KEY = new RegExp('^[^\\p{L}\\p{N}_]*([' + KEY_CHARS + ']+)[_*~\\u0060]*$', 'u');
+// List markers and blockquotes before an edge line, any number and in any order.
+const LINE_PREFIX = /^\s*(?:(?:[-*+]|\d+[.)])\s+|>\s*)*/u;
+// A task's checkbox: Dataview reads no full-line field in a task, and neither does tg.
+const TASK_BOX = /^\[.?\]/u;
+
+/** An edge line taken apart: the list or quote prefix, the sign, the edge type and the value after `::`. */
+export interface EdgeLine {
+  prefix: string;
+  sign: '' | '+' | '-';
+  type: string;
+  value: string;
+  /** Column where `value` starts. */
+  valueStart: number;
+}
+
+/**
+ * The edge line in `line`, or null: an optional list or quote prefix, an optional sign, then a key and `::`, where the
+ * key is anything Dataview accepts as the key of a full-line inline field. The key is the text before the first `::`;
+ * markup around it (`**knows**`, `_knows_`) and the whitespace before `::` are dropped, and the rest must be letters,
+ * digits, `_`, `-`, `/`, spaces or emoji. A leading `-` or `+` is tg's sign; Dataview would drop it as markup.
+ */
+// @lat: [[edge-syntax#Edge type names]]
+// @tg: implements:: [[openspec:edge-parsing#Edge type names on edge lines]]
+export function edgeLine(line: string): EdgeLine | null {
+  const prefix = LINE_PREFIX.exec(line)![0];
+  const rest = line.slice(prefix.length);
+  if (TASK_BOX.test(rest)) return null;
+  const sep = rest.indexOf('::');
+  if (sep < 0) return null;
+  let key = rest.slice(0, sep).trim();
+  const sign = key[0] === '-' || key[0] === '+' ? (key[0] as '-' | '+') : '';
+  if (sign) key = key.slice(1);
+  const m = EDGE_KEY.exec(key);
+  const type = m?.[1]!.trim();
+  if (!type) return null;
+  const after = rest.slice(sep + 2);
+  const value = after.trimStart();
+  return { prefix, sign, type, value, valueStart: line.length - value.length };
+}
 
 /** True when an edge line can carry `name` as its type, so `name:: [[X]]` is an edge of that type. */
 export function isEdgeTypeName(name: string): boolean {
-  return EDGE_TYPE_NAME.test(name);
+  if (name !== name.trim() || /[\r\n]/.test(name)) return false;
+  const l = edgeLine(`${name}:: x`);
+  return l !== null && l.sign === '' && l.prefix === '' && l.type === name;
 }
 const LINK = /\[\[([^\]|#]*)(?:#([^\]|]*))?(?:\|([^\]]*))?\]\]/y;
 // `[text](dest)` or `[text](<dest with spaces>)`, with an optional title.
@@ -75,18 +120,18 @@ export const EVIDENCE_OPEN = /^\s*<!--\s*tg:evidence\b/;
 /**
  * Extract typed, signed edges from a note body.
  *
- * Recognized form: `[+-]?type:: [[Target]] {props}`; several comma-separated
- * links share the type and props. Lines in fenced code or frontmatter are skipped.
+ * Recognized form: `[+-]?type:: [[Target]] {props}`, where `type` is any key Dataview accepts for a full-line
+ * inline field ({@link edgeLine}); several comma-separated links share the type and props. Lines in fenced code or frontmatter are skipped.
  */
 // @lat: [[edge-syntax#Inline edge form]]
-// @tg: implements:: [[openspec:edge-parsing#Inline edge form]]
-// @tg: implements:: [[openspec:edge-parsing#Links in property values]]
-// @tg: implements:: [[openspec:edge-parsing#Malformed property blocks]]
-// @tg: implements:: [[openspec:edge-parsing#Markdown link targets]]
-// @tg: implements:: [[openspec:edge-parsing#Non-edge text is ignored]]
-// @tg: implements:: [[openspec:edge-parsing#Sign prefix]]
-// @tg: implements:: [[openspec:edge-parsing#Source heading is recorded]]
-// @tg: implements:: [[openspec:edge-parsing#Weight is independent of sign]]
+// @tg: implements:: [[openspec:edge-parsing#Inline edge form]] {reviewed: "fp:15c924b04082"}
+// @tg: implements:: [[openspec:edge-parsing#Links in property values]] {reviewed: "fp:15c924b04082"}
+// @tg: implements:: [[openspec:edge-parsing#Malformed property blocks]] {reviewed: "fp:15c924b04082"}
+// @tg: implements:: [[openspec:edge-parsing#Markdown link targets]] {reviewed: "fp:15c924b04082"}
+// @tg: implements:: [[openspec:edge-parsing#Non-edge text is ignored]] {reviewed: "fp:15c924b04082"}
+// @tg: implements:: [[openspec:edge-parsing#Sign prefix]] {reviewed: "fp:15c924b04082"}
+// @tg: implements:: [[openspec:edge-parsing#Source heading is recorded]] {reviewed: "fp:15c924b04082"}
+// @tg: implements:: [[openspec:edge-parsing#Weight is independent of sign]] {reviewed: "fp:15c924b04082"}
 export function parseEdges(text: string, path: string | null = null, options: ParseOptions = {}): ParseResult {
   const edges: ParsedEdge[] = [];
   const diagnostics: Diagnostic[] = [];
@@ -125,10 +170,10 @@ export function parseEdges(text: string, path: string | null = null, options: Pa
       const kind = comment;
       if (close !== -1) comment = null;
       if (kind === 'other') continue;
-      const m = EDGE_LINE.exec(inside);
-      const links = m ? scanLinks(m[3]!, path) : null;
+      const m = edgeLine(inside);
+      const links = m ? scanLinks(m.value, path) : null;
       if (!m || !links || links.links.length === 0) continue;
-      const value = m[3]!;
+      const value = m.value;
       let props: Props = {};
       const rest = value.slice(links.end).trimStart();
       if (rest.startsWith('{')) {
@@ -139,7 +184,7 @@ export function parseEdges(text: string, path: string | null = null, options: Pa
           diagnostics.push({ path, line: n, column: line.indexOf(rest) + err.offset, message: `Malformed edge property block: ${err.message}`, code: 'edge-syntax' });
         }
       }
-      for (const link of links.links) edges.push({ type: m[2]!, sign: m[1] === '-' ? -1 : 1, ...link, props: { ...props }, line: n, heading, evidence: true });
+      for (const link of links.links) edges.push({ type: m.type, sign: m.sign === '-' ? -1 : 1, ...link, props: { ...props }, line: n, heading, evidence: true });
       continue;
     }
 
@@ -149,15 +194,14 @@ export function parseEdges(text: string, path: string | null = null, options: Pa
       continue;
     }
 
-    const m = EDGE_LINE.exec(line);
-    const links = m ? scanLinks(m[3]!, path) : null;
+    const m = edgeLine(line);
+    const links = m ? scanLinks(m.value, path) : null;
     if (!m || !links || links.links.length === 0) {
       if (options.linkEdges) edges.push(...proseLinks(line, path, n, heading));
       continue;
     }
 
-    const [, signChar, type, value] = m as unknown as [string, string, string, string];
-    const valueStart = line.length - value.length;
+    const { sign: signChar, type, value, valueStart } = m;
 
     let props: Props = {};
     let rest = value.slice(links.end).trimStart();

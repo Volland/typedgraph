@@ -20,6 +20,7 @@ import {
   type NoteInput,
   type EdgeTypeSchema,
   type SchemaSet,
+  isEdgeTypeName,
 } from '../src/index.js';
 import { exportOwl } from '../src/owl.js';
 import { exportShacl, importShacl } from '../src/shacl.js';
@@ -162,7 +163,11 @@ describe('TGS JSON Schema', () => {
     expect(validateJson({ edgeTypes: { a: { inverseEdge: { name: 'b', uri: 'schema:employee', visualization: { line: 'dashed' }, description: 'B of A.' } } } })).toBe(true);
     expect(validateJson({ edgeTypes: { 'a-b': { inverseEdge: 'x-' } } })).toBe(true);
     expect(validateJson({ edgeTypes: { 'schema:worksFor': {} } })).toBe(false);
-    for (const bad of [{ uri: 'x:y' }, { name: 'b', colour: 'red' }, { name: 'not a name' }, ['b'], 'has.employee', 'a:b', '-x', { name: 'a/b' }]) {
+    // Edge line names are the keys of Dataview's full-line inline fields (TGS 0.8), and the JSON Schema agrees with isEdgeTypeName.
+    for (const name of ['works for', 'a/b', '2nd', 'due 📅', 'x-', 'größer_als', 'x_', 'schema:worksFor', '-x', '/x', 'x ', ' x', 'a.b', 'x*', '']) {
+      expect(validateJson({ edgeTypes: { [name]: {} } }), JSON.stringify(name)).toBe(isEdgeTypeName(name));
+    }
+    for (const bad of [{ uri: 'x:y' }, { name: 'b', colour: 'red' }, { name: 'not.a.name' }, ['b'], 'has.employee', 'a:b', '-x', { name: '/a' }]) {
       expect(validateJson({ edgeTypes: { a: { inverseEdge: bad } } }), JSON.stringify(bad)).toBe(false);
     }
   });
@@ -324,8 +329,8 @@ describe('TGS AsciiDoc notes', () => {
     expect(spec).toContain('or a type name is not a plain name (section 2.2; 0.8)');
     expect(readFileSync(join(SPEC, 'archive/v0.7/SPEC.md'), 'utf8')).not.toContain('### 2.2 Names');
     const expected = JSON.parse(readFileSync(join(SPEC, 'examples/13-names/expected.json'), 'utf8')) as { diagnostics: { path: string; diagnostic: string }[] };
-    // `Legal Entity`, `Org.Unit` and ` Person` as types, `works for` as an edge type.
-    expect(expected.diagnostics.filter((d) => d.diagnostic === 'invalid-name').length).toBe(4);
+    // `Legal Entity`, `Org.Unit` and ` Person` as types; `works for` is an edge line name, which `Ada.md` writes as `**works for**::`.
+    expect(expected.diagnostics.filter((d) => d.diagnostic === 'invalid-name').length).toBe(3);
   });
 
   // @tg: verifies:: [[openspec:tgs-spec#TGS 0.8 draft#Draft 0.8 with the OWL mapping]] {level: unit}

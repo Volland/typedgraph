@@ -5,3 +5,4 @@ date of birth: 1990-01-01
 ---
 
 - works-at:: [[Acme]]
+- **works for**:: [[Acme]]

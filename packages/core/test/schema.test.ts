@@ -385,18 +385,15 @@ describe('names a Cypher query escapes', () => {
   // @lat: [[tests/schema-notes#Names a Cypher query escapes]]
   // @tg: verifies:: [[openspec:schema-notes#Type names#Names a query writes in backticks]]
   it('declares, validates and queries types, edge types and properties with any name', () => {
-    // Frontmatter edges are on, since they carry edge types an edge line cannot.
+    // Frontmatter edges are on: Ada's edge is written in frontmatter, Bob's too.
     const graph = new Graph((l) => (notes().some((n) => n.path === `${l}.md`) ? `${l}.md` : null), undefined, { frontmatterEdges: true });
     for (const n of notes()) graph.upsertNote(n);
     const set = schemasFromGraph(graph, 'Types/');
-    // The type and edge type names are reported with their Cypher forms, and still read; property names are not reported.
+    // The type names are reported with their Cypher forms, and still read; `works for` is a name an edge line carries, and
+    // property names are not reported.
     expect(set.diagnostics.map((d) => [d.code, d.message])).toEqual([
       ['invalid-name', "Type 'Legal Entity': Cypher queries must write this name in backticks, as `Legal Entity`; a plain name (a letter or _, then letters, digits or _) needs none"],
       ['invalid-name', "Type 'Org.Unit': Cypher queries must write this name in backticks, as `Org.Unit`; a plain name (a letter or _, then letters, digits or _) needs none"],
-      [
-        'invalid-name',
-        "Edge type 'works for': edge lines cannot carry this name (they take a letter or _, then letters, digits, _ or -); edge notes and frontmatter edges can, and Cypher queries write it in backticks as `works for`",
-      ],
     ]);
     expect([...set.declared.keys()].sort()).toEqual(['Legal Entity', 'Org.Unit']);
     expect(set.edgeTypes.get('works for')?.properties.map((p) => p.name)).toEqual(['start-date']);
