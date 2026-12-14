@@ -48,6 +48,8 @@ export {
   subtypesOf,
   BUILTIN_TYPES,
   isKnownType,
+  isPlainName,
+  isTypeName,
   templatePath,
   trackTypeAliases,
   TGS_NAMESPACE,

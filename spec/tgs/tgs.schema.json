@@ -19,7 +19,10 @@
     },
     "schemas": {
       "type": "object",
-      "description": "Types declared in this note, by type name.",
+      "description": "Types declared in this note, by type name: not empty, and without leading or trailing whitespace (TGS 0.8).",
+      "propertyNames": {
+        "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+      },
       "additionalProperties": {
         "$ref": "#/$defs/typeDeclaration"
       }

@@ -47,6 +47,10 @@ Archived 0.7 `SPEC.md` has section 4.10 Inheritance. Its JSON Schema `$id` is th
 
 `SPEC.md` is the 0.8 draft and lists `unknown-type`; its JSON Schema `$id`, `TGS_VERSION` and the site build say 0.8. The archived 0.7 has no `unknown-type`, and its conformance examples read the same declarations under 0.8.
 
+## Version 0.8 adds names
+
+`SPEC.md` is the 0.8 draft with section 2.2, which defines plain, edge line and quoted names, and lists `invalid-name` for type names; the archived 0.7 has neither.
+
 ## Version 0.8 adds the OWL mapping
 
 `SPEC.md` is the 0.8 draft with section 14, the OWL mapping, an OWL exporter conformance level and the `owl-abstract` loss; `namespace.json` has `tgs:edgeType` and example `12-owl` ships an `ontology.ttl`. The archived 0.7 has neither.

@@ -150,6 +150,9 @@ describe('TGS JSON Schema', () => {
     for (const bad of [{ schema: { edges: 5 } }, { schema: { properties: { a: { kind: 'emotion' } } } }, { schemas: { A: { inherits: 'B' } } }, { tgs: '1.0' }, { edgeTypes: { e: { from: 3 } } }]) {
       expect(validateJson(bad), JSON.stringify(bad)).toBe(false);
     }
+    // Type names may be anything a note's type can carry, but not empty or padded with whitespace (TGS 0.8).
+    for (const name of ['Legal Entity', 'Org.Unit', 'a`b', 'x']) expect(validateJson({ schemas: { [name]: {} } }), name).toBe(true);
+    for (const name of ['', ' ', ' Person', 'Person ', 'Person\n']) expect(validateJson({ schemas: { [name]: {} } }), JSON.stringify(name)).toBe(false);
   });
 
   // @tg: verifies:: [[tests/inverse-edges#Inverse declared as a mapping]] {level: unit}
@@ -310,6 +313,19 @@ describe('TGS AsciiDoc notes', () => {
       const expected = JSON.parse(readFileSync(join(SPEC, 'archive/v0.7/examples', name, 'expected.json'), 'utf8')) as { types: unknown; edgeTypes: unknown };
       expect(declarations(set), name).toEqual({ types: expected.types, edgeTypes: expected.edgeTypes });
     }
+  });
+
+  // @tg: verifies:: [[openspec:tgs-spec#TGS 0.8 draft#Draft 0.8 with names]] {level: unit}
+  // @lat: [[tests/tgs-spec#Version 0.8 adds names]]
+  it('drafts 0.8 with names and invalid-name for type names, and archives 0.7 without them', () => {
+    const spec = readFileSync(join(SPEC, 'SPEC.md'), 'utf8');
+    expect(spec).toContain('### 2.2 Names');
+    for (const kind of ['**plain name**', '**edge line name**', '**quoted name**']) expect(spec).toContain(kind);
+    expect(spec).toContain('or a type name is not a plain name (section 2.2; 0.8)');
+    expect(readFileSync(join(SPEC, 'archive/v0.7/SPEC.md'), 'utf8')).not.toContain('### 2.2 Names');
+    const expected = JSON.parse(readFileSync(join(SPEC, 'examples/13-names/expected.json'), 'utf8')) as { diagnostics: { path: string; diagnostic: string }[] };
+    // `Legal Entity`, `Org.Unit` and ` Person` as types, `works for` as an edge type.
+    expect(expected.diagnostics.filter((d) => d.diagnostic === 'invalid-name').length).toBe(4);
   });
 
   // @tg: verifies:: [[openspec:tgs-spec#TGS 0.8 draft#Draft 0.8 with the OWL mapping]] {level: unit}

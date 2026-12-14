@@ -90,7 +90,11 @@ An edge to or from the wrong type is reported, while stubs and untyped notes are
 
 ## Names a Cypher query escapes
 
-Types, edge types and properties named with spaces, dots, hyphens or backticks are declared, validated and queried by those names; only the edge type is reported, as `invalid-name` with its backtick-escaped form.
+Types, edge types and properties named with spaces, dots, hyphens or backticks are declared, validated and queried by those names; the types and the edge type are reported as `invalid-name` with their backtick forms.
+
+## Type names that are not plain
+
+A type name that is empty or padded with whitespace is reported as `invalid-name` because no note can have it, one that is not a plain name with its backtick form; both are still read.
 
 ## Template note used
 
