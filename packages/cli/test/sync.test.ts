@@ -75,7 +75,7 @@ it('still runs as tg inverses and lists that alias in its help', async () => {
     const help = await tg(dir, '--no-color', ...args);
     expect(help.code).toBe(0);
     expect(help.out).toMatch(/^Usage: tg sync /);
-    expect(help.out).toContain('\nAliases: inverses\n');
+    expect(help.out).toContain('\nAliases: tg inverses\n');
   }
 });
 

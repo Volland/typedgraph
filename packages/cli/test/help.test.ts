@@ -374,12 +374,14 @@ describe('commandHelpText', () => {
 describe('aliases', () => {
   // @lat: [[tests/cli-core#Help#Aliases]]
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Aliases in help]] {level: unit}
-  it('lists aliases right after the usage, separated by ", ", and nothing without them', () => {
+  it('lists aliases by their full path right after the usage, separated by ", ", and nothing without them', () => {
     const cmd = command('locate', { aliases: ['ls', 'find-a-section-by-its-name'], flags: { all: { kind: 'bool', description: 'every match' } } });
     expect(commandHelpText(cmd, {})).toBe(
-      ['Usage: tg locate [--all]', 'Aliases: ls, find-a-section-by-its-name', '', 'locate things', '', 'Options:', '   --all  every match', ''].join('\n'),
+      ['Usage: tg locate [--all]', 'Aliases: tg ls, tg find-a-section-by-its-name', '', 'locate things', '', 'Options:', '   --all  every match', ''].join('\n'),
     );
     expect(aliasLines(['ls', 'l'])).toEqual(['Aliases: ls, l']);
+    const sub = command('check', { aliases: ['c'] });
+    expect(commandHelpText(sub, {}, ['ontology', 'check'])).toContain('\nAliases: tg ontology c\n');
     expect(commandHelpText(command('plain'), {})).not.toContain('Aliases:');
   });
 

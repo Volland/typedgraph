@@ -172,7 +172,7 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 
 #### Scenario: Aliases in help
 - **WHEN** `locate` declares the aliases `ls` and `find-a-section-by-its-name`
-- **THEN** `tg help locate` shows `Aliases: ls, find-a-section-by-its-name` on the line after the `Usage:` line, before the summary, and a command without aliases has no such line
+- **THEN** `tg help locate` shows `Aliases: tg ls, tg find-a-section-by-its-name` on the line after the `Usage:` line, before the summary, and a command without aliases has no such line
 
 #### Scenario: Aliases wrap
 - **WHEN** a command declares aliases that, joined with `, ` after `Aliases: `, are wider than 80 columns

@@ -461,7 +461,7 @@ export function exitCodeRows(exitCodes: Record<number, StyledText>): Row[] {
 }
 
 /**
- * Help for one command or sub-command: usage, its aliases, summary, its sub-commands (those without a group under
+ * Help for one command or sub-command: usage, its aliases by their full path (`tg ontology c`), summary, its sub-commands (those without a group under
  * `Subcommands:`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order),
  * the help topics among them under `Additional help topics:`, arguments,
  * options (those without a group, then a section per option group, sorted by name, then the deprecated ones), then
@@ -495,7 +495,10 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
   const width = labelWidth(sections.flatMap(([, rows]) => rows));
   return [
     `${render([['cliHeading', 'Usage:']], fmt)} ${usageText(cmd, path, fmt)}`,
-    ...aliasLines([...(cmd.aliases ?? []), ...[cmd, cmd.subCommands?.['']].flatMap((c) => c?.globalAliases ?? []).map((a) => `tg ${a}`)], fmt),
+    ...aliasLines([
+      ...(cmd.aliases ?? []).map((a) => [...path.slice(0, -1), a]),
+      ...[cmd, cmd.subCommands?.['']].flatMap((c) => c?.globalAliases ?? []).map((a) => [a]),
+    ].map((words) => ['tg', ...words].join(' ')), fmt),
     '',
     ...summaryLines(cmd.summary, fmt),
     '',

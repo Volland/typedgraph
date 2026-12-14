@@ -138,7 +138,7 @@ A command's help lists its sub-commands under `Subcommands:` by their path after
 
 ### Aliases
 
-A command's aliases are listed on an `Aliases:` line right after the usage, joined with `, `; a command without aliases has no such line.
+A command's aliases are listed by their full path (`tg ontology c`) on an `Aliases:` line right after the usage, joined with `, `; a command without aliases has no such line.
 
 ### Aliases wrap
 
