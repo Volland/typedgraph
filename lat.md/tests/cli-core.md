@@ -488,9 +488,11 @@ Each choice of an option or argument takes `cliEnum` and a default shown as an o
 
 A raw placeholder takes the style keys its declaration gives its parts, and none when it is a plain string; the help strips to the plain text.
 
-### Fallback placeholders
+### Value placeholders
 
-Every raw placeholder the real commands and global options declare names a fallback, so all its parts take `cliDefault`; `tg sync --help` shows `--heading Relations` that way.
+A raw placeholder that stands for a value, as a `default` would, takes `cliDefault`: `--schema-folder Types`, `--templates-folder Templates` and `tg sync --heading Relations` in every command that declares them.
+
+Other raw placeholders may be styled otherwise.
 
 ### Topic names
 

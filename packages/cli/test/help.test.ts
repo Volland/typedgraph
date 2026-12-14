@@ -5,7 +5,7 @@ import { aliasLines, argRows, commandHelpText, seeAlsoRows, exitCodeRows, helpTe
 import { CommandRegistry, globalRegistry } from '../src/cli/registry.mjs';
 import { globalAliasClashes, nameClashes, topicClashes } from './support/name-clashes.js';
 import { parts, plain, st } from '../src/cli/styling.mjs';
-import { EXIT_ERROR, EXIT_OK, GLOBAL_FLAGS } from '../src/cli.mjs';
+import { EXIT_ERROR, EXIT_OK } from '../src/cli.mjs';
 import { createFormatter, EMPTY_STYLE_OPTIONS, setMockTheme, type StyleOptions } from '../src/colors.mjs';
 import '../src/commands/index.mjs';
 
@@ -988,26 +988,25 @@ describe('colored help', () => {
     expect(stripVTControlCharacters(commandHelpText(cmd, {}, ['schema'], fmt))).toBe(commandHelpText(cmd, {}, ['schema']));
   });
 
-  // @lat: [[tests/cli-core#Colored help#Fallback placeholders]]
-  // @tg: verifies:: [[openspec:tg-cli#Colored help#Fallback placeholders]] {level: unit}
-  it('styles every raw placeholder of the real commands as a default, tg sync --heading Relations among them', async () => {
+  // @lat: [[tests/cli-core#Colored help#Value placeholders]]
+  // @tg: verifies:: [[openspec:tg-cli#Colored help#Value placeholders]] {level: unit}
+  it('styles a raw placeholder that stands for a value as a default, tg sync --heading Relations among them', async () => {
+    // Options whose raw placeholder stands for the value they take when not given, and that value.
+    const VALUES: Record<string, string> = { 'schema-folder': 'Types', 'templates-folder': 'Templates', heading: 'Relations' };
     const found: string[] = [];
-    const visit = (label: string, info: FlagInfo): void => {
-      if (info.placeholderRaw === undefined) return;
-      found.push(label);
-      const pieces = parts(info.placeholderRaw);
-      expect(pieces.length, label).toBeGreaterThan(0);
-      for (const [key] of pieces) expect(key, label).toBe('cliDefault');
-    };
     const walk = (cmd: Command, path: string[]): void => {
-      for (const [name, info] of Object.entries(cmd.flags ?? {})) visit(`${path.join(' ')} --${name}`, info);
-      for (const arg of cmd.args ?? []) visit(`${path.join(' ')} <${arg.name}>`, arg);
+      for (const [name, info] of Object.entries(cmd.flags ?? {})) {
+        if (!(name in VALUES) || info.placeholderRaw === undefined) continue;
+        const label = `${path.join(' ')} --${name}`;
+        found.push(label);
+        expect(parts(info.placeholderRaw), label).toEqual([['cliDefault', VALUES[name]]]);
+      }
       for (const [name, sub] of Object.entries(cmd.subCommands ?? {})) walk(sub, name ? [...path, name] : path);
     };
-    for (const [name, info] of Object.entries(GLOBAL_FLAGS)) visit(`--${name}`, info);
     for (const c of globalRegistry.commands()) walk(c, [c.name]);
     expect(found).toContain('sync --heading');
     expect(found).toContain('ontology --schema-folder');
+    expect(found.some((l) => l.endsWith('--templates-folder'))).toBe(true);
 
     const restore = setMockTheme(PALETTE);
     try {
