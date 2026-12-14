@@ -220,7 +220,7 @@ export const upgrade = command({
     [EXIT_OK]: 'upgraded, previewed, or already up to date',
     [EXIT_ERROR]: 'usage error or a bad schema or templates folder',
   },
-  // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]] {reviewed: "fp:a05bd9b415f5"}
+  // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]] {reviewed: "fp:7b0308027881"}
   async run(ctx: Ctx, args, flags) {
     const root = resolve(ctx.cwd, args[0] ?? ctx.root);
     const interactive = !!ctx.select && !ctx.json && !flags.get('yes');

@@ -11,8 +11,8 @@ export interface Io {
    * The host's guess whether a person is at a terminal to answer prompts (in `main.mts`: stdin and stdout are both terminals);
    * false for scripts, CI, hooks and hosts. `--interactive` and `--no-interactive` override it, and `run` sets the result on `Ctx`.
    */
-  // @tg: implements:: [[openspec:tg-cli#Interactive mode]]
-  // @tg: implements:: [[cli#Interactive mode]]
+  // @tg: implements:: [[openspec:tg-cli#Interactive mode]] {reviewed: "fp:123f333d1be3"}
+  // @tg: implements:: [[cli#Interactive mode]] {reviewed: "fp:123f333d1be3"}
   interactive: boolean;
   /** Network access for embeddings; injectable so tests never touch a real server. */
   fetch?: typeof fetch;

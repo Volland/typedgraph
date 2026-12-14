@@ -178,9 +178,9 @@ export function ontologyJson(set: SchemaSet, folder: string) {
   };
 }
 
-// @tg: implements:: [[openspec:tg-cli#Ontology listing]]
-// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]] {reviewed: "fp:cc9e00640dad"}
-// @tg: implements:: [[openspec:tg-cli#Colored ontology listing]] {reviewed: "fp:cc9e00640dad"}
+// @tg: implements:: [[openspec:tg-cli#Ontology listing]] {reviewed: "fp:2a7584e335f7"}
+// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]] {reviewed: "fp:2a7584e335f7"}
+// @tg: implements:: [[openspec:tg-cli#Colored ontology listing]] {reviewed: "fp:2a7584e335f7"}
 function runList(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; ignore?: string[] }>): number {
   if (!hasSchemaNotes && !flags.get('ignore')?.includes(MISSING_ONTOLOGY)) {
     ctx.err(`${noOntology}\n`);
@@ -364,8 +364,8 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
   return out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.message.localeCompare(b.message));
 }
 
-// @tg: implements:: [[openspec:tg-cli#Ontology check]]
-// @tg: implements:: [[openspec:document-elements#Document shape validation]] {reviewed: "fp:f6187ecd9e55"}
+// @tg: implements:: [[openspec:tg-cli#Ontology check]] {reviewed: "fp:b468defc9656"}
+// @tg: implements:: [[openspec:document-elements#Document shape validation]] {reviewed: "fp:b468defc9656"}
 function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; only?: string[]; ignore?: string[] }>): number {
   const filter = codeFilter(flags.get('only'), flags.get('ignore'));
   let project: Project;
