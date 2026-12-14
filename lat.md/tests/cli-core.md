@@ -494,6 +494,12 @@ A raw placeholder that stands for a value, as a `default` would, takes `cliDefau
 
 Other raw placeholders may be styled otherwise.
 
+### No unstyled raw placeholders
+
+No raw placeholder of a command, sub-command or global option holds unstyled text, unless the test lists it as an exception with a reason.
+
+Each listed exception must still name an existing raw placeholder that holds unstyled text, and give a non-empty reason, so the list cannot go stale.
+
 ### Topic names
 
 Each topic name in the overview and in a topic's `Topic:` line takes `cliTopic`, and `<topic>` in the closing line `cliPlaceholder`.
