@@ -68,7 +68,7 @@ it('takes --json on exactly the commands that print JSON, and rejects it on the 
 
 // @lat: [[tests/cli-core#Output and exit codes#Conflicting output options]]
 // @tg: verifies:: [[openspec:tg-cli#Output and exit codes#Conflicting output options]] {level: integration}
-it('rejects --json beside a --format that is not JSON, before the command does any work', async () => {
+it('rejects --json beside a --format that is not JSON, or with another JSON layout, before the command does any work', async () => {
   const dir = project();
   const conflicts: [string[], string][] = [
     [['context', '--json', '--format', 'md'], 'md'],
@@ -83,4 +83,9 @@ it('rejects --json beside a --format that is not JSON, before the command does a
     expect(h.outs).toEqual([]);
     expect(h.errs.join('')).toBe(`--json and --format ${format} ask for different output; give one of them\n`);
   }
+  // A layout written after `--json=` must match one written after `--format json:`.
+  const h = io(dir);
+  expect(await run(['drift', '--json=minify', '--format', 'json:pretty'], h)).toBe(2);
+  expect(h.outs).toEqual([]);
+  expect(h.errs.join('')).toBe('--json=minify and --format json:pretty ask for different JSON layouts; give one of them\n');
 });

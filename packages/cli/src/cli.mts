@@ -111,6 +111,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
       json: parsed.flags.get('json') !== undefined,
       // Not given, the format is what `--json` alone would mean for this command (`--format json` uses it).
       jsonFormat: parsed.flags.get('json') ?? jsonDefault(spec),
+      ...(parsed.flags.written('json') ? { jsonFormatGiven: parsed.flags.get('json') as JsonFormat } : {}),
       verbose: parsed.flags.get('verbose'),
       color,
       fmt: createFormatter(styles, color),

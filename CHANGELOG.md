@@ -6,7 +6,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ### Added
 
-- **`--format json:<format>`.** `tg validate`, `tg drift`, `tg review`, `tg context` and `tg harvest` take `--format json:pretty`, `json:compact` or `json:minify`, which pick JSON and lay it out as `--json=<format>` does. A format written this way wins over `--json=<format>`.
+- **`--format json:<format>`.** `tg validate`, `tg drift`, `tg review`, `tg context` and `tg harvest` take `--format json:pretty`, `json:compact` or `json:minify`, which pick JSON and lay it out as `--json=<format>` does. Beside a different `--json=<format>` (`--json=minify --format json:pretty`) they are a usage error; `--json` alone goes with any of them.
 
 ### Changed
 

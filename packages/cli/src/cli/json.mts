@@ -57,13 +57,14 @@ export const formatFlag = <const C extends readonly string[]>(choices: C, descri
 /**
  * The output a command prints, read from its `--format` value (`given`) and `--json`: `[format, jsonFormat]`, where
  * `json:minify` is `['json', 'minify']` and any other value is itself with `ctx.jsonFormat`. Without `--format`, it is
- * `json` under `--json` and `fallback` otherwise. A format written with `--format` wins over `--json=<format>`, but
- * `--json` beside a `--format` that is not JSON (`--json --format md`) asks for two outputs: a `UsageError`.
+ * `json` under `--json` and `fallback` otherwise. `--json` beside a `--format` that is not JSON (`--json --format md`)
+ * asks for two outputs, and `--json=<format>` beside `--format json:<other format>` for two layouts: each is a
+ * `UsageError`. `--json` alone goes with any `json:<format>`, and `--format json` follows `--json=<format>`.
  */
 // @tg: implements:: [[cli#JSON output#JSON formats in --format]]
 // @tg: implements:: [[cli#JSON output#Conflicting output options]]
 export function outputFormat<F extends string>(
-  ctx: Pick<Ctx, 'json' | 'jsonFormat'>,
+  ctx: Pick<Ctx, 'json' | 'jsonFormat' | 'jsonFormatGiven'>,
   given: F | undefined,
   fallback: Exclude<F, 'json' | `json:${string}`>,
 ): [Exclude<F, `json:${string}`> | 'json', JsonFormat] {
@@ -71,5 +72,10 @@ export function outputFormat<F extends string>(
   const colon = given.indexOf(':');
   const format = (colon === -1 ? given : given.slice(0, colon)) as Exclude<F, `json:${string}`> | 'json';
   if (ctx.json && format !== 'json') throw new UsageError(`--json and --format ${given} ask for different output; give one of them`);
-  return [format, colon === -1 ? ctx.jsonFormat : (given.slice(colon + 1) as JsonFormat)];
+  if (colon === -1) return [format, ctx.jsonFormat];
+  const layout = given.slice(colon + 1) as JsonFormat;
+  if (ctx.jsonFormatGiven !== undefined && ctx.jsonFormatGiven !== layout) {
+    throw new UsageError(`--json=${ctx.jsonFormatGiven} and --format ${given} ask for different JSON layouts; give one of them`);
+  }
+  return [format, layout];
 }

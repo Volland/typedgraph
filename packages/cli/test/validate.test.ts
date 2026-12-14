@@ -143,7 +143,8 @@ describe('tg validate', () => {
     const minified = await tg(v, 'validate', '--format', 'json:minify');
     expect(pretty.out.split('\n').length).toBeGreaterThan(2);
     expect(minified.out).toBe(`${JSON.stringify(JSON.parse(pretty.out))}\n`);
-    expect((await tg(v, 'validate', '--format', 'json:pretty', '--json=minify')).out).toBe(pretty.out);
+    expect(await tg(v, 'validate', '--format', 'json:pretty', '--json=minify')).toEqual({ code: 2, out: '', err: '--json=minify and --format json:pretty ask for different JSON layouts; give one of them\n' });
+    expect((await tg(v, 'validate', '--format', 'json:pretty', '--json')).out).toBe(pretty.out);
   });
 
   // @tg: verifies:: [[tests/tg-validate#Selecting findings]] {since: "2026-10-09", level: unit}

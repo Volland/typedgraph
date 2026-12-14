@@ -58,7 +58,9 @@ Every `tg sessions` command, `tg harvest` and `tg harvest dismiss` follow the fo
 
 ### JSON formats in --format
 
-`--format json:pretty`, `json:minify` and `json:compact` print JSON in that format and win over `--json=<format>`, `--format json` follows `--json=<format>`, `--format json:yaml` exits 2, and help names `json:<format>` without listing each.
+`--format json:pretty`, `json:minify` and `json:compact` print JSON in that format, alone, beside `--json` or beside the same `--json=<format>`.
+
+A different `--json=<format>` beside them exits 2; `--format json` follows `--json=<format>`, `--format json:yaml` exits 2, and help names `json:<format>` without listing each.
 
 ### No JSON output
 

@@ -135,6 +135,8 @@ export class FlagValues extends Map<string, any> {
   readonly #defaults = new Map<string, any>();
   /** Options given as false, with what `get` returns for them: `false` for a bool, `undefined` for a choice-bool. */
   readonly #negated = new Map<string, false | undefined>();
+  /** Choice-bool options whose value was written out (`--json=minify`), not taken from `defaultChoice` (`--json`). */
+  readonly #written = new Set<string>();
 
   constructor(spec: Record<string, FlagInfo> = {}) {
     super();
@@ -160,7 +162,22 @@ export class FlagValues extends Map<string, any> {
 
   override set(key: string, value: any): this {
     this.#negated.delete(key);
+    this.#written.delete(key);
     return super.set(key, value);
+  }
+
+  /**
+   * Whether a choice-bool option's value was written out as one of its choices (`--json=minify`) rather than given
+   * by the option alone or a bool word (`--json`, `--json=true`), which mean its `defaultChoice`. The last one wins.
+   */
+  written(key: string): boolean {
+    return this.#written.has(key);
+  }
+
+  /** Sets a choice-bool option to a choice written out on the command line. */
+  setWritten(key: string, value: any): void {
+    this.set(key, value);
+    this.#written.add(key);
   }
 
   /**
@@ -169,6 +186,7 @@ export class FlagValues extends Map<string, any> {
    */
   unset(key: string, value: false | undefined): void {
     super.delete(key);
+    this.#written.delete(key);
     this.#negated.set(key, value);
   }
 }
@@ -235,7 +253,7 @@ function parseValue(value: string, flag: FlagInfo, name: string, errors: string[
  * A `choice-bool` option reads `--name` alone as its `defaultChoice`, and `--name=value` as one of its choices or,
  * when the value is none of them, as a bool word: true is the `defaultChoice`, false leaves the option unset.
  */
-// @tg: implements:: [[openspec:tg-cli#Option parsing]]
+// @tg: implements:: [[openspec:tg-cli#Option parsing]] {reviewed: "fp:18fd417eb1f2"}
 // @tg: implements:: [[cli#Typed options]]
 export function parseArgs(argv: string[], spec: Record<string, FlagInfo>): Parsed {
   const flags = new FlagValues(spec);
@@ -270,7 +288,7 @@ export function parseArgs(argv: string[], spec: Record<string, FlagInfo>): Parse
       else if (!isChoice(raw, info) && FALSE_WORDS.includes(raw)) flags.unset(bare, undefined);
       else {
         const value = parseValue(raw, info, bare, errors);
-        if (value !== undefined) flags.set(bare, value);
+        if (value !== undefined) flags.setWritten(bare, value);
       }
     } else if (kind === 'optional-bool') {
       // Like a bool, but false is a value of its own: it counts as given, and `--no-name` gives it.
