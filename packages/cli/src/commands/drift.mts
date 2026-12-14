@@ -26,7 +26,7 @@ export function driftText(fmt: Formatter<StyleOptions>, r: Drift): string {
   return `${lines.join('\n')}\n`;
 }
 
-// @tg: implements:: [[openspec:tg-drift#Drift command]]
+// @tg: implements:: [[openspec:tg-drift#Drift command]] {reviewed: "fp:9a109bbdfc09"}
 export const drift = command({
   name: 'drift',
   group: TRACEABILITY_GROUP,

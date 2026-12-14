@@ -39,12 +39,12 @@ function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
   return sarifLog(findings.map((f) => ({ code: f.code, severity: f.severity, message: f.message, uri: f.path === null ? null : uri(f.path), line: f.line })), VALIDATE_DIAGNOSTICS);
 }
 
-// @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09", reviewed: "fp:3dc1f5eb2516"}
+// @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09", reviewed: "fp:8db3d3a93b10"}
 // @lat: [[cli#Vault validation]]
-// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:3dc1f5eb2516"}
-// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:3dc1f5eb2516"}
-// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:3dc1f5eb2516"}
-// @tg: implements:: [[openspec:tg-validate#Missing ontology]] {reviewed: "fp:3dc1f5eb2516"}
+// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:8db3d3a93b10"}
+// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:8db3d3a93b10"}
+// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:8db3d3a93b10"}
+// @tg: implements:: [[openspec:tg-validate#Missing ontology]] {reviewed: "fp:8db3d3a93b10"}
 async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>): Promise<number> {
   const started = Date.now();
   const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');

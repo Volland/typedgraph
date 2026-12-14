@@ -22,7 +22,7 @@ import { st } from '../cli/styling.mjs';
  * and with `--write` add the missing ends, fix mismatches and, unless `--deletion-winner` is `keep`, remove ends
  * left over from deleted edges. A dry run by default; exit 1 when a dry run finds something to do.
  */
-// @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]] {reviewed: "fp:308955c93a37"}
+// @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]] {reviewed: "fp:4873b81c7367"}
 // @lat: [[cli#Inverse edges]]
 async function runSync(ctx: Ctx, flags: ParsedFlags<typeof SYNC_FLAGS>): Promise<number> {
   const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');

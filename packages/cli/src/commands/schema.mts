@@ -12,12 +12,12 @@ import { missingOntology, readSchemaNotes } from '../schema-folder.mjs';
 export { readSchemaNotes };
 
 
-// @tg: implements:: [[rdf#Commands]] {since: "2026-10-06"}
+// @tg: implements:: [[rdf#Commands]] {since: "2026-10-06", reviewed: "fp:d3228066fe49"}
 // @lat: [[rdf#Commands]]
-// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]] {reviewed: "fp:edfb2ff2fe18"}
-// @tg: implements:: [[openspec:owl-export#Export schemas as OWL]]
-// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:edfb2ff2fe18"}
-// @tg: implements:: [[openspec:tg-cli#Schema folder required]]
+// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]] {reviewed: "fp:d3228066fe49"}
+// @tg: implements:: [[openspec:owl-export#Export schemas as OWL]] {reviewed: "fp:d3228066fe49"}
+// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:d3228066fe49"}
+// @tg: implements:: [[openspec:tg-cli#Schema folder required]] {reviewed: "fp:d3228066fe49"}
 function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const format = flags.get('format') ?? 'shacl';
   const noOntology = missingOntology(vault, folder);
@@ -55,12 +55,12 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
   return EXIT_OK;
 }
 
-// @tg: implements:: [[rdf#Commands]] {since: "2026-10-06"}
+// @tg: implements:: [[rdf#Commands]] {since: "2026-10-06", reviewed: "fp:bcb09985668d"}
 // @lat: [[rdf#Commands]]
-// @tg: implements:: [[openspec:shacl-interop#Drop report]]
-// @tg: implements:: [[owl#Import]] {since: "2026-12-11"}
-// @tg: implements:: [[openspec:owl-import#Import OWL into schema notes]]
-// @tg: implements:: [[openspec:owl-import#Import loss report]]
+// @tg: implements:: [[openspec:shacl-interop#Drop report]] {reviewed: "fp:bcb09985668d"}
+// @tg: implements:: [[owl#Import]] {since: "2026-12-11", reviewed: "fp:bcb09985668d"}
+// @tg: implements:: [[openspec:owl-import#Import OWL into schema notes]] {reviewed: "fp:bcb09985668d"}
+// @tg: implements:: [[openspec:owl-import#Import loss report]] {reviewed: "fp:bcb09985668d"}
 function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, flags: ParsedFlags<typeof IMPORT_FLAGS>): number {
   const file = resolve(ctx.cwd, fileArg);
   if (!existsSync(file)) {

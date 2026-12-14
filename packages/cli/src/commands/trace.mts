@@ -16,11 +16,11 @@ function gaps(r: RequirementTrace): string[] {
   return out;
 }
 
-// @tg: implements:: [[cli#Requirement trace]] {since: "2026-10-08"}
+// @tg: implements:: [[cli#Requirement trace]] {since: "2026-10-08", reviewed: "fp:08c546df8bf9"}
 // @lat: [[cli#Requirement trace]]
-// @tg: implements:: [[openspec:tg-trace#Trace command]]
-// @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]]
-// @tg: implements:: [[openspec:tg-trace#Colored trace output]]
+// @tg: implements:: [[openspec:tg-trace#Trace command]] {reviewed: "fp:08c546df8bf9"}
+// @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]] {reviewed: "fp:08c546df8bf9"}
+// @tg: implements:: [[openspec:tg-trace#Colored trace output]] {reviewed: "fp:08c546df8bf9"}
 export const trace = command({
   name: 'trace',
   group: TRACEABILITY_GROUP,
