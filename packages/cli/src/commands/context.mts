@@ -1,9 +1,9 @@
-import { command, EXIT_ERROR, EXIT_OK, register, TRACEABILITY_GROUP, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, TRACEABILITY_GROUP, formatFlag, outputFormat, toJson } from '../cli.mjs';
 import { computeContext, contextMarkdown, ContextInputError, type Context } from '../context.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { st } from '../cli/styling.mjs';
 
-// @tg: implements:: [[openspec:tg-context#Context command]] {reviewed: "fp:a9687f7b6774"}
+// @tg: implements:: [[openspec:tg-context#Context command]] {reviewed: "fp:1b315a846244"}
 export const context = command({
   name: 'context',
   group: TRACEABILITY_GROUP,
@@ -12,7 +12,7 @@ export const context = command({
   flags: {
     since: { kind: 'string', placeholder: 'ref', description: st`use the declarations changed since the merge base of ${st.placeholder('<ref>')} and HEAD` },
     budget: { kind: 'int', placeholder: 'tokens', description: st`estimated tokens to fill, four characters each (default: ${st.default('1500')})` },
-    format: { kind: 'choice', choices: ['md', 'json'], description: st`${st.default('md')} (default) or ${st.value('json')}` },
+    format: formatFlag(['md', 'json'], st`${st.default('md')} (default) or ${st.value('json')}`),
     episodes: { kind: 'int', placeholder: 'n', description: st`cached agent episodes that edited the target to add last, when sessions are enabled (default: ${st.default('3')}; ${st.value('0')} turns them off)` },
   },
   exitCodes: {
@@ -52,8 +52,9 @@ export const context = command({
       }
       throw e;
     }
-    const json = ctx.json || flags.get('format') === 'json';
-    ctx.out(json ? `${toJson(c, ctx.jsonFormat)}\n` : contextMarkdown(c, c.targets));
+    const [format, jsonFormat] = outputFormat(flags.get('format') ?? 'md', ctx.jsonFormat);
+    // `--json` asks for JSON even beside `--format md`, as it always did.
+    ctx.out(ctx.json || format === 'json' ? `${toJson(c, jsonFormat)}\n` : contextMarkdown(c, c.targets));
     return EXIT_OK;
   },
 });

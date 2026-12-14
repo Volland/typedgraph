@@ -116,6 +116,14 @@ It is the global option `json` in `packages/cli/src/cli.mts`, declared as `jsonF
 
 The MCP server runs its commands with `--json=compact`: tool results are read by a model, where indentation only costs tokens, and `compact` lets that output follow a denser layout later.
 
+### JSON formats in --format
+
+A command whose `--format` takes `json` also takes `json:pretty`, `json:compact` and `json:minify`, so one option both picks JSON and lays it out.
+
+- motivated_by:: [[cli#JSON output]] {weight: primary}
+
+`formatFlag(choices, description)` in `packages/cli/src/cli/json.mts` declares such a `--format`: a `choice` over the command's own choices, with `JSON_FORMAT_CHOICES` as `hiddenChoices` ([[cli#Typed options]]), so help shows `text|json|sarif` and names `json:<format>` in the description, and completion leaves them out (a `:` also splits words in bash). Its error message lists `json[:pretty|compact|minify]` among the choices. `outputFormat(value, ctx.jsonFormat)` splits the value into the output format and the JSON format: `json:minify` is `['json', 'minify']`, and any other value is itself with `ctx.jsonFormat`, so `--format json --json=minify` still minifies, and a format written in `--format` wins over one from `--json=<format>`. `validate`, `drift`, `review`, `context` and `harvest` declare their `--format` this way; `context` and `harvest` still print JSON under `--json` even beside `--format md`, as they did before.
+
 ## Sub-command dispatch
 
 `run()` in `packages/cli/src/cli.mts` selects sub-commands from the declared `subCommands`, so no command reads its own first argument to find out which one it is.

@@ -4,6 +4,10 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ## Unreleased
 
+### Added
+
+- **`--format json:<format>`.** `tg validate`, `tg drift`, `tg review`, `tg context` and `tg harvest` take `--format json:pretty`, `json:compact` or `json:minify`, which pick JSON and lay it out as `--json=<format>` does. A format written this way wins over `--json=<format>`.
+
 ### Changed
 
 - **`--[no-]color` replaces `--no-color`.** `--color` turns color on where it would otherwise be off, such as output piped to a file or with `NO_COLOR` or `FORCE_COLOR=0` set; `--no-color` still turns it off. With both, the last one written wins. Without either, `NO_COLOR`, `FORCE_COLOR` and the terminal check decide as before.

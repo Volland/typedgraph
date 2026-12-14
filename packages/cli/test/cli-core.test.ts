@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { command, flags, jsonFlag, register, run, toJson, type Command, type Io } from '../src/cli.mjs';
+import { command, flags, formatFlag, jsonFlag, outputFormat, register, run, toJson, type Command, type Io } from '../src/cli.mjs';
 import { parseArgs, type ParsedFlags } from '../src/cli/args.mjs';
 import { findRoot } from '../src/root.mjs';
 import { globalRegistry } from '../src/cli/registry.mjs';
@@ -49,7 +49,17 @@ const minifyProbe = command({
     return 0;
   },
 });
-register(jsonProbe, minifyProbe);
+const formatProbe = command({
+  name: 'format-probe',
+  summary: 'prints text or a JSON document, chosen with --format',
+  flags: { format: formatFlag(['text', 'json'], 'output format') },
+  run: (ctx, _args, flags) => {
+    const [format, jsonFormat] = outputFormat(flags.get('format') ?? (ctx.json ? 'json' : 'text'), ctx.jsonFormat);
+    ctx.out(format === 'json' ? `${toJson({ format: jsonFormat, list: [1, 2] }, jsonFormat)}\n` : 'text\n');
+    return 0;
+  },
+});
+register(jsonProbe, minifyProbe, formatProbe);
 
 const flagged: Command = {
   name: 'flagged',
@@ -190,6 +200,35 @@ it('pretty-prints --json and --json=pretty, and prints --json=compact and --json
   // `--json` alone never takes the next word, and an unknown format is a usage error.
   expect(await out('--json', 'minify')).toMatchObject({ code: 0, out: pretty });
   expect(await out('--json=yaml')).toEqual({ code: 2, out: '', err: 'invalid value "yaml" for --json; expected one of pretty, compact, minify\n' });
+});
+
+// @lat: [[tests/cli-core#Output and exit codes#JSON formats in --format]]
+// @tg: verifies:: [[openspec:tg-cli#Output and exit codes#JSON formats in --format]] {level: unit}
+it('reads --format json:<format> as JSON in that format, which wins over --json=<format>', async () => {
+  const dir = project();
+  const out = async (...argv: string[]) => {
+    const h = io(dir);
+    const code = await run(['format-probe', ...argv], h);
+    return { code, out: h.outs.join(''), err: h.errs.join('') };
+  };
+  const pretty = '{\n  "format": "pretty",\n  "list": [\n    1,\n    2\n  ]\n}\n';
+  expect(await out('--format', 'json')).toEqual({ code: 0, out: pretty, err: '' });
+  expect(await out('--format=json:pretty')).toEqual({ code: 0, out: pretty, err: '' });
+  expect(await out('--format', 'json:minify')).toEqual({ code: 0, out: '{"format":"minify","list":[1,2]}\n', err: '' });
+  expect(await out('--format', 'json:compact')).toEqual({ code: 0, out: '{"format":"compact","list":[1,2]}\n', err: '' });
+  // `--json=<format>` still lays out `--format json`, and a format written in `--format` wins over it.
+  expect((await out('--format', 'json', '--json=minify')).out).toBe('{"format":"minify","list":[1,2]}\n');
+  expect(await out('--format', 'json:pretty', '--json=minify')).toEqual({ code: 0, out: pretty, err: '' });
+  expect((await out('--format', 'text', '--json')).out).toBe('text\n');
+  // An unknown JSON format is a usage error naming the formats `json` takes.
+  expect(await out('--format', 'json:yaml')).toEqual({ code: 2, out: '', err: 'unknown format "json:yaml"; expected text or json[:pretty|compact|minify]\n' });
+  // Help names `json:<format>` but does not list each one among the choices.
+  const help = await out('--help');
+  expect(help.out).toContain('--format text|json');
+  expect(help.out).not.toContain('json:minify');
+  expect(help.out).toMatch(/json:<format>\s+lays\s+JSON\s+out\s+as\s+--json=<format>\s+does/);
+  expect(outputFormat('sarif', 'minify')).toEqual(['sarif', 'minify']);
+  expect(outputFormat('json:compact', 'pretty')).toEqual(['json', 'compact']);
 });
 
 // @lat: [[tests/cli-core#Output and exit codes#Minified by default]]

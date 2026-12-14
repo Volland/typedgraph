@@ -1,4 +1,4 @@
-import { AGENT_GROUP, command, EXIT_ERROR, EXIT_OK, register, toJson } from '../cli.mjs';
+import { AGENT_GROUP, command, EXIT_ERROR, EXIT_OK, register, formatFlag, outputFormat, toJson } from '../cli.mjs';
 import { st } from '../cli/styling.mjs';
 import { dismiss, harvest as runHarvest, harvestMarkdown, HarvestInputError } from '../harvest.mjs';
 import { NoLatDir, Project } from '../project.mjs';
@@ -37,7 +37,7 @@ const list = command({
     kind: { kind: 'string', placeholder: 'Type', description: 'only candidates of this guessed type' },
     'include-dismissed': { kind: 'bool', description: 'also list dismissed candidates, marked' },
     limit: { kind: 'int', placeholder: 'n', description: st`candidates to list (default: ${st.default('20')})` },
-    format: { kind: 'choice', choices: ['md', 'json'], description: st`${st.default('md')} (default) or ${st.value('json')}` },
+    format: formatFlag(['md', 'json'], st`${st.default('md')} (default) or ${st.value('json')}`),
     'proposed-by': { kind: 'string', placeholder: 'section', description: st`the ${st.edge('proposed_by')} target of suggested records (default: ${st.value('harvest.proposedBy')})` },
   },
   exitCodes: { [EXIT_OK]: 'listed, with or without candidates', [EXIT_ERROR]: 'usage error, or sessions are not enabled' },
@@ -66,7 +66,9 @@ const list = command({
         limit: flags.get('limit'),
         proposedBy: flags.get('proposed-by'),
       });
-      ctx.out(ctx.json || flags.get('format') === 'json' ? `${toJson(h, ctx.jsonFormat)}\n` : harvestMarkdown(h));
+      const [format, jsonFormat] = outputFormat(flags.get('format') ?? 'md', ctx.jsonFormat);
+      // `--json` asks for JSON even beside `--format md`, as it always did.
+      ctx.out(ctx.json || format === 'json' ? `${toJson(h, jsonFormat)}\n` : harvestMarkdown(h));
       return EXIT_OK;
     } catch (e) {
       if (!(e instanceof HarvestInputError)) throw e;

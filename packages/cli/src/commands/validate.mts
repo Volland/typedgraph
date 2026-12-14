@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { validateVault, type VaultFinding, type NoteInput } from '@typedgraph/core';
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, VALIDATION_GROUP } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, formatFlag, register, type Ctx, type ParsedFlags, outputFormat, toJson, VALIDATION_GROUP } from '../cli.mjs';
 import { formatLocation, type Formatter, type StyleOptions, formatMessage } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
 import { sarifLog } from '../sarif.mjs';
@@ -39,15 +39,15 @@ function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
   return sarifLog(findings.map((f) => ({ code: f.code, severity: f.severity, message: f.message, uri: f.path === null ? null : uri(f.path), line: f.line })), VALIDATE_DIAGNOSTICS);
 }
 
-// @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09", reviewed: "fp:8db3d3a93b10"}
+// @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09", reviewed: "fp:46d5c13fee1b"}
 // @lat: [[cli#Vault validation]]
-// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:8db3d3a93b10"}
-// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:8db3d3a93b10"}
-// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:8db3d3a93b10"}
-// @tg: implements:: [[openspec:tg-validate#Missing ontology]] {reviewed: "fp:8db3d3a93b10"}
+// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:46d5c13fee1b"}
+// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:46d5c13fee1b"}
+// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:46d5c13fee1b"}
+// @tg: implements:: [[openspec:tg-validate#Missing ontology]] {reviewed: "fp:46d5c13fee1b"}
 async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>): Promise<number> {
   const started = Date.now();
-  const format = flags.get('format') ?? (ctx.json ? 'json' : 'text');
+  const [format, jsonFormat] = outputFormat(flags.get('format') ?? (ctx.json ? 'json' : 'text'), ctx.jsonFormat);
   const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
     ctx.err(`${vault} is not a directory\n`);
@@ -70,7 +70,7 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
   const warnings = findings.length - errors;
   const failed = errors > 0 || (flags.get('strict') && warnings > 0);
 
-  if (format === 'json') ctx.out(`${toJson({ ok: !failed, notes: notes.length, counts: { error: errors, warning: warnings }, findings }, ctx.jsonFormat)}\n`);
+  if (format === 'json') ctx.out(`${toJson({ ok: !failed, notes: notes.length, counts: { error: errors, warning: warnings }, findings }, jsonFormat)}\n`);
   else if (format === 'sarif') ctx.out(sarif(findings, vault, ctx.cwd));
   else ctx.out(text(findings, notes.length, ctx.fmt));
   if (ctx.verbose) ctx.err(`validated ${plural(notes.length, 'note')} in ${Date.now() - started} ms\n`);
@@ -85,7 +85,7 @@ const VALIDATE_FLAGS = flags({
   'schema-only': { kind: 'bool', description: 'check only the schema notes\' declarations' },
   'frontmatter-edges': FRONTMATTER_EDGES_FLAG,
   strict: { kind: 'bool', description: st`exit ${st.value('1')} on warnings too` },
-  format: { kind: 'choice', choices: ['text', 'json', 'sarif'], description: st`output format (default: ${st.default('text')}, ${st.value('json')} with ${st.flag('--json')})`, errorMessage: (v) => `unknown format "${v}"; expected text, json or sarif` },
+  format: formatFlag(['text', 'json', 'sarif'], st`output format (default: ${st.default('text')}, ${st.value('json')} with ${st.flag('--json')})`),
 });
 
 export const validate = command({

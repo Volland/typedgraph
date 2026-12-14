@@ -56,6 +56,10 @@ These commands minify by default, so each document is one line; under `--json=pr
 
 Every `tg sessions` command, `tg harvest` and `tg harvest dismiss` follow the format too: `--json=minify` prints one line, `--json` the same document indented.
 
+### JSON formats in --format
+
+`--format json:pretty`, `json:minify` and `json:compact` print JSON in that format and win over `--json=<format>`, `--format json` follows `--json=<format>`, `--format json:yaml` exits 2, and help names `json:<format>` without listing each.
+
 ### Minified by default
 
 A command that declares `json: jsonFlag('minify')` reads `--json` alone, and no `--json`, as `minify`, still indents under `--json=pretty`, and lists `--json` among its own options.

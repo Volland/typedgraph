@@ -1,5 +1,6 @@
 import { st } from '@typedgraph/core';
 import { flag } from './args.mjs';
+import type { StyledText } from './styling.mjs';
 
 /** How `--json` output is laid out: `pretty` indents, `minify` has no whitespace, `compact` is `minify` for now. */
 export type JsonFormat = 'pretty' | 'compact' | 'minify';
@@ -30,3 +31,35 @@ export const jsonFlag = <const D extends JsonFormat>(defaultChoice: D) =>
     placeholder: 'format',
     description: st`machine-readable JSON output: ${st.value(defaultChoice)} (the default), ${st.join(JSON_FORMATS.filter((f) => f !== defaultChoice).map(st.value), ', ', ' or ')}`,
   });
+
+/** The `--format` values that ask for JSON in a given format: `json:pretty`, `json:compact` and `json:minify`. */
+export const JSON_FORMAT_CHOICES = ['json:pretty', 'json:compact', 'json:minify'] as const satisfies readonly `json:${JsonFormat}`[];
+
+/**
+ * The `--format` option of a command that prints JSON among other formats: a `choice` over `choices`, which must
+ * include `json`, that also takes `json:<format>` (`JSON_FORMAT_CHOICES`, hidden in help and completion, but named in
+ * the description and the error message). Read it with `outputFormat`.
+ */
+// @tg: implements:: [[cli#JSON output#JSON formats in --format]]
+export const formatFlag = <const C extends readonly string[]>(choices: C, description: StyledText) => {
+  const expected = choices.map((c) => (c === 'json' ? 'json[:pretty|compact|minify]' : c));
+  return flag({
+    kind: 'choice',
+    choices,
+    hiddenChoices: JSON_FORMAT_CHOICES,
+    description: st`${description}; ${st.value('json:')}${st.placeholder('<format>')} lays JSON out as ${st.flag('--json=')}${st.placeholder('<format>')} does`,
+    errorMessage: (v: string) => `unknown format "${v}"; expected ${expected.slice(0, -1).join(', ')} or ${expected.at(-1)}`,
+  });
+};
+
+/**
+ * A `--format` value split into the output format and the JSON format: `json:minify` is `['json', 'minify']`, and any
+ * other value is itself with `jsonFormat`, the format `--json` gave (`ctx.jsonFormat`). A format written with
+ * `--format` wins over `--json=<format>`.
+ */
+// @tg: implements:: [[cli#JSON output#JSON formats in --format]]
+export function outputFormat<F extends string>(format: F, jsonFormat: JsonFormat): [Exclude<F, `json:${string}`> | 'json', JsonFormat] {
+  const colon = format.indexOf(':');
+  if (colon === -1 || format.slice(0, colon) !== 'json') return [format as Exclude<F, `json:${string}`>, jsonFormat];
+  return ['json', format.slice(colon + 1) as JsonFormat];
+}
