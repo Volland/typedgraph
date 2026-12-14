@@ -1,5 +1,5 @@
 import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, isSchemaNote, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, st, styledMessage, type StyledPart, type StyledText } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
@@ -415,7 +415,7 @@ export const ontology = command({
     '': command({
       name: '',
       summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder)`,
-      flags: { 'schema-folder': SCHEMA_FOLDER_FLAG, ignore: IGNORE_MISSING_ONTOLOGY_FLAG },
+      flags: { json: jsonFlag('pretty'), 'schema-folder': SCHEMA_FOLDER_FLAG, ignore: IGNORE_MISSING_ONTOLOGY_FLAG },
       exitCodes: {
         [EXIT_OK]: 'ontology listed',
         [EXIT_ERROR]: 'usage error, the schema folder cannot be loaded or no ontology declared',
@@ -433,7 +433,7 @@ export const ontology = command({
       name: 'check',
       summary: 'Check the typed edges written in docs and code against the ontology',
       seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
-      flags: { 'schema-folder': SCHEMA_FOLDER_FLAG, only: ONLY_FLAG, ignore: IGNORE_FLAG },
+      flags: { json: jsonFlag('pretty'), 'schema-folder': SCHEMA_FOLDER_FLAG, only: ONLY_FLAG, ignore: IGNORE_FLAG },
       exitCodes: {
         [EXIT_OK]: 'every typed edge agrees with the ontology',
         [EXIT_FINDINGS]: 'typed edges the ontology does not allow, or no ontology declared',

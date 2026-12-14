@@ -1,6 +1,8 @@
 import { st } from '@typedgraph/core';
 import { flag } from './args.mjs';
+import type { Ctx } from './context.mjs';
 import type { StyledText } from './styling.mjs';
+import { UsageError } from './usage-error.mjs';
 
 /** How `--json` output is laid out: `pretty` indents, `minify` has no whitespace, `compact` is `minify` for now. */
 export type JsonFormat = 'pretty' | 'compact' | 'minify';
@@ -53,13 +55,21 @@ export const formatFlag = <const C extends readonly string[]>(choices: C, descri
 };
 
 /**
- * A `--format` value split into the output format and the JSON format: `json:minify` is `['json', 'minify']`, and any
- * other value is itself with `jsonFormat`, the format `--json` gave (`ctx.jsonFormat`). A format written with
- * `--format` wins over `--json=<format>`.
+ * The output a command prints, read from its `--format` value (`given`) and `--json`: `[format, jsonFormat]`, where
+ * `json:minify` is `['json', 'minify']` and any other value is itself with `ctx.jsonFormat`. Without `--format`, it is
+ * `json` under `--json` and `fallback` otherwise. A format written with `--format` wins over `--json=<format>`, but
+ * `--json` beside a `--format` that is not JSON (`--json --format md`) asks for two outputs: a `UsageError`.
  */
 // @tg: implements:: [[cli#JSON output#JSON formats in --format]]
-export function outputFormat<F extends string>(format: F, jsonFormat: JsonFormat): [Exclude<F, `json:${string}`> | 'json', JsonFormat] {
-  const colon = format.indexOf(':');
-  if (colon === -1 || format.slice(0, colon) !== 'json') return [format as Exclude<F, `json:${string}`>, jsonFormat];
-  return ['json', format.slice(colon + 1) as JsonFormat];
+// @tg: implements:: [[cli#JSON output#Conflicting output options]]
+export function outputFormat<F extends string>(
+  ctx: Pick<Ctx, 'json' | 'jsonFormat'>,
+  given: F | undefined,
+  fallback: Exclude<F, 'json' | `json:${string}`>,
+): [Exclude<F, `json:${string}`> | 'json', JsonFormat] {
+  if (given === undefined) return [ctx.json ? 'json' : (fallback as Exclude<F, `json:${string}`>), ctx.jsonFormat];
+  const colon = given.indexOf(':');
+  const format = (colon === -1 ? given : given.slice(0, colon)) as Exclude<F, `json:${string}`> | 'json';
+  if (ctx.json && format !== 'json') throw new UsageError(`--json and --format ${given} ask for different output; give one of them`);
+  return [format, colon === -1 ? ctx.jsonFormat : (given.slice(colon + 1) as JsonFormat)];
 }

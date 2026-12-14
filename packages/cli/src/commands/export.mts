@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, sym
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@typedgraph/core';
 import { existingDocsDir } from '../root.mjs';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, SETUP_GROUP } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, SETUP_GROUP, jsonFlag } from '../cli.mjs';
 import { formatFinding } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
 import { readOkfNotes } from '../okf.mjs';
@@ -74,6 +74,7 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
 }
 
 const EXPORT_FLAGS = flags({
+  json: jsonFlag('pretty'),
   format: { kind: 'choice', choices: ['lat', 'okf'], default: 'lat', description: st`a lat.md folder or an OKF bundle (default: ${st.default('lat')})`, errorMessage: (v) => `unknown format "${v}"; expected lat or okf` },
   vault: VAULT_FLAG,
   folder: { kind: 'string', placeholder: 'sub', description: 'export only this subfolder of the vault' },

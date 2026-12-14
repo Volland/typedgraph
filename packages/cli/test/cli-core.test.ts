@@ -24,6 +24,7 @@ function io(cwd: string): Io & { outs: string[]; errs: string[] } {
 const probe: Command = {
   name: 'probe',
   summary: 'test command',
+  flags: { json: jsonFlag('pretty') },
   run: (ctx, args) => {
     ctx.out(ctx.json ? JSON.stringify({ root: ctx.root, args }) : `root ${ctx.root}\n`);
     return args[0] === 'bad' ? 1 : 0;
@@ -34,6 +35,7 @@ register(probe);
 const jsonProbe: Command = {
   name: 'json-probe',
   summary: 'prints a JSON document',
+  flags: { json: jsonFlag('pretty') },
   run: (ctx) => {
     ctx.out(`${toJson({ json: ctx.json, format: ctx.jsonFormat, list: [1, 2], messageParts: ['dropped'] }, ctx.jsonFormat)}\n`);
     return 0;
@@ -52,9 +54,9 @@ const minifyProbe = command({
 const formatProbe = command({
   name: 'format-probe',
   summary: 'prints text or a JSON document, chosen with --format',
-  flags: { format: formatFlag(['text', 'json'], 'output format') },
+  flags: { json: jsonFlag('pretty'), format: formatFlag(['text', 'json'], 'output format') },
   run: (ctx, _args, flags) => {
-    const [format, jsonFormat] = outputFormat(flags.get('format') ?? (ctx.json ? 'json' : 'text'), ctx.jsonFormat);
+    const [format, jsonFormat] = outputFormat(ctx, flags.get('format'), 'text');
     ctx.out(format === 'json' ? `${toJson({ format: jsonFormat, list: [1, 2] }, jsonFormat)}\n` : 'text\n');
     return 0;
   },
@@ -178,6 +180,22 @@ it('--json prints one JSON document and nothing else', async () => {
   expect(JSON.parse(h.outs[0]!)).toEqual({ root: dir, args: ['x'] });
 });
 
+// @lat: [[tests/cli-core#Output and exit codes#No JSON output]]
+// @tg: verifies:: [[openspec:tg-cli#Output and exit codes#No JSON output]] {level: unit}
+it('rejects --json, in any of its formats, for a command that does not print JSON', async () => {
+  const dir = project();
+  for (const json of ['--json', '--json=minify', '--json=false']) {
+    const h = io(dir);
+    expect(await run(['flagged', json], h)).toBe(2);
+    expect(h.outs).toEqual([]);
+    expect(h.errs.join('')).toBe('tg flagged does not print JSON; leave out --json\n');
+  }
+  // Before the command, too, and next to another usage error.
+  const h = io(dir);
+  expect(await run(['--json', 'flagged', '--nope'], h)).toBe(2);
+  expect(h.errs.join('')).toBe('tg flagged does not print JSON; leave out --json\nunknown option --nope\n');
+});
+
 // @lat: [[tests/cli-core#Output and exit codes#JSON formats]]
 // @tg: verifies:: [[openspec:tg-cli#Output and exit codes#JSON formats]] {level: unit}
 it('pretty-prints --json and --json=pretty, and prints --json=compact and --json=minify on one line without whitespace', async () => {
@@ -219,7 +237,11 @@ it('reads --format json:<format> as JSON in that format, which wins over --json=
   // `--json=<format>` still lays out `--format json`, and a format written in `--format` wins over it.
   expect((await out('--format', 'json', '--json=minify')).out).toBe('{"format":"minify","list":[1,2]}\n');
   expect(await out('--format', 'json:pretty', '--json=minify')).toEqual({ code: 0, out: pretty, err: '' });
-  expect((await out('--format', 'text', '--json')).out).toBe('text\n');
+  // `--json` beside a `--format` that is not JSON asks for two outputs.
+  expect(await out('--format', 'text', '--json')).toEqual({ code: 2, out: '', err: '--json and --format text ask for different output; give one of them\n' });
+  expect(await out('--json=minify', '--format=text')).toEqual({ code: 2, out: '', err: '--json and --format text ask for different output; give one of them\n' });
+  expect((await out('--json', '--format', 'json')).out).toBe(pretty);
+  expect((await out('--json=false', '--format', 'text')).out).toBe('text\n');
   // An unknown JSON format is a usage error naming the formats `json` takes.
   expect(await out('--format', 'json:yaml')).toEqual({ code: 2, out: '', err: 'unknown format "json:yaml"; expected text or json[:pretty|compact|minify]\n' });
   // Help names `json:<format>` but does not list each one among the choices.
@@ -227,8 +249,10 @@ it('reads --format json:<format> as JSON in that format, which wins over --json=
   expect(help.out).toContain('--format text|json');
   expect(help.out).not.toContain('json:minify');
   expect(help.out).toMatch(/json:<format>\s+lays\s+JSON\s+out\s+as\s+--json=<format>\s+does/);
-  expect(outputFormat('sarif', 'minify')).toEqual(['sarif', 'minify']);
-  expect(outputFormat('json:compact', 'pretty')).toEqual(['json', 'compact']);
+  expect(outputFormat<string>({ json: false, jsonFormat: 'minify' }, 'sarif', 'text')).toEqual(['sarif', 'minify']);
+  expect(outputFormat<string>({ json: false, jsonFormat: 'pretty' }, 'json:compact', 'text')).toEqual(['json', 'compact']);
+  expect(outputFormat<string>({ json: true, jsonFormat: 'minify' }, undefined, 'text')).toEqual(['json', 'minify']);
+  expect(outputFormat<string>({ json: false, jsonFormat: 'pretty' }, undefined, 'text')).toEqual(['text', 'pretty']);
 });
 
 // @lat: [[tests/cli-core#Output and exit codes#Minified by default]]
@@ -286,8 +310,6 @@ it('prints a command\'s options and the global options for --help and tg help', 
       'Global options:',
       '   --dir <path>        project root (default: nearest lat.md/, tg.md/ or .tg/',
       '                       above the cwd)',
-      '   --json[=<format>]   machine-readable JSON output: pretty (the default),',
-      '                       compact or minify',
       '   --[no-]interactive  ask questions in the terminal (default: when stdin and',
       '                       stdout are a terminal)',
       '   --[no-]color        color output, over NO_COLOR and FORCE_COLOR (default:',

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { AGENT_IDS, deserializeConfig, serializeConfig, TG_CONFIG_PATH, withConfig, type AgentId } from '@typedgraph/core';
-import { AGENT_GROUP, command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, type Ctx } from '../cli.mjs';
+import { AGENT_GROUP, command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, type Ctx, jsonFlag } from '../cli.mjs';
 import { st } from '../cli/styling.mjs';
 import { resolveSchemaFolder, TG_GITIGNORE } from '../config.mjs';
 import { unifiedDiff } from '../diff.mjs';
@@ -105,6 +105,7 @@ const enable = command({
   name: 'enable',
   summary: 'Turn on reading this project\'s agent transcripts into the local cache, and register the capture hooks',
   flags: {
+    json: jsonFlag('pretty'),
     agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: st`comma-separated agents whose transcripts are read (default: ${st.default('claude,codex')})` },
     ontology: { kind: 'bool', description: st`also save the session ontology as ${st.loc('Types/session-types.md')}` },
     'dry-run': { kind: 'bool', description: 'print the diff of each file and write nothing' },
@@ -138,6 +139,7 @@ const index = command({
   name: 'index',
   summary: 'Read new and changed transcripts of this project into the redacted local cache',
   flags: {
+    json: jsonFlag('pretty'),
     ...dirFlag,
     agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: 'only these comma-separated agents' },
     since: { kind: 'string', placeholder: 'date', description: 'only transcripts modified on or after this date' },
@@ -178,6 +180,7 @@ const list = command({
   name: 'list',
   summary: 'List cached sessions, newest first',
   flags: {
+    json: jsonFlag('pretty'),
     agent: { kind: 'choice', choices: AGENT_IDS, description: 'only this agent' },
     since: { kind: 'string', placeholder: 'date', description: 'only sessions started on or after this date' },
     file: { kind: 'string', placeholder: 'path', complete: 'file', description: 'only sessions with an episode that edited this file' },
@@ -195,7 +198,7 @@ const show = command({
   name: 'show',
   summary: 'Show the turns a session anchor names, quoted as data',
   args: [{ name: 'anchor', kind: 'string', description: 'session:<agent>/<id>[#e<n>|#t<n>|#t<n>-t<m>]' }],
-  flags: { context: { kind: 'int', placeholder: 'n', description: st`turns around a single turn (default: ${st.default('2')})` } },
+  flags: { json: jsonFlag('pretty'), context: { kind: 'int', placeholder: 'n', description: st`turns around a single turn (default: ${st.default('2')})` } },
   exitCodes: { [EXIT_OK]: 'shown', [EXIT_ERROR]: 'usage error, sessions not enabled, or an anchor that is unknown, ambiguous or out of range' },
   run(ctx, args, flags) {
     if (!settingsOr(ctx)) return EXIT_ERROR;
@@ -220,7 +223,7 @@ const search = command({
   name: 'search',
   summary: 'Search cached turn text, deterministically',
   args: [{ name: 'query', kind: 'string', variadic: true, description: 'words that must all occur in a turn' }],
-  flags: { limit: { kind: 'int', placeholder: 'n', description: st`results to show (default: ${st.default('10')})` } },
+  flags: { json: jsonFlag('pretty'), limit: { kind: 'int', placeholder: 'n', description: st`results to show (default: ${st.default('10')})` } },
   exitCodes: { [EXIT_OK]: 'searched', ...NOT_ENABLED_EXIT },
   run(ctx, args, flags) {
     if (!settingsOr(ctx)) return EXIT_ERROR;
@@ -233,7 +236,7 @@ const search = command({
 const status = command({
   name: 'status',
   summary: 'Show what the session cache holds, what it skipped and redacted, and what is not indexed yet',
-  flags: dirFlag,
+  flags: { ...dirFlag, json: jsonFlag('pretty') },
   exitCodes: { [EXIT_OK]: 'shown', [EXIT_FINDINGS]: 'a transcript that is not indexed will soon be deleted by its agent', ...NOT_ENABLED_EXIT },
   run(ctx, _args, flags) {
     const explicit = explicitDirs(ctx, flags.get('sessions-dir') as string[] | undefined);
@@ -250,6 +253,7 @@ const prune = command({
   name: 'prune',
   summary: 'Delete cached sessions that ended more than some days ago',
   flags: {
+    json: jsonFlag('pretty'),
     'older-than': { kind: 'int', placeholder: 'days', description: 'delete sessions that ended more than this many days ago' },
     'dry-run': { kind: 'bool', description: 'list them and delete nothing' },
   },

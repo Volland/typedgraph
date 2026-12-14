@@ -1,18 +1,19 @@
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, TRACEABILITY_GROUP, formatFlag, outputFormat, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, TRACEABILITY_GROUP, formatFlag, outputFormat, toJson, jsonFlag } from '../cli.mjs';
 import { DriftInputError } from '../drift.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { computeReview, ReviewInputError, type Review } from '../review.mjs';
 import { DEFAULT_MAX_BYTES, MIN_MAX_BYTES, reviewMarkdown, reviewText } from '../review-format.mjs';
 import { st } from '../cli/styling.mjs';
 
-// @tg: implements:: [[openspec:tg-review#Review command]] {reviewed: "fp:dd8aabf772ab"}
-// @tg: implements:: [[openspec:tg-review#Review exit codes]] {reviewed: "fp:dd8aabf772ab"}
+// @tg: implements:: [[openspec:tg-review#Review command]] {reviewed: "fp:1cf5c7c3b70d"}
+// @tg: implements:: [[openspec:tg-review#Review exit codes]] {reviewed: "fp:1cf5c7c3b70d"}
 export const review = command({
   name: 'review',
   group: TRACEABILITY_GROUP,
   summary: 'Summarize a diff for its pull request: intent touched, binding constraints, lost coverage, tests to run, doc edges, drift, trace gaps and unapproved decisions',
   seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   flags: {
+    json: jsonFlag('pretty'),
     since: { kind: 'string', placeholder: 'ref', description: st`review the diff from the merge base of ${st.placeholder('<ref>')} and HEAD to the working tree (required)` },
     approvers: { kind: 'string', placeholder: 'logins', description: st`comma-separated logins that approved the change; a ${st.edge('decided_by')} naming anyone else is an error` },
     'as-of': { kind: 'string', placeholder: 'date', description: 'the date deadlines are checked against, YYYY-MM-DD (default: today, UTC)' },
@@ -28,6 +29,7 @@ export const review = command({
     [EXIT_ERROR]: 'usage error, a bad option value, or no git work tree',
   },
   async run(ctx, _args, flags) {
+    const [format, jsonFormat] = outputFormat(ctx, flags.get('format'), 'text');
     const since = flags.get('since');
     if (typeof since !== 'string' || !since) {
       ctx.err('tg review needs a base ref: pass --since <ref>, such as --since main\n');
@@ -70,7 +72,6 @@ export const review = command({
       }
       throw e;
     }
-    const [format, jsonFormat] = outputFormat(flags.get('format') ?? (ctx.json ? 'json' : 'text'), ctx.jsonFormat);
     if (format === 'json') ctx.out(`${toJson(r, jsonFormat)}\n`);
     else if (format === 'markdown') ctx.out(reviewMarkdown(r, { since, repoUrl, maxBytes }));
     else ctx.out(reviewText(ctx.fmt, r));

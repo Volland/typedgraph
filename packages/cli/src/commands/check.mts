@@ -1,6 +1,6 @@
 import { checkLattice, type CheckScope } from '@typedgraph/core';
 import { evidenceNotes } from '../sessions-cache.mjs';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, VALIDATION_GROUP } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, VALIDATION_GROUP, jsonFlag } from '../cli.mjs';
 import { formatFinding, formatLocation, highlightLinks } from '../colors.mjs';
 import { checkNotes } from '../notes.mjs';
 import { countByExt, NoLatDir, Project } from '../project.mjs';
@@ -8,9 +8,9 @@ import { st } from '../cli/styling.mjs';
 
 const SCOPES: Record<string, CheckScope> = { md: 'md', 'code-refs': 'code-refs', index: 'index', sections: 'sections' };
 
-// @tg: implements:: [[openspec:tg-annotations#Annotation validation]] {reviewed: "fp:d796cfb16583"}
-// @tg: implements:: [[openspec:tg-check#Check]] {reviewed: "fp:d796cfb16583"}
-// @tg: implements:: [[openspec:tg-check#Colored check output]] {reviewed: "fp:d796cfb16583"}
+// @tg: implements:: [[openspec:tg-annotations#Annotation validation]] {reviewed: "fp:a4b652d84fdd"}
+// @tg: implements:: [[openspec:tg-check#Check]] {reviewed: "fp:a4b652d84fdd"}
+// @tg: implements:: [[openspec:tg-check#Colored check output]] {reviewed: "fp:a4b652d84fdd"}
 export const check = command({
   name: 'check',
   group: VALIDATION_GROUP,
@@ -24,6 +24,7 @@ export const check = command({
       description: st`run one check only: links (${st.value('md')}), code references and coverage (${st.value('code-refs')}), index files (${st.value('index')}) or leading paragraphs (${st.value('sections')}); default: ${st.default('all')}`,
     },
   ],
+  flags: { json: jsonFlag('pretty') },
   exitCodes: {
     [EXIT_OK]: 'no errors found',
     [EXIT_FINDINGS]: 'errors found in links, code refs, indexes or sections',

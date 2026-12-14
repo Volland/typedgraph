@@ -60,6 +60,14 @@ Every `tg sessions` command, `tg harvest` and `tg harvest dismiss` follow the fo
 
 `--format json:pretty`, `json:minify` and `json:compact` print JSON in that format and win over `--json=<format>`, `--format json` follows `--json=<format>`, `--format json:yaml` exits 2, and help names `json:<format>` without listing each.
 
+### No JSON output
+
+A command that prints no JSON (`import`, `gen`, `completion bash`) exits 2 under `--json`, `--json=minify` or `--json=false`, before or after its name, with a message that names it; the commands that take `--json` are exactly those that print JSON.
+
+### Conflicting output options
+
+`--json` beside `--format md`, `text`, `markdown` or `sarif` exits 2 in `context`, `harvest`, `drift`, `review` and `validate` before any work, while `--json --format json` prints JSON and `--json=false --format text` prints text.
+
 ### Minified by default
 
 A command that declares `json: jsonFlag('minify')` reads `--json` alone, and no `--json`, as `minify`, still indents under `--json=pretty`, and lists `--json` among its own options.

@@ -12,7 +12,7 @@ import {
   type NoteInput,
 } from '@typedgraph/core';
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
-import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson } from '../cli.mjs';
+import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { FRONTMATTER_EDGES_FLAG, resolveFrontmatterEdges, resolveInverseOptions, VAULT_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
@@ -76,6 +76,7 @@ async function runSync(ctx: Ctx, flags: ParsedFlags<typeof SYNC_FLAGS>): Promise
 }
 
 const SYNC_FLAGS = flags({
+  json: jsonFlag('pretty'),
   vault: VAULT_FLAG,
   'schema-folder': { kind: 'string', default: 'Types', complete: 'dir', description: 'folder of the schema notes in the vault' },
   write: { kind: 'bool', description: st`apply the edits (default: dry run)` },

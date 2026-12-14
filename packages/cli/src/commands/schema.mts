@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@typedgraph/core';
 import { exportOwl, importOwl, type OwlImport } from '@typedgraph/core/src/owl.js';
 import { exportShacl, importShacl, planImport, type ExistingNote, type ShaclImport } from '@typedgraph/core/src/shacl.js';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
@@ -124,6 +124,7 @@ const BASE_FLAGS = flags({
 });
 
 const EXPORT_FLAGS = flags({
+  json: jsonFlag('pretty'),
   format: { kind: 'choice', choices: ['shacl', 'owl'], default: 'shacl', description: 'export format', errorMessage: (v) => `unknown format "${v}"; expected shacl or owl` },
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
@@ -133,6 +134,7 @@ const EXPORT_FLAGS = flags({
 });
 
 const IMPORT_FLAGS = flags({
+  json: jsonFlag('pretty'),
   format: { kind: 'choice', choices: ['shacl', 'owl'], default: 'shacl', description: 'import format: SHACL shapes or an OWL ontology', errorMessage: (v) => `unknown format "${v}"; expected shacl or owl` },
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,

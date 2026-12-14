@@ -1,5 +1,5 @@
 import { qualifiedGroup, specEntries, traceRequirements, type RequirementTrace, type TraceLink } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, TRACEABILITY_GROUP, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, TRACEABILITY_GROUP, toJson, jsonFlag } from '../cli.mjs';
 import { type Formatter, type StyleOptions } from '../colors.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { st } from '../cli/styling.mjs';
@@ -16,17 +16,18 @@ function gaps(r: RequirementTrace): string[] {
   return out;
 }
 
-// @tg: implements:: [[cli#Requirement trace]] {since: "2026-10-08", reviewed: "fp:08c546df8bf9"}
+// @tg: implements:: [[cli#Requirement trace]] {since: "2026-10-08", reviewed: "fp:ebc5f9d43cd1"}
 // @lat: [[cli#Requirement trace]]
-// @tg: implements:: [[openspec:tg-trace#Trace command]] {reviewed: "fp:08c546df8bf9"}
-// @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]] {reviewed: "fp:08c546df8bf9"}
-// @tg: implements:: [[openspec:tg-trace#Colored trace output]] {reviewed: "fp:08c546df8bf9"}
+// @tg: implements:: [[openspec:tg-trace#Trace command]] {reviewed: "fp:ebc5f9d43cd1"}
+// @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]] {reviewed: "fp:ebc5f9d43cd1"}
+// @tg: implements:: [[openspec:tg-trace#Colored trace output]] {reviewed: "fp:ebc5f9d43cd1"}
 export const trace = command({
   name: 'trace',
   group: TRACEABILITY_GROUP,
   summary: 'Show which code implements, which tests verify and which lat.md files explain each requirement of the project\'s spec frameworks (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs)',
   args: [{ name: 'capability', kind: 'string', variadic: true, description: st`capabilities to trace (default: ${st.default('all')})` }],
   flags: {
+    json: jsonFlag('pretty'),
     gaps: { kind: 'bool', description: 'list only requirements that are unimplemented or unverified' },
     strict: { kind: 'bool', description: st`exit ${st.value('1')} on any unimplemented or unverified requirement` },
   },

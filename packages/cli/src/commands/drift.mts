@@ -1,5 +1,5 @@
 import { relative, join, sep } from 'node:path';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, TRACEABILITY_GROUP, formatFlag, outputFormat, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, TRACEABILITY_GROUP, formatFlag, outputFormat, toJson, jsonFlag } from '../cli.mjs';
 import type { Formatter, StyleOptions } from '../colors.mjs';
 import { computeDrift, DRIFT_RULES, DriftInputError, findingFingerprint, type Drift } from '../drift.mjs';
 import { NoLatDir, Project } from '../project.mjs';
@@ -26,13 +26,14 @@ export function driftText(fmt: Formatter<StyleOptions>, r: Drift): string {
   return `${lines.join('\n')}\n`;
 }
 
-// @tg: implements:: [[openspec:tg-drift#Drift command]] {reviewed: "fp:76cec6398d19"}
+// @tg: implements:: [[openspec:tg-drift#Drift command]] {reviewed: "fp:a562115849ff"}
 export const drift = command({
   name: 'drift',
   group: TRACEABILITY_GROUP,
   summary: 'Find typed relations that may no longer hold: code newer than its intent, symbols newer than their docs, expired contradictions, code on superseded decisions',
   seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   flags: {
+    json: jsonFlag('pretty'),
     since: { kind: 'string', placeholder: 'ref', description: st`report warnings only for edges whose code or target changed since the merge base of ${st.placeholder('<ref>')} and HEAD` },
     'as-of': { kind: 'string', placeholder: 'date', description: 'the date deadlines are checked against, YYYY-MM-DD (default: today, UTC)' },
     strict: { kind: 'bool', description: st`exit ${st.value('1')} on warnings too` },
@@ -44,6 +45,7 @@ export const drift = command({
     [EXIT_ERROR]: st`usage error, a bad ${st.flag('--as-of')} date, or no git work tree for ${st.flag('--since')}`,
   },
   async run(ctx, _args, flags) {
+    const [format, jsonFormat] = outputFormat(ctx, flags.get('format'), 'text');
     let project: Project;
     try {
       project = new Project(ctx.root);
@@ -65,7 +67,6 @@ export const drift = command({
       }
       throw e;
     }
-    const [format, jsonFormat] = outputFormat(flags.get('format') ?? (ctx.json ? 'json' : 'text'), ctx.jsonFormat);
     if (format === 'json') ctx.out(`${toJson(r, jsonFormat)}\n`);
     else if (format === 'sarif') {
       const uri = (p: string) => relative(ctx.cwd, join(project.root, p)).split(sep).join('/');

@@ -1,10 +1,10 @@
-import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
+import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, jsonFlag } from '../cli.mjs';
 import { planLink } from '../write.mjs';
 import { writeCommand } from './write-output.mjs';
 import { st } from '../cli/styling.mjs';
 
-// @tg: implements:: [[openspec:tg-write#Link command]] {reviewed: "fp:b6d7f1004f6c"}
-// @tg: implements:: [[openspec:tg-write#Dry run and base hash]] {reviewed: "fp:b6d7f1004f6c"}
+// @tg: implements:: [[openspec:tg-write#Link command]] {reviewed: "fp:f840779adaab"}
+// @tg: implements:: [[openspec:tg-write#Dry run and base hash]] {reviewed: "fp:f840779adaab"}
 export const link = command({
   name: 'link',
   group: EDIT_GROUP,
@@ -16,6 +16,7 @@ export const link = command({
     { name: 'target', kind: 'string', required: true, complete: ['section', 'file'], description: 'the link target: a section, spec requirement or code symbol' },
   ],
   flags: {
+    json: jsonFlag('pretty'),
     props: { kind: 'string', placeholder: 'yaml', description: st`edge properties as a flat mapping, such as ${st.value('{since: "2.3"}')}` },
     negative: { kind: 'bool', description: 'write the edge with a leading minus (knowingly in conflict)' },
     write: { kind: 'bool', description: 'write the change; without it nothing is written' },

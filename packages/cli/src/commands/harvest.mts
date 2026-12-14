@@ -1,4 +1,4 @@
-import { AGENT_GROUP, command, EXIT_ERROR, EXIT_OK, register, formatFlag, outputFormat, toJson } from '../cli.mjs';
+import { AGENT_GROUP, command, EXIT_ERROR, EXIT_OK, register, formatFlag, outputFormat, toJson, jsonFlag } from '../cli.mjs';
 import { st } from '../cli/styling.mjs';
 import { dismiss, harvest as runHarvest, harvestMarkdown, HarvestInputError } from '../harvest.mjs';
 import { NoLatDir, Project } from '../project.mjs';
@@ -8,7 +8,7 @@ const dismissCommand = command({
   name: 'dismiss',
   summary: 'Leave candidates out of later harvests, with a reason',
   args: [{ name: 'id', kind: 'string', variadic: true, required: true, description: 'candidate ids, such as h-3fa9c2d01b7e' }],
-  flags: { reason: { kind: 'string', placeholder: 'text', description: 'why the candidates are not intent' } },
+  flags: { json: jsonFlag('pretty'), reason: { kind: 'string', placeholder: 'text', description: 'why the candidates are not intent' } },
   exitCodes: { [EXIT_OK]: 'dismissed', [EXIT_ERROR]: 'usage error, a malformed id, or sessions not enabled' },
   run(ctx, args, flags) {
     if (!mayRead(sessionsSettings(ctx.root, ctx.env))) {
@@ -31,6 +31,7 @@ const list = command({
   name: '',
   summary: 'List candidate decisions, constraints and concepts from past agent sessions that the docs do not hold yet',
   flags: {
+    json: jsonFlag('pretty'),
     since: { kind: 'string', placeholder: 'date', description: st`episodes started on or after this date (default: ${st.default('30 days ago')})` },
     session: { kind: 'string', placeholder: 'anchor', description: 'only this session, episode or turn range' },
     file: { kind: 'string', placeholder: 'path', complete: 'file', description: 'only candidates that touched this file' },
@@ -42,6 +43,7 @@ const list = command({
   },
   exitCodes: { [EXIT_OK]: 'listed, with or without candidates', [EXIT_ERROR]: 'usage error, or sessions are not enabled' },
   run(ctx, _args, flags) {
+    const [format, jsonFormat] = outputFormat(ctx, flags.get('format'), 'md');
     if (!mayRead(sessionsSettings(ctx.root, ctx.env))) {
       ctx.err(`${NOT_ENABLED}\n`);
       return EXIT_ERROR;
@@ -66,9 +68,7 @@ const list = command({
         limit: flags.get('limit'),
         proposedBy: flags.get('proposed-by'),
       });
-      const [format, jsonFormat] = outputFormat(flags.get('format') ?? 'md', ctx.jsonFormat);
-      // `--json` asks for JSON even beside `--format md`, as it always did.
-      ctx.out(ctx.json || format === 'json' ? `${toJson(h, jsonFormat)}\n` : harvestMarkdown(h));
+      ctx.out(format === 'json' ? `${toJson(h, jsonFormat)}\n` : harvestMarkdown(h));
       return EXIT_OK;
     } catch (e) {
       if (!(e instanceof HarvestInputError)) throw e;

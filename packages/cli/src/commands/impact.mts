@@ -1,4 +1,4 @@
-import { command, EXIT_ERROR, EXIT_OK, register, TRACEABILITY_GROUP, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, TRACEABILITY_GROUP, toJson, jsonFlag } from '../cli.mjs';
 import { computeImpact, ImpactInputError, type Impact } from '../impact.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import type { Formatter, StyleOptions } from '../colors.mjs';
@@ -50,14 +50,15 @@ export function impactText(fmt: Formatter<StyleOptions>, r: Impact): string {
   return `${lines.join('\n')}\n`;
 }
 
-// @tg: implements:: [[openspec:tg-impact#Impact command]] {reviewed: "fp:008195e2bfb3"}
-// @tg: implements:: [[openspec:tg-impact#Stable JSON output]] {reviewed: "fp:008195e2bfb3"}
+// @tg: implements:: [[openspec:tg-impact#Impact command]] {reviewed: "fp:fcb53b03bbf9"}
+// @tg: implements:: [[openspec:tg-impact#Stable JSON output]] {reviewed: "fp:fcb53b03bbf9"}
 export const impact = command({
   name: 'impact',
   group: TRACEABILITY_GROUP,
   summary: 'Show the requirements, decisions, constraints, tests and docs that code or a diff touches, and the coverage a diff removes',
   args: [{ name: 'target', kind: 'string', variadic: true, complete: 'file', description: 'a file or path#symbol (a lat.md or spec file means its sections or requirements)' }],
   flags: {
+    json: jsonFlag('pretty'),
     since: { kind: 'string', placeholder: 'ref', description: st`diff the merge base of ${st.placeholder('<ref>')} and HEAD against the working tree` },
     staged: { kind: 'bool', description: 'diff the index against HEAD' },
     tests: { kind: 'bool', description: 'print only the test files to run, one per line' },

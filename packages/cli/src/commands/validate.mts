@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { validateVault, type VaultFinding, type NoteInput } from '@typedgraph/core';
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, formatFlag, register, type Ctx, type ParsedFlags, outputFormat, toJson, VALIDATION_GROUP } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, formatFlag, register, type Ctx, type ParsedFlags, outputFormat, toJson, VALIDATION_GROUP, jsonFlag } from '../cli.mjs';
 import { formatLocation, type Formatter, type StyleOptions, formatMessage } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
 import { sarifLog } from '../sarif.mjs';
@@ -39,15 +39,15 @@ function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
   return sarifLog(findings.map((f) => ({ code: f.code, severity: f.severity, message: f.message, uri: f.path === null ? null : uri(f.path), line: f.line })), VALIDATE_DIAGNOSTICS);
 }
 
-// @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09", reviewed: "fp:46d5c13fee1b"}
+// @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09", reviewed: "fp:09879a780d82"}
 // @lat: [[cli#Vault validation]]
-// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:46d5c13fee1b"}
-// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:46d5c13fee1b"}
-// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:46d5c13fee1b"}
-// @tg: implements:: [[openspec:tg-validate#Missing ontology]] {reviewed: "fp:46d5c13fee1b"}
+// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:09879a780d82"}
+// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:09879a780d82"}
+// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:09879a780d82"}
+// @tg: implements:: [[openspec:tg-validate#Missing ontology]] {reviewed: "fp:09879a780d82"}
 async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>): Promise<number> {
   const started = Date.now();
-  const [format, jsonFormat] = outputFormat(flags.get('format') ?? (ctx.json ? 'json' : 'text'), ctx.jsonFormat);
+  const [format, jsonFormat] = outputFormat(ctx, flags.get('format'), 'text');
   const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
     ctx.err(`${vault} is not a directory\n`);
@@ -78,6 +78,7 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
 }
 
 const VALIDATE_FLAGS = flags({
+  json: jsonFlag('pretty'),
   vault: VAULT_FLAG,
   'schema-folder': { ...SCHEMA_FOLDER_FLAG, description: st`folder of the schema notes (else ${st.value('schemaFolder')} in the vault's ${st.loc('.tg/config.json')}, else ${st.loc('Types/')})` },
   only: ONLY_FLAG,
