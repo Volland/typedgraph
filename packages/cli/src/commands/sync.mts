@@ -81,7 +81,7 @@ const SYNC_FLAGS = flags({
   write: { kind: 'bool', description: st`apply the edits (default: dry run)` },
   // Without a flag the option comes from sync.inverseEdges in .tg/config.json, so none has a default of its own.
   placement: { kind: 'choice', choices: INVERSE_EDGE_CHOICES.placement, description: st`where a missing end is written (else ${st.value('sync.inverseEdges.placement')} in ${st.loc('.tg/config.json')}, else ${st.default('heading')})` },
-  heading: { kind: 'string', placeholderRaw: DEFAULT_INVERSE_HEADING, description: st`heading that collects written ends (else ${st.value('sync.inverseEdges.heading')}, else ${st.default('Relations')})` },
+  heading: { kind: 'string', placeholderRaw: [['cliDefault', DEFAULT_INVERSE_HEADING]], description: st`heading that collects written ends (else ${st.value('sync.inverseEdges.heading')}, else ${st.default('Relations')})` },
   'property-winner': { kind: 'choice', choices: INVERSE_EDGE_CHOICES.propertyWinner, description: st`which end wins when properties disagree (else ${st.value('sync.inverseEdges.propertyWinner')}, else ${st.default('declared')})` },
   'deletion-winner': { kind: 'choice', choices: INVERSE_EDGE_CHOICES.deletionWinner, description: st`what happens when one end was removed (else ${st.value('sync.inverseEdges.deletionWinner')}, else ${st.default('keep')})` },
   'frontmatter-edges': FRONTMATTER_EDGES_FLAG,
