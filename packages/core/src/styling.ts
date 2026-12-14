@@ -189,9 +189,13 @@ function styledTemplate(strings: TemplateStringsArray, ...values: Interpolated[]
 /** Text as one piece in `key`: a one-piece `StyledText`, which a bare `[key, text]` pair is not. */
 const piece = (key: StyleKey) => (text: string): StyledPart[] => [[key, text]];
 
-/** Items joined by a plain separator (`, ` by default), each keeping its styles: a list to interpolate into `st`. */
-function join(items: readonly StyledText[], separator = ', '): StyledText {
-  return items.flatMap((x, i) => (i ? [separator, ...parts(x)] : [...parts(x)]));
+/** Items joined by a separator (`, ` by default), each keeping its styles: a list to interpolate into `st`. */
+function join(items: readonly StyledText[], separator: StyledText = ', ', finalSeparator?: StyledText): StyledText {
+  return items.flatMap((x, i) => {
+    if (i === 0) return [...parts(x)];
+    if (i === items.length - 1 && finalSeparator !== undefined) return [...parts(finalSeparator), ...parts(x)];
+    return [...parts(separator), ...parts(x)];
+  });
 }
 
 /**

@@ -1,3 +1,4 @@
+import { st } from '@typedgraph/core';
 import { flag } from './args.mjs';
 
 /** How `--json` output is laid out: `pretty` indents, `minify` has no whitespace, `compact` is `minify` for now. */
@@ -27,5 +28,5 @@ export const jsonFlag = <const D extends JsonFormat>(defaultChoice: D) =>
     choices: JSON_FORMATS,
     defaultChoice,
     placeholder: 'format',
-    description: `machine-readable output: ${defaultChoice} (the default), ${JSON_FORMATS.filter((f) => f !== defaultChoice).join(' or ')}`,
+    description: st`machine-readable JSON output: ${st.value(defaultChoice)} (the default), ${st.join(JSON_FORMATS.filter((f) => f !== defaultChoice).map(st.value), ', ', ' or ')}`,
   });

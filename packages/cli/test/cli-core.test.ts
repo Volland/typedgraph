@@ -205,7 +205,7 @@ it('reads --json alone as minify for a command that declares jsonFlag(\'minify\'
   expect(await out()).toBe('{"json":false,"format":"minify","given":null}\n');
   expect(await out('--json=pretty')).toBe('{\n  "json": true,\n  "format": "pretty",\n  "given": "pretty"\n}\n');
   const help = await out('--help');
-  expect(help).toContain('Options:\n   --json[=<format>]   machine-readable output: minify (the default), pretty or\n');
+  expect(help).toContain('Options:\n   --json[=<format>]   machine-readable JSON output: minify (the default),\n');
   expect(help.split('Global options:')[1]).not.toContain('--json');
 });
 
@@ -247,8 +247,8 @@ it('prints a command\'s options and the global options for --help and tg help', 
       'Global options:',
       '   --dir <path>        project root (default: nearest lat.md/, tg.md/ or .tg/',
       '                       above the cwd)',
-      '   --json[=<format>]   machine-readable output: pretty (the default), compact or',
-      '                       minify',
+      '   --json[=<format>]   machine-readable JSON output: pretty (the default),',
+      '                       compact or minify',
       '   --[no-]interactive  ask questions in the terminal (default: when stdin and',
       '                       stdout are a terminal)',
       '   --[no-]color        color output, over NO_COLOR and FORCE_COLOR (default:',
