@@ -45,14 +45,14 @@ export function compact(iri: string, base: string, prefixes: Record<string, stri
 export function termWriter(base: string, prefixes: Record<string, string>) {
   const used = new Set<string>();
   return {
-    term(iri: string): string {
+    term: (iri: string): string => {
       const t = compact(iri, base, prefixes);
       if (!t.startsWith('<') && !t.startsWith(':')) used.add(t.slice(0, t.indexOf(':')));
       return t;
     },
     name: (iri: string): string => compact(iri, base, prefixes),
     /** The comment line, the base prefix and each used prefix, sorted. */
-    head(comment: string): string {
+    head: (comment: string): string => {
       return [`# ${comment}`, `@prefix : <${base}> .`, ...[...used].sort().map((p) => `@prefix ${p}: <${prefixes[p]}> .`)].join('\n');
     },
   };

@@ -59,7 +59,7 @@ export function redactText(text: string, options: RedactOptions = {}, counts: Re
     out = out.replace(p.re, (...m) => {
       tally(counts, p.kind);
       const groups = m[m.length - 1] as Record<string, string> | undefined;
-      const whole = m[0] as string;
+      const whole = m[0];
       if (groups && typeof groups === 'object' && groups.secret) return whole.replace(groups.secret, `[redacted:${p.kind}]`);
       return `[redacted:${p.kind}]`;
     });

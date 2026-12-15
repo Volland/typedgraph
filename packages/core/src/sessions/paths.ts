@@ -63,7 +63,7 @@ export function recordCall(tool: string, input: unknown): TurnRecordCall | null 
   const bare = bareTool(tool);
   if (bare !== 'tg_record' && bare !== 'tg_link') return null;
   const a = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
-  const s = (k: string): string | undefined => (typeof a[k] === 'string' ? (a[k] as string) : undefined);
+  const s = (k: string): string | undefined => (typeof a[k] === 'string' ? a[k] : undefined);
   const call: TurnRecordCall = { tool: bare, apply: a.apply === true };
   for (const [key, from] of [['type', 'type'], ['title', 'title'], ['section', 'section'], ['edgeType', 'edgeType'], ['target', 'target']] as const) {
     const v = s(from);

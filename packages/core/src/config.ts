@@ -182,7 +182,7 @@ export function deserializeConfig(text: string | null): { raw: RawTgConfig | nul
     return { raw: null, error: `${TG_CONFIG_PATH}: ${(e as Error).message.split('\n')[0]}` };
   }
   if (!isObject(v)) return { raw: null, error: `${TG_CONFIG_PATH}: must be a JSON object` };
-  return { raw: v as RawTgConfig, error: null };
+  return { raw: v, error: null };
 }
 
 /** The text `.tg/config.json` is written with: two-space indented JSON and a final newline. */
@@ -297,7 +297,7 @@ function checkSessions(raw: unknown, errors: string[]): SessionsConfig | null {
   }
   for (const key of ['claudeDir', 'codexDir'] as const) {
     if (raw[key] === undefined) continue;
-    if (typeof raw[key] === 'string' && (raw[key] as string).trim()) out[key] = raw[key] as string;
+    if (typeof raw[key] === 'string' && raw[key].trim()) out[key] = raw[key];
     else errors.push(`${at}.${key}" must be a folder path`);
   }
   if (raw.redact !== undefined) {

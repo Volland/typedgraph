@@ -72,7 +72,8 @@ function quoteOf(t: Turn): string {
 
 /** A title from cited text: the first sentence, without a leading `no,` or similar, capitalized, at most 80 characters. */
 function titleOf(text: string): string {
-  const first = text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s/)[0] ?? '';
+  const flat = text.replace(/\s+/g, ' ').trim();
+  const first = /^.*?[.!?](?=\s)/.exec(flat)?.[0] ?? flat;
   const bare = first.replace(/^(no|nope|wrong|stop|instead|rather)[,.:;!]?\s+/i, '').replace(/[.!?]+$/, '');
   const t = cut(bare, TITLE_MAX);
   return t.charAt(0).toUpperCase() + t.slice(1);

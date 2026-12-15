@@ -1,4 +1,3 @@
-import type { YamlParser } from '../asciidoc/meta.js';
 import { edgeLine, frontmatterEdges } from '../edges/parse.js';
 import { parseProps, type Props, type PropValue } from '../edges/props.js';
 import { titleOf, type Graph } from '../graph/graph.js';
