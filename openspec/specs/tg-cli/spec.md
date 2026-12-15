@@ -90,7 +90,7 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 - **THEN** the version prints without installing anything else
 
 ### Requirement: Shell completion
-`tg completion <shell>` SHALL print, without needing a project, a completion script for bash, zsh, fish or PowerShell that completes command names, sub-command names, the options of the command being typed and their values without starting tg; any other shell SHALL be a usage error. The scripts SHALL read the words before the cursor as the CLI does, skipping options and their values, so an option before a sub-command's name does not hide it. Commands, sub-commands and help topics SHALL be offered by their names and aliases, and a command with a main command SHALL complete the main command's arguments and options. Deprecated options and hidden choices SHALL NOT be offered. Section ids SHALL be completed through `tg completion sections`, which prints each section of the project by its shortest unambiguous id.
+`tg completion <shell>` SHALL print, without needing a project, a completion script for bash, zsh, fish or PowerShell that completes command names, sub-command names, the options of the command being typed and their values without starting tg; any other shell SHALL be a usage error. The scripts SHALL read the words before the cursor as the CLI does, skipping options and their values, so an option before a sub-command's name does not hide it. Commands, sub-commands and help topics SHALL be offered by their names and aliases, and a command with a main command SHALL complete the main command's arguments and options. Deprecated options and hidden choices SHALL NOT be offered. An option whose value is optional, such as `--json`, SHALL complete its values only after `=` and SHALL NOT take the next word as its value. Section ids SHALL be completed through `tg completion sections`, which prints each section of the project by its shortest unambiguous id.
 
 #### Scenario: A script per shell
 - **WHEN** `tg completion bash`, `zsh`, `fish` or `powershell` runs outside a project
@@ -107,6 +107,10 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 #### Scenario: Option values
 - **WHEN** the line is `tg refs --scope m`, `tg refs --scope=m` or `tg init --agent claude,cu`
 - **THEN** the script offers `md` and `md+code` (as `--scope=md` and `--scope=md+code` where the shell completes the whole word), and `claude,cursor`
+
+#### Scenario: Optional option values
+- **WHEN** the line is `tg check --json=` or `tg check --json ` and Tab is pressed
+- **THEN** the script offers `pretty`, `compact` and `minify` for the first (as `--json=pretty` and so on where the shell completes the whole word) and the arguments of `tg check` for the second
 
 #### Scenario: Argument values
 - **WHEN** an argument is declared to complete files, folders, section ids or command names
