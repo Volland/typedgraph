@@ -3,7 +3,7 @@ export type { EdgeLine } from './edges/parse.js';
 export type { ParsedEdge, Diagnostic, ParseOptions, ParseResult, Sign } from './edges/parse.js';
 export { parseProps, PropsSyntaxError, PROPERTY_LINK } from './edges/props.js';
 export type { Props, PropValue } from './edges/props.js';
-export { Graph, isEdgeNote, labelsOf, titleOf } from './graph/graph.js';
+export { Graph, isEdgeNote, labelsOf, numberIncludes, titleOf } from './graph/graph.js';
 export type { GraphNode, GraphEdge, GraphView, GraphOptions, NoteInput, NoteOutline, LinkResolver, SubpathResolver } from './graph/graph.js';
 export { BuiltinEngine } from './cypher/engine.js';
 export type { QueryEngine } from './cypher/engine.js';

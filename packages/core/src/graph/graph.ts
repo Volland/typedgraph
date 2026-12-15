@@ -323,6 +323,7 @@ export class Graph implements GraphView {
       stub: false,
     });
     const { edges: parsed, diagnostics: bodyDiagnostics } = adoc ? { edges: adoc.edges, diagnostics: adoc.warnings } : parseEdges(note.text, note.path, this.options);
+    if (!adoc) numberIncludes(parsed);
     const diagnostics = note.frontmatterError && !adoc?.metaError ? [frontmatterYaml(note.path, note.frontmatterError), ...bodyDiagnostics] : bodyDiagnostics;
     const fromFrontmatter = this.options.frontmatterEdges ? frontmatterEdges(frontmatter, note.path, diagnostics) : [];
     const edges = fromFrontmatter.length || note.edges?.length ? [...parsed, ...fromFrontmatter, ...(note.edges ?? [])] : parsed;
@@ -674,4 +675,21 @@ function setDel<K, V>(m: Map<K, Set<V>>, k: K, v: V): void {
 // @tg: implements:: [[openspec:graph-model#Invalid frontmatter reported]]
 function frontmatterYaml(path: string, error: string): Diagnostic {
   return { path, line: 0, column: 0, message: `${error.charAt(0).toUpperCase()}${error.slice(1)}; the note is read without properties.`, code: 'frontmatter-yaml' };
+}
+
+/**
+ * Give each `includes` edge written in a Markdown note an `order`: its position among the note's
+ * `includes` edges, counted from 1 in line order. AsciiDoc gets the same property from its
+ * `include::` lines; Markdown has no such directive, so the order of the lines is the reading order.
+ * An `order` written on the line wins, and the next unnumbered line continues from the highest order so far.
+ */
+// @tg: implements:: [[openspec:asciidoc-notes#Includes become ordered edges]] {confidence: partial}
+export function numberIncludes(edges: ParsedEdge[]): void {
+  let order = 0;
+  for (const e of edges) {
+    if (e.type !== 'includes') continue;
+    const written = e.props.order;
+    if (typeof written === 'number') order = Math.max(order, written);
+    else e.props = { ...e.props, order: ++order };
+  }
 }

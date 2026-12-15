@@ -126,6 +126,10 @@ Each `include::<path>[attrs]` outside delimited blocks SHALL produce an `include
 - **WHEN** a file has `include::{chapters}/ch01.adoc[]` and no `:chapters:` header attribute
 - **THEN** no edge is produced and `tg check` reports the unresolved include
 
+#### Scenario: Markdown includes edges are ordered by line
+- **WHEN** a Markdown note has `includes:: [[b]]`, `includes:: [[a]]` and `includes:: [[c]]` on three lines
+- **THEN** its `includes` edges have `order` 1 for `b`, 2 for `a` and 3 for `c`, and an `order` written on a line is kept
+
 ### Requirement: Link resolution across formats
 A bare link target SHALL resolve to a note with either the `.md` or `.adoc` extension. When both exist, the link SHALL be reported as ambiguous and left unresolved; a target with an explicit extension SHALL resolve to that file only.
 

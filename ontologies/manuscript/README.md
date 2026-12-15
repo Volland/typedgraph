@@ -105,3 +105,22 @@ MATCH (i:Idea) OPTIONAL MATCH (c:Chapter)-[r:introduces]->(i) WITH i, count(r) A
 - **`reviews/`:** a developmental edit, a technical review and copyedit queries, plus the reviewers.
 
 Chapter 1 relies on an idea that chapter 2 introduces, which is what the developmental editor flagged, so the second query above has an answer. Delete the examples when you start.
+
+## Markdown chapters
+
+The types and edges are the same for a book written in Markdown. Chapters, parts and the master file are `.md` notes with `type: Chapter` (or `Part`, `Manuscript`) in their frontmatter, and edges are `type:: [[Target]]` lines.
+
+Markdown has no `include::`, so the master file and each part list what they include as `includes::` lines, and **the order of the lines is the reading order**. tg gives each `includes` edge an `order` from its line position, counting from 1, exactly as it does for AsciiDoc includes. Reorder a chapter by moving its line; do not number them. An `order` written on a line (`includes:: [[ch09]] {order: 9}`) wins, and unnumbered lines after it continue from there.
+
+```markdown
+---
+type: Manuscript
+status: drafting
+---
+# My Book
+
+includes:: [[part-1-foundations]]
+includes:: [[part-2-practice]]
+```
+
+`Templates/markdown/` holds Markdown starting notes for `Manuscript`, `Part` and `Chapter`. To create new notes as Markdown, point the three `template:` links in `Types/Manuscript.md` at them (for example `"[[Templates/markdown/Chapter]]"`). Book assembly, tags such as `leveloffset` and cross-references stay AsciiDoc features; in Markdown a `cites` edge and `[[citekey]]` link name a `Source` the same way.
