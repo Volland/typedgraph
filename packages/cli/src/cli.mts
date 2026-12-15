@@ -28,6 +28,12 @@ export const EXIT_OK = 0;
 export const EXIT_FINDINGS = 1;
 export const EXIT_ERROR = 2;
 
+/**
+ * `--plain`, for commands that offer it: a bare format for scripts that never changes between versions, and never colored.
+ * A command declares it in its own flags; `run` turns color off whenever it is given.
+ */
+export const PLAIN_FLAG = flag({ kind: 'bool', description: 'output for scripts: a fixed format that never changes, without color' });
+
 const HELP_FLAG = flag({ kind: 'bool', description: 'show help' });
 const VERSION_FLAG = flag({ kind: 'bool', description: 'print the version' });
 
@@ -100,7 +106,10 @@ export async function run(argv: string[], io: Io): Promise<number> {
     }
     const styles = themeStyles(parsed.flags.get('theme'), io);
     if (!styles) return EXIT_ERROR;
-    const color = shouldColorize(parsed.flags.get('color'), io.isTTY === true, io.env);
+    // `--plain` output is for scripts, so it is never colored, whatever the terminal or FORCE_COLOR say.
+    // @tg: implements:: [[openspec:tg-cli#Plain output]]
+    const plain = (parsed.flags as unknown as Map<string, unknown>).get('plain') === true;
+    const color = !plain && shouldColorize(parsed.flags.get('color'), io.isTTY === true, io.env);
     // Prompts reach a command only when it is interactive: --[no-]interactive, else the host's guess.
     const interactive = parsed.flags.get('interactive') ?? io.interactive;
     const { ask, choose, select, ...rest } = io;

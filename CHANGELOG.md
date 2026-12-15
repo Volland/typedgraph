@@ -8,6 +8,11 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 - **`--format json:<format>`.** `tg validate`, `tg drift`, `tg review`, `tg context` and `tg harvest` take `--format json:pretty`, `json:compact` or `json:minify`, which pick JSON and lay it out as `--json=<format>` does. Beside a different `--json=<format>` (`--json=minify --format json:pretty`) they are a usage error; `--json` alone goes with any of them.
 - **`--json=<Tab>` completes the layouts.** The bash, zsh, fish and PowerShell completion scripts complete `--json` to `--json=` and then offer `pretty`, `compact` and `minify`; after `--json ` with a space, the next word still completes as a command or argument.
+- **`tg ontology` lists its schema files.** The header counts the schema notes read, and a new `Schema files` block lists each one with the types and edge types it declares, so you can see where a declaration comes from at a glance. `--json` and the `tg_ontology` MCP tool give the same list as `files`.
+- **`tg ontology files`**. Prints just the schema notes, one per line with their type and edge type counts.
+  - `--plain` prints only their paths, one per line, for scripts. Like every `--plain` output it is never colored, and its format will never change.
+  - `--json` prints an indented array of `{relativePath, types, edgeTypes}` with the names each note declares.
+- **`tg ontology types` and `tg ontology edgeTypes`.** Print the declared type or edge type names, one per line. `edgeTypes` is also `edgetypes`. `--plain` fixes that format for scripts, and `--json` prints the `types` or `edgeTypes` part of `tg ontology --json`.
 
 ### Changed
 

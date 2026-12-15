@@ -252,7 +252,7 @@ describe('completion scripts in their shells', () => {
     expect(bash(['tg', '--', 'sch'])).toEqual(['schema']);
     expect(bash(['tg', 'help', 'diag'])).toEqual(['diagnostics', 'diagnostic']);
     expect(bash(['tg', 'help', 'sch'])).toEqual(['schema']);
-    expect(bash(['tg', 'ontology', ''])).toEqual(['check']);
+    expect(bash(['tg', 'ontology', ''])).toEqual(['check', 'files', 'types', 'edgeTypes', 'edgetypes']);
     expect(bash(['tg', '--no-'])).toEqual(['--no-interactive', '--no-color']);
     expect(bash(['tg', 'check', '--col'])).toEqual(['--color']);
     expect(bash(['tg', '--no-interactive', '--color', 'sch'])).toEqual(['schema']);
@@ -395,4 +395,27 @@ describe('completion scripts in their shells', () => {
     expect(complete('tg review --format=m')).toEqual(['--format=markdown']);
     expect(complete('tg export --format=')).toEqual(['--format=lat', '--format=okf']);
   });
+
+  // @lat: [[tests/cli-core#Shell completion#PowerShell names that differ in case]]
+  it.skipIf(!has('pwsh'))('PowerShell loads and tells apart names that differ only in case', { timeout: 60_000 }, () => {
+    const tree: Command[] = [{
+      name: 'ontology',
+      summary: 'the ontology',
+      subCommands: {
+        edgeTypes: { name: 'edgeTypes', aliases: ['edgetypes'], summary: 'edge types', flags: { from: { kind: 'choice', choices: ['Decision'] } }, run: () => 0 },
+        types: { name: 'types', summary: 'types', run: () => 0 },
+      },
+    }];
+    const file = join(dir, 'case.ps1');
+    writeFileSync(file, completionScript('powershell', completionModel(tree, GLOBALS), 'test'));
+    expect(pwsh(file, 'tg ontology ')).toEqual(['edgeTypes', 'edgetypes', 'types']);
+    expect(pwsh(file, 'tg ontology edgetypes --from=D')).toEqual(['--from=Decision']);
+  });
+
+  /** Completion texts PowerShell offers for the command line `line` after loading the script `file`; fails on any error. */
+  function pwsh(file: string, line: string): string[] {
+    const r = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', `. '${file}'; (TabExpansion2 -inputScript '${line}' -cursorColumn ${line.length}).CompletionMatches | ForEach-Object { $_.CompletionText }`], { cwd: join(dir, 'work'), env: { ...env, NO_COLOR: '1' }, encoding: 'utf8' });
+    expect(r.stderr).toBe('');
+    return r.stdout.split('\n').map((l) => l.trim()).filter(Boolean);
+  }
 });

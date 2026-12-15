@@ -31,6 +31,10 @@ A typed edge line inside a fenced code block adds no edge.
 
 After `tg init`, the JSON listing has six types with `Decision` declaring `status`, and eleven edge types with `motivated_by` from `Decision` to `Constraint`, `Concept` and `Decision`; the text listing shows the same arrow.
 
+### Schema files listed
+
+The text listing counts the schema files in its header and lists each under `Schema files` with its type and edge type counts, a note with only edge types showing `0 types`; the JSON listing gives the same as `files`.
+
 ### No ontology
 
 Without schema notes, also when the only notes in `Types/` have unparseable or no frontmatter, `tg ontology` prints the "No ontology declared" message to stderr, nothing to stdout even with `--json`, and exits 2.
@@ -42,6 +46,30 @@ Without schema notes, also when the only notes in `Types/` have unparseable or n
 ### Type aliases listed and resolved
 
 A type's aliases appear in the text and JSON listings, and a doc file typed with an alias is checked and queried as the primary type.
+
+## Ontology schema files
+
+`tg ontology files` prints the schema notes alone.
+
+### Schema files printed
+
+One line per schema note with its type and edge type counts and nothing else, under `files`; without schema notes it says so and exits 0.
+
+### Plain paths for scripts
+
+`--plain` prints only the relative paths, one per line, and nothing when there are none; it stays uncolored even with a colored theme and `FORCE_COLOR`, and combined with `--json` exits 2.
+
+### Schema files as JSON
+
+`--json` prints an indented array of `relativePath`, `types` and `edgeTypes`, the last two listing the declared names.
+
+## Ontology names
+
+`tg ontology types` and `tg ontology edgeTypes` print the declared names alone.
+
+### Type and edge type names
+
+`types`, `edgeTypes` and `edgetypes` print one name per line, plain or not; `--json` gives the matching array of `tg ontology --json`; `--plain --json` exits 2; nothing declared gives empty plain output; the alias shows only in its command's help.
 
 ## Ontology check
 

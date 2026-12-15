@@ -414,6 +414,12 @@ A `--json` typed out in full completes to `--json=`, and after it each shell off
 
 `--format` offers each command's visible choices (`text|json|sarif`, `md|json`, `text|markdown|json`), never the hidden `json:<format>` values. A `--format` that picks a file format (`lat|okf`, `shacl|owl`) offers no `json`.
 
+### PowerShell names that differ in case
+
+The PowerShell script loads when two names differ only in case, such as `edgeTypes` and its alias `edgetypes`, and offers both, because its tables compare keys exactly.
+
+A hash literal in PowerShell refuses such keys with a parse error, so the script used to load nothing and every completion came back empty.
+
 ## Color opt-out
 
 How `--no-color` and `NO_COLOR` reach output that commands do not print themselves, described in [[cli#Color output]].

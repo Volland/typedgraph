@@ -28,6 +28,13 @@ The system SHALL locate the project root by walking upward from the working dire
 - **WHEN** `~/work/lat.md/` is a git clone and `tg check` runs in `~/work/app/`, which has no docs folder
 - **THEN** no project is found and `~/work/` is not used as the root
 
+### Requirement: Plain output
+A command that offers `--plain` SHALL print, with it, a bare line-based format meant for scripts. That format is a stable interface: once released, the output of a `--plain` command SHALL NEVER change in any later version — no added, removed or reordered fields, headers, decoration or wording — and a different shape SHALL be a new flag or command instead. `--plain` output SHALL NEVER be colored or styled, whatever the terminal, `--theme`, `FORCE_COLOR` or `NO_COLOR` say. The default text output of the same command is for people and MAY change.
+
+#### Scenario: Plain output is never colored
+- **WHEN** `tg ontology files --plain --theme bright` runs on a color terminal with `FORCE_COLOR` set
+- **THEN** stdout holds no ANSI escape sequences
+
 ### Requirement: Output and exit codes
 The system SHALL exit 0 on success, 1 when a command reports findings or, for `locate`, `section`, `refs`, `search` and `edges`, when nothing matches, and 2 on usage or internal errors, and SHALL print exactly one machine-readable JSON document instead of text when `--json` is given, including when nothing matches. `--json=pretty` SHALL indent the document, and so SHALL `--json` alone, except for `locate`, `section`, `refs`, `expand`, `search`, `cypher`, `edges`, `init` and `upgrade`, where `--json` alone SHALL mean `--json=minify`; `--json=minify` SHALL print it on one line without whitespace between tokens, and `--json=compact` SHALL print it as `--json=minify` does; `--json=false` SHALL turn JSON output off, and any other format SHALL be a usage error. A command whose `--format` option takes `json` SHALL also take `json:pretty`, `json:compact` and `json:minify`, which SHALL print JSON as the matching `--json=<format>` does; beside a `--json=<format>` that names another format, they SHALL print `--json=<format> and --format json:<other> ask for different JSON layouts; give one of them` and exit 2, while `--json` alone or `--json=true` SHALL go with any of them. `--format json` SHALL follow `--json=<format>`. `--json` SHALL be an option of the commands that print JSON only: any other command given `--json`, in any of its formats and wherever on the command line, SHALL print `tg <command> does not print JSON; leave out --json` and exit 2. `--json` given beside a `--format` that is neither `json` nor `json:<format>` SHALL print `--json and --format <value> ask for different output; give one of them` and exit 2 before the command does any work.
 
@@ -581,11 +588,15 @@ A typed edge line in a section of the docs folder, of the form `type:: [[target]
 - **THEN** no typed edge is added for it
 
 ### Requirement: Ontology listing
-`tg ontology [--schema-folder Types] [--ignore missing-ontology] [--json]` SHALL list the types and edge types declared by the schema notes directly in the schema folder of the project root (`Types/` by default): for each type its properties with kind, allowed values, default and whether required, its allowed edges with target types, and the declaring note; for each edge type its source and target types, properties and declaring note. With no schema notes, because the folder is missing or no markdown note directly inside it has frontmatter that parses as a YAML mapping, it SHALL print the "No ontology declared" message of [[openspec:tg-cli#Schema folder required]] to stderr, write nothing to stdout even with `--json`, and exit 2. With `--ignore missing-ontology`, or when the schema notes declare nothing, it SHALL say that no types or edge types are declared and exit 0. The same listing SHALL be available to MCP clients as the `tg_ontology` tool, which reports a missing ontology as an error.
+`tg ontology [--schema-folder Types] [--ignore missing-ontology] [--json]` SHALL list the types and edge types declared by the schema notes directly in the schema folder of the project root (`Types/` by default): for each type its properties with kind, allowed values, default and whether required, its allowed edges with target types, and the declaring note; for each edge type its source and target types, properties and declaring note. Before the types it SHALL list every schema note it read, with how many types and edge types each declares, and its header SHALL count the schema notes as well as the types and edge types; `--json` SHALL give the same list as `files`, in the shape `tg ontology files --json` prints. With no schema notes, because the folder is missing or no markdown note directly inside it has frontmatter that parses as a YAML mapping, it SHALL print the "No ontology declared" message of [[openspec:tg-cli#Schema folder required]] to stderr, write nothing to stdout even with `--json`, and exit 2. With `--ignore missing-ontology`, or when the schema notes declare nothing, it SHALL say that no types or edge types are declared and exit 0. The same listing SHALL be available to MCP clients as the `tg_ontology` tool, which reports a missing ontology as an error.
 
 #### Scenario: Code ontology listed
 - **WHEN** `tg ontology --json` runs in a project set up by `tg init`
 - **THEN** it lists six types including `Decision` with property `status` and eleven edge types including `motivated_by` from `Decision` to `Constraint`, `Concept` and `Decision`
+
+#### Scenario: Schema files listed
+- **WHEN** `tg ontology` runs with three schema notes in `Types/`, one of which declares only an edge type
+- **THEN** its header reads `3 schema files`, and under `Schema files` each note is listed with its counts, such as `Types/links.md (0 types, 1 edge type)`
 
 #### Scenario: No ontology
 - **WHEN** `tg ontology` runs in a project without a `Types/` folder, or whose only note in `Types/` has frontmatter that is not valid YAML
@@ -594,6 +605,36 @@ A typed edge line in a section of the docs folder, of the form `type:: [[target]
 #### Scenario: Listing without an ontology on purpose
 - **WHEN** `tg ontology --ignore missing-ontology` runs without schema notes
 - **THEN** it says that no types or edge types are declared in `Types/` and exits 0
+
+### Requirement: Ontology schema files
+`tg ontology files` `[--schema-folder Types] [--plain | --json]` SHALL list the schema notes directly in the schema folder in file name order and SHALL NOT need a `lat.md/` folder. By default it SHALL print one note per line as its path relative to the project root followed by how many types and edge types it declares, in the form `Types/core-types.md (0 types, 3 edge types)`, and with no schema notes SHALL say so; this default text is for people and MAY change. With `--plain` it SHALL print only each note's relative path, one per line, and nothing else, not even when there are no schema notes, under the rules of plain output. With `--json` it SHALL print a JSON array, indented for reading, of one object per note with `relativePath`, `types` (the names of the types it declares) and `edgeTypes` (the names of the edge types it declares); `tg ontology --json` SHALL give the same array as `files`. Given both `--plain` and `--json` it SHALL exit 2. It SHALL exit 0 otherwise.
+
+#### Scenario: Schema files printed
+- **WHEN** `tg ontology files` runs with three schema notes in `Types/`, one of which declares only an edge type
+- **THEN** it prints exactly three lines, such as `Types/links.md (0 types, 1 edge type)`, with no header, and exits 0
+
+#### Scenario: Plain schema file paths
+- **WHEN** `tg ontology files --plain` runs with the schema notes `Types/code-types.md` and `Types/links.md`
+- **THEN** stdout is exactly `Types/code-types.md\nTypes/links.md\n`
+
+#### Scenario: Schema files as JSON
+- **WHEN** `tg ontology files --json` runs and `Types/links.md` declares only the edge type `cites`
+- **THEN** stdout is an indented JSON array whose entry for that note is `{"relativePath": "Types/links.md", "types": [], "edgeTypes": ["cites"]}`
+
+#### Scenario: No schema notes
+- **WHEN** `tg ontology files` runs in a project without a `Types/` folder
+- **THEN** it reports that there are no schema notes and exits 0, and with `--plain` prints nothing and exits 0
+
+### Requirement: Ontology type and edge type names
+`tg ontology types` SHALL list the names of the declared types, and `tg ontology edgeTypes` (also `tg ontology edgetypes`) the names of the declared edge types, one name per line in declaration order, with `[--schema-folder Types] [--plain | --json]`, and SHALL NOT need a `lat.md/` folder. By default the names MAY be styled and, with none declared, it SHALL say so. With `--plain` it SHALL print only the names, one per line, and nothing when none are declared, under the rules of plain output. With `--json` it SHALL print, indented, the `types` or `edgeTypes` array of `tg ontology --json` unchanged. Given both `--plain` and `--json` it SHALL exit 2; it SHALL exit 0 otherwise. Help SHALL show each command once, with its aliases.
+
+#### Scenario: Edge type names listed
+- **WHEN** `tg ontology edgetypes --plain` runs and the ontology declares `motivated_by` and then `supersedes`
+- **THEN** stdout is exactly `motivated_by\nsupersedes\n`, the same as `tg ontology edgeTypes`
+
+#### Scenario: Names as JSON
+- **WHEN** `tg ontology types --json` runs
+- **THEN** stdout is the `types` array of `tg ontology --json`
 
 ### Requirement: Ontology check
 `tg ontology check [--schema-folder Types] [--only code[,...]] [--ignore code[,...]] [--json]` SHALL report every typed edge in docs and in code annotations whose type the ontology does not declare, with the closest declared name as a suggestion; every edge whose source or target carries types and none of them is allowed by the edge type's `from` or `to`; every edge property the edge type does not declare or whose value is outside its allowed values; every `unknown-type` in the schema notes; and every doc file typed with a type the ontology does not declare, once per file and type, with the closest declared name as a suggestion. `references`, `contains` and edges written by `@lat:` comments SHALL NOT be reported. With no schema notes, as [[openspec:tg-cli#Ontology listing]] defines them, it SHALL report a `missing-ontology` finding first, on the schema folder with no line, with the "No ontology declared" message. Every finding SHALL carry its code (`kind` in `--json`), and `--only` and `--ignore` SHALL select findings by comma-separated codes as they do in `tg validate`. When `--only` hides the `missing-ontology` finding and `--ignore` does not name it, the check SHALL print a warning to stderr that says no ontology is declared and how to report the finding (`--only` with `missing-ontology` added) or skip it (`--ignore missing-ontology`). It SHALL exit 0 when it reports no finding and 1 when it reports one.

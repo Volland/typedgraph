@@ -1,5 +1,5 @@
 import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, isSchemaNote, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, st, styledMessage, type StyledPart, type StyledText } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag, PLAIN_FLAG } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
@@ -19,6 +19,14 @@ const BUILTIN_PROPS = new Set(['id', 'test']);
 /** Labels every node of a kind has; they say nothing about its type in the ontology. */
 const GENERIC_LABELS = new Set(['Section', ELEMENT_LABEL]);
 
+/** A schema note in the schema folder, with the types and edge types it declares. */
+export interface SchemaFile {
+  /** The note's path relative to the project root, such as `Types/code-types.md`. */
+  relativePath: string;
+  types: string[];
+  edgeTypes: string[];
+}
+
 /** The ontology of a schema folder, and whether the folder gives any schema notes at all. */
 interface Loaded {
   set: SchemaSet;
@@ -27,6 +35,8 @@ interface Loaded {
   hasSchemaNotes: boolean;
   /** The "No ontology declared" message for this folder, naming its markdown notes when there are some; set only when `hasSchemaNotes` is false. */
   noOntology: string | null;
+  /** The paths of the schema notes read, in folder order. */
+  files: string[];
 }
 
 function load(ctx: Ctx, flags: TypedMap<{'schema-folder'?: string}>): Loaded | { error: string } {
@@ -34,7 +44,23 @@ function load(ctx: Ctx, flags: TypedMap<{'schema-folder'?: string}>): Loaded | {
   if (error) return { error };
   const notes = readSchemaNotes(ctx.root, folder);
   const hasSchemaNotes = notes.some((n) => isSchemaNote(n, folder));
-  return { set: schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter))), folder, hasSchemaNotes, noOntology: hasSchemaNotes ? null : noOntologyMessage(folder, notes) };
+  return { set: schemaSetFromNotes(notes.map((n) => readSchemaNote(n.path, n.frontmatter))), folder, hasSchemaNotes, noOntology: hasSchemaNotes ? null : noOntologyMessage(folder, notes), files: notes.map((n) => n.path) };
+}
+
+/** `n things`, with the count styled as a number. */
+const counted = (fmt: Formatter<StyleOptions>, n: number, what: string) => `${fmt.number(n.toString())} ${what}${n === 1 ? '' : 's'}`;
+
+/** A schema note as `tg ontology` and `tg ontology files` list it: its path, then its counts. */
+const schemaFileLine = (fmt: Formatter<StyleOptions>, f: SchemaFile) => `${fmt.location(f.relativePath)} (${counted(fmt, f.types.length, 'type')}, ${counted(fmt, f.edgeTypes.length, 'edge type')})`;
+
+/** Every schema note read, in folder order, with the types and edge types the set took from it. */
+// @tg: implements:: [[openspec:tg-cli#Ontology listing]]
+export function schemaFiles(set: SchemaSet, paths: string[]): SchemaFile[] {
+  return paths.map((relativePath) => ({
+    relativePath,
+    types: [...set.schemas.values()].filter((t) => t.path === relativePath).map((t) => t.type),
+    edgeTypes: [...set.edgeTypes.values()].filter((e) => e.path === relativePath).map((e) => e.type),
+  }));
 }
 
 /** The supertype a property of `type` comes from, or null when the type declares it itself. */
@@ -147,10 +173,11 @@ function inverseJson(inv: EdgeTypeSchema['inverseEdge']) {
 
 /** The ontology as plain data, for `--json` and the MCP tool. */
 // @tg: implements:: [[openspec:tg-cli#Ontology listing]]
-// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]]
-export function ontologyJson(set: SchemaSet, folder: string) {
+// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]] {reviewed: "fp:3c35e15585f8"}
+export function ontologyJson(set: SchemaSet, folder: string, files: string[] = []) {
   return {
     folder,
+    files: schemaFiles(set, files),
     types: [...set.schemas.values()].map((t) => ({
       type: t.type,
       note: t.path,
@@ -181,13 +208,13 @@ export function ontologyJson(set: SchemaSet, folder: string) {
 // @tg: implements:: [[openspec:tg-cli#Ontology listing]] {reviewed: "fp:2a7584e335f7"}
 // @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]] {reviewed: "fp:2a7584e335f7"}
 // @tg: implements:: [[openspec:tg-cli#Colored ontology listing]] {reviewed: "fp:2a7584e335f7"}
-function runList(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; ignore?: string[] }>): number {
+function runList(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology, files: paths }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; ignore?: string[] }>): number {
   if (!hasSchemaNotes && !flags.get('ignore')?.includes(MISSING_ONTOLOGY)) {
     ctx.err(`${noOntology}\n`);
     return EXIT_ERROR;
   }
   if (ctx.json) {
-    ctx.out(`${toJson(ontologyJson(set, folder), ctx.jsonFormat)}\n`);
+    ctx.out(`${toJson(ontologyJson(set, folder, paths), ctx.jsonFormat)}\n`);
     return EXIT_OK;
   }
   if (set.schemas.size + set.edgeTypes.size === 0) {
@@ -196,7 +223,10 @@ function runList(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, 
   }
   const { fmt } = ctx;
   const out: string[] = [];
-  out.push(`Ontology from ${fmt.location(folder)}: ${fmt.number(set.schemas.size.toString())} type${set.schemas.size === 1 ? '' : 's'}, ${fmt.number(set.edgeTypes.size.toString())} edge type${set.edgeTypes.size === 1 ? '' : 's'}`);
+  const files = schemaFiles(set, paths);
+  out.push(`Ontology from ${fmt.location(folder)}: ${counted(fmt, files.length, 'schema file')}, ${counted(fmt, set.schemas.size, 'type')}, ${counted(fmt, set.edgeTypes.size, 'edge type')}`);
+  out.push('', fmt.header('Schema files'));
+  for (const f of files) out.push(`  ${schemaFileLine(fmt, f)}`);
   out.push('', fmt.nodeTypeHeading('Types'));
   let documents = false;
   for (const t of set.schemas.values()) {
@@ -237,6 +267,80 @@ function runList(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, 
   ctx.out(`${out.join('\n')}\n`);
   return EXIT_OK;
 }
+
+/**
+ * `tg ontology files`: each schema note on its own line with its counts. `--plain` prints the bare paths, a format
+ * scripts may rely on that must never change; `--json` an array of the notes with the names they declare.
+ */
+// @tg: implements:: [[openspec:tg-cli#Ontology schema files]]
+// @tg: implements:: [[openspec:tg-cli#Plain output]]
+function runFiles(ctx: Ctx, { set, folder, files: paths }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; plain?: boolean }>): number {
+  const files = schemaFiles(set, paths);
+  if (flags.get('plain') && ctx.json) {
+    ctx.err('--plain and --json cannot be used together\n');
+    return EXIT_ERROR;
+  }
+  if (flags.get('plain')) ctx.out(files.map((f) => `${f.relativePath}\n`).join(''));
+  else if (ctx.json) ctx.out(`${toJson(files, ctx.jsonFormat)}\n`);
+  else if (!files.length) ctx.out(`No schema notes in ${folder}. Run tg init to install the code ontology, or add schema notes to ${folder}.\n`);
+  else ctx.out(files.map((f) => `${schemaFileLine(ctx.fmt, f)}\n`).join(''));
+  return EXIT_OK;
+}
+
+const filesCommand = command({
+  name: 'files',
+  summary: 'List the schema notes of the ontology, each with how many types and edge types it declares',
+  flags: { json: jsonFlag('pretty'), 'schema-folder': SCHEMA_FOLDER_FLAG, plain: PLAIN_FLAG },
+  exitCodes: {
+    [EXIT_OK]: 'schema files listed',
+    [EXIT_ERROR]: 'usage error or the schema folder cannot be loaded',
+  },
+  run: withOntology(runFiles),
+});
+
+/**
+ * `tg ontology types` and `tg ontology edgeTypes`: one declared name per line. `--plain` prints the same names in a
+ * format that never changes; `--json` the matching part of `tg ontology --json`.
+ */
+// @tg: implements:: [[openspec:tg-cli#Ontology type and edge type names]]
+// @tg: implements:: [[openspec:tg-cli#Plain output]]
+function runNames(part: 'types' | 'edgeTypes') {
+  return (ctx: Ctx, { set, folder }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; plain?: boolean }>): number => {
+    if (flags.get('plain') && ctx.json) {
+      ctx.err('--plain and --json cannot be used together\n');
+      return EXIT_ERROR;
+    }
+    const names = part === 'types' ? [...set.schemas.keys()] : [...set.edgeTypes.keys()];
+    if (flags.get('plain')) ctx.out(names.map((n) => `${n}\n`).join(''));
+    else if (ctx.json) ctx.out(`${toJson(ontologyJson(set, folder)[part], ctx.jsonFormat)}\n`);
+    else if (!names.length) ctx.out(`No ${part === 'types' ? 'types' : 'edge types'} declared in ${folder}.\n`);
+    else ctx.out(names.map((n) => `${part === 'types' ? ctx.fmt.nodeType(n) : ctx.fmt.edgeType(n)}\n`).join(''));
+    return EXIT_OK;
+  };
+}
+
+const typesCommand = command({
+  name: 'types',
+    summary: 'List the names of the types the ontology declares',
+  flags: { json: jsonFlag('pretty'), 'schema-folder': SCHEMA_FOLDER_FLAG, plain: PLAIN_FLAG },
+  exitCodes: {
+    [EXIT_OK]: 'type names listed',
+    [EXIT_ERROR]: 'usage error or the schema folder cannot be loaded',
+  },
+  run: withOntology(runNames('types')),
+});
+
+const edgeTypesCommand = command({
+  name: 'edgeTypes',
+  aliases: ['edgetypes'],
+  summary: 'List the names of the edge types the ontology declares',
+  flags: { json: jsonFlag('pretty'), 'schema-folder': SCHEMA_FOLDER_FLAG, plain: PLAIN_FLAG },
+  exitCodes: {
+    [EXIT_OK]: 'edge type names listed',
+    [EXIT_ERROR]: 'usage error or the schema folder cannot be loaded',
+  },
+  run: withOntology(runNames('edgeTypes')),
+});
 
 export interface OntologyFinding {
   kind: 'abstract-type' | 'unknown-type' | 'unknown-edge' | 'inverse-mismatch' | 'wrong-source' | 'wrong-target' | 'undeclared-property' | 'value-not-allowed' | 'missing-element' | 'too-many-elements' | 'missing-attribute' | 'attribute-value-not-allowed' | 'unclosed-element' | 'missing-section';
@@ -409,7 +513,7 @@ function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded,
 
 export const ontology = command({
   name: 'ontology',
-  summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder), or check written typed edges against it`,
+  summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder), list its schema files, types or edge types, or check written typed edges against it`,
   group: 'Ontology and schema',
   subCommands: {
     '': command({
@@ -441,6 +545,9 @@ export const ontology = command({
       },
       run: withOntology(runCheck),
     }),
+    files: filesCommand,
+    types: typesCommand,
+    edgeTypes: edgeTypesCommand,
   },
   noProject: true,
 });
