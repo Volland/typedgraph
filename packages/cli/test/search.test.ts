@@ -38,7 +38,7 @@ function fakeFetch(opts: { fail?: boolean } = {}) {
 async function tg(cwd: string, env: Record<string, string>, f: typeof fetch | undefined, ...args: string[]) {
   let out = '';
   let err = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env, fetch: f });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env, interactive: false, fetch: f });
   return { code, out, err };
 }
 
@@ -204,7 +204,7 @@ it('gives plain-word queries no exact tier', async () => {
 // @lat: [[tests/tg-search#Exact identifiers#Prompt hook]]
 it('puts exact identifier hits first in the prompt hook', async () => {
   let out = '';
-  const code = await run(['hook', 'claude', 'UserPromptSubmit'], { cwd: identProject(), out: (t) => (out += t), err: () => {}, env: {}, stdin: () => JSON.stringify({ prompt: 'packages/core/src/latmd/search.ts' }) });
+  const code = await run(['hook', 'claude', 'UserPromptSubmit'], { cwd: identProject(), out: (t) => (out += t), err: () => {}, env: {}, interactive: false, stdin: () => JSON.stringify({ prompt: 'packages/core/src/latmd/search.ts' }) });
   expect(code).toBe(0);
   const context = (JSON.parse(out) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput.additionalContext;
   const results = context.slice(context.indexOf('Search results for the user prompt'));

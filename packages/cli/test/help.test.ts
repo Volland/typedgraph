@@ -1023,7 +1023,7 @@ describe('colored help', () => {
     const restore = setMockTheme(PALETTE);
     try {
       let out = '';
-      const code = await run(['sync', '--help'], { cwd: process.cwd(), out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' } });
+      const code = await run(['sync', '--help'], { cwd: process.cwd(), out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' }, interactive: false });
       expect(code).toBe(0);
       expect(out).toContain(`${as('cliFlag', '--heading')} ${as('cliDefault', 'Relations')}`);
     } finally {
@@ -1104,7 +1104,7 @@ describe('colored help', () => {
       for (const args of [['--help'], ['check', '--help'], ['help', 'ontology']]) {
         const tg = async (...extra: string[]) => {
           let out = '';
-          const code = await run([...args, ...extra], { cwd: process.cwd(), out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' } });
+          const code = await run([...args, ...extra], { cwd: process.cwd(), out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' }, interactive: false });
           return { code, out };
         };
         const colored = await tg();

@@ -19,7 +19,7 @@ import '../src/commands/index.mjs';
 async function tgHelp(...words: string[]): Promise<{ code: number; out: string; err: string }> {
   const outs: string[] = [];
   const errs: string[] = [];
-  const io: Io = { cwd: mkdtempSync(join(tmpdir(), 'tg-topics-')), out: (t) => void outs.push(t), err: (t) => void errs.push(t), env: {} };
+  const io: Io = { cwd: mkdtempSync(join(tmpdir(), 'tg-topics-')), out: (t) => void outs.push(t), err: (t) => void errs.push(t), env: {}, interactive: false };
   const code = await run(['help', ...words], io);
   return { code, out: outs.join(''), err: errs.join('') };
 }

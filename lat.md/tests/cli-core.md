@@ -1,6 +1,6 @@
 ---
 type: Scenario
-openspec: ["tg-cli#Schema folder", "tg-cli#Templates folder", "tg-cli#Shell completion"]
+openspec: ["tg-cli#Schema folder", "tg-cli#Templates folder", "tg-cli#Shell completion", "tg-cli#Color override", "tg-cli#Interactive mode"]
 lat:
   require-code-mention: true
 ---
@@ -47,6 +47,26 @@ A command that reports findings exits 1, distinct from exit 2 for usage and inte
 ### No match
 
 Under `--json`, `section`, `refs`, `locate`, `expand`, `search` and `edges` print exactly one JSON document when nothing matches or a ref fails, and still exit 1.
+
+## Interactive mode
+
+How `--[no-]interactive` ([[cli#Interactive mode]]) overrides the host's guess whether a person is at the terminal, shown on the checklists of `tg init`.
+
+### Interactive forced off
+
+`--no-interactive` shows no checklist at a terminal and writes the defaults.
+
+### Interactive forced on
+
+`--interactive` shows the checklists where the host guessed no person is at the terminal but can prompt.
+
+### Last interactive option wins
+
+With both options the one written last decides, whatever the host guessed.
+
+### Interactive detected
+
+With neither option the host's guess decides.
 
 ## Help
 
@@ -334,19 +354,19 @@ Each section is listed by the bare file name without the title heading when that
 
 ### Bash script
 
-In bash the script completes commands, sub-commands after options with values, options, choice values after `--name `, `--name=` and a separator, escaped section ids, folders and files, and nothing for free text.
+In bash the script completes commands, sub-commands after options and their values, options (`--no-name` too), choice values after `--name `, `--name=` and a separator, escaped section ids, folders and files, and nothing for free text.
 
 ### Zsh script
 
-In zsh the script offers commands, sub-commands, options with descriptions, choice values after `--name ` and `--name=`, section ids and folders.
+In zsh the script offers commands, sub-commands after optional bools, options with descriptions (`--no-name` for an optional bool), choice values after `--name ` and `--name=`, section ids and folders.
 
 ### Fish script
 
-In fish the script completes commands, sub-commands, options, `--name=value` as a whole word, separated values, section ids and folders.
+In fish the script completes commands, sub-commands after optional bools, options and the `--no-name` of an optional bool, `--name=value` as a whole word, separated values, section ids and folders.
 
 ### PowerShell script
 
-In PowerShell the script completes commands, sub-commands and `--name=value`; the test runs only where `pwsh` is installed.
+In PowerShell the script completes commands, sub-commands after optional bools, options with the `--no-name` of an optional bool, and `--name=value`; the test runs only where `pwsh` is installed.
 
 ## Color opt-out
 
@@ -399,6 +419,22 @@ A terminal with `TERM=dumb`, without `TERM` (outside Windows) or with `NODE_DISA
 ### FORCE_COLOR beats NO_COLOR
 
 `FORCE_COLOR=1` colors even with `NO_COLOR` set, empty or not, and with output that is not a terminal, as in Node's `styleText`.
+
+## Color override
+
+How `--[no-]color` overrides the environment and the terminal check, described in [[cli#Color output]].
+
+### Color flag to a pipe
+
+`--color` colors output that is not a terminal.
+
+### Color flag beats the environment
+
+`--color` colors even with `NO_COLOR` set, empty or not, or `FORCE_COLOR` set to `0` or `false`.
+
+### Last color option wins
+
+With both options the one written last decides: `--color --no-color` is plain, `--no-color --color` colored.
 
 ## Colored findings
 

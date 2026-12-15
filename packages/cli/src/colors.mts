@@ -10,7 +10,8 @@ import pastelTheme from "./themes/pastel.json" with { type: "json" };
 import signalTheme from "./themes/signal.json" with { type: "json" };
 
 /**
- * Whether tg colors its output. `--no-color` turns it off whatever the environment says. Otherwise
+ * Whether tg colors its output. `--color` (true) turns it on and `--no-color` (false) off, whatever the environment
+ * says; the parser keeps the last of them written. Otherwise
  * this mirrors node:util `styleText` for stdout, through Node's own color-depth logic: a `FORCE_COLOR` that is
  * present decides alone (`''`, `1`, `true`, `2`, `3` color, `0` and `false` do not), even over `NO_COLOR`; without
  * it, any `NO_COLOR` (empty included) turns color off, and stdout must be an interactive terminal whose environment
@@ -18,8 +19,9 @@ import signalTheme from "./themes/signal.json" with { type: "json" };
  */
 // @tg: implements:: [[openspec:tg-cli#Color opt-out]]
 // @tg: implements:: [[openspec:tg-cli#Color by default]]
-export function shouldColorize(noColorFlag: boolean, isTTY: boolean, env: Record<string, string | undefined>): boolean {
-  if (noColorFlag) return false;
+// @tg: implements:: [[openspec:tg-cli#Color override]]
+export function shouldColorize(colorFlag: boolean | undefined, isTTY: boolean, env: Record<string, string | undefined>): boolean {
+  if (colorFlag !== undefined) return colorFlag;
   const forced = env.FORCE_COLOR !== undefined;
   // Any NO_COLOR, empty included, turns color off unless FORCE_COLOR is set; checked here because Node 26 ignores an empty one.
   if (!forced && env.NO_COLOR !== undefined) return false;

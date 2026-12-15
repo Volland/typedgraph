@@ -36,7 +36,8 @@ const VERSION_FLAG = flag({ kind: 'bool', description: 'print the version' });
 export const GLOBAL_FLAGS = flags({
   dir: { kind: 'string', placeholder: 'path', complete: 'dir', description: st`project root (default: nearest ${st.loc('lat.md/')}, ${st.loc('tg.md/')} or ${st.loc('.tg/')} above the cwd)` },
   json: { kind: 'bool', description: 'machine-readable output' },
-  'no-color': { kind: 'bool', description: 'disable color' },
+  interactive: { kind: 'optional-bool', description: 'ask questions in the terminal (default: when stdin and stdout are a terminal)' },
+  color: { kind: 'optional-bool', description: 'color output, over NO_COLOR and FORCE_COLOR (default: only at a terminal)' },
   theme: { kind: 'string', placeholder: 'name', default: 'default', suggestions: THEME_NAMES, description: st`color theme: ${THEME_NAMES.flatMap((n, i) => (i ? [', ', ...st.value(n)] : st.value(n)))} (default: ${st.default('default')}), or the path of a theme file (${st.loc('./my-theme.json')})` },
   verbose: { kind: 'bool', description: 'extra diagnostics' },
   version: VERSION_FLAG,
@@ -46,7 +47,7 @@ export const GLOBAL_FLAGS = flags({
 });
 
 /** Run the CLI; returns the exit code and never throws. */
-// @tg: implements:: [[openspec:tg-cli#Output and exit codes]]
+// @tg: implements:: [[openspec:tg-cli#Output and exit codes]] {reviewed: "fp:22f79f2d6cac"}
 export async function run(argv: string[], io: Io): Promise<number> {
   try {
     argv = expandGlobalAlias(argv);
@@ -64,7 +65,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
     if (!name || parsed.flags.get('help') || parsed.flags.get('h')) {
       const styles = themeStyles(parsed.flags.get('theme'), io);
       if (!styles) return EXIT_ERROR;
-      const fmt = createFormatter(styles, shouldColorize(parsed.flags.has('no-color'), io.isTTY === true, io.env));
+      const fmt = createFormatter(styles, shouldColorize(parsed.flags.get('color'), io.isTTY === true, io.env));
       // Words after the command select sub-commands while they match; the rest are its arguments.
       return printHelp(parsed.positionals, { ...io, fmt }, false);
     }
@@ -99,17 +100,22 @@ export async function run(argv: string[], io: Io): Promise<number> {
     }
     const styles = themeStyles(parsed.flags.get('theme'), io);
     if (!styles) return EXIT_ERROR;
-    const color = shouldColorize(parsed.flags.has('no-color'), io.isTTY === true, io.env);
+    const color = shouldColorize(parsed.flags.get('color'), io.isTTY === true, io.env);
+    // Prompts reach a command only when it is interactive: --[no-]interactive, else the host's guess.
+    const interactive = parsed.flags.get('interactive') ?? io.interactive;
+    const { ask, choose, select, ...rest } = io;
     const ctx: Ctx = {
-      ...io,
+      ...rest,
+      interactive,
       root: root ?? resolve(io.cwd),
       json: parsed.flags.get('json'),
       verbose: parsed.flags.get('verbose'),
       color,
       fmt: createFormatter(styles, color),
+      ...(interactive && ask ? { ask } : {}),
       // Pickers draw their own styling, so they get the same color decision as the command's output.
-      ...(io.choose ? { choose: (title, items) => io.choose!(title, items, { color }) } : {}),
-      ...(io.select ? { select: (title, items) => io.select!(title, items, { color }) } : {}),
+      ...(interactive && choose ? { choose: (title, items) => choose(title, items, { color }) } : {}),
+      ...(interactive && select ? { select: (title, items) => select(title, items, { color }) } : {}),
     };
     return await command.run(ctx, parsed.positionals.slice(runs + 1), parsed.flags);
   } catch (e) {

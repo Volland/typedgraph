@@ -644,10 +644,10 @@ const INIT_FLAGS = flags({
   'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
 });
 
-// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:5cf33fd8657a"}
+// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:86afac6cb460"}
 // @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:5cf33fd8657a"}
-// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:5cf33fd8657a"}
-// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:5cf33fd8657a"}
+// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:86afac6cb460"}
+// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:86afac6cb460"}
 export const init = command({
   name: 'init',
   group: SETUP_GROUP,
@@ -707,8 +707,8 @@ export const init = command({
       for (const n of notes) ctx.out(`Note: ${n}\n`);
       ctx.out(`Dry run: ${files} would change. Run tg init without --dry-run to apply.\n`);
     } else {
-      // Colors only for a person at a terminal; scripts get plain lines.
-      const [created, updated] = interactive ? ['\x1b[32m+ created\x1b[0m', '\x1b[33m~ updated\x1b[0m'] : ['+ created', '~ updated'];
+      // Colored as the rest of the output is (`Ctx.color`); scripts get plain lines.
+      const [created, updated] = ctx.color ? ['\x1b[32m+ created\x1b[0m', '\x1b[33m~ updated\x1b[0m'] : ['+ created', '~ updated'];
       for (const c of changes) ctx.out(`  ${c.before === null ? created : updated} ${c.path}\n`);
       for (const n of notes) ctx.out(`Note: ${n}\n`);
       ctx.out(`Wrote ${files}.\n`);
