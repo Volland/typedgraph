@@ -1,4 +1,4 @@
-import { BuiltinEngine, resultToJson, schemasFromGraph, type Graph, type JsonQueryResult, type SchemaSet } from '@typedgraph/core';
+import { BuiltinEngine, ONTOLOGY_MODES, queryView, resultToJson, schemaGraph, schemasFromGraph, type Graph, type JsonQueryResult, type OntologyMode, type SchemaSet } from '@typedgraph/core';
 import { EmbeddingError } from './vectors/provider.mjs';
 import type { Config } from './config.mjs';
 import { BackendUnavailable, type LadybugBackend } from './ladybug/backend.mjs';
@@ -38,7 +38,7 @@ const int = (o: Obj, k: string, def: number, min: number, max: number): number =
 // @lat: [[sidecar#Interfaces]]
 export class Ops {
   readonly engine: BuiltinEngine;
-  private schemaCache: { version: number; set: SchemaSet } | null = null;
+  private schemaCache: { version: number; set: SchemaSet; graph: Graph | null } | null = null;
 
   constructor(private readonly d: OpsDeps) {
     this.engine = new BuiltinEngine(d.graph, () => ({ maxPathDepth: d.config.maxPathDepth, timeoutMs: d.config.queryTimeoutMs, schemas: this.schemas() }));
@@ -47,21 +47,35 @@ export class Ops {
   /** The vault's ontology, reread when the graph changes, so inverse and symmetric edge types match from either end. */
   private schemas(): SchemaSet {
     const v = this.d.graph.version;
-    if (this.schemaCache?.version !== v) this.schemaCache = { version: v, set: schemasFromGraph(this.d.graph, this.d.config.schemaFolder) };
+    if (this.schemaCache?.version !== v) this.schemaCache = { version: v, set: schemasFromGraph(this.d.graph, this.d.config.schemaFolder), graph: null };
     return this.schemaCache.set;
   }
 
-  // @tg: implements:: [[openspec:sidecar-mcp-graphrag#Cypher query tool]]
-  // @tg: implements:: [[openspec:sidecar-service#Bounded request handling]]
-  // @tg: implements:: [[openspec:sidecar-service#Read-only query surface]]
-  // @tg: implements:: [[openspec:sidecar-service#Same semantics as the plugin]]
+  // @tg: implements:: [[openspec:sidecar-mcp-graphrag#Cypher query tool]] {reviewed: "fp:346ccec59564"}
+  // @tg: implements:: [[openspec:sidecar-service#Bounded request handling]] {reviewed: "fp:346ccec59564"}
+  // @tg: implements:: [[openspec:sidecar-service#Read-only query surface]] {reviewed: "fp:346ccec59564"}
+  // @tg: implements:: [[openspec:sidecar-service#Same semantics as the plugin]] {reviewed: "fp:346ccec59564"}
   async cypher(input: Obj): Promise<JsonQueryResult> {
     const query = str(input, 'query')!;
     const params = input.params && typeof input.params === 'object' && !Array.isArray(input.params) ? (input.params as Obj) : {};
-    return this.run(query, params, input.backend);
+    return this.run(query, params, input.backend, input.ontology);
   }
 
-  private async run(query: string, params: Obj, backend: unknown = 'builtin'): Promise<JsonQueryResult> {
+  /** The ontology as a graph, rebuilt with the schema set. */
+  private schemaGraph(): Graph {
+    const set = this.schemas();
+    return (this.schemaCache!.graph ??= schemaGraph(set));
+  }
+
+  // @tg: implements:: [[openspec:schema-graph#Ontology graph for agents]]
+  private async run(query: string, params: Obj, backend: unknown = 'builtin', ontology: unknown = 'off'): Promise<JsonQueryResult> {
+    if (ontology !== undefined && !ONTOLOGY_MODES.includes(ontology as OntologyMode)) throw new InputError('"ontology" must be "off", "join" or "only"');
+    if (ontology !== undefined && ontology !== 'off') {
+      if (backend !== undefined && backend !== 'builtin') throw new InputError('"ontology" needs the builtin backend; the Ladybug mirror holds the vault graph only');
+      const view = queryView(this.d.graph, this.schemas(), ontology as OntologyMode, this.schemaGraph());
+      const d = this.d;
+      return resultToJson(new BuiltinEngine(view, () => ({ maxPathDepth: d.config.maxPathDepth, timeoutMs: d.config.queryTimeoutMs, schemas: this.schemas() })).run(query, params));
+    }
     if (backend === undefined || backend === 'builtin') return resultToJson(this.engine.run(query, params));
     if (backend !== 'ladybug') throw new InputError('"backend" must be "builtin" or "ladybug"');
     const lb = this.d.ladybug();

@@ -1,4 +1,4 @@
-import { CypherError, mergeSchemas, type SchemaSet, type TypeSchema } from '@typedgraph/core';
+import { CypherError, mergeSchemas, type GraphView as GraphViewData, type OntologyMode, type SchemaSet, type TypeSchema } from '@typedgraph/core';
 import { applyFilters, collapseTargets, schemaInfo, isEmptyValue, nodeElement, removalTargets, typesOf, ViewFilters } from '@typedgraph/graph-ui';
 import { ItemView, Notice, Scope, TFile, setIcon, type WorkspaceLeaf } from 'obsidian';
 import type ObsigraphPlugin from '../main';
@@ -31,12 +31,12 @@ const MIN_DETAILS_WIDTH = 160;
  * Full-pane exploratory graph. With an empty query it shows the active note's
  * neighborhood; a node expands in place from the right-click menu or a long-press.
  */
-// @tg: implements:: [[visualization#Surfaces]] {since: "2026-10-03"}
+// @tg: implements:: [[visualization#Surfaces]] {since: "2026-10-03", reviewed: "fp:2c77d0a1dfb4"}
 // @lat: [[visualization#Surfaces]]
-// @tg: implements:: [[openspec:code-layer#Visible on demand]]
-// @tg: implements:: [[openspec:graph-view#Graph view leaf]]
-// @tg: implements:: [[visualization#Active note in queries]]
-// @tg: implements:: [[openspec:graph-view#Active file query parameter]]
+// @tg: implements:: [[openspec:code-layer#Visible on demand]] {reviewed: "fp:2c77d0a1dfb4"}
+// @tg: implements:: [[openspec:graph-view#Graph view leaf]] {reviewed: "fp:2c77d0a1dfb4"}
+// @tg: implements:: [[visualization#Active note in queries]] {reviewed: "fp:2c77d0a1dfb4"}
+// @tg: implements:: [[openspec:graph-view#Active file query parameter]] {reviewed: "fp:2c77d0a1dfb4"}
 export class GraphView extends ItemView {
   private renderer: GraphRenderer | null = null;
   private input!: HTMLTextAreaElement;
@@ -52,6 +52,8 @@ export class GraphView extends ItemView {
   private selection: { kind: 'node' | 'edge'; id: string } | null = null;
   private message!: HTMLElement;
   private query = '';
+  /** Which graph a query runs on: the vault, the vault joined with its ontology, or the ontology alone. */
+  private ontology: OntologyMode = 'off';
   private focus: string | null = null;
   private readonly expanded = new Set<string>();
   /** Nodes the user took out with "Remove from view" or "Collapse neighbors"; reset when the followed note or query changes. */
@@ -101,6 +103,15 @@ export class GraphView extends ItemView {
     }
     code.value = this.plugin.settings.codeMode;
     code.addEventListener('change', () => void this.plugin.setCodeMode(code.value === 'all' ? 'all' : code.value === 'annotated' ? 'annotated' : 'off'));
+    // @tg: implements:: [[openspec:schema-graph#Ontology graph in Obsidian]]
+    const ontology = bar.createEl('select', { attr: { 'aria-label': 'Ontology in the graph', title: 'Query the ontology as a graph: joined with the notes, or alone' } });
+    for (const [value, text] of [['off', 'Ontology: off'], ['join', 'Ontology: join'], ['only', 'Ontology: only']] as const) {
+      ontology.createEl('option', { value, text });
+    }
+    ontology.addEventListener('change', () => {
+      this.ontology = ontology.value === 'join' || ontology.value === 'only' ? ontology.value : 'off';
+      if (this.query) this.submit();
+    });
     const run = bar.createEl('button', { text: 'Run', cls: 'mod-cta' });
     run.addEventListener('click', () => this.submit());
 
@@ -147,13 +158,13 @@ export class GraphView extends ItemView {
       return;
     }
     this.message.setText('');
-    const graph = this.plugin.index.graph;
+    const graph = this.graph();
     let base: GraphElements;
 
     if (this.query) {
       let result;
       try {
-        result = this.plugin.index.engine.run(this.query, { activeFile: this.focus });
+        result = this.ontology === 'off' ? this.plugin.index.engine.run(this.query, { activeFile: this.focus }) : this.plugin.index.run(this.query, { activeFile: this.focus }, this.ontology);
       } catch (e) {
         if (!(e instanceof CypherError)) throw e;
         this.showError(`${e.message}${e.line > 0 ? ` (line ${e.line}, column ${e.column})` : ''}`);
@@ -189,6 +200,11 @@ export class GraphView extends ItemView {
     this.keepSelection(renderer, selected);
   }
 
+  /** The graph this view draws and queries: the vault's, or a view with its ontology when a query asks for it. */
+  private graph(): GraphViewData {
+    return this.query && this.ontology !== 'off' ? this.plugin.index.queryGraph(this.ontology) : this.plugin.index.graph;
+  }
+
   /** After a redraw: keep the selected element selected and its details current, or clear them if it is gone. */
   private keepSelection(renderer: GraphRenderer, sel: { kind: 'node' | 'edge'; id: string } | null): void {
     if (!sel) return this.showDetails(null);
@@ -206,7 +222,7 @@ export class GraphView extends ItemView {
     return id ? { kind: 'node', id } : null;
   }
 
-  // @tg: implements:: [[openspec:graph-view#Click to expand]]
+  // @tg: implements:: [[openspec:graph-view#Click to expand]] {reviewed: "fp:78739bf58376"}
   private ensureRenderer(): GraphRenderer {
     if (this.renderer) return this.renderer;
     this.body.empty();
@@ -214,7 +230,7 @@ export class GraphView extends ItemView {
     const expand = (id: string) => {
       this.expanded.add(id);
       // Expanding brings back neighbors taken out earlier.
-      for (const n of neighborhood(this.plugin.index.graph, id).nodes) this.removed.delete(n.id);
+      for (const n of neighborhood(this.graph(), id).nodes) this.removed.delete(n.id);
       this.refresh();
     };
     const collapse = (id: string) => this.take(collapseTargets(this.shown, id));
@@ -222,7 +238,7 @@ export class GraphView extends ItemView {
     // Option/Alt-click: expand when the note has neighbors that are not in the view, else collapse the ones that hang off it.
     const toggle = (id: string) => {
       const have = new Set(this.candidates.nodes.map((n) => n.id));
-      if (neighborhood(this.plugin.index.graph, id).nodes.some((n) => !have.has(n.id))) expand(id);
+      if (neighborhood(this.graph(), id).nodes.some((n) => !have.has(n.id))) expand(id);
       else collapse(id);
     };
     const renderer = new GraphRenderer(host, {
@@ -299,7 +315,7 @@ export class GraphView extends ItemView {
     return { forces: pick(o.forces, DEFAULT_FORCES), display: pick(o.display, DEFAULT_DISPLAY) };
   }
 
-  // @tg: implements:: [[openspec:graph-view#Details panel]]
+  // @tg: implements:: [[openspec:graph-view#Details panel]] {reviewed: "fp:7cb23686fc01"}
   private showDetails(selected: { kind: 'node' | 'edge'; id: string } | null): void {
     // The pane never goes blank while it is switched on: with nothing selected it shows the primary note.
     const sel = selected ?? this.primary();
@@ -307,7 +323,7 @@ export class GraphView extends ItemView {
     this.selection = sel;
     this.details.empty();
     if (!sel) return;
-    const graph = this.plugin.index.graph;
+    const graph = this.graph();
     let d: Details | null = null;
     const styler = this.plugin.makeStyler();
     const schemas = this.plugin.index.schemas();
@@ -474,14 +490,14 @@ export class GraphView extends ItemView {
   }
 
   /** A filter icon next to a property: opens the values of that property among the nodes of the same type. */
-  // @tg: implements:: [[openspec:graph-view#Graph view filters]] {since: "2026-10-24"}
+  // @tg: implements:: [[openspec:graph-view#Graph view filters]] {since: "2026-10-24", reviewed: "fp:147b14a32d0d"}
   private addFilterButton(th: HTMLElement, node: { id: string; labels: string[] }, prop: string): void {
     const active = typesOf(node).some((t) => this.filters.filteredProperties(t).includes(prop));
     const button = th.createEl('button', { cls: `obsigraph-prop-filter clickable-icon${active ? ' is-active' : ''}`, attr: { 'aria-label': `Filter nodes by ${prop}` } });
     setIcon(button, 'filter');
     button.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      const n = this.plugin.index.graph.node(node.id);
+      const n = this.graph().node(node.id);
       if (!n) return;
       showValueMenu({ x: ev.clientX, y: ev.clientY }, this.filterHost(), nodeElement(n), prop, () => this.showDetails(this.selection));
     });

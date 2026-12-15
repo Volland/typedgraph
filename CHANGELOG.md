@@ -117,8 +117,21 @@ Schemas export to and import from OWL 2, `.tg/config.json` sets how notes are pa
   - `tg schema import` is unchanged, since it creates the folder, and so are `tg check` and the other commands that do not read `Types/`.
 - **`tag` and `barrel` node shapes.** ([#41](https://github.com/Volland/typedgraph/pull/41)) The bundled ontologies draw **Change** (code ontology) as a `tag` and **Capability** (spec ontology) as a `barrel`, but neither was an accepted shape, so those nodes fell back to ellipses and `tg validate` warned about `Types/code-types.md` and `Types/spec-types.md`. Both are now valid shapes in schema notes, settings and style blocks, the VS Code PDF export draws them as vector paths, and the docs list all nine shapes.
 
+||||||| parent of 93fc92a (feat: Make the ontology queryable as a graph)
+## Unreleased
 ### Docs
 - New article, *The change loop*: `tg context`, `impact`, `drift`, `record`, `link`, `review` and the GitHub Action, with real output, why each exists and how to use it.
+
+### Added
+
+- **The ontology as a graph.** Every type, edge type, property, element, section and edge rule a schema note declares is now a node, typed by the new `schema` ontology in `ontologies/schema/` (`SchemaType`, `SchemaEdgeType`, `SchemaProperty`, ... with edges such as `subtype_of`, `has_property`, `allows_edge`, `edge_from`, `edge_to` and `inverse_of`).
+||||||| parent of ab22925 (feat: SchemaFile nodes with declared_by edges in the schema graph)
+- **The ontology as a graph.** Every type, edge type, property, element, section and edge rule a schema note declares is now a node, typed by the new `schema` ontology in `ontologies/schema/` (`SchemaType`, `SchemaEdgeType`, `SchemaProperty`, ... with edges such as `subtype_of`, `has_property`, `allows_edge`, `edge_from`, `edge_to` and `inverse_of`).
+  - `tg ontology cypher "<query>"` queries the ontology alone; `tg cypher --ontology` joins it to docs and code with an `instance_of` edge from each typed node to its type (`inferred: true` for supertypes).
+  - MCP: `tg_cypher` takes `ontology: "only" | "join"`; the sidecar's `cypher_query` and `POST /query` take `ontology: "off" | "join" | "only"`.
+  - Obsidian: `graph-query` blocks take `ontology: off | join | only`, and the graph view has an Ontology selector.
+  - VS Code: the graph panel has an Ontology scope and the command "Typed Graph: Open Ontology Graph".
+- **The ontology as a graph.** Every type, edge type, property, element, section and edge rule a schema note declares is now a node, typed by the new `schema` ontology in `ontologies/schema/` (`SchemaType`, `SchemaEdgeType`, `SchemaProperty`, ... with edges such as `subtype_of`, `has_property`, `allows_edge`, `edge_from`, `edge_to` and `inverse_of`). Each type and edge type points with `declared_by` (`rdfs:isDefinedBy`) at the `SchemaFile` that declares it.
 
 ## 0.37.1 — 2026-12-09
 ### Changed

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Ontology graph.** The graph panel has a third scope, Ontology, also opened by `Typed Graph: Open Ontology Graph`: it draws the workspace's ontology as a graph (types, edge types, properties, elements, sections and edge rules), capped and exported like the whole-project scope.
+
 ## 0.19.0
 
 Thanks to [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski) for the `.tg/config.json` support in this release.

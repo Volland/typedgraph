@@ -1,7 +1,8 @@
 import { mergeElements, neighborhood, projectElements, type GraphElements } from '@typedgraph/graph-ui';
 import type { Graph } from '@typedgraph/core';
+import type { GraphScope } from './export';
 
-export type GraphScope = 'file' | 'project';
+export type { GraphScope };
 
 export interface SessionView {
   elements: GraphElements;
@@ -20,10 +21,10 @@ export interface SessionView {
  * webview itself) the last file is kept. In the "project" scope: every node and edge, capped
  * at the limit, regardless of the active file.
  */
-// @tg: implements:: [[vscode#Graph webview]] {since: "2026-10-04"}
+// @tg: implements:: [[vscode#Graph webview]] {since: "2026-10-04", reviewed: "fp:74646f39eb62"}
 // @lat: [[vscode#Graph webview]]
-// @tg: implements:: [[openspec:vscode-extension#Graph webview]]
-// @tg: implements:: [[openspec:vscode-extension#Whole project graph]]
+// @tg: implements:: [[openspec:vscode-extension#Graph webview]] {reviewed: "fp:74646f39eb62"}
+// @tg: implements:: [[openspec:vscode-extension#Whole project graph]] {reviewed: "fp:74646f39eb62"}
 export class GraphSession {
   private readonly expanded = new Set<string>();
   private current: string | null = null;
@@ -32,6 +33,8 @@ export class GraphSession {
   constructor(
     private readonly graph: () => Graph,
     private readonly limit: () => number = () => 2000,
+    /** The ontology as a graph, for the "ontology" scope. */
+    private readonly ontology: () => Graph | null = () => null,
   ) {}
 
   get scope(): GraphScope {
@@ -53,6 +56,13 @@ export class GraphSession {
 
   view(active: string | null): SessionView {
     const limit = this.limit();
+    if (this.mode === 'ontology') {
+      // @tg: implements:: [[openspec:schema-graph#Ontology graph in VS Code]]
+      const g = this.ontology();
+      if (!g) return { elements: { nodes: [], edges: [] }, scope: 'ontology', total: 0, omitted: 0, limit };
+      const p = projectElements(g, limit);
+      return { elements: p.elements, scope: 'ontology', total: p.total, omitted: p.omitted, limit };
+    }
     if (this.mode === 'project') {
       const p = projectElements(this.graph(), limit);
       return { elements: p.elements, scope: 'project', total: p.total, omitted: p.omitted, limit };

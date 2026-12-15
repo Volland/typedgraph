@@ -78,3 +78,7 @@ The MCP server identifies as `typed-graph` with the sidecar package version, bot
 ## Stdio mode
 
 The built `server.mjs --stdio` serves the same three tools over stdio without a token or HTTP listener.
+
+## Cypher tool queries the ontology
+
+`cypher_query` with `ontology: "only"` lists the built-in types from the schema graph, `"join"` still finds the notes, and `"only"` on the Ladybug backend is an error naming the builtin backend. See [[schema-graph#Hosts]].

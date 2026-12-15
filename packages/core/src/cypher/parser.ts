@@ -634,6 +634,7 @@ class Parser {
         return { k: 'param', name: t.value };
       case 'escaped':
         if (this.isP('{', 1)) throw unsupported('Map projections', t);
+        if (this.isP('(', 1)) return this.parseCall();
         this.next();
         return { k: 'var', name: t.value, line: t.line, column: t.column };
       case 'punct':

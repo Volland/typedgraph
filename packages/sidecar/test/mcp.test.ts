@@ -126,6 +126,20 @@ describe('MCP server', () => {
     expect(r.structuredContent.rows).toEqual([['Alice Liddell'], ['Bob Builder'], ['Carol Cook']]);
   });
 
+  // @tg: verifies:: [[tests/mcp-graphrag#Cypher tool queries the ontology]] {level: unit}
+  // @lat: [[tests/mcp-graphrag#Cypher tool queries the ontology]]
+  // @tg: verifies:: [[openspec:schema-graph#Ontology graph for agents#Sidecar tool]]
+  it('queries the ontology as a graph, and refuses it on the Ladybug backend', async () => {
+    const r = await call('cypher_query', { query: 'MATCH (t:SchemaType {builtin: true}) RETURN t.name ORDER BY t.name', ontology: 'only' });
+    expect(r.isError).toBeFalsy();
+    expect(r.structuredContent.rows).toEqual([['CodeFile'], ['CodeSymbol'], ['Section']]);
+    const joined = await call('cypher_query', { query: 'MATCH (n:Person) RETURN count(n) AS c', ontology: 'join' });
+    expect(joined.structuredContent.rows).toEqual([[4]]);
+    const lb = await call('cypher_query', { query: 'MATCH (t:SchemaType) RETURN t', ontology: 'only', backend: 'ladybug' });
+    expect(lb.isError).toBe(true);
+    expect(lb.content[0]!.text).toMatch(/builtin backend/);
+  });
+
   // @tg: verifies:: [[tests/mcp-graphrag#Cypher tool rejects writes]] {since: "2026-10-03", level: unit}
   // @lat: [[tests/mcp-graphrag#Cypher tool rejects writes]]
   // @tg: verifies:: [[openspec:sidecar-mcp-graphrag#Cypher query tool#Write query]]

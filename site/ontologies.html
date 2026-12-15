@@ -71,6 +71,7 @@
       <button type="button" role="tab" data-onto="team" aria-selected="false">Team</button>
       <button type="button" role="tab" data-onto="agents" aria-selected="false">Prompts and agents</button>
       <button type="button" role="tab" data-onto="okf" aria-selected="false">OKF</button>
+      <button type="button" role="tab" data-onto="schema" aria-selected="false">Schema</button>
     </div>
     <div class="map-canvas" id="map-canvas" role="img" aria-label="Map of the types of the selected ontology and the links allowed between them"></div>
     <p class="map-note" id="map-note"></p>
@@ -167,6 +168,19 @@
           <a class="btn primary" href="ontologies/okf.zip" download>Download vault (.zip)</a>
           <a class="btn" href="ontologies/okf/OKF.md" download>Schema note (.md)</a>
           <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/okf">GitHub</a>
+        </div>
+      </div>
+      <div class="card onto" id="schema">
+        <h3>Schema</h3>
+        <p>The ontology itself as a graph: every type, edge type, property, element, section and edge rule a schema note declares is a node. <code>tg ontology cypher</code> queries it, and <code>tg cypher --ontology</code> joins it to your notes with an <code>instance_of</code> edge from each note to its type.</p>
+        <p class="chips"><strong>8 types</strong> <span class="tag">SchemaDeclaration</span> <span class="tag">SchemaType</span> <span class="tag">SchemaEdgeType</span> <span class="tag">SchemaProperty</span> <span class="tag">SchemaElement</span> <span class="tag">SchemaSection</span> <span class="tag">SchemaEdgeRule</span> <span class="tag">SchemaFile</span></p>
+        <p class="chips"><strong>14 edge types</strong> <span class="tag">subtype_of</span> <span class="tag">has_property</span> <span class="tag">has_attribute</span> <span class="tag">has_element</span> <span class="tag">has_section</span> <span class="tag">element_type</span> <span class="tag">allows_edge</span> <span class="tag">rule_edge_type</span> <span class="tag">rule_target</span> <span class="tag">edge_from</span> <span class="tag">edge_to</span> <span class="tag">inverse_of</span> <span class="tag">declared_by</span> <span class="tag">instance_of</span></p>
+        <p class="asks"><em>It answers:</em> Which types require an owner? What may a Decision link to? Which notes lack an edge their type requires?</p>
+        <p><a href="#map-schema" data-map="schema">See its map ↑</a></p>
+        <div class="buttons">
+          <a class="btn primary" href="ontologies/schema.zip" download>Download vault (.zip)</a>
+          <a class="btn" href="ontologies/schema/schema-types.md" download>Schema note (.md)</a>
+          <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/schema">GitHub</a>
         </div>
       </div>
     </div>

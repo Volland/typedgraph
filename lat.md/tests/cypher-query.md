@@ -39,6 +39,10 @@ A variable-length relationship variable such as `rs` in `-[rs:knows*1..2]->` is 
 
 Malformed queries and undefined variables fail as syntax errors carrying line and column.
 
+## Backtick-escaped names
+
+Variables, labels, relationship types, property keys, map keys, aliases, path variables, function names and parameters may be written in backticks; a doubled backtick stands for one, and an empty name is a syntax error.
+
 ## Column kinds reported
 
 Each column is reported as node, relationship or scalar from the query itself, so kinds are known even when no rows match.

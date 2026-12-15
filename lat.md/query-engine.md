@@ -24,6 +24,7 @@ Parsed by [[packages/core/src/cypher/parser.ts#parseQuery]] and executed by [[pa
 - Functions: `id`, `type`, `labels`, `keys`, `properties`, `startNode`, `endNode`, string helpers, `size`, `coalesce`, conversions, numeric helpers, `head`, `last`, `reverse`, `length`, `nodes`, `relationships`.
 - Aggregates: `count` (incl. `count(*)`), `sum`, `avg`, `min`, `max`, `collect`, each with optional `DISTINCT`; non-aggregate items are grouping keys; nulls ignored; empty input without keys yields 0, 0, null, null, null, []. Aggregates are rejected in `WHERE`.
 - Built-in properties: `n.stub`, `r.id`, `r.sign`.
+- Names: any variable, label, relationship type, property or map key, alias, function or parameter name may be escaped in backticks (`` `my label` ``, `` $`my param` ``), as in LadybugDB; a doubled backtick stands for one, a name may span lines, and an empty `` `` `` is a syntax error. Lexed by [[packages/core/src/cypher/lexer.ts#lex]].
 
 Write clauses fail as read-only. Valid openCypher outside this list fails with kind `unsupported` and a message naming the construct (`... is not supported by the built-in engine`): `UNWIND`, `UNION`, `CALL`, `LOAD CSV`, `USE`, `CASE`, `=~`, list slicing, `shortestPath`, unsupported aggregates and unknown functions, list and pattern comprehensions, map projections (`n {.title}`), pattern predicates (`WHERE (a)-->(b)`) and `EXISTS {}`, `COUNT {}` and `COLLECT {}` subqueries. Only malformed text is a `syntax` error. Errors carry line and column. The message does not point at Ladybug; on `backend: ladybug` such queries run there untranslated (see [[ladybug-mirror#Query translation]]).
 
@@ -37,7 +38,7 @@ With `ExecOptions.schemas`, [[packages/core/src/cypher/exec.ts#execute]] runs on
 
 A `graph-query` fenced block holds a header of options followed by the Cypher text.
 
-Header options are `view` (`auto`, `table` or `graph`), `columns` (comma-separated names to show), `height` (graph height in pixels, 100 to 4000, default 360), `backend` (`builtin` or `ladybug`, overriding the plugin default), `code` (`show` or `hide` source-code nodes of the code layer in graph results) and `node.<Type>` or `edge.<type>` styling. An unknown option or invalid value is reported with its line.
+Header options are `view` (`auto`, `table` or `graph`), `columns` (comma-separated names to show), `height` (graph height in pixels, 100 to 4000, default 360), `backend` (`builtin` or `ladybug`, overriding the plugin default), `code` (`show` or `hide` source-code nodes of the code layer in graph results), `ontology` (`off`, `join` or `only`: query the vault joined with its ontology as a graph, or the ontology alone, on the builtin engine, see [[schema-graph]]) and `node.<Type>` or `edge.<type>` styling. An unknown option or invalid value is reported with its line.
 
 The query may refer to the note holding the block with `{{name}}` variables, replaced by Cypher literals before parsing: `path`, `name`, `title`, `folder`, `extension` and frontmatter as `fm.<property>`. Unresolved names become `null`; nothing is evaluated. See [[packages/plugin/src/query/variables.ts#substituteVariables]].
 
