@@ -1,6 +1,7 @@
 import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, isSchemaNote, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, st, styledMessage, type StyledPart, type StyledText } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, PLAIN_FLAG, register, type Ctx, toJson } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
+import { ONTOLOGY_GROUP } from '../cli/groups.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { exportCommand, importCommand, readSchemaNotes } from './schema.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
@@ -518,7 +519,7 @@ export const ontology = command({
   name: 'ontology',
   aliases: ['schema'],
   summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder), list its schema files, types or edge types, check written typed edges against it, or exchange it with RDF tools as SHACL`,
-  group: 'Ontology and schema',
+  group: ONTOLOGY_GROUP,
   subCommands: {
     '': command({
       name: '',
