@@ -12,7 +12,7 @@ This directory defines the high-level concepts, business logic, and architecture
 - [[cli]] — `tg` CLI: lat.md replacement, annotations, code layer, OpenSpec trace, vault integration
 - [[asciidoc]] — AsciiDoc notes: properties in comments, typed edges, sections, links and host support
 - [[okf]] — Open Knowledge Format: reading bundles, OKF export and conformance check
-- [[rdf]] — RDF interop: the open Typed Graph Schema spec, identifiers and `tgs:` annotations shared by both exports, `tg schema` commands
+- [[rdf]] — RDF interop: the open Typed Graph Schema spec, identifiers and `tgs:` annotations shared by both exports, `tg ontology export` and `tg ontology import` commands
 - [[shacl]] — SHACL export and import of schema notes
 - [[owl]] — OWL 2 export and import of schema notes, with their decisions and loss reports
 - [[owl-constraints]] — W3C OWL 2 rules the OWL export must respect: OWL 2 DL and open-world semantics

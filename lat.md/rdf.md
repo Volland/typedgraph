@@ -4,7 +4,7 @@ openspec: [tgs-spec]
 ---
 # RDF Interop
 
-How Typed Graph schemas reach the RDF world: the open Typed Graph Schema specification, the identifiers and annotations that [[shacl]] and [[owl]] share, and the `tg schema` commands that run both.
+How Typed Graph schemas reach the RDF world: the open Typed Graph Schema specification, the identifiers and annotations that [[shacl]] and [[owl]] share, and the `tg ontology export` and `tg ontology import` commands that run both.
 
 The schema format itself is described in [[graph-model#Schema notes]].
 

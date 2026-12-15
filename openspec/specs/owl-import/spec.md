@@ -7,10 +7,10 @@ TBD - created by archiving change add-owl-import. Update Purpose after archive.
 ## Requirements
 
 ### Requirement: Import OWL into schema notes
-The system SHALL import an OWL 2 ontology in Turtle into schema notes, from the CLI (`tg schema import <file.ttl> --format owl [--vault dir] [--schema-folder Types] [--base iri] [--layout auto|per-type|single] [--into name] [--force]`) and from the plugin command "Import OWL ontology". It SHALL place the declarations as the SHACL import does: grouped by `tgs:note`, one note per type, or all in one note (`Ontology` unless `--into` names another), rewriting only the schema keys of existing notes and never deleting a note. It SHALL declare only the prefixes that an imported identifier uses.
+The system SHALL import an OWL 2 ontology in Turtle into schema notes, from the CLI (`tg ontology import <file.ttl> --format owl [--vault dir] [--schema-folder Types] [--base iri] [--layout auto|per-type|single] [--into name] [--force]`) and from the plugin command "Import OWL ontology". It SHALL place the declarations as the SHACL import does: grouped by `tgs:note`, one note per type, or all in one note (`Ontology` unless `--into` names another), rewriting only the schema keys of existing notes and never deleting a note. It SHALL declare only the prefixes that an imported identifier uses.
 
 #### Scenario: Import from the CLI as OWL
-- **WHEN** the user exports a vault as OWL and runs `tg schema import ontology.ttl --format owl` in an empty vault
+- **WHEN** the user exports a vault as OWL and runs `tg ontology import ontology.ttl --format owl` in an empty vault
 - **THEN** the schema notes are created with the same declarations and bodies, the output ends with "Loss report: everything was imported." and the command exits 0
 - **AND** an ontology from another tool imports with `--layout single` into `Types/Ontology.md`, and an unknown format exits 2
 

@@ -79,7 +79,7 @@ For every conformance example, the classes and property paths of the SHACL expor
 
 ## Export from the CLI as OWL
 
-`tg schema export --format owl` writes the ontology, named by `--ontology-iri` or after `--base`, and prints the loss report or returns it as `losses`.
+`tg ontology export --format owl` writes the ontology, named by `--ontology-iri` or after `--base`, and prints the loss report or returns it as `losses`.
 
 The ontology is labelled with the schema folder. `--ontology-version-iri` sets `owl:versionIRI`. Unknown formats are rejected, and a SHACL export ignores both ontology options.
 

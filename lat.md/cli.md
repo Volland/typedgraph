@@ -242,7 +242,7 @@ So people and agents use the same names, and any host can create typed notes fro
 
 ### Schema folder required
 
-With no schema notes, `tg cypher`, `tg schema export` and `tg ontology` exit 2 and `tg validate` and `tg ontology check` report a `missing-ontology` error, all with one "No ontology declared" message.
+With no schema notes, `tg cypher`, `tg ontology export` and `tg ontology` exit 2 and `tg validate` and `tg ontology check` report a `missing-ontology` error, all with one "No ontology declared" message.
 
 - motivated_by:: [[cli#Code ontology]] {weight: primary, since: "2026-11-26", note: "an empty or misspelled schema folder used to look like a clean result"}
 
