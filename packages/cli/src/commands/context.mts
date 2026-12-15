@@ -1,18 +1,19 @@
-import { command, EXIT_ERROR, EXIT_OK, register, TRACEABILITY_GROUP } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, TRACEABILITY_GROUP, formatFlag, outputFormat, toJson, jsonFlag } from '../cli.mjs';
 import { computeContext, contextMarkdown, ContextInputError, type Context } from '../context.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { st } from '../cli/styling.mjs';
 
-// @tg: implements:: [[openspec:tg-context#Context command]] {reviewed: "fp:0bcfcba9cb30"}
+// @tg: implements:: [[openspec:tg-context#Context command]] {reviewed: "fp:99e7e00097d8"}
 export const context = command({
   name: 'context',
   group: TRACEABILITY_GROUP,
   summary: 'Show the intent that binds code: requirements, decisions, constraints, debt, tests and owners, ranked, cited and cut to a token budget',
   args: [{ name: 'target', kind: 'string', variadic: true, complete: ['file', 'section'], description: 'a file, path#symbol, lat.md section or spec requirement' }],
   flags: {
+    json: jsonFlag('pretty'),
     since: { kind: 'string', placeholder: 'ref', description: st`use the declarations changed since the merge base of ${st.placeholder('<ref>')} and HEAD` },
     budget: { kind: 'int', placeholder: 'tokens', description: st`estimated tokens to fill, four characters each (default: ${st.default('1500')})` },
-    format: { kind: 'choice', choices: ['md', 'json'], description: st`${st.default('md')} (default) or ${st.value('json')}` },
+    format: formatFlag(['md', 'json'], st`${st.default('md')} (default) or ${st.value('json')}`),
     episodes: { kind: 'int', placeholder: 'n', description: st`cached agent episodes that edited the target to add last, when sessions are enabled (default: ${st.default('3')}; ${st.value('0')} turns them off)` },
   },
   exitCodes: {
@@ -20,6 +21,7 @@ export const context = command({
     [EXIT_ERROR]: 'usage error, or a target or symbol that does not exist',
   },
   run(ctx, args, flags) {
+    const [format, jsonFormat] = outputFormat(ctx, flags.get('format'), 'md');
     let project: Project;
     try {
       project = new Project(ctx.root);
@@ -52,8 +54,7 @@ export const context = command({
       }
       throw e;
     }
-    const json = ctx.json || flags.get('format') === 'json';
-    ctx.out(json ? `${JSON.stringify(c, null, 2)}\n` : contextMarkdown(c, c.targets));
+    ctx.out(format === 'json' ? `${toJson(c, jsonFormat)}\n` : contextMarkdown(c, c.targets));
     return EXIT_OK;
   },
 });

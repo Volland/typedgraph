@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@typedgraph/core';
 import { exportOwl, importOwl, type OwlImport } from '@typedgraph/core/src/owl.js';
 import { exportShacl, importShacl, planImport, type ExistingNote, type ShaclImport } from '@typedgraph/core/src/shacl.js';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, register, type Command, type Ctx, type FlagInfo, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
@@ -12,12 +12,12 @@ import { missingOntology, readSchemaNotes } from '../schema-folder.mjs';
 export { readSchemaNotes };
 
 
-// @tg: implements:: [[rdf#Commands]] {since: "2026-10-06"}
+// @tg: implements:: [[rdf#Commands]] {since: "2026-10-06", reviewed: "fp:d3228066fe49"}
 // @lat: [[rdf#Commands]]
-// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]] {reviewed: "fp:edfb2ff2fe18"}
-// @tg: implements:: [[openspec:owl-export#Export schemas as OWL]]
-// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:edfb2ff2fe18"}
-// @tg: implements:: [[openspec:tg-cli#Schema folder required]]
+// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]] {reviewed: "fp:d3228066fe49"}
+// @tg: implements:: [[openspec:owl-export#Export schemas as OWL]] {reviewed: "fp:d3228066fe49"}
+// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:d3228066fe49"}
+// @tg: implements:: [[openspec:tg-cli#Schema folder required]] {reviewed: "fp:d3228066fe49"}
 function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const format = flags.get('format') ?? 'shacl';
   const noOntology = missingOntology(vault, folder);
@@ -36,7 +36,7 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
   writeFileSync(out, ttl);
   const counts = { types: set.schemas.size, edgeTypes: set.edgeTypes.size };
   if (ctx.json) {
-    ctx.out(`${JSON.stringify({ out, format, ...counts, diagnostics: set.diagnostics, ...(owl ? { losses: owl.losses } : {}) }, null, 2)}\n`);
+    ctx.out(`${toJson({ out, format, ...counts, diagnostics: set.diagnostics, ...(owl ? { losses: owl.losses } : {}) }, ctx.jsonFormat)}\n`);
     return EXIT_OK;
   }
   const lines =
@@ -55,12 +55,12 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
   return EXIT_OK;
 }
 
-// @tg: implements:: [[rdf#Commands]] {since: "2026-10-06"}
+// @tg: implements:: [[rdf#Commands]] {since: "2026-10-06", reviewed: "fp:bcb09985668d"}
 // @lat: [[rdf#Commands]]
-// @tg: implements:: [[openspec:shacl-interop#Drop report]]
-// @tg: implements:: [[owl#Import]] {since: "2026-12-11"}
-// @tg: implements:: [[openspec:owl-import#Import OWL into schema notes]]
-// @tg: implements:: [[openspec:owl-import#Import loss report]]
+// @tg: implements:: [[openspec:shacl-interop#Drop report]] {reviewed: "fp:bcb09985668d"}
+// @tg: implements:: [[owl#Import]] {since: "2026-12-11", reviewed: "fp:bcb09985668d"}
+// @tg: implements:: [[openspec:owl-import#Import OWL into schema notes]] {reviewed: "fp:bcb09985668d"}
+// @tg: implements:: [[openspec:owl-import#Import loss report]] {reviewed: "fp:bcb09985668d"}
 function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, flags: ParsedFlags<typeof IMPORT_FLAGS>): number {
   const file = resolve(ctx.cwd, fileArg);
   if (!existsSync(file)) {
@@ -90,7 +90,7 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
   const code = plan.conflicts.length ? EXIT_FINDINGS : EXIT_OK;
   if (ctx.json) {
     const report = 'losses' in imp ? { losses: imp.losses } : { dropped: imp.dropped };
-    ctx.out(`${JSON.stringify({ file, types: imp.types.length, edgeTypes: imp.edgeTypes.length, writes: plan.writes.map(({ text: _t, ...w }) => w), unchanged: plan.unchanged, conflicts: plan.conflicts, warnings: plan.warnings, ...report }, null, 2)}\n`);
+    ctx.out(`${toJson({ file, types: imp.types.length, edgeTypes: imp.edgeTypes.length, writes: plan.writes.map(({ text: _t, ...w }) => w), unchanged: plan.unchanged, conflicts: plan.conflicts, warnings: plan.warnings, ...report }, ctx.jsonFormat)}\n`);
     return code;
   }
   const lines = [`Imported ${imp.types.length} type${imp.types.length === 1 ? '' : 's'} and ${imp.edgeTypes.length} edge type${imp.edgeTypes.length === 1 ? '' : 's'} from ${relative(ctx.cwd, file)}.`];
@@ -124,6 +124,7 @@ const BASE_FLAGS = flags({
 });
 
 const EXPORT_FLAGS = flags({
+  json: jsonFlag('pretty'),
   format: { kind: 'choice', choices: ['shacl', 'owl'], default: 'shacl', description: 'export format', errorMessage: (v) => `unknown format "${v}"; expected shacl or owl` },
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
@@ -133,6 +134,7 @@ const EXPORT_FLAGS = flags({
 });
 
 const IMPORT_FLAGS = flags({
+  json: jsonFlag('pretty'),
   format: { kind: 'choice', choices: ['shacl', 'owl'], default: 'shacl', description: 'import format: SHACL shapes or an OWL ontology', errorMessage: (v) => `unknown format "${v}"; expected shacl or owl` },
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,

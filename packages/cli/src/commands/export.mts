@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, sym
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@typedgraph/core';
 import { existingDocsDir } from '../root.mjs';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, SETUP_GROUP } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, SETUP_GROUP, jsonFlag } from '../cli.mjs';
 import { formatFinding } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
 import { readOkfNotes } from '../okf.mjs';
@@ -35,9 +35,9 @@ function verify(out: string): Finding[] {
 
 
 /** Write an OKF v0.2 bundle into `out`, copy embedded attachments, then verify it with the OKF check. */
-// @tg: implements:: [[okf#Export]] {since: "2026-10-06"}
+// @tg: implements:: [[okf#Export]] {since: "2026-10-06", reviewed: "fp:82cd03d89003"}
 // @lat: [[okf#Export]]
-// @tg: implements:: [[openspec:okf-compat#OKF change report]]
+// @tg: implements:: [[openspec:okf-compat#OKF change report]] {reviewed: "fp:82cd03d89003"}
 function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const { notes, others } = readOkfNotes(base);
   if (!notes.length) {
@@ -56,7 +56,7 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
   }
   const errors = checkOkf(readOkfNotes(out).notes).filter((f) => f.severity === 'error');
   if (ctx.json) {
-    ctx.out(`${toJson({ out, format: 'okf', files: files.length, attachments: attachments.length, report, errors })}\n`);
+    ctx.out(`${toJson({ out, format: 'okf', files: files.length, attachments: attachments.length, report, errors }, ctx.jsonFormat)}\n`);
     return errors.length ? EXIT_FINDINGS : EXIT_OK;
   }
   const lines = [`Exported ${notes.length} notes to ${relative(ctx.cwd, out) || '.'} as an OKF v0.2 bundle (${files.length} files${attachments.length ? `, ${attachments.length} attachments` : ''}).`, ''];
@@ -74,6 +74,7 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
 }
 
 const EXPORT_FLAGS = flags({
+  json: jsonFlag('pretty'),
   format: { kind: 'choice', choices: ['lat', 'okf'], default: 'lat', description: st`a lat.md folder or an OKF bundle (default: ${st.default('lat')})`, errorMessage: (v) => `unknown format "${v}"; expected lat or okf` },
   vault: VAULT_FLAG,
   folder: { kind: 'string', placeholder: 'sub', description: 'export only this subfolder of the vault' },
@@ -82,8 +83,8 @@ const EXPORT_FLAGS = flags({
   title: { kind: 'string', placeholder: 'title', description: st`${st.value('okf')}: title of the bundle` },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:023a5cd7117a"}
-// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:023a5cd7117a"}
+// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:baf9ae8ee56d"}
+// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:baf9ae8ee56d"}
 export const exportCmd = command({
   name: 'export',
   group: SETUP_GROUP,
@@ -136,7 +137,7 @@ export const exportCmd = command({
     }
     const findings = verify(out);
     if (ctx.json) {
-      ctx.out(`${JSON.stringify({ out, files: files.length, report, findings }, null, 2)}\n`);
+      ctx.out(`${toJson({ out, files: files.length, report, findings }, ctx.jsonFormat)}\n`);
       return findings.length ? EXIT_FINDINGS : EXIT_OK;
     }
     const lines = [`Exported ${notes.length} notes to ${relative(ctx.cwd, join(out, 'lat.md')) || 'lat.md'} (${files.length} files).`, ''];

@@ -41,12 +41,14 @@ export interface CompletionModel {
   nodes: CompletionNode[];
   /**
    * Options that take a value, per top-level command ('' for the global options), with what completes the value.
-   * The words are walked with these, so an option before a sub-command's name does not hide it.
+   * The words are walked with these, so an option before a sub-command's name does not hide it. An `attached`
+   * option (a `choice-bool`, such as `--json[=<format>]`) takes its value only after `=` (`--json=minify`): its values
+   * complete there, and the word after it is never its value.
    */
-  values: { top: string; name: string; spec: ValueSpec }[];
+  values: { top: string; name: string; spec: ValueSpec; attached?: true }[];
 }
 
-const takesValue = (info: FlagInfo): boolean => info.kind === 'string' || info.kind === 'choice' || info.kind === 'int';
+const takesValue = (info: FlagInfo): boolean => info.kind === 'string' || info.kind === 'choice' || info.kind === 'int' || info.kind === 'choice-bool';
 
 /** Every name an option is written with, as typed: `-h`, `--help`, and `--no-name` for an optional-bool. */
 function optionNames(name: string, info: FlagInfo): string[] {
@@ -56,7 +58,7 @@ function optionNames(name: string, info: FlagInfo): string[] {
 
 function valueSpec(info: FlagInfo | ArgInfo, commandNames: readonly string[]): ValueSpec {
   const complete = info.complete === undefined ? [] : typeof info.complete === 'string' ? [info.complete] : [...info.complete];
-  const values = [...(info.kind === 'choice' ? (info.choices ?? []) : (info.suggestions ?? [])), ...(complete.includes('command') ? commandNames : [])];
+  const values = [...(info.kind === 'choice' || info.kind === 'choice-bool' ? (info.choices ?? []) : (info.suggestions ?? [])), ...(complete.includes('command') ? commandNames : [])];
   return { values, kinds: complete.filter((k): k is ValueSpec['kinds'][number] => k !== 'command'), separator: info.separator ?? '' };
 }
 
@@ -121,7 +123,7 @@ export function completionModel(commands: readonly Command[], globalFlags: Recor
   const values = (top: string, flags: Record<string, FlagInfo>): CompletionModel['values'] =>
     Object.entries(flags)
       .filter(([, info]) => takesValue(info))
-      .map(([name, info]) => ({ top, name: optionNames(name, info)[0]!, spec: valueSpec(info, commandNames) }));
+      .map(([name, info]) => ({ top, name: optionNames(name, info)[0]!, spec: valueSpec(info, commandNames), ...(info.kind === 'choice-bool' ? { attached: true as const } : {}) }));
   return {
     nodes,
     values: [...commands.flatMap((c) => names(c.name, c).flatMap(({ name }) => values(name, treeFlags(c)))), ...values('', globalFlags)],
@@ -132,6 +134,14 @@ export function completionModel(commands: readonly Command[], globalFlags: Recor
 function specWord(spec: ValueSpec): string {
   const kinds = spec.kinds.map((k) => ({ file: 'f', dir: 'd', section: 's' })[k]).join('');
   return `${kinds}|${spec.separator}|${spec.values.join(' ')}`;
+}
+
+/**
+ * The spec word of an option value for the scripts: `specWord`, with `=` among the kinds when the option takes its
+ * value only after `=` (`--json=minify`), so the scripts never read the next word as its value.
+ */
+function valueWord(v: CompletionModel['values'][number]): string {
+  return `${v.attached ? '=' : ''}${specWord(v.spec)}`;
 }
 
 /** Argument specs of a node, the last starred when it repeats. */
@@ -197,9 +207,10 @@ function bashScript(model: CompletionModel, version: string): string {
     '}',
     '',
     '# What completes the value of option $2 under command $1; fails when the option takes none.',
+    '# A spec whose kinds hold = is a value written only after = (--json=minify).',
     '__tg_value() {',
     '  case "$1 $2" in',
-    cases(model.values.map((v) => [v.top ? sq(`${v.top} ${v.name}`) : `*${sq(` ${v.name}`)}`, `__tg_v=${sq(specWord(v.spec))}`])),
+    cases(model.values.map((v) => [v.top ? sq(`${v.top} ${v.name}`) : `*${sq(` ${v.name}`)}`, `__tg_v=${sq(valueWord(v))}`])),
     '    *) return 1 ;;',
     '  esac',
     '}',
@@ -242,7 +253,7 @@ function bashScript(model: CompletionModel, version: string): string {
     '      if [[ $w == -?* ]]; then',
     '        if [[ ${COMP_WORDS[i+1]} == = ]]; then',
     '          ((i += 2))',
-    '        elif [[ $w != *=* ]] && __tg_value "$top" "$w"; then',
+    '        elif [[ $w != *=* ]] && __tg_value "$top" "$w" && [[ ${__tg_v%%|*} != *=* ]]; then',
     '          ((i++))',
     '        fi',
     '        continue',
@@ -268,7 +279,7 @@ function bashScript(model: CompletionModel, version: string): string {
     '    elif [[ ${COMP_WORDS[cword-1]} == = && ${COMP_WORDS[cword-2]} == -?* ]]; then',
     '      opt=${COMP_WORDS[cword-2]} val=$cur',
     '    elif ((cword > 1)) && [[ ${COMP_WORDS[cword-1]} == -?* && ${COMP_WORDS[cword-1]} != *=* && ${COMP_WORDS[cword-2]} != = ]]; then',
-    '      __tg_value "$top" "${COMP_WORDS[cword-1]}" && { __tg_complete_value "$__tg_v" "$cur"; return 0; }',
+    '      __tg_value "$top" "${COMP_WORDS[cword-1]}" && [[ ${__tg_v%%|*} != *=* ]] && { __tg_complete_value "$__tg_v" "$cur"; return 0; }',
     '    fi',
     '    if [[ -n $opt ]]; then',
     '      __tg_value "$top" "$opt" && __tg_complete_value "$__tg_v" "$val"',
@@ -276,6 +287,12 @@ function bashScript(model: CompletionModel, version: string): string {
     '    fi',
     '    if [[ $cur == -* ]]; then',
     '      __tg_opts "$path"',
+    '      # An option that takes its value only after = completes to name= when typed out in full.',
+    '      if [[ $cur != *=* ]] && __tg_value "$top" "$cur" && [[ ${__tg_v%%|*} == *=* ]]; then',
+    '        for w in "${__tg_r[@]}"; do',
+    '          if [[ $w == "$cur" ]]; then COMPREPLY=("$cur="); compopt -o nospace 2>/dev/null; return 0; fi',
+    '        done',
+    '      fi',
     '      while IFS= read -r w; do [[ -n $w ]] && COMPREPLY+=("$w"); done < <(compgen -W "${__tg_r[*]}" -- "$cur")',
     '      return 0',
     '    fi',
@@ -316,7 +333,7 @@ function zshScript(model: CompletionModel, version: string): string {
     assoc('_tg_args', model.nodes.filter((n) => n.args.length).map((n) => [n.key, argWords(n).join('\n')])),
     '',
     '# What completes the value of an option, by "command option"; the global options under " option".',
-    assoc('_tg_values', model.values.map((v) => [`${v.top} ${v.name}`, specWord(v.spec)])),
+    assoc('_tg_values', model.values.map((v) => [`${v.top} ${v.name}`, valueWord(v)])),
     '',
     '# Completes value spec $1 for the current word.',
     '__tg_complete_value() {',
@@ -351,7 +368,7 @@ function zshScript(model: CompletionModel, version: string): string {
     '    if ((!dashdash)); then',
     '      if [[ $w == -- ]]; then dashdash=1; continue; fi',
     '      if [[ $w == -?* ]]; then',
-    '        [[ $w != *=* ]] && __tg_value "$top" "$w" && ((i++))',
+    '        [[ $w != *=* ]] && __tg_value "$top" "$w" && [[ ${REPLY%%|*} != *=* ]] && ((i++))',
     '        continue',
     '      fi',
     '    fi',
@@ -372,12 +389,17 @@ function zshScript(model: CompletionModel, version: string): string {
     '      __tg_complete_value "$REPLY"',
     '      return',
     '    fi',
-    '    if ((CURRENT > 2)) && [[ ${words[CURRENT-1]} == -?* && ${words[CURRENT-1]} != *=* ]] && __tg_value "$top" "${words[CURRENT-1]}"; then',
+    '    if ((CURRENT > 2)) && [[ ${words[CURRENT-1]} == -?* && ${words[CURRENT-1]} != *=* ]] && __tg_value "$top" "${words[CURRENT-1]}" && [[ ${REPLY%%|*} != *=* ]]; then',
     '      __tg_complete_value "$REPLY"',
     '      return',
     '    fi',
     '    if [[ $cur == -* ]]; then',
     '      opts=(${(f)_tg_opts[$cmdpath]-})',
+    '      # An option that takes its value only after = completes to name= when typed out in full.',
+    "      if [[ $cur != *=* ]] && (( ${${opts%%:*}[(Ie)$cur]} )) && __tg_value \"$top\" \"$cur\" && [[ ${REPLY%%|*} == *=* ]]; then",
+    "        compadd -S '' -- \"$cur=\"",
+    '        return',
+    '      fi',
     "      _describe -t options 'option' opts",
     '      return',
     '    fi',
@@ -432,7 +454,7 @@ function fishScript(model: CompletionModel, version: string): string {
     '# What completes the value of option $argv[2] under command $argv[1]; fails when the option takes none.',
     'function __tg_value',
     '    switch "$argv[1] $argv[2]"',
-    ...model.values.flatMap((v) => [`        case ${v.top ? fq(`${v.top} ${v.name}`) : `${fq('*')}${fq(` ${v.name}`)}`}`, `            echo ${fq(specWord(v.spec))}`]),
+    ...model.values.flatMap((v) => [`        case ${v.top ? fq(`${v.top} ${v.name}`) : `${fq('*')}${fq(` ${v.name}`)}`}`, `            echo ${fq(valueWord(v))}`]),
     '        case \'*\'',
     '            return 1',
     '    end',
@@ -488,7 +510,7 @@ function fishScript(model: CompletionModel, version: string): string {
     '                continue',
     '            end',
     '            if string match -q -r -- "^-." $w',
-    '                if not string match -q -- "*=*" $w; and __tg_value "$top" $w >/dev/null',
+    '                if not string match -q -- "*=*" $w; and set -l spec (__tg_value "$top" $w); and not string match -q -r -- "^[^|]*=" $spec',
     '                    set skip 1',
     '                end',
     '                continue',
@@ -517,6 +539,11 @@ function fishScript(model: CompletionModel, version: string): string {
     '            return',
     '        end',
     '        if string match -q -- "-*" $cur',
+    '            # An option that takes its value only after = completes to name= when typed out in full.',
+    '            if not string match -q -- "*=*" $cur; and contains -- $cur (__tg_opts "$path" | string replace -r "\\t.*" ""); and set -l spec (__tg_value "$top" $cur); and string match -q -r -- "^[^|]*=" $spec',
+    '                printf "%s=\\n" $cur',
+    '                return',
+    '            end',
     '            __tg_opts "$path"',
     '            return',
     '        end',
@@ -555,7 +582,7 @@ function powershellScript(model: CompletionModel, version: string): string {
     table('tgOpts', model.nodes.map((n) => [n.key, n.options.map((o) => `${o.name}\t${oneLine(o.description) || o.name}`)])),
     table('tgArgs', model.nodes.filter((n) => n.args.length).map((n) => [n.key, argWords(n)])),
     '# What completes the value of an option, by "command option"; the global options under " option".',
-    `$tgValues = @{\n${model.values.map((v) => `    ${pq(`${v.top} ${v.name}`)} = ${pq(specWord(v.spec))}`).join('\n')}\n}`,
+    `$tgValues = @{\n${model.values.map((v) => `    ${pq(`${v.top} ${v.name}`)} = ${pq(valueWord(v))}`).join('\n')}\n}`,
     '',
     '$tgCompleter = {',
     '    param($wordToComplete, $commandAst, $cursorPosition)',
@@ -598,7 +625,7 @@ function powershellScript(model: CompletionModel, version: string): string {
     '        if (-not $dashdash) {',
     "            if ($w -eq '--') { $dashdash = $true; continue }",
     "            if ($w -match '^-.') {",
-    "                if ($w -notmatch '=' -and $null -ne (& $value $top $w)) { $skip = $true }",
+    "                if ($w -notmatch '=') { $spec = & $value $top $w; if ($null -ne $spec -and $spec -notmatch '^[^|]*=') { $skip = $true } }",
     '                continue',
     '            }',
     '        }',
@@ -617,6 +644,11 @@ function powershellScript(model: CompletionModel, version: string): string {
     '            return',
     '        }',
     "        if ($wordToComplete -like '-*') {",
+    '            # An option that takes its value only after = completes to name= when typed out in full.',
+    "            if ($wordToComplete -notmatch '=' -and ($tgOpts[$path] | ForEach-Object { ($_ -split \"`t\")[0] }) -contains $wordToComplete) {",
+    '                $spec = & $value $top $wordToComplete',
+    "                if ($null -ne $spec -and $spec -match '^[^|]*=') { return & $result \"$wordToComplete=\" $null ParameterName }",
+    '            }',
     '            return $tgOpts[$path] | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {',
     '                $name, $tip = $_ -split "`t", 2',
     '                & $result $name $tip ParameterName',

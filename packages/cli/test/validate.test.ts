@@ -129,6 +129,7 @@ describe('tg validate', () => {
   // @tg: verifies:: [[openspec:tg-validate#Exit codes and strictness#Warnings pass by default]]
   // @tg: verifies:: [[openspec:tg-validate#Exit codes and strictness#Strict fails on warnings]]
   // @tg: verifies:: [[openspec:tg-validate#Exit codes and strictness#Missing vault]]
+  // @tg: verifies:: [[openspec:tg-cli#Output and exit codes#JSON formats in --format]]
   it('passes on warnings, fails on them with --strict and rejects a missing vault', async () => {
     const v = people();
     expect((await tg(v, 'validate')).code).toBe(0);
@@ -136,7 +137,14 @@ describe('tg validate', () => {
     const m = await tg(v, 'validate', '--vault', 'nope');
     expect(m.code).toBe(2);
     expect(m.err).toContain('is not a directory');
-    expect(await tg(v, 'validate', '--format', 'xml')).toEqual({ code: 2, out: '', err: 'unknown format "xml"; expected text, json or sarif\n' });
+    expect(await tg(v, 'validate', '--format', 'xml')).toEqual({ code: 2, out: '', err: 'unknown format "xml"; expected text, json[:pretty|compact|minify] or sarif\n' });
+    // `--format json:<format>` lays the JSON document out in that format.
+    const pretty = await tg(v, 'validate', '--format', 'json:pretty');
+    const minified = await tg(v, 'validate', '--format', 'json:minify');
+    expect(pretty.out.split('\n').length).toBeGreaterThan(2);
+    expect(minified.out).toBe(`${JSON.stringify(JSON.parse(pretty.out))}\n`);
+    expect(await tg(v, 'validate', '--format', 'json:pretty', '--json=minify')).toEqual({ code: 2, out: '', err: '--json=minify and --format json:pretty ask for different JSON layouts; give one of them\n' });
+    expect((await tg(v, 'validate', '--format', 'json:pretty', '--json')).out).toBe(pretty.out);
   });
 
   // @tg: verifies:: [[tests/tg-validate#Selecting findings]] {since: "2026-10-09", level: unit}

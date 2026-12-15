@@ -1,10 +1,10 @@
-import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register } from '../cli.mjs';
+import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, jsonFlag } from '../cli.mjs';
 import { planRecord } from '../write.mjs';
 import { writeCommand } from './write-output.mjs';
 import { st } from '../cli/styling.mjs';
 
-// @tg: implements:: [[openspec:tg-write#Record command]] {reviewed: "fp:ff4f55550b5f"}
-// @tg: implements:: [[openspec:tg-write#Dry run and base hash]] {reviewed: "fp:ff4f55550b5f"}
+// @tg: implements:: [[openspec:tg-write#Record command]] {reviewed: "fp:deff35844c74"}
+// @tg: implements:: [[openspec:tg-write#Dry run and base hash]] {reviewed: "fp:deff35844c74"}
 export const record = command({
   name: 'record',
   group: EDIT_GROUP,
@@ -12,6 +12,7 @@ export const record = command({
   seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
   args: [{ name: 'type', kind: 'string', required: true, description: st`the type of the section, as ${st.cmd('tg ontology')} lists it` }],
   flags: {
+    json: jsonFlag('pretty'),
     title: { kind: 'string', placeholder: 'text', required: true, description: 'the section heading: one line, at most 120 characters' },
     summary: { kind: 'string', placeholder: 'text', required: true, description: 'the leading paragraph: one paragraph, at most 250 characters' },
     body: { kind: 'string', placeholder: 'markdown', description: 'the rest of the section, in place of the type\'s template' },

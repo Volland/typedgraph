@@ -6,25 +6,23 @@ import { createFormatter, isThemePath, loadThemeFile, resolveTheme, shouldColori
 import { globalRegistry } from './cli/registry.mjs';
 import { unknownCommandMessage, type Candidate } from './cli/suggest.mjs';
 import { Ctx, Io } from './cli/context.mjs';
+import { UsageError } from './cli/usage-error.mjs';
 import { Command, isHelpTopic } from './cli/command.mjs';
+import type { JsonFormat } from './cli/json.mjs';
 import { st } from './cli/styling.mjs';
 
 export { flag, flags, type ArgInfo, type FlagInfo, type ParsedFlags, type ParsedArgs } from './cli/args.mjs';
 export { command, isHelpTopic, type Command, type HelpTopicKind, type HelpTopicLink } from './cli/command.mjs';
 export type { Ctx, Io } from './cli/context.mjs';
 export { AGENT_GROUP, EDIT_GROUP, LOWLEVEL_SETUP_GROUP, QUERY_GROUP, SETUP_GROUP, SEARCH_GROUP, TRACEABILITY_GROUP, VALIDATION_GROUP } from './cli/groups.mjs';
+export { formatFlag, JSON_FORMAT_CHOICES, JSON_FORMATS, jsonFlag, outputFormat, toJson, type JsonFormat } from './cli/json.mjs';
 export { commands, register } from './cli/registry.mjs';
+export { UsageError } from './cli/usage-error.mjs';
 
 declare const __TG_VERSION__: string;
 export const VERSION = typeof __TG_VERSION__ === 'string' ? __TG_VERSION__ : 'dev';
 
 /** Exit codes: findings are not errors in the tool itself. */
-/**
- * A value as indented JSON for `--json` output, without the `messageParts` that findings carry for colored text,
- * so JSON output is the same whether or not a message is styled.
- */
-export const toJson = (value: unknown): string => JSON.stringify(value, (key, v: unknown) => (key === 'messageParts' ? undefined : v), 2);
-
 export const EXIT_OK = 0;
 // @tg: implements:: [[openspec:tg-cli#Output and exit codes]]
 export const EXIT_FINDINGS = 1;
@@ -35,7 +33,6 @@ const VERSION_FLAG = flag({ kind: 'bool', description: 'print the version' });
 
 export const GLOBAL_FLAGS = flags({
   dir: { kind: 'string', placeholder: 'path', complete: 'dir', description: st`project root (default: nearest ${st.loc('lat.md/')}, ${st.loc('tg.md/')} or ${st.loc('.tg/')} above the cwd)` },
-  json: { kind: 'bool', description: 'machine-readable output' },
   interactive: { kind: 'optional-bool', description: 'ask questions in the terminal (default: when stdin and stdout are a terminal)' },
   color: { kind: 'optional-bool', description: 'color output, over NO_COLOR and FORCE_COLOR (default: only at a terminal)' },
   theme: { kind: 'string', placeholder: 'name', default: 'default', suggestions: THEME_NAMES, description: st`color theme: ${THEME_NAMES.flatMap((n, i) => (i ? [', ', ...st.value(n)] : st.value(n)))} (default: ${st.default('default')}), or the path of a theme file (${st.loc('./my-theme.json')})` },
@@ -56,7 +53,8 @@ export async function run(argv: string[], io: Io): Promise<number> {
     const path = top ? selectSubCommands(argv, top) : [];
     // The command that runs, and the depth on the path whose words it takes; its options are the ones parsed.
     const { command, depth: runs } = runner(path);
-    const parsed = parseArgs(argv, { ...GLOBAL_FLAGS, ...((command ?? path[path.length - 1])?.flags ?? {}) });
+    const spec = { ...GLOBAL_FLAGS, ...((command ?? path[path.length - 1])?.flags ?? {}) };
+    const parsed = parseArgs(argv, spec);
     if (parsed.flags.get('version') || parsed.flags.get('V')) {
       io.out(`${VERSION}\n`);
       return EXIT_OK;
@@ -70,7 +68,9 @@ export async function run(argv: string[], io: Io): Promise<number> {
       return printHelp(parsed.positionals, { ...io, fmt }, false);
     }
     if (parsed.errors.length) {
-      io.err(`${parsed.errors.join('\n')}\n`);
+      // `--json` is an option of the commands that print JSON only, so the parser does not know it elsewhere.
+      const noJson = `tg ${commandNames(path, parsed.positionals).join(' ')} does not print JSON; leave out --json`;
+      io.err(`${parsed.errors.map((e) => (/^unknown option --json(=|$)/.test(e) && path.length ? noJson : e)).join('\n')}\n`);
       return EXIT_ERROR;
     }
     if (!top) {
@@ -108,7 +108,10 @@ export async function run(argv: string[], io: Io): Promise<number> {
       ...rest,
       interactive,
       root: root ?? resolve(io.cwd),
-      json: parsed.flags.get('json'),
+      json: parsed.flags.get('json') !== undefined,
+      // Not given, the format is what `--json` alone would mean for this command (`--format json` uses it).
+      jsonFormat: parsed.flags.get('json') ?? jsonDefault(spec),
+      ...(parsed.flags.written('json') ? { jsonFormatGiven: parsed.flags.get('json') as JsonFormat } : {}),
       verbose: parsed.flags.get('verbose'),
       color,
       fmt: createFormatter(styles, color),
@@ -119,9 +122,14 @@ export async function run(argv: string[], io: Io): Promise<number> {
     };
     return await command.run(ctx, parsed.positionals.slice(runs + 1), parsed.flags);
   } catch (e) {
-    io.err(`tg: ${e instanceof Error ? e.message : String(e)}\n`);
+    io.err(e instanceof UsageError ? `${e.message}\n` : `tg: ${e instanceof Error ? e.message : String(e)}\n`);
     return EXIT_ERROR;
   }
+}
+
+/** What `--json` alone means for a command: the `defaultChoice` of its `json` option, `pretty` when it has none. */
+function jsonDefault(spec: Record<string, FlagInfo>): JsonFormat {
+  return (spec.json?.defaultChoice as JsonFormat | undefined) ?? 'pretty';
 }
 
 /**

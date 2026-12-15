@@ -1,4 +1,5 @@
 import type { Formatter, StyleOptions } from '../colors.mjs';
+import type { JsonFormat } from './json.mjs';
 
 
 export interface Io {
@@ -10,8 +11,8 @@ export interface Io {
    * The host's guess whether a person is at a terminal to answer prompts (in `main.mts`: stdin and stdout are both terminals);
    * false for scripts, CI, hooks and hosts. `--interactive` and `--no-interactive` override it, and `run` sets the result on `Ctx`.
    */
-  // @tg: implements:: [[openspec:tg-cli#Interactive mode]]
-  // @tg: implements:: [[cli#Interactive mode]]
+  // @tg: implements:: [[openspec:tg-cli#Interactive mode]] {reviewed: "fp:f8500b4e0b91"}
+  // @tg: implements:: [[cli#Interactive mode]] {reviewed: "fp:f8500b4e0b91"}
   interactive: boolean;
   /** Network access for embeddings; injectable so tests never touch a real server. */
   fetch?: typeof fetch;
@@ -36,7 +37,18 @@ export interface Io {
 export interface Ctx extends Io {
   /** Project root; commands that need one never see null. */
   root: string;
+  /** Whether `--json` was given, in any of its formats. */
   json: boolean;
+  /**
+   * The format `--json=<format>` chose; when `--json` came alone or not at all, the `defaultChoice` of the command's
+   * `json` option (`pretty` for the global one). `--format json` uses it too; pass it to `toJson`.
+   */
+  jsonFormat: JsonFormat;
+  /**
+   * The format written out after `--json=` (`--json=minify`), undefined for `--json` alone, `--json=true` or no
+   * `--json`; `outputFormat` checks it against a `--format json:<format>` given beside it.
+   */
+  jsonFormatGiven?: JsonFormat;
   verbose: boolean;
   color: boolean;
   /**

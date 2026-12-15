@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { configFolder, folderClash, readConfig, resolveSchemaFolder, resolveTemplatesFolder, TG_GITIGNORE, SCHEMA_FOLDER_FLAG, TEMPLATES_FOLDER_FLAG } from '../config.mjs';
 import { walkProject } from '../walk.mjs';
-import { command, EXIT_ERROR, EXIT_OK, flags, register, SETUP_GROUP, type Ctx, type ParsedFlags } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, flags, register, SETUP_GROUP, type Ctx, type ParsedFlags, toJson, jsonFlag } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
 import { TG_CONFIG_PATH, DEFAULT_SCHEMA_FOLDER, DEFAULT_TEMPLATES_FOLDER, deserializeConfig, parseMarkdown, serializeConfig, withConfig, type SpecFrameworkId, type TgConfig } from '@typedgraph/core';
@@ -625,6 +625,7 @@ async function chooseDocs(ctx: Ctx, root: string, flag: string | undefined, ask:
 }
 
 const INIT_FLAGS = flags({
+  json: jsonFlag('minify'),
   agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: st`comma-separated agents to set up (default: ${st.default('detected')})`, errorMessage: (v, f) => `unknown agent "${v}"; expected one or more of ${f.choices?.join(', ')}` },
   only: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up only these comma-separated parts', errorMessage: (v) => `unknown part "${v}" for --only; expected ${PART_IDS.join(', ')}, comma-separated` },
   skip: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up every part except these comma-separated ones', errorMessage: (v) => `unknown part "${v}" for --skip; expected ${PART_IDS.join(', ')}, comma-separated`  },
@@ -644,10 +645,10 @@ const INIT_FLAGS = flags({
   'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
 });
 
-// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:86afac6cb460"}
-// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:5cf33fd8657a"}
-// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:86afac6cb460"}
-// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:86afac6cb460"}
+// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:dea5a301bee6"}
+// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:dea5a301bee6"}
+// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:dea5a301bee6"}
+// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:dea5a301bee6"}
 export const init = command({
   name: 'init',
   group: SETUP_GROUP,
@@ -698,7 +699,7 @@ export const init = command({
     const write = !flags.get('dry-run');
     const files = `${changes.length} file${changes.length === 1 ? '' : 's'}`;
     if (ctx.json) {
-      ctx.out(`${JSON.stringify({ root, write, agents: agents.map((a) => a.id), parts, integrations, docs: docs.dir, schemaFolder: schema.folder, templatesFolder: templates.folder, specs, installed: install.installed, changes: changes.map((c) => ({ path: c.path, created: c.before === null })), notes })}\n`);
+      ctx.out(`${toJson({ root, write, agents: agents.map((a) => a.id), parts, integrations, docs: docs.dir, schemaFolder: schema.folder, templatesFolder: templates.folder, specs, installed: install.installed, changes: changes.map((c) => ({ path: c.path, created: c.before === null })), notes }, ctx.jsonFormat)}\n`);
     } else if (!changes.length) {
       ctx.out(`${basename(root)} is already set up; nothing to change.\n`);
     } else if (!write) {

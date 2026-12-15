@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { DEFAULT_SCHEMA_FOLDER, isSpecTarget, LatIndex, parseMarkdown, readSchemaNote, schemaSetFromNotes, splitFrontmatter, type EdgeTypeSchema, type SchemaSet, type Section, type SpecIndex } from '@typedgraph/core';
 import { parse as parseYaml } from 'yaml';
-import { command, EXIT_ERROR, EXIT_OK, register, SETUP_GROUP, type Ctx } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_OK, register, SETUP_GROUP, type Ctx, toJson, jsonFlag } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { existingDocsDir, type DocsDir } from '../root.mjs';
@@ -464,10 +464,10 @@ function summary(plan: MigrationPlan): string[] {
   ];
 }
 
-// @tg: implements:: [[openspec:tg-migrate#Migrate command]] {reviewed: "fp:1c03d0168eb4"}
-// @tg: implements:: [[openspec:tg-migrate#Migration safety]] {reviewed: "fp:1c03d0168eb4"}
-// @tg: implements:: [[openspec:tg-migrate#Migration report]] {reviewed: "fp:1c03d0168eb4"}
-// @tg: implements:: [[openspec:tg-migrate#Setup swap]] {reviewed: "fp:1c03d0168eb4"}
+// @tg: implements:: [[openspec:tg-migrate#Migrate command]] {reviewed: "fp:a1784c5dba55"}
+// @tg: implements:: [[openspec:tg-migrate#Migration safety]] {reviewed: "fp:a1784c5dba55"}
+// @tg: implements:: [[openspec:tg-migrate#Migration report]] {reviewed: "fp:a1784c5dba55"}
+// @tg: implements:: [[openspec:tg-migrate#Setup swap]] {reviewed: "fp:a1784c5dba55"}
 export const migrate = command({
   name: 'migrate',
   group: SETUP_GROUP,
@@ -475,6 +475,7 @@ export const migrate = command({
   seeAlso: [{ type: 'command', target: ['init'] }],
   args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'project to migrate' }],
   flags: {
+    json: jsonFlag('pretty'),
     'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
     infer: { kind: 'bool', description: 'also type a link that has a single candidate edge type but no cue word' },
     'keep-lat': { kind: 'bool', description: 'keep the original @lat: comments next to the new @tg: ones' },
@@ -533,7 +534,7 @@ export const migrate = command({
       }
     }
     if (ctx.json) {
-      ctx.out(`${JSON.stringify({ root, write, files: plan.changes.map((c) => ({ path: c.path, created: c.before === null })), typed: plan.typed, edges: plan.edges, upgraded: plan.upgraded, unresolved: plan.unresolved, notes: plan.notes }, null, 2)}\n`);
+      ctx.out(`${toJson({ root, write, files: plan.changes.map((c) => ({ path: c.path, created: c.before === null })), typed: plan.typed, edges: plan.edges, upgraded: plan.upgraded, unresolved: plan.unresolved, notes: plan.notes }, ctx.jsonFormat)}\n`);
     } else if (!plan.changes.length) {
       ctx.out(`Nothing to migrate.${plan.unresolved.length ? ` ${plan.unresolved.length} link${plan.unresolved.length === 1 ? '' : 's'} left plain; see tg migrate --dry-run --json or the tg-migrate skill.` : ''}\n`);
     } else {

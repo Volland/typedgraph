@@ -48,6 +48,32 @@ A command that reports findings exits 1, distinct from exit 2 for usage and inte
 
 Under `--json`, `section`, `refs`, `locate`, `expand`, `search` and `edges` print exactly one JSON document when nothing matches or a ref fails, and still exit 1.
 
+These commands minify by default, so each document is one line; under `--json=pretty` each prints the same document indented.
+
+### JSON formats
+
+`--json`, `--json=pretty` and `--json=true` indent the document, `--json=minify` and `--json=compact` print it on one line, `--json=off` turns JSON off, and `--json=yaml` exits 2.
+
+Every `tg sessions` command, `tg harvest` and `tg harvest dismiss` follow the format too: `--json=minify` prints one line, `--json` the same document indented.
+
+### JSON formats in --format
+
+`--format json:pretty`, `json:minify` and `json:compact` print JSON in that format, alone, beside `--json` or beside the same `--json=<format>`.
+
+A different `--json=<format>` beside them exits 2; `--format json` follows `--json=<format>`, `--format json:yaml` exits 2, and help names `json:<format>` without listing each.
+
+### No JSON output
+
+A command that prints no JSON (`import`, `gen`, `completion bash`) exits 2 under `--json`, `--json=minify` or `--json=false`, before or after its name, with a message that names it; the commands that take `--json` are exactly those that print JSON.
+
+### Conflicting output options
+
+`--json` beside `--format md`, `text`, `markdown` or `sarif` exits 2 in `context`, `harvest`, `drift`, `review` and `validate` before any work, while `--json --format json` prints JSON and `--json=false --format text` prints text.
+
+### Minified by default
+
+A command that declares `json: jsonFlag('minify')` reads `--json` alone, and no `--json`, as `minify`, still indents under `--json=pretty`, and lists `--json` among its own options.
+
 ## Interactive mode
 
 How `--[no-]interactive` ([[cli#Interactive mode]]) overrides the host's guess whether a person is at the terminal, shown on the checklists of `tg init`.
@@ -123,6 +149,10 @@ An option without a description is printed as its label alone.
 ### Optional bool labels
 
 An optional-bool option reads `--[no-]name` in the option table and `[--[no-]name]` in usage, with a single-letter alias still `-x`.
+
+### Choice-bool labels
+
+A choice-bool option reads `--name[=a|b]`, or `--name[=<placeholder>]` with a placeholder, in the option table, and the same in brackets in usage.
 
 ### Overridden global options
 
@@ -254,6 +284,12 @@ An optional-bool option is true for `--name`, false for `--no-name`, and the val
 
 It counts as given either way and has no value when not given; `--no-` works only for optional-bool options.
 
+### Choice-bool values
+
+A choice-bool option is its `defaultChoice` given alone, without taking the next word, a choice after `=`, its default choice for a true bool word that is no choice, and unset for a false one.
+
+Not given it has no value, typed as possibly `undefined`, unless it declares a `default`.
+
 ### Unknown and incomplete options
 
 An undeclared option is `unknown option --name`, and a string option without a value is `option --name needs a value`; both exit 2 before the command runs.
@@ -268,7 +304,9 @@ A `choice` option rejects any other value as `invalid value "value" for --name; 
 
 ### Choice declarations
 
-A `choice` option must declare non-empty `choices`, and no other kind may declare `choices` or `hiddenChoices`; parsing against such a table throws, naming the option.
+A `choice` or `choice-bool` option must declare non-empty `choices`, and no other kind may declare `choices` or `hiddenChoices`; parsing against such a table throws, naming the option.
+
+A `choice-bool` also needs a `defaultChoice` among its choices and takes no `separator`, and no other kind may declare a `defaultChoice`.
 
 ### Separated values
 
@@ -367,6 +405,14 @@ In fish the script completes commands, sub-commands after optional bools, option
 ### PowerShell script
 
 In PowerShell the script completes commands, sub-commands after optional bools, options with the `--no-name` of an optional bool, and `--name=value`; the test runs only where `pwsh` is installed.
+
+### JSON and format options
+
+Every shell offers `--json` on the commands that print JSON and not on the others or before a command, and still completes the command after `--json`.
+
+A `--json` typed out in full completes to `--json=`, and after it each shell offers `pretty`, `compact` and `minify`.
+
+`--format` offers each command's visible choices (`text|json|sarif`, `md|json`, `text|markdown|json`), never the hidden `json:<format>` values. A `--format` that picks a file format (`lat|okf`, `shacl|owl`) offers no `json`.
 
 ## Color opt-out
 

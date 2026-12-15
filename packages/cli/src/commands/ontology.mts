@@ -1,5 +1,5 @@
 import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, isSchemaNote, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, st, styledMessage, type StyledPart, type StyledText } from '@typedgraph/core';
-import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson } from '../cli.mjs';
+import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { readSchemaNotes } from './schema.mjs';
@@ -178,16 +178,16 @@ export function ontologyJson(set: SchemaSet, folder: string) {
   };
 }
 
-// @tg: implements:: [[openspec:tg-cli#Ontology listing]]
-// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]] {reviewed: "fp:cc9e00640dad"}
-// @tg: implements:: [[openspec:tg-cli#Colored ontology listing]] {reviewed: "fp:cc9e00640dad"}
+// @tg: implements:: [[openspec:tg-cli#Ontology listing]] {reviewed: "fp:2a7584e335f7"}
+// @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]] {reviewed: "fp:2a7584e335f7"}
+// @tg: implements:: [[openspec:tg-cli#Colored ontology listing]] {reviewed: "fp:2a7584e335f7"}
 function runList(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; ignore?: string[] }>): number {
   if (!hasSchemaNotes && !flags.get('ignore')?.includes(MISSING_ONTOLOGY)) {
     ctx.err(`${noOntology}\n`);
     return EXIT_ERROR;
   }
   if (ctx.json) {
-    ctx.out(`${JSON.stringify(ontologyJson(set, folder), null, 2)}\n`);
+    ctx.out(`${toJson(ontologyJson(set, folder), ctx.jsonFormat)}\n`);
     return EXIT_OK;
   }
   if (set.schemas.size + set.edgeTypes.size === 0) {
@@ -364,8 +364,8 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
   return out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.message.localeCompare(b.message));
 }
 
-// @tg: implements:: [[openspec:tg-cli#Ontology check]]
-// @tg: implements:: [[openspec:document-elements#Document shape validation]] {reviewed: "fp:f6187ecd9e55"}
+// @tg: implements:: [[openspec:tg-cli#Ontology check]] {reviewed: "fp:b468defc9656"}
+// @tg: implements:: [[openspec:document-elements#Document shape validation]] {reviewed: "fp:b468defc9656"}
 function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; only?: string[]; ignore?: string[] }>): number {
   const filter = codeFilter(flags.get('only'), flags.get('ignore'));
   let project: Project;
@@ -393,7 +393,7 @@ function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded,
     ctx.err(`${fmt.warning('warning')} ${noOntology} --only hides the ${MISSING_ONTOLOGY} finding: report it with --only ${only}, or pass --ignore ${MISSING_ONTOLOGY} to skip it without this warning.\n`);
   }
   if (ctx.json) {
-    ctx.out(`${toJson({ folder, findings })}\n`);
+    ctx.out(`${toJson({ folder, findings }, ctx.jsonFormat)}\n`);
   } else if (findings.length) {
     // Edge, type and property names and values get the styles of the `tg ontology` listing.
     for (const f of findings) ctx.out(`- ${formatFinding(fmt, f.file, f.line, f.message, f.messageParts)}\n`);
@@ -415,7 +415,7 @@ export const ontology = command({
     '': command({
       name: '',
       summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder)`,
-      flags: { 'schema-folder': SCHEMA_FOLDER_FLAG, ignore: IGNORE_MISSING_ONTOLOGY_FLAG },
+      flags: { json: jsonFlag('pretty'), 'schema-folder': SCHEMA_FOLDER_FLAG, ignore: IGNORE_MISSING_ONTOLOGY_FLAG },
       exitCodes: {
         [EXIT_OK]: 'ontology listed',
         [EXIT_ERROR]: 'usage error, the schema folder cannot be loaded or no ontology declared',
@@ -433,7 +433,7 @@ export const ontology = command({
       name: 'check',
       summary: 'Check the typed edges written in docs and code against the ontology',
       seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
-      flags: { 'schema-folder': SCHEMA_FOLDER_FLAG, only: ONLY_FLAG, ignore: IGNORE_FLAG },
+      flags: { json: jsonFlag('pretty'), 'schema-folder': SCHEMA_FOLDER_FLAG, only: ONLY_FLAG, ignore: IGNORE_FLAG },
       exitCodes: {
         [EXIT_OK]: 'every typed edge agrees with the ontology',
         [EXIT_FINDINGS]: 'typed edges the ontology does not allow, or no ontology declared',

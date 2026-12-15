@@ -12,7 +12,7 @@ import {
   type NoteInput,
 } from '@typedgraph/core';
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
-import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags } from '../cli.mjs';
+import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { FRONTMATTER_EDGES_FLAG, resolveFrontmatterEdges, resolveInverseOptions, VAULT_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
@@ -22,7 +22,7 @@ import { st } from '../cli/styling.mjs';
  * and with `--write` add the missing ends, fix mismatches and, unless `--deletion-winner` is `keep`, remove ends
  * left over from deleted edges. A dry run by default; exit 1 when a dry run finds something to do.
  */
-// @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]] {reviewed: "fp:308955c93a37"}
+// @tg: implements:: [[openspec:schema-notes#Maintain inverse edges]] {reviewed: "fp:4873b81c7367"}
 // @lat: [[cli#Inverse edges]]
 async function runSync(ctx: Ctx, flags: ParsedFlags<typeof SYNC_FLAGS>): Promise<number> {
   const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
@@ -65,7 +65,7 @@ async function runSync(ctx: Ctx, flags: ParsedFlags<typeof SYNC_FLAGS>): Promise
       writeFileSync(join(vault, ...path.split('/')), r.text);
     }
   const changes = plan.actions.filter((a) => a.kind !== 'skip');
-  if (ctx.json) ctx.out(`${JSON.stringify({ written: write, files: plan.edits.size, actions: plan.actions }, null, 2)}\n`);
+  if (ctx.json) ctx.out(`${toJson({ written: write, files: plan.edits.size, actions: plan.actions }, ctx.jsonFormat)}\n`);
   else {
     const at = (p: string, l: number | null) => (l === null ? p : `${p}:${l + 1}`);
     for (const a of plan.actions) ctx.out(`${a.kind.padEnd(6)} ${at(a.path, a.line)}: ${a.text}  (from ${at(a.cause.path, a.cause.line)})\n`);
@@ -76,6 +76,7 @@ async function runSync(ctx: Ctx, flags: ParsedFlags<typeof SYNC_FLAGS>): Promise
 }
 
 const SYNC_FLAGS = flags({
+  json: jsonFlag('pretty'),
   vault: VAULT_FLAG,
   'schema-folder': { kind: 'string', default: 'Types', complete: 'dir', description: 'folder of the schema notes in the vault' },
   write: { kind: 'bool', description: st`apply the edits (default: dry run)` },
