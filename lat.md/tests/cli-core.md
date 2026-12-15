@@ -408,7 +408,9 @@ In PowerShell the script completes commands, sub-commands after optional bools, 
 
 ### JSON and format options
 
-Every shell offers `--json` on the commands that print JSON and not on the others or before a command, and still completes the command after `--json`. After `--json=` it offers `pretty`, `compact` and `minify`.
+Every shell offers `--json` on the commands that print JSON and not on the others or before a command, and still completes the command after `--json`.
+
+A `--json` typed out in full completes to `--json=`, and after it each shell offers `pretty`, `compact` and `minify`.
 
 `--format` offers each command's visible choices (`text|json|sarif`, `md|json`, `text|markdown|json`), never the hidden `json:<format>` values. A `--format` that picks a file format (`lat|okf`, `shacl|owl`) offers no `json`.
 

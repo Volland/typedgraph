@@ -2,6 +2,7 @@
 
 - [x] 1.1 `completionModel` lists the values of `choice-bool` options, marked `attached`
 - [x] 1.2 The bash, zsh, fish and PowerShell scripts complete attached values only after `=` and never skip the next word for them
+- [x] 1.3 An attached option typed out in full completes to `name=`, without a trailing space
 
 ## 2. Tests and docs
 

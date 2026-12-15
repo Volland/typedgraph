@@ -218,7 +218,7 @@ describe('completion scripts in their shells', () => {
       'compset() { :; }',
       '_files() { print -r -- "<files$*>"; }',
       '_describe() { print -rl -- ${${(P)4}%%:*}; }',
-      'compadd() { while [[ $1 == -* ]]; do if [[ $1 == -a ]]; then print -rl -- ${(P)2}; shift 2; elif [[ $1 == -- ]]; then shift; break; else shift; fi; done; (( $# )) && print -rl -- "$@"; }',
+      'compadd() { while [[ $1 == -* ]]; do if [[ $1 == -a ]]; then print -rl -- ${(P)2}; shift 2; elif [[ $1 == -S ]]; then shift 2; elif [[ $1 == -- ]]; then shift; break; else shift; fi; done; (( $# )) && print -rl -- "$@"; }',
     ].join('\n');
     const r = spawnSync('zsh', ['-f', '-c', `${stubs}\nsource '${script('zsh')}'\nwords=(${quoted}); CURRENT=${words.length}; _tg`], { cwd: join(dir, 'work'), env, encoding: 'utf8' });
     expect(r.stderr).toBe('');
@@ -274,7 +274,11 @@ describe('completion scripts in their shells', () => {
     expect(bash(['tg', '--json', 'sch'])).toEqual(['schema']);
     expect(bash(['tg', '--json', '=', 'minify', 'sch'])).toEqual(['schema']);
     expect(bash(['tg', 'check', '--json', ''])).toEqual(['md', 'code-refs', 'index', 'sections']);
-    // Its layouts follow an `=`.
+    // Its layouts follow an `=`, which Tab adds to a --json typed out in full.
+    expect(bash(['tg', 'check', '--json'])).toEqual(['--json=']);
+    expect(bash(['tg', 'sessions', 'list', '--json'])).toEqual(['--json=']);
+    expect(bash(['tg', '--json'])).toEqual([]);
+    expect(bash(['tg', 'import', '--json'])).toEqual([]);
     expect(bash(['tg', 'check', '--json', '=', ''])).toEqual(['pretty', 'compact', 'minify']);
     expect(bash(['tg', 'locate', '--json', '=', 'm'])).toEqual(['minify']);
     expect(bash(['tg', 'check', '--json', '=', 'minify', ''])).toEqual(['md', 'code-refs', 'index', 'sections']);
@@ -314,6 +318,8 @@ describe('completion scripts in their shells', () => {
     expect(zsh(['tg', 'import', '--'])).not.toContain('--json');
     expect(zsh(['tg', '--json', 'schema', ''])).toEqual(['export', 'import']);
     expect(zsh(['tg', 'check', '--json', ''])).toEqual(['md', 'code-refs', 'index', 'sections']);
+    expect(zsh(['tg', 'check', '--json'])).toEqual(['--json=']);
+    expect(zsh(['tg', 'import', '--json'])).not.toContain('--json=');
     expect(zsh(['tg', 'check', '--json='])).toEqual(['pretty', 'compact', 'minify']);
     expect(zsh(['tg', '--json=minify', 'schema', ''])).toEqual(['export', 'import']);
     expect(zsh(['tg', 'validate', '--format', ''])).toEqual(['text', 'json', 'sarif']);
@@ -349,6 +355,8 @@ describe('completion scripts in their shells', () => {
     expect(fish('tg import --js')).not.toContain('--json');
     expect(fish('tg --json sch')).toEqual(['schema']);
     expect(fish('tg check --json ')).toEqual(['code-refs', 'index', 'md', 'sections']);
+    expect(fish('tg check --json')).toEqual(['--json=']);
+    expect(fish('tg import --json')).not.toContain('--json=');
     expect(fish('tg check --json=')).toEqual(['--json=compact', '--json=minify', '--json=pretty']);
     expect(fish('tg locate --json=m')).toEqual(['--json=minify']);
     expect(fish('tg validate --format ')).toEqual(['json', 'sarif', 'text']);
@@ -378,6 +386,8 @@ describe('completion scripts in their shells', () => {
     expect(complete('tg --js')).toEqual([]);
     expect(complete('tg --json sch')).toEqual(['schema']);
     expect(complete('tg check --json ')).toEqual(['md', 'code-refs', 'index', 'sections']);
+    expect(complete('tg check --json')).toEqual(['--json=']);
+    expect(complete('tg import --json')).not.toContain('--json=');
     expect(complete('tg check --json=')).toEqual(['--json=pretty', '--json=compact', '--json=minify']);
     expect(complete('tg locate --json=m')).toEqual(['--json=minify']);
     expect(complete('tg validate --format=')).toEqual(['--format=text', '--format=json', '--format=sarif']);
