@@ -158,7 +158,7 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 
 #### Scenario: Similar commands
 - **WHEN** `tg chek`, `tg s` or `tg help ontology chek` runs
-- **THEN** stderr follows the unknown command with `The most similar command is` and `   check`, with `The most similar commands are` and `   schema`, `   search`, `   section`, or with `   ontology check`, and the exit code is 2
+- **THEN** stderr follows the unknown command with `The most similar command is` and `   check`, with `The most similar commands are` and `   ontology` (whose alias `schema` starts with `s`), `   search`, `   section`, or with `   ontology check`, and the exit code is 2
 
 #### Scenario: Command options
 - **WHEN** `tg search --help` or `tg help search` runs
@@ -213,8 +213,8 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 - **THEN** its help lists under `Arguments:` the labels `<query...>`, `[<dir>]` with `(default: .)` after its description, `<out.ttl>`, `[md|index]`, `json|yaml`, `a/b`, `[.]` and `[<capability...>]`
 
 #### Scenario: Sub-command help
-- **WHEN** `tg help schema export` or `tg schema export --help` runs
-- **THEN** stdout shows `tg schema export`, its usage, its `<out.ttl>` argument and only the options of `schema export`, while `tg help schema` lists `schema export` and `schema import` under `Subcommands:`
+- **WHEN** `tg help ontology export` or `tg ontology export --help` runs
+- **THEN** stdout shows `tg ontology export`, its usage, its `<out.ttl>` argument and only the options of `ontology export`, while `tg help ontology` lists `ontology export` and `ontology import` under `Import and export:`, after `ontology` and `ontology check` under `Subcommands:`
 
 #### Scenario: Deprecated options in help
 - **WHEN** `init` declares the option `dry-run` and the deprecated options `write` and `no-ontology`, and the global option `legacy` is deprecated
@@ -257,8 +257,8 @@ The CLI SHALL print its version with `--version` or `-V`, general usage with `--
 - **THEN** it shows `Usage: tg validate` and as many options as fit in 80 columns, then the rest on lines that start under `[--vault <dir>]`, no option split across lines and no line wider than 80 columns
 
 #### Scenario: Unknown sub-command help
-- **WHEN** `tg help schema frobnicate` runs
-- **THEN** stderr names `schema frobnicate` as an unknown command and the exit code is 2, while `tg search frobnicate --help` shows the help of `search`
+- **WHEN** `tg help ontology frobnicate` runs
+- **THEN** stderr names `ontology frobnicate` as an unknown command and the exit code is 2, while `tg search frobnicate --help` shows the help of `search`
 
 ### Requirement: Help topics
 The CLI SHALL offer help topics, texts about something other than one command, as `tg help <topic>`. A help topic SHALL be declared as a sub-command of `help` that has a help text instead of something to run, and its aliases SHALL be accepted like its name. `tg help <topic>` SHALL print `Topic: <name>`, a blank line and the topic's text on stdout and exit 0; a command of the same name SHALL win over a topic, and words after a topic SHALL be a usage error. `tg help` SHALL list the topics, sorted by name, each with its summary, under `Additional help topics:` after the commands and the line about a command's options, in the commands' description column, and SHALL end with `Run tg help <topic> to show one of the additional help topics.`; without topics it SHALL show neither. `tg help help` SHALL list the topics under `Additional help topics:` instead of `Subcommands:`, and a topic SHALL have no usage line. An unknown word after `tg help` SHALL be matched against the commands and the topics for similar ones. `tg help topics` SHALL list the topics as `tg help` does, under `Additional help topics:` and followed by the same closing line. `tg help commands` SHALL list every command and sub-command under `Commands:` in one flat list, sorted by its path after `tg` (`ontology check`), each once with its summary, a main command under its parent's path, without aliases and without help topics. `tg help aliases`, also `tg help alias`, SHALL list every alias of a command or sub-command under `Command aliases:`, by its path with the alias in place of the name and with the path it stands for, and every global alias by the word alone with the path it stands for, and every alias of a help topic under `Help topic aliases:` with the topic it shows, each list sorted; with no command alias it SHALL say `No command declares aliases.` `tg help diagnostics`, also `tg help diagnostic`, SHALL list the finding codes of every command that reports findings (`tg check`, `tg ontology check`, `tg okf check`, `tg validate`, `tg drift`, `tg review`, `tg record` and `tg link`) in a section per command, each code with what it means, saying how each command shows its codes; every code those commands can report SHALL be listed. `tg help config-file`, also `tg help .tg/config.json` and `tg help config.json`, SHALL describe the config file: where it lives, that every key is optional, how a missing or broken file is handled and that command-line options win, then each key it supports with what it means and its default, and an example.
@@ -307,8 +307,8 @@ A command or help topic MAY declare related commands and help topics; its help S
 - **THEN** its text is followed by `See also:` and the entries, each with its summary
 
 #### Scenario: Inverse commands link to each other
-- **WHEN** `tg help export`, `tg help import`, `tg help schema export` or `tg help schema import` runs
-- **THEN** its `See also:` section lists the inverse command (`tg import`, `tg export`, `tg schema import`, `tg schema export`)
+- **WHEN** `tg help export`, `tg help import`, `tg help ontology export` or `tg help ontology import` runs
+- **THEN** its `See also:` section lists the inverse command (`tg import`, `tg export`, `tg ontology import`, `tg ontology export`)
 
 #### Scenario: Commands with findings link to the diagnostics
 - **WHEN** the help of `tg check`, `tg ontology check`, `tg okf check`, `tg export`, `tg validate`, `tg drift`, `tg review`, `tg record` or `tg link` runs
@@ -383,16 +383,16 @@ The CLI SHALL select a command's sub-commands from the words that follow it, nes
 - **THEN** no name or alias is claimed twice among the top-level commands, nor among the sub-commands of any one command
 
 #### Scenario: Sub-command selected
-- **WHEN** a user runs `tg schema --vault v export out.ttl`
-- **THEN** the `schema export` sub-command runs with the argument `out.ttl` and the option `--vault v`
+- **WHEN** a user runs `tg ontology --vault v export out.ttl`
+- **THEN** the `ontology export` sub-command runs with the argument `out.ttl` and the option `--vault v`
 
 #### Scenario: Option of a sibling sub-command
-- **WHEN** a user runs `tg schema import shapes.ttl --base x`, and only `schema export` declares `--base`
+- **WHEN** a user runs `tg ontology check --base x`, and only `ontology export` and `ontology import` declare `--base`
 - **THEN** the CLI reports `unknown option --base` and exits 2
 
 #### Scenario: No sub-command selected
-- **WHEN** a user runs `tg schema frobnicate`, and `schema` does not run on its own
-- **THEN** the CLI prints the usage lines of `schema export` and `schema import` and exits 2
+- **WHEN** a user runs `tg okf frobnicate`, and `okf` does not run on its own
+- **THEN** the CLI prints the usage line of `okf check` and exits 2
 
 #### Scenario: Main command
 - **WHEN** a command declares a main command with an option and another sub-command, and a user runs it without a sub-command, or with an empty word, or asks for its help
@@ -636,6 +636,13 @@ A typed edge line in a section of the docs folder, of the form `type:: [[target]
 - **WHEN** `tg ontology types --json` runs
 - **THEN** stdout is the `types` array of `tg ontology --json`
 
+### Requirement: Schema is an alias of ontology
+In this project "ontology" and "schema" name the same thing, the types and edge types declared by the schema notes, so the CLI SHALL offer one command for both: `tg ontology` SHALL have the sub-commands `export` and `import` that exchange the ontology with RDF tools as SHACL or OWL (see the shacl-interop, owl-export and owl-import specs), and `schema` SHALL be an alias of `ontology`, so that `tg schema`, `tg schema check`, `tg schema export` and `tg schema import` run `tg ontology`, `tg ontology check`, `tg ontology export` and `tg ontology import`. Help and usage errors SHALL name the command `ontology`.
+
+#### Scenario: Schema alias
+- **WHEN** `tg schema --json`, `tg schema check --json` and `tg schema export a.ttl` run in a project with an ontology
+- **THEN** they print what `tg ontology --json` and `tg ontology check --json` print and write the same Turtle as `tg ontology export b.ttl`, and `tg help aliases` lists `schema` as standing for `tg ontology`
+
 ### Requirement: Ontology check
 `tg ontology check [--schema-folder Types] [--only code[,...]] [--ignore code[,...]] [--json]` SHALL report every typed edge in docs and in code annotations whose type the ontology does not declare, with the closest declared name as a suggestion; every edge whose source or target carries types and none of them is allowed by the edge type's `from` or `to`; every edge property the edge type does not declare or whose value is outside its allowed values; every `unknown-type` in the schema notes; and every doc file typed with a type the ontology does not declare, once per file and type, with the closest declared name as a suggestion. `references`, `contains` and edges written by `@lat:` comments SHALL NOT be reported. With no schema notes, as [[openspec:tg-cli#Ontology listing]] defines them, it SHALL report a `missing-ontology` finding first, on the schema folder with no line, with the "No ontology declared" message. Every finding SHALL carry its code (`kind` in `--json`), and `--only` and `--ignore` SHALL select findings by comma-separated codes as they do in `tg validate`. When `--only` hides the `missing-ontology` finding and `--ignore` does not name it, the check SHALL print a warning to stderr that says no ontology is declared and how to report the finding (`--only` with `missing-ontology` added) or skip it (`--ignore missing-ontology`). It SHALL exit 0 when it reports no finding and 1 when it reports one.
 
@@ -668,7 +675,7 @@ A typed edge line in a section of the docs folder, of the form `type:: [[target]
 - **THEN** stderr warns that no ontology is declared and suggests `--only unknown-edge,missing-ontology` and `--ignore missing-ontology`, no finding is reported, and the exit code is 0; with `--ignore missing-ontology` added there is no warning
 
 ### Requirement: Schema folder
-Every `tg` command that reads or writes the project ontology (`ontology`, `ontology check`, `cypher`, `validate`, `schema export`, `schema import`, `migrate`, `init` and `upgrade`) SHALL take `--schema-folder <dir>`. Without the flag it SHALL use `schemaFolder` from the project's `.tg/config.json` (the `--vault` folder for `validate` and `schema`), else `Types/`. The value SHALL name a folder below the project root: an absolute path, a `..` segment or the root itself SHALL be a usage error with exit 2 for the flag, and reported as a config error for the key, which then falls back to `Types/`. A broken `schemaFolder` SHALL NOT discard the config's `notes` globs.
+Every `tg` command that reads or writes the project ontology (`ontology`, `ontology check`, `ontology export`, `ontology import`, `cypher`, `validate`, `migrate`, `init` and `upgrade`) SHALL take `--schema-folder <dir>`. Without the flag it SHALL use `schemaFolder` from the project's `.tg/config.json` (the `--vault` folder for `validate`, `ontology export` and `ontology import`), else `Types/`. The value SHALL name a folder below the project root: an absolute path, a `..` segment or the root itself SHALL be a usage error with exit 2 for the flag, and reported as a config error for the key, which then falls back to `Types/`. A broken `schemaFolder` SHALL NOT discard the config's `notes` globs.
 
 #### Scenario: Flag over config over default
 - **WHEN** `.tg/config.json` holds `{"schemaFolder": "./Ontology/"}`
@@ -676,7 +683,7 @@ Every `tg` command that reads or writes the project ontology (`ontology`, `ontol
 
 #### Scenario: Every reading command
 - **WHEN** the schema notes sit in `Ontology/` and the config names it
-- **THEN** `tg ontology` lists them, `tg cypher` turns a declared element into a node of its type, `tg validate` and `tg schema export` read them, and `tg migrate` chooses relations from them
+- **THEN** `tg ontology` lists them, `tg cypher` turns a declared element into a node of its type, `tg validate` and `tg ontology export` read them, and `tg migrate` chooses relations from them
 
 #### Scenario: Folder outside the project
 - **WHEN** any of these commands gets `--schema-folder ../up`
@@ -694,10 +701,10 @@ Every `tg` command that reads or writes the project ontology (`ontology`, `ontol
 - **THEN** it reports the problem and exits 2 without writing anything
 
 ### Requirement: Schema folder required
-Every command that builds the graph from the ontology or exports it (`tg cypher`, the MCP tool `tg_cypher`, and `tg schema export`) SHALL stop before any other work when its schema folder (the folder [[openspec:tg-cli#Schema folder]] resolves: `--schema-folder`, else `schemaFolder` in `.tg/config.json`, else `Types/`) gives no schema notes, because it is missing, is not a directory or holds no schema note: a markdown note directly inside it whose frontmatter parses as a YAML mapping. It SHALL print the "No ontology declared" message of `tg ontology` (`No ontology declared: Types/ has no schema notes. Run tg init to install one of the packaged ontologies, or add schema notes to Types/.`) to stderr, write nothing to stdout even with `--json`, and exit 2. When the folder holds markdown notes but none of them is a schema note, the message SHALL say so instead of that wording, count the notes and name the first three with the reason each is no schema note (no frontmatter, empty frontmatter, frontmatter that is not valid YAML or not a YAML mapping), for example `No ontology declared: Types/ has one markdown note, but it is not a schema note: README.md has no frontmatter. A schema note declares its types in YAML frontmatter: fix the notes meant as schema notes, or run tg init to install one of the packaged ontologies.` `tg cypher` SHALL also take `--ignore missing-ontology` to carry on without schema notes; `tg schema export` SHALL NOT, since without schema notes there is nothing to export. `tg ontology` and `tg ontology check` SHALL fail without schema notes as [[openspec:tg-cli#Ontology listing]] and [[openspec:tg-cli#Ontology check]] describe, and `tg schema import` SHALL be exempt, since it creates the folder.
+Every command that builds the graph from the ontology or exports it (`tg cypher`, the MCP tool `tg_cypher`, and `tg ontology export`) SHALL stop before any other work when its schema folder (the folder [[openspec:tg-cli#Schema folder]] resolves: `--schema-folder`, else `schemaFolder` in `.tg/config.json`, else `Types/`) gives no schema notes, because it is missing, is not a directory or holds no schema note: a markdown note directly inside it whose frontmatter parses as a YAML mapping. It SHALL print the "No ontology declared" message of `tg ontology` (`No ontology declared: Types/ has no schema notes. Run tg init to install one of the packaged ontologies, or add schema notes to Types/.`) to stderr, write nothing to stdout even with `--json`, and exit 2. When the folder holds markdown notes but none of them is a schema note, the message SHALL say so instead of that wording, count the notes and name the first three with the reason each is no schema note (no frontmatter, empty frontmatter, frontmatter that is not valid YAML or not a YAML mapping), for example `No ontology declared: Types/ has one markdown note, but it is not a schema note: README.md has no frontmatter. A schema note declares its types in YAML frontmatter: fix the notes meant as schema notes, or run tg init to install one of the packaged ontologies.` `tg cypher` SHALL also take `--ignore missing-ontology` to carry on without schema notes; `tg ontology export` SHALL NOT, since without schema notes there is nothing to export. `tg ontology` and `tg ontology check` SHALL fail without schema notes as [[openspec:tg-cli#Ontology listing]] and [[openspec:tg-cli#Ontology check]] describe, and `tg schema import` SHALL be exempt, since it creates the folder.
 
 #### Scenario: Missing schema folder
-- **WHEN** `tg cypher` or `tg schema export` runs where there is no `Types/` folder
+- **WHEN** `tg cypher` or `tg ontology export` runs where there is no `Types/` folder
 - **THEN** stderr says `No ontology declared: Types/ has no schema notes` and names `tg init`, and the exit code is 2
 
 #### Scenario: Schema folder without schema notes
@@ -710,7 +717,7 @@ Every command that builds the graph from the ontology or exports it (`tg cypher`
 
 #### Scenario: Ignore a missing ontology
 - **WHEN** `tg cypher --ignore missing-ontology` runs without schema notes
-- **THEN** cypher runs the query on a graph without types; `tg schema export` rejects `--ignore` as an unknown option
+- **THEN** cypher runs the query on a graph without types; `tg ontology export` rejects `--ignore` as an unknown option
 
 ### Requirement: Parser options from the project config
 `tg validate` and `tg sync` SHALL take `--[no-]frontmatter-edges`, an optional-bool option. Without either form they SHALL use `parser.frontmatterEdges` from the `.tg/config.json` of the `--vault` folder, else read no frontmatter links as edges. A `parser` that is not an object, or a `frontmatterEdges` that is not a boolean, SHALL be reported as a config error and fall back to off, without discarding the config's other keys. `tg sync --placement frontmatter` SHALL read frontmatter links as edges whatever the option and the config say.

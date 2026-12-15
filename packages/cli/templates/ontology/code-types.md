@@ -155,7 +155,7 @@ edgeTypes:
 ---
 # Code Ontology Schema
 
-The Typed Graph Schema (TGS) declaration of the code ontology: six intent types and ten edge types, readable by the Obsidian plugin, `tg schema` and any TGS or SHACL tool. The eleventh edge, `-contradicts`, is declared once in the shared core, `core-types.md`, because other ontologies use it too.
+The Typed Graph Schema (TGS) declaration of the code ontology: six intent types and ten edge types, readable by the Obsidian plugin, `tg ontology` and any TGS or SHACL tool. The eleventh edge, `-contradicts`, is declared once in the shared core, `core-types.md`, because other ontologies use it too.
 
 The types declare no `edges` list, so their outgoing edges stay open: other ontologies build on these types (the requirements ontology adds `ships_in` to a Requirement, the team ontology `decided_by` to a Decision), and a closed list would forbid that. Each edge type's `from` and `to` say where it may start and end, and validators report an edge that starts or ends at the wrong type.
 
@@ -163,7 +163,7 @@ The vocabulary and its rules of use are in `lat.md/code-ontology.md`; this note 
 
 ## Using it
 
-Export it to RDF tools with `tg schema export shapes.ttl`, and check notes against it with `tg validate`. Open the project as an Obsidian vault, or use **New Typed Note** in VS Code, to create a Decision or Requirement from its template. `CodeSymbol`, `CodeFile`, `Section` and `Element` are derived by `tg` and need no declaration.
+Export it to RDF tools with `tg ontology export shapes.ttl`, and check notes against it with `tg validate`. Open the project as an Obsidian vault, or use **New Typed Note** in VS Code, to create a Decision or Requirement from its template. `CodeSymbol`, `CodeFile`, `Section` and `Element` are derived by `tg` and need no declaration.
 
 Every type, property and edge type has a `description`, which `tg ontology` prints, so an agent reads what each name means before it writes one. `elements` names the XML tags a section of the type may hold, such as a Decision's `<option>` or a Requirement's `<rule>`; none is required, and `tg ontology check` reports only wrong attribute values and unclosed tags.
 

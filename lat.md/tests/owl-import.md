@@ -45,4 +45,4 @@ An exported ontology's declarations go to the notes named by `tgs:note`, and onl
 
 ## Import from the CLI as OWL
 
-`tg schema import --format owl` recreates exported schema notes with their bodies, imports a hand-written ontology into `Types/Ontology.md` with `--layout single`, prints the loss report or returns it as `losses`, and rejects an unknown format.
+`tg ontology import --format owl` recreates exported schema notes with their bodies, imports a hand-written ontology into `Types/Ontology.md` with `--layout single`, prints the loss report or returns it as `losses`, and rejects an unknown format.

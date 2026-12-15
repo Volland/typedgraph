@@ -231,12 +231,15 @@ describe('completion scripts in their shells', () => {
     return r.stdout.split('\n').map((l) => l.trim()).filter(Boolean);
   }
 
+  // `schema` is an alias of `ontology`, so both complete the same sub-commands and their aliases.
+  const ONTOLOGY_SUBS = ['check', 'files', 'types', 'edgeTypes', 'edgetypes', 'export', 'import'];
+
   // @lat: [[tests/cli-core#Shell completion#Bash script]]
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Commands and sub-commands]] {level: integration}
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Option values]] {level: integration}
   it.skipIf(!has('bash'))('bash completes commands, sub-commands, options, values and section ids', () => {
     expect(bash(['tg', 'sch'])).toEqual(['schema']);
-    expect(bash(['tg', 'schema', ''])).toEqual(['export', 'import']);
+    expect(bash(['tg', 'schema', ''])).toEqual(ONTOLOGY_SUBS);
     expect(bash(['tg', '--dir', '/tmp', 'schema', '--vault', 'v', 'ex'])).toEqual(['export']);
     expect(bash(['tg', 'refs', '--sc'])).toEqual(['--scope']);
     expect(bash(['tg', 'refs', '--scope', 'md'])).toEqual(['md', 'md+code']);
@@ -251,12 +254,12 @@ describe('completion scripts in their shells', () => {
     expect(bash(['tg', 'search', ''])).toEqual([]);
     expect(bash(['tg', '--', 'sch'])).toEqual(['schema']);
     expect(bash(['tg', 'help', 'diag'])).toEqual(['diagnostics', 'diagnostic']);
-    expect(bash(['tg', 'help', 'sch'])).toEqual(['schema']);
-    expect(bash(['tg', 'ontology', ''])).toEqual(['check', 'files', 'types', 'edgeTypes', 'edgetypes']);
+    expect(bash(['tg', 'help', 'ont'])).toEqual(['ontology']);
+    expect(bash(['tg', 'ontology', ''])).toEqual(ONTOLOGY_SUBS);
     expect(bash(['tg', '--no-'])).toEqual(['--no-interactive', '--no-color']);
     expect(bash(['tg', 'check', '--col'])).toEqual(['--color']);
     expect(bash(['tg', '--no-interactive', '--color', 'sch'])).toEqual(['schema']);
-    expect(bash(['tg', '--color', 'schema', ''])).toEqual(['export', 'import']);
+    expect(bash(['tg', '--color', 'schema', ''])).toEqual(ONTOLOGY_SUBS);
   });
 
   // @lat: [[tests/cli-core#Shell completion#JSON and format options]]
@@ -297,15 +300,15 @@ describe('completion scripts in their shells', () => {
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Commands and sub-commands]] {level: integration}
   it.skipIf(!has('zsh'))('zsh offers commands, sub-commands, options, values and section ids', () => {
     expect(zsh(['tg', ''])).toEqual(expect.arrayContaining(['check', 'schema', 'completion']));
-    expect(zsh(['tg', 'schema', ''])).toEqual(['export', 'import']);
-    expect(zsh(['tg', 'schema', '--vault', 'v', ''])).toEqual(['export', 'import']);
+    expect(zsh(['tg', 'schema', ''])).toEqual(ONTOLOGY_SUBS);
+    expect(zsh(['tg', 'schema', '--vault', 'v', ''])).toEqual(ONTOLOGY_SUBS);
     expect(zsh(['tg', 'refs', '--'])).toEqual(expect.arrayContaining(['--scope', '--json']));
     expect(zsh(['tg', 'refs', '--scope', ''])).toEqual(['md', 'code', 'md+code']);
     expect(zsh(['tg', 'refs', '--scope='])).toEqual(['md', 'code', 'md+code']);
     expect(zsh(['tg', 'section', ''])).toEqual(['cli#Help', 'cli#Test specs', 'okf']);
     expect(zsh(['tg', 'init', ''])).toEqual(['<files-/>']);
     expect(zsh(['tg', '--'])).toEqual(expect.arrayContaining(['--color', '--no-color', '--interactive', '--no-interactive']));
-    expect(zsh(['tg', '--no-interactive', '--color', 'schema', ''])).toEqual(['export', 'import']);
+    expect(zsh(['tg', '--no-interactive', '--color', 'schema', ''])).toEqual(ONTOLOGY_SUBS);
   });
 
   // @lat: [[tests/cli-core#Shell completion#JSON and format options]]
@@ -316,12 +319,12 @@ describe('completion scripts in their shells', () => {
     expect(zsh(['tg', 'sessions', 'list', '--'])).toContain('--json');
     expect(zsh(['tg', '--'])).not.toContain('--json');
     expect(zsh(['tg', 'import', '--'])).not.toContain('--json');
-    expect(zsh(['tg', '--json', 'schema', ''])).toEqual(['export', 'import']);
+    expect(zsh(['tg', '--json', 'schema', ''])).toEqual(ONTOLOGY_SUBS);
     expect(zsh(['tg', 'check', '--json', ''])).toEqual(['md', 'code-refs', 'index', 'sections']);
     expect(zsh(['tg', 'check', '--json'])).toEqual(['--json=']);
     expect(zsh(['tg', 'import', '--json'])).not.toContain('--json=');
     expect(zsh(['tg', 'check', '--json='])).toEqual(['pretty', 'compact', 'minify']);
-    expect(zsh(['tg', '--json=minify', 'schema', ''])).toEqual(['export', 'import']);
+    expect(zsh(['tg', '--json=minify', 'schema', ''])).toEqual(ONTOLOGY_SUBS);
     expect(zsh(['tg', 'validate', '--format', ''])).toEqual(['text', 'json', 'sarif']);
     expect(zsh(['tg', 'validate', '--format='])).toEqual(['text', 'json', 'sarif']);
     expect(zsh(['tg', 'context', '--format', ''])).toEqual(['md', 'json']);
@@ -332,7 +335,7 @@ describe('completion scripts in their shells', () => {
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Option values]] {level: integration}
   it.skipIf(!has('fish'))('fish completes commands, sub-commands, options, values and section ids', () => {
     expect(fish('tg sch')).toEqual(['schema']);
-    expect(fish('tg schema ')).toEqual(['export', 'import']);
+    expect(fish('tg schema ')).toEqual(ONTOLOGY_SUBS);
     expect(fish('tg refs --sc')).toEqual(['--scope']);
     expect(fish('tg refs --scope=m')).toEqual(['--scope=md', '--scope=md+code']);
     expect(fish('tg refs --scope m')).toEqual(['md', 'md+code']);
@@ -370,7 +373,7 @@ describe('completion scripts in their shells', () => {
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Option values]] {level: integration}
   it.skipIf(!has('pwsh'))('PowerShell completes commands, options and values', { timeout: 60_000 }, () => {
     expect(complete('tg sch')).toEqual(['schema']);
-    expect(complete('tg schema ')).toEqual(['export', 'import']);
+    expect(complete('tg schema ')).toEqual(ONTOLOGY_SUBS);
     expect(complete('tg refs --scope=m')).toEqual(['--scope=md', '--scope=md+code']);
     expect(complete('tg --no-')).toEqual(['--no-interactive', '--no-color']);
     expect(complete('tg check --col')).toEqual(['--color']);

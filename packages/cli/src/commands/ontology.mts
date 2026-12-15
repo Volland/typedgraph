@@ -1,8 +1,9 @@
 import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, isSchemaNote, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, st, styledMessage, type StyledPart, type StyledText } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag, PLAIN_FLAG } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
+import { ONTOLOGY_GROUP } from '../cli/groups.mjs';
 import { NoLatDir, Project } from '../project.mjs';
-import { readSchemaNotes } from './schema.mjs';
+import { exportCommand, importCommand, readSchemaNotes } from './schema.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { codeFilter, IGNORE_FLAG, IGNORE_MISSING_ONTOLOGY_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
 import { MISSING_ONTOLOGY } from '../schema-folder.mjs';
@@ -511,10 +512,14 @@ function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded,
   return findings.length ? EXIT_FINDINGS : EXIT_OK;
 }
 
+// "Ontology" and "schema" mean the same thing here, so `tg schema` is an alias of `tg ontology`.
+// @tg: implements:: [[openspec:tg-cli#Schema is an alias of ontology]] {since: "2026-12-11"}
+// @lat: [[cli#Code ontology#Ontology command#Schema is ontology]]
 export const ontology = command({
   name: 'ontology',
-  summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder), list its schema files, types or edge types, or check written typed edges against it`,
-  group: 'Ontology and schema',
+  aliases: ['schema'],
+  summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder), list its schema files, types or edge types, check written typed edges against it, or exchange it with RDF tools as SHACL or OWL`,
+  group: ONTOLOGY_GROUP,
   subCommands: {
     '': command({
       name: '',
@@ -548,6 +553,8 @@ export const ontology = command({
     files: filesCommand,
     types: typesCommand,
     edgeTypes: edgeTypesCommand,
+    export: exportCommand,
+    import: importCommand,
   },
   noProject: true,
 });

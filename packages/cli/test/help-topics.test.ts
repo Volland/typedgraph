@@ -60,7 +60,7 @@ describe('tg help commands', () => {
     const listed = out.split('Commands:\n')[1]!.split('\n\n')[0]!.split('\n').filter((l) => /^ {3}\S/.test(l)).map((l) => l.trim().split(/ {2,}/)[0]);
     expect(listed).toEqual([...listed].sort());
     expect(new Set(listed).size).toBe(listed.length);
-    expect(listed).toEqual(expect.arrayContaining(['check', 'help', 'ontology', 'ontology check', 'schema export']));
+    expect(listed).toEqual(expect.arrayContaining(['check', 'help', 'ontology', 'ontology check', 'ontology export']));
     expect(listed.length).toBe(commandPaths(commands()).length);
     expect(listed).not.toContain('topics');
   });

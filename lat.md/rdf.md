@@ -4,7 +4,7 @@ openspec: [tgs-spec]
 ---
 # RDF Interop
 
-How Typed Graph schemas reach the RDF world: the open Typed Graph Schema specification, the identifiers and annotations that [[shacl]] and [[owl]] share, and the `tg schema` commands that run both.
+How Typed Graph schemas reach the RDF world: the open Typed Graph Schema specification, the identifiers and annotations that [[shacl]] and [[owl]] share, and the `tg ontology export` and `tg ontology import` commands that run both.
 
 The schema format itself is described in [[graph-model#Schema notes]].
 
@@ -24,6 +24,8 @@ What neither language can say is kept as annotations in the `tgs:` namespace, `h
 
 ## Commands
 
-`tg schema export <out.ttl>` and `tg schema import <file.ttl>` in `packages/cli/src/commands/schema.mts` and the plugin commands "Export schemas as SHACL", "Export schemas as OWL", "Import SHACL shapes" and "Import OWL ontology" run the above.
+`tg ontology export <out.ttl>` and `tg ontology import <file.ttl>` in `packages/cli/src/commands/schema.mts` and the plugin commands "Export schemas as SHACL", "Export schemas as OWL", "Import SHACL shapes" and "Import OWL ontology" run the above.
+
+Since `schema` is an alias of `ontology` ([[cli#Code ontology#Ontology command#Schema is ontology]]), `tg schema export` and `tg schema import` run them too.
 
 The CLI takes `--vault`, `--schema-folder` and `--base`; export takes `--format shacl|owl` (default `shacl`) and the optional `--ontology-iri`, which defaults to the base IRI without a trailing `#` or `:`, and `--ontology-version-iri`, which only OWL uses, and prints the OWL loss report (`losses` with `--json`); import takes `--format shacl|owl` (default `shacl`) and adds `--layout auto|per-type|single`, `--into` (default `Shapes`, or `Ontology` for OWL) and `--force`, prints the SHACL drop report or the OWL loss report (`dropped` or `losses` with `--json`) and exits 1 only when a note was left unchanged. With no schema notes export stops with exit 2 and writes nothing, as [[cli#Code ontology#Schema folder required]] says, with no option to carry on, since there is nothing to export; import creates the folder. The plugin reads the base IRI from the Schema base IRI setting, the OWL ontology IRI and version IRI from the settings of those names, and shows the report in a dialog. The SHACL and OWL modules are separate entry points (`@typedgraph/core/src/shacl.ts` and `@typedgraph/core/src/owl.ts`), so hosts that never use them do not load the Turtle parser, `n3`.

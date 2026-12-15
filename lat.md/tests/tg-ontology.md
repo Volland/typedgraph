@@ -43,6 +43,12 @@ Without schema notes, also when the only notes in `Types/` have unparseable or n
 
 `tg ontology --ignore missing-ontology` says no types or edge types are declared and exits 0, as do schema notes that declare nothing; `--ignore` takes no other code.
 
+### Schema alias
+
+`tg schema`, `tg schema check` and `tg schema export` give what `tg ontology`, `tg ontology check` and `tg ontology export` give, and `tg help aliases` lists `schema` for `tg ontology`.
+
+Its help lists `ontology export` and `ontology import` under `Import and export:`.
+
 ### Type aliases listed and resolved
 
 A type's aliases appear in the text and JSON listings, and a doc file typed with an alias is checked and queried as the primary type.

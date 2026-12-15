@@ -2,11 +2,13 @@ export const SETUP_GROUP = 'Setup';
 export const AGENT_GROUP = 'Agent integration';
 export const EDIT_GROUP = 'Editing';
 export const LOWLEVEL_SETUP_GROUP = 'Setup / Low-level';
-export const ONTOLOGY_GROUP = 'Ontology and schema';
+export const ONTOLOGY_GROUP = 'Ontology';
 export const QUERY_GROUP = 'Queries';
 export const SEARCH_GROUP = 'Search and read';
 export const TRACEABILITY_GROUP = 'Traceability';
 export const VALIDATION_GROUP = 'Validation';
+/** Sub-commands that move data in and out of tg, such as `ontology export` and `ontology import`; headed by its name. */
+export const IMPORT_EXPORT_GROUP = 'Import and export';
 
 export interface GroupDefinition {
     name?: string;
@@ -33,7 +35,7 @@ export const ALL_GROUPS: GroupDefinition[] = [
     },
     {
         name: ONTOLOGY_GROUP,
-        summary: 'Manage the ontology and schema',
+        summary: 'Manage the ontology',
     },
     {
         name: VALIDATION_GROUP,

@@ -41,7 +41,7 @@ export interface Command {
   /** Positional arguments, in order. */
   args?: ArgInfo[];
   /**
-   * Sub-commands selected by the words after the command (`tg schema export`, `tg hook claude Stop`). `run()`
+   * Sub-commands selected by the words after the command (`tg ontology export`, `tg hook claude Stop`). `run()`
    * dispatches to the deepest one the words name and parses only that one's `flags`. The key `''` holds the main
    * command (`{ name: '', run }`), which runs when the words select no other sub-command (`tg ontology`); help
    * lists it first, under the parent's own path, and shows its arguments and options as the parent's.
