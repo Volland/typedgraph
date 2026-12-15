@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.20.0
+
+Thanks to [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski), who contributed every change in this release.
+
+- **Dataview keys on edge lines.** Edge lines accept every key Dataview accepts for a full-line inline field, such as `Works for:: [[Acme]]` or `**knows**:: [[Bob]]` (read as `knows`), so the graph and the inverse edges written on save see them.
+- **Set up Typed Graph runs the latest CLI.** The setup flow runs `@typedgraph/cli` 0.40.0 once it is on npm, where `tg schema` is an alias of `tg ontology`.
+
 ## 0.19.0
 
 Thanks to [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski) for the `.tg/config.json` support in this release.
