@@ -14,7 +14,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ### Changed
 
-- **`tg schema` is `tg ontology`.** SHACL export and import moved to `tg ontology export` and `tg ontology import`, and `tg schema` is now an alias of `tg ontology`, since the ontology and the schema are the same declarations: `tg schema export` and `tg schema import` keep working, and `tg schema` and `tg schema check` list and check the ontology. `tg help ontology` lists the two under `Import and export:`, and `tg --help` lists `ontology` under `Manage the ontology:` (formerly `Manage the ontology and schema:`).
+- **`tg schema` is `tg ontology`.** SHACL and OWL export and import moved to `tg ontology export` and `tg ontology import` (`--format shacl|owl`), and `tg schema` is now an alias of `tg ontology`, since the ontology and the schema are the same declarations: `tg schema export` and `tg schema import` keep working, and `tg schema` and `tg schema check` list and check the ontology. `tg help ontology` lists the two under `Import and export:`, and `tg --help` lists `ontology` under `Manage the ontology:` (formerly `Manage the ontology and schema:`).
 
 ## 0.39.1 — 2026-12-15
 

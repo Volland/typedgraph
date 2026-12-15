@@ -518,7 +518,7 @@ function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded,
 export const ontology = command({
   name: 'ontology',
   aliases: ['schema'],
-  summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder), list its schema files, types or edge types, check written typed edges against it, or exchange it with RDF tools as SHACL`,
+  summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder), list its schema files, types or edge types, check written typed edges against it, or exchange it with RDF tools as SHACL or OWL`,
   group: ONTOLOGY_GROUP,
   subCommands: {
     '': command({

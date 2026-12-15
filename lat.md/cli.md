@@ -270,7 +270,7 @@ It lives in `packages/cli/src/commands/ontology.mts` and is also the MCP tool `t
 
 #### Schema is ontology
 
-`tg schema` is an alias of `tg ontology`, and SHACL export and import are its sub-commands `tg ontology export` and `tg ontology import`, because in this project "ontology" and "schema" mean the same thing.
+`tg schema` is an alias of `tg ontology`, and SHACL and OWL export and import are its sub-commands `tg ontology export` and `tg ontology import`, because in this project "ontology" and "schema" mean the same thing.
 
 - motivated_by:: [[cli#Code ontology]] {note: "the ontology is the set of schema notes, so one command serves both names"}
 

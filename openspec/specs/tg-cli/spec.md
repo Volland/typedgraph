@@ -571,7 +571,7 @@ A typed edge line in a section of the docs folder, of the form `type:: [[target]
 - **THEN** stdout is the `types` array of `tg ontology --json`
 
 ### Requirement: Schema is an alias of ontology
-In this project "ontology" and "schema" name the same thing, the types and edge types declared by the schema notes, so the CLI SHALL offer one command for both: `tg ontology` SHALL have the sub-commands `export` and `import` that exchange the ontology with RDF tools as SHACL (see the shacl-interop spec), and `schema` SHALL be an alias of `ontology`, so that `tg schema`, `tg schema check`, `tg schema export` and `tg schema import` run `tg ontology`, `tg ontology check`, `tg ontology export` and `tg ontology import`. Help and usage errors SHALL name the command `ontology`.
+In this project "ontology" and "schema" name the same thing, the types and edge types declared by the schema notes, so the CLI SHALL offer one command for both: `tg ontology` SHALL have the sub-commands `export` and `import` that exchange the ontology with RDF tools as SHACL or OWL (see the shacl-interop, owl-export and owl-import specs), and `schema` SHALL be an alias of `ontology`, so that `tg schema`, `tg schema check`, `tg schema export` and `tg schema import` run `tg ontology`, `tg ontology check`, `tg ontology export` and `tg ontology import`. Help and usage errors SHALL name the command `ontology`.
 
 #### Scenario: Schema alias
 - **WHEN** `tg schema --json`, `tg schema check --json` and `tg schema export a.ttl` run in a project with an ontology

@@ -125,7 +125,7 @@ const BASE_FLAGS = flags({
 });
 
 const EXPORT_FLAGS = flags({
-  format: { kind: 'choice', choices: ['shacl', 'owl'], default: 'shacl', description: 'export format', errorMessage: (v) => `unknown format "${v}"; expected shacl or owl` },
+  format: { kind: 'choice', choices: ['shacl', 'owl'], default: 'shacl', description: st`export format: SHACL shapes or an OWL ontology (default: ${st.default('shacl')})`, errorMessage: (v) => `unknown format "${v}"; expected shacl or owl` },
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
   base: BASE_FLAG,
@@ -134,7 +134,7 @@ const EXPORT_FLAGS = flags({
 });
 
 const IMPORT_FLAGS = flags({
-  format: { kind: 'choice', choices: ['shacl', 'owl'], default: 'shacl', description: 'import format: SHACL shapes or an OWL ontology', errorMessage: (v) => `unknown format "${v}"; expected shacl or owl` },
+  format: { kind: 'choice', choices: ['shacl', 'owl'], default: 'shacl', description: st`import format: SHACL shapes or an OWL ontology (default: ${st.default('shacl')})`, errorMessage: (v) => `unknown format "${v}"; expected shacl or owl` },
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
   layout: { kind: 'choice', choices: ['auto', 'per-type', 'single'], description: st`one schema note per type, a single note, or auto (default: ${st.default('auto')})` },
@@ -186,7 +186,7 @@ export const exportCommand: Command = {
   args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, complete: 'file', description: 'Turtle file to write' }],
   flags: EXPORT_FLAGS,
   exitCodes: {
-    [EXIT_OK]: 'shapes exported',
+    [EXIT_OK]: 'SHACL shapes or OWL ontology exported',
     [EXIT_ERROR]: 'usage error, the vault is not a directory or the schema folder is bad',
   },
   run: inSchemaFolder(() => exportCommand, EXPORT_FLAGS, runExport),
@@ -201,7 +201,7 @@ export const importCommand: Command = {
   flags: IMPORT_FLAGS,
   seeAlso: [{ type: 'command', target: ['ontology', 'export'] }],
   exitCodes: {
-    [EXIT_OK]: 'shapes imported',
+    [EXIT_OK]: 'SHACL shapes or OWL ontology imported',
     [EXIT_FINDINGS]: st`some schema notes were left unchanged because they declare more than the import (use ${st.flag('--force')})`,
     [EXIT_ERROR]: 'usage error, an unreadable Turtle file or a bad schema folder',
   },
