@@ -2,6 +2,15 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## 0.40.1 — 2026-12-15
+
+Fixes for the Obsidian plugin review.
+
+### Fixed
+
+- **No lookbehind in session titles.** The title of a harvested session is cut with a plain regex, so the plugin loads on iOS before 16.4.
+- **Lint clean-up.** An unused import, two unbound methods in the Turtle writer and several needless type assertions are gone.
+
 ## 0.40.0 — 2026-12-15
 
 The ontology gets one name and more reach, and output becomes scriptable. `tg schema` folds into `tg ontology`, which now lists its schema files and declared names; Cypher accepts any name a backtick can hold; `--json` picks its layout, `--plain` promises a format that never changes, and `--[no-]color` and `--[no-]interactive` override what `tg` guesses from the terminal. `--json` is now refused where a command prints no JSON or another `--format` asks for different output: see *Changed*.
