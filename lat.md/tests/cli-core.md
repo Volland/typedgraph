@@ -406,6 +406,12 @@ In fish the script completes commands, sub-commands after optional bools, option
 
 In PowerShell the script completes commands, sub-commands after optional bools, options with the `--no-name` of an optional bool, and `--name=value`; the test runs only where `pwsh` is installed.
 
+### JSON and format options
+
+Every shell offers `--json` on the commands that print JSON and not on the others or before a command, and still completes the command after `--json`.
+
+`--format` offers each command's visible choices (`text|json|sarif`, `md|json`, `text|markdown|json`), never the hidden `json:<format>` values. A `--format` that picks a file format (`lat|okf`, `shacl|owl`) offers no `json`.
+
 ## Color opt-out
 
 How `--no-color` and `NO_COLOR` reach output that commands do not print themselves, described in [[cli#Color output]].

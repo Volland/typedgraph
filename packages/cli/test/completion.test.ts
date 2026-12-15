@@ -91,6 +91,40 @@ describe('completionModel with aliases and main commands', () => {
   });
 });
 
+describe('completionModel of the tg commands: --json and --format', () => {
+  const model = completionModel(commands(), GLOBAL_FLAGS);
+  const options = (key: string) => model.nodes.find((n) => n.key === key)!.options.map((o) => o.name);
+  const values = (top: string, name: string) => model.values.find((v) => v.top === top && v.name === name)?.spec.values;
+
+  // @lat: [[tests/cli-core#Shell completion#JSON and format options]]
+  // @tg: verifies:: [[openspec:tg-cli#Shell completion#Options of the selected command]] {level: unit}
+  // @tg: verifies:: [[openspec:tg-cli#Output and exit codes#No JSON output]] {level: unit}
+  it('offers --json only on the commands that print JSON, and never as a global option', () => {
+    for (const key of ['check', 'validate', 'drift', 'review', 'context', 'harvest', 'harvest dismiss', 'locate', 'cypher', 'ontology', 'ontology check', 'okf check', 'schema export', 'sessions list', 'sessions status', 'export', 'init', 'upgrade']) {
+      expect(options(key), key).toContain('--json');
+    }
+    for (const key of ['', 'import', 'reindex', 'gen', 'mcp', 'completion bash', 'hook claude Stop', 'help']) {
+      expect(options(key), key || 'tg').not.toContain('--json');
+    }
+    // --json takes no separate value, so the words after it are walked, not swallowed.
+    expect(model.values.some((v) => v.name === '--json')).toBe(false);
+  });
+
+  // @lat: [[tests/cli-core#Shell completion#JSON and format options]]
+  // @tg: verifies:: [[openspec:tg-cli#Shell completion#Option values]] {level: unit}
+  it('offers the --format choices of each command, without the hidden json:<format> values', () => {
+    expect(values('validate', '--format')).toEqual(['text', 'json', 'sarif']);
+    expect(values('drift', '--format')).toEqual(['text', 'json', 'sarif']);
+    expect(values('review', '--format')).toEqual(['text', 'markdown', 'json']);
+    expect(values('context', '--format')).toEqual(['md', 'json']);
+    expect(values('harvest', '--format')).toEqual(['md', 'json']);
+    // A --format that picks what a command writes, not how it prints, has no json at all.
+    expect(values('export', '--format')).toEqual(['lat', 'okf']);
+    expect(values('schema', '--format')).toEqual(['shacl', 'owl']);
+    expect(model.values.flatMap((v) => v.spec.values).filter((v) => v.startsWith('json:'))).toEqual([]);
+  });
+});
+
 describe('sectionCompletions', () => {
   // @lat: [[tests/cli-core#Shell completion#Short section ids]]
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Section ids]] {level: unit}
@@ -185,6 +219,12 @@ describe('completion scripts in their shells', () => {
     return r.stdout.split('\n').filter(Boolean);
   }
 
+  /** Candidates PowerShell's TabExpansion2 offers for the command line `line`, the cursor at its end. */
+  function complete(line: string): string[] {
+    const r = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', `. '${script('powershell')}'; (TabExpansion2 -inputScript '${line}' -cursorColumn ${line.length}).CompletionMatches | ForEach-Object { $_.CompletionText }`], { cwd: join(dir, 'work'), env, encoding: 'utf8' });
+    return r.stdout.split('\n').map((l) => l.trim()).filter(Boolean);
+  }
+
   // @lat: [[tests/cli-core#Shell completion#Bash script]]
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Commands and sub-commands]] {level: integration}
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Option values]] {level: integration}
@@ -213,6 +253,31 @@ describe('completion scripts in their shells', () => {
     expect(bash(['tg', '--color', 'schema', ''])).toEqual(['export', 'import']);
   });
 
+  // @lat: [[tests/cli-core#Shell completion#JSON and format options]]
+  // @tg: verifies:: [[openspec:tg-cli#Shell completion#Options of the selected command]] {level: integration}
+  // @tg: verifies:: [[openspec:tg-cli#Shell completion#Option values]] {level: integration}
+  it.skipIf(!has('bash'))('bash offers --json where it prints JSON and the visible --format choices', () => {
+    for (const words of [['tg', 'check'], ['tg', 'sessions', 'list'], ['tg', 'ontology', 'check'], ['tg', 'harvest', 'dismiss'], ['tg', 'locate']]) {
+      expect(bash([...words, '--js']), words.join(' ')).toEqual(['--json']);
+    }
+    for (const words of [['tg'], ['tg', 'import'], ['tg', 'gen'], ['tg', 'completion', 'bash']]) {
+      expect(bash([...words, '--js']), words.join(' ')).toEqual([]);
+    }
+    // --json never takes the next word, before or after the command.
+    expect(bash(['tg', '--json', 'sch'])).toEqual(['schema']);
+    expect(bash(['tg', '--json', '=', 'minify', 'sch'])).toEqual(['schema']);
+    expect(bash(['tg', 'check', '--json', ''])).toEqual(['md', 'code-refs', 'index', 'sections']);
+    expect(bash(['tg', 'validate', '--format', ''])).toEqual(['text', 'json', 'sarif']);
+    expect(bash(['tg', 'validate', '--format', '=', 'j'])).toEqual(['json']);
+    expect(bash(['tg', 'validate', '--json', '--format', ''])).toEqual(['text', 'json', 'sarif']);
+    expect(bash(['tg', 'review', '--format', ''])).toEqual(['text', 'markdown', 'json']);
+    expect(bash(['tg', 'context', '--format', ''])).toEqual(['md', 'json']);
+    expect(bash(['tg', 'harvest', '--format', ''])).toEqual(['md', 'json']);
+    expect(bash(['tg', 'drift', '--format', 's'])).toEqual(['sarif']);
+    expect(bash(['tg', 'validate', '--format', 'json:'])).toEqual([]);
+    expect(bash(['tg', 'export', '--format', ''])).toEqual(['lat', 'okf']);
+  });
+
   // @lat: [[tests/cli-core#Shell completion#Zsh script]]
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Commands and sub-commands]] {level: integration}
   it.skipIf(!has('zsh'))('zsh offers commands, sub-commands, options, values and section ids', () => {
@@ -226,6 +291,20 @@ describe('completion scripts in their shells', () => {
     expect(zsh(['tg', 'init', ''])).toEqual(['<files-/>']);
     expect(zsh(['tg', '--'])).toEqual(expect.arrayContaining(['--color', '--no-color', '--interactive', '--no-interactive']));
     expect(zsh(['tg', '--no-interactive', '--color', 'schema', ''])).toEqual(['export', 'import']);
+  });
+
+  // @lat: [[tests/cli-core#Shell completion#JSON and format options]]
+  // @tg: verifies:: [[openspec:tg-cli#Shell completion#Options of the selected command]] {level: integration}
+  it.skipIf(!has('zsh'))('zsh offers --json where it prints JSON and the visible --format choices', () => {
+    expect(zsh(['tg', 'check', '--'])).toContain('--json');
+    expect(zsh(['tg', 'sessions', 'list', '--'])).toContain('--json');
+    expect(zsh(['tg', '--'])).not.toContain('--json');
+    expect(zsh(['tg', 'import', '--'])).not.toContain('--json');
+    expect(zsh(['tg', '--json', 'schema', ''])).toEqual(['export', 'import']);
+    expect(zsh(['tg', 'validate', '--format', ''])).toEqual(['text', 'json', 'sarif']);
+    expect(zsh(['tg', 'validate', '--format='])).toEqual(['text', 'json', 'sarif']);
+    expect(zsh(['tg', 'context', '--format', ''])).toEqual(['md', 'json']);
+    expect(zsh(['tg', 'export', '--format', ''])).toEqual(['lat', 'okf']);
   });
 
   // @lat: [[tests/cli-core#Shell completion#Fish script]]
@@ -244,18 +323,43 @@ describe('completion scripts in their shells', () => {
     expect(fish('tg --no-interactive --color sch')).toEqual(['schema']);
   });
 
+  // @lat: [[tests/cli-core#Shell completion#JSON and format options]]
+  // @tg: verifies:: [[openspec:tg-cli#Shell completion#Option values]] {level: integration}
+  it.skipIf(!has('fish'))('fish offers --json where it prints JSON and the visible --format choices', () => {
+    expect(fish('tg check --js')).toEqual(['--json']);
+    expect(fish('tg sessions list --js')).toEqual(['--json']);
+    // fish falls back to fuzzy matches when no option starts with the word, so only the absence of --json counts.
+    expect(fish('tg --js')).not.toContain('--json');
+    expect(fish('tg import --js')).not.toContain('--json');
+    expect(fish('tg --json sch')).toEqual(['schema']);
+    expect(fish('tg validate --format ')).toEqual(['json', 'sarif', 'text']);
+    expect(fish('tg validate --format=')).toEqual(['--format=json', '--format=sarif', '--format=text']);
+    expect(fish('tg review --format=m')).toEqual(['--format=markdown']);
+    expect(fish('tg --json validate --format ')).toEqual(['json', 'sarif', 'text']);
+    expect(fish('tg export --format ')).toEqual(['lat', 'okf']);
+  });
+
   // @lat: [[tests/cli-core#Shell completion#PowerShell script]]
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Option values]] {level: integration}
   it.skipIf(!has('pwsh'))('PowerShell completes commands, options and values', { timeout: 60_000 }, () => {
-    const complete = (line: string): string[] => {
-      const r = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', `. '${script('powershell')}'; (TabExpansion2 -inputScript '${line}' -cursorColumn ${line.length}).CompletionMatches | ForEach-Object { $_.CompletionText }`], { cwd: join(dir, 'work'), env, encoding: 'utf8' });
-      return r.stdout.split('\n').map((l) => l.trim()).filter(Boolean);
-    };
     expect(complete('tg sch')).toEqual(['schema']);
     expect(complete('tg schema ')).toEqual(['export', 'import']);
     expect(complete('tg refs --scope=m')).toEqual(['--scope=md', '--scope=md+code']);
     expect(complete('tg --no-')).toEqual(['--no-interactive', '--no-color']);
     expect(complete('tg check --col')).toEqual(['--color']);
     expect(complete('tg --no-interactive --color sch')).toEqual(['schema']);
+  });
+
+  // @lat: [[tests/cli-core#Shell completion#JSON and format options]]
+  // @tg: verifies:: [[openspec:tg-cli#Shell completion#Option values]] {level: integration}
+  it.skipIf(!has('pwsh'))('PowerShell offers --json where it prints JSON and the visible --format choices', { timeout: 60_000 }, () => {
+    expect(complete('tg check --js')).toEqual(['--json']);
+    expect(complete('tg import --js')).toEqual([]);
+    expect(complete('tg --js')).toEqual([]);
+    expect(complete('tg --json sch')).toEqual(['schema']);
+    expect(complete('tg validate --format=')).toEqual(['--format=text', '--format=json', '--format=sarif']);
+    expect(complete('tg context --format=')).toEqual(['--format=md', '--format=json']);
+    expect(complete('tg review --format=m')).toEqual(['--format=markdown']);
+    expect(complete('tg export --format=')).toEqual(['--format=lat', '--format=okf']);
   });
 });
