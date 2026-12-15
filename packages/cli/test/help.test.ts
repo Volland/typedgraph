@@ -4,8 +4,8 @@ import { helpTopics, resolveHelpLink, run, type Command, type FlagInfo, type Hel
 import { aliasLines, argRows, commandHelpText, seeAlsoRows, exitCodeRows, helpText, LINE_WIDTH, topicHelpText, topicText, MAX_LABEL_WIDTH, optionLines, ROW_INDENT, usageLines, usageText, wrap, wrapStyled } from '../src/cli/help.mjs';
 import { CommandRegistry, globalRegistry } from '../src/cli/registry.mjs';
 import { globalAliasClashes, nameClashes, topicClashes } from './support/name-clashes.js';
-import { plain, st } from '../src/cli/styling.mjs';
-import { EXIT_ERROR, EXIT_OK } from '../src/cli.mjs';
+import { parts, plain, st } from '../src/cli/styling.mjs';
+import { EXIT_ERROR, EXIT_OK, GLOBAL_FLAGS } from '../src/cli.mjs';
 import { createFormatter, EMPTY_STYLE_OPTIONS, setMockTheme, type StyleOptions } from '../src/colors.mjs';
 import '../src/commands/index.mjs';
 
@@ -866,6 +866,20 @@ describe('st', () => {
   });
 });
 
+/** Every raw placeholder of the registered commands, their sub-commands and the global options, by label. */
+function rawPlaceholders(): [string, FlagInfo][] {
+  const found: [string, FlagInfo][] = [];
+  const visit = (label: string, info: FlagInfo): void => void (info.placeholderRaw !== undefined && found.push([label, info]));
+  const walk = (cmd: Command, path: string[]): void => {
+    for (const [name, info] of Object.entries(cmd.flags ?? {})) visit(`${path.join(' ')} --${name}`, info);
+    for (const arg of cmd.args ?? []) visit(`${path.join(' ')} <${arg.name}>`, arg);
+    for (const [name, sub] of Object.entries(cmd.subCommands ?? {})) walk(sub, name ? [...path, name] : path);
+  };
+  for (const [name, info] of Object.entries(GLOBAL_FLAGS)) visit(`--${name}`, info);
+  for (const c of globalRegistry.commands()) walk(c, [c.name]);
+  return found;
+}
+
 describe('colored help', () => {
   /** Every help key in a style of its own, so a piece in the wrong key fails; other keys stay plain. */
   const PALETTE: StyleOptions = {
@@ -988,6 +1002,57 @@ describe('colored help', () => {
         `${as('cliModifier', '[')}${as('cliFlag', '--path')} a/b${as('cliModifier', ']')}`,
     );
     expect(stripVTControlCharacters(commandHelpText(cmd, {}, ['schema'], fmt))).toBe(commandHelpText(cmd, {}, ['schema']));
+  });
+
+  // @lat: [[tests/cli-core#Colored help#Value placeholders]]
+  // @tg: verifies:: [[openspec:tg-cli#Colored help#Value placeholders]] {level: unit}
+  it('styles a raw placeholder that stands for a value as a default, tg sync --heading Relations among them', async () => {
+    // Options whose raw placeholder stands for the value they take when not given, and that value.
+    const VALUES: Record<string, string> = { 'schema-folder': 'Types', 'templates-folder': 'Templates', heading: 'Relations' };
+    const labels: string[] = [];
+    for (const [label, info] of rawPlaceholders()) {
+      const name = label.split(' --')[1];
+      if (name === undefined || !(name in VALUES)) continue;
+      labels.push(label);
+      expect(parts(info.placeholderRaw!), label).toEqual([['cliDefault', VALUES[name]]]);
+    }
+    expect(labels).toContain('sync --heading');
+    expect(labels).toContain('ontology --schema-folder');
+    expect(labels.some((l) => l.endsWith('--templates-folder'))).toBe(true);
+
+    const restore = setMockTheme(PALETTE);
+    try {
+      let out = '';
+      const code = await run(['sync', '--help'], { cwd: process.cwd(), out: (t) => (out += t), err: (t) => (out += t), env: { FORCE_COLOR: '1' } });
+      expect(code).toBe(0);
+      expect(out).toContain(`${as('cliFlag', '--heading')} ${as('cliDefault', 'Relations')}`);
+    } finally {
+      restore();
+    }
+  });
+
+  // @lat: [[tests/cli-core#Colored help#No unstyled raw placeholders]]
+  // @tg: verifies:: [[openspec:tg-cli#Colored help#No unstyled raw placeholders]] {level: unit}
+  it('leaves no text of a real raw placeholder unstyled, except where listed with a reason', () => {
+    /**
+     * Raw placeholders allowed to hold plain text, by label (`<command path> --<option>`, `<command path> <<argument>>`
+     * or `--<global option>`), each with the reason it may. Add an entry only with a reason.
+     */
+    const PLAIN_ALLOWED: Record<string, string> = {};
+    const seen = new Set<string>();
+    for (const [label, info] of rawPlaceholders()) {
+      seen.add(label);
+      const unstyled = parts(info.placeholderRaw!).filter((p) => typeof p === 'string' && p !== '');
+      // A listed exception that no longer holds plain text is stale.
+      if (label in PLAIN_ALLOWED) expect(unstyled, `${label}: listed in PLAIN_ALLOWED, but has no unstyled text`).not.toEqual([]);
+      else expect(unstyled, `${label}: raw placeholder has unstyled text; style it, or list it in PLAIN_ALLOWED with a reason`).toEqual([]);
+    }
+    expect(seen.size).toBeGreaterThan(0);
+    // Every exception names a raw placeholder and gives a reason.
+    for (const [label, reason] of Object.entries(PLAIN_ALLOWED)) {
+      expect(seen, label).toContain(label);
+      expect(reason.trim(), label).not.toBe('');
+    }
   });
 
   // @lat: [[tests/cli-core#Colored help#Enum values]]

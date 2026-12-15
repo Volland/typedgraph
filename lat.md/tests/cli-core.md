@@ -488,6 +488,18 @@ Each choice of an option or argument takes `cliEnum` and a default shown as an o
 
 A raw placeholder takes the style keys its declaration gives its parts, and none when it is a plain string; the help strips to the plain text.
 
+### Value placeholders
+
+A raw placeholder that stands for a value, as a `default` would, takes `cliDefault`: `--schema-folder Types`, `--templates-folder Templates` and `tg sync --heading Relations` in every command that declares them.
+
+Other raw placeholders may be styled otherwise.
+
+### No unstyled raw placeholders
+
+No raw placeholder of a command, sub-command or global option holds unstyled text, unless the test lists it as an exception with a reason.
+
+Each listed exception must still name an existing raw placeholder that holds unstyled text, and give a non-empty reason, so the list cannot go stale.
+
 ### Topic names
 
 Each topic name in the overview and in a topic's `Topic:` line takes `cliTopic`, and `<topic>` in the closing line `cliPlaceholder`.
