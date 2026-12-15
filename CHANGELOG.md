@@ -2,11 +2,17 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
-## Unreleased
+## 0.39.1 — 2026-12-15
+
+Two fixes to CLI help, contributed by Lukas Waslowski ([@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7)). Thank you!
 
 ### Changed
 
-- **Full alias paths in help.** The `Aliases:` line of a command's help names each alias by its full path, as it is typed: `tg sync --help` shows `Aliases: tg inverses`, and a sub-command's alias shows as `tg <parent> <alias>`.
+- **Full alias paths in help.** ([#55](https://github.com/Volland/typedgraph/pull/55)) The `Aliases:` line of a command's help names each alias by its full path, as it is typed: `tg sync --help` shows `Aliases: tg inverses`, and a sub-command's alias shows as `tg <parent> <alias>`.
+
+### Fixed
+
+- **`tg sync --heading` placeholder styled as a default.** ([#56](https://github.com/Volland/typedgraph/pull/56)) In colored help, the `Relations` placeholder of `--heading` now takes the default color like `--schema-folder Types`, and a test makes sure no raw placeholder of a real command leaves text unstyled.
 
 ## 0.39.0 — 2026-12-12
 
