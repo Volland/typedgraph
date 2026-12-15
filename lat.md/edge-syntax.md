@@ -10,7 +10,17 @@ How authors write typed, signed edges with properties inside markdown, and how e
 
 An edge is a single line `type:: [[Target]] {props}` where the property block is optional, so plain Graph Link Types lines stay valid unchanged.
 
-Implemented by [[packages/core/src/edges/parse.ts#parseEdges]], with property blocks parsed by [[packages/core/src/edges/props.ts#parseProps]]. Example: `knows:: [[Bob]] {since: 2020, label: "met at conf"}`. List items and comma-separated links are accepted; YAML frontmatter and fenced code are skipped. Source heading is recorded as edge metadata so sub-note nodes can be added later without breaking edges.
+Implemented by [[packages/core/src/edges/parse.ts#parseEdges]], with property blocks parsed by [[packages/core/src/edges/props.ts#parseProps]]. Example: `knows:: [[Bob]] {since: 2020, label: "met at conf"}`. List items, blockquotes and comma-separated links are accepted, and the type may be any Dataview inline field key ([[edge-syntax#Edge type names]]); YAML frontmatter and fenced code are skipped. Source heading is recorded as edge metadata so sub-note nodes can be added later without breaking edges.
+
+## Edge type names
+
+An edge line's type is any key Dataview accepts for a full-line inline field, so `Works for:: [[Acme]]`, `**knows**:: [[Bob]]` and `due 📅:: [[Day]]` are edges.
+
+[[packages/core/src/edges/parse.ts#edgeLine]] takes the text before the first `::`, after list markers and blockquotes, and reads it as Dataview's `extractFullLineField` does: markup before the key (anything but a letter, digit or `_`, such as `**` or an emoji) and a run of `_`, `*`, `~` or backticks after it are dropped, whitespace around it is trimmed, and the rest must be letters, digits, `_`, `-`, `/`, whitespace or emoji. A `+` or `-` right before the key stays tg's [[edge-syntax#Sign]], where Dataview would drop it as markup. Lines with a task checkbox are not edge lines, as Dataview reads no full-line field in a task. Dataview's `[key:: value]` and `(key:: value)` fields inside a line are not edges.
+
+[[packages/core/src/edges/parse.ts#isEdgeTypeName]] is true for a name that reads back as itself, which is what `invalid-name` checks ([[graph-model#Inverse edges]]). The exporters, `tg record`, the inverse-edge writer and the AsciiDoc check find edge lines through `edgeLine` too.
+
+It widens the type of the [[edge-syntax#Inline edge form]] from a letter or `_`, then letters, digits, `_` or `-`, which every earlier note still meets.
 
 ## Links in property values
 

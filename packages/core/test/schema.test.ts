@@ -19,6 +19,10 @@ import {
   schemasFromGraph,
   splitFrontmatter,
   validateSchemas,
+  BuiltinEngine,
+  isPlainName,
+  isTypeName,
+  quoteName,
   type NoteInput,
 } from '../src/index.js';
 
@@ -351,6 +355,93 @@ describe('TGS validation', () => {
       "Alice.md:0 Edge 'worksAt' expects target type Company, found Person",
       "Acme.md:0 Edge 'worksAt' expects source type Person, found Company",
     ]);
+  });
+});
+
+describe('names a Cypher query escapes', () => {
+  // Names with spaces, dots, hyphens, backticks and other characters a bare Cypher name cannot hold.
+  const ontology: NoteInput = {
+    path: 'Types/Ontology.md',
+    text: '',
+    frontmatter: {
+      schemas: {
+        'Legal Entity': {
+          properties: { 'date of birth': { kind: 'date', required: true }, 'a`b': { values: ['x', 'y'] } },
+          edges: { 'works for': 'Org.Unit' },
+        },
+        'Org.Unit': {},
+      },
+      edgeTypes: { 'works for': { from: 'Legal Entity', to: 'Org.Unit', properties: { 'start-date': { kind: 'date', required: true } } } },
+    },
+  };
+  const notes = (): NoteInput[] => [
+    ontology,
+    note('Ada.md', { type: 'Legal Entity', 'date of birth': '1990-01-01', 'a`b': 'x', 'works for': { _: '[[Acme]]', 'start-date': '2020-01-01' } }),
+    note('Acme.md', { type: 'Org.Unit' }),
+    note('Bob.md', { type: 'Legal Entity', 'a`b': 'z', 'works for': '[[Ada]]' }),
+  ];
+
+  // @tg: verifies:: [[tests/schema-notes#Names a Cypher query escapes]] {since: "2026-12-14", level: unit}
+  // @lat: [[tests/schema-notes#Names a Cypher query escapes]]
+  // @tg: verifies:: [[openspec:schema-notes#Type names#Names a query writes in backticks]]
+  it('declares, validates and queries types, edge types and properties with any name', () => {
+    // Frontmatter edges are on: Ada's edge is written in frontmatter, Bob's too.
+    const graph = new Graph((l) => (notes().some((n) => n.path === `${l}.md`) ? `${l}.md` : null), undefined, { frontmatterEdges: true });
+    for (const n of notes()) graph.upsertNote(n);
+    const set = schemasFromGraph(graph, 'Types/');
+    // The type names are reported with their Cypher forms, and still read; `works for` is a name an edge line carries, and
+    // property names are not reported.
+    expect(set.diagnostics.map((d) => [d.code, d.message])).toEqual([
+      ['invalid-name', "Type 'Legal Entity': Cypher queries must write this name in backticks, as `Legal Entity`; a plain name (a letter or _, then letters, digits or _) needs none"],
+      ['invalid-name', "Type 'Org.Unit': Cypher queries must write this name in backticks, as `Org.Unit`; a plain name (a letter or _, then letters, digits or _) needs none"],
+    ]);
+    expect([...set.declared.keys()].sort()).toEqual(['Legal Entity', 'Org.Unit']);
+    expect(set.edgeTypes.get('works for')?.properties.map((p) => p.name)).toEqual(['start-date']);
+
+    // Validation names every declaration as it was written.
+    const msgs = validateSchemas(graph, set).map((d) => `${d.path} ${d.message}`);
+    expect(msgs).toEqual([
+      "Bob.md Missing required property 'date of birth' for type Legal Entity",
+      "Bob.md Property 'a`b' value 'z' is not one of: x, y",
+      "Bob.md Edge 'works for' expects target type Org.Unit, found Legal Entity",
+      "Bob.md Missing required property 'start-date' on edge 'works for'",
+    ]);
+
+    // Each name is reachable in backticks, written out or built with quoteName.
+    const engine = new BuiltinEngine(graph);
+    const r = engine.run(
+      'MATCH (p:`Legal Entity`)-[r:`works for`]->(o:`Org.Unit`) ' +
+        'RETURN p.title AS who, p.`date of birth` AS born, p.`a``b` AS ab, r.`start-date` AS since, o.title AS org',
+    );
+    expect(r.rows).toEqual([['Ada', '1990-01-01', 'x', '2020-01-01', 'Acme']]);
+    const q = `MATCH (p:${quoteName('Legal Entity')}) WHERE p.${quoteName('a`b')} = $v RETURN p.title AS t`;
+    expect(q).toBe('MATCH (p:`Legal Entity`) WHERE p.`a``b` = $v RETURN p.title AS t');
+    expect(engine.run(q, { v: 'z' }).rows).toEqual([['Bob']]);
+  });
+
+  // @tg: verifies:: [[tests/schema-notes#Type names that are not plain]] {since: "2026-12-14", level: unit}
+  // @lat: [[tests/schema-notes#Type names that are not plain]]
+  // @tg: verifies:: [[openspec:schema-notes#Type names#Type name no note can have]]
+  it('reports type names that are not plain names as invalid-name, and still reads them', () => {
+    for (const name of ['Person', '_x', 'größe', 'date_of_birth', 'x1']) expect(isPlainName(name)).toBe(true);
+    for (const name of ['Legal Entity', 'Org.Unit', 'a`b', 'works-at', ':x', '1x', '']) expect(isPlainName(name)).toBe(false);
+    for (const name of ['Legal Entity', 'Org.Unit', 'a`b', ':x']) expect(isTypeName(name)).toBe(true);
+    for (const name of ['', ' ', ' Person', 'Person ', 'Person\n']) expect(isTypeName(name)).toBe(false);
+    const noNote = 'no note can have this type, because type names in notes are trimmed and empty ones dropped; use a name without leading or trailing whitespace';
+    const n = readSchemaNote('Types/O.md', { schemas: { Person: {}, 'a`b': {}, ' Person': { properties: { name: 'text' } }, '': {} } });
+    expect(n.diagnostics.map((d) => [d.code, d.message])).toEqual([
+      ['invalid-name', "Type 'a`b': Cypher queries must write this name in backticks, as `a``b`; a plain name (a letter or _, then letters, digits or _) needs none"],
+      ['invalid-name', `Type ' Person': ${noNote}`],
+      ['invalid-name', `Type '': ${noNote}`],
+    ]);
+    expect(n.types.map((t) => t.type)).toEqual(['Person', 'a`b', ' Person', '']);
+    // The title of a `schema:` note is a type name too.
+    expect(readSchemaNote('Types/Legal Entity.md', { schema: {} }).diagnostics.map((d) => d.message)).toEqual([
+      "Type 'Legal Entity': Cypher queries must write this name in backticks, as `Legal Entity`; a plain name (a letter or _, then letters, digits or _) needs none",
+    ]);
+    // A note's ` Person` is the label `Person`, which the declaration above does not match.
+    const graph = vault([{ path: 'Ada.md', text: '', frontmatter: { type: ' Person' } }]);
+    expect(graph.writtenLabels('Ada.md')).toEqual(['Person']);
   });
 });
 

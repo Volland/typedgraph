@@ -88,6 +88,14 @@ Missing required and enum-violating edge properties are reported at the edge's l
 
 An edge to or from the wrong type is reported, while stubs and untyped notes are not.
 
+## Names a Cypher query escapes
+
+Types, edge types and properties named with spaces, dots, hyphens or backticks are declared, validated and queried by those names; the types and the edge type are reported as `invalid-name` with their backtick forms.
+
+## Type names that are not plain
+
+A type name that is empty or padded with whitespace is reported as `invalid-name` because no note can have it, one that is not a plain name with its backtick form; both are still read.
+
 ## Template note used
 
 A `template` link in a wikilink, markdown link or path form picks the template body ahead of the schema note's body.

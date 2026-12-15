@@ -1,4 +1,5 @@
-export { FRONTMATTER_EDGE_SKIP, LINK_EDGE_TYPE, frontmatterEdges, isEdgeTypeName, markdownTarget, parseEdges } from './edges/parse.js';
+export { FRONTMATTER_EDGE_SKIP, LINK_EDGE_TYPE, edgeLine, frontmatterEdges, isEdgeTypeName, markdownTarget, parseEdges } from './edges/parse.js';
+export type { EdgeLine } from './edges/parse.js';
 export type { ParsedEdge, Diagnostic, ParseOptions, ParseResult, Sign } from './edges/parse.js';
 export { parseProps, PropsSyntaxError, PROPERTY_LINK } from './edges/props.js';
 export type { Props, PropValue } from './edges/props.js';
@@ -8,7 +9,7 @@ export { BuiltinEngine } from './cypher/engine.js';
 export type { QueryEngine } from './cypher/engine.js';
 export { AGGREGATE_FUNCTIONS, BINARY_OPERATORS, CLAUSES, containsAgg, FUNCTIONS, parseQuery, PATTERN_FEATURES, queryConstructs, UNARY_OPERATORS } from './cypher/parser.js';
 export type { AggName, BinOp, Clause, Direction, Expr, NodePattern, Pattern, Projection, Query, RelPattern, ReturnItem, SortItem } from './cypher/ast.js';
-export { CypherError, lex } from './cypher/lexer.js';
+export { CypherError, lex, quoteName } from './cypher/lexer.js';
 export type { Token, TokenKind } from './cypher/lexer.js';
 export type { ErrorKind } from './cypher/lexer.js';
 export { DEFAULT_MAX_PATH_DEPTH, execute, queryColumns } from './cypher/exec.js';
@@ -48,6 +49,8 @@ export {
   subtypesOf,
   BUILTIN_TYPES,
   isKnownType,
+  isPlainName,
+  isTypeName,
   templatePath,
   trackTypeAliases,
   TGS_NAMESPACE,

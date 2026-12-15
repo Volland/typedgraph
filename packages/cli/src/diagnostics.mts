@@ -60,7 +60,7 @@ export const OKF_DIAGNOSTICS: Record<OkfFindingKind, StyledText> = {
  */
 export const VALIDATE_DIAGNOSTICS: Record<string, string> = {
   'invalid-declaration': 'A schema key has a value of the wrong shape',
-  'invalid-name': 'An edge type or inverse name is not one an edge line can carry',
+  'invalid-name': 'A type name that is not a plain name, or an edge type or inverse name that edge lines cannot carry',
   'unknown-kind': 'A property declares an unsupported kind',
   'duplicate-declaration': 'A type, edge type or prefix is declared in more than one schema note',
   'unknown-prefix': 'A uri uses a prefix that is not declared',

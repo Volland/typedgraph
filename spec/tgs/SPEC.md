@@ -30,7 +30,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as descr
 
 TGS types a labelled property graph built from notes:
 
-- Each note is a **node**. Its **written labels** are the type names in its frontmatter `type` (a string or a list of strings), followed by those in `types`, each alias replaced by its type's name (section 4.11), without duplicates. Its **labels** are its written labels followed by every supertype of each (section 4.10), without duplicates. Its **properties** are its frontmatter keys.
+- Each note is a **node**. Its **written labels** are the type names in its frontmatter `type` (a string or a list of strings), followed by those in `types`, each with leading and trailing whitespace removed and empty names dropped, each alias replaced by its type's name (section 4.11), without duplicates. Its **labels** are its written labels followed by every supertype of each (section 4.10), without duplicates. Its **properties** are its frontmatter keys.
 - An **edge** has a source note, a target note, an **edge type** (a name) and properties (a mapping of scalars or lists). How edges are written in markdown is up to the host. In the reference implementation an edge is one line, `worksAt:: [[Acme]] {since: 2020}`.
 - A link to a note that does not exist creates a **stub** node with no labels.
 
@@ -74,6 +74,30 @@ reads as a node `book/ch03.adoc` with label `Chapter`, title `Metagraphs` and pr
 | `defines` | `Metagraph` | `section: book/ch03.adoc#Definition` |
 
 The id `definition` resolves to the section `book/ch03.adoc#Definition`.
+
+### 2.2 Names
+
+Type names, edge type names and property names are strings. There are three kinds of names, which differ in where they can be written bare (0.8).
+
+- A **plain name** is a letter or `_`, then letters, digits or `_`, where Unicode letters and digits count: `Person`, `worksAt`, `date_of_birth`, `größe`. An openCypher query can write it bare: `MATCH (p:Person)-[:worksAt]->(c) RETURN p.date_of_birth`.
+- An **edge line name** is a letter, digit or `_`, then letters, digits, `_`, `-`, `/`, whitespace or emoji, not ending in whitespace: every plain name, and names such as `works-at`, `works for`, `a/b`, `2nd` or `due 📅`. These are the keys that Dataview accepts for a full-line inline field. An edge line can carry it as its edge type (section 6); markup around the key on the line, as in `**knows**:: [[Bob]]`, is not part of the name.
+- Any other name, such as `Legal Entity`, `Org.Unit`, `schema:worksFor`, `date of birth` or `` a`b ``, is a **quoted name**, and so is an edge line name with a `-`, `/`, whitespace or emoji. An openCypher query writes a quoted name between backticks, with each backtick in the name doubled: `` MATCH (p:`Legal Entity`)-[:`works for`]->(o:`Org.Unit`) RETURN p.`date of birth`, p.`a``b` ``. Edge notes and frontmatter edges carry any edge type name; edge lines carry only edge line names.
+
+A type name SHOULD be a plain name, so that queries can write it bare. A reader MUST report a type name that is not, whether a key under `schemas` or the title of a note that declares `schema` (section 3), as `invalid-name`, and MUST still read the declaration (0.8). A type name that is empty or starts or ends with whitespace is worse: a note's written labels are trimmed and empty ones dropped (section 2), so no note can have that type, and the JSON Schema rejects it under `schemas` (section 16). The JSON Schema accepts other quoted type names, which 0.7 allowed without a report. Edge type and inverse names SHOULD be edge line names (sections 6 and 6.1). Property names are frontmatter keys and are not restricted.
+
+```yaml
+schemas:
+  LegalEntity:
+    properties:
+      date of birth: {kind: date, required: true}
+    edges:
+      works-at: OrgUnit
+  OrgUnit: {}
+edgeTypes:
+  works-at: {from: LegalEntity, to: OrgUnit}
+```
+
+A query writes the quoted names of this example in backticks: `` MATCH (p:LegalEntity)-[:`works-at`]->(o:OrgUnit) RETURN p.`date of birth` ``. Named `Legal Entity` instead, the type would be reported as `invalid-name` and still be read.
 
 ## 3. Schema notes
 
@@ -476,7 +500,7 @@ Properties default to a single value and edges default to many, because repeated
 
 ## 6. Edge type declarations
 
-An edge type declaration describes an edge type everywhere it is used. Its name, the key under `edgeTypes`, SHOULD be one an edge line can carry: a letter or `_`, then letters, digits, `_` or `-` (Unicode letters and digits count). A reader MUST report any other name, such as `schema:worksFor`, `has.part` or `-knows`, as `invalid-name` and MUST still read the declaration, because edge notes and frontmatter edges can carry such a name although edge lines cannot (0.7).
+An edge type declaration describes an edge type everywhere it is used. Its name, the key under `edgeTypes`, SHOULD be one an edge line can carry: an edge line name (section 2.2), a letter, digit or `_`, then letters, digits, `_`, `-`, `/`, whitespace or emoji, not ending in whitespace (Unicode letters and digits count; up to 0.7, a letter or `_`, then letters, digits, `_` or `-`). A reader MUST report any other name, such as `schema:worksFor`, `has.part`, `-knows` or `/x`, as `invalid-name` and MUST still read the declaration, because edge notes and frontmatter edges can carry such a name although edge lines cannot (0.7), and an openCypher query can write it in backticks (0.8).
 
 | Key | Value | Meaning |
 |---|---|---|
@@ -599,7 +623,7 @@ For a node with labels L1, L2, …, the **effective schema** merges the effectiv
 | Diagnostic | Reported when |
 |---|---|
 | `invalid-declaration` | a key has a value of the wrong shape (e.g. `edges: 5`) |
-| `invalid-name` | an edge type name or an inverse name is not one an edge line can carry (sections 6 and 6.1; 0.7) |
+| `invalid-name` | an edge type name or an inverse name is not one an edge line can carry (sections 6 and 6.1; 0.7), or a type name is not a plain name (section 2.2; 0.8) |
 | `unknown-kind` | a property declares an unsupported kind |
 | `duplicate-declaration` | section 3.1 |
 | `type-alias` | a declaration names a type by an alias (section 4.11; 0.8) |
@@ -644,7 +668,7 @@ A schema note MAY declare `tgs: "<major>.<minor>"`. A reader implementing versio
 - MUST report a note that declares another major version as `unsupported-version` and MUST NOT use its declarations;
 - MUST read notes without `tgs` as version 0.1.
 
-TGS 0.2 adds the `id` key (section 8.1) and the template tokens. TGS 0.3 adds AsciiDoc notes (section 2.1) and adds no schema key. TGS 0.4 adds `description` (section 4.1), `elements` and `sections` (sections 4.2 to 4.5) and document validation (section 4.8); unknown keys inside an element declaration are reported like those of a type. TGS 0.5 adds no key. It fixes how elements are declared and read: the attribute keys that have a meaning and the reserved `id` (section 4.3), the scope of nested declarations and counting per container (section 4.4), and one normal form for every shorthand (section 4.9). TGS 0.6 adds no key and changes no rule. It moves the identifiers of the specification to `https://typedgraph.org/`: the address of each version, the JSON Schema `$id`, and the `tgs:` namespace, which was `https://volland.github.io/obsigraph/ns/tgs#` in versions 0.1 to 0.5 (section 13.5). TGS 0.7 adds `is` and `abstract` (section 4.10): a node's labels include the supertypes of its written labels, and the diagnostics `unknown-base-type`, `inheritance-cycle`, `property-conflict` and `abstract-type`. It also adds `inverseEdge` to edge type declarations: inverse and symmetric edge types, canonical edges, the `inverse-conflict`, `inverse-duplicate`, `inverse-mismatch` and `missing-inverse` diagnostics (section 6.1) and the `tgs:inverseEdge` annotation (section 13.5). It reports edge type and inverse names that an edge line cannot carry as `invalid-name`, and still reads them. TGS 0.8 adds `aliases` (section 4.11), the shared namespace of type names and aliases (section 3.1), the `type-alias` diagnostic, the `tgs:alias` annotation (section 13.5), and the `frontmatter-yaml` diagnostic for unreadable frontmatter of Markdown and AsciiDoc notes (sections 1 and 9). It also adds the `unknown-type` diagnostic (section 9) for a type name that no schema declares, the OWL mapping (section 14), an OWL exporter conformance level (section 15), the annotation term `tgs:edgeType` (section 14.6) and the built-in prefix `owl` (section 7). Every 0.1 note is a valid 0.2 note, every 0.2 note is a valid 0.3 note, every 0.3 note is a valid 0.4 note, every 0.4 note is a valid 0.5 note, every 0.5 note is a valid 0.6 note, every 0.6 note is a valid 0.7 note, and every 0.7 note is a valid 0.8 note.
+TGS 0.2 adds the `id` key (section 8.1) and the template tokens. TGS 0.3 adds AsciiDoc notes (section 2.1) and adds no schema key. TGS 0.4 adds `description` (section 4.1), `elements` and `sections` (sections 4.2 to 4.5) and document validation (section 4.8); unknown keys inside an element declaration are reported like those of a type. TGS 0.5 adds no key. It fixes how elements are declared and read: the attribute keys that have a meaning and the reserved `id` (section 4.3), the scope of nested declarations and counting per container (section 4.4), and one normal form for every shorthand (section 4.9). TGS 0.6 adds no key and changes no rule. It moves the identifiers of the specification to `https://typedgraph.org/`: the address of each version, the JSON Schema `$id`, and the `tgs:` namespace, which was `https://volland.github.io/obsigraph/ns/tgs#` in versions 0.1 to 0.5 (section 13.5). TGS 0.7 adds `is` and `abstract` (section 4.10): a node's labels include the supertypes of its written labels, and the diagnostics `unknown-base-type`, `inheritance-cycle`, `property-conflict` and `abstract-type`. It also adds `inverseEdge` to edge type declarations: inverse and symmetric edge types, canonical edges, the `inverse-conflict`, `inverse-duplicate`, `inverse-mismatch` and `missing-inverse` diagnostics (section 6.1) and the `tgs:inverseEdge` annotation (section 13.5). It reports edge type and inverse names that an edge line cannot carry as `invalid-name`, and still reads them. TGS 0.8 adds `aliases` (section 4.11), the shared namespace of type names and aliases (section 3.1), the `type-alias` diagnostic, the `tgs:alias` annotation (section 13.5), and the `frontmatter-yaml` diagnostic for unreadable frontmatter of Markdown and AsciiDoc notes (sections 1 and 9). It also adds the `unknown-type` diagnostic (section 9) for a type name that no schema declares, the kinds of names (section 2.2) with the `invalid-name` report for a type name that is not a plain name, edge line names widened to the keys of Dataview's full-line inline fields (sections 2.2 and 6), the OWL mapping (section 14), an OWL exporter conformance level (section 15), the annotation term `tgs:edgeType` (section 14.6) and the built-in prefix `owl` (section 7). Every 0.1 note is a valid 0.2 note, every 0.2 note is a valid 0.3 note, every 0.3 note is a valid 0.4 note, every 0.4 note is a valid 0.5 note, every 0.5 note is a valid 0.6 note, every 0.6 note is a valid 0.7 note, and every 0.7 note is a valid 0.8 note, except that the JSON Schema rejects a type name no note can have (section 2.2).
 
 Minor versions only add optional keys. A published version never changes; a draft, such as 0.8, may change until it is published.
 
@@ -930,7 +954,7 @@ For schemas written in TGS, OWL export followed by import MUST reproduce the sam
 
 | Level | Requirements |
 |---|---|
-| **Reader** | sections 3 to 8 and 12: reads every key, applies defaults, expands identifiers, reports declaration diagnostics; a reader that reads `.adoc` notes also implements section 2.1 |
+| **Reader** | sections 2.2, 3 to 8 and 12: reads every key, applies defaults, expands identifiers, reports declaration diagnostics; a reader that reads `.adoc` notes also implements section 2.1 |
 | **Validator** | Reader, plus section 9 |
 | **SHACL exchanger** | Validator, plus section 13 |
 | **Document validator** | Validator, plus sections 4.2 to 4.6 and 4.8 |

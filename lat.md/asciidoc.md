@@ -18,7 +18,7 @@ The leading block has the meaning of Markdown frontmatter and wins over a `:tg-k
 
 One dependency-free scanner in [[packages/core/src/asciidoc/parse.ts#parseAsciidoc]] yields properties, edges, sections, includes, cross references and visible text, so hosts only route files by extension.
 
-[[packages/core/src/asciidoc/scan.ts#scanLines]] classifies each line with a stack of open delimiters: a closing delimiter must equal its opener, and nothing inside a verbatim block counts. Edge lines inside comments reuse the shared edge parser, so syntax, signs and diagnostics match Markdown and code. Core takes the YAML parser from the host.
+[[packages/core/src/asciidoc/scan.ts#scanLines]] classifies each line with a stack of open delimiters: a closing delimiter must equal its opener, and nothing inside a verbatim block counts. Edge lines inside comments reuse the shared edge parser, so syntax, signs and diagnostics match Markdown and code; the `adoc-visible-edge` warning finds edge syntax outside comments with the same [[packages/core/src/edges/parse.ts#edgeLine]], so it covers every edge type a Markdown note accepts. Core takes the YAML parser from the host.
 
 - motivated_by:: [[architecture#Monorepo layout]] {note: "core has no host APIs and the plugin bundle stays small"}
 - motivated_by:: [[asciidoc#Metadata hides in comments]]

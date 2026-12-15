@@ -1,5 +1,5 @@
 import type { YamlParser } from '../asciidoc/meta.js';
-import { frontmatterEdges } from '../edges/parse.js';
+import { edgeLine, frontmatterEdges } from '../edges/parse.js';
 import { parseProps, type Props, type PropValue } from '../edges/props.js';
 import { titleOf, type Graph } from '../graph/graph.js';
 import { canonicalType, canonicalView, edgeSemantics, isPlain, nameFrom } from './inverse.js';
@@ -272,9 +272,9 @@ export function formatProps(p: Props): string {
 
 /** Where the link of an edge line ends, and whether more links follow; null when the line is not a single edge line. */
 function linkEnd(line: string): { end: number; more: boolean } | null {
-  const m = /^\s*(?:[-*+]\s+)?[+-]?[^\s:{}[\]]+::\s*/.exec(line);
+  const m = edgeLine(line);
   if (!m) return null;
-  let i = m[0].length;
+  let i = m.valueStart;
   if (line.startsWith('[[', i)) {
     const j = line.indexOf(']]', i);
     if (j < 0) return null;

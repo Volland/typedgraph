@@ -16,6 +16,17 @@ The system SHALL recognize a line of the form `type:: [[Target]]` as an edge of 
 - **WHEN** a note contains `knows:: [[Bob]] {since: 2020, label: "met at conf"}`
 - **THEN** the edge has properties `since` = 2020 (number) and `label` = "met at conf" (string)
 
+### Requirement: Edge type names on edge lines
+The system SHALL read as an edge type every key that Dataview accepts for a full-line inline field: the text before the first `::`, after list markers and blockquotes, with markup before it (anything but a letter, digit or `_`) and a run of `_`, `*`, `~` or backticks after it dropped and surrounding whitespace trimmed, when what remains consists of letters, digits, `_`, `-`, `/`, whitespace or emoji. A `+` or `-` right before the key SHALL remain the sign. A line with a task checkbox SHALL NOT be an edge line.
+
+#### Scenario: Key with spaces and markup
+- **WHEN** a note contains `**Works for**:: [[Acme]]`
+- **THEN** the system produces one edge of type `Works for` to `Acme`
+
+#### Scenario: Key Dataview rejects
+- **WHEN** a note contains `x.y:: [[Bob]]` or `- [ ] task:: [[Bob]]`
+- **THEN** no edge is created
+
 ### Requirement: Sign prefix
 The system SHALL treat a `+` or `-` prefix on the edge type as the edge's sign, SHALL default the sign to +1 when no prefix is present, and SHALL strip the prefix from the type name.
 

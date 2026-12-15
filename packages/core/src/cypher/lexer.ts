@@ -27,6 +27,11 @@ export interface Token {
 const PUNCT2 = new Set(['<>', '<=', '>=', '->', '<-', '=~', '..']);
 const PUNCT1 = new Set('()[]{}:,.-+*/%^=<>|;'.split(''));
 
+/** `name` as a backtick-escaped Cypher name, which {@link lex} reads back as `name`: each backtick in it is doubled. */
+export function quoteName(name: string): string {
+  return `\`${name.replaceAll('`', '``')}\``;
+}
+
 export function lex(src: string): Token[] {
   const tokens: Token[] = [];
   let i = 0;
@@ -40,6 +45,29 @@ export function lex(src: string): Token[] {
         lineStart = j + 1;
       }
     }
+  };
+
+  /**
+   * Reads a backtick-quoted name starting at `i`, as in openCypher: a doubled
+   * backtick stands for one backtick, and the name may span lines. A missing
+   * closing backtick or an empty name is a syntax error, as in LadybugDB.
+   */
+  const readEscaped = (line: number, column: number): string => {
+    const from = i;
+    let out = '';
+    i++;
+    for (;;) {
+      const close = src.indexOf('`', i);
+      if (close < 0) throw new CypherError('syntax', 'Unterminated backtick name', line, column);
+      out += src.slice(i, close);
+      i = close + 1;
+      if (src[i] !== '`') break;
+      out += '`';
+      i++;
+    }
+    if (out === '') throw new CypherError('syntax', 'Empty backtick name', line, column);
+    newlinesIn(from, i);
+    return out;
   };
 
   while (i < src.length) {
@@ -77,10 +105,8 @@ export function lex(src: string): Token[] {
       i += m[0].length;
       push('name', m[0]);
     } else if (c === '`') {
-      const close = src.indexOf('`', i + 1);
-      if (close < 0) throw new CypherError('syntax', 'Unterminated backtick name', tokLine, tokCol);
-      i = close + 1;
-      push('escaped', src.slice(start + 1, close));
+      const name = readEscaped(tokLine, tokCol);
+      push('escaped', name);
     } else if (/\d/.test(c) || (c === '.' && /\d/.test(src[i + 1] ?? ''))) {
       const m = /^(\d+\.\d+|\d+|\.\d+)([eE][+-]?\d+)?/.exec(src.slice(i))!;
       i += m[0].length;
@@ -102,10 +128,16 @@ export function lex(src: string): Token[] {
       newlinesIn(start, i);
       push('string', out);
     } else if (c === '$') {
-      const m = /^\$([\p{L}_][\p{L}\p{N}_]*|\d+)/u.exec(src.slice(i));
-      if (!m) throw new CypherError('syntax', "Expected parameter name after '$'", tokLine, tokCol);
-      i += m[0].length;
-      push('param', m[1]!);
+      if (src[i + 1] === '`') {
+        i++;
+        const name = readEscaped(tokLine, tokCol);
+        push('param', name);
+      } else {
+        const m = /^\$([\p{L}_][\p{L}\p{N}_]*|\d+)/u.exec(src.slice(i));
+        if (!m) throw new CypherError('syntax', "Expected parameter name after '$'", tokLine, tokCol);
+        i += m[0].length;
+        push('param', m[1]!);
+      }
     } else {
       const two = src.slice(i, i + 2);
       if (PUNCT2.has(two)) {

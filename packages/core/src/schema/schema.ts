@@ -3,6 +3,7 @@ import { titleOf, type Graph, type GraphNode } from '../graph/graph.js';
 import { canonicalView, edgeSemantics, edgesFrom, isPlain, loneEnds, writtenAt } from './inverse.js';
 import { toYaml } from './frontmatter.js';
 import { ID_KINDS, type IdKind, type IdRule } from './ids.js';
+import { quoteName } from '../cypher/lexer.js';
 import { plain as plainText, st, styledMessage, type StyledText } from '../styling.js';
 
 export type PropertyKind = 'text' | 'number' | 'boolean' | 'date' | 'datetime' | 'link' | 'list';
@@ -217,8 +218,8 @@ type Diag = (message: StyledText, code?: string) => void;
  * prefixes. A note with none of these keys declares an empty title type.
  */
 // @lat: [[graph-model#Schema notes]]
-// @tg: implements:: [[openspec:schema-notes#Schema notes are discovered by location]]
-// @tg: implements:: [[openspec:tgs-spec#Versioning]]
+// @tg: implements:: [[openspec:schema-notes#Schema notes are discovered by location]] {reviewed: "fp:b975c3d3d1a1"}
+// @tg: implements:: [[openspec:tgs-spec#Versioning]] {reviewed: "fp:b975c3d3d1a1"}
 export function readSchemaNote(path: string, frontmatter: Record<string, unknown> | null | undefined): SchemaNote {
   const fm = frontmatter ?? {};
   const out: SchemaNote = { path, types: [], edgeTypes: [], prefixes: {}, diagnostics: [] };
@@ -239,13 +240,19 @@ export function readSchemaNote(path: string, frontmatter: Record<string, unknown
   if (has('schema') || !(has('schemas') || has('edgeTypes') || has('prefixes'))) {
     const raw = fm.schema;
     if (raw !== undefined && raw !== null && !isRecord(raw)) diag('`schema` must be a mapping');
-    out.types.push(readTypeBlock(titleOf(path), path, isRecord(raw) ? raw : {}, true, diag, strict));
+    const title = titleOf(path);
+    const problem = typeNameProblem(title);
+    if (problem) diag(st`Type '${st.type(title)}': ${problem}`, 'invalid-name');
+    out.types.push(readTypeBlock(title, path, isRecord(raw) ? raw : {}, true, diag, strict));
   }
   if (has('schemas')) {
     if (!isRecord(fm.schemas)) diag('`schemas` must be a mapping from type name to schema');
     else
       for (const [name, raw] of Object.entries(fm.schemas)) {
         const d: Diag = (m, c) => diag(st`Type '${st.type(name)}': ${m}`, c);
+        // Still read, like an edge type name edge lines cannot carry.
+        const problem = typeNameProblem(name);
+        if (problem) d(problem, 'invalid-name');
         if (raw !== null && !isRecord(raw)) d('schema must be a mapping');
         out.types.push(readTypeBlock(name, path, isRecord(raw) ? raw : {}, false, d, strict));
       }
@@ -256,7 +263,7 @@ export function readSchemaNote(path: string, frontmatter: Record<string, unknown
       for (const [name, raw] of Object.entries(fm.edgeTypes)) {
         const d: Diag = (m, c) => diag(st`Edge type '${st.edge(name)}': ${m}`, c);
         // Edge lines cannot carry the name, but edge notes and frontmatter edges can, so the declaration is still read.
-        if (!isEdgeTypeName(name)) d(NAME_RULE, 'invalid-name');
+        if (!isEdgeTypeName(name)) d(nameRule(name), 'invalid-name');
         if (raw !== null && !isRecord(raw)) d('declaration must be a mapping');
         out.edgeTypes.push(readEdgeTypeBlock(name, path, isRecord(raw) ? raw : {}, d, strict));
       }
@@ -497,8 +504,38 @@ function readEdgeTypeBlock(type: string, path: string, decl: Record<string, unkn
   };
 }
 
-/** Why a name is not an edge type name, as `invalid-name` diagnostics say it. */
-const NAME_RULE = 'not a name an edge line can carry (a letter or _, then letters, digits, _ or -); only edge notes and frontmatter edges can use it';
+/**
+ * Why `name` is not an edge type name, as `invalid-name` diagnostics say it: only edge lines restrict
+ * names, so the message says where else the name works, including Cypher's backtick form of it.
+ */
+const nameRule = (name: string): StyledText =>
+  st`edge lines cannot carry this name (they take a letter, digit or _, then letters, digits, _, -, /, spaces or emoji); edge notes and frontmatter edges can, and Cypher queries write it in backticks as ${st.edge(quoteName(name))}`;
+
+/**
+ * True when a note can carry `name` as a label: labels are read from `type` and `types` with surrounding
+ * whitespace trimmed and empty names dropped, so only such a name can ever match.
+ */
+export function isTypeName(name: string): boolean {
+  return name !== '' && name === name.trim();
+}
+
+const PLAIN_NAME = /^[\p{L}_][\p{L}\p{N}_]*$/u;
+
+/** True when a Cypher query can write `name` bare: a letter or `_`, then letters, digits or `_` (TGS 0.8 plain name). */
+export function isPlainName(name: string): boolean {
+  return PLAIN_NAME.test(name);
+}
+
+/**
+ * Why a type name is reported as `invalid-name`, or null when it is a plain name: no note can carry a
+ * name that is empty or padded with whitespace, and Cypher needs any other name in backticks.
+ */
+// @tg: implements:: [[openspec:schema-notes#Type names]]
+function typeNameProblem(name: string): StyledText | null {
+  if (!isTypeName(name)) return 'no note can have this type, because type names in notes are trimmed and empty ones dropped; use a name without leading or trailing whitespace';
+  if (isPlainName(name)) return null;
+  return st`Cypher queries must write this name in backticks, as ${st.type(quoteName(name))}; a plain name (a letter or _, then letters, digits or _) needs none`;
+}
 
 /** Keys of the mapping form of `inverseEdge`. */
 const INVERSE_KEYS = new Set(['name', 'uri', 'visualization', 'style', 'description']);
@@ -514,7 +551,7 @@ function inverseOf(raw: unknown, type: string, diag: Diag, strict: boolean): { i
   if (raw === undefined || raw === null) return {};
   // A name edge lines cannot carry is reported, and still read like any other.
   const checkName = (n: string) => {
-    if (!isEdgeTypeName(n)) diag(st`\`inverseEdge\` '${st.edge(n)}': ${NAME_RULE}`, 'invalid-name');
+    if (!isEdgeTypeName(n)) diag(st`\`inverseEdge\` '${st.edge(n)}': ${nameRule(n)}`, 'invalid-name');
   };
   if (typeof raw === 'string' && raw.trim()) {
     checkName(raw.trim());
@@ -704,7 +741,7 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
     }
   }
   // Aliases after every type is known, so a declared type name wins over an alias wherever it is declared.
-  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0", reviewed: "fp:bd4c17e8e166"}
+  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0", reviewed: "fp:d93c12508f5d"}
   const clash = (alias: string, type: string, prev: StyledText, prevPath: string, path: string) =>
     set.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(st`Alias '${st.type(alias)}' of type '${st.type(type)}' clashes with the ${prev} in ${st.loc(prevPath)}; using ${prevPath === path ? 'the first declaration' : st.loc(prevPath)}`), code: 'duplicate-declaration' });
   for (const note of sorted) {

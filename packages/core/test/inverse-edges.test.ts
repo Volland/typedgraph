@@ -49,21 +49,26 @@ describe('inverse edge declarations', () => {
   });
 
   // Names with `:`, `/`, `.` or `-` at the start, at the end or inside, and a CURIE-like name.
-  const NAMES: [string, boolean][] = [
-    [':x', false], ['x:', false], ['a:b', false], ['schema:employee', false],
-    ['/x', false], ['x/', false], ['a/b', false],
-    ['.x', false], ['x.', false], ['a.b', false],
-    ['-x', false], ['x-', true], ['a-b', true],
+  // Each name, whether an edge line carries it, and the edge type and sign that `<name>:: [[Acme]]` reads as. Edge
+  // lines read keys as Dataview reads full-line inline fields: markup before the key is dropped, `:` and `.` end it.
+  const NAMES: [string, boolean, [string, number] | null][] = [
+    [':x', false, ['x', 1]], ['x:', false, null], ['a:b', false, null], ['schema:employee', false, null],
+    ['/x', false, ['x', 1]], ['x/', true, ['x/', 1]], ['a/b', true, ['a/b', 1]],
+    ['.x', false, ['x', 1]], ['x.', false, null], ['a.b', false, null],
+    ['-x', false, ['x', -1]], ['x-', true, ['x-', 1]], ['a-b', true, ['a-b', 1]],
+    ['works for', true, ['works for', 1]], ['a`b', false, null], ['größer_als', true, ['größer_als', 1]],
+    ['2nd', true, ['2nd', 1]], ['due 📅', true, ['due 📅', 1]],
   ];
 
   // @tg: verifies:: [[tests/inverse-edges#Edge type and inverse names]] {level: unit}
   // @lat: [[tests/inverse-edges#Edge type and inverse names]]
   // @tg: verifies:: [[openspec:schema-notes#Inverse edge declarations#Names an edge line cannot carry]]
-  it.each(NAMES)('reads the name %j as an inverse and as an edge type without throwing, and keeps it; valid: %s', (name, ok) => {
+  it.each(NAMES)('reads the name %j as an inverse and as an edge type without throwing, and keeps it; valid: %s', (name, ok, read) => {
     expect(isEdgeTypeName(name)).toBe(ok);
     // An accepted name is one an edge line carries as its type, with no sign.
     const parsed = parseEdges(`${name}:: [[Acme]]`, 'A.md').edges;
-    expect(parsed.map((e) => [e.type, e.sign])).toEqual(ok ? [[name, 1]] : name.startsWith('-') ? [[name.slice(1), -1]] : []);
+    expect(parsed.map((e) => [e.type, e.sign])).toEqual(read ? [read] : []);
+    if (ok) expect(read).toEqual([name, 1]);
     const forms = [
       { edgeTypes: { works_at: { inverseEdge: name } } },
       { edgeTypes: { works_at: { inverseEdge: { name, uri: 'schema:employee' } } } },
@@ -83,7 +88,8 @@ describe('inverse edge declarations', () => {
     expect(mapping!.edgeTypes.get('works_at')?.inverseEdge).toMatchObject({ name, uri: 'schema:employee' });
     expect(key!.edgeTypes.get(name)?.from).toEqual(['Person']);
     expect(edgeSemantics(inverse!).inverseOf.get(name)).toBe('works_at');
-    const rule = 'not a name an edge line can carry (a letter or _, then letters, digits, _ or -); only edge notes and frontmatter edges can use it';
+    // The message says where the name still works, with the backtick form a Cypher query uses for it.
+    const rule = `edge lines cannot carry this name (they take a letter, digit or _, then letters, digits, _, -, /, spaces or emoji); edge notes and frontmatter edges can, and Cypher queries write it in backticks as \`${name.replaceAll('`', '``')}\``;
     if (!ok) expect(readSchemaNote('Types/E.md', forms[0]!).diagnostics[0]!.message).toBe(`Edge type 'works_at': \`inverseEdge\` '${name}': ${rule}`);
     if (!ok) expect(readSchemaNote('Types/E.md', forms[2]!).diagnostics[0]!.message).toBe(`Edge type '${name}': ${rule}`);
   });

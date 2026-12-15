@@ -194,6 +194,31 @@ describe('cypher subset', () => {
     expect(run('MATCH (a)-[:knows|likes]->(b) RETURN DISTINCT b.title AS t ORDER BY t').rows).toEqual([['Bob'], ['Carol'], ['Ghost']]);
   });
 
+  // @tg: verifies:: [[tests/cypher-query#Backtick-escaped names]] {since: "2026-12-11", level: unit}
+  // @lat: [[tests/cypher-query#Backtick-escaped names]]
+  it('accepts backtick-escaped names wherever a name is allowed', () => {
+    const r = run(
+      'MATCH `p` = (`Return`:`Person` {`title`: "Alice"})-[`r`:`knows`]->(b) ' +
+        'RETURN `Return`.`title` AS `My Title`, r.`since` AS s, length(`p`) AS `a``b` ORDER BY s',
+    );
+    expect(r.columns.map((c) => c.name)).toEqual(['My Title', 's', 'a`b']);
+    expect(r.rows).toEqual([
+      ['Alice', 2018, 1],
+      ['Alice', 2020, 1],
+    ]);
+    expect(run('MATCH (n:Person) WITH n.title AS `x y` RETURN `x y` ORDER BY `x y` LIMIT 1').rows).toEqual([['Alice']]);
+    expect(run('RETURN {`a b`: 1}.`a b` AS v').rows).toEqual([[1]]);
+    expect(run('MATCH (n:Person) RETURN `count`(*) AS c, `toUpper`("x") AS u LIMIT 1').rows).toEqual([[4, 'X']]);
+    expect(run('RETURN $`my param` AS v', { 'my param': 7 }).rows).toEqual([[7]]);
+    expect(run('RETURN 1 AS ````').columns[0]!.name).toBe('`');
+
+    expect(fail('RETURN 1 AS ``').message).toBe('Empty backtick name');
+    const open = fail('RETURN 1 AS `x');
+    expect([open.message, open.line, open.column]).toEqual(['Unterminated backtick name', 1, 13]);
+    const after = fail('MATCH (n:`Per\nson`) RETURN n\nfoo');
+    expect([after.line, after.column]).toEqual([3, 1]);
+  });
+
   // @tg: verifies:: [[tests/cypher-query#Undirected and multi-pattern matches]] {since: "2026-10-03", level: unit}
   // @lat: [[tests/cypher-query#Undirected and multi-pattern matches]]
   it('matches undirected relationships, shared variables and enforces relationship uniqueness', () => {

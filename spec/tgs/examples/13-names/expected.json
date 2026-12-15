@@ -1,0 +1,143 @@
+{
+  "invalidAgainstJsonSchema": [
+    "Types/Names.md"
+  ],
+  "types": [
+    {
+      "name": " Person",
+      "note": "Types/Names.md",
+      "iri": "urn:tgs:%20Person",
+      "properties": [],
+      "edges": null,
+      "template": null
+    },
+    {
+      "name": "Legal Entity",
+      "note": "Types/Names.md",
+      "iri": "urn:tgs:Legal%20Entity",
+      "properties": [
+        {
+          "name": "date of birth",
+          "iri": "urn:tgs:date%20of%20birth",
+          "kind": "date",
+          "required": true,
+          "many": false,
+          "values": null,
+          "default": null
+        },
+        {
+          "name": "a`b",
+          "iri": "urn:tgs:a%60b",
+          "kind": "text",
+          "required": false,
+          "many": false,
+          "values": [
+            "x",
+            "y"
+          ],
+          "default": null
+        }
+      ],
+      "edges": [
+        {
+          "type": "works-at",
+          "targets": [
+            "Org.Unit"
+          ],
+          "many": true,
+          "required": false
+        },
+        {
+          "type": "works for",
+          "targets": [
+            "Org.Unit"
+          ],
+          "many": true,
+          "required": false
+        }
+      ],
+      "template": null
+    },
+    {
+      "name": "Org.Unit",
+      "note": "Types/Names.md",
+      "iri": "urn:tgs:Org.Unit",
+      "properties": [
+        {
+          "name": "name",
+          "iri": "urn:tgs:name",
+          "kind": "text",
+          "required": false,
+          "many": false,
+          "values": null,
+          "default": null
+        }
+      ],
+      "edges": null,
+      "template": null
+    }
+  ],
+  "edgeTypes": [
+    {
+      "name": "works for",
+      "note": "Types/Names.md",
+      "iri": "urn:tgs:works%20for",
+      "from": [
+        "Legal Entity"
+      ],
+      "to": [
+        "Org.Unit"
+      ],
+      "properties": []
+    },
+    {
+      "name": "works-at",
+      "note": "Types/Names.md",
+      "iri": "urn:tgs:works-at",
+      "from": [
+        "Legal Entity"
+      ],
+      "to": [
+        "Org.Unit"
+      ],
+      "properties": []
+    }
+  ],
+  "diagnostics": [
+    {
+      "path": "Bob.md",
+      "line": 6,
+      "diagnostic": "wrong-target-type"
+    },
+    {
+      "path": "Bob.md",
+      "line": null,
+      "diagnostic": "missing-property"
+    },
+    {
+      "path": "Bob.md",
+      "line": null,
+      "diagnostic": "value-not-allowed"
+    },
+    {
+      "path": "Cleo.md",
+      "line": null,
+      "diagnostic": "unknown-type"
+    },
+    {
+      "path": "Types/Names.md",
+      "line": null,
+      "diagnostic": "invalid-name"
+    },
+    {
+      "path": "Types/Names.md",
+      "line": null,
+      "diagnostic": "invalid-name"
+    },
+    {
+      "path": "Types/Names.md",
+      "line": null,
+      "diagnostic": "invalid-name"
+    }
+  ]
+}

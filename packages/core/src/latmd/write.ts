@@ -4,15 +4,17 @@
  * was added.
  */
 
-/** A typed edge list line, `- type:: …` or `- -type:: …`. */
-export const EDGE_LIST_LINE = /^\s*[-*+]\s+[+-]?[\p{L}_][\p{L}\p{N}_-]*::/u;
+import { edgeLine } from '../edges/parse.js';
+
+/** True for a typed edge list line, `- type:: …` or `- -type:: …`, with any edge type an edge line can carry. */
+export const isEdgeListLine = (line: string): boolean => /^\s*[-*+]\s+$/.test(edgeLine(line)?.prefix ?? '');
 const HEADING = /^\s{0,3}(#{1,6})\s+\S/;
 const FENCE = /^\s*(`{3,}|~{3,})/;
 const OPEN_ELEMENT = /^\s*<([a-z][\w-]*)\b[^>]*>\s*$/;
 const CLOSE_ELEMENT = /^\s*<\/([a-z][\w-]*)>\s*$/;
 
 /** Whether a line reads as a typed edge line or a heading: what a summary may not contain. */
-export const isEdgeOrHeadingLine = (line: string): boolean => EDGE_LIST_LINE.test(line) || HEADING.test(line);
+export const isEdgeOrHeadingLine = (line: string): boolean => isEdgeListLine(line) || HEADING.test(line);
 
 /** Insert lines after 1-based line `after` (0 means at the top), keeping the file's final newline. */
 export function insertLines(text: string, after: number, lines: readonly string[]): string {
@@ -59,7 +61,7 @@ export function edgeInsertion(text: string, start: number, end: number, edgeLine
     }
     if (OPEN_ELEMENT.test(line)) depth++;
     else if (CLOSE_ELEMENT.test(line)) depth = Math.max(0, depth - 1);
-    else if (depth === 0 && EDGE_LIST_LINE.test(line)) lastEdge = n;
+    else if (depth === 0 && isEdgeListLine(line)) lastEdge = n;
     if (!paraStart && line.trim() && depth === 0 && !OPEN_ELEMENT.test(line)) paraStart = n;
     if (paraStart && !paraEnd && !line.trim()) paraEnd = n - 1;
   }
@@ -100,7 +102,7 @@ export function shapeTemplate(template: string, title: string, depth: number): s
       continue;
     }
     if (f) fence = f[1]!;
-    if (!fence && EDGE_LIST_LINE.test(line)) continue;
+    if (!fence && isEdgeListLine(line)) continue;
     const h = HEADING.exec(line);
     if (!fence && h) {
       const level = Math.min(6, h[1]!.length + depth - 1);

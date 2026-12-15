@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseEdges } from '../src/index.js';
+import { edgeLine, isEdgeTypeName, parseEdges } from '../src/index.js';
 
 const one = (text: string) => {
   const { edges, diagnostics } = parseEdges(text, 'Alice.md');
@@ -90,6 +90,44 @@ describe('edge parsing', () => {
     ].join('\n');
     expect(parseEdges(text).edges.map((e) => e.target)).toEqual(['Dave']);
     expect(parseEdges('plain text with [[Bob]]\nnot an edge: [[Bob]]').edges).toEqual([]);
+  });
+
+  // @tg: verifies:: [[tests/edge-parsing#Dataview inline field keys]] {since: "2026-12-14", level: unit}
+  // @lat: [[tests/edge-parsing#Dataview inline field keys]]
+  // @tg: verifies:: [[openspec:edge-parsing#Edge type names on edge lines#Key with spaces and markup]]
+  // @tg: verifies:: [[openspec:edge-parsing#Edge type names on edge lines#Key Dataview rejects]]
+  it('reads every key Dataview accepts for a full-line inline field as the edge type', () => {
+    const typeOf = (line: string) => parseEdges(line, 'A.md').edges.map((e) => [e.type, e.sign]);
+    const cases: [string, string, number][] = [
+      ['Works for:: [[Acme]]', 'Works for', 1],
+      ['**knows**:: [[Bob]]', 'knows', 1],
+      ['__bold__:: [[Bob]]', '__bold__', 1],
+      ['~~struck~~:: [[Bob]]', 'struck', 1],
+      ['`code`:: [[Bob]]', 'code', 1],
+      ['> quoted key:: [[Bob]]', 'quoted key', 1],
+      ['1. 2nd step:: [[Bob]]', '2nd step', 1],
+      ['- a/b:: [[Bob]]', 'a/b', 1],
+      ['due 📅:: [[Bob]]', 'due 📅', 1],
+      // An emoji before the key is markup to Dataview, which reads `party`.
+      ['🎉 party:: [[Bob]]', 'party', 1],
+      ['knows :: [[Bob]]', 'knows', 1],
+      ['größe:: [[Bob]]', 'größe', 1],
+      // A sign right before the key is tg's, not markup.
+      ['-distrusts :: [[Eve]]', 'distrusts', -1],
+      ['- +likes:: [[Eve]]', 'likes', 1],
+    ];
+    for (const [line, type, sign] of cases) expect(typeOf(line), line).toEqual([[type, sign]]);
+    expect(parseEdges('Works for:: [[Acme]] {since: 2020}', 'A.md').edges[0]!.props).toEqual({ since: 2020 });
+
+    // Keys Dataview rejects, task lines, and lines without a link are not edges.
+    for (const line of ['x.y:: [[Bob]]', 'a:b:: [[Bob]]', 'Key with `code`:: [[Bob]]', '**:: [[Bob]]', ':: [[Bob]]', '- [ ] task:: [[Bob]]', '- [x] task:: [[Bob]]', 'Works for:: Acme']) {
+      expect(typeOf(line), line).toEqual([]);
+    }
+    expect(edgeLine('  > - **Works for** :: [[Acme]]')).toEqual({ prefix: '  > - ', sign: '', type: 'Works for', value: '[[Acme]]', valueStart: 23 });
+
+    // A name is an edge type name when an edge line reads it back unchanged.
+    for (const name of ['Works for', 'a/b', '2nd', 'due 📅', '__bold__']) expect(isEdgeTypeName(name), name).toBe(true);
+    for (const name of ['**knows**', '🎉 party', ' x', 'x ', '-x', '+x', 'x.y', 'a\nb', '']) expect(isEdgeTypeName(name), name).toBe(false);
   });
 
   // @tg: verifies:: [[tests/edge-parsing#List items and multiple links]] {since: "2026-10-03", level: unit}

@@ -1,4 +1,4 @@
-import { parseEdges } from '../edges/parse.js';
+import { edgeLine, parseEdges } from '../edges/parse.js';
 import { findEmbeds, parseEmbed, resolveEmbed, viewEmbed, EMBED_PATTERN } from '../embeds/embeds.js';
 import { Graph } from '../graph/graph.js';
 import { pathResolver } from '../graph/resolve.js';
@@ -45,7 +45,6 @@ export const LOSS_DESCRIPTIONS: Record<LossKind, string> = {
   'index-entries': 'entries appended to existing directory index notes',
 };
 
-const EDGE_LINE = /^(\s*(?:(?:[-*+]|\d+[.)])\s+|>\s*)*)([+-]?)([\p{L}_][\p{L}\p{N}_-]*)::\s*(.*)$/u;
 const LINK_RUN = /^((?:\s*\[\[[^\]]*\]\]\s*,?)+)\s*(.*)$/;
 const FENCE = /^\s*(```|~~~)/;
 const WIKI = /(!?)\[\[([^\]|\r\n]+)(?:\|([^\]\r\n]+))?\]\]/g;
@@ -98,9 +97,9 @@ export function mapProse(text: string, fn: (line: string, n: number) => string):
 
 function flattenEdges(path: string, text: string, report: Report): string {
   return mapProse(text, (line, n) => {
-    const m = EDGE_LINE.exec(line);
+    const m = edgeLine(line);
     if (!m || parseEdges(line, path).edges.length === 0) return line;
-    const [, prefix, sign, type, value] = m as unknown as [string, string, string, string, string];
+    const { prefix, sign, type, value } = m;
     const run = LINK_RUN.exec(value);
     if (!run) return line;
     const links = run[1]!.trim().replace(/,$/, '');
