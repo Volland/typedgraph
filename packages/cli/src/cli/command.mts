@@ -17,7 +17,7 @@ export interface Command {
   name: string;
   /**
    * Other names the command can be invoked by (`tg ls` for `tg locate`), wherever its name is accepted: at the top
-   * level, as a sub-command and in `tg help`. Help lists them under `Aliases:` and names the command by `name`.
+   * level, as a sub-command and in `tg help`. Help lists them by their full path (`tg ls`) under `Aliases:` and names the command by `name`.
    */
   aliases?: string[];
   /**

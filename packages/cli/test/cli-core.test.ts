@@ -350,10 +350,10 @@ it('runs and shows help for a command and a sub-command by their aliases, naming
   expect(ran.outs.join('')).toBe('leaf ["x"] []\n');
   const top = io(project());
   expect(await run(['help', 'a2'], top)).toBe(0);
-  expect(top.outs.join('')).toContain('Usage: tg aliased leaf\n       tg aliased other\nAliases: al, a2\n\ncommand with aliases\n\nSubcommands:\n');
+  expect(top.outs.join('')).toContain('Usage: tg aliased leaf\n       tg aliased other\nAliases: tg al, tg a2\n\ncommand with aliases\n\nSubcommands:\n');
   const leaf = io(project());
   expect(await run(['al', 'lf', '--help'], leaf)).toBe(0);
-  expect(leaf.outs.join('')).toContain('Usage: tg aliased leaf\nAliases: lf\n\na leaf with an alias\n');
+  expect(leaf.outs.join('')).toContain('Usage: tg aliased leaf\nAliases: tg aliased lf\n\na leaf with an alias\n');
   const usage = io(project());
   expect(await run(['al'], usage)).toBe(2);
   expect(usage.errs.join('')).toContain('usage: tg aliased leaf\n');
