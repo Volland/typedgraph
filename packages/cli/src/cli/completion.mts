@@ -543,8 +543,11 @@ function fishScript(model: CompletionModel, version: string): string {
 }
 
 function powershellScript(model: CompletionModel, version: string): string {
+  // A hash literal compares keys case-insensitively and refuses keys that differ only in case, such as a command and
+  // an alias `edgeTypes` and `edgetypes`, while tg matches names exactly: the tables are ordinal hashtables instead.
+  const ordinal = (name: string): string => `$${name} = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)`;
   const table = (name: string, rows: [string, string[]][]): string =>
-    [`$${name} = @{`, ...rows.map(([k, v]) => `    ${pq(k)} = @(${v.map(pq).join(', ')})`), '}'].join('\n');
+    [ordinal(name), ...rows.map(([k, v]) => `$${name}[${pq(k)}] = @(${v.map(pq).join(', ')})`)].join('\n');
   return `${[
     ...header('powershell', version),
     '# Load it from your $PROFILE with: tg completion powershell | Out-String | Invoke-Expression',
@@ -555,7 +558,7 @@ function powershellScript(model: CompletionModel, version: string): string {
     table('tgOpts', model.nodes.map((n) => [n.key, n.options.map((o) => `${o.name}\t${oneLine(o.description) || o.name}`)])),
     table('tgArgs', model.nodes.filter((n) => n.args.length).map((n) => [n.key, argWords(n)])),
     '# What completes the value of an option, by "command option"; the global options under " option".',
-    `$tgValues = @{\n${model.values.map((v) => `    ${pq(`${v.top} ${v.name}`)} = ${pq(specWord(v.spec))}`).join('\n')}\n}`,
+    [ordinal('tgValues'), ...model.values.map((v) => `$tgValues[${pq(`${v.top} ${v.name}`)}] = ${pq(specWord(v.spec))}`)].join('\n'),
     '',
     '$tgCompleter = {',
     '    param($wordToComplete, $commandAst, $cursorPosition)',

@@ -348,6 +348,12 @@ In fish the script completes commands, sub-commands, options, `--name=value` as 
 
 In PowerShell the script completes commands, sub-commands and `--name=value`; the test runs only where `pwsh` is installed.
 
+### PowerShell names that differ in case
+
+The PowerShell script loads when two names differ only in case, such as `edgeTypes` and its alias `edgetypes`, and offers both, because its tables compare keys exactly.
+
+A hash literal in PowerShell refuses such keys with a parse error, so the script used to load nothing and every completion came back empty.
+
 ## Color opt-out
 
 How `--no-color` and `NO_COLOR` reach output that commands do not print themselves, described in [[cli#Color output]].

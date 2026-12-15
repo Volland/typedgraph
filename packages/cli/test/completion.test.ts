@@ -238,12 +238,32 @@ describe('completion scripts in their shells', () => {
   // @lat: [[tests/cli-core#Shell completion#PowerShell script]]
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Option values]] {level: integration}
   it.skipIf(!has('pwsh'))('PowerShell completes commands, options and values', { timeout: 60_000 }, () => {
-    const complete = (line: string): string[] => {
-      const r = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', `. '${script('powershell')}'; (TabExpansion2 -inputScript '${line}' -cursorColumn ${line.length}).CompletionMatches | ForEach-Object { $_.CompletionText }`], { cwd: join(dir, 'work'), env, encoding: 'utf8' });
-      return r.stdout.split('\n').map((l) => l.trim()).filter(Boolean);
-    };
-    expect(complete('tg sch')).toEqual(['schema']);
-    expect(complete('tg schema ')).toEqual(['export', 'import']);
-    expect(complete('tg refs --scope=m')).toEqual(['--scope=md', '--scope=md+code']);
+    const file = script('powershell');
+    expect(pwsh(file, 'tg sch')).toEqual(['schema']);
+    expect(pwsh(file, 'tg schema ')).toEqual(['export', 'import']);
+    expect(pwsh(file, 'tg refs --scope=m')).toEqual(['--scope=md', '--scope=md+code']);
   });
+
+  // @lat: [[tests/cli-core#Shell completion#PowerShell names that differ in case]]
+  it.skipIf(!has('pwsh'))('PowerShell loads and tells apart names that differ only in case', { timeout: 60_000 }, () => {
+    const tree: Command[] = [{
+      name: 'ontology',
+      summary: 'the ontology',
+      subCommands: {
+        edgeTypes: { name: 'edgeTypes', aliases: ['edgetypes'], summary: 'edge types', flags: { from: { kind: 'choice', choices: ['Decision'] } }, run: () => 0 },
+        types: { name: 'types', summary: 'types', run: () => 0 },
+      },
+    }];
+    const file = join(dir, 'case.ps1');
+    writeFileSync(file, completionScript('powershell', completionModel(tree, GLOBALS), 'test'));
+    expect(pwsh(file, 'tg ontology ')).toEqual(['edgeTypes', 'edgetypes', 'types']);
+    expect(pwsh(file, 'tg ontology edgetypes --from=D')).toEqual(['--from=Decision']);
+  });
+
+  /** Completion texts PowerShell offers for the command line `line` after loading the script `file`; fails on any error. */
+  function pwsh(file: string, line: string): string[] {
+    const r = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', `. '${file}'; (TabExpansion2 -inputScript '${line}' -cursorColumn ${line.length}).CompletionMatches | ForEach-Object { $_.CompletionText }`], { cwd: join(dir, 'work'), env: { ...env, NO_COLOR: '1' }, encoding: 'utf8' });
+    expect(r.stderr).toBe('');
+    return r.stdout.split('\n').map((l) => l.trim()).filter(Boolean);
+  }
 });
