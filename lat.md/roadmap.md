@@ -118,6 +118,14 @@ Status: all four changes shipped in 0.35.0 and are archived.
 
 Gate: an agent records a decision through MCP that a person merges, and the edit hook gives context on this repository in under 500 ms.
 
+### Phase A follow-ups
+
+Added Dec 14, 2026, after the second brain review in [[roadmap#Roadmap#Ideas]]: three small changes that harden the agent write path before Phase C widens it.
+
+- **Guard in the edit hook:** `tg hook claude PreToolUse` refuses, failing closed, an agent edit that adds `decided_by`, removes a typed edge line or a `tg:evidence` block without a `supersedes`, or changes the schema folder. This turns [[cli#Agent writes#Agents propose, people decide]] from a guard rail into a local boundary ahead of the pull request gate.
+- **Instruction-like text check:** a `tg check` and `tg validate` warning on a section with `proposed_by` or an evidence quote whose text reads like an order to the assistant ("ignore the instructions", "you are now"). It guards what [[cli#Change context#Context is data]] later puts into prompts.
+- **Capture before compaction:** `PreCompact` joins `SessionEnd` and `SessionStart` among the session hooks, so a long session is indexed before compaction drops its early turns ([[cli#Sessions#Capture at SessionEnd]]).
+
 ## Phase B pull request
 
 Planned for 0.39 and 0.40. The results of Phase A appear where teams review: in the pull request. Specified as three OpenSpec changes.
@@ -132,6 +140,8 @@ The comment logic lives in `tg review`, not in the Action, so it is tested like 
 
 Status: `add-tg-review` ships in 0.36.0 and is archived. `add-github-action` is implemented and runs on this repository's pull requests; the two outside projects of the gate are still to find. The HTML report is next.
 
+Tweak to add-trace-html, Dec 14, 2026: the site leads with problems (drift, expired debt, open harvest candidates), each linked to its note, before the coverage tables.
+
 Gate: the Action runs green on this repository and on two outside projects.
 
 ## Phase C lower the entry cost
@@ -141,6 +151,9 @@ Planned for 0.41 and later. It cuts the time from install to the first useful tr
 - **`tg infer`:** deterministic candidate `implements` edges from symbol and requirement names, reviewed by a skill and written with `{confidence: inferred}` through `tg link`.
 - **`tg lsp`:** one language server for VS Code, Cursor, Zed and Neovim, with completion of edge types and targets, ontology descriptions on hover and `tg validate` diagnostics.
 - **`tg harvest`:** candidate decisions and constraints from the agent sessions a team already has, proposed with quoted evidence ([[cli#Harvest]]), so the docs start from what was said instead of from an empty folder.
+- **Scheduled harvest:** a routine runs `tg harvest` and the `tg-harvest` skill on a timer and opens a pull request of `tg record` proposals, so harvesting needs no one to remember it.
+- **`tg-onboard` skill:** "give this URL to your agent". The agent asks one question at a time, then runs `tg init`, harvest, infer and a first `tg trace`, checking each step; the README gains a checklist written for agents.
+- **Demo repository with planted problems:** an expired `-contradicts`, stale code and an unapproved `decided_by`, pinned with `--as-of`, so `tg drift` and `tg review` show their value in one command and outside testers start from it.
 
 Gate: a new user gets a first useful `tg trace` on an existing repository in under 10 minutes, with three outside testers.
 
@@ -158,6 +171,21 @@ Follows the modellers' pull once TGS 1.0 is out. It gives the ontology more powe
 Revised Dec 8, 2026: search grows only where the evaluation shows a gain; the rest of [[embedded-search]] waits for demand from the Phase D audience.
 
 Done in 0.23 from improve-tg-search-ranking: the exact-identifier tier and the ranking evaluation. Still open in that change: section chunks for vectors, the similarity floor and the chunk vector cache. Later, only when `npm run eval:search` shows a gain or Obsidian users ask for semantic search: add-embedded-graph-store, add-local-embedding and add-hybrid-ranking, then add-plugin-search once the mobile spike passes, converge-sidecar-vectors last.
+
+## Ideas
+
+Candidates not yet planned into a phase. Each moves into a phase only under the operating rules: an outside request or a phase gate it moves.
+
+Most come from a Dec 14, 2026 review of [claude-code-second-brain](https://github.com/coleam00/claude-code-second-brain), a personal second brain on Claude Code. Its memory rules and onboarding were worth taking; its integrations and index-as-search were not.
+
+- **Permissions in `tg init`:** write `permissions.allow` rules for the read-only `tg` commands and the MCP read tools, so a new project starts with fewer permission prompts.
+- **Three sources before a concept:** harvest's `term` detector proposes a Concept only once the term appears in three or more sessions or files, for precision.
+- **Verdicts for drift:** collect, judge, render. A drift finding takes a recorded verdict (`confirmed` or `dismissed` with a note) kept across runs, as `tg harvest dismiss` does, and the HTML report shows unjudged findings as unverified.
+- **Review age for intent without code:** a constraint or concept nothing implements cannot go stale against code, so `tg drift` could report one whose `reviewed` fingerprint is older than a set number of days.
+- **Authoring from the Graph view:** added Dec 17, 2026. Draw a typed edge by dragging between nodes, choosing from the edge types the ontology allows, and create a typed note from its template by right-clicking empty space. Not a mind-map editor: Canvas mind-map and property-sync plugins already exist, but none checks against a schema. Waits for a request from the ontology modellers; the idea note is `docs/research/graph-view-authoring.md`.
+- **Query results and local graphs in Excalidraw:** added Dec 19, 2026. A drawing stores its query, so a local graph is the same drawing with `$activeFile`; a refresh adds and greys out results but keeps the user's layout and annotations, and arrows labelled with an edge type are applied to notes as edge lines checked against the ontology. Shares its write path with Graph view authoring, `planLink` moved into core, and only one of the two gets built. Starts when two ontology modellers ask; estimated at about five to six and a half weeks for all three steps, one host first. The idea note is `docs/research/excalidraw.md`.
+- **Keep Excalidraw drawings out of the index:** added Dec 19, 2026. The plugin indexes every `.md` file, so a drawing's links make it a hub in every query for users of both plugins today. Skip files with `excalidraw-plugin:` frontmatter unless a setting turns them back on. A fix, not a feature, so it needs no request; about a day.
+- **Learn from edited proposals:** compare a section an agent proposed with what was merged, and offer the difference as a harvest candidate, the way the second brain learns its drafting rules from draft against sent.
 
 ## Later
 
