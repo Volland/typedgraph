@@ -155,6 +155,7 @@ The relations come from your ontology, the cue words from the sentence (`because
 | `tg migrate` | Migrate a lat.md project: setup swap, typed files, typed links with metadata, `@lat:` → `@tg:` |
 | `tg ontology` / `ontology files` / `ontology types` / `ontology edgeTypes` / `ontology check` | List the project's types and edge types from the ontology; list its schema files with their counts, or just the type or edge type names; check written typed edges against them |
 | `tg context <target>` | The intent that binds code before you edit it, ranked, cited and cut to a token budget |
+| `tg role list` / `show <name>` / `resolve <marker>` | What each role of `.tg/config.json` sees; `show --content --subject <change>` prints the text for a reviewer, with hidden decisions as markers. Focuses a reader, is not access control |
 | `tg impact <target> \| --since <ref> \| --staged` | What code or a diff touches, the coverage it removes and the tests to run |
 | `tg drift` | Code newer than its intent, symbols newer than their docs, expired contradictions, code on superseded decisions; SARIF |
 | `tg review --since <ref>` | The pull request summary of a diff, as text, JSON or a Markdown comment; checks that decisions were approved |

@@ -4,10 +4,12 @@ import { usageText } from '../cli/help.mjs';
 import { ONTOLOGY_GROUP } from '../cli/groups.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { exportCommand, importCommand, readSchemaNotes } from './schema.mjs';
-import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
+import { CONFIG_FILE, resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { codeFilter, IGNORE_FLAG, IGNORE_MISSING_ONTOLOGY_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
 import { MISSING_ONTOLOGY } from '../schema-folder.mjs';
 import { TypedMap } from '../cli/args.mjs';
+import { roleFindings, type RoleFindingKind } from '../roles.mjs';
+import { suggestName as suggestEdgeName } from '../suggest-name.mjs';
 import { Formatter, formatFinding, StyleOptions } from '../colors.mjs';
 
 // Split so tg check does not read the help text as an annotation.
@@ -353,38 +355,14 @@ export interface OntologyFinding {
   messageParts?: StyledPart[];
 }
 
-/** A finding of `tg ontology check`: an ontology finding, or the missing ontology itself, on the schema folder with no line. */
-type CheckFinding = Omit<OntologyFinding, 'kind' | 'line'> & { kind: OntologyFinding['kind'] | typeof MISSING_ONTOLOGY; line: number | null };
+/** A finding of `tg ontology check`: an ontology finding, or, with no line, the missing ontology on the schema folder or a role on the config. */
+type CheckFinding = Omit<OntologyFinding, 'kind' | 'line'> & { kind: OntologyFinding['kind'] | RoleFindingKind | typeof MISSING_ONTOLOGY; line: number | null };
 
 class OntologyError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'OntologyError';
   }
-}
-
-const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-
-function distance(a: string, b: string): number {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) d[0]![j] = j;
-  for (let i = 1; i <= a.length; i++)
-    for (let j = 1; j <= b.length; j++) d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[a.length]![b.length]!;
-}
-
-/** The declared name closest to `name`: same letters ignoring case and separators, else within three edits. */
-export function suggestEdgeName(name: string, declared: Iterable<string>): string | null {
-  const names = [...declared];
-  const same = names.find((n) => squash(n) === squash(name));
-  if (same) return same;
-  let best: string | null = null;
-  let bestD = 4;
-  for (const n of names) {
-    const dist = distance(squash(name), squash(n));
-    if (dist < bestD) [best, bestD] = [n, dist];
-  }
-  return best;
 }
 
 /** Ontology types of a node as written: its labels without the generic `Section` and the supertypes the hierarchy adds. */
@@ -487,9 +465,11 @@ function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded,
   const documents = checkDocuments(project.index(), project.specIndex(), set).map((d): OntologyFinding => ({ kind: d.kind, file: d.file, line: d.line, edge: '', message: d.message, ...(d.messageParts ? { messageParts: d.messageParts } : {}) }));
   const { fmt } = ctx;
   const missing: CheckFinding[] = hasSchemaNotes ? [] : [{ kind: MISSING_ONTOLOGY, file: folder.replace(/\/$/, '') || '.', line: null, edge: '', message: noOntology ?? '' }];
-  // The missing ontology comes first; the rest by file, line and message.
+  const roles = roleFindings(project, set).map((f): CheckFinding => ({ kind: f.kind, file: CONFIG_FILE, line: null, edge: '', message: f.message }));
+  // The missing ontology comes first, then the roles; the rest by file, line and message.
   const findings = [
     ...missing,
+    ...roles,
     ...[...checkOntology(graph, set), ...documents].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.message.localeCompare(b.message)),
   ].filter((f) => filter.keeps(f.kind));
   // Hidden by --only alone, a missing ontology still gets a word on stderr; --ignore missing-ontology silences it.
@@ -540,12 +520,12 @@ export const ontology = command({
     }),
     check: command({
       name: 'check',
-      summary: 'Check the typed edges written in docs and code against the ontology',
+      summary: 'Check the typed edges written in docs and code, and the roles of the config, against the ontology',
       seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
       flags: { json: jsonFlag('pretty'), 'schema-folder': SCHEMA_FOLDER_FLAG, only: ONLY_FLAG, ignore: IGNORE_FLAG },
       exitCodes: {
         [EXIT_OK]: 'every typed edge agrees with the ontology',
-        [EXIT_FINDINGS]: 'typed edges the ontology does not allow, or no ontology declared',
+        [EXIT_FINDINGS]: 'typed edges the ontology does not allow, a role that is broken, empty or names what does not exist, or no ontology declared',
         [EXIT_ERROR]: 'usage error or the schema folder cannot be loaded',
       },
       run: withOntology(runCheck),

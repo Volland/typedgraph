@@ -172,6 +172,22 @@ Revised Dec 8, 2026: search grows only where the evaluation shows a gain; the re
 
 Done in 0.23 from improve-tg-search-ranking: the exact-identifier tier and the ranking evaluation. Still open in that change: section chunks for vectors, the similarity floor and the chunk vector cache. Later, only when `npm run eval:search` shows a gain or Obsidian users ask for semantic search: add-embedded-graph-store, add-local-embedding and add-hybrid-ranking, then add-plugin-search once the mobile spike passes, converge-sidecar-vectors last.
 
+## Roles for agents
+
+Planned Dec 23, 2026, specified as three OpenSpec changes. A role in `.tg/config.json` says what one kind of agent or person sees: queries select it, folder and type rules cap it. It focuses a reader and is not access control.
+
+| Change | What it adds | Depends on |
+| --- | --- | --- |
+| add-agent-roles | The `roles` config; `tg role list`, `show` and `resolve`; the draft under review with `--subject`; role findings in `tg ontology check`; the experiment | none |
+| add-role-mcp | `tg mcp --role` with eight read tools, `tg role agent` for a Claude Code agent file, a guard on reading the docs directly; spec ids in `tg section` and `tg locate` | add-agent-roles and its experiment |
+| add-role-graph-view | A role as a named filter over notes in the Obsidian Graph view | add-agent-roles and a request for it |
+
+This is an exception to [[roadmap#Roadmap#Operating rules]]: no outside request asked for it, and it moves no phase gate. Its order against Phases B and C is not set.
+
+Gate: 36 reviews of three archived changes with planted flaws, three for each change and arm: full, selected, hidden silently and hidden with markers. Hiding and selecting are judged apart by rules fixed beforehand, and `add-role-mcp` ships only the kinds that pass.
+
+Later, once roles are in use: what a pull request adds to or removes from a role, and Constraints that no role sees.
+
 ## Ideas
 
 Candidates not yet planned into a phase. Each moves into a phase only under the operating rules: an outside request or a phase gate it moves.
@@ -185,6 +201,7 @@ Most come from a Dec 14, 2026 review of [claude-code-second-brain](https://githu
 - **Authoring from the Graph view:** added Dec 17, 2026. Draw a typed edge by dragging between nodes, choosing from the edge types the ontology allows, and create a typed note from its template by right-clicking empty space. Not a mind-map editor: Canvas mind-map and property-sync plugins already exist, but none checks against a schema. Waits for a request from the ontology modellers; the idea note is `docs/research/graph-view-authoring.md`.
 - **Query results and local graphs in Excalidraw:** added Dec 19, 2026. A drawing stores its query, so a local graph is the same drawing with `$activeFile`; a refresh adds and greys out results but keeps the user's layout and annotations, and arrows labelled with an edge type are applied to notes as edge lines checked against the ontology. Shares its write path with Graph view authoring, `planLink` moved into core, and only one of the two gets built. Starts when two ontology modellers ask; estimated at about five to six and a half weeks for all three steps, one host first. The idea note is `docs/research/excalidraw.md`.
 - **Keep Excalidraw drawings out of the index:** added Dec 19, 2026. The plugin indexes every `.md` file, so a drawing's links make it a hub in every query for users of both plugins today. Skip files with `excalidraw-plugin:` frontmatter unless a setting turns them back on. A fix, not a feature, so it needs no request; about a day.
+- **Disclosure lens:** added Dec 23, 2026. Keeps secrets from an agent, through the sidecar with one token and one graph per lens, since MCP filtering can't stop an agent that reads files. Waits for one user with a real secret. The other half of the idea, focusing an agent, is planned as [[roadmap#Roadmap#Roles for agents]]. The idea note is `docs/research/agent-lenses.md`.
 - **Learn from edited proposals:** compare a section an agent proposed with what was merged, and offer the difference as a harvest candidate, the way the second brain learns its drafting rules from draft against sent.
 
 ## Later

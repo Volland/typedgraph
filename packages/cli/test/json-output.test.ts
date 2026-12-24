@@ -32,7 +32,7 @@ it('takes --json on exactly the commands that print JSON, and rejects it on the 
   const all = runnable(commands());
   expect(all.filter(([, json]) => json).map(([name]) => name).sort()).toEqual([
     'check', 'context', 'cypher', 'drift', 'edges', 'expand', 'export', 'harvest', 'harvest dismiss', 'impact', 'init',
-    'link', 'locate', 'migrate', 'ontology', 'ontology check', 'ontology edgeTypes', 'ontology export', 'ontology files', 'ontology import', 'ontology types', 'okf check', 'record', 'refs', 'review',
+    'link', 'locate', 'migrate', 'ontology', 'ontology check', 'ontology edgeTypes', 'ontology export', 'ontology files', 'ontology import', 'ontology types', 'okf check', 'record', 'refs', 'review', 'role list', 'role resolve', 'role show',
     'search', 'section', 'sessions enable', 'sessions index', 'sessions list', 'sessions prune',
     'sessions search', 'sessions show', 'sessions status', 'sync', 'trace', 'upgrade', 'validate',
   ].sort());

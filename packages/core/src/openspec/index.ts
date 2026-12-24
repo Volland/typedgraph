@@ -75,6 +75,13 @@ export type SpecResolution =
   | { kind: 'scenario'; requirement: SpecRequirement; scenario: SpecScenario }
   | { kind: 'missing'; message: string; suggestion: string | null };
 
+/** The full source of a requirement or scenario. */
+export interface SpecSource {
+  file: string;
+  /** Its lines with their 1-based numbers; a requirement's leave out its scenarios, which have their own. */
+  lines: { line: number; text: string }[];
+}
+
 export const SPEC_SCHEME = 'openspec:';
 
 /** True for targets in a spec framework's scheme (`openspec:`, `speckit:`, `kiro:`, `bmad:`, `gsd:`, `openflow:`, `adr:`), which the spec index resolves instead of the lattice. */
@@ -185,6 +192,7 @@ export class SpecIndex {
   private elementList: SpecElement[] = [];
   private elementIdx = new Map<string, SpecElement>();
   private texts = new Map<string, string>();
+  private byIdCache: Map<string, { r: SpecRequirement; at: SpecRequirement | SpecScenario }> | null = null;
 
   constructor(files: SpecFile[] = []) {
     const main: SpecRequirement[] = [];
@@ -280,6 +288,29 @@ export class SpecIndex {
       doc = g ? `${fw.scheme}${g}` : null;
     }
     return doc ? (this.elementIdx.get(`${doc}#^${name}`.toLowerCase()) ?? null) : null;
+  }
+
+  /**
+   * All of the text of a requirement or scenario, by its id as in the graph: every paragraph of a requirement and the
+   * steps of a scenario, where the graph's `text` keeps the first paragraph only. Null for an unknown id.
+   */
+  // @tg: implements:: [[openspec:tg-roles#Role content]]
+  source(id: string): SpecSource | null {
+    this.byIdCache ??= new Map(this.all.flatMap((r) => [[r.id, { r, at: r }] as const, ...r.scenarios.map((sc) => [sc.id, { r, at: sc }] as const)]));
+    const hit = this.byIdCache.get(id);
+    const text = hit && this.texts.get(hit.at.file);
+    if (!hit || text === undefined) return null;
+    const { r, at } = hit;
+    // OpenFlow writes these as data in the frontmatter, which the reader already put into words.
+    if (r.framework === 'openflow' && /(?:^|\/)spec\.md$/.test(r.file)) return { file: at.file, lines: [r.props?.title, r.text].filter((t) => t).map((t) => ({ line: at.line, text: t! })) };
+    const lines = text.split(/\r?\n/);
+    // Where another requirement or scenario of the file starts, this one's list item or paragraph ends.
+    const starts = new Set([...this.byIdCache.values()].filter((x) => x.at.file === at.file && x.at !== at).map((x) => x.at.line - 1));
+    const end = r.framework === 'adr' ? lines.length : blockEnd(lines, at.line - 1, starts);
+    const inner = at === r ? r.scenarios.filter((sc) => sc.file === r.file).map((sc) => [sc.line - 1, blockEnd(lines, sc.line - 1, starts)] as const) : [];
+    const own = lines.slice(at.line - 1, end).map((t, i) => ({ line: at.line + i, text: t })).filter((l) => !inner.some(([from, to]) => from <= l.line - 1 && l.line - 1 < to));
+    while (own.length && !own[own.length - 1]!.text.trim()) own.pop();
+    return { file: at.file, lines: own };
   }
 
   private key(fw: SpecFrameworkInfo, group: string, name: string): string {
@@ -384,4 +415,43 @@ function closest(query: string, candidates: string[]): string | null {
     }
   }
   return best !== null && bestD <= Math.max(2, Math.floor(q.length * 0.4)) ? best : null;
+}
+
+/**
+ * The 0-based line after the block that starts at `at`: a heading's block runs to the next heading of its level or
+ * above, a list item's to the next item or unindented paragraph, a table row is one line, and a paragraph ends at a
+ * blank line. `starts` are lines other blocks start on, which end an item or a paragraph too.
+ */
+function blockEnd(lines: readonly string[], at: number, starts: ReadonlySet<number>): number {
+  const first = lines[at] ?? '';
+  const level = /^(#{1,6})\s/.exec(first)?.[1]!.length ?? 0;
+  if (/^\s*\|/.test(first)) return at + 1;
+  const item = /^(\s*)(?:[-*+]|\d+[.)])\s/.exec(first);
+  const indent = item ? item[1]!.length : 0;
+  let fence: string | null = null;
+  let blank = false;
+  for (let i = at + 1; i < lines.length; i++) {
+    const line = lines[i]!;
+    const f = /^\s*(`{3,}|~{3,})/.exec(line)?.[1]![0] ?? null;
+    if (f && (fence === null || fence === f)) {
+      if (!level && fence === null && blank && line.search(/\S/) <= indent) return i;
+      fence = fence === null ? f : null;
+      blank = false;
+      continue;
+    }
+    if (fence) continue;
+    const h = /^(#{1,6})\s/.exec(line);
+    if (h && (!level || h[1]!.length <= level)) return i;
+    if (level) continue;
+    if (starts.has(i)) return i;
+    if (!line.trim()) {
+      if (!item) return i;
+      blank = true;
+      continue;
+    }
+    const col = line.search(/\S/);
+    if (item && col <= indent && (blank || /^\s*(?:[-*+]|\d+[.)])\s/.test(line))) return i;
+    blank = false;
+  }
+  return lines.length;
 }

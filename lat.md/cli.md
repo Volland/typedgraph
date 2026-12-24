@@ -1,6 +1,6 @@
 ---
 type: Decision
-openspec: [code-layer, lat-resolver, lat-vault-integration, schema-notes, spec-frameworks, symbol-provider, tg-agent-integration, tg-annotations, tg-check, tg-cli, tg-context, tg-drift, tg-impact, tg-review, tg-search, tg-trace, tg-upgrade, tg-validate, tg-write, tg-sessions, tg-harvest]
+openspec: [code-layer, lat-resolver, lat-vault-integration, schema-notes, spec-frameworks, symbol-provider, tg-agent-integration, tg-annotations, tg-check, tg-cli, tg-context, tg-drift, tg-impact, tg-review, tg-roles, tg-search, tg-trace, tg-upgrade, tg-validate, tg-write, tg-sessions, tg-harvest]
 ---
 # CLI
 
@@ -307,7 +307,7 @@ Docs carry typed edges too: a line `- motivated_by:: [[constraints#GDPR]] {since
 
 It lives in `packages/cli/src/commands/ontology.mts` and is also the MCP tool `tg_ontology`. Its sub-commands `export` and `import` exchange the ontology with RDF tools as SHACL or OWL ([[rdf#Commands]]).
 
-`tg ontology check` builds the section graph with annotated code and reports typed edges whose name is not declared (with the closest name: same letters ignoring case and separators, else within three edits), whose source or target types the edge type's `from` or `to` exclude (untyped sections are skipped), and whose properties are undeclared or out of range. It also reports `unknown-type`: the schema notes' declaration findings, and each doc file typed with an undeclared type, once per file and type with the closest declared name ([[graph-model#Unknown type names]]); code, spec and element nodes are left to their declarations. `contains`, `references`, `id` and the test-call `test` property are ignored. Each finding has a code (`kind` in `--json`); `--only` and `--ignore` select them by code with the flags `tg validate` uses, shared in `packages/cli/src/finding-flags.mts`, and a warning on stderr says when `--only` alone hides `missing-ontology`. Exit 1 on reported findings; `tg check` is untouched, so lat.md parity holds. The instruction block, Cursor rules, the five skills, the ontology guide, the OpenSpec patches and the OpenSpec config rules all teach this loop: `tg ontology`, typed files and typed edges with properties, then `tg check` and `tg ontology check`.
+`tg ontology check` builds the section graph with annotated code and reports typed edges whose name is not declared (with the closest name: same letters ignoring case and separators, else within three edits), whose source or target types the edge type's `from` or `to` exclude (untyped sections are skipped), and whose properties are undeclared or out of range. It also reports `unknown-type`: the schema notes' declaration findings, and each doc file typed with an undeclared type, once per file and type with the closest declared name ([[graph-model#Unknown type names]]); code, spec and element nodes are left to their declarations. `contains`, `references`, `id` and the test-call `test` property are ignored. It also checks the roles of `.tg/config.json` ([[cli#Roles]]). Each finding has a code (`kind` in `--json`); `--only` and `--ignore` select them by code with the flags `tg validate` uses, shared in `packages/cli/src/finding-flags.mts`, and a warning on stderr says when `--only` alone hides `missing-ontology`. Exit 1 on reported findings; `tg check` is untouched, so lat.md parity holds. The instruction block, Cursor rules, the five skills, the ontology guide, the OpenSpec patches and the OpenSpec config rules all teach this loop: `tg ontology`, typed files and typed edges with properties, then `tg check` and `tg ontology check`.
 
 #### Schema is ontology
 
@@ -419,6 +419,66 @@ A persistent scan cache keyed by file size and mtime is the next step for large 
 The episode tier costs little on top: with 200 cached sessions on this repository the hook's median over 15 runs was 1186 to 1196 ms against 1185 to 1189 ms without sessions, within the 50 ms allowed.
 
 - motivated_by:: [[cli#Change context#Fixed walk over named relations]] {weight: secondary, since: "0.36"}
+
+## Roles
+
+A role in `.tg/config.json` says what one kind of agent or person that reads the graph sees, so a reviewer is not swayed by decisions already made. It focuses a reader and is not access control.
+
+Whoever can open the files can read what a role hides, and a `@tg:` comment in source can still name it. Do not use a role to keep a secret.
+
+```json
+{
+  "roles": {
+    "security": {
+      "purpose": "Check that a change respects every constraint",
+      "select": ["MATCH (c:Constraint) RETURN c", "MATCH (:Constraint)-[:constrains]->(x) RETURN x"],
+      "exclude": { "folders": ["docs/private"], "types": ["Decision"] },
+      "outside": "marker",
+      "budget": 4000
+    }
+  }
+}
+```
+
+Only `purpose` is required. Without `select` a role sees everything that `exclude` leaves. `outside` says how hidden content appears: `marker` (the default) shows its type and an opaque id, `title` its type and title, `silent` nothing. Excluded content never shows a title.
+
+[[packages/core/src/roles/role.ts#checkRole]] checks a role, [[packages/core/src/roles/visibility.ts#roleVisibility]] decides what each node of a graph looks like, and [[packages/core/src/roles/redact.ts#redactLinks]] rewrites links in visible text. `packages/cli/src/roles.mts` applies them to the intent graph for `tg role list`, `tg role show [--content [--subject <change>]]` and `tg role resolve <marker>`. The text of a requirement or scenario comes whole from [[packages/core/src/openspec/index.ts#SpecIndex#source]]. Size is estimated at four characters a token.
+
+A query compares with an unset property as in Cypher: `d.status <> 'superseded'` leaves out every decision without a `status`. Write `coalesce(d.status, '') <> 'superseded'` to keep them. Only sections below a file's title carry its type, so `exclude.types` leaves the title and its paragraph visible; exclude the folder that holds the file to hide those too. A folder in `exclude.folders` that matches nothing is not reported.
+
+`tg ontology check` reports a broken role (`role-invalid`), a name in a query or in `exclude.types` that neither the ontology nor the graph has (`role-unknown-name`) and a role that sees nothing (`role-empty`). See [[tests/tg-roles#TG Roles Tests]].
+
+### Queries select, rules cap
+
+A role sees what its Cypher queries return, less what its folder and type rules exclude. Queries say what the role is about, and the rules are the ceiling.
+
+- motivated_by:: [[code-ontology#Code Ontology]] {weight: primary, note: "only a query can say Constraints and what they constrain"}
+
+Folder and type lists alone cannot follow an edge. Queries alone would need the same condition in each to leave out one folder. Exclusion passes down to everything a node contains, because a child's id holds the names above it.
+
+### A broken role is dropped whole
+
+One unknown or invalid key makes the whole role unusable, unlike other config keys, where only the broken key is dropped. No command falls back to showing everything.
+
+- motivated_by:: [[architecture#Shared project config]] {weight: primary, note: "checkConfig drops a broken key and carries on, which would widen a role"}
+
+A misspelt `exlude` that was merely ignored would show more than its author meant. `checkConfig` gives the reasons in `roleErrors`, and in `rolesError` when no role can be read at all.
+
+### Markers are derived, not stored
+
+A hidden marker is `hidden:<role>/` and the first 8 hex digits of SHA-256 over the role's name and the node's id, so it is the same in every run and nothing has to be stored.
+
+- motivated_by:: [[architecture#Source of truth]] {weight: primary, note: "a stored table of markers would be a second source of truth"}
+
+Numbering the hidden nodes would shift the numbers whenever a section is added. Someone who can list all ids could work a marker out, which is acceptable because a role is no security boundary. `tg role resolve` looks for the node whose marker matches, so a renamed section no longer resolves.
+
+### The draft is a subject, not part of the role
+
+A role says what a reviewer knows; the subject is the OpenSpec change it judges. The subject is printed whole after the role's text, links to hidden decisions included.
+
+- motivated_by:: [[cli#Roles#Queries select, rules cap]] {weight: primary, note: "rules that hide a decision must not hide what the draft says"}
+
+The files of a change are not in the graph: they are drafts without stable ids. Leaving the caller to paste them would give each review a different prompt. The change's pending requirements are printed only in the subject, never twice.
 
 ## Change drift
 

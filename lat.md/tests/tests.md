@@ -53,6 +53,7 @@ Test specifications whose leaf sections must each be referenced by exactly one `
 - [[tg-impact]] — tg impact: diff to intent, lost coverage, test selection and the MCP tool
 - [[tg-sessions]] — agent transcripts: readers, redaction, the local cache, `tg sessions`, capture hooks and evidence blocks
 - [[tg-harvest]] — tg harvest: detectors, candidate identity and state, the MCP tool, the skill and the evaluation
+- [[tg-roles]] — roles for agents: config, visibility, redaction, `tg role` and the ontology check
 - [[tg-context]] — tg context: the intent walk, ranking and budget, trust labels, quoting, the edit hook and the evaluation
 - [[tg-drift]] — tg drift: stale intent and docs, the reviewed fingerprint, expired contradictions, superseded decisions, shallow history, SARIF and the MCP tool
 - [[tg-review]] — tg review: the parts of the report, doc edges from two parses, approval by handle, the Markdown comment and its size limit, exit codes and the MCP tool

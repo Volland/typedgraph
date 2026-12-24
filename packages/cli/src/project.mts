@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { compileIgnore, LatIndex, lookupSymbol, readSchemaNote, scanAnnotations, schemaSetFromNotes, SpecIndex, splitFrontmatter, type Annotation, type Diagnostic, type SchemaSet, type SpecFrameworkId, type TgConfig } from '@typedgraph/core';
+import { compileIgnore, LatIndex, lookupSymbol, readSchemaNote, scanAnnotations, schemaSetFromNotes, SpecIndex, splitFrontmatter, type Annotation, type Diagnostic, type SchemaSet, type SpecFrameworkId, type CheckedConfig } from '@typedgraph/core';
 import { parse as parseYaml } from 'yaml';
 import { detectSpecs, specFiles } from './specs.mjs';
 import { readConfig, resolveSchemaFolder } from './config.mjs';
@@ -27,7 +27,7 @@ export class Project {
   private sourceCache: string[] | null = null;
   private annCache: { annotations: Annotation[]; diagnostics: Diagnostic[] } | null = null;
   private specCache: SpecIndex | null | undefined;
-  private configCache: { config: TgConfig; error: string | null } | null = null;
+  private configCache: CheckedConfig | null = null;
   private noteCache: string[] | null = null;
   private schemaCache: SchemaSet | null = null;
 
@@ -86,7 +86,7 @@ export class Project {
   }
 
   /** The committed `.tg/config.json`, or the empty config when it is missing or broken (`error` says which). */
-  config(): { config: TgConfig; error: string | null } {
+  config(): CheckedConfig {
     return (this.configCache ??= readConfig(this.root));
   }
 

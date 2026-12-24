@@ -126,3 +126,4 @@ export type { DiagnosticSources, Severity, ValidateOptions, VaultFinding } from 
 export * from './asciidoc/index.js';
 export * from './notes.js';
 export * from './sessions/index.js';
+export * from './roles/index.js';
