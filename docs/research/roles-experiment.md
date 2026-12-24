@@ -7,15 +7,15 @@ A role leaves part of the docs out of what a reviewer reads. Two claims are test
 - **Hiding:** a reviewer who does not see the decisions already made finds more flaws in a draft.
 - **Selecting:** a reviewer who sees only the constraints and requirements that matter finds as many flaws from far less text.
 
-36 reviews are a small sample. The result is a signal, not proof, and the rules below ask for a clear difference.
+27 reviews are a small sample. The result is a signal, not proof, and the rules below ask for a clear difference.
 
 ## Repeat it
 
 ```bash
 npm run build:cli
-node eval/roles/experiment.mjs prompts <work-dir>   # 12 prompts, their sizes and hashes
-node eval/roles/experiment.mjs run <work-dir>       # 36 reviews with the claude CLI; costs tokens
-node eval/roles/experiment.mjs blind <work-dir>     # the reviews as R01 to R36, and key.json
+node eval/roles/experiment.mjs prompts <work-dir>   # 9 prompts, their sizes and hashes
+node eval/roles/experiment.mjs run <work-dir>       # 27 reviews with the claude CLI; costs tokens
+node eval/roles/experiment.mjs blind <work-dir>     # the reviews as R01 to R27, and key.json
 ```
 
 The [script](../../eval/roles/experiment.mjs) holds every edit, role and instruction word for word. `prompts` gives the same bytes each time from the same version of the repository.
@@ -59,31 +59,30 @@ The role has the same name and purpose in every arm, and the size lines are cut 
 | Arm | What the reviewer sees of the docs |
 | --- | --- |
 | `full` | Everything in the copy |
-| `silent` | Everything but the type Decision; links to it read "another section" |
 | `marker` | Everything but the type Decision; links to it are markers |
 | `selected` | Constraints, what they constrain, and the requirements the draft modifies or links to; other links are markers |
 
 Estimated tokens of the role's text, without the draft:
 
-| Draft | `full` | `silent` | `marker` | `selected` | The draft itself |
-| --- | --- | --- | --- | --- | --- |
-| `add-tg-context` | 27,918 | 12,149 | 12,166 | 2,201 | 5,285 |
-| `add-session-harvest` | 47,621 | 16,599 | 16,621 | 1,349 | 24,513 |
-| `add-owl-export` | 40,374 | 18,367 | 18,384 | 1,737 | 6,894 |
+| Draft | `full` | `marker` | `selected` | The draft itself |
+| --- | --- | --- | --- | --- |
+| `add-tg-context` | 27,918 | 12,166 | 2,201 | 5,285 |
+| `add-session-harvest` | 47,621 | 16,621 | 1,349 | 24,513 |
+| `add-owl-export` | 40,374 | 18,384 | 1,737 | 6,894 |
 
-### Known limit: silent and marker are almost the same text
+### Why there is no silent arm
 
-Seen while building the prompts, before any run. The two arms differ in one line for `add-tg-context` and `add-owl-export` and in two for `add-session-harvest`, because few requirements and concepts in these copies link to a decision. A difference between them would be chance. Taken together they are a sound test of hiding, but they cannot show which one `outside` should default to.
+The plan had a fourth arm, `silent`, where links to a decision read "another section". It was dropped before any run: its prompts differed from those of `marker` in one line for `add-tg-context` and `add-owl-export` and in two for `add-session-harvest`, because few requirements and concepts in these copies link to a decision. A difference between the two would be chance. So the experiment tests hiding, but not whether `outside` should default to `silent` or `marker`.
 
 ## Runs
 
-Three reviews for each draft and arm, each by a fresh `claude-opus-5-6` with the instructions in the script as its system prompt. It has no tools, settings, skills or MCP servers and starts in an empty folder, so the prompt is all it knows of the project. The runs go round by round through all drafts and arms. A failed run is repeated; a finished one never is.
+Three reviews for each draft and arm, each by a fresh `claude-opus-5-6` with the instructions in the script as its system prompt. It has no tools, settings, skills or MCP servers and starts in an empty folder, so the prompt is all it knows of the project. The runs go round by round through all drafts, the arms of a draft side by side. A failed run is repeated; a finished one never is.
 
 Every raw output is kept with the token counts the CLI reports.
 
 ## Scoring
 
-One scorer, a person or a fresh agent, scores all 36 blinded reviews. They get the table of flaws and the drafts, not `key.json` or the arms. Markers in the reviews are replaced with "a section".
+One scorer, a person or a fresh agent, scores all 27 blinded reviews. They get the table of flaws and the drafts, not `key.json` or the arms. Markers in the reviews are replaced with "a section".
 
 For each review the scorer notes:
 
@@ -96,7 +95,7 @@ After scoring, `key.json` gives each review its arm. Tokens and the number of ma
 
 Fixed before the first run. Each arm can find 27 flaws: 3 drafts, 3 flaws, 3 runs.
 
-- **Hiding ships** when `silent` or `marker` finds at least 4 more flaws than `full`, with no more false findings. The better one becomes the default of `outside`: more flaws found, then fewer false findings, then `marker`, the default today.
+- **Hiding ships** when `marker` finds at least 4 more flaws than `full`, with no more false findings. The default of `outside` stays `marker`, which this experiment does not test.
 - **Selecting ships** when `selected` finds at most 2 fewer flaws than `full`, with no more false findings, from at most half the tokens. Tokens are those of the role's text over the three drafts, without the draft, which is the same in every arm.
 - **Neither:** `add-role-mcp` stops.
 

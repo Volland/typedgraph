@@ -76,7 +76,7 @@ Size is estimated at four characters a token, as `tg context` does.
 - [A role's own text describes a hidden decision in prose] → No tool can detect this. The experiment shows how often it matters.
 - [Queries are slow on a large graph] → They share `tg cypher`'s 10-second limit. Building the graph takes about 1.9 s here, which is fine for a preview; `add-role-mcp` deals with repeated calls.
 
-- [36 reviews are still a small sample] → The result is a signal, not proof. The protocol says so, and the thresholds ask for a clear difference.
+- [27 reviews are still a small sample] → The result is a signal, not proof. The protocol says so, and the thresholds ask for a clear difference.
 - [`tg role` needs a docs folder, so it does not run in a plain vault] → It exits 2 saying so, as other commands do. `add-role-graph-view` evaluates roles in the plugin.
 
 ## Migration Plan

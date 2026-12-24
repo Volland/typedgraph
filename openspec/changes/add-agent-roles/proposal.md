@@ -11,7 +11,7 @@ Every agent sees the whole graph today, so a reviewer inherits the author's assu
 - **`tg role show <name> --content`:** the visible text itself, scenario steps included, with links to hidden sections redacted, for agents without MCP and for the experiment below. `--subject <change>` adds the draft under review, never redacted.
 - **`tg role resolve <marker>`:** turns the opaque id a limited agent cites back into the section, for an agent or person who sees everything.
 - **Checks:** `tg ontology check` reports a role whose query fails, names an unknown type or edge type, or selects nothing.
-- **An experiment:** 36 reviews that compare full, selected, silently hidden and marked content. Its result decides which kinds of role `add-role-mcp` ships, if any.
+- **An experiment:** 27 reviews that compare full content, content with decisions hidden behind markers, and selected content. Its result decides which kinds of role `add-role-mcp` ships, if any.
 
 No breaking change: a project without `roles` sees no difference.
 

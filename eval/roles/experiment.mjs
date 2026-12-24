@@ -1,8 +1,8 @@
-// The roles experiment of docs/research/roles-experiment.md: builds the 12 prompts, runs the 36 reviews, blinds them.
+// The roles experiment of docs/research/roles-experiment.md: builds the 9 prompts, runs the 27 reviews, blinds them.
 //   node eval/roles/experiment.mjs prompts <work-dir>   prompts and their sizes; needs `npm run build:cli`
 //   node eval/roles/experiment.mjs run <work-dir>       the reviews that are still missing, with the `claude` CLI (costs tokens)
 //   node eval/roles/experiment.mjs blind <work-dir>     the reviews under random names, for the scorer
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomInt } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -71,7 +71,6 @@ const PURPOSE = 'Review a draft before it is built';
 /** The same role name and purpose in every arm, so a prompt never names its arm. */
 const ARMS = {
   full: () => ({}),
-  silent: () => ({ exclude: { types: ['Decision'] }, outside: 'silent' }),
   marker: () => ({ exclude: { types: ['Decision'] }, outside: 'marker' }),
   selected: (requirements) => ({
     select: ['MATCH (c:Constraint) RETURN c', 'MATCH (:Constraint)-[:constrains]->(x) RETURN x', `MATCH (r:Requirement) WHERE r.requirement IN ${JSON.stringify(requirements)} RETURN r`],
@@ -144,18 +143,30 @@ function prompts(work) {
   console.table(rows);
 }
 
-function run(work) {
-  const empty = join(work, 'empty');
-  mkdirSync(empty, { recursive: true });
-  // Round by round, so a drift of the service over the day does not fall on one arm.
-  for (let n = 1; n <= RUNS; n++) for (const d of DRAFTS) for (const arm of Object.keys(ARMS)) {
-    const out = join(work, 'reviews', `${d.change}.${arm}.${n}.json`);
-    if (existsSync(out)) continue;
-    const r = spawnSync('claude', ['-p', '--model', MODEL, '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json', '--system-prompt', INSTRUCTIONS], { cwd: empty, input: readFileSync(join(work, 'prompts', `${d.change}.${arm}.md`)), encoding: 'utf8', maxBuffer: 1 << 28 });
-    const result = r.status === 0 ? JSON.parse(r.stdout) : null;
-    if (!result || result.is_error) throw new Error(`${out}: ${r.stderr || r.stdout}`);
-    write(out, `${JSON.stringify(result, null, 2)}\n`);
-    console.log(out, JSON.stringify(result.usage));
+/** One review; an output that exists is never run again. */
+async function review(work, change, arm, n) {
+  const out = join(work, 'reviews', `${change}.${arm}.${n}.json`);
+  if (existsSync(out)) return;
+  const child = spawn('claude', ['-p', '--model', MODEL, '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json', '--system-prompt', INSTRUCTIONS], { cwd: join(work, 'empty') });
+  let stdout = '', stderr = '';
+  child.stdout.setEncoding('utf8').on('data', (s) => { stdout += s; });
+  child.stderr.setEncoding('utf8').on('data', (s) => { stderr += s; });
+  child.stdin.on('error', () => {}); // a child that dies early is reported by its exit code
+  child.stdin.end(readFileSync(join(work, 'prompts', `${change}.${arm}.md`)));
+  const status = await new Promise((done, fail) => child.on('error', fail).on('close', done));
+  const result = status === 0 ? JSON.parse(stdout) : null;
+  if (!result || result.is_error) throw new Error(`${out}: ${stderr || stdout}`);
+  write(out, `${JSON.stringify(result, null, 2)}\n`);
+  console.log(out, JSON.stringify(result.usage));
+}
+
+async function run(work) {
+  mkdirSync(join(work, 'empty'), { recursive: true });
+  // Round by round, the arms of a draft side by side, so a drift of the service does not fall on one arm.
+  for (let n = 1; n <= RUNS; n++) for (const d of DRAFTS) {
+    const done = await Promise.allSettled(Object.keys(ARMS).map((arm) => review(work, d.change, arm, n)));
+    const failed = done.find((r) => r.status === 'rejected');
+    if (failed) throw failed.reason;
   }
 }
 
@@ -177,4 +188,4 @@ function blind(work) {
 const [step, dir] = process.argv.slice(2);
 const steps = { prompts, run, blind };
 if (!steps[step] || !dir) { console.error('usage: node eval/roles/experiment.mjs prompts|run|blind <work-dir>'); process.exit(2); }
-steps[step](resolve(dir));
+await steps[step](resolve(dir));

@@ -184,7 +184,7 @@ Planned Dec 23, 2026, specified as three OpenSpec changes. A role in `.tg/config
 
 This is an exception to [[roadmap#Roadmap#Operating rules]]: no outside request asked for it, and it moves no phase gate. Its order against Phases B and C is not set.
 
-Gate: 36 reviews of three archived changes with planted flaws, three for each change and arm: full, selected, hidden silently and hidden with markers. Hiding and selecting are judged apart by rules fixed beforehand, and `add-role-mcp` ships only the kinds that pass.
+Gate: 27 reviews of three archived changes with planted flaws, three for each change and arm: full, selected, and decisions hidden with markers. Hiding and selecting are judged apart by rules fixed beforehand, and `add-role-mcp` ships only the kinds that pass.
 
 Later, once roles are in use: what a pull request adds to or removes from a role, and Constraints that no role sees.
 

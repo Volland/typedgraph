@@ -35,18 +35,18 @@
 
 ## 6. Experiment
 
-- [x] 6.1 Write the protocol in `docs/research/roles-experiment.md` before running anything. Verify that a reader could repeat all 36 reviews from it. It fixes:
+- [x] 6.1 Write the protocol in `docs/research/roles-experiment.md` before running anything. Verify that a reader could repeat all 27 reviews from it. It fixes:
   - **Drafts:** three archived changes, each on a checkout of the commit before its docs landed, so the docs do not describe the result: `add-tg-context` (48c8f57), `add-session-harvest` (7825d62) and `add-owl-export` (38576f7).
-  - **Copies:** each holds the draft as its only active change, taken from the archive, and only the docs files and capabilities the draft touches or links to, so every arm fits the context. 48c8f57 and 38576f7 have no `Constraint` sections, so the rule a flaw contradicts is added as one, in every arm.
-  - **Flaws:** three in each draft: a missing reason, a contradiction with a Constraint and an unstated assumption. Each can be found from the draft and content that all four arms see.
-  - **Arms:** `full` (nothing hidden), `silent` and `marker` (the type Decision excluded), and `selected` (Constraints, what they constrain and the touched requirements, with `marker`).
+  - **Copies:** each holds the draft as its only active change, taken from the archive, and only the docs files and capabilities the draft touches or links to, so every arm fits the context. The rule a flaw contradicts is added to each as a `Constraint` section, in every arm: 48c8f57 and 38576f7 have none, and 7825d62 has only rules about OWL.
+  - **Flaws:** three in each draft: a missing reason, a contradiction with a Constraint and an unstated assumption. Each can be found from the draft and content that all three arms see.
+  - **Arms:** `full` (nothing hidden), `marker` (the type Decision excluded), and `selected` (Constraints, what they constrain and the touched requirements, with `marker`). There is no `silent` arm: its prompts differ from those of `marker` by one or two lines, so a difference would be chance.
   - **Runs:** three fresh agents for each draft and arm, with one model, one prompt and no other access to the docs.
   - **Scoring:** against the list of flaws, by someone who does not see the arm, with markers replaced by a neutral word.
 - [ ] 6.2 In the same file, fix the rule before the first run, out of 27 planted flaws an arm (3 drafts, 3 flaws, 3 runs). Verify with the file's commit date.
-  - **Hiding ships** when `silent` or `marker` finds at least 4 more than `full` with no more false findings; the better one becomes the default of `outside`.
+  - **Hiding ships** when `marker` finds at least 4 more than `full` with no more false findings. The default of `outside` stays `marker`; the experiment does not test it.
   - **Selecting ships** when `selected` finds at most 2 fewer than `full` with no more false findings, from at most half the tokens.
   - **Neither:** `add-role-mcp` stops.
-- [ ] 6.3 Run the reviews with `tg role show --content --subject`. Verify that 36 outputs are kept, each with its token count.
+- [ ] 6.3 Run the reviews with `tg role show --content --subject`. Verify that 27 outputs are kept, each with its token count.
 - [ ] 6.4 Record flaws found, false findings, tokens and markers resolved for each review, and state which kinds of role `add-role-mcp` ships. Verify that the result is linked from [[roadmap#Roadmap#Roles for agents]].
 
 ## 7. Integration
