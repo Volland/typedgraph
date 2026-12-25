@@ -51,4 +51,4 @@
 
 ## 7. Integration
 
-- [ ] 7.1 Run `npm run verify`, `tg check`, `lat check`, `tg ontology check` and `tg trace tg-roles --gaps` with the local build, and close every gap.
+- [x] 7.1 Run `npm run verify`, `tg check`, `lat check`, `tg ontology check` and `tg trace tg-roles --gaps` with the local build, and close every gap.
