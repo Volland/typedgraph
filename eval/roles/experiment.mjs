@@ -4,7 +4,7 @@
 //   node eval/roles/experiment.mjs blind <work-dir>     the reviews under random names, for the scorer
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomInt } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const REPO = resolve(import.meta.dirname, '../..');
@@ -147,12 +147,13 @@ function prompts(work) {
 async function review(work, change, arm, n) {
   const out = join(work, 'reviews', `${change}.${arm}.${n}.json`);
   if (existsSync(out)) return;
-  const child = spawn('claude', ['-p', '--model', MODEL, '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json', '--system-prompt', INSTRUCTIONS], { cwd: join(work, 'empty') });
+  // The file itself as stdin: the CLI gives up on a pipe that is still empty after 3 s.
+  const prompt = openSync(join(work, 'prompts', `${change}.${arm}.md`), 'r');
+  const child = spawn('claude', ['-p', '--model', MODEL, '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json', '--system-prompt', INSTRUCTIONS], { cwd: join(work, 'empty'), stdio: [prompt, 'pipe', 'pipe'] });
+  closeSync(prompt);
   let stdout = '', stderr = '';
   child.stdout.setEncoding('utf8').on('data', (s) => { stdout += s; });
   child.stderr.setEncoding('utf8').on('data', (s) => { stderr += s; });
-  child.stdin.on('error', () => {}); // a child that dies early is reported by its exit code
-  child.stdin.end(readFileSync(join(work, 'prompts', `${change}.${arm}.md`)));
   const status = await new Promise((done, fail) => child.on('error', fail).on('close', done));
   const result = status === 0 ? JSON.parse(stdout) : null;
   if (!result || result.is_error) throw new Error(`${out}: ${stderr || stdout}`);

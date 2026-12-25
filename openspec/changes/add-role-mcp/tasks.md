@@ -2,7 +2,7 @@
 
 ## 1. Gate
 
-- [ ] 1.1 Read the result in `docs/research/roles-experiment.md`. If neither kind passed, stop and archive the change without its specs. If only selecting passed, make the server refuse a role without `select`; if only hiding passed, make it refuse one with `select`. Update the spec first in both cases. Verify that the outcome is recorded in [[roadmap#Roadmap#Roles for agents]].
+- [x] 1.1 Read the result in `docs/research/roles-experiment.md`. If neither kind passed, stop and archive the change without its specs. If only selecting passed, make the server refuse a role without `select`; if only hiding passed, make it refuse one with `select`. Update the spec first in both cases. Verify that the outcome is recorded in [[roadmap#Roadmap#Roles for agents]].
 
 ## 2. Role in the commands
 
@@ -15,14 +15,14 @@
 
 ## 3. Role server
 
-- [ ] 3.1 Add `--role` to `tg mcp`, with the refusals, the eight tools, `tg_ontology` without `check`, and the instructions. Annotate `[[openspec:tg-agent-integration#Role server]]`, `[[openspec:tg-agent-integration#Role ontology listing]]` and `[[openspec:tg-agent-integration#Role server start]]`. Verify with tests over an in-memory MCP client for their six scenarios.
+- [ ] 3.1 Add `--role` to `tg mcp`, with the refusals, the eight tools, `tg_ontology` without `check`, and the instructions. Annotate `[[openspec:tg-agent-integration#Role server]]`, `[[openspec:tg-agent-integration#Role ontology listing]]` and `[[openspec:tg-agent-integration#Role server start]]`. Verify with tests over an in-memory MCP client for their seven scenarios.
 - [ ] 3.2 Keep the role view between calls and rebuild it when a file changed. Verify with a test that counts graph builds over ten calls and one edit, and measure that a second `tg_section` call on this repository takes under 500 ms.
 - [ ] 3.3 Write the leak test of the design: a unique word in the title and text of a hidden section, all eight tools, each value of `outside`, exact and fuzzy queries, JSON and text. Do it for an excluded and for an unselected section. With `title`, only an unselected title may appear; otherwise it may appear only inside the id of a section below it. Verify with `npx vitest run packages/cli/test/role-mcp.test.ts`.
 
 ## 4. Claude Code
 
 - [ ] 4.1 Add the read guard to `packages/cli/src/commands/hook.mts`, resolving paths before comparing them. Annotate `[[openspec:tg-agent-integration#Role read guard]]` and `[[openspec:tg-agent-integration#Draft readable behind a role]]`. Verify with tests for their six scenarios, a symlink into the docs folder, a symlink from an active change into the docs folder, `openspec/changes/<active>/../archive`, and a docs folder named `tg.md`.
-- [ ] 4.2 Add `tg role agent` with `--write`. Annotate `[[openspec:tg-agent-integration#Role agent file]]`. Verify with tests for its two scenarios and by parsing the file's frontmatter.
+- [ ] 4.2 Add `tg role agent` with `--write`. Annotate `[[openspec:tg-agent-integration#Role agent file]]`. Verify with tests for its three scenarios and by parsing the file's frontmatter.
 - [ ] 4.3 Try the file in a trusted folder with the current Claude Code. Verify that the agent lists only its allowed tools, that `Read` on a docs file is blocked and on an active change's `design.md` is allowed, and that `CLAUDE.md` is not in its context. Record the version and the result in `lat.md/cli.md`.
 
 ## 5. Docs

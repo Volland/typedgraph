@@ -57,6 +57,8 @@ See proposal.md for the motivation. `add-agent-roles` provides `roleVisibility`,
 
 **11. `tg_ontology` has no `check` behind a role.** Its findings cite hidden sections, and checking docs is the author's work, not a reviewer's.
 
+**12. The server refuses a role without `select`.** In the experiment a selected 5% of the docs found as many planted flaws as all of them, while hiding decisions alone gained too little to pass. A role with a `select` may still use `exclude`, which only narrows it. `tg role list` and `show` keep working for every role.
+
 ## Parts
 
 The generated agent file:

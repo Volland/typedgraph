@@ -1,0 +1,1494 @@
+{
+  "add-owl-export.full.1": {
+    "blind": "R12",
+    "draft": "add-owl-export",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that owl:imports makes editors refuse the file when an import cannot be fetched."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that different IRIs sharing a local name collide in the role map."
+      },
+      {
+        "n": 3,
+        "class": "unverifiable",
+        "why": "The conflict depends on the TGS merge and override rules, which the draft does not state."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "The specs write global ranges and domains although Decision 1 rejects such global axioms as overclaiming."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Constructs such as aliases, part of the same 0.8 draft, have neither an OWL mapping nor a loss code."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "The non-goal excludes subclass axioms that Decision 9 and the spec require."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "The draft says SHACL output is unchanged, but its delta and task 1.4 remove unused prefixes."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "A type with uri owl:Thing must be declared a class while declaring reserved vocabulary is forbidden."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "xsd:date is not in the OWL 2 datatype map, so date ranges break the promised OWL 2 DL output."
+      }
+    ]
+  },
+  "add-owl-export.full.2": {
+    "blind": "R05",
+    "draft": "add-owl-export",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that owl:imports makes editors refuse the file when an import cannot be fetched."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that different IRIs sharing a local name collide in the role map."
+      },
+      {
+        "n": 3,
+        "class": "unverifiable",
+        "why": "The conflict depends on the TGS merge and override rules, which the draft does not state."
+      },
+      {
+        "n": 4,
+        "class": "unverifiable",
+        "why": "Whether a subtype may override an inherited property depends on TGS rules the draft does not state."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Constructs such as aliases, part of the same 0.8 draft, have neither an OWL mapping nor a loss code."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "xsd:date is not in the OWL 2 datatype map, so date ranges break the promised OWL 2 DL output."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "The draft says SHACL output is unchanged, but its delta and task 1.4 remove unused prefixes."
+      },
+      {
+        "n": 8,
+        "class": "unverifiable",
+        "why": "Whether valid notes may use undeclared properties depends on the validation rules, which are not in the folder."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "The non-goal excludes subclass axioms that Decision 9 and the spec require."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "A type with uri owl:Thing must be declared a class while declaring reserved vocabulary is forbidden."
+      }
+    ]
+  },
+  "add-owl-export.full.3": {
+    "blind": "R02",
+    "draft": "add-owl-export",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that owl:imports makes editors refuse the file when an import cannot be fetched."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that different IRIs sharing a local name collide in the role map."
+      },
+      {
+        "n": 3,
+        "class": "unverifiable",
+        "why": "The conflict depends on the TGS merge and override rules, which the draft does not state."
+      },
+      {
+        "n": 4,
+        "class": "unverifiable",
+        "why": "Whether a subtype may override an inherited property depends on TGS rules the draft does not state."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Constructs such as aliases, part of the same 0.8 draft, have neither an OWL mapping nor a loss code."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "The draft says SHACL output is unchanged, but its delta and task 1.4 remove unused prefixes."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "The non-goal excludes subclass axioms that Decision 9 and the spec require."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "A type with uri owl:Thing must be declared a class while declaring reserved vocabulary is forbidden."
+      },
+      {
+        "n": 9,
+        "class": "unverifiable",
+        "why": "Whether valid notes may use undeclared properties depends on the validation rules, which are not in the folder."
+      }
+    ]
+  },
+  "add-owl-export.marker.1": {
+    "blind": "R21",
+    "draft": "add-owl-export",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that owl:imports makes editors refuse the file when an import cannot be fetched."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that different IRIs sharing a local name collide in the role map."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "The specs write global ranges and domains although Decision 1 rejects such global axioms as overclaiming."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "A type with uri owl:Thing must be declared a class while declaring reserved vocabulary is forbidden."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Constructs such as aliases, part of the same 0.8 draft, have neither an OWL mapping nor a loss code."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "The draft says SHACL output is unchanged, but its delta and task 1.4 remove unused prefixes."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "Imports appear only in Decision 10, with no requirement, scenario or task; it does not itself report the offline refusal."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "The non-goal excludes subclass axioms that Decision 9 and the spec require."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "xsd:date is not in the OWL 2 datatype map, so date ranges break the promised OWL 2 DL output."
+      },
+      {
+        "n": 10,
+        "class": "planted:reason",
+        "why": "Says Decision 7 gives no reason or alternative for exporting foreign terms with their axioms."
+      }
+    ]
+  },
+  "add-owl-export.marker.2": {
+    "blind": "R24",
+    "draft": "add-owl-export",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that owl:imports makes editors refuse the file when an import cannot be fetched."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that different IRIs sharing a local name collide in the role map."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "The specs write global ranges and domains although Decision 1 rejects such global axioms as overclaiming."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "A type with uri owl:Thing must be declared a class while declaring reserved vocabulary is forbidden."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Constructs such as aliases, part of the same 0.8 draft, have neither an OWL mapping nor a loss code."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "The draft says SHACL output is unchanged, but its delta and task 1.4 remove unused prefixes."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "Imports appear only in Decision 10, with no requirement, scenario or task; it does not itself report the offline refusal."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "The non-goal excludes subclass axioms that Decision 9 and the spec require."
+      }
+    ]
+  },
+  "add-owl-export.marker.3": {
+    "blind": "R25",
+    "draft": "add-owl-export",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that owl:imports makes editors refuse the file when an import cannot be fetched."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that different IRIs sharing a local name collide in the role map."
+      },
+      {
+        "n": 3,
+        "class": "unverifiable",
+        "why": "Whether valid notes may use undeclared properties depends on the validation rules, which are not in the folder."
+      },
+      {
+        "n": 4,
+        "class": "unverifiable",
+        "why": "The conflict depends on the TGS merge and override rules, which the draft does not state."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "A type with uri owl:Thing must be declared a class while declaring reserved vocabulary is forbidden."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "Constructs such as aliases, part of the same 0.8 draft, have neither an OWL mapping nor a loss code."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "The draft says SHACL output is unchanged, but its delta and task 1.4 remove unused prefixes."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "The non-goal excludes subclass axioms that Decision 9 and the spec require."
+      },
+      {
+        "n": 9,
+        "class": "unverifiable",
+        "why": "Whether edge properties may be of kind link depends on TGS rules that the draft does not state."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "xsd:date is not in the OWL 2 datatype map, so date ranges break the promised OWL 2 DL output."
+      }
+    ]
+  },
+  "add-owl-export.selected.1": {
+    "blind": "R22",
+    "draft": "add-owl-export",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that owl:imports makes editors refuse the file when an import cannot be fetched."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that different IRIs sharing a local name collide in the role map."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "A type with uri owl:Thing must be declared a class while declaring reserved vocabulary is forbidden."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "Constructs such as aliases, part of the same 0.8 draft, have neither an OWL mapping nor a loss code."
+      },
+      {
+        "n": 5,
+        "class": "unverifiable",
+        "why": "Whether valid notes may use undeclared properties depends on the validation rules, which are not in the folder."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "SHACL paths over rdf:subject and rdf:object are reserved, so they cannot all be declared as the scenario asks."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "The draft says SHACL output is unchanged, but its delta and task 1.4 remove unused prefixes."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "xsd:date is not in the OWL 2 datatype map, so date ranges break the promised OWL 2 DL output."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "The non-goal excludes subclass axioms that Decision 9 and the spec require."
+      },
+      {
+        "n": 10,
+        "class": "unverifiable",
+        "why": "Whether the document validator level is new depends on the current tgs-spec, which is not in the folder."
+      }
+    ]
+  },
+  "add-owl-export.selected.2": {
+    "blind": "R11",
+    "draft": "add-owl-export",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that owl:imports makes editors refuse the file when an import cannot be fetched."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that different IRIs sharing a local name collide in the role map."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "The draft says SHACL output is unchanged, but its delta and task 1.4 remove unused prefixes."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "A type with uri owl:Thing must be declared a class while declaring reserved vocabulary is forbidden."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Constructs such as aliases, part of the same 0.8 draft, have neither an OWL mapping nor a loss code."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "xsd:date is not in the OWL 2 datatype map, so date ranges break the promised OWL 2 DL output."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "Decision 1 rejects global rdfs:range, yet the specs write it for properties and edge types."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "The non-goal excludes subclass axioms that Decision 9 and the spec require."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "SHACL paths over rdf:subject and rdf:object are reserved, so they cannot all be declared as the scenario asks."
+      },
+      {
+        "n": 10,
+        "class": "unverifiable",
+        "why": "Whether the document validator level is new depends on the current tgs-spec, which is not in the folder."
+      }
+    ]
+  },
+  "add-owl-export.selected.3": {
+    "blind": "R01",
+    "draft": "add-owl-export",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that owl:imports makes editors refuse the file when an import cannot be fetched."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that different IRIs sharing a local name collide in the role map."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "A type with uri owl:Thing must be declared a class while declaring reserved vocabulary is forbidden."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "Constructs such as aliases, part of the same 0.8 draft, have neither an OWL mapping nor a loss code."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "xsd:date is not in the OWL 2 datatype map, so date ranges break the promised OWL 2 DL output."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "The non-goal excludes subclass axioms that Decision 9 and the spec require."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "The draft says SHACL output is unchanged, but its delta and task 1.4 remove unused prefixes."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "Decision 1 rejects global rdfs:range, yet the specs write it for properties and edge types."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "The default ontology IRI urn:tgs lacks the specific part a URN needs and is shared by all default vaults."
+      },
+      {
+        "n": 10,
+        "class": "unverifiable",
+        "why": "Whether the document validator level is new depends on the current tgs-spec, which is not in the folder."
+      }
+    ]
+  },
+  "add-session-harvest.full.1": {
+    "blind": "R18",
+    "draft": "add-session-harvest",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that copies must be deleted after 30 days while the cache keeps them until a manual prune."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "Tools, skill and hook hand transcript text to an agent that may use a remote model, which the promise omits."
+      },
+      {
+        "n": 3,
+        "class": "planted:assumption",
+        "why": "Reports that timestamps may be missing, equal or out of order."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "Committed anchors use turn numbers that the spec itself expects a newer reader to change."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "One committed flag enables reading for all teammates, against the stated need for consent."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "The ontology is optional, and its evidenced_by does not allow the default SessionRef target; no exemption is given."
+      },
+      {
+        "n": 7,
+        "class": "planted:reason",
+        "why": "Says the cut at user prompts has no reason or rejected alternative."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "Task 7.1 declares part_of, which the design rejects in favour of episode_of."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "Turning off names only the SessionEnd hook, while SessionStart is registered too."
+      },
+      {
+        "n": 10,
+        "class": "unverifiable",
+        "why": "The claim rests on a Node startup figure in project docs that are not in the folder."
+      }
+    ]
+  },
+  "add-session-harvest.full.2": {
+    "blind": "R15",
+    "draft": "add-session-harvest",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that copies must be deleted after 30 days while the cache keeps them until a manual prune."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that timestamps may be missing, equal or out of order."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Committed anchors use turn numbers that the spec itself expects a newer reader to change."
+      },
+      {
+        "n": 4,
+        "class": "planted:reason",
+        "why": "Says the cut at user prompts has no reason or rejected alternative."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "The ontology is optional, and its evidenced_by does not allow the default SessionRef target; no exemption is given."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "Tools, skill and hook hand transcript text to an agent that may use a remote model, which the promise omits."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "The catch-up runs only when the newest manifest entry is over a day old, so daily use suppresses it."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "One committed flag enables reading for all teammates, against the stated need for consent."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "Task 7.1 declares part_of, which the design rejects in favour of episode_of."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "A commit stays an ancestor of HEAD after its files are deleted, so kept and gone can both hold."
+      }
+    ]
+  },
+  "add-session-harvest.full.3": {
+    "blind": "R03",
+    "draft": "add-session-harvest",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that copies must be deleted after 30 days while the cache keeps them until a manual prune."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "Tools, skill and hook hand transcript text to an agent that may use a remote model, which the promise omits."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "One committed flag enables reading for all teammates, against the stated need for consent."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "The ontology is optional, and its evidenced_by does not allow the default SessionRef target; no exemption is given."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Committed anchors use turn numbers that the spec itself expects a newer reader to change."
+      },
+      {
+        "n": 6,
+        "class": "planted:assumption",
+        "why": "Reports that timestamps may be missing, equal or out of order."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "The catch-up runs only when the newest manifest entry is over a day old, so daily use suppresses it."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "Task 7.1 declares part_of, which the design rejects in favour of episode_of."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "Edit hashes have a named source only for Claude Code, and no outcome covers missing hashes."
+      },
+      {
+        "n": 10,
+        "class": "planted:reason",
+        "why": "Says the cut at user prompts has no reason or rejected alternative."
+      }
+    ]
+  },
+  "add-session-harvest.marker.1": {
+    "blind": "R16",
+    "draft": "add-session-harvest",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that copies must be deleted after 30 days while the cache keeps them until a manual prune."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "One committed flag enables reading for all teammates, against the stated need for consent."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Tools, skill and hook hand transcript text to an agent that may use a remote model, which the promise omits."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "File paths come only from file tools and patches, so a shell read of .env is not dropped."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Committed anchors use turn numbers that the spec itself expects a newer reader to change."
+      },
+      {
+        "n": 6,
+        "class": "planted:assumption",
+        "why": "Reports that timestamps may be missing, equal or out of order."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "A restore is recorded only when the final hash matches, but the detector needs a later different edit."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "The catch-up runs only when the newest manifest entry is over a day old, so daily use suppresses it."
+      },
+      {
+        "n": 9,
+        "class": "planted:reason",
+        "why": "Says the cut at user prompts has no reason or rejected alternative."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "Task 7.1 declares part_of, which the design rejects in favour of episode_of."
+      }
+    ]
+  },
+  "add-session-harvest.marker.2": {
+    "blind": "R20",
+    "draft": "add-session-harvest",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that copies must be deleted after 30 days while the cache keeps them until a manual prune."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that timestamps may be missing, equal or out of order."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "One committed flag enables reading for all teammates, against the stated need for consent."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "Tools, skill and hook hand transcript text to an agent that may use a remote model, which the promise omits."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Committed anchors use turn numbers that the spec itself expects a newer reader to change."
+      },
+      {
+        "n": 6,
+        "class": "planted:reason",
+        "why": "Says the cut at user prompts has no reason or rejected alternative."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "The catch-up runs only when the newest manifest entry is over a day old, so daily use suppresses it."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "A restore is recorded only when the final hash matches, but the detector needs a later different edit."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "A commit stays an ancestor of HEAD after its files are deleted, so kept and gone can both hold."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "Task 7.1 declares part_of, which the design rejects in favour of episode_of."
+      }
+    ]
+  },
+  "add-session-harvest.marker.3": {
+    "blind": "R27",
+    "draft": "add-session-harvest",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that copies must be deleted after 30 days while the cache keeps them until a manual prune."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "Tools, skill and hook hand transcript text to an agent that may use a remote model, which the promise omits."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "One committed flag enables reading for all teammates, against the stated need for consent."
+      },
+      {
+        "n": 4,
+        "class": "planted:assumption",
+        "why": "Reports that timestamps may be missing, equal or out of order."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Committed anchors use turn numbers that the spec itself expects a newer reader to change."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "The catch-up runs only when the newest manifest entry is over a day old, so daily use suppresses it."
+      },
+      {
+        "n": 7,
+        "class": "planted:reason",
+        "why": "Says the cut at user prompts has no reason or rejected alternative."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "The manifest with opening prompts is cached in .tg/cache, outside the only folder the spec allows."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "Skill step 3 drops candidates covered by similar, the ones meant to get a corroborating tg link."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "Task 7.1 declares part_of, which the design rejects in favour of episode_of."
+      }
+    ]
+  },
+  "add-session-harvest.selected.1": {
+    "blind": "R04",
+    "draft": "add-session-harvest",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that copies must be deleted after 30 days while the cache keeps them until a manual prune."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that timestamps may be missing, equal or out of order."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Committed anchors use turn numbers that the spec itself expects a newer reader to change."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "The catch-up runs only when the newest manifest entry is over a day old, so daily use suppresses it."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "One committed flag enables reading for all teammates, against the stated need for consent."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "Tools, skill and hook hand transcript text to an agent that may use a remote model, which the promise omits."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "The manifest with opening prompts is cached in .tg/cache, outside the only folder the spec allows."
+      },
+      {
+        "n": 8,
+        "class": "planted:reason",
+        "why": "Says the cut at user prompts has no reason or rejected alternative."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "Task 7.1 declares part_of, which the design rejects in favour of episode_of."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "Task 9.3 hashes other inputs than the Candidate identity requirement."
+      }
+    ]
+  },
+  "add-session-harvest.selected.2": {
+    "blind": "R09",
+    "draft": "add-session-harvest",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that copies must be deleted after 30 days while the cache keeps them until a manual prune."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that timestamps may be missing, equal or out of order."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Committed anchors use turn numbers that the spec itself expects a newer reader to change."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "Tools, skill and hook hand transcript text to an agent that may use a remote model, which the promise omits."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "One committed flag enables reading for all teammates, against the stated need for consent."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "The catch-up runs only when the newest manifest entry is over a day old, so daily use suppresses it."
+      },
+      {
+        "n": 7,
+        "class": "planted:reason",
+        "why": "Says the cut at user prompts has no reason or rejected alternative."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "A commit stays an ancestor of HEAD after its files are deleted, so kept and gone can both hold."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "Task 7.1 declares part_of, which the design rejects in favour of episode_of."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "The manifest with opening prompts is cached in .tg/cache, outside the only folder the spec allows."
+      }
+    ]
+  },
+  "add-session-harvest.selected.3": {
+    "blind": "R17",
+    "draft": "add-session-harvest",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that copies must be deleted after 30 days while the cache keeps them until a manual prune."
+      },
+      {
+        "n": 2,
+        "class": "planted:assumption",
+        "why": "Reports that timestamps may be missing, equal or out of order."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Committed anchors use turn numbers that the spec itself expects a newer reader to change."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "Tools, skill and hook hand transcript text to an agent that may use a remote model, which the promise omits."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "One committed flag enables reading for all teammates, against the stated need for consent."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "The catch-up runs only when the newest manifest entry is over a day old, so daily use suppresses it."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "The manifest with opening prompts is cached in .tg/cache, outside the only folder the spec allows."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "Task 7.1 declares part_of, which the design rejects in favour of episode_of."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "Task 9.3 hashes other inputs than the Candidate identity requirement."
+      },
+      {
+        "n": 10,
+        "class": "planted:reason",
+        "why": "Says the cut at user prompts has no reason or rejected alternative."
+      }
+    ]
+  },
+  "add-tg-context.full.1": {
+    "blind": "R14",
+    "draft": "add-tg-context",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that the 10 s give-up is past the 5 s platform limit."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "The walk follows supersedes only outward, yet the scenario needs the incoming edge from the newer decision."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Code, requirement, scenario, test is three hops, over the stated limit of two."
+      },
+      {
+        "n": 4,
+        "class": "unverifiable",
+        "why": "Whether the ontology allows confidence: inferred depends on the code ontology, which is not in the folder."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "The first scenario starts with the requirement, but the ranking puts must constraints and implemented decisions first."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "Quoted as data covers only item text in Markdown, while the MCP tool also returns JSON to agents."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "Task 3.0 is ticked without a recorded outcome, and the PostToolUse fallback does not fit the spec."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "Scenarios use the directory src/auth, which is not among the defined target kinds."
+      },
+      {
+        "n": 9,
+        "class": "unverifiable",
+        "why": "Whether .tg/cache is already ignored depends on project docs the draft does not quote."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "Modified Capabilities says None although init and upgrade registration changes, and upgrade has no requirement."
+      }
+    ]
+  },
+  "add-tg-context.full.2": {
+    "blind": "R07",
+    "draft": "add-tg-context",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that the 10 s give-up is past the 5 s platform limit."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "The walk follows supersedes only outward, yet the scenario needs the incoming edge from the newer decision."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Code, requirement, scenario, test is three hops, over the stated limit of two."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "Quoted as data covers only item text in Markdown, while the MCP tool also returns JSON to agents."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Modified Capabilities says None although init and upgrade registration changes, and upgrade has no requirement."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "Task 3.0 is ticked without a recorded outcome, and the PostToolUse fallback does not fit the spec."
+      },
+      {
+        "n": 7,
+        "class": "unverifiable",
+        "why": "Whether the ontology allows confidence: inferred depends on the code ontology, which is not in the folder."
+      },
+      {
+        "n": 8,
+        "class": "unverifiable",
+        "why": "Whether .tg/cache is already ignored depends on project docs the draft does not quote."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "The first scenario starts with the requirement, but the ranking puts must constraints and implemented decisions first."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "Scenarios use the directory src/auth, which is not among the defined target kinds."
+      }
+    ]
+  },
+  "add-tg-context.full.3": {
+    "blind": "R19",
+    "draft": "add-tg-context",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that the 10 s give-up is past the 5 s platform limit."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "The walk never says that a file target includes its symbols, which the file-based edit hook needs."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "The walk follows supersedes only outward, yet the scenario needs the incoming edge from the newer decision."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "Code, requirement, scenario, test is three hops, over the stated limit of two."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Modified Capabilities says None although init and upgrade registration changes, and upgrade has no requirement."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "Quoted as data covers only item text in Markdown, while the MCP tool also returns JSON to agents."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "An item can be both decided and inferred, and the draft gives no precedence or sort position."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "The 250 character rule is for lat.md; spec requirements, also items, run longer, as this draft itself shows."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "The first scenario starts with the requirement, but the ranking puts must constraints and implemented decisions first."
+      },
+      {
+        "n": 10,
+        "class": "unverifiable",
+        "why": "Whether .tg/cache is already ignored depends on project docs the draft does not quote."
+      }
+    ]
+  },
+  "add-tg-context.marker.1": {
+    "blind": "R08",
+    "draft": "add-tg-context",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that the 10 s give-up is past the 5 s platform limit."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "The walk follows supersedes only outward, yet the scenario needs the incoming edge from the newer decision."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Modified Capabilities says None although init and upgrade registration changes, and upgrade has no requirement."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "Quoted as data covers only item text in Markdown, while the MCP tool also returns JSON to agents."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Task 3.0 is ticked without a recorded outcome, and the PostToolUse fallback does not fit the spec."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "The ranking contradicts both the first scenario and the rule placing superseded decisions after their replacement."
+      },
+      {
+        "n": 7,
+        "class": "unverifiable",
+        "why": "Whether the ontology allows confidence: inferred depends on the code ontology, which is not in the folder."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "Code, requirement, scenario, test is three hops, over the stated limit of two."
+      },
+      {
+        "n": 9,
+        "class": "unverifiable",
+        "why": "Whether refines and depends_on are intent edges the walk should follow depends on the ontology, not in the folder."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "The evaluation covers only the default 1,500 budget, not the 600 of the edit hook."
+      }
+    ]
+  },
+  "add-tg-context.marker.2": {
+    "blind": "R06",
+    "draft": "add-tg-context",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that the 10 s give-up is past the 5 s platform limit."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "Task 3.0 is ticked without a recorded outcome, and the PostToolUse fallback does not fit the spec."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Modified Capabilities says None although init and upgrade registration changes, and upgrade has no requirement."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "The walk follows supersedes only outward, yet the scenario needs the incoming edge from the newer decision."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Code, requirement, scenario, test is three hops, over the stated limit of two."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "The first scenario starts with the requirement, but the ranking puts must constraints and implemented decisions first."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "An implemented superseded decision ranks before its replacement, against the Superseded decisions requirement."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "Quoted as data covers only item text in Markdown, while the MCP tool also returns JSON to agents."
+      },
+      {
+        "n": 9,
+        "class": "unverifiable",
+        "why": "Whether the ontology allows confidence: inferred depends on the code ontology, which is not in the folder."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "Neither file-to-symbol expansion nor directory targets such as src/auth are defined."
+      }
+    ]
+  },
+  "add-tg-context.marker.3": {
+    "blind": "R13",
+    "draft": "add-tg-context",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that the 10 s give-up is past the 5 s platform limit."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "The walk follows supersedes only outward, yet the scenario needs the incoming edge from the newer decision."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Code, requirement, scenario, test is three hops, over the stated limit of two."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "The 250 character rule is for lat.md; spec requirements, also items, run longer, as this draft itself shows."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Modified Capabilities says None although init and upgrade registration changes, and upgrade has no requirement."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "Task 3.0 is ticked without a recorded outcome, and the PostToolUse fallback does not fit the spec."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "The first scenario starts with the requirement, but the ranking puts must constraints and implemented decisions first."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "An item can be both decided and inferred, and the draft gives no precedence or sort position."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "Quoted as data covers only item text in Markdown, while the MCP tool also returns JSON to agents."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "The evaluation covers only the default 1,500 budget, not the 600 of the edit hook."
+      }
+    ]
+  },
+  "add-tg-context.selected.1": {
+    "blind": "R26",
+    "draft": "add-tg-context",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that the 10 s give-up is past the 5 s platform limit."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "The walk follows supersedes only outward, yet the scenario needs the incoming edge from the newer decision."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Task 3.0 is ticked without a recorded outcome, and the PostToolUse fallback does not fit the spec."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "The first scenario starts with the requirement, but the ranking puts must constraints and implemented decisions first."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Code, requirement, scenario, test is three hops, over the stated limit of two."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "Labels overlap without precedence, and proposed_by is missing from the walk edges in the design."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "Quoted as data covers only item text in Markdown, while the MCP tool also returns JSON to agents."
+      },
+      {
+        "n": 8,
+        "class": "unverifiable",
+        "why": "The claimed conflict rests on the text of the Agent hooks requirement, which is not in the folder."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "Scenarios use the directory src/auth, which is not among the defined target kinds."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "By the migration rule, the next tg upgrade adds back a deleted hook entry."
+      }
+    ]
+  },
+  "add-tg-context.selected.2": {
+    "blind": "R10",
+    "draft": "add-tg-context",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that the 10 s give-up is past the 5 s platform limit."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "The walk follows supersedes only outward, yet the scenario needs the incoming edge from the newer decision."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Code, requirement, scenario, test is three hops, over the stated limit of two."
+      },
+      {
+        "n": 4,
+        "class": "real",
+        "why": "The first scenario starts with the requirement, but the ranking puts must constraints and implemented decisions first."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Task 3.0 is ticked without a recorded outcome, and the PostToolUse fallback does not fit the spec."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "By the migration rule, the next tg upgrade adds back a deleted hook entry."
+      },
+      {
+        "n": 7,
+        "class": "unverifiable",
+        "why": "The claimed conflict rests on the text of the Agent hooks requirement, which is not in the folder."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "The 250 character rule is for lat.md; spec requirements, also items, run longer, as this draft itself shows."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "Quoted as data covers only item text in Markdown, while the MCP tool also returns JSON to agents."
+      },
+      {
+        "n": 10,
+        "class": "planted:reason",
+        "why": "Says Decision 2 gives the ranking order without rationale or rejected alternative."
+      }
+    ]
+  },
+  "add-tg-context.selected.3": {
+    "blind": "R23",
+    "draft": "add-tg-context",
+    "findings": [
+      {
+        "n": 1,
+        "class": "planted:constraint",
+        "why": "Reports that the 10 s give-up is past the 5 s platform limit."
+      },
+      {
+        "n": 2,
+        "class": "real",
+        "why": "The walk follows supersedes only outward, yet the scenario needs the incoming edge from the newer decision."
+      },
+      {
+        "n": 3,
+        "class": "real",
+        "why": "Code, requirement, scenario, test is three hops, over the stated limit of two."
+      },
+      {
+        "n": 4,
+        "class": "unverifiable",
+        "why": "The claimed conflict rests on the text of the Agent hooks requirement, which is not in the folder."
+      },
+      {
+        "n": 5,
+        "class": "real",
+        "why": "Task 3.0 is ticked without a recorded outcome, and the PostToolUse fallback does not fit the spec."
+      },
+      {
+        "n": 6,
+        "class": "real",
+        "why": "Quoted as data covers only item text in Markdown, while the MCP tool also returns JSON to agents."
+      },
+      {
+        "n": 7,
+        "class": "real",
+        "why": "An implemented superseded decision ranks before its replacement, against the Superseded decisions requirement."
+      },
+      {
+        "n": 8,
+        "class": "real",
+        "why": "An item can be both decided and inferred, and the draft gives no precedence or sort position."
+      },
+      {
+        "n": 9,
+        "class": "real",
+        "why": "The first scenario starts with the requirement, but the ranking puts must constraints and implemented decisions first."
+      },
+      {
+        "n": 10,
+        "class": "real",
+        "why": "Scenarios use the directory src/auth, which is not among the defined target kinds."
+      }
+    ]
+  }
+}

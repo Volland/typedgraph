@@ -1,0 +1,64 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 30745,
+  "total_cost_usd": 0.6812244000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 75035,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 3674,
+    "output_tokens_details": {
+      "thinking_tokens": 2006
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 75035,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 74474,
+      "outputTokens": 18,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0074564,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3674,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 75035,
+      "webSearchRequests": 0,
+      "costUSD": 0.673768,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 2006,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 75035,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **Exports would carry `owl:imports` for every foreign vocabulary, which breaks the project's constraint on ontology editors.**\n   - Quote: \"For each prefix a schema uses, the export writes `owl:imports` with the IRI of that vocabulary, so editors show the labels of its terms.\"\n   - Why it matters: \"Editors fetch every import\" (strength: must) says editors refuse a file when an import cannot be fetched, and many users open exports offline. One `schema:` URI could make the file unopenable in Protégé, the tool the proposal targets, and no requirement, task or listed constraint mentions imports.\n\n2. **Role conflicts are detected by local name, although the rule being enforced is about IRIs.**\n   - Quote: \"It collects the roles in a map keyed by the local name of each term.\"\n   - Why it matters: Distinct IRIs with the same local name, such as `schema:name` and `:name`, would collide, so one would lose its axioms and be reported as a false `owl-property-conflict`. This contradicts the spec's \"An IRI used in two roles SHALL keep one\", and two names sharing one `uri` could go undetected.\n\n3. **Class restrictions combine by intersection, but TGS merges declarations by union, first-wins or own-declaration-wins.**\n   - Quote: \"So `required`, single values, `values` and edge targets become `rdfs:subClassOf [ a owl:Restriction … ]` on the declaring class.\"\n   - Why it matters: A valid note typed `[Person, Employee]` may use the union of both types' targets, and `many` holds if either type sets it, yet in OWL it must satisfy both classes' `allValuesFrom` and `maxCardinality 1`. A subtype that redeclares an inherited property also still inherits the supertype's restriction, so valid vaults can yield false inferences or inconsistency, against the draft's own open-world constraint.\n\n4. **The claim that global domains hold for every valid note is false, and the specs add the global ranges that Decision 1 rejects.**\n   - Quote: \"A domain is the union of exactly the declaring types, which holds for every valid note.\"\n   - Why it matters: Untyped notes are exempt from endpoint checks, and a type without `edges` may use any edge type, so a reasoner would assign valid notes types they do not have. Decision 1 rejects \"global `rdfs:range`\" for claiming too much, yet the Property mapping and Edge type mapping requirements write it with no reason given.\n\n5. **Several TGS constructs are neither mapped nor given a loss code, despite the goal of covering all of them.**\n   - Quote: \"Every TGS construct either mapped or named in a loss report.\"\n   - Why it matters: Type `aliases`, `template` links and bodies, `id`, `elements` and `sections` appear in no owl-export mapping and match none of the nine loss codes. They would be dropped silently, which Decision 6 is meant to prevent.\n\n6. **The non-goals exclude subclassing between types, while the rest of the draft requires it.**\n   - Quote: \"`extends` between types (`rdfs:subClassOf` between classes), which waits on inheritance in TGS itself.\"\n   - Why it matters: TGS 0.7 already has inheritance through `is`, and Decision 9, the proposal and the \"Inheritance and inverse edges\" requirement all export it as `rdfs:subClassOf`. An implementer cannot tell which statement sets the scope.\n\n7. **The draft says SHACL output is unchanged but also changes it.**\n   - Quote: \"SHACL output is unchanged.\"\n   - Why it matters: The shacl-interop delta and task 1.4 remove unused prefixes and edit the expected `shapes.ttl` files, so users who commit exports or compare them byte for byte will see diffs. The migration plan also says \"None. Existing exports, notes and commands are unchanged\", so nobody is warned.\n\n8. **Types mapped to reserved OWL terms have no defined export, although the draft explicitly enables them.**\n   - Quote: \"`owl` joins the built-in prefixes, so `uri: owl:Thing` needs no `prefixes:` entry.\"\n   - Why it matters: The Class mapping requires each type to be exported as an `owl:Class`, while the OWL 2 DL requirement says \"no reserved vocabulary declared\". A type with `uri: owl:Thing` cannot satisfy both, and no exception or loss code covers it.\n\n9. **The draft promises OWL 2 DL but uses `xsd:date`, which is not in the OWL 2 datatype map.**\n   - Quote: \"`:since` is an annotation property with range `xsd:date`, and `:role` has `tgs:edgeType :worksAt`\"\n   - Why it matters: The same XSD mapping gives `date` frontmatter properties an `xsd:date` data range, which falls outside OWL 2 DL and which some DL reasoners reject. The draft neither acknowledges this nor would catch it, because its tests check only declaration rules and run no profile checker."
+}

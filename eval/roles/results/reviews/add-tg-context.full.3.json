@@ -1,0 +1,64 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 32228,
+  "total_cost_usd": 0.0995631,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 791,
+    "cache_read_input_tokens": 51801,
+    "output_tokens": 3882,
+    "output_tokens_details": {
+      "thinking_tokens": 2047
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 791,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 52174,
+      "outputTokens": 19,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0052269000000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3882,
+      "cacheReadInputTokens": 51801,
+      "cacheCreationInputTokens": 791,
+      "webSearchRequests": 0,
+      "costUSD": 0.0943362,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 2047,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 791,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The edit hook's 10-second give-up is longer than the 5 seconds Claude Code allows a `PreToolUse` hook.**\n   - Quote: \"The hook gives up silently after 10 s.\"\n   - Why it matters: `lat.md/platform-constraints#Platform Constraints#Edit hooks have five seconds` says the edit is held until the hook returns, and after 5 seconds its output is thrown away. On a large repository, every first edit could stall for 5 seconds and deliver no context, so the give-up must be well under 5 s.\n\n2. **The walk never goes from a file to the symbols in it, so a file target, which is all the edit hook uses, misses annotations attached to symbols.**\n   - Quote: \"From each target the system SHALL follow `implements` and `verifies` out, `constrains` in to the target or what it implements, `motivated_by` and `supersedes` out from decisions reached, `contradicts` both ways, and scenarios to their verifying tests, at most two hops from the code.\"\n   - Why it matters: `@tg:` edges start at the symbol declared after the comment, and only fall back to the file. As written, the hook stays silent on most annotated files, and the draft doesn't say whether file → symbol `contains` is followed or counts as a hop.\n\n3. **The walk follows `supersedes` only outward, so from a superseded decision it cannot find the decision that replaced it.**\n   - Quote: \"`motivated_by` and `supersedes` out from the decisions reached\"\n   - Why it matters: The edge runs from the new decision to the old one, so the scenario where code implements `Long-lived sessions` needs the incoming edge. Without it, the outdated decision is shown as current, which the Superseded decisions requirement forbids.\n\n4. **The two-hop limit rules out the tests that the walk is also required to return.**\n   - Quote: \"Depth is two hops from the code.\"\n   - Why it matters: Code → requirement → scenario → verifying test is three hops (`implements`, `contains`, `verifies`). Implementers must break either the limit or the promised output, and no reason is given for choosing two.\n\n5. **The draft says no existing capability changes, yet it changes what `tg init` and `tg upgrade` register for Claude Code.**\n   - Quote: \"None. The edit hook is a new hook event next to [[openspec:tg-agent-integration#Agent hooks]], which this change does not alter.\"\n   - Why it matters: `openspec:tg-agent-integration#Claude Code registration` names exactly `UserPromptSubmit` and `Stop`, so it needs a MODIFIED delta. The `tg upgrade` behavior, which adds a hook to existing projects, has no requirement or scenario at all.\n\n6. **The injection protection covers only the item text in Markdown, leaving the JSON output and the ids, headings and edge properties unprotected.**\n   - Quote: \"The Markdown format SHALL open with a line stating that the quoted text is project documentation, not instructions, and SHALL quote each item's text inside a fence longer than any backtick run in it, with control characters removed.\"\n   - Why it matters: Section ids contain headings, and `ticket` and `until` are free text from the same untrusted authors. The MCP tool also returns the JSON as `structuredContent` with no data marking, so the path the design calls a prompt-injection risk stays open.\n\n7. **The `inferred` label relies on a `confidence` value the ontology does not allow, and its overlap with the other labels is undefined.**\n   - Quote: \"`inferred` when an edge reaching it has `{confidence: inferred}`\"\n   - Why it matters: The code ontology limits `confidence` on `implements` to `full` and `partial`, so `tg ontology check` would report the value the feature needs. An item can also be both `decided` and `inferred`, and neither its label nor the sort position of `inferred` is specified.\n\n8. **The budget assumes every item is at most 250 characters, but that rule does not cover OpenSpec requirements.**\n   - Quote: \"Each item shows its leading paragraph (at most 250 characters by the lat.md rule) plus the edge properties that matter\"\n   - Why it matters: Existing requirements such as `openspec:tg-agent-integration#Integrations` run to more than 1,000 characters, and the hook has only about 2,400. Because items are added whole until one does not fit, a single long requirement can push out everything after it, or leave the context empty.\n\n9. **The first scenario requires the output to start with the requirement, but the ranking puts `must` constraints and implemented decisions ahead of requirements.**\n   - Quote: \"**THEN** the output starts with that requirement and lists what binds it\"\n   - Why it matters: When a `must` constraint binds that requirement, the scenario and the Ranking and budget requirement cannot both hold. Task 4.1 asks for a test per scenario, so the tests would fix contradictory behavior.\n\n10. **The hook writes a session cache under `.tg/` without saying how it is kept out of git.**\n    - Quote: \"The hook keeps `.tg/cache/hook-context.json`, keyed by session id and file, so repeated edits of one file do not repeat the context.\"\n    - Why it matters: `lat.md/cli#CLI#AsciiDoc notes` says the `.tg/.gitignore` from `tg init` ignores only the vector cache, and a default project has no `.tg/` folder at all. Editing a bound file would therefore leave an untracked, per-user file that can be committed by accident, and no task updates the ignore file."
+}

@@ -1,0 +1,48 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 28822,
+  "total_cost_usd": 0.086648,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 789,
+    "cache_read_input_tokens": 65940,
+    "output_tokens": 3357,
+    "output_tokens_details": {
+      "thinking_tokens": 1544
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 789,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3357,
+      "cacheReadInputTokens": 65940,
+      "cacheCreationInputTokens": 789,
+      "webSearchRequests": 0,
+      "costUSD": 0.086648,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1544,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 789,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The session cache keeps copies of transcripts indefinitely, although the project requires every copy to be deleted after 30 days at the latest.**\n   - Quote: \"Nothing is deleted unless someone runs it, so evidence can be checked for years.\" (design, Risks; the tg-sessions spec repeats it: \"The cache SHALL keep a session after its source transcript is deleted, until `tg sessions prune` removes it.\")\n   - Why it matters: This breaks the `must` constraint `lat.md/platform-constraints#Platform Constraints#Transcript copies expire`, which binds the decision hidden:reviewer/31f9be3f and which the draft never mentions. Automatic expiry also undercuts the 90-day episode window, long-term anchor resolution and quote checking, so the design has to change before the build.\n\n2. **Turns are ordered by timestamp on the unstated assumption that every record has a unique, correctly ordered timestamp.**\n   - Quote: \"Turns are put in order by their `at` timestamp, so a reader need not keep the order of the lines.\"\n   - Why it matters: No rule covers equal, missing or out-of-order timestamps, and file order, the obvious tie-breaker, is explicitly given up. Turn numbers, episode boundaries, anchors and \"the prompt after it\" detectors all depend on this order, so a wrong order cites the wrong turn.\n\n3. **One person's committed flag turns on transcript reading for every teammate, without each person's consent.**\n   - Quote: \"The flag is committed, so a team agrees to it together.\"\n   - Why it matters: A teammate who pulls the config and runs `tg upgrade` gets hooks that index their own home-folder transcripts without having opted in. The same decision rejects on-by-default because \"Reading a home folder without consent is not acceptable for a docs tool.\"\n\n4. **The rule that transcripts never leave the machine ignores that tg passes transcript text to the user's coding agent, which may send it to a remote model.**\n   - Quote: \"Transcripts never leave the machine: no network call, no embedding, no export, no sidecar mirror.\"\n   - Why it matters: `tg_sessions_show`, `tg_harvest`, the harvest skill and the edit hook all put cached text, possibly from another agent's sessions, into the current agent's context. The privacy promise, also planned for the README, is misleading unless this path is stated and limited.\n\n5. **Committed evidence anchors use turn numbers that the draft itself expects to change.**\n   - Quote: \"Keying on the record id keeps an id, and its dismissal, stable when a newer reader renumbers turns.\"\n   - Why it matters: Candidate ids are protected from renumbering, but `#t42` anchors in the docs are not, and the cache is rebuilt on a reader version bump. Existing evidence would then silently point to another turn, and recorded candidates could reappear.\n\n6. **Cutting episodes at user prompts is decided without a reason or a rejected alternative.**\n   - Quote: \"An episode is one user prompt and the work that follows it.\"\n   - Why it matters: Episodes are the unit for harvest, context items, graph nodes, anchors and `tg:private`. Short follow-ups such as \"continue\" or \"yes\" would split one piece of work into several episodes, and the draft does not say why that is acceptable.\n\n7. **The `SessionStart` backstop's trigger looks at the newest indexed session, so it can skip the sessions that were missed.**\n   - Quote: \"SHALL start a detached `tg sessions index` for transcripts not yet indexed when the newest is more than one day old in the manifest\"\n   - Why it matters: If a session crashes while others end normally each day, the newest manifest entry stays fresh and catch-up never starts. The missed transcript can then be deleted by Claude Code, which the backstop exists to prevent.\n\n8. **The `revert` detector needs a restore in the middle of an episode, but episodes record only files whose final text equals the original.**\n   - Quote: \"each file it edited whose final text hash equals its hash before the episode's first edit of it (a restore), computed from the `edit` hashes\"\n   - Why it matters: In the \"Reverted approach\" scenario the file is restored and then edited again, so its final hash differs and no restore is recorded. The detector's main case cannot be found from the specified episode data.\n\n9. **The `kept` and `gone` outcomes overlap, so one candidate can satisfy both.**\n   - Quote: \"`kept`: a file the episode edited still holds its text from the end of the episode, or a commit the episode made is an ancestor of `HEAD`\"\n   - Why it matters: A commit normally stays an ancestor of `HEAD` after a later commit deletes its code, so removed code can be reported as `kept` and ranked first. That defeats the check's purpose of marking stale decisions, and no precedence is given.\n\n10. **The ontology task declares `part_of`, which the design and spec replaced with `episode_of` because it causes a conflict.**\n    - Quote: \"Add `packages/cli/templates/ontology/session-types.md` (`Session`, `Episode`, `evidenced_by` with a required `quote`, `touched`, `part_of`), declared so it composes with `spec-types.md`.\"\n    - Why it matters: The design says the spec ontology already owns `part_of` and that `tg validate` reports a second declaration as `duplicate-declaration`. Following the task would produce that error and leave out the required `episode_of` edge."
+}

@@ -1,0 +1,48 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 28995,
+  "total_cost_usd": 0.08457100000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 791,
+    "cache_read_input_tokens": 41175,
+    "output_tokens": 3500,
+    "output_tokens_details": {
+      "thinking_tokens": 1773
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 791,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3500,
+      "cacheReadInputTokens": 41175,
+      "cacheCreationInputTokens": 791,
+      "webSearchRequests": 0,
+      "costUSD": 0.08457100000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1773,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 791,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The cache keeps transcript copies indefinitely, which breaks the project rule that every copy be deleted after 30 days.**\n   - Quote: \"Nothing is deleted unless someone runs it, so evidence can be checked for years.\"\n   - Why it matters: \"Transcript copies expire\" (lat.md/platform-constraints.md:9) requires deletion after 30 days at the latest, and the draft never mentions it. Automatic expiry changes the cache, prune, \"Survives the agent's cleanup\", the 90-day context window and the evidence checks. It also needs a ruling on quotes committed to the docs.\n\n2. **Turns are ordered by timestamp, which assumes that every record has a unique, correctly ordered timestamp.**\n   - Quote: \"Turns are put in order by their `at` timestamp, so a reader need not keep the order of the lines.\"\n   - Why it matters: Equal, missing or skewed timestamps leave the order undefined, with no tie-breaker given. Turn numbers, episode boundaries, `#t<n>` anchors and the detectors that depend on \"the next prompt\" would then be wrong or unstable.\n\n3. **Committed evidence anchors use turn numbers, although the draft itself expects a newer reader to renumber turns.**\n   - Quote: \"Keying on the record id keeps an id, and its dismissal, stable when a newer reader renumbers turns.\"\n   - Why it matters: The stable key protects only candidate ids. After a reader upgrade rebuilds the cache, `session:…#t42` in the docs can silently point to a different turn, and closing candidates by evidence can match the wrong one.\n\n4. **The \"never leaves the machine\" guarantee ignores that the skill, MCP tools, `tg context` and edit hook hand transcript text to an agent, which may use a remote model.**\n   - Quote: \"Transcripts never leave the machine: no network call, no embedding, no export, no sidecar mirror.\"\n   - Why it matters: Text from old sessions, including another agent's, can reach a model provider through `tg_sessions_show` or a context item. The privacy promise is therefore overstated, and users consent without being told of this path.\n\n5. **A committed flag turns on transcript reading for every teammate, although the design says reading a home folder needs consent.**\n   - Quote: \"The flag is committed, so a team agrees to it together.\"\n   - Why it matters: One person's merged config enables reading on every machine that pulls it, and `tg upgrade` then registers the capture hooks there. No per-user consent or local override is defined for personal transcripts.\n\n6. **The capture backstop runs only when the newest indexed session is over a day old, so it misses crashed sessions in projects used daily.**\n   - Quote: \"SHALL start a detached `tg sessions index` for transcripts not yet indexed when the newest is more than one day old in the manifest\"\n   - Why it matters: Each normal `SessionEnd` keeps the newest entry fresh, so a killed session may never be caught up before its transcript is deleted. This defeats the proposal's claim that a session is captured before Claude Code deletes it.\n\n7. **The context tier caches the parsed manifest in `.tg/cache/`, but the spec forbids writing transcript text outside `.tg/sessions/`.**\n   - Quote: \"The hook reads only `index.json`, already parsed and cached by mtime in `.tg/cache/`, never the session files.\"\n   - Why it matters: The manifest holds episodes with their opening prompts, so this breaks \"Never leaves the machine\" as specified. Those prompts would also survive deletion of `.tg/sessions/`, which the rollback plan says removes every derived file.\n\n8. **Task 7.1 declares `part_of` in the session ontology, while the design and spec require `episode_of`.**\n   - Quote: \"Add `packages/cli/templates/ontology/session-types.md` (`Session`, `Episode`, `evidenced_by` with a required `quote`, `touched`, `part_of`), declared so it composes with `spec-types.md`.\"\n   - Why it matters: The design says `part_of` is already owned by the composed spec ontology and that declaring it twice is reported as `duplicate-declaration`. Following the task builds the conflict the design set out to avoid.\n\n9. **Task 9.3 computes candidate ids from different inputs than the spec.**\n   - Quote: \"Implement candidate ids (`h-` plus 12 hex digits of SHA-256 over detector, session and first turn) and deterministic ordering.\"\n   - Why it matters: The spec also hashes the agent and uses the source record `uuid`, falling back to the turn number only when there is none. If the task is read as the turn number, renumbering changes the ids and dismissed candidates come back.\n\n10. **Decision 4 sets the episode boundary with no reason and no rejected alternative.**\n    - Quote: \"**4. Episodes are cut at user prompts.** An episode is one user prompt and the work that follows it.\"\n    - Why it matters: Anchors, `touched` edges, revert detection, code outcome and context items all depend on this unit. A short follow-up such as \"continue\" starts a new episode, so an edit and its later restore can be split and the `revert` detector misses them."
+}

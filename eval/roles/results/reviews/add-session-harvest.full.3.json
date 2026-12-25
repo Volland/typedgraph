@@ -1,0 +1,48 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 34864,
+  "total_cost_usd": 0.1107918,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 787,
+    "cache_read_input_tokens": 112439,
+    "output_tokens": 4100,
+    "output_tokens_details": {
+      "thinking_tokens": 2198
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 787,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 4100,
+      "cacheReadInputTokens": 112439,
+      "cacheCreationInputTokens": 787,
+      "webSearchRequests": 0,
+      "costUSD": 0.1107918,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 2198,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 787,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The cache keeps transcript copies indefinitely, which breaks the platform constraint that every copy be deleted after 30 days at the latest.**\n   - Quote: \"Nothing is deleted unless someone runs it, so evidence can be checked for years.\"\n   - Why it matters: `Platform Constraints#Transcript copies expire` is a `must` rule that nobody in the project can change, and the draft never lists it. Automatic expiry also undermines \"Survives the agent's cleanup\", the `prune --older-than 90` example, the 90-day episode window and the keep-if-source-deleted rule, so the cache design has to change before work starts.\n\n2. **The \"never leaves the machine\" guarantee is false for the draft's main flow, because the skill, MCP tools, `tg context` and edit hook hand transcript text to a coding agent.**\n   - Quote: \"Transcripts never leave the machine: no network call, no embedding, no export, no sidecar mirror.\"\n   - Why it matters: A coding agent normally sends its context to a model provider, possibly a different vendor from the one that recorded the session. The draft rejects an in-tool LLM extractor for sending transcripts over the network, yet takes this path without stating it, so users would consent on a wrong privacy claim.\n\n3. **One person's committed flag turns on transcript reading for every teammate, and the draft assumes this amounts to consent.**\n   - Quote: \"The flag is committed, so a team agrees to it together.\"\n   - Why it matters: After a pull, teammates' machines count as enabled, and any registered project hooks index their home-folder transcripts without asking them. That contradicts the same decision's reasoning that \"Reading a home folder without consent is not acceptable\", and no per-machine opt-in or opt-out is specified.\n\n4. **Evidence edges depend on an ontology that is only optionally installed, and their default target label is one that ontology does not allow.**\n   - Quote: \"Without `--sessions` these nodes SHALL be absent, and evidence edges SHALL end at a placeholder node of label `SessionRef` carrying the anchor.\"\n   - Why it matters: `tg record` and `tg link` abort on new `tg ontology check` findings, so without `--ontology` the undeclared `evidenced_by` would block harvest's own suggested commands. With the ontology saved, `evidenced_by` still allows only `Session` and `Episode`, and the draft never exempts `SessionRef`.\n\n5. **Turn numbers are used as permanent citations in committed docs, although the draft itself expects them to change when a reader is updated.**\n   - Quote: \"Keying on the record id keeps an id, and its dismissal, stable when a newer reader renumbers turns.\"\n   - Why it matters: Candidate ids are protected from renumbering, but `#t42` and `#e<n>` anchors in the docs are not. After a cache rebuild they can silently point to another turn, which breaks evidence lookup, quote checks and recorded-state matching.\n\n6. **Turns are ordered by timestamp on the unstated assumption that every record has a unique timestamp that matches conversation order.**\n   - Quote: \"Turns are put in order by their `at` timestamp, so a reader need not keep the order of the lines.\"\n   - Why it matters: Ties, missing timestamps or clock changes can reorder calls, results and prompts, and no tie-breaker is given. Turn numbers, episode boundaries, and the `rejected`, `correction` and `revert` detectors all depend on that order.\n\n7. **The `SessionStart` backstop runs only when the newest indexed session is over a day old, so regular users' missed sessions are never caught up.**\n   - Quote: \"SHALL start a detached `tg sessions index` for transcripts not yet indexed when the newest is more than one day old in the manifest\"\n   - Why it matters: If one session crashes but others are indexed normally each day, the condition never becomes true. The crashed session can then be deleted by Claude Code, which is the loss the backstop exists to prevent.\n\n8. **The task for the session ontology declares `part_of`, while the design and spec require `episode_of`.**\n   - Quote: \"Add `packages/cli/templates/ontology/session-types.md` (`Session`, `Episode`, `evidenced_by` with a required `quote`, `touched`, `part_of`), declared so it composes with `spec-types.md`.\"\n   - Why it matters: `spec-types.md` already owns `part_of`, so following the task produces the `duplicate-declaration` error that the design chose `episode_of` to avoid. It would also leave `episode_of` edges undeclared.\n\n9. **Code outcome and revert detection need before and after file hashes, but the draft names a source for them only in Claude Code records.**\n   - Quote: \"`edit`: for an edit, the SHA-256 of the file text before and after the edit when the record holds them (Claude Code `toolUseResult.originalFile` and the applied patch).\"\n   - Why it matters: Without hashes, a Codex episode cannot produce a `revert` candidate, and an unchanged file with no episode commit cannot be shown as `kept`. The spec has no \"unknown\" outcome, so such candidates are likely to be mislabelled `changed` and ranked lower.\n\n10. **The episode boundary rule is stated as a decision with no reason, motivating link or rejected alternative.**\n    - Quote: \"An episode is one user prompt and the work that follows it.\"\n    - Why it matters: Episodes are the unit for anchors, `touched` edges, harvest, privacy markers and context items, so the choice is costly to reverse. Short follow-ups such as \"continue\" or \"yes\" would split one piece of work, and a revert spread over two prompts would be missed, yet the draft does not weigh this."
+}

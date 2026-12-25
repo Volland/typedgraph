@@ -4,7 +4,7 @@
 
 `add-agent-roles` lets a project declare what a reviewer or a security specialist should see, but an agent still reaches everything through `tg mcp`. This change puts an agent behind a role: a server that serves only that role, and a Claude Code agent file that uses it.
 
-It starts after the experiment in `add-agent-roles`. That experiment judges hiding and selecting apart, and this change ships only the kinds of role that passed, or not at all.
+The experiment in `add-agent-roles` judged hiding and selecting apart (`docs/research/roles-experiment.md`). Selecting passed and hiding did not, so this change serves only roles that have a `select`.
 
 ## What Changes
 

@@ -42,12 +42,12 @@
   - **Arms:** `full` (nothing hidden), `marker` (the type Decision excluded), and `selected` (Constraints, what they constrain and the touched requirements, with `marker`). There is no `silent` arm: its prompts differ from those of `marker` by one or two lines, so a difference would be chance.
   - **Runs:** three fresh agents for each draft and arm, with one model, one prompt and no other access to the docs.
   - **Scoring:** against the list of flaws, by someone who does not see the arm, with markers replaced by a neutral word.
-- [ ] 6.2 In the same file, fix the rule before the first run, out of 27 planted flaws an arm (3 drafts, 3 flaws, 3 runs). Verify with the file's commit date.
+- [x] 6.2 In the same file, fix the rule before the first run, out of 27 planted flaws an arm (3 drafts, 3 flaws, 3 runs). Verify with the file's commit date.
   - **Hiding ships** when `marker` finds at least 4 more than `full` with no more false findings. The default of `outside` stays `marker`; the experiment does not test it.
   - **Selecting ships** when `selected` finds at most 2 fewer than `full` with no more false findings, from at most half the tokens.
   - **Neither:** `add-role-mcp` stops.
-- [ ] 6.3 Run the reviews with `tg role show --content --subject`. Verify that 27 outputs are kept, each with its token count.
-- [ ] 6.4 Record flaws found, false findings, tokens and markers resolved for each review, and state which kinds of role `add-role-mcp` ships. Verify that the result is linked from [[roadmap#Roadmap#Roles for agents]].
+- [x] 6.3 Run the reviews with `tg role show --content --subject`. Verify that 27 outputs are kept, each with its token count.
+- [x] 6.4 Record flaws found, false findings, tokens and markers resolved for each review, and state which kinds of role `add-role-mcp` ships. Verify that the result is linked from [[roadmap#Roadmap#Roles for agents]].
 
 ## 7. Integration
 

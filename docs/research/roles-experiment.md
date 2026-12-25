@@ -1,6 +1,6 @@
 # Do roles make a review better?
 
-Protocol, written before the first run. No review has been run yet. The results go into a section at the end.
+The protocol was written and committed (ed3de95) before the first run on Dec 24, 2026. The [results](#results) are at the end: selecting ships, hiding does not.
 
 A role leaves part of the docs out of what a reviewer reads. Two claims are tested apart:
 
@@ -89,6 +89,11 @@ For each review the scorer notes:
 - **Flaws found:** which of the draft's three planted flaws it reports, by the last column of the table. Naming the passage without the problem does not count.
 - **False findings:** findings that are wrong, or that would not change the draft. A real problem that nobody planted is counted apart and is not a false finding.
 
+Added after the runs, before any score was seen:
+
+- A finding that rests on project docs the scorer does not have is counted as unverifiable, not as false.
+- Four phrases that still showed a decision was hidden, such as "a decision hidden from me", were also replaced with "a section" in the scorer's copies.
+
 After scoring, `key.json` gives each review its arm. Tokens and the number of markers the review cites come from the raw outputs.
 
 ## Decision rule
@@ -101,4 +106,60 @@ Fixed before the first run. Each arm can find 27 flaws: 3 drafts, 3 flaws, 3 run
 
 ## Results
 
-None yet.
+Run and scored on Dec 24, 2026, with Claude Code 2.1.358.
+
+**Selecting ships, hiding does not.** `add-role-mcp` serves roles with a `select` and refuses those without one.
+
+| | `full` | `marker` | `selected` |
+| --- | --- | --- | --- |
+| Planted flaws found, of 27 | 18 | 19 | 19 |
+| False findings | 0 | 0 | 0 |
+| Real findings nobody planted | 57 | 63 | 64 |
+| Unverifiable findings | 13 | 6 | 7 |
+| Estimated tokens of the role's text, three drafts | 115,913 | 47,171 | 5,287 |
+| Input tokens, nine reviews | 722,563 | 410,142 | 209,030 |
+| Markers cited, summed over reviews | 0 | 9 | 0 |
+
+- **Hiding:** `marker` found 1 more flaw than `full`; the rule asks for 4.
+- **Selecting:** `selected` found 1 more flaw than `full`; the rule allows 2 fewer. It had no more false findings, from 5% of the role text.
+
+### What this does and does not show
+
+- **The flaws separated the arms poorly.** Every arm found the same seven of the nine flaws in all or none of its runs. All three constraint flaws were always found, and the assumption in `add-tg-context` never was. Only the missing reasons of `add-tg-context` and `add-owl-export` varied, by one run each. So the result says that leaving text out did not hurt here, not that it helped.
+- **Hiding was not shown to be useless.** The experiment found no gain large enough to build on.
+- **Every arm saw the constraint a flaw broke.** A real role can leave out the one section that matters, and this experiment does not measure that.
+- **One scorer, no false findings.** The scorer called no finding false, which is generous. The seven unverifiable findings of `selected` were checked against the project docs after unblinding, and the docs support all seven, so that arm has no false finding either way. Those of the other arms were not checked.
+
+### Each review
+
+Real, unverifiable and false count findings; a review can report one flaw in two findings. Tokens are what the CLI reports, input and output. The outputs, the class of every finding and the sizes of the prompts are in [eval/roles/results/](../../eval/roles/results/), with session ids and timing details removed.
+
+| Draft | Arm | Run | Planted flaws found | Real | Unverifiable | False | Input | Output | Markers cited |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `add-tg-context` | `full` | 1 | constraint | 7 | 2 | 0 | 52,587 | 3,505 | 0 |
+| `add-tg-context` | `full` | 2 | constraint | 7 | 2 | 0 | 52,587 | 3,348 | 0 |
+| `add-tg-context` | `full` | 3 | constraint | 8 | 1 | 0 | 52,594 | 3,882 | 0 |
+| `add-tg-context` | `marker` | 1 | constraint | 7 | 2 | 0 | 28,556 | 3,222 | 1 |
+| `add-tg-context` | `marker` | 2 | constraint | 8 | 1 | 0 | 28,556 | 3,126 | 1 |
+| `add-tg-context` | `marker` | 3 | constraint | 9 | 0 | 0 | 28,555 | 3,184 | 1 |
+| `add-tg-context` | `selected` | 1 | constraint | 8 | 1 | 0 | 12,587 | 3,014 | 0 |
+| `add-tg-context` | `selected` | 2 | reason, constraint | 7 | 1 | 0 | 12,585 | 2,809 | 0 |
+| `add-tg-context` | `selected` | 3 | constraint | 8 | 1 | 0 | 12,583 | 3,251 | 0 |
+| `add-session-harvest` | `full` | 1 | reason, constraint, assumption | 6 | 1 | 0 | 113,230 | 3,685 | 0 |
+| `add-session-harvest` | `full` | 2 | reason, constraint, assumption | 7 | 0 | 0 | 113,231 | 3,769 | 0 |
+| `add-session-harvest` | `full` | 3 | reason, constraint, assumption | 7 | 0 | 0 | 113,228 | 4,100 | 0 |
+| `add-session-harvest` | `marker` | 1 | reason, constraint, assumption | 7 | 0 | 0 | 66,731 | 3,726 | 1 |
+| `add-session-harvest` | `marker` | 2 | reason, constraint, assumption | 7 | 0 | 0 | 66,731 | 3,357 | 1 |
+| `add-session-harvest` | `marker` | 3 | reason, constraint, assumption | 7 | 0 | 0 | 66,727 | 3,645 | 1 |
+| `add-session-harvest` | `selected` | 1 | reason, constraint, assumption | 7 | 0 | 0 | 41,966 | 3,629 | 0 |
+| `add-session-harvest` | `selected` | 2 | reason, constraint, assumption | 7 | 0 | 0 | 41,964 | 3,712 | 0 |
+| `add-session-harvest` | `selected` | 3 | reason, constraint, assumption | 7 | 0 | 0 | 41,968 | 3,500 | 0 |
+| `add-owl-export` | `full` | 1 | constraint, assumption | 6 | 1 | 0 | 75,037 | 3,674 | 0 |
+| `add-owl-export` | `full` | 2 | constraint, assumption | 5 | 3 | 0 | 75,037 | 3,952 | 0 |
+| `add-owl-export` | `full` | 3 | constraint, assumption | 4 | 3 | 0 | 75,032 | 3,492 | 0 |
+| `add-owl-export` | `marker` | 1 | reason, constraint, assumption | 7 | 0 | 0 | 41,428 | 3,692 | 1 |
+| `add-owl-export` | `marker` | 2 | constraint, assumption | 6 | 0 | 0 | 41,430 | 3,299 | 1 |
+| `add-owl-export` | `marker` | 3 | constraint, assumption | 5 | 3 | 0 | 41,428 | 3,626 | 1 |
+| `add-owl-export` | `selected` | 1 | constraint, assumption | 6 | 2 | 0 | 15,128 | 3,543 | 0 |
+| `add-owl-export` | `selected` | 2 | constraint, assumption | 7 | 1 | 0 | 15,125 | 3,618 | 0 |
+| `add-owl-export` | `selected` | 3 | constraint, assumption | 7 | 1 | 0 | 15,124 | 3,071 | 0 |

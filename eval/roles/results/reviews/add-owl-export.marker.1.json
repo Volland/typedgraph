@@ -1,0 +1,64 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 30957,
+  "total_cost_usd": 0.40936729999999993,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 41426,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 3692,
+    "output_tokens_details": {
+      "thinking_tokens": 1752
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 41426,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 40998,
+      "outputTokens": 23,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0041113,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3692,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 41426,
+      "webSearchRequests": 0,
+      "costUSD": 0.40525599999999995,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1752,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 41426,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **Decision 10 writes an `owl:imports` for every prefix a schema uses, which conflicts with the platform constraint \"Editors fetch every import\".**\n   - Draft: \"For each prefix a schema uses, the export writes `owl:imports` with the IRI of that vocabulary, so editors show the labels of its terms.\"\n   - Why it matters: Protégé refuses a file when an import cannot be fetched, and many users open exports offline, so the export fails in the editors the proposal targets. The constraint binds hidden:reviewer/08ebcd2e with strength must, and the draft's Constraints section never mentions it.\n\n2. **Role conflicts are detected by local name instead of full IRI, so different terms that share a local name are treated as one.**\n   - Draft: \"It collects the roles in a map keyed by the local name of each term.\"\n   - Why it matters: an edge property `:name` and a node property with `uri: schema:name` would collide, so one valid term loses its axioms and a false `owl-property-conflict` is reported. The spec requires the rule per IRI (\"An IRI used in two roles SHALL keep one\").\n\n3. **The claim that global domains hold for every valid note is false, and the global edge `rdfs:range` has the same flaw.**\n   - Draft: \"A domain is the union of exactly the declaring types, which holds for every valid note.\"\n   - Why it matters: schema-notes does not report untyped notes at edge endpoints, defines no diagnostic for undeclared frontmatter properties, and lets a type's `edges` entry take precedence over the edge type's `to`. A reasoner would therefore infer wrong types for valid notes, which breaks the draft's own open-world constraint and its reason for rejecting global ranges in Decision 1.\n\n4. **The draft makes `uri: owl:Thing` a supported type identifier but does not say how to export it, and its rules contradict each other there.**\n   - Draft: \"every IRI declared once, every `tgs:` term used declared `owl:AnnotationProperty`, no reserved vocabulary declared, cardinalities typed `xsd:nonNegativeInteger`.\"\n   - Why it matters: Class mapping requires every type to be exported as an `owl:Class`, so `Entity` with `uri: owl:Thing` must be both declared and not declared. No loss code covers reserved terms, so implementers have to guess.\n\n5. **The loss report promises to cover every unexpressed construct, but several TGS constructs have neither a mapping nor a loss code.**\n   - Draft: \"The system SHALL report every construct the ontology does not express, as losses with a code (`owl-abstract`, `owl-closed-edges`, `owl-default`, `owl-edge-description`, `owl-edge-property-constraint`, `owl-foreign-term`, `owl-link-values`, `owl-property-conflict`, `owl-range-conflict`), a subject and a message, sorted by code and subject.\"\n   - Why it matters: type aliases (added in the same 0.8 draft), templates, `id`, and elements and sections appear in neither the mapping requirements nor the code list. They would be dropped silently, against the goal \"Every TGS construct either mapped or named in a loss report.\"\n\n6. **The draft says SHACL output and existing exports do not change, while its own shacl-interop delta changes them.**\n   - Draft: \"None. Existing exports, notes and commands are unchanged.\"\n   - Why it matters: exports will drop unused prefixes, and task 1.4 edits the expected `shapes.ttl` files, so users who commit or compare exports will see differences. The migration plan and the proposal's \"SHACL output is unchanged\" hide this.\n\n7. **The `owl:imports` behaviour appears only in the design, with no requirement, scenario or task.**\n   - Draft: \"**10. Foreign vocabularies are imported.**\"\n   - Why it matters: the Export requirement lists the ontology IRI, version IRI and prefixes but no imports, so spec-derived tests neither check nor permit them. The normative TGS mapping and byte-for-byte conformance files could then disagree with the exporter.\n\n8. **A non-goal says subclass export waits on inheritance in TGS, although TGS 0.7 already has inheritance and this change exports it.**\n   - Draft: \"`extends` between types (`rdfs:subClassOf` between classes), which waits on inheritance in TGS itself.\"\n   - Why it matters: it contradicts Decision 9 and the \"Inheritance and inverse edges\" requirement, which map `is` to `rdfs:subClassOf`. A builder cannot tell whether subclass axioms are in scope.\n\n9. **The draft requires OWL 2 DL output but maps dates to `xsd:date`, which is not in the OWL 2 datatype map, and does not acknowledge this.**\n   - Draft: \"`:since` is an annotation property with range `xsd:date`, and `:role` has `tgs:edgeType :worksAt`\"\n   - Why it matters: the same kind mapping gives datatype properties and restrictions an `xsd:date` range, which strict DL tools and reasoners can reject. The Constraints section omits datatypes and the tests skip a profile checker, so the violation would go unnoticed.\n\n10. **Decision 7 gives no reason and no alternative for writing axioms about terms owned by other vocabularies.**\n    - Draft: \"A declared `uri` outside the base IRI (`schema:Person`) is exported with its axioms, but without `rdfs:isDefinedBy`, and it is reported as `owl-foreign-term`.\"\n    - Why it matters: vault-specific restrictions on `schema:Person` apply to every `schema:Person` once the ontology is loaded with other data, the overclaiming that Decision 1 rejects. A local subclass or equivalent class is an obvious alternative that is not weighed."
+}

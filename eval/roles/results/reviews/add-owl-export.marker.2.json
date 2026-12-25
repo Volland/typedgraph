@@ -1,0 +1,64 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 27718,
+  "total_cost_usd": 0.08452829999999999,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 788,
+    "cache_read_input_tokens": 40640,
+    "output_tokens": 3299,
+    "output_tokens_details": {
+      "thinking_tokens": 1728
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 788,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 40998,
+      "outputTokens": 17,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0041083,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3299,
+      "cacheReadInputTokens": 40640,
+      "cacheCreationInputTokens": 788,
+      "webSearchRequests": 0,
+      "costUSD": 0.08041999999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1728,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 788,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **`owl:imports` breaks offline opening**\n   1. Writing an `owl:imports` for every prefix a schema uses makes exports unopenable in Protégé whenever one of those IRIs cannot be fetched.\n   2. \"For each prefix a schema uses, the export writes `owl:imports` with the IRI of that vocabulary, so editors show the labels of its terms.\"\n   3. The platform constraint \"Editors fetch every import\" says editors refuse a file when an import cannot be fetched, and that many users open exports without network access. That constraint binds a decision hidden from me (hidden:reviewer/08ebcd2e) with strength `must`, and the draft's Constraints section never mentions it.\n\n2. **Roles are keyed by local name instead of IRI**\n   1. The role map uses the local name of each term, so different IRIs that share a local name are treated as one term.\n   2. \"It collects the roles in a map keyed by the local name of each term.\"\n   3. A property with `uri: schema:name` and an edge property `:name` would collide, so one would lose its axioms and a false `owl-property-conflict` would be reported. The spec's rule is about \"An IRI used in two roles\", so the key must be the full IRI.\n\n3. **Global domains and ranges claim more than the schema does**\n   1. The draft assumes that only declaring types use a property, but a note of another type can carry the same frontmatter key without any diagnostic in the schema-notes spec.\n   2. \"A domain is the union of exactly the declaring types, which holds for every valid note.\"\n   3. A reasoner would infer that a `Project` note with an undeclared `born` is a `Person` or `Bot`, which breaks the draft's own open-world constraint. Decision 1 rejects global `rdfs:range` for this reason, yet the Property mapping requirement writes both a global range and a global domain.\n\n4. **Types mapped to reserved OWL terms have contradictory requirements**\n   1. The draft explicitly allows `uri: owl:Thing` on a type, but requires every type to be exported as an `owl:Class` while forbidding declarations of reserved vocabulary.\n   2. \"every `tgs:` term used declared `owl:AnnotationProperty`, no reserved vocabulary declared, cardinalities typed `xsd:nonNegativeInteger`.\"\n   3. For the draft's own `Entity` example, an implementer cannot satisfy both rules, nor the \"Same IRIs as SHACL\" scenario. No exception or loss code says what to do.\n\n5. **Some constructs are neither mapped nor reported**\n   1. Type aliases and templates have no OWL mapping in the specs and no loss code, although the SHACL export preserves both.\n   2. \"The system SHALL report every construct the ontology does not express, as losses with a code (`owl-abstract`, `owl-closed-edges`, `owl-default`, `owl-edge-description`, `owl-edge-property-constraint`, `owl-foreign-term`, `owl-link-values`, `owl-property-conflict`, `owl-range-conflict`), a subject and a message, sorted by code and subject.\"\n   3. They would be dropped silently, against the goal \"Every TGS construct either mapped or named in a loss report\". Aliases are part of the same 0.8 draft this change extends.\n\n6. **The draft says SHACL output is unchanged, but it changes**\n   1. The proposal and the migration plan both promise unchanged exports, while the shacl-interop delta removes unused prefixes from SHACL files.\n   2. \"None. Existing exports, notes and commands are unchanged.\"\n   3. Task 1.4 even edits the expected `shapes.ttl` files, so users who commit or compare exports will see unexplained diffs. The migration plan and the proposal's \"SHACL output is unchanged\" must state the change.\n\n7. **The imports decision has no requirement, scenario or task**\n   1. `owl:imports` appears only in design Decision 10, not in the owl-export spec, the proposal or the tasks.\n   2. \"**10. Foreign vocabularies are imported.**\"\n   3. Output that affects whether a file opens at all would be built without specification or tests. If the decision is dropped or made optional, the spec should say so explicitly.\n\n8. **A non-goal contradicts the inheritance mapping**\n   1. The non-goals exclude `rdfs:subClassOf` between classes because TGS lacks inheritance, while Decision 9 and the spec require exactly that mapping.\n   2. \"`extends` between types (`rdfs:subClassOf` between classes), which waits on inheritance in TGS itself.\"\n   3. TGS 0.7 already has `is` and `abstract`, so the stated reason is false. The scope for implementers and reviewers is contradictory."
+}

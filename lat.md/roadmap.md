@@ -186,6 +186,8 @@ This is an exception to [[roadmap#Roadmap#Operating rules]]: no outside request 
 
 Gate: 27 reviews of three archived changes with planted flaws, three for each change and arm: full, selected, and decisions hidden with markers. Hiding and selecting are judged apart by rules fixed beforehand, and `add-role-mcp` ships only the kinds that pass.
 
+Result, Dec 24, 2026: selecting passed and hiding did not. Of 27 planted flaws, reviewers found 18 with all docs, 19 with decisions hidden and 19 with a selection of 5% of the text. `add-role-mcp` therefore serves only roles with a `select`. The numbers and their limits are in `docs/research/roles-experiment.md`.
+
 Later, once roles are in use: what a pull request adds to or removes from a role, and Constraints that no role sees.
 
 ## Ideas

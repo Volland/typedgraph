@@ -21,11 +21,15 @@ Behind a role, `tg_ontology` SHALL list the ontology only and SHALL NOT take `ch
 - **THEN** it has no `check` argument, and the result names types and edge types but no section or file outside the schema folder
 
 ### Requirement: Role server start
-The server SHALL refuse to start with exit code 2 when the role is unknown or broken, or when `--proposed-by` is also given. The role's definition SHALL be read once at start, while docs and code SHALL be read as they are at each call. When a query of the role fails later, every tool SHALL return an error and no content.
+The server SHALL refuse to start with exit code 2 when the role is unknown or broken, when it has no `select`, or when `--proposed-by` is also given. The role's definition SHALL be read once at start, while docs and code SHALL be read as they are at each call. When a query of the role fails later, every tool SHALL return an error and no content.
 
 #### Scenario: Unknown role
 - **WHEN** `tg mcp --role nobody` runs in a project without that role
 - **THEN** it exits 2 naming the declared roles, and serves nothing
+
+#### Scenario: Role that only hides
+- **WHEN** `tg mcp --role quiet` runs and that role has an `exclude` but no `select`
+- **THEN** it exits 2, saying that a role needs a `select` to be served, and serves nothing
 
 #### Scenario: Config edited while running
 - **WHEN** the role's `exclude` is removed from the config while the server runs
@@ -104,6 +108,10 @@ A search behind a role SHALL NOT remove anything from the project's embedding ca
 #### Scenario: Print the file
 - **WHEN** `tg role agent reviewer` runs
 - **THEN** the file is printed with no `Bash`, `Edit`, `Write`, `Agent` or `Skill` tool, and nothing is written
+
+#### Scenario: Role the server refuses
+- **WHEN** `tg role agent quiet` runs and that role has no `select`
+- **THEN** it exits 2 with the server's reason, and prints and writes no agent file
 
 #### Scenario: Edited file
 - **WHEN** `.claude/agents/tg-reviewer.md` was changed by hand and `tg role agent reviewer --write` runs

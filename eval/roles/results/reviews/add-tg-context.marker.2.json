@@ -1,0 +1,64 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 27314,
+  "total_cost_usd": 0.07736459999999999,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 788,
+    "cache_read_input_tokens": 27766,
+    "output_tokens": 3126,
+    "output_tokens_details": {
+      "thinking_tokens": 1502
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 788,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 28219,
+      "outputTokens": 315,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0029794000000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 292,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3126,
+      "cacheReadInputTokens": 27766,
+      "cacheCreationInputTokens": 788,
+      "webSearchRequests": 0,
+      "costUSD": 0.07438519999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1502,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 788,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The hook's give-up time is twice the platform's limit.**\n   - Quote: \"The hook gives up silently after 10 s.\"\n   - Why: Claude Code holds the edit, stops a `PreToolUse` hook after 5 seconds and discards its output, so a run of 5 to 10 s delays the edit and delivers nothing. The draft never mentions this `must` constraint (lat.md/platform-constraints#Platform Constraints#Edit hooks have five seconds), which binds the decision hidden:reviewer/63e74e43.\n\n2. **The hook event the design rests on is unconfirmed, and the fallback contradicts the spec.**\n   - Quote: \"Before implementing, confirm the Claude Code version that accepts `additionalContext` from `PreToolUse`; where it is not accepted, the same handler serves `PostToolUse` on `Read`, which does.\"\n   - Why: The spec requires `PreToolUse` on `Edit|Write|MultiEdit` only, so the fallback would fail it and would fire on reads instead of edits. Task 3.0 is ticked, yet the design records no version or outcome.\n\n3. **The draft claims to modify no existing capability, although it changes what `tg init` registers for Claude Code.**\n   - Quote: \"None. The edit hook is a new hook event next to [[openspec:tg-agent-integration#Agent hooks]], which this change does not alter.\"\n   - Why: `tg-agent-integration#Claude Code registration` specifies exactly the `UserPromptSubmit` and `Stop` hooks, so it becomes incomplete without a delta. The `tg upgrade` behaviour that adds the hook to existing projects appears in no requirement at all.\n\n4. **The walk follows `supersedes` in the wrong direction to find the decision that replaces an old one.**\n   - Quote: \"`motivated_by` and `supersedes` out from decisions reached\"\n   - Why: The edge runs from the new decision to the old one, so code implementing `Long-lived sessions` never reaches `Short-lived access tokens` by an outward walk. The \"Superseded decision reached\" scenario cannot pass, and an outdated decision could be shown as current.\n\n5. **The two-hop limit excludes items the same requirement says must be included.**\n   - Quote: \"and scenarios to their verifying tests, at most two hops from the code.\"\n   - Why: Code → requirement → scenario → test is three hops, as is code → decision → further decision → its decider. Implementers must either break the limit or drop the promised tests and owners.\n\n6. **The first scenario contradicts the ranking rule.**\n   - Quote: \"the output starts with that requirement and lists what binds it\"\n   - Why: Ranking puts `must` constraints and implemented decisions ahead of requirements, so the output cannot start with the requirement when either is present. Two normative statements would demand different output for the same input.\n\n7. **Placing superseded decisions after their replacements conflicts with the fixed ranking, and the budget cut does not account for it.**\n   - Quote: \"A decision that another decision `supersedes` SHALL be shown as superseded, after the decision that supersedes it, and SHALL NOT be presented as current.\"\n   - Why: A directly implemented old decision ranks second, while its replacement ranks among \"further decisions\", so the sort gives the opposite order. The draft does not say which rule wins, or what happens when the budget drops the replacement.\n\n8. **The injection protection covers only the Markdown format and only each item's text.**\n   - Quote: \"The Markdown format SHALL open with a line stating that the quoted text is project documentation, not instructions, and SHALL quote each item's text inside a fence longer than any backtick run in it, with control characters removed.\"\n   - Why: `tg_context` returns JSON as `structuredContent` to agents, with no data marking or control-character removal required. Section ids and edge properties such as `ticket` also come from untrusted docs, but the draft does not require them to be quoted.\n\n9. **The `inferred` label relies on a property value the ontology does not declare.**\n   - Quote: \"`inferred` (reached through an edge with `{confidence: inferred}`)\"\n   - Why: The code ontology declares `confidence` on `implements` as `full` or `partial`, and lists no `confidence` on the walk's other code-ontology edges. The draft neither extends the schema nor says which label wins when a `decided` item is reached through an inferred edge.\n\n10. **How a target expands is left unsaid, for both files and directories.**\n    - Quote: \"where a target is a file, `path#symbol`, a lat.md section or a spec requirement\"\n    - Why: `@tg:` edges start at declarations, but the walk never says a file target includes its symbols' edges, which the edit hook depends on. Two scenarios also pass `src/auth`, apparently a directory, which is not an accepted target kind and could be read as an unknown target with exit 2."
+}

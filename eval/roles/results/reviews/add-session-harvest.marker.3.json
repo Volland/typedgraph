@@ -1,0 +1,48 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 30357,
+  "total_cost_usd": 0.09237599999999999,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 785,
+    "cache_read_input_tokens": 65940,
+    "output_tokens": 3645,
+    "output_tokens_details": {
+      "thinking_tokens": 1871
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 785,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3645,
+      "cacheReadInputTokens": 65940,
+      "cacheCreationInputTokens": 785,
+      "webSearchRequests": 0,
+      "costUSD": 0.09237599999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1871,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 785,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The session cache keeps transcript copies indefinitely, which breaks the project's 30-day deletion rule.**\n   - Quote: \"Nothing is deleted unless someone runs it, so evidence can be checked for years.\"\n   - Why it matters: \"Transcript copies expire\" requires every copy to be deleted after 30 days at the latest, and it binds hidden:reviewer/31f9be3f with `strength: must`. The draft never lists this rule, and it requires the opposite by keeping sessions after their source is deleted, until a manual `prune`.\n\n2. **The \"never leaves the machine\" guarantee ignores that the skill, MCP tools and edit hook hand transcript text to a coding agent, which may send it to a remote model.**\n   - Quote: \"Transcripts never leave the machine: no network call, no embedding, no export, no sidecar mirror.\"\n   - Why it matters: `tg_sessions_show`, `tg_harvest` and the episode tier put old session text, including tool output for `show`, into a new agent's context. The draft rejects an LLM extractor because it \"would send transcripts over the network\", yet it never says the skill's agent may do the same, so the privacy note would mislead users.\n\n3. **One person's committed flag turns on transcript reading for every teammate, without each person's consent.**\n   - Quote: \"The flag is committed, so a team agrees to it together.\"\n   - Why it matters: A teammate who pulls the config has their home-folder transcripts read by the next index or registered hook, without having opted in. This contradicts the same decision's reasoning that \"Reading a home folder without consent is not acceptable\", and no per-machine consent or refusal is defined.\n\n4. **Turn order relies on timestamps, with the unstated assumption that they are always present, unique and in conversation order.**\n   - Quote: \"Turns are put in order by their `at` timestamp, so a reader need not keep the order of the lines.\"\n   - Why it matters: Equal or out-of-order timestamps can put a result before its call or move a prompt, which changes turn numbers, episode boundaries and the \"prompt after edit\" detectors. No tie-break or fallback is given, and there is no reason for discarding the file's own line order.\n\n5. **Committed evidence anchors use turn numbers that the draft itself expects to change.**\n   - Quote: \"Keying on the record id keeps an id, and its dismissal, stable when a newer reader renumbers turns.\"\n   - Why it matters: Candidate ids are protected from renumbering, but `#t42` anchors in the docs are not, and a reader version bump rebuilds the cache. Merged evidence could then silently point to the wrong turn, and \"recorded\" matching could close the wrong candidate or reopen a finished one.\n\n6. **The `SessionStart` backstop skips missed sessions whenever any other session was indexed within the last day.**\n   - Quote: \"SHALL start a detached `tg sessions index` for transcripts not yet indexed when the newest is more than one day old in the manifest\"\n   - Why it matters: Someone who works daily keeps the newest manifest entry fresh, so a crashed session may never be caught up before Claude Code deletes it. That defeats the backstop's purpose, and its scenario covers only the case where nothing else was indexed.\n\n7. **The rule for cutting episodes is stated without a reason or any rejected alternative.**\n   - Quote: \"An episode is one user prompt and the work that follows it.\"\n   - Why it matters: Episodes are the unit for anchors, graph nodes, detectors, privacy markers and the context tier, so this is costly to change later. Short follow-ups such as \"continue\" or \"yes\" would split one piece of work, and the design does not say why that is acceptable.\n\n8. **Parsed manifest data is cached outside `.tg/sessions/`, which the spec forbids.**\n   - Quote: \"The hook reads only `index.json`, already parsed and cached by mtime in `.tg/cache/`, never the session files.\"\n   - Why it matters: The manifest holds episodes with their opening prompts, while the spec says transcript text SHALL NOT be written outside `.tg/sessions/`. Pruning or deleting `.tg/sessions/` would leave prompt text behind, so the claim that this \"removes every derived file\" is false.\n\n9. **The harvest skill tells the agent to drop the same candidates that the spec says should corroborate existing decisions.**\n   - Quote: \"drop candidates that are routine, that are covered by `binds` or `similar`, or that have no reason in the transcript;\"\n   - Why it matters: A `possible-duplicate` candidate always has a `similar` section, so the skill would drop and dismiss it before using its suggested `tg link`. The corroboration path would never run through the skill, and step 5 mentions only `tg record`.\n\n10. **The ontology task still declares `part_of`, although the design and spec require `episode_of`.**\n    - Quote: \"Add `packages/cli/templates/ontology/session-types.md` (`Session`, `Episode`, `evidenced_by` with a required `quote`, `touched`, `part_of`), declared so it composes with `spec-types.md`.\"\n    - Why it matters: The design says the composed spec ontology already owns `part_of` and that `tg validate` reports a second declaration as `duplicate-declaration`. Following the task would cause that failure and omit the edge type the graph emits."
+}

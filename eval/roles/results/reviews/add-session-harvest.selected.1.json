@@ -1,0 +1,48 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 30179,
+  "total_cost_usd": 0.4083,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 41964,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 3629,
+    "output_tokens_details": {
+      "thinking_tokens": 1725
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 41964,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3629,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 41964,
+      "webSearchRequests": 0,
+      "costUSD": 0.4083,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1725,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 41964,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The cache keeps transcript copies indefinitely, although the project requires every copy to be deleted after 30 days at the latest.**\n   - Quote: \"Nothing is deleted unless someone runs it, so evidence can be checked for years.\" (design.md, Risks)\n   - Why it matters: This breaks \"Transcript copies expire\" (`lat.md/platform-constraints#Platform Constraints#Transcript copies expire`), which the draft never mentions. The \"Survives the agent's cleanup\" scenario and manual-only `prune` build in the violation, and verbatim quotes committed to the docs have no expiry either.\n\n2. **Turns are ordered by timestamp on the unstated assumption that every record has a timestamp that is unique and in true order.**\n   - Quote: \"Turns are put in order by their `at` timestamp, so a reader need not keep the order of the lines.\" (design.md, decision 3)\n   - Why it matters: Equal, missing or skewed timestamps would leave the order undefined or wrong, and no tie-breaker or fallback is given. Turn numbers, episode boundaries, `#t<n>` anchors and the \"prompt after an edit\" detectors all depend on that order.\n\n3. **Evidence anchors committed to the docs use turn numbers, which the draft itself expects to change when a newer reader rebuilds the cache.**\n   - Quote: \"Keying on the record id keeps an id, and its dismissal, stable when a newer reader renumbers turns.\" (specs/tg-harvest, Candidate identity)\n   - Why it matters: Candidate ids are protected from renumbering, but `session:…#t42` anchors in Markdown are not, so they can silently point to a different turn. `tg check` only reports missing sessions and out-of-range turns, and recorded candidates could reappear.\n\n4. **The capture backstop runs only when the newest manifest entry is over a day old, so regular use of the project keeps it from firing.**\n   - Quote: \"SHALL start a detached `tg sessions index` for transcripts not yet indexed when the newest is more than one day old in the manifest\" (specs/tg-sessions, Capture backstop)\n   - Why it matters: `SessionEnd` indexes only its own session, so each normal ending keeps the manifest fresh while a crashed session stays unindexed. That session can then be deleted by Claude Code, which is the loss the backstop exists to prevent.\n\n5. **One committed flag turns on transcript reading for every teammate, with no consent on each machine.**\n   - Quote: \"The flag is committed, so a team agrees to it together.\" (design.md, decision 2)\n   - Why it matters: The same decision says reading a home folder without consent is unacceptable, yet a teammate who pulls the config and runs `tg upgrade` gets capture hooks without choosing them. The draft assumes that merging a config change equals each person's consent, and it offers no per-machine opt-out.\n\n6. **The promise that transcripts never leave the machine ignores that tg hands transcript text to coding agents, which may send it to a remote model.**\n   - Quote: \"Transcripts never leave the machine: no network call, no embedding, no export, no sidecar mirror.\" (proposal.md, What Changes)\n   - Why it matters: `tg_sessions_show`, `tg_harvest`, the skill and the episode items in the edit hook all put past transcript text into an agent's context. The privacy note in task 11.6 would repeat a guarantee that tg cannot give, so the draft must state this path and its limits.\n\n7. **The design caches the parsed session manifest in `.tg/cache/`, but the spec forbids writing transcript text outside `.tg/sessions/`.**\n   - Quote: \"The hook reads only `index.json`, already parsed and cached by mtime in `.tg/cache/`, never the session files.\" (design.md, decision 11)\n   - Why it matters: The manifest holds episodes with their opening prompts, so this breaks \"Never leaves the machine\" as specified. It also makes the rollback claim that deleting `.tg/sessions/` removes every derived file false, and `prune` is not specified to clear this second copy.\n\n8. **The rule for cutting episodes is stated without a reason or any rejected alternative.**\n   - Quote: \"An episode is one user prompt and the work that follows it.\" (design.md, decision 4)\n   - Why it matters: Episodes are the unit for harvest, context items, graph nodes, privacy markers and code outcomes, so this choice shapes the whole change. A short follow-up such as \"continue\" splits one piece of work, and reviewers cannot tell whether that was considered.\n\n9. **The ontology task tells the builder to declare `part_of`, which the design rejects and the spec replaces with `episode_of`.**\n   - Quote: \"Add `packages/cli/templates/ontology/session-types.md` (`Session`, `Episode`, `evidenced_by` with a required `quote`, `touched`, `part_of`), declared so it composes with `spec-types.md`.\" (tasks.md, 7.1)\n   - Why it matters: The design says the spec ontology already owns `part_of`, so `tg validate` would report `duplicate-declaration`. Following the task would also leave out the `episode_of` edge the spec requires.\n\n10. **The candidate id task hashes different inputs from the ones the spec requires.**\n    - Quote: \"Implement candidate ids (`h-` plus 12 hex digits of SHA-256 over detector, session and first turn) and deterministic ordering.\" (tasks.md, 9.3)\n    - Why it matters: The spec requires the agent and the source record `uuid`, using the turn number only as a fallback. Ids built as the task says would change when turns are renumbered, and dismissed candidates would come back."
+}

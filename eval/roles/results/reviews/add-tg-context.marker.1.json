@@ -1,0 +1,64 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 37004,
+  "total_cost_usd": 0.2957124,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 28554,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 3222,
+    "output_tokens_details": {
+      "thinking_tokens": 1564
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 28554,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 28219,
+      "outputTokens": 21,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0028324000000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3222,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 28554,
+      "webSearchRequests": 0,
+      "costUSD": 0.29288,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1564,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 28554,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The edit hook's give-up time is twice the platform's hard limit.**\n   - Quote: \"The hook gives up silently after 10 s.\"\n   - Why: Claude Code stops a `PreToolUse` hook after 5 seconds and discards its output (\"Edit hooks have five seconds\", a `must` constraint that binds hidden:reviewer/63e74e43). Between 5 and 10 seconds the hook holds up the edit for nothing, and its own clean exit never runs.\n\n2. **The walk follows `supersedes` only outward, so it cannot find the decision that replaced an old one.**\n   - Quote: \"`motivated_by` and `supersedes` out from decisions reached\"\n   - Why: The edge runs from the new decision to the old one, so code implementing `Long-lived sessions` reaches `Short-lived access tokens` only through an incoming edge. As written, the \"Superseded decision reached\" scenario fails and a dead decision is shown as current.\n\n3. **The draft says no existing capability changes, but it changes behaviour that `tg-agent-integration` specifies.**\n   - Quote: \"The edit hook is a new hook event next to [[openspec:tg-agent-integration#Agent hooks]], which this change does not alter.\"\n   - Why: \"Claude Code registration\" lists only the `UserPromptSubmit` and `Stop` hooks, and \"Agent hooks\" requires a note on internal error, while this hook gives up silently. Without delta specs the two capabilities contradict each other, and the `tg upgrade` hook installation has no requirement at all.\n\n4. **The prompt-injection protection covers only the Markdown format, although the MCP tool also returns the text as JSON.**\n   - Quote: \"The Markdown format SHALL open with a line stating that the quoted text is project documentation, not instructions, and SHALL quote each item's text inside a fence longer than any backtick run in it, with control characters removed.\"\n   - Why: `tg_context` always returns JSON as `structuredContent`, so the same untrusted text reaches agents without the data notice or a requirement to strip control characters. The design itself calls these docs \"a prompt-injection path\".\n\n5. **The edit hook depends on a platform behaviour the design has not confirmed, and its fallback contradicts the spec.**\n   - Quote: \"Before implementing, confirm the Claude Code version that accepts `additionalContext` from `PreToolUse`; where it is not accepted, the same handler serves `PostToolUse` on `Read`, which does.\"\n   - Why: Task 3.0 is ticked, yet the design records no version or outcome, and the Context section states the behaviour as fact. The spec requires `PreToolUse` on `Edit|Write|MultiEdit` only, so the fallback would break it.\n\n6. **The required item order conflicts with two other spec statements.**\n   - Quote: \"Items SHALL be ordered by kind (`Constraint` with `strength: must`, implemented decisions, requirements, active contradictions, other constraints, further decisions, owners, scenarios and tests, docs), then by hop count, then by id.\"\n   - Why: The \"Context of a symbol\" scenario says output starts with the requirement, though `must` constraints and implemented decisions rank above it. A superseded decision the code implements also ranks above its replacement, a \"further decision\", though it must be shown after it.\n\n7. **The `inferred` label relies on a property value the ontology does not declare.**\n   - Quote: \"`inferred` (reached through an edge with `{confidence: inferred}`)\"\n   - Why: The code ontology allows only `full` and `partial` for `confidence`, and lists it only on `implements`, so `tg ontology check` has no basis to accept `inferred`. The draft neither extends the schema nor names what writes this value.\n\n8. **The two-hop limit excludes items the same requirement says must be included.**\n   - Quote: \"and scenarios to their verifying tests, at most two hops from the code\"\n   - Why: Code to requirement to scenario to test is three edges, as is code to requirement to constraining decision paths that continue to a decider or reason. The draft does not say which edges count as hops, so implementers will produce different results.\n\n9. **The walk omits `refines` and `depends_on` without giving a reason.**\n   - Quote: \"Rejected: k-hop neighbourhood over all edges, which pulls in `references` noise and is unstable as docs grow.\"\n   - Why: Both are typed intent edges, so the argument against `references` noise does not cover them. A `must` constraint on a parent requirement is missed when the code implements only its refinement, with no sign of the omission.\n\n10. **The evaluation measures only the default budget, not the much smaller one the edit hook uses.**\n    - Quote: \"`npm run eval:context` SHALL report recall of those items within the default budget and fail CI below the recorded baseline.\"\n    - Why: The hook has 600 tokens against the default 1,500, and no reason is given for 600. `must` constraints could drop out of the automatic context while CI stays green."
+}

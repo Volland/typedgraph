@@ -1,0 +1,64 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 23268,
+  "total_cost_usd": 0.06608779999999999,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 786,
+    "cache_read_input_tokens": 11797,
+    "output_tokens": 2809,
+    "output_tokens_details": {
+      "thinking_tokens": 1137
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 786,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 12429,
+      "outputTokens": 19,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0012524,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 2809,
+      "cacheReadInputTokens": 11797,
+      "cacheCreationInputTokens": 786,
+      "webSearchRequests": 0,
+      "costUSD": 0.06483539999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1137,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 786,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The hook's own time limit is twice the platform's limit.**\n   - Quote: \"The hook gives up silently after 10 s.\"\n   - Why it matters: `lat.md/platform-constraints#Platform Constraints#Edit hooks have five seconds` says Claude Code holds the edit, stops the hook after 5 seconds and discards its output. Any run between 5 and 10 s therefore delays the edit and delivers nothing, and the draft never cites this constraint.\n\n2. **The walk follows `supersedes` in the wrong direction to find the decision that replaces a superseded one.**\n   - Quote: \"`motivated_by` and `supersedes` out from decisions reached\"\n   - Why it matters: In the spec's scenario the code implements `Long-lived sessions` and the edge starts at `Short-lived access tokens`, so an outward walk never reaches the newer decision. The old decision would then be shown as current, which the \"Superseded decisions\" requirement forbids.\n\n3. **The two-hop limit excludes the tests the walk is required to return.**\n   - Quote: \"and scenarios to their verifying tests, at most two hops from the code.\"\n   - Why it matters: Code → requirement → scenario → test is three hops, so the requirement contradicts itself for a code target. The draft also doesn't say how hops count when the target is a section or requirement rather than code.\n\n4. **The first scenario contradicts the ranking order.**\n   - Quote: \"**THEN** the output starts with that requirement and lists what binds it\"\n   - Why it matters: The ranking puts `must` constraints and implemented decisions ahead of requirements, so the output starts with the requirement only when neither exists. The two rules can't both hold, and task 4.1 calls for a test of every scenario.\n\n5. **It is still open which hook event will be used, and the fallback would violate the spec.**\n   - Quote: \"Before implementing, confirm the Claude Code version that accepts `additionalContext` from `PreToolUse`; where it is not accepted, the same handler serves `PostToolUse` on `Read`, which does.\"\n   - Why it matters: The spec, the installed matcher and the scenarios allow only `PreToolUse` on `Edit|Write|MultiEdit`, so the fallback has no requirement or registration. Task 3.0 is ticked, yet the design records neither a confirmed version nor a choice.\n\n6. **The opt-out doesn't survive the next upgrade.**\n   - Quote: \"`tg upgrade` adds the `PreToolUse` hook to projects whose Claude Code hooks `tg init` installed; a project can delete the entry to opt out.\"\n   - Why it matters: A project that deletes only this entry still has the other hooks from `tg init`, so by this rule the next `tg upgrade` adds it back. Nothing in the draft records the opt-out.\n\n7. **Silent failure conflicts with the existing hook requirement, which the draft says it leaves unchanged.**\n   - Quote: \"The edit hook is a new hook event next to [[openspec:tg-agent-integration#Agent hooks]], which this change does not alter.\"\n   - Why it matters: That requirement covers all `tg hook` events and calls for a printed note on an internal error, while the design gives up silently on timeout. The Edit hook requirement has no scenario for a timeout or an unreadable project, so the behaviour is undefined.\n\n8. **The design assumes every quoted paragraph is at most 250 characters, but that is a lat.md rule and items also come from OpenSpec specs.**\n   - Quote: \"Each item shows its leading paragraph (at most 250 characters by the lat.md rule)\"\n   - Why it matters: Requirement paragraphs can be much longer; this draft's own \"Edit hook\" requirement exceeds 250 characters. Because items are added whole until the next would exceed the budget, one long requirement can stop the list early, especially with the hook's budget of 600.\n\n9. **The injection protection covers only item text in Markdown, not edge properties or the JSON format.**\n   - Quote: \"The Markdown format SHALL open with a line stating that the quoted text is project documentation, not instructions, and SHALL quote each item's text inside a fence longer than any backtick run in it, with control characters removed.\"\n   - Why it matters: Free-text values such as `ticket` and `until` come from the same untrusted authors but aren't required to be fenced. `tg_context` also always returns JSON as `structuredContent`, with no data marking or control-character removal specified.\n\n10. **The ranking order and both budgets are given without a reason.**\n    - Quote: \"Order: `Constraint` with `strength: must`, decisions the code implements directly, requirements, active contradictions, other constraints, decisions one hop further, owners, scenarios and tests, explaining docs.\"\n    - Why it matters: This order decides what an agent never sees after the cut, yet Decision 2 gives no rationale or rejected alternative. The 1,500 default and the hook's 600 are equally unexplained, and the evaluation covers only the default budget, not the hook's."
+}

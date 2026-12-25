@@ -1,0 +1,64 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 26955,
+  "total_cost_usd": 0.07850309999999999,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 787,
+    "cache_read_input_tokens": 27766,
+    "output_tokens": 3184,
+    "output_tokens_details": {
+      "thinking_tokens": 1484
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 787,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 28219,
+      "outputTokens": 288,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0029659000000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 267,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3184,
+      "cacheReadInputTokens": 27766,
+      "cacheCreationInputTokens": 787,
+      "webSearchRequests": 0,
+      "costUSD": 0.07553719999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1484,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 787,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The edit hook's give-up time is twice the platform's limit.**\n   - Quote: \"The hook gives up silently after 10 s.\"\n   - Why it matters: Claude Code stops a `PreToolUse` hook after 5 seconds and discards its output (Edit hooks have five seconds, which binds hidden:reviewer/63e74e43 with `strength: must`). Between 5 and 10 seconds, the edit is held up and the context is lost, and this is likeliest on the large repositories the design already calls slow.\n\n2. **The walk follows `supersedes` in the wrong direction to find out that a reached decision is superseded.**\n   - Quote: \"`motivated_by` and `supersedes` out from the decisions reached\"\n   - Why it matters: The edge runs from the new decision to the old one, so code that implements `Long-lived sessions` never reaches `Short-lived access tokens` by outgoing edges. The old decision would be shown as current, which breaks the \"Superseded decision reached\" scenario.\n\n3. **The two-hop limit excludes items that the same requirement says must be included.**\n   - Quote: \"and scenarios to their verifying tests, at most two hops from the code.\"\n   - Why it matters: Code → requirement → scenario → test is three hops, as is code → requirement → decision → its decider or reason where such links exist. Builders must break either the depth limit or the promised content, unless the draft says which edges count as hops.\n\n4. **The draft assumes every leading paragraph is at most 250 characters, which is false for OpenSpec requirements.**\n   - Quote: \"Each item shows its leading paragraph (at most 250 characters by the lat.md rule) plus the edge properties that matter\"\n   - Why it matters: Requirements such as \"Schema folder choice\" and \"Integrations\" have leading paragraphs of over 1,000 characters. Since items are added whole and filling stops at the first that does not fit, one or two can use up the hook's 600-token budget and shut out everything ranked below.\n\n5. **The proposal says no existing capability changes, but it changes behaviour that `tg-agent-integration` specifies.**\n   - Quote: \"None. The edit hook is a new hook event next to [[openspec:tg-agent-integration#Agent hooks]], which this change does not alter.\"\n   - Why it matters: \"Claude Code registration\" lists exactly the `UserPromptSubmit` and `Stop` hooks that `tg init` registers, and this change adds a third and also has `tg upgrade` install it. Without a delta, the main spec is out of date and the upgrade behaviour has no requirement at all.\n\n6. **The hook event is left undecided, and the fallback contradicts the spec.**\n   - Quote: \"Before implementing, confirm the Claude Code version that accepts `additionalContext` from `PreToolUse`; where it is not accepted, the same handler serves `PostToolUse` on `Read`, which does.\"\n   - Why it matters: The spec requires `PreToolUse` on `Edit|Write|MultiEdit` only, so the fallback would fail its requirement and scenarios. Task 3.0 is ticked, yet the design records no confirmed version, outcome or behaviour for older versions.\n\n7. **The first command scenario contradicts the ranking rule.**\n   - Quote: \"**THEN** the output starts with that requirement and lists what binds it\"\n   - Why it matters: \"Ranking and budget\" puts `must` constraints and implemented decisions before requirements, so a requirement bound by a `must` constraint cannot come first. Both cannot hold, and tests written per scenario would lock in the conflict.\n\n8. **The `inferred` label relies on a property value the ontology does not declare, and the labels overlap.**\n   - Quote: \"or `inferred` (reached through an edge with `{confidence: inferred}`)\"\n   - Why it matters: The code ontology declares `confidence` only on `implements`, with the values `full` and `partial`, and the draft adds no schema change. An item can also be both `decided` and reached by an inferred edge, and the spec does not say which label wins or where `inferred` sorts.\n\n9. **The prompt-injection protection covers only item text in Markdown, not the JSON output or other author-written fields.**\n   - Quote: \"The Markdown format SHALL open with a line stating that the quoted text is project documentation, not instructions, and SHALL quote each item's text inside a fence\"\n   - Why it matters: `tg_context` always returns the JSON as `structuredContent`, with no data marking or control-character removal required. Headings in ids and free-text properties such as `ticket` and `until` come from the same untrusted authors, but are not required to be fenced.\n\n10. **The evaluation never tests the budget the edit hook uses, and the draft gives no reason for that budget.**\n    - Quote: \"`npm run eval:context` SHALL report recall of those items within the default budget and fail CI below the recorded baseline.\"\n    - Why it matters: The hook delivers context unasked at 600 tokens, not 1,500, so it could drop `must` constraints while CI stays green. Neither the 600 nor the 1,500 figure is justified in the design."
+}

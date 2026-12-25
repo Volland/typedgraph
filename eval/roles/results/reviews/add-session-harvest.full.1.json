@@ -1,0 +1,48 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 32414,
+  "total_cost_usd": 0.979532,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 113228,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 3685,
+    "output_tokens_details": {
+      "thinking_tokens": 1829
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 113228,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3685,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 113228,
+      "webSearchRequests": 0,
+      "costUSD": 0.979532,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1829,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 113228,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The cache keeps transcript copies indefinitely, although project rules require every copy to be deleted after 30 days at the latest.**\n   - Quote: \"Nothing is deleted unless someone runs it, so evidence can be checked for years.\"\n   - Why it matters: This breaks the constraint `lat.md/platform-constraints#Platform Constraints#Transcript copies expire`, which nobody here can change and the draft never mentions. Automatic expiry changes the cache, `prune`, the \"Survives the agent's cleanup\" scenario, and the 90-day context window.\n\n2. **The \"never leaves the machine\" rule contradicts the draft's own features, which hand transcript text to coding agents.**\n   - Quote: \"Transcript text and cached turns SHALL NOT be sent over the network or written outside `.tg/sessions/` by any tg command, MCP tool, hook or sidecar.\"\n   - Why it matters: `tg_sessions_show`, `tg_harvest`, the edit hook and the skill put past turns into an agent's prompt, which goes to the model provider if the model is hosted, so the privacy promise misleads users. The design also caches the parsed `index.json`, which holds opening prompts, in `.tg/cache/`, outside the only allowed folder.\n\n3. **Turns are ordered by timestamp on the unstated assumption that timestamps are always present, unique and in conversation order.**\n   - Quote: \"Turns are put in order by their `at` timestamp, so a reader need not keep the order of the lines.\"\n   - Why it matters: Turn numbers, episode boundaries, \"the prompt after it\" detection and committed `#t<n>` anchors all depend on this order. With no rule for ties or missing timestamps, and none in the spec, a tool result can sort before its call, or a correction can attach to the wrong edit.\n\n4. **Committed evidence anchors use turn numbers that the draft itself expects to change.**\n   - Quote: \"Keying on the record id keeps an id, and its dismissal, stable when a newer reader renumbers turns.\"\n   - Why it matters: Candidate ids are protected against renumbering, but `session:…#t42` in the docs is not, and older caches are rebuilt on a reader version bump. Existing evidence would then silently point to the wrong turn, and recorded candidates could reappear.\n\n5. **One committed flag enables reading every teammate's home folder, without consent from each person.**\n   - Quote: \"The flag is committed, so a team agrees to it together.\"\n   - Why it matters: The same decision says \"Reading a home folder without consent is not acceptable\", yet a teammate who pulls the config and hooks has their transcripts indexed without being asked. A per-machine opt-in is needed, or a stated reason why a commit counts as personal consent.\n\n6. **Evidence edges depend on an optional ontology, and by default they end at a node type that ontology does not allow.**\n   - Quote: \"Without `--sessions` these nodes SHALL be absent, and evidence edges SHALL end at a placeholder node of label `SessionRef` carrying the anchor.\"\n   - Why it matters: `tg record` applies the `tg ontology check` rules before writing, so suggested commands would be refused as undeclared edges when `--ontology` was not used. With the ontology saved, `evidenced_by` accepts only `Session` and `Episode`, so `SessionRef` is a wrong target unless an exemption is specified.\n\n7. **The episode boundary, on which the whole model rests, is decided without a reason or a rejected alternative.**\n   - Quote: \"An episode is one user prompt and the work that follows it.\"\n   - Why it matters: Every other major decision gives its motivation, but this one fixes anchors, harvest candidates, revert detection and context items with none. Short follow-ups such as \"continue\" would split one piece of work, so a revert across two prompts is missed, and reviewers cannot tell whether that was considered.\n\n8. **The session ontology task declares `part_of`, which the design rules out and the spec replaces with `episode_of`.**\n   - Quote: \"Add `packages/cli/templates/ontology/session-types.md` (`Session`, `Episode`, `evidenced_by` with a required `quote`, `touched`, `part_of`), declared so it composes with `spec-types.md`.\"\n   - Why it matters: The composed spec ontology already owns `part_of`, so following the task produces the `duplicate-declaration` error the design warns about. It also leaves out the required `episode_of` edge.\n\n9. **Turning sessions off removes only the `SessionEnd` hook for Claude Code and leaves `SessionStart` registered.**\n   - Quote: \"Rollback: `tg sessions enable --off` sets `sessions.enabled: false` and removes the `SessionEnd` hook.\"\n   - Why it matters: Enabling registers both hooks, but the rollback plan, task 8.2 and the \"Turn off\" scenario cover only one. Opt-out therefore leaves a capture hook running at every session start, and no test would catch it.\n\n10. **The `SessionStart` time limit ignores the Node startup cost recorded in the project's own docs.**\n    - Quote: \"SHALL start a detached `tg sessions index` for transcripts not yet indexed when the newest is more than one day old in the manifest, and SHALL return within 100 ms without waiting for it.\"\n    - Why it matters: `lat.md/cli#CLI#Shell completion` says starting Node \"takes about a tenth of a second\", which uses the whole budget before the hook reads the config and manifest or spawns the index. The limit needs a measurement or a different value."
+}
