@@ -462,6 +462,8 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
     const props = new Map(et.properties.map((p) => [p.name, p]));
     for (const [k, v] of Object.entries(e.props)) {
       if (BUILTIN_PROPS.has(k)) continue;
+      // The AsciiDoc reader records the section an edge is written in; nobody wrote that property.
+      if (k === 'section' && source && isNote(source) && /\.adoc$/i.test(source.id)) continue;
       const p = props.get(k);
       if (!p) {
         push('undeclared-property', st`'${st.edge(e.type)}' declares no property '${st.prop(k)}'${props.size ? st` (declared: ${st.join([...props.keys()].map(st.prop))})` : ''}`);

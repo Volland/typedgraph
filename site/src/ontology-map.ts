@@ -101,6 +101,7 @@ function schemaElements(set: SchemaSet): { nodes: NodeElement[]; edges: EdgeElem
 const NOTES: Record<string, string> = {
   zettelkasten: 'Notes move from fleeting to literature to permanent; sources have writers and highlights.',
   library: 'Books have authors, series and genres, and quotes point back to the book they came from.',
+  techbook: 'Built on the manuscript and zettelkasten ontologies: notes grow into ideas, claims and chapters, material appears in chapters, and reviews teach lessons.',
   code: 'Decisions are motivated by constraints, requirements are refined by scenarios, and code implements both.',
   requirements: 'Built on the code ontology: requirements are requested by stakeholders, ship in releases and are threatened by risks.',
   team: 'Built on the code ontology: members own and know decisions and decide them, and agents propose and act for people.',

@@ -7,6 +7,7 @@ Ready-made Typed Graph ontologies. Each one is a folder of plain Markdown (and, 
 | `zettelkasten/` | atomic notes, sources and topics |
 | `library/` | book management: books, authors, series, genres, quotes |
 | `manuscript/` | writing a book in AsciiDoc: manuscript, parts, chapters, ideas, outlines, sources, research notes and editorial reviews |
+| `techbook/` | writing a technical book in Markdown on top of `manuscript/` and `zettelkasten/`: workflow stages and gates, audiences, claims, examples, listings, figures, exercises, agent reviewers and lessons |
 | `code/` | what code is meant to do and why: decisions, requirements, scenarios, constraints, concepts, changes (the file `tg init` installs) |
 | `requirements/` | product work on top of `code/`: stakeholders, releases, risks |
 | `team/` | the team map on top of `code/`: members, teams and agents, who owns, knows and decided what |
@@ -23,7 +24,7 @@ Open its folder as an Obsidian vault with the Typed Graph plugin, or copy its `T
 Put the `Types/` notes of every ontology you want into one schema folder, together with `core/Types/core-types.md`. Every ontology here composes with every other with no diagnostic, and a test keeps it that way. The rules:
 
 - **One owner per name.** Each type and edge type is declared in one note only. If two ontologies need the same edge name, its declaration moves into `core`.
-- **Build on, don't copy.** An ontology that needs another's types lists it in `requires.json` and its download includes it: `requirements` and `team` build on `code`.
+- **Build on, don't copy.** An ontology that needs another's types lists it in `requires.json` and its download includes it: `requirements` and `team` build on `code`, `techbook` on `manuscript` and `zettelkasten`.
 - **Open where others build.** A type that other ontologies build on declares no `edges` list, so their edge types can start at it; each edge type's `from` and `to` still say where it may start and end.
 - **Specific names, two labels.** Domain names are chosen not to collide (`Member`, not `Person`; `TeamAgent`, not `Agent`; `Writer`, not `Author`), and one note carries both when it belongs to both: `type: [Person, Member]`, `type: [Book, BookSource]`.
 - **Share inside, not across.** Types of one ontology that repeat properties share an abstract supertype with `is` (TGS 0.7), such as the zettelkasten's `ReadingSource` and the OKF's `CatalogEntry`. Its name follows the same one-owner rule, so it is specific too.

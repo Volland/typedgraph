@@ -11,6 +11,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 - **Markdown in `notes`.** The `notes` list of `.tg/config.json` now reads Markdown files as well as `.adoc` ones. Each is one node with its frontmatter as type and properties, so `MATCH (c:Chapter {status: "draft"}) RETURN c.title` works on `manuscript/`. `tg check`, `tg ontology check`, `tg locate`, `tg section`, `tg search` and `tg context` cover them too.
 - **Folders in `notes`.** An entry may be a folder, and `!` takes files or folders back out: `{ "notes": ["manuscript", "resources", "!manuscript/drafts"] }`. The docs, schema and templates folders are never read as notes.
 - **Links between notes and docs.** A note can link a `lat.md/` or `tg.md/` section, and a section can link a note. When both have the same name, the docs folder keeps it.
+- **An ontology for technical books.** `ontologies/techbook` joins a Markdown book to the notes it grew from and the feedback on it: chapters with a stage, gate result and overrides, audiences, claims, examples, listings, figures, exercises, agent reviewers and lessons. It builds on the manuscript and zettelkasten ontologies and is on the website's gallery.
 - **Warnings for silent mistakes.** `tg check` warns when `notes` matches no file and when a Markdown note links to nothing.
 
 ### Changed

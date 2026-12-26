@@ -117,6 +117,10 @@ it('reports broken links as warnings, invalid frontmatter as an error and ontolo
   expect(ontology.out).toContain("type 'Chaptr' is not in the ontology; did you mean 'Chapter'?");
   expect(ontology.out).toContain("manuscript/04.md:6: 'relies_on' starts at Chapter, not Idea");
   expect((await tg(project(BOOK), 'ontology', 'check')).code).toBe(0);
+  // The section property the AsciiDoc reader adds to an edge is not a finding.
+  const adoc = await tg(project({ ...BOOK, 'manuscript/05.adoc': '= Five\n:type: Chapter\n\n== Part\n\n// @' + 'tg: relies_on:: [[Specs first]]\n' }), 'ontology', 'check');
+  expect(adoc.out).not.toContain('section');
+  expect(adoc.code).toBe(0);
 });
 
 // @tg: verifies:: [[openspec:tg-cli#Markdown notes outside the docs folder#Entries that match nothing]] {level: integration}

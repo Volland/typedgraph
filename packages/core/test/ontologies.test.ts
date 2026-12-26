@@ -53,8 +53,8 @@ function check(notes: NoteInput[]) {
 }
 
 describe('ontology gallery', () => {
-  it('has the eight ontologies and the shared core', () => {
-    expect(ALL).toEqual(['agents', 'code', 'core', 'library', 'manuscript', 'okf', 'requirements', 'team', 'zettelkasten']);
+  it('has the nine ontologies and the shared core', () => {
+    expect(ALL).toEqual(['agents', 'code', 'core', 'library', 'manuscript', 'okf', 'requirements', 'team', 'techbook', 'zettelkasten']);
   });
 
   // @tg: verifies:: [[tests/ontology-gallery#Same files as tg]] {since: "2026-11-18", level: unit}
@@ -149,6 +149,45 @@ describe('ontology gallery', () => {
       const found = check([...notes, fresh]).diagnostics.filter((d) => d.startsWith(fresh.path) && !/Missing required/.test(d));
       expect(found, t.type).toEqual([]);
       expect(build([fresh]).node(fresh.path)!.labels, t.type).toEqual([t.type]);
+    }
+  });
+
+  // @tg: verifies:: [[tests/ontology-gallery#Technical book joins thinking, book and feedback]] {since: "2026-12-26", level: unit}
+  // @lat: [[tests/ontology-gallery#Technical book joins thinking, book and feedback]]
+  // @tg: verifies:: [[openspec:ontology-gallery#Technical book ontology#From a note to a chapter]]
+  it('joins a Markdown book to the notes it grew from and the lessons of its reviews', () => {
+    const notes = [...load('core'), ...withDeps('techbook')];
+    const graph = build(notes);
+    const { set, diagnostics } = check(notes);
+    expect(diagnostics).toEqual([]);
+    graph.setTypeHierarchy(set.supertypes);
+    const own = load('techbook');
+    const used = new Set(own.flatMap((n) => [n.frontmatter?.type].flat().filter(Boolean) as string[]));
+    const types = [...check([...load('core'), ...own]).set.schemas.keys()];
+    for (const t of types) expect(used.has(t), t).toBe(true);
+    const rows = (q: string) => new BuiltinEngine(graph).run(q).rows;
+    // Subtypes: queries written for the manuscript ontology find the Markdown book.
+    expect(rows("MATCH (m:Manuscript {title: 'Small Queues'})-[r:includes]->(c:Chapter) RETURN c.title, c.stage, r.order ORDER BY r.order")).toEqual([
+      ['Why Wait', 'alpha', 1],
+      ['Delivered Twice', 'draft', 2],
+    ]);
+    expect(rows('MATCH (n:PermanentNote)-[:grows_into]->(c:Chapter) RETURN n.title, c.title')).toEqual([['Retries turn one message into two', 'Delivered Twice']]);
+    expect(rows("MATCH (l:Lesson {status: 'adopted'})-[:learned_from]->(:Review)-[:reviewed_by]->(a:AgentReviewer) RETURN l.title, a.title")).toEqual([['Explain a term where it first appears', 'First-time reader']]);
+
+    const md = (path: string, yaml: string, body = ''): NoteInput => ({ path: `Examples/${path}.md`, text: `---\n${yaml}\n---\n${body}`, frontmatter: parseYaml(yaml) as Record<string, unknown> });
+    const bad = (n: NoteInput) => check([...notes, n]).diagnostics.filter((d) => d.startsWith(n.path));
+    expect(bad(md('Loose lesson', 'type: Lesson\nkind: style'))).toEqual([expect.stringMatching(/Missing required edge 'learned_from'/)]);
+    expect(bad(md('Bad stage', 'type: BookChapter\nstage: gamma'))).toEqual([expect.stringMatching(/gamma/)]);
+    expect(bad(md('Not a seed', 'type: PermanentNote', 'grows_into:: [[ch01-why-wait]]\n'))).not.toEqual([]);
+
+    for (const t of types.filter((x) => x !== 'BookSeed')) {
+      const schema = set.schemas.get(t)!;
+      const template = own.find((n) => n.path === `${schema.template!.replace(/^\[\[|\]\]$/g, '')}.md`)!;
+      expect(template, t).toBeTruthy();
+      const plan = planNewNote({ schema, title: 'Fresh', linkedBody: template.text, templatePath: template.path, schemaBody: '', graph });
+      expect(plan.fileName, t).toBe('Fresh.md');
+      const fresh: NoteInput = { path: 'Examples/Fresh.md', text: plan.content, frontmatter: parseYaml(splitFrontmatter(plan.content).yaml ?? '') as Record<string, unknown> };
+      expect(bad(fresh).filter((d) => !/Missing required/.test(d)), t).toEqual([]);
     }
   });
 
