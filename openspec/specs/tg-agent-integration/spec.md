@@ -275,7 +275,15 @@ The `roles` part of `tg init` SHALL offer the default roles `reviewer`, `securit
 - **THEN** upgraded files and hook messages ask for `lat check` exactly when the setup did
 
 ### Requirement: Interactive setup
-`tg init` SHALL treat a run as interactive when the CLI is interactive (a terminal on standard input and output, unless `--[no-]interactive` says otherwise, see the `tg-cli` Interactive mode requirement) and neither `--json` nor `--yes` is given. An interactive run SHALL show its checklists, then write the files and list each one as created or updated, without a further question, and write nothing when every agent or every part is left unticked; with `--dry-run` it SHALL print the diff instead. A non-interactive run SHALL never prompt.
+`tg init` SHALL treat a run as interactive when the CLI is interactive (a terminal on standard input and output, unless `--[no-]interactive` says otherwise, see the `tg-cli` Interactive mode requirement) and neither `--json` nor `--yes` is given. An interactive run SHALL show its checklists, then write the files and list each one as created or updated, without a further question, and write nothing when every agent or every part is left unticked; with `--dry-run` it SHALL print the diff instead. A non-interactive run SHALL never prompt. A checklist SHALL redraw in place when its options wrap. When it is taller than the terminal it SHALL shorten each option to one row, and show the options around the cursor when those do not fit either.
+
+#### Scenario: Long options in a narrow terminal
+- **WHEN** the spec frameworks checklist is shown in a terminal of 80 columns and 12 rows and the person moves through it
+- **THEN** every framework, OpenSpec first, is on the screen once
+
+#### Scenario: Terminal shorter than the list
+- **WHEN** a checklist has more options than the terminal has rows
+- **THEN** the title and the option under the cursor are always on the screen
 
 #### Scenario: Confirmed
 - **WHEN** an interactive `tg init` finishes its checklists with at least one agent and one part ticked

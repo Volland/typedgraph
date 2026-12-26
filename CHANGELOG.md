@@ -14,6 +14,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ### Fixed
 
+- **OpenSpec is visible again in the `tg init` checklist.** In a short or narrow terminal the spec framework list scrolled OpenSpec, its first option, off the top, and every key press left a copy of the list behind. The list now fits the terminal.
 - **`tg init` says when a chosen spec framework is missing.** With no file to change, `tg init --only specs --spec openspec` said "already set up" and dropped the note with the command that installs OpenSpec.
 
 ## 0.44.0 — 2026-12-26
