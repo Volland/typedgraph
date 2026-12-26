@@ -18,6 +18,10 @@ The system SHALL combine lexical and vector ranks whenever vectors are enabled, 
 - **WHEN** a custom embedding provider is configured and reachable
 - **THEN** results are ranked by fused lexical and vector ranks
 
+#### Scenario: Text late in a long section
+- **WHEN** a 6,000-character section answers the query only in its last paragraph and shares no words with it
+- **THEN** the section is found through its vector rank
+
 #### Scenario: Bundled model
 - **WHEN** no model is configured
 - **THEN** results are ranked by fused lexical and vector ranks from the bundled model
