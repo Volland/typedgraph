@@ -92,6 +92,8 @@ tg review --since main --approvers alice --format markdown   # the pull request 
 
 **Every pull request, on GitHub.** `tg init --integrations github-action` writes `.github/workflows/typed-graph.yml`, which runs [`Volland/typedgraph/action/check@v1`](https://github.com/Volland/typedgraph/tree/main/action/check). The action keeps one review comment on the pull request up to date, uploads drift findings to code scanning, reruns when someone approves, and fails only on blocking findings: expired debt, an unapproved `decided_by`, a requirement left without code, or `tg check` and `tg validate` errors. `tg upgrade` moves the CLI version the workflow pins.
 
+**Dashboards without an editor.** `tg dashboard tg.md/why.excalidraw.md --query 'MATCH (a)-[r:motivated_by]->(b) RETURN a, r, b' --write` draws the result as an Excalidraw drawing; run it again without `--query` to refresh it, keeping the layout you gave it.
+
 **Agents write docs, people decide.** `tg record Decision --title … --summary … --edge "motivated_by:: [[…]]"` adds a typed section, `tg link <section> supersedes <target>` one edge line (or, from `src/a.ts#Class#method`, an `@tg:` comment) and `tg unlink` takes an edge away. Each shows a diff first and writes with `--write --base <hash>`, after checking the project with the edit in place; only `unlink` removes anything. Through MCP (`tg_record`, `tg_link`) an agent can never write `decided_by`, and `tg mcp --proposed-by "[[agents#Claude]]"` stamps every section it records with `proposed_by`.
 
 **Search that needs nothing.** `tg search "how are tokens refreshed"` ranks sections lexically with no model to download and no key. Point it at Ollama or an OpenAI-compatible endpoint and it becomes hybrid lexical plus vector search.

@@ -4,6 +4,10 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ## Unreleased
 
+### Added
+
+- **`tg dashboard`.** Creates or refreshes an Excalidraw dashboard drawing from a query, the same drawing the Vaultdraw extension makes: a summary first, written with `--write`.
+
 ## 0.46.0 — 2026-12-26
 
 `tg` can now write and remove edges in code comments, remove edges from docs, and read a project that holds Excalidraw drawings.
