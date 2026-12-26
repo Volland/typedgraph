@@ -59,6 +59,7 @@
       <a href="#changes">Changes and review</a>
       <a href="#roles">Roles</a>
       <a href="#writes">Agent writes</a>
+      <a href="#dashboards">Dashboards</a>
       <a href="#annotations">Annotations</a>
       <a href="#code-layer">Code in the graph</a>
       <a href="#cli-agents">Agents and hooks</a>
@@ -476,6 +477,18 @@ jobs:
         <tr><td><code>tg unlink &lt;section&gt; &lt;edge-type&gt; &lt;target&gt; [--props yaml] [--negative] [--write] [--base hash]</code></td><td>Removes that edge line, or that edge from a declaration's <code>@tg:</code> comment, keeping the other edges on the line.</td></tr>
       </table>
       <p><strong>Agents propose, people decide.</strong> Through MCP every write refuses <code>decided_by</code>. <code>tg mcp --proposed-by "[[agents#Claude]]"</code> names the agent's <code>TeamAgent</code> section, and every <code>tg_record</code> then adds <code>proposed_by</code> to it; <code>tg init</code> sets this up when the project has the team ontology and one agent section. A person may still write <code>decided_by</code> on the command line, and <code>tg review --approvers</code> checks that the person named approved the pull request.</p>
+
+      <h2 id="dashboards">Dashboards</h2>
+      <p><code>tg dashboard &lt;file&gt;</code> draws the answer to a query as an Obsidian Excalidraw drawing: a linked box for each node and a labelled arrow for each relation, with negated ones red and dashed. It needs tg 0.47.0 or later and no editor. Like the other writes, it previews first:</p>
+      <pre>$ tg dashboard tg.md/why.excalidraw.md \
+    --query "MATCH (a:Decision)-[r:motivated_by]-&gt;(b) RETURN a, r, b"
+tg.md/why.excalidraw.md: 43 elements to add, 0 to change.
+Dry run: nothing written. Apply with --write --base e3b0c442…</pre>
+      <p>Add <code>--write</code> to apply it. The drawing remembers its query, so a later <code>tg dashboard tg.md/why.excalidraw.md --write</code> refreshes it: your box positions and hand-drawn additions stay, new nodes appear below, vanished ones turn dashed, and what you deleted stays deleted.</p>
+      <table>
+        <tr><td><code>tg dashboard &lt;file&gt; [--query cypher] [--title text] [--write] [--base hash] [--json]</code></td><td><code>--query</code> is needed for a new drawing, and <code>--title</code> heads it (default: the file name). A query returning more than 50 nodes is refused, as is a file outside the project, a note, or a drawing that is not a dashboard. Exit codes: 0 written, previewed or up to date; 1 not written because the file changed since the dry run; 2 bad input.</td></tr>
+      </table>
+      <p>The <a href="https://volland.github.io/vaultdraw/">Vaultdraw</a> extension for VS Code creates and refreshes the same drawings, and lets you edit them.</p>
 
       <h2 id="annotations">Annotations in code</h2>
       <p>Two comment forms link code to docs, in <code>//</code>, <code>#</code> and block comments:</p>
