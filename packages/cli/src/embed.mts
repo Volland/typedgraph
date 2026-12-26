@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { OllamaProvider, OpenAIProvider, type EmbeddingProvider } from '../../sidecar/src/vectors/provider.mjs';
-import type { SearchDoc } from '@typedgraph/core';
+import { CHUNKER_VERSION, DEFAULT_MIN_SIMILARITY, sectionChunks, type SearchDoc } from '@typedgraph/core';
 import { TG_GITIGNORE } from './config.mjs';
 
 export interface EmbedConfig {
@@ -58,8 +58,20 @@ export function embedConfig(env: Env, fetchImpl?: typeof fetch): EmbedConfig | n
 
 const hash = (s: string): string => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
-export function docText(d: SearchDoc): string {
-  return `${d.id}\n${d.summary}\n${d.body}`.slice(0, 2000);
+/**
+ * The lowest cosine similarity that counts as a hit, per provider family, set from the tuning half of
+ * `npm run eval:search`. A family without an entry uses the default: `openai` has not been measured yet.
+ */
+const MIN_SIMILARITY: Record<string, number> = { ollama: 0.55 };
+
+/** The similarity floor for a provider: `TG_SEARCH_MIN_SIMILARITY`, else its family's constant, else the default. */
+// @tg: implements:: [[openspec:tg-search#Similarity floor]]
+export function minSimilarity(env: Env, label: string): number {
+  const set = env.TG_SEARCH_MIN_SIMILARITY?.trim();
+  if (!set) return MIN_SIMILARITY[label.split('/')[0]!] ?? DEFAULT_MIN_SIMILARITY;
+  const floor = Number(set);
+  if (!(floor >= -1 && floor <= 1)) throw new Error(`TG_SEARCH_MIN_SIMILARITY must be a number from -1 to 1, not "${set}"`);
+  return floor;
 }
 
 interface Meta {
@@ -68,7 +80,7 @@ interface Meta {
   items: Record<string, number>;
 }
 
-/** Derived vector cache in `.tg/`: a JSON map of content hash to offset plus a flat float32 file. */
+/** Derived vector cache in `.tg/`: a JSON map of text hash to offset plus a flat float32 file. */
 // @tg: implements:: [[openspec:tg-search#Derived cache]]
 export class VectorCache {
   private readonly meta: string;
@@ -90,10 +102,19 @@ export class VectorCache {
     }
   }
 
-  /** Vectors for `docs`, embedding only what the cache lacks, then rewriting the cache to hold exactly these docs. */
-  async vectorsFor(docs: SearchDoc[], config: EmbedConfig): Promise<{ vectors: number[][]; embedded: number; reused: number }> {
-    const keys = docs.map((d) => hash(docText(d)));
-    const cached = this.load(config.label);
+  /** The vectors of each section's chunks, in the order of `docs`. */
+  // @tg: implements:: [[openspec:tg-search#Chunk vector cache]]
+  async sectionVectors(docs: SearchDoc[], config: EmbedConfig): Promise<{ vectors: number[][][]; embedded: number; reused: number }> {
+    const chunks = docs.map(sectionChunks);
+    const { vectors, embedded, reused } = await this.vectorsFor(chunks.flat(), config, `${config.label}/${CHUNKER_VERSION}`);
+    let at = 0;
+    return { vectors: chunks.map((c) => vectors.slice(at, (at += c.length))), embedded, reused };
+  }
+
+  /** Vectors for `texts`, embedding only what the cache lacks, then rewriting the cache to hold exactly these texts. */
+  async vectorsFor(texts: string[], config: EmbedConfig, label: string): Promise<{ vectors: number[][]; embedded: number; reused: number }> {
+    const keys = texts.map(hash);
+    const cached = this.load(label);
     const have = new Map<string, number[]>();
     if (cached) {
       const dim = cached.meta.dimension;
@@ -101,8 +122,8 @@ export class VectorCache {
     }
     const missing = [...new Set(keys.filter((k) => !have.has(k)))];
     if (missing.length) {
-      const byKey = new Map(docs.map((d, i) => [keys[i]!, d] as const));
-      const vecs = await config.provider.embed(missing.map((k) => docText(byKey.get(k)!)));
+      const byKey = new Map(texts.map((t, i) => [keys[i]!, t] as const));
+      const vecs = await config.provider.embed(missing.map((k) => byKey.get(k)!));
       missing.forEach((k, i) => have.set(k, vecs[i]!));
     }
     const vectors = keys.map((k) => have.get(k)!);
@@ -118,7 +139,7 @@ export class VectorCache {
         floats.set(have.get(k)!, i * dimension);
       });
       writeFileSync(this.bin, Buffer.from(floats.buffer));
-      writeFileSync(this.meta, JSON.stringify({ label: config.label, dimension, items } satisfies Meta));
+      writeFileSync(this.meta, JSON.stringify({ label, dimension, items } satisfies Meta));
     }
     return { vectors, embedded: missing.length, reused: unique.length - missing.length };
   }

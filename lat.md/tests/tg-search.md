@@ -27,9 +27,29 @@ Search with an embedding provider.
 
 With a provider set, a query that shares no words with the answer ("login" against "sign in") finds it through vector rank fusion, which lexical search alone cannot.
 
+### Text late in a long section
+
+A section of over 6,000 characters whose last paragraph answers the query in other words is found by vector, since it is embedded in pieces that each name the section.
+
 ### Provider down
 
 When the provider fails, results stay lexical, a notice says embeddings were unavailable, and the exit code is 0.
+
+## Similarity floor
+
+Vector hits below a cosine similarity are not hits.
+
+### Nonsense query
+
+When every section is only slightly similar to a query of made-up words and none contains them, a hybrid search returns nothing.
+
+### Override
+
+`TG_SEARCH_MIN_SIMILARITY` moves the floor: 0.4, 0.5 and 0.7 keep two, one and no sections of the same project, and a value that is no number is an error that names the variable.
+
+### Distinct sections
+
+Three sections with 30 close chunks each do not push a fourth section with one weaker chunk out of the vector list, and a section below the floor is not in it.
 
 ## Exact identifiers
 
@@ -94,3 +114,11 @@ The index is disposable.
 ### Cache deleted
 
 Reindexing twice reuses unchanged vectors, and after deleting `.tg/` the next search works and recreates the cache.
+
+### Edit one paragraph
+
+After one paragraph of a long section changes, the next search embeds the one chunk that holds it and reuses the others.
+
+### Chunker version
+
+A cache written by another version of the chunker is not reused: everything is embedded again.

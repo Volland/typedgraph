@@ -65,7 +65,7 @@ export function chunkContext(title: string, labels: string[], frontmatter: Recor
 
 /** Split text into pieces of at most `max` chars on paragraph, then sentence, then word boundaries. */
 // @tg: implements:: [[openspec:chunking-verbalization#Heading-aware chunking]]
-function pack(text: string, max: number): string[] {
+export function packText(text: string, max: number): string[] {
   const out: string[] = [];
   let cur = '';
   const push = (piece: string, sep: string) => {
@@ -128,7 +128,7 @@ export function chunkNote(note: ChunkInput, maxChars = DEFAULT_CHUNK_CHARS): Chu
   }
   const chunks: Chunk[] = [];
   for (const sec of sections) {
-    const pieces = pack(sec.lines.join('\n'), Math.max(50, maxChars - context.length - 2));
+    const pieces = packText(sec.lines.join('\n'), Math.max(50, maxChars - context.length - 2));
     pieces.forEach((piece, ordinal) => {
       const heading = sec.headingPath[sec.headingPath.length - 1] ?? null;
       chunks.push({
