@@ -2,6 +2,23 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## 0.45.0 — 2026-12-26
+
+`tg init` sets up roles for your agents, and its checklists fit small terminals.
+
+### Added
+
+- **Default roles in `tg init`.** A new project gets the roles `reviewer`, `security` and `qa` in `.tg/config.json`, each with a Claude Code agent such as `tg-reviewer`. In a terminal you tick the ones you want; `--roles qa` adds one by name and `--roles none` or `--skip roles` leaves them out. A project that already has roles gets none unasked, and your own are never changed.
+
+### Changed
+
+- **`tg ontology check` accepts a role that has nothing to see yet.** A role that sees nothing is reported only when the project has something of every type its queries name.
+
+### Fixed
+
+- **OpenSpec is visible again in the `tg init` checklist.** In a short or narrow terminal the spec framework list scrolled OpenSpec, its first option, off the top, and every key press left a copy of the list behind. The list now fits the terminal.
+- **`tg init` says when a chosen spec framework is missing.** With no file to change, `tg init --only specs --spec openspec` said "already set up" and dropped the note with the command that installs OpenSpec.
+
 ## 0.44.0 — 2026-12-26
 
 The manuscript and technical book ontologies answer an editor's questions: who read which version of a chapter, what is still unsettled, and what may be printed.

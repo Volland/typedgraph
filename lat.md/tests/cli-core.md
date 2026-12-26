@@ -420,6 +420,22 @@ The PowerShell script loads when two names differ only in case, such as `edgeTyp
 
 A hash literal in PowerShell refuses such keys with a parse error, so the script used to load nothing and every completion came back empty.
 
+## Picker size
+
+How the checklists of `tg init` fit the terminal, described in [[cli#Agent integration#Pickers fit the terminal]].
+
+### Wrapped options redraw in place
+
+After moving through options that wrap over several rows, the title and each option are on the screen once, in full.
+
+### Every option shows in a short terminal
+
+In 80 columns and 12 rows each of seven long options takes one shortened row, so the first one does not scroll off the top.
+
+### Options scroll with the cursor
+
+In a terminal with fewer rows than options, the title and the option under the cursor stay on the screen at every position.
+
 ## Color opt-out
 
 How `--no-color` and `NO_COLOR` reach output that commands do not print themselves, described in [[cli#Color output]].

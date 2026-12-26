@@ -207,12 +207,13 @@ When OpenSpec skills exist in a selected agent's skills folder, or OpenSpec comm
 - **THEN** it exits with an error naming the accepted ids and writes nothing
 
 ### Requirement: Setup parts
-`tg init` SHALL set up any of five parts:
+`tg init` SHALL set up any of six parts:
 - `instructions`: the tg block in `CLAUDE.md` or `AGENTS.md`, or Cursor's rules file.
 - `hooks`: Claude Code hooks and the `tg` MCP server.
 - `skills`.
 - `specs`: the spec framework step, framework skill patches, OpenSpec config rules and framework scaffolds; `openspec` is accepted as an older name for it.
 - `ontology`.
+- `roles`: default roles in `.tg/config.json` and their agent files, see Default roles.
 
 `--only` and `--skip` SHALL take comma-separated part names. `--no-ontology` and `--no-openspec` SHALL skip the `ontology` and `specs` parts. `--skills-only` SHALL mean `skills` and `specs`. Without any of these flags, an interactive setup SHALL show a checklist of the parts with all ticked; otherwise every part SHALL be set up. An unknown part name SHALL be an error.
 
@@ -227,6 +228,32 @@ When OpenSpec skills exist in a selected agent's skills folder, or OpenSpec comm
 #### Scenario: Parts checklist
 - **WHEN** an interactive `tg init` runs in a project without `openspec/`
 - **THEN** the parts checklist shows every part ticked, including `specs`
+
+### Requirement: Default roles
+The `roles` part of `tg init` SHALL offer the default roles `reviewer`, `security` and `qa`, declare the chosen ones in `.tg/config.json` and, when Claude Code is set up, write the agent file of each.
+- **Choice:** `--roles` takes comma-separated names or `none`, and an unknown name SHALL be an error. Without it an interactive run SHALL show a checklist of the default roles the project does not declare, ticked only when the config has no `roles`. Any other run SHALL add all of them when the config has no `roles`, and none otherwise.
+- **Kept:** a declared role SHALL never be changed, and its agent file SHALL follow the project's own definition. An agent file that tg did not generate or that was edited SHALL be kept, with a note. A config that cannot be read SHALL be left as it is, with a note.
+- **Ontology:** the roles SHALL be added only when the project has, or the same run installs, the code ontology's types and edge they query.
+
+#### Scenario: New project
+- **WHEN** `tg init --agent claude` runs in an empty project
+- **THEN** the three roles are declared, each has `.claude/agents/tg-<name>.md`, and `tg ontology check` passes
+
+#### Scenario: Own roles kept
+- **WHEN** a project declares its own `reviewer` and `tg init` runs, then `tg init --roles reviewer,qa`
+- **THEN** the first run adds no role, and the second adds only `qa` and writes the agent of the project's `reviewer`
+
+#### Scenario: Roles checklist
+- **WHEN** an interactive `tg init` runs in a project without roles, only `qa` stays ticked, and it runs again
+- **THEN** the first checklist has all three ticked and the second offers `reviewer` and `security` unticked
+
+#### Scenario: Left out
+- **WHEN** `tg init` runs with `--roles none`, with `--skip roles`, or without the code ontology
+- **THEN** no role is declared and no agent file is written
+
+#### Scenario: Files of the project kept
+- **WHEN** `.claude/agents/tg-qa.md` was written by hand, or `.tg/config.json` is not valid JSON
+- **THEN** that file is left as it is and a note says so
 
 ### Requirement: Integrations
 `tg init` SHALL fit the generated instructions, skills, spec framework steps and OpenSpec config rules to other tools the project uses, chosen with `--integrations` (comma-separated ids, or `none`). The `lat` integration SHALL make them ask for `lat check` wherever they ask for `tg check`. Without the flag, an interactive setup that writes instructions, skills or spec steps SHALL show an integrations checklist after the spec frameworks, with the integrations the project's generated files already use ticked; otherwise those integrations SHALL be used, which is none for a new project. An unknown integration SHALL be an error. With no integration, no generated file SHALL ask for `lat check`. `tg upgrade`, `tg gen` and the agent hooks SHALL follow the integrations the generated instructions and skills record, and `tg gen` SHALL also take `--integrations`. The templates SHALL mark the text an integration adds as `{{if:lat-integration}}...{{end}}`, with an optional `{{else}}` text for its absence.
@@ -248,7 +275,15 @@ When OpenSpec skills exist in a selected agent's skills folder, or OpenSpec comm
 - **THEN** upgraded files and hook messages ask for `lat check` exactly when the setup did
 
 ### Requirement: Interactive setup
-`tg init` SHALL treat a run as interactive when the CLI is interactive (a terminal on standard input and output, unless `--[no-]interactive` says otherwise, see the `tg-cli` Interactive mode requirement) and neither `--json` nor `--yes` is given. An interactive run SHALL show its checklists, then write the files and list each one as created or updated, without a further question, and write nothing when every agent or every part is left unticked; with `--dry-run` it SHALL print the diff instead. A non-interactive run SHALL never prompt.
+`tg init` SHALL treat a run as interactive when the CLI is interactive (a terminal on standard input and output, unless `--[no-]interactive` says otherwise, see the `tg-cli` Interactive mode requirement) and neither `--json` nor `--yes` is given. An interactive run SHALL show its checklists, then write the files and list each one as created or updated, without a further question, and write nothing when every agent or every part is left unticked; with `--dry-run` it SHALL print the diff instead. A non-interactive run SHALL never prompt. A checklist SHALL redraw in place when its options wrap. When it is taller than the terminal it SHALL shorten each option to one row, and show the options around the cursor when those do not fit either.
+
+#### Scenario: Long options in a narrow terminal
+- **WHEN** the spec frameworks checklist is shown in a terminal of 80 columns and 12 rows and the person moves through it
+- **THEN** every framework, OpenSpec first, is on the screen once
+
+#### Scenario: Terminal shorter than the list
+- **WHEN** a checklist has more options than the terminal has rows
+- **THEN** the title and the option under the cursor are always on the screen
 
 #### Scenario: Confirmed
 - **WHEN** an interactive `tg init` finishes its checklists with at least one agent and one part ticked
@@ -337,7 +372,7 @@ The agent instruction block, the Cursor rules, the bundled skills and the OpenSp
 - **THEN** `Ontology/` holds the three ontology notes, no `Types/` exists, `.tg/config.json` is `{"schemaFolder": "Ontology"}`, `CLAUDE.md` names `Ontology/`, and a later `tg init` or `tg upgrade` without the flag changes nothing
 
 #### Scenario: Default folder writes no config
-- **WHEN** `tg init` runs without `--schema-folder`, or with `--schema-folder Types`, in a project without `.tg/config.json`
+- **WHEN** `tg init` runs without `--schema-folder`, or with `--schema-folder Types`, and `--roles none` in a project without `.tg/config.json`
 - **THEN** no `.tg/` folder is created; and with a config holding `notes` and `schemaFolder: Ontology`, `--schema-folder Schemas` changes only `schemaFolder`
 
 #### Scenario: Upgrade follows the folder

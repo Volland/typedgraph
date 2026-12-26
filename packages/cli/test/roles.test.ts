@@ -339,4 +339,13 @@ describe('roles in tg ontology check', () => {
     expect(ignored.code).toBe(1);
     expect(ignored.out + ignored.err).not.toContain('sees no section');
   });
+
+  // @lat: [[tests/tg-roles#Ontology check#Nothing of the type yet]]
+  // @tg: verifies:: [[openspec:tg-roles#Roles checked against the ontology#Nothing of the type yet]] {level: integration}
+  it('accepts an empty role while the project has nothing of a type it selects', async () => {
+    const root = project({ early: { purpose: 'x', select: ['MATCH (c:Scenario) RETURN c'] } });
+    const roleKinds = async () => (JSON.parse((await tg(root, 'ontology', 'check', '--json')).out) as { findings: { kind: string }[] }).findings.map((f) => f.kind).filter((k) => k.startsWith('role-'));
+    write(root, { 'openspec/specs/auth/spec.md': '## Requirements\n\n### Requirement: Login\nUsers SHALL log in.\n' });
+    expect(await roleKinds()).toEqual([]);
+  });
 });

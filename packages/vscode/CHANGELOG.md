@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Set up Typed Graph lists the default roles.** With the next CLI release setup also writes `.tg/config.json` with the roles `reviewer`, `security` and `qa`, and a Claude Code agent for each. The confirmation names these files.
+
 ## 0.21.0
 
 - **Roles in `.tg/config.json`.** The file's `roles` get completion, descriptions and checks as you type. A role says which part of the graph an agent sees; `tg mcp --role` serves it.

@@ -12,9 +12,9 @@ export const agentPath = (name: string): string => `.claude/agents/tg-${name}.md
 
 /** A Claude Code agent that reads the project through one role: its tools, its own server, and the guard on file tools. */
 // @tg: implements:: [[cli#Roles]]
-// @tg: implements:: [[openspec:tg-agent-integration#Role agent file]]
-// @tg: implements:: [[openspec:tg-agent-integration#Draft readable behind a role]]
-export function agentFile({ name, role }: RoleScope): string {
+// @tg: implements:: [[openspec:tg-agent-integration#Role agent file]] {reviewed: "fp:179c127995df"}
+// @tg: implements:: [[openspec:tg-agent-integration#Draft readable behind a role]] {reviewed: "fp:179c127995df"}
+export function agentFile({ name, role }: Pick<RoleScope, 'name' | 'role'>): string {
   const agent = `tg-${name}`;
   const frontmatter = stringify({
     name: agent,
