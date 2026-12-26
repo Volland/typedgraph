@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- **Set up Typed Graph lists the default roles.** With the next CLI release setup also writes `.tg/config.json` with the roles `reviewer`, `security` and `qa`, and a Claude Code agent for each. The confirmation names these files.
+## 0.22.0
+
+- **Set up Typed Graph lists the default roles.** With CLI 0.45.0 or later setup also writes `.tg/config.json` with the roles `reviewer`, `security` and `qa`, and a Claude Code agent for each. The confirmation names these files.
 
 ## 0.21.0
 
