@@ -4,3 +4,4 @@ What the code shows. The code itself lives in the file named by `source`.
 
 - appears_in::
 - illustrates::
+- borrows_from::

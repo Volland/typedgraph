@@ -2,6 +2,26 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## 0.44.0 — 2026-12-26
+
+The manuscript and technical book ontologies answer an editor's questions: who read which version of a chapter, what is still unsettled, and what may be printed.
+
+### Added
+
+- **Reviews name what was read.** `reviews:: [[ch01]] {fingerprint: "…"}` links a review to each chapter it covers, so a review without findings counts too.
+- **`BookReview` in `techbook`.** A review with the audience it was `reads_as`, by a person or an agent, and the `model` that wrote it.
+- **`borrows_from` in `techbook`.** Text, code or a figure taken from a source, with its `permission` and `credit` line.
+- **More about a finding.** Kinds `code` and `wording`, status `deferred`, and `finding` and `rule` to recognize it later. Severities and statuses now say what they mean.
+- **More about the book.** `promise` on books and chapters, `origin` (author, ai-assisted, ai-generated) on chapters and figures, `expected` output and `tested_with` versions on listings, and `solution` on exercises. An `Idea` can list the words to `avoid` for it. A claim can be `supported_by` a listing or an example.
+
+### Changed
+
+- **An `Audience` is no longer `primary` by default.** Notes that state their priority are unaffected.
+
+### Fixed
+
+- **The README query for blocking comments misses nothing.** It now finds comments without a written status, and accepted or deferred ones that are not fixed yet.
+
 ## 0.43.0 — 2026-12-26
 
 See your graph through a role in Obsidian, publish a trace report as a web page, and find text deep in long sections with `tg search` when embeddings are on.

@@ -191,6 +191,36 @@ describe('ontology gallery', () => {
     }
   });
 
+  // @tg: verifies:: [[tests/ontology-gallery#Technical book shows unsettled work]] {since: "2026-12-26", level: unit}
+  // @lat: [[tests/ontology-gallery#Technical book shows unsettled work]]
+  // @tg: verifies:: [[openspec:ontology-gallery#Technical book ontology#Unsettled work of an editor]]
+  it('shows an editor which reviews, findings and permissions of a technical book are unsettled', () => {
+    const notes = [...load('core'), ...withDeps('techbook')];
+    const graph = build(notes);
+    graph.setTypeHierarchy(check(notes).set.supertypes);
+    // The queries printed in the README, by the comment above each, so the documentation cannot drift.
+    const readme = readFileSync(join(ROOT, 'techbook/README.md'), 'utf8');
+    const ask = (comment: string) => new BuiltinEngine(graph).run(readme.split(`// ${comment}`)[1]!.split(/\n\n|```/)[0]!.split('\n').slice(1).join('\n')).rows;
+    const rows = (q: string) => new BuiltinEngine(graph).run(q).rows;
+    expect(rows('MATCH (r:BookReview)-[:reviews]->(c:BookChapter) OPTIONAL MATCH (r)-[f:comments_on]->(c) WITH r, c, count(f) AS n WHERE n = 0 RETURN r.title, c.title')).toEqual([['Technical review, chapter 1', 'Why Wait']]);
+    expect(ask('What still has to be settled? A finding without a status is open.')).toEqual([['Delivered Twice', 'clarity', "'Offset' is used before it is explained."]]);
+    expect(ask('Which chapters has nobody read as the primary audience?')).toEqual([]);
+    expect(ask('What may we not print yet?')).toEqual([['The lost reply', 'Idempotence Is Not a Medical Condition', 'requested']]);
+    expect(ask('Which claims have no source?')).toEqual([]);
+    expect(ask('Which exercises have no solution?')).toEqual([]);
+    expect(ask('Which words does the book avoid, and what does it say instead?')).toEqual([['Idempotent consumer', ['duplicate-safe consumer', 'exactly-once consumer']]]);
+
+    const md = (path: string, yaml: string, body = ''): NoteInput => ({ path: `Examples/${path}.md`, text: `---\n${yaml}\n---\n${body}`, frontmatter: parseYaml(yaml) as Record<string, unknown> });
+    const found = (n: NoteInput) => check([...notes, n]).diagnostics.filter((d) => d.startsWith(n.path));
+    expect(found(md('Robot', 'type: BookChapter\norigin: robot'))).toEqual([expect.stringMatching(/robot/)]);
+    expect(found(md('Loan', 'type: BookChapter', 'borrows_from:: [[helland2012]] {permission: maybe}\n'))).toEqual([expect.stringMatching(/maybe/)]);
+    const review = (status: string) => found(md('Late', 'type: BookReview\nstage: beta', `reviewed_by:: [[First-time reader]]\ncomments_on:: [[ch01-why-wait]] {status: ${status}, kind: wording}\n`));
+    expect(review('deferred')).toEqual([]);
+    expect(review('later')).toEqual([expect.stringMatching(/later/)]);
+    // A paper read for the slip box and cited in the book is one note with two labels.
+    expect(found(md('both', 'type: [Source, PaperSource]\nkind: paper', 'authored_by:: [[Writer X]]\n')).filter((d) => !/unresolved|Writer X/i.test(d))).toEqual([]);
+  });
+
   // @tg: verifies:: [[tests/ontology-gallery#Ontologies compose]] {since: "2026-10-06", level: unit}
   // @lat: [[tests/ontology-gallery#Ontologies compose]]
   // @tg: verifies:: [[openspec:ontology-gallery#Ontologies compose#All composed]]
