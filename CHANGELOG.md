@@ -2,6 +2,26 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## 0.42.0 — 2026-12-26
+
+A role gives an agent the part of the graph its job needs: a reviewer sees constraints and pending requirements, not the whole docs folder. Declare roles in `.tg/config.json` and serve one with `tg mcp --role`.
+
+### Added
+
+- **Roles in `.tg/config.json`.** Each role has a `purpose`, optional Cypher queries (`select`) for what it sees, folders and types it never sees, and a token `budget`. `tg role list` shows what each role sees and what it costs, `tg role show <name>` prints it, and `tg role resolve <marker>` tells you what a hidden decision was. A role focuses a reader; it is not access control.
+- **`tg mcp --role <name>`.** An MCP server with eight read tools that answer only from what the role sees. The role needs a `select`.
+- **`tg role agent <name> --write`.** Writes a Claude Code agent that reads the project through its role: its own server, and a hook that keeps `Read`, `Grep` and `Glob` off the docs, specs, notes and the folders the role excludes. Needs Claude Code 2.1.271 or later and a trusted folder.
+- **Requirement ids in `tg section`, `tg locate`, `tg refs` and `tg expand`.** `tg section "openspec:auth#Token refresh"` reads a requirement or scenario, and an id that does not exist gets the nearest one as a suggestion.
+- **Reading order in Markdown books.** `includes::` lines of a Markdown note get an `order` from their position, as AsciiDoc includes do; an `order` you write wins. The manuscript ontology has Markdown templates for the manuscript, its parts and chapters.
+
+### Changed
+
+- **`tg ontology check` checks roles.** It reports a role whose query fails or that names an unknown type.
+
+### Fixed
+
+- **`tg expand` accepts requirement ids.** A prompt with `[[openspec:…]]` in it was sent back as a wrong reference, also by the prompt hook.
+
 ## 0.41.0 — 2026-12-26
 
 `tg` reads Markdown notes outside the docs folder, so a book, a slip box or any folder of typed notes joins the graph that `tg cypher` and your agents query.
