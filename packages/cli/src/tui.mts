@@ -11,6 +11,48 @@ export interface PickerOptions {
 /** Wraps text in an SGR sequence when color is on, else returns it unchanged. Cursor movement is not styling and is never routed through this. */
 const styler = (color: boolean) => (codes: string, text: string) => (color ? `\x1b[${codes}m${text}\x1b[0m` : text);
 
+const SGR_ALL = /\x1b\[[0-9;]*m/g;
+
+/** One option of a picker: its cursor and check marks, which may be styled, and its plain label. */
+interface OptionLine {
+  mark: string;
+  label: string;
+}
+
+/**
+ * Draws a picker over its last drawing. It counts the rows the terminal used, since a long label wraps, and moves up
+ * by that many. With `shorten`, a list taller than the terminal gets one row per option, and only the options around
+ * the cursor when even those do not fit: rows that scrolled off the top could be neither seen nor redrawn.
+ */
+// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]]
+function painter(output: NodeJS.WriteStream, { shorten }: { shorten: boolean }) {
+  let last: string[] = [];
+  // Output that is not a terminal has no size: nothing wraps and everything fits.
+  const width = () => output.columns || Infinity;
+  const rowsOf = (lines: string[]) => lines.reduce((n, l) => n + Math.max(1, Math.ceil([...l.replace(SGR_ALL, '')].length / width())), 0);
+  const cut = (text: string, room: number) => ([...text].length > room ? `${[...text].slice(0, Math.max(0, room - 1)).join('')}…` : text);
+  const clear = () => {
+    if (last.length) output.write(`\x1b[${rowsOf(last)}A\x1b[0J`);
+    last = [];
+  };
+  return {
+    clear,
+    draw(head: string[], options: OptionLine[], cursor: number) {
+      let lines = [...head, ...options.map((o) => `${o.mark} ${o.label}`)];
+      // The cursor waits on the row below the list.
+      const height = (output.rows || Infinity) - 1;
+      if (shorten && rowsOf(lines) > height) {
+        const room = Math.max(1, height - rowsOf(head));
+        const from = Math.max(0, Math.min(cursor - Math.floor(room / 2), options.length - room));
+        lines = [...head, ...options.slice(from, from + room).map((o) => `${o.mark} ${cut(o.label, width() - [...o.mark.replace(SGR_ALL, '')].length - 1)}`)];
+      }
+      clear();
+      output.write(`${lines.join('\n')}\n`);
+      last = lines;
+    },
+  };
+}
+
 export interface ChoiceItem {
   id: string;
   label: string;
@@ -26,17 +68,13 @@ export function checklist(title: string, items: ChoiceItem[], { color = true, in
   const st = styler(color);
   const state = items.map((i) => ({ ...i }));
   let cursor = 0;
-  let drawn = 0;
-  const draw = () => {
-    if (drawn) output.write(`\x1b[${drawn}A\x1b[0J`);
-    const lines = [
-      st('1', title),
-      st('2', '↑/↓ move · space toggle · a all · enter confirm'),
-      ...state.map((it, i) => `${i === cursor ? st('36', '❯') : ' '} ${it.checked ? st('32', '◉') : '◯'} ${it.label}`),
-    ];
-    output.write(`${lines.join('\n')}\n`);
-    drawn = lines.length;
-  };
+  const paint = painter(output, { shorten: true });
+  const draw = () =>
+    paint.draw(
+      [st('1', title), st('2', '↑/↓ move · space toggle · a all · enter confirm')],
+      state.map((it, i) => ({ mark: `${i === cursor ? st('36', '❯') : ' '} ${it.checked ? st('32', '◉') : '◯'}`, label: it.label })),
+      cursor,
+    );
   if (!input.isTTY) return Promise.reject(new Error('this question needs a terminal; run without --interactive'));
   return new Promise((resolve) => {
     emitKeypressEvents(input);
@@ -66,7 +104,8 @@ export function checklist(title: string, items: ChoiceItem[], { color = true, in
         done();
         const picked = state.filter((s) => s.checked);
         // Collapse the list into one summary line so the scrollback stays short.
-        output.write(`\x1b[${drawn}A\x1b[0J${st('1', title)} ${picked.map((s) => s.label.split(/\s*[:(]/)[0]).join(', ') || '(none)'}\n`);
+        paint.clear();
+        output.write(`${st('1', title)} ${picked.map((s) => s.label.split(/\s*[:(]| — /)[0]).join(', ') || '(none)'}\n`);
         resolve(picked.map((s) => s.id));
         return;
       }
@@ -81,13 +120,9 @@ export function checklist(title: string, items: ChoiceItem[], { color = true, in
 export function select(title: string, items: { id: string; label: string }[], { color = true, input = process.stdin, output = process.stdout }: PickerOptions = {}): Promise<string> {
   const st = styler(color);
   let cursor = 0;
-  let drawn = 0;
-  const draw = () => {
-    if (drawn) output.write(`\x1b[${drawn}A\x1b[0J`);
-    const lines = [st('1', title), st('2', '↑/↓ move · enter pick'), ...items.map((it, i) => `${i === cursor ? st('36', '❯ ●') : '  ○'} ${it.label}`)];
-    output.write(`${lines.join('\n')}\n`);
-    drawn = lines.length;
-  };
+  // Labels stay whole: an installer option shows the exact command a person agrees to.
+  const paint = painter(output, { shorten: false });
+  const draw = () => paint.draw([st('1', title), st('2', '↑/↓ move · enter pick')], items.map((it, i) => ({ mark: i === cursor ? st('36', '❯ ●') : '  ○', label: it.label })), cursor);
   if (!input.isTTY) return Promise.reject(new Error('this question needs a terminal; run without --interactive'));
   return new Promise((resolve) => {
     emitKeypressEvents(input);
@@ -111,7 +146,8 @@ export function select(title: string, items: { id: string; label: string }[], { 
       else if (key.name === 'down' || key.name === 'j') cursor = (cursor + 1) % items.length;
       else if (key.name === 'return' || key.name === 'enter') {
         done();
-        output.write(`\x1b[${drawn}A\x1b[0J${st('1', title)} ${items[cursor]!.label.split(/\s+\(/)[0]}\n`);
+        paint.clear();
+        output.write(`${st('1', title)} ${items[cursor]!.label.split(/\s+\(/)[0]}\n`);
         resolve(items[cursor]!.id);
         return;
       }

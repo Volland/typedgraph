@@ -2,6 +2,12 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## Unreleased
+
+### Fixed
+
+- **OpenSpec is visible again in the `tg init` checklist.** In a short or narrow terminal the spec framework list scrolled OpenSpec, its first option, off the top, and every key press left a copy of the list behind. The list now fits the terminal.
+
 ## 0.43.0 — 2026-12-26
 
 See your graph through a role in Obsidian, publish a trace report as a web page, and find text deep in long sections with `tg search` when embeddings are on.

@@ -42,6 +42,67 @@ it('draws the checklist and single choice without color codes when color is off,
   }
 });
 
+/** The rows a terminal of this size shows after `text`, with wrapping, scrolling, cursor-up and clear-below. */
+function screen(text: string, columns: number, rows: number): string[] {
+  const grid = Array.from({ length: rows }, () => '');
+  let row = 0;
+  const newline = () => (row === rows - 1 ? (grid.shift(), grid.push('')) : row++);
+  for (const m of text.matchAll(/\x1b\[([?0-9;]*)([A-Za-z])|(\n)|([^\x1b\n])/gu)) {
+    if (m[2] === 'A') row = Math.max(0, row - Number(m[1]));
+    else if (m[2] === 'J') grid.fill('', row);
+    else if (m[3]) newline();
+    else if (m[4]) {
+      if ([...grid[row]!].length === columns) newline();
+      grid[row] += m[4];
+    }
+  }
+  return grid.map((l) => l.trimEnd()).filter(Boolean);
+}
+
+const LONG = ['OpenSpec', 'Spec Kit', 'Kiro', 'BMAD', 'GSD', 'OpenFlow', 'ADRs'].map((name) => ({ id: name, label: `${name} — ${'words that wrap '.repeat(6)}`, checked: false }));
+
+/** Move down `moves` times in a checklist of long labels and return the screen. */
+function movedChecklist(columns: number, rows: number, moves: number): string[] {
+  const t = terminal();
+  Object.assign(t.output, { columns, rows });
+  void checklist('Spec frameworks to use', LONG, { color: true, input: t.input, output: t.output });
+  for (let i = 0; i < moves; i++) t.input.emit('keypress', '', { name: 'down' });
+  t.output.read();
+  return screen(t.drawn(), columns, rows);
+}
+
+// @lat: [[tests/cli-core#Picker size#Wrapped options redraw in place]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Interactive setup#Long options in a narrow terminal]] {level: unit}
+it('redraws wrapped options in place', () => {
+  const shown = movedChecklist(80, 40, 5);
+  expect(shown.filter((l) => l.includes('Spec frameworks to use'))).toHaveLength(1);
+  for (const { id } of LONG) expect(shown.filter((l) => l.includes(`◯ ${id} —`))).toHaveLength(1);
+  expect(shown.find((l) => l.startsWith('❯'))).toContain('OpenFlow');
+  expect(shown.join('')).not.toContain('…');
+});
+
+// @lat: [[tests/cli-core#Picker size#Every option shows in a short terminal]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Interactive setup#Long options in a narrow terminal]] {level: unit}
+it('shortens options to one row when the list is taller than the terminal', () => {
+  for (const moves of [0, 5]) {
+    const shown = movedChecklist(80, 12, moves);
+    expect(shown).toHaveLength(9);
+    expect(shown[2]).toMatch(/OpenSpec — .*…$/);
+    expect(shown[7]).toContain('OpenFlow');
+  }
+});
+
+// @lat: [[tests/cli-core#Picker size#Options scroll with the cursor]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Interactive setup#Terminal shorter than the list]] {level: unit}
+it('shows the options around the cursor when not even one row each fits', () => {
+  for (let moves = 0; moves < LONG.length; moves++) {
+    const shown = movedChecklist(80, 7, moves);
+    expect(shown[0]).toBe('Spec frameworks to use');
+    expect(shown).toHaveLength(6);
+    expect(shown.find((l) => l.startsWith('❯'))).toContain(LONG[moves]!.id);
+  }
+});
+
 /** The color setting `tg init` hands its pickers, for these arguments and environment, in a terminal that supports color unless `isTTY` is false. */
 async function pickerColor(args: string[], env: Record<string, string | undefined>, isTTY = true) {
   const seen: (boolean | undefined)[] = [];

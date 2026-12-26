@@ -545,7 +545,8 @@ async function chooseSpecs(ctx: Ctx, root: string, flag: string[] | undefined, i
     'Spec frameworks to use',
     SPEC_SETUPS.map((s) => ({
       id: s.id,
-      label: `${s.blurb}${detected.includes(s.id) ? '  (found)' : rec?.id === s.id ? `  (recommended: ${rec.reason})` : ''}`,
+      // Right after the name, so a narrow terminal that shortens the line keeps it.
+      label: s.blurb.replace(' — ', () => `${detected.includes(s.id) ? ' (found)' : rec?.id === s.id ? ` (recommended: ${rec.reason})` : ''} — `),
       checked: detected.includes(s.id) || rec?.id === s.id,
     })),
   );
