@@ -175,6 +175,33 @@ Every command that prints JSON takes `--json[=pretty|compact|minify]` (any other
 
 The ontology lives in `Types/` unless you say otherwise: commands that read or write it (`cypher`, `ontology`, `validate`, `schema`, `migrate`, `init`, `upgrade`) take `--schema-folder dir`, and without the flag read `schemaFolder` from `.tg/config.json`. `tg init --schema-folder Ontology` records it there for you.
 
+## Roles: a reviewer with less to read
+
+A role in `.tg/config.json` says which part of the graph one kind of reader works from. Cypher queries select it, and excluded folders and types cap it. `tg init` offers three to start with, `reviewer`, `security` and `qa`, or write your own:
+
+```json
+{
+  "roles": {
+    "security": {
+      "purpose": "Check that a change respects every constraint",
+      "select": ["MATCH (c:Constraint) RETURN c", "MATCH (:Constraint)-[:constrains]->(x) RETURN x"],
+      "exclude": { "types": ["Decision"] },
+      "budget": 4000
+    }
+  }
+}
+```
+
+```bash
+tg role show security                # check what it sees before an agent uses it
+tg role agent security --write       # a Claude Code agent behind the role
+tg mcp --role security               # an MCP server for any other client
+tg role show security --content --subject add-login   # one prompt: the role's docs and the draft to review
+tg role resolve hidden:security/3f9a2c1b              # the hidden section a review cites
+```
+
+In 27 test reviews, agents that saw only a selection found as many planted flaws as agents that read all the docs, from 5% of the text ([the experiment and its limits](https://github.com/Volland/typedgraph/blob/main/docs/research/roles-experiment.md)). A role focuses its reader and is not access control. All keys are in the [roles reference](https://typedgraph.org/docs.html#roles).
+
 ## Agent sessions and privacy
 
 Reading agent transcripts is off until you run `tg sessions enable` in a project.
@@ -193,6 +220,7 @@ Read more:
 - [Why a typed graph for code](https://typedgraph.org/blog-why-typed-graph-for-code.html)
 - [Specs that know where their code is](https://typedgraph.org/blog-specs-that-know-their-code.html)
 - [tg: docs and code as one graph](https://typedgraph.org/blog-tg-cli.html)
+- [Give your reviewer less to read: roles for agents](https://typedgraph.org/blog-agent-roles.html)
 - [Using the code ontology](https://typedgraph.org/blog-code-ontology.html)
 - [Install for Claude Code, VS Code, Cursor or Obsidian](https://typedgraph.org/install.html)
 

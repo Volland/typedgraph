@@ -115,8 +115,24 @@ POSTS.push(
     date: '12 December 2026',
     related: ['blog-change-loop.html', 'The change loop: context, impact, drift and review'],
   },
+  {
+    src: 'articles/roles-for-agents.md',
+    out: 'site/blog-agent-roles.html',
+    title: 'Roles for Agents',
+    description: 'A role in .tg/config.json says which part of your docs one kind of agent works from. How to declare one, how to put a Claude Code agent behind it, and what 27 test reviews did and did not show.',
+    date: '26 December 2026',
+    related: ['blog-graph-view-roles.html', 'One graph, several readers: roles in the Graph view'],
+  },
+  {
+    src: 'articles/roles-in-the-graph-view.md',
+    out: 'site/blog-graph-view-roles.html',
+    title: 'Roles in the Graph View',
+    description: 'Name the questions you ask your Obsidian vault as roles and switch between them in the Typed Graph view: three roles for the demo vault, how they work with filters and queries, and what happens when one breaks.',
+    date: '26 December 2026',
+    related: ['blog-agent-roles.html', 'Give your reviewer less to read: roles for agents'],
+  },
 );
-const LINKS = { 'shared-space-for-agents-and-humans.md': 'blog-shared-space.html', 'claude-code-memory-in-five-minutes.md': 'blog-claude-code-memory.html', 'typed-graph-for-coders.md': 'blog-typed-graph-for-coders.html', 'code-ontology-in-practice.md': 'blog-code-ontology.html', 'composable-ontologies.md': 'blog-composable-ontologies.html', 'zettelkasten-thinking-machine.md': 'blog-zettelkasten-thinking-machine.html', 'specs-that-know-their-code.md': 'blog-specs-that-know-their-code.html', 'bring-your-own-spec-framework.md': 'blog-spec-frameworks.html', 'one-file-or-a-graph.md': 'blog-one-file-or-a-graph.html', 'explainable-blocks.md': 'blog-explainable-blocks.html', 'declaring-document-elements.md': 'blog-declaring-elements.html', 'team-map-people-and-agents.md': 'blog-team-map.html', 'the-change-loop.md': 'blog-change-loop.html', 'sessions-are-evidence.md': 'blog-session-harvest.html' };
+const LINKS = { 'shared-space-for-agents-and-humans.md': 'blog-shared-space.html', 'claude-code-memory-in-five-minutes.md': 'blog-claude-code-memory.html', 'typed-graph-for-coders.md': 'blog-typed-graph-for-coders.html', 'code-ontology-in-practice.md': 'blog-code-ontology.html', 'composable-ontologies.md': 'blog-composable-ontologies.html', 'zettelkasten-thinking-machine.md': 'blog-zettelkasten-thinking-machine.html', 'specs-that-know-their-code.md': 'blog-specs-that-know-their-code.html', 'bring-your-own-spec-framework.md': 'blog-spec-frameworks.html', 'one-file-or-a-graph.md': 'blog-one-file-or-a-graph.html', 'explainable-blocks.md': 'blog-explainable-blocks.html', 'declaring-document-elements.md': 'blog-declaring-elements.html', 'team-map-people-and-agents.md': 'blog-team-map.html', 'the-change-loop.md': 'blog-change-loop.html', 'sessions-are-evidence.md': 'blog-session-harvest.html', 'roles-for-agents.md': 'blog-agent-roles.html', 'roles-in-the-graph-view.md': 'blog-graph-view-roles.html' };
 const DATE = '6 October 2026';
 
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

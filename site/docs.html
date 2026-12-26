@@ -57,6 +57,7 @@
       <a href="#cli">Commands</a>
       <a href="#github-action">GitHub Action</a>
       <a href="#changes">Changes and review</a>
+      <a href="#roles">Roles</a>
       <a href="#writes">Agent writes</a>
       <a href="#annotations">Annotations</a>
       <a href="#code-layer">Code in the graph</a>
@@ -270,7 +271,7 @@ RETURN me, r, x
         <li><code>$activeFile</code> is the path of the last active Markdown note, so <code>MATCH p = (n {path: $activeFile})-[:knows*1..2]-&gt;(y) RETURN p</code> follows you as you switch notes. It is <code>null</code> until a note has been active.</li>
         <li>Right-click or long-press a node to expand it; double-click or ⌘/Ctrl-click to open its note.</li>
         <li>Select a node or edge to see its properties and where each style came from.</li>
-        <li>When <code>.tg/config.json</code> declares <code>roles</code>, the controls offer each as a filter that leaves only the notes it sees. The view keeps naming the chosen role and how many nodes it hides. An agent behind the role sees sections and requirements instead of notes; check that with <code>tg role show</code>.</li>
+        <li>When <code>.tg/config.json</code> declares <code>roles</code>, the controls offer each as a filter that leaves only the notes it sees. The view keeps naming the chosen role and how many nodes it hides. See <a href="#roles-graph-view">Roles in the Graph view</a>.</li>
       </ul>
       <h3>Node names</h3>
       <p>A node is named after its note's file name. Frontmatter <code>title: Billing spec</code> replaces the file name, in the graph and in queries. Frontmatter <code>subtitle: billing</code> keeps the title and adds to it in the graph only, so <code>specs/billing/spec.md</code> shows as <em>spec — billing</em> instead of one of many <em>spec</em> nodes. OpenSpec accepts frontmatter in <code>spec.md</code> and <code>design.md</code>. A type's <code>visualization.label</code> property still wins over both.</p>
@@ -401,11 +402,71 @@ jobs:
         <tr><td><code>tg impact [&lt;target...&gt;] [--since ref | --staged] [--tests]</code></td><td><strong>After an edit.</strong> For each changed declaration, the requirements and decisions it implements, their scenarios and tests, binding constraints, contradictions and the docs that explain them; for changed docs and specs, the code that points at them; the coverage the diff removes; and the test files to run (<code>--tests</code> prints only those, for a test runner). MCP: <code>tg_impact</code>.</td></tr>
         <tr><td><code>tg drift [--since ref] [--as-of date] [--strict] [--format text|json|sarif]</code></td><td><strong>Over time.</strong> Relations that may no longer hold: code changed after the requirement or decision it implements (<code>stale-intent</code>), a symbol changed after the section that describes it (<code>stale-doc</code>), code implementing a superseded decision, and a <code>-contradicts</code> edge past its <code>until</code> date, month or quarter (<code>contradiction-expired</code>, an error). Once someone has re-read the code, the suggested <code>{reviewed: "fp:…"}</code> on the annotation records the declaration's fingerprint and the warning stays quiet until the code changes again. <code>--since</code> limits warnings to edges the diff touches; expired debt is always reported. A shallow clone skips the edges it cannot judge and says how many. MCP: <code>tg_drift</code>.</td></tr>
         <tr><td><code>tg review --since ref [--approvers logins] [--format text|markdown|json] [--repo-url url] [--head sha] [--max-bytes n] [--as-of date] [--strict]</code></td><td><strong>In the pull request.</strong> One report: requirements and decisions touched with their tests, binding constraints, lost coverage, tests to run, the typed doc edges the diff adds and removes, drift, expired debt and the trace gaps of touched requirements. A <code>decided_by</code> the diff adds must name a person whose handle, the first <code>@login</code> in their section's leading paragraph, is in <code>--approvers</code>. <code>--format markdown</code> is a pull request comment: it starts with <code>&lt;!-- tg:review v1 --&gt;</code>, links to files at <code>--head</code> under <code>--repo-url</code>, escapes doc text so it never pings anyone, and stays under <code>--max-bytes</code> (default 60,000) by cutting the least important parts first. MCP: <code>tg_review</code>, so an agent can review its own branch before opening the pull request.</td></tr>
-        <tr><td><code>tg role list</code><br><code>tg role show &lt;name&gt; [--content [--subject change]]</code><br><code>tg role resolve &lt;marker&gt;</code><br><code>tg role agent &lt;name&gt; [--write]</code></td><td><strong>For a focused reviewer.</strong> A role under <code>roles</code> in <code>.tg/config.json</code> says what one kind of agent or person sees: Cypher queries select it, excluded folders and types cap it. <code>list</code> shows each role's counts and size against its budget, <code>show</code> what it sees and hides, and <code>--content</code> prints the text with links to hidden sections as markers such as <code>hidden:reviewer/3f9a2c1b</code>. <code>--subject</code> adds an active OpenSpec change, whole, as the draft to review; <code>resolve</code> tells you which section a cited marker stands for, and <code>agent</code> makes a Claude Code agent that works behind the role (see <a href="#cli-agents">Agents and hooks</a>). A role focuses its reader and is not access control: whoever can open the files can read what it hides.</td></tr>
+        <tr><td><code>tg role list | show | resolve | agent</code></td><td><strong>For a focused reviewer.</strong> What one kind of agent or person sees of the graph. See <a href="#roles">Roles</a>.</td></tr>
         <tr><td><code>tg trace --html &lt;dir&gt; [--repo-url &lt;url&gt;] [--ref &lt;ref&gt;]</code></td><td>The same trace as a static site for readers without a terminal: coverage per capability, a gaps page and <code>trace.json</code>, with links to the code. No scripts and no outside requests. <a href="trace/">This project's own report</a></td></tr>
         <tr><td><code>tg trace [&lt;capability...&gt;] [--gaps] [--strict]</code></td><td>For each requirement of your <a href="spec-frameworks.html">spec frameworks</a>, the code that implements it, the tests that verify its scenarios and the lat.md files that explain it. MCP: <code>tg_trace</code>.</td></tr>
       </table>
       <p>Exit codes follow the other commands: 0 when nothing fails, 1 on errors (expired debt, an unapproved decision, a requirement the diff leaves without code) or on warnings with <code>--strict</code>, 2 on bad input such as an unknown ref.</p>
+
+      <h2 id="roles">Roles</h2>
+      <p>A role says which part of the graph one kind of reader works from: a security reviewer sees the constraints, a tester sees the requirements it tests. Agents work behind a role through <code>tg</code>, and people choose one as a filter in the Obsidian Graph view. <strong>A role focuses its reader and is not access control</strong>: whoever can open the files can read what it hides.</p>
+      <p>Since 0.45, <code>tg init</code> offers the roles <code>reviewer</code>, <code>security</code> and <code>qa</code> to a project that has none, each with a Claude Code agent. <code>tg init --roles qa</code> adds one by name, and <code>--roles none</code> leaves them out. A role you declared is never changed.</p>
+      <p>Declare your own in <code>.tg/config.json</code>, which is committed with the project:</p>
+<pre>{
+  "roles": {
+    "security": {
+      "purpose": "Check that a change respects every constraint",
+      "select": [
+        "MATCH (c:Constraint) RETURN c",
+        "MATCH (:Constraint)-[:constrains]-&gt;(x) RETURN x"
+      ],
+      "exclude": { "folders": ["lat.md/private"], "types": ["Decision"] },
+      "outside": "marker",
+      "budget": 4000
+    }
+  }
+}</pre>
+      <table>
+        <tr><td style="white-space:nowrap">name</td><td>Lowercase letters, digits and hyphens, starting with a letter.</td></tr>
+        <tr><td style="white-space:nowrap"><code>purpose</code></td><td>Required. What this reader is for, in a sentence. An agent gets it as its instruction.</td></tr>
+        <tr><td style="white-space:nowrap"><code>select</code></td><td>Cypher queries. The role sees everything they return together. Each must return nodes, paths or lists of them, not values such as <code>c.title</code>. Selecting a requirement brings its scenarios; selecting a section does not bring its child sections. Without <code>select</code> the role sees all that <code>exclude</code> leaves.</td></tr>
+        <tr><td style="white-space:nowrap"><code>exclude</code></td><td><code>folders</code> and <code>types</code> the role never sees, whatever <code>select</code> returns. It covers subtypes and everything a hidden node contains.</td></tr>
+        <tr><td style="white-space:nowrap"><code>outside</code></td><td>How hidden content appears. <code>marker</code> (default): its type and an opaque id such as <code>hidden:security/e8505d19</code>. <code>title</code>: its type and title, with excluded content still as a marker. <code>silent</code>: nothing, as if it did not exist.</td></tr>
+        <tr><td style="white-space:nowrap"><code>budget</code></td><td>Estimated tokens, 50 to 20000, default 1500. <code>tg role list</code> warns when the role's text is larger, and <code>tg_context</code> behind the role never returns more.</td></tr>
+      </table>
+      <p>Code is always visible, since a role chooses intent and not code. Two things to watch for:</p>
+      <ul>
+        <li>A comparison with a missing property is never true, so <code>d.status &lt;&gt; 'superseded'</code> also leaves out decisions without a <code>status</code>. Write <code>coalesce(d.status, '') &lt;&gt; 'superseded'</code>.</li>
+        <li>In a docs file, only the sections below the title have the file's type. <code>exclude.types</code> therefore leaves the title and its paragraph visible; exclude the folder to hide those too.</li>
+      </ul>
+      <h3 id="roles-commands">Commands</h3>
+      <table>
+        <tr><td><code>tg role list</code></td><td>Each role with its purpose, what it sees and its size against its budget.</td></tr>
+        <tr><td><code>tg role show &lt;name&gt;</code></td><td>What the role sees, by type, and how much it hides. Check this before an agent uses the role.</td></tr>
+        <tr><td><code>tg role show &lt;name&gt; --content [--subject change]</code></td><td>The text itself, with links to hidden content redacted: a prompt for any model. <code>--subject</code> adds an active OpenSpec change, whole and never redacted, as the draft to review.</td></tr>
+        <tr><td><code>tg role resolve &lt;marker&gt;</code></td><td>The section a marker cited in a review stands for. A renamed section no longer resolves.</td></tr>
+        <tr><td><code>tg role agent &lt;name&gt; [--write]</code></td><td>A Claude Code agent behind the role, printed or written to <code>.claude/agents/tg-&lt;name&gt;.md</code>. A file you changed by hand is kept.</td></tr>
+        <tr><td><code>tg mcp --role &lt;name&gt;</code></td><td>An MCP server for one role.</td></tr>
+      </table>
+      <h3 id="roles-agents">Agents behind a role</h3>
+      <ul>
+        <li><strong>Any MCP client</strong>: <code>tg mcp --role security</code> serves eight read tools (<code>tg_locate</code>, <code>tg_section</code>, <code>tg_refs</code>, <code>tg_search</code>, <code>tg_expand</code>, <code>tg_cypher</code>, <code>tg_context</code>, <code>tg_ontology</code>), and all of them respect the role. It refuses a role without <code>select</code>. The role is read once, at the start, so restart the server after you edit it; docs and code are read at each call. The server does not limit the client's own file tools.</li>
+        <li><strong>Claude Code</strong>: <code>tg role agent security --write</code> writes a subagent with that server, <code>Read</code>, <code>Grep</code> and <code>Glob</code>, and without <code>CLAUDE.md</code>. A hook blocks the file tools on docs, specs, notes and excluded folders, and leaves source code and the files of the change under review readable. It needs Claude Code 2.1.271 or later, <code>tg</code> on the <code>PATH</code> and a trusted folder. In an untrusted folder the agent has neither its tools nor the hook, and its instructions tell it to stop.</li>
+        <li><strong>What it learns about hidden content</strong>: with <code>marker</code>, search counts the hidden matches by type, <code>tg_context</code> lists a hidden decision that binds the code as a marker, and <code>tg_cypher</code> counts hidden nodes but gives no title or text. With <code>silent</code> all of these act as if the content did not exist.</li>
+      </ul>
+      <h3 id="roles-graph-view">Roles in the Graph view</h3>
+      <p>In Obsidian, open the Graph view and its <strong>Graph controls</strong> (the gear). The <strong>Role</strong> section lists each role with the number of notes it sees in the vault, and <strong>Everything</strong>. A role you choose removes the nodes it does not see and their edges.</p>
+      <ul>
+        <li>A line above the graph names the role and how many nodes of the view it hides, also with the controls closed, and has a link back to everything.</li>
+        <li>The followed note always stays, marked as outside the role when it is.</li>
+        <li>The role applies before the <strong>Node types</strong> filters, and expanding a node adds only neighbors the role sees. A query that returns a table is shown whole, with a notice.</li>
+        <li>The choice lasts while the view is open and is not saved.</li>
+        <li>A role that is broken or takes longer than a second is listed as unavailable with the reason. If the chosen role stops working, the view shows only the followed note and never falls back to everything.</li>
+      </ul>
+      <p>The view filters whole notes, while an agent sees sections, requirements and scenarios. A role that selects requirements can show 0 notes here and still work for an agent; check that with <code>tg role show</code>.</p>
+      <h3 id="roles-check">When a role is wrong</h3>
+      <p>An unknown or invalid key makes the whole role unusable, and no command falls back to showing everything. <code>tg ontology check</code> reports a broken role (<code>role-invalid</code>), a type or edge type that nothing declares (<code>role-unknown-name</code>) and a role that sees nothing (<code>role-empty</code>), unless one of its queries selects a type the project has nothing of yet.</p>
+      <p>Guides: <a href="blog-agent-roles.html">Give your reviewer less to read</a> for agents, and <a href="blog-graph-view-roles.html">One graph, several readers</a> for the Graph view.</p>
 
       <h2 id="writes">Agent writes</h2>
       <p><code>tg record</code> adds a typed section and <code>tg link</code> one typed edge line to the lat.md docs. Both print a diff and a SHA-256 base per file and write nothing; <code>--write --base &lt;hash&gt;</code> writes, and refuses a file that changed since the dry run. Before anything is written the project is checked with the edit in place, like <code>tg check</code> and <code>tg ontology check</code>, and a finding the original did not have aborts the write. Writes only add lines, inside the docs folder, never in <code>Types/</code> or <code>Templates/</code>, through a temporary file renamed into place.</p>
@@ -447,8 +508,8 @@ jobs:
           Docs live in <code>lat.md/</code> (compatible with the <code>lat</code> command) or <code>tg.md/</code>. An existing <code>lat.md/</code> is always used; in a project with neither, <code>tg init</code> asks which to create, or takes <code>--docs lat.md|tg.md</code>, and every command, hook and installed instruction then uses that folder. An existing lat.md block is replaced only with <code>--migrate</code>, which also swaps the <code>lat hook</code> commands and the <code>lat</code> MCP entry. <code>--no-openspec</code>, <code>--no-ontology</code> and <code>--skills-only</code> still work.</li>
         <li><code>tg hook claude UserPromptSubmit|Stop</code> and <code>tg hook cursor stop</code> are called by the agent. The prompt hook reminds it to search first, expands <code>[[refs]]</code> in your prompt and adds the top lexical hits. The stop hook blocks finishing when <code>tg check</code> fails or five or more code lines changed with little change in <code>lat.md/</code>. Hooks always exit 0.</li>
         <li><code>tg mcp [--proposed-by target]</code> serves over stdio the read-only tools <code>tg_locate</code>, <code>tg_section</code>, <code>tg_search</code>, <code>tg_expand</code>, <code>tg_check</code>, <code>tg_refs</code>, <code>tg_cypher</code>, <code>tg_edges</code>, <code>tg_ontology</code> and <code>tg_trace</code>; <code>tg_context</code>, <code>tg_impact</code>, <code>tg_drift</code> and <code>tg_review</code>, which also publish an output schema; and the write tools <code>tg_record</code> and <code>tg_link</code>, which are dry runs unless called with <code>apply</code> (see <a href="#writes">Agent writes</a>). Register it with <code>claude mcp add tg -- tg mcp</code>.</li>
-        <li><code>tg mcp --role &lt;name&gt;</code> serves only what a role of <code>.tg/config.json</code> sees, with eight read tools: <code>tg_locate</code>, <code>tg_section</code>, <code>tg_refs</code>, <code>tg_search</code>, <code>tg_expand</code>, <code>tg_cypher</code>, <code>tg_context</code> and <code>tg_ontology</code>. The role needs a <code>select</code>. Hidden content appears as a marker, a title or not at all, as the role's <code>outside</code> says.</li>
-        <li><code>tg role agent &lt;name&gt; --write</code> writes <code>.claude/agents/tg-&lt;name&gt;.md</code>, a Claude Code agent with <code>Read</code>, <code>Grep</code>, <code>Glob</code> and that server only. A hook keeps its file tools off docs, specs and the folders the role excludes, except the files of the OpenSpec change under review. It needs Claude Code 2.1.271 or later and a trusted folder. A role is not access control: an agent with other tools can still open the files.</li>
+        <li><code>tg mcp --role &lt;name&gt;</code> serves only what a role of <code>.tg/config.json</code> sees, with eight read tools: <code>tg_locate</code>, <code>tg_section</code>, <code>tg_refs</code>, <code>tg_search</code>, <code>tg_expand</code>, <code>tg_cypher</code>, <code>tg_context</code> and <code>tg_ontology</code>. The role needs a <code>select</code>. See <a href="#roles">Roles</a>.</li>
+        <li><code>tg role agent &lt;name&gt; --write</code> writes <code>.claude/agents/tg-&lt;name&gt;.md</code>, a Claude Code agent with <code>Read</code>, <code>Grep</code>, <code>Glob</code> and that server only. A hook keeps its file tools off docs, specs and the folders the role excludes, except the files of the OpenSpec change under review. It needs Claude Code 2.1.271 or later and a trusted folder. See <a href="#roles-agents">Agents behind a role</a>.</li>
       </ul>
 
       <h2 id="export">Export and import</h2>

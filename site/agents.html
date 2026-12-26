@@ -223,10 +223,12 @@ Nothing blocks, 3 warnings since b500a02</pre>
           <div class="card"><div class="icon">→</div><h3>Context before code</h3><p><code>tg context</code> puts the must-constraints first and cites every item with a file and line, cut to a token budget. Quoted docs are marked as documentation, not instructions.</p></div>
           <div class="card"><div class="icon">≈</div><h3>Drift you can clear</h3><p><code>tg drift</code> flags code that moved on after its intent. Once re-read, a <code>reviewed</code> fingerprint on the annotation keeps it quiet until the code changes again; expired <code>-contradicts</code> debt is an error.</p></div>
           <div class="card"><div class="icon">✓</div><h3>One comment per pull request</h3><p><code>tg review --format markdown</code> is the comment: intent touched, lost coverage, tests to run, doc edges and trace gaps, under GitHub's size limit and safe to post.</p></div>
+          <div class="card"><div class="icon">◐</div><h3>A reviewer with one job</h3><p>A <a href="docs.html#roles">role</a> gives an agent only the intent its job needs, such as the constraints. In our 27 test reviews, agents found as many flaws from 5% of the text. <a href="blog-agent-roles.html">How it works</a>.</p></div>
         </div>
         <div class="buttons" style="margin-top:28px">
           <a class="btn primary" href="docs.html#changes">Docs: changes, drift and review →</a>
           <a class="btn" href="docs.html#writes">Agent writes</a>
+          <a class="btn" href="docs.html#roles">Roles</a>
         </div>
       </div>
     </section>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roles for Agents</title>
+  <meta name="description" content="A role in .tg/config.json says which part of your docs one kind of agent works from. How to declare one, how to put a Claude Code agent behind it, and what 27 test reviews did and did not show.">
+  <meta property="og:title" content="Give your reviewer less to read">
+  <meta property="og:description" content="A role in .tg/config.json says which part of your docs one kind of agent works from. How to declare one, how to put a Claude Code agent behind it, and what 27 test reviews did and did not show.">
+  <meta property="og:image" content="https://typedgraph.org/assets/og.png">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="assets/logo.svg" alt="">Typed Graph</a>
+      <nav class="nav">
+        <a href="./">Home</a>
+        <a href="agents.html">Agents</a>
+        <a href="obsidian.html">Obsidian</a>
+        <a href="teams.html">Teams</a>
+        <a href="docs.html">Docs</a>
+        <a href="demo.html">Demo</a>
+        <a href="example.html">Example</a>
+        <a href="ontologies.html">Ontologies</a>
+        <a href="blog.html" class="active">Blog</a>
+        <a href="https://github.com/Volland/typedgraph">GitHub</a>
+        <button class="theme-toggle" aria-label="Toggle theme">☾</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap post">
+    <div class="meta"><a href="blog.html">Blog</a> · 26 December 2026 · Volodymyr Pavlyshyn</div>
+    <h1>Give your reviewer less to read</h1>
+    <p class="standfirst">A role in <code>.tg/config.json</code> says which part of your docs one kind of agent works from. A security reviewer gets the constraints and the requirements still pending, not the whole folder. How to declare one, how to put a Claude Code agent behind it, and what 27 test reviews did and did not show. The output below is from tg 0.43.0 on a small auth project, shortened where you see <code>…</code>.</p>
+
+<h2>Every agent reads everything</h2>
+<p>A project that writes down its intent ends up with a lot of it. The docs and specs that surround one change in the Typed Graph repository come to between 28,000 and 48,000 tokens. An agent that writes code can use much of that. A reviewer with one question, such as &quot;does this design break a rule we cannot change?&quot;, needs a few pages.</p>
+<p>You can tell the reviewer in its prompt which files to read. That works until someone adds a file, moves a section or forgets to update the prompt. The graph already knows which sections are constraints and which requirements are pending, so let it choose.</p>
+<p>That is a role: a named reader with a purpose and a rule for what it sees.</p>
+<h2>Declare a role</h2>
+<p>The example project has two constraints, three decisions and an OpenSpec change called <code>add-remember-me</code> that is waiting for review. Roles live in <code>.tg/config.json</code>, which is committed, so the whole team has the same ones. Since 0.45 <code>tg init</code> can put three general roles there (see &quot;Roles to start with&quot; below); this one is written by hand for one question:</p>
+<pre>{
+  &quot;roles&quot;: {
+    &quot;security&quot;: {
+      &quot;purpose&quot;: &quot;Check that a change respects every constraint&quot;,
+      &quot;select&quot;: [
+        &quot;MATCH (c:Constraint) RETURN c&quot;,
+        &quot;MATCH (r:Requirement) WHERE r.status = 'pending' RETURN r&quot;
+      ],
+      &quot;exclude&quot;: { &quot;types&quot;: [&quot;Decision&quot;] },
+      &quot;budget&quot;: 4000
+    }
+  }
+}</pre>
+<p>Queries select and rules cap. <code>select</code> is a list of Cypher queries, and the role sees everything they return together. <code>exclude</code> names folders and types the role never sees, whatever the queries say. Only <code>purpose</code> is required.</p>
+<p>Why Cypher and not a list of folders? Because a query can follow an edge. &quot;Every constraint, and whatever a constraint binds&quot; is one more line, and no folder list can say it:</p>
+<pre>MATCH (:Constraint)-[:constrains]-&gt;(x) RETURN x</pre>
+<p>A section you add next month is covered without touching the role, as long as it has a type.</p>
+<h2>See what it sees</h2>
+<pre>$ tg role list
+security  Check that a change respects every constraint
+  sees 2 sections, 1 requirement, 1 scenario; about 280 tokens, budget 4000
+
+$ tg role show security
+Role security: Check that a change respects every constraint
+Sees 2 sections, 1 requirement, 1 scenario; about 280 tokens, budget 4000
+
+Constraint (2)
+  lat.md/constraints#Constraints#Session limit
+  lat.md/constraints#Constraints#No tokens in logs
+
+Requirement (1)
+  openspec:auth#Remember me
+
+Scenario (1)
+  openspec:auth#Remember me#Next morning
+
+Hidden, shown as markers:
+  Decision: 3
+  Requirement: 1
+  Scenario: 1
+  Section: 12
+…</pre>
+<p>Read this list before you give the role to an agent. A role that leaves out the one section that matters can produce a confident review with a hole in it, and the review may not tell you so.</p>
+<p>Add <code>--content</code> to print the text itself. Here a visible constraint links to a hidden decision:</p>
+<pre>$ tg role show security --content
+…
+- Constraint: lat.md/constraints#Constraints#Session limit — lat.md/constraints.md:9
+## Session limit
+
+A stolen credential must stop working within 15 minutes.
+
+- constrains:: hidden:security/e8505d19 (Decision) {strength: must}
+…</pre>
+<p>The link became a <strong>marker</strong>. The reader learns that a decision exists and that this constraint binds it, but not what it says. If a review cites the marker, you can look it up:</p>
+<pre>$ tg role resolve hidden:security/e8505d19
+lat.md/decisions#Decisions#Short-lived access tokens  (Decision)  lat.md/decisions.md:8</pre>
+<p>Set <code>outside</code> to change this. <code>marker</code> is the default, <code>title</code> shows the type and title of hidden sections, and <code>silent</code> says nothing about them.</p>
+<h2>Put an agent behind it</h2>
+<h3>Claude Code: a subagent</h3>
+<pre>tg role agent security --write</pre>
+<p>This writes <code>.claude/agents/tg-security.md</code>. In Claude Code, ask for a review by name: <em>&quot;Have tg-security review the change add-remember-me.&quot;</em> The agent gets four things:</p>
+<ul>
+<li><strong>The role&#39;s own MCP server.</strong> It has eight read tools, and all of them answer from what the role sees.</li>
+<li><strong><code>Read</code>, <code>Grep</code> and <code>Glob</code> for source code and the draft.</strong> A hook blocks them on docs, specs and the folders the role excludes. The draft itself, the files of the change under review, is always readable.</li>
+<li><strong>No <code>CLAUDE.md</code>.</strong> Project instructions often name the very decisions a role leaves out.</li>
+<li><strong>An instruction to stop if its tools are missing</strong>, rather than review from nothing.</li>
+</ul>
+<p>When it reaches for a doc directly, the hook sends it back to the graph:</p>
+<pre>Read is blocked on docs, specs, notes and the folders the role excludes; use tg_section, tg_search or tg_context instead. …</pre>
+<p>You need Claude Code 2.1.271 or later, <code>tg</code> on your <code>PATH</code>, and a folder you have trusted in Claude Code. In an untrusted folder the agent starts without its tools and without the hook.</p>
+<h3>Any other MCP client</h3>
+<pre>tg mcp --role security</pre>
+<p>Every tool of this server respects the role. A search returns what is visible and counts what is not:</p>
+<pre>Section: [[lat.md/constraints#Constraints#No tokens in logs]] (lexical match)
+…
+2 Decisions matched and are hidden
+1 Requirement matched and is hidden</pre>
+<p><code>tg_context</code> still walks the whole graph. Ask what binds <code>refresh</code> in <code>src/session.ts</code> and you get both constraints, plus a marker for the decision that function implements. The agent knows it is missing something, and can say so.</p>
+<p>The file guard exists only for Claude Code. In another client, limit the agent&#39;s file tools yourself, or it can read around the role.</p>
+<h3>No MCP at all</h3>
+<pre>tg role show security --content --subject add-remember-me</pre>
+<p>This prints one prompt: what the role sees, then the whole draft exactly as written. Pipe it to any model. The example draft has these two lines:</p>
+<pre>1. With &quot;Remember me&quot;, the access token lives for 24 hours.
+2. The refresh endpoint logs the token it replaced, for support.</pre>
+<p>Both break a constraint printed a few lines above them, one the 15-minute limit and the other the ban on tokens in logs. The constraints take 166 tokens and the draft 213. That is the whole reading list.</p>
+<h2>Does it work? What we measured</h2>
+<p>We had two ideas about why roles might help, and tested them apart before building the server.</p>
+<ul>
+<li><strong>Hiding:</strong> a reviewer who does not see earlier decisions is less swayed by them, and finds more flaws.</li>
+<li><strong>Selecting:</strong> a reviewer who sees only what matters finds as many flaws from far less text.</li>
+</ul>
+<p>We took three archived changes, planted three flaws in each, and had each reviewed three times with all docs, three times with decisions hidden and three times with a selection. That makes 27 reviews. The pass rules were committed before the first run, and the scorer did not know which review was which.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>All docs</th>
+<th>Decisions hidden</th>
+<th>Selected</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Planted flaws found, of 27</td>
+<td>18</td>
+<td>19</td>
+<td>19</td>
+</tr>
+<tr>
+<td>Tokens of docs, three drafts</td>
+<td>115,913</td>
+<td>47,171</td>
+<td>5,287</td>
+</tr>
+</tbody></table>
+<p><strong>Selecting passed.</strong> Reviewers found as many flaws from about 5% of the text.</p>
+<p><strong>Hiding did not.</strong> One more flaw is noise, and our rule asked for four. So <code>tg mcp --role</code> refuses a role without a <code>select</code>:</p>
+<pre>role &quot;reader&quot; has no &quot;select&quot;: a role needs one to be served, since hiding alone did not make reviews better. tg role show works for it</pre>
+<p>Take this for what it is. It was 27 reviews by one model with one scorer, and every version found the same seven of the nine flaws in all of its runs or in none. It shows that leaving text out did not hurt here, not that it makes reviews better. And every reviewer saw the constraint that a flaw broke. A role that leaves out the wrong section is a risk we did not measure. The <a href="https://github.com/Volland/typedgraph/blob/main/docs/research/roles-experiment.md">protocol, the numbers and their limits</a> are in the repository.</p>
+<p>What you can count on is the saving: a review that reads 5% of the docs costs less, and you can run several with different purposes.</p>
+<h2>A role is not access control</h2>
+<p>A role decides what a reader works from, not what it is allowed to know. Anyone who can open the files can read what a role hides, and so can an agent with a shell. Even behind the guard, a comment in the source code can name a hidden decision. If something must stay secret from an agent, keep it out of the repository the agent runs in.</p>
+<h2>When a role is wrong</h2>
+<p>A filter that fails quietly is worse than none, so a role fails loudly.</p>
+<ul>
+<li><strong>A typo breaks the whole role.</strong> Write <code>exlude</code> and the role cannot be used at all: <code>unknown key &quot;exlude&quot;</code>. Ignoring the key would show more than you meant.</li>
+<li><strong>A renamed type is caught.</strong> <code>tg ontology check</code> reports <code>role &quot;security&quot; names the type &#39;Constrain&#39; … did you mean &#39;Constraint&#39;?</code>, and also a role that sees nothing. A role that waits for a type your project has nothing of yet is fine (since 0.45).</li>
+<li><strong>A role that is too big says so.</strong> <code>tg role list</code> marks a role whose text is larger than its budget.</li>
+</ul>
+<p>One trap is ordinary Cypher. <code>WHERE d.status &lt;&gt; &#39;superseded&#39;</code> also drops every decision with no <code>status</code>, because comparing with a missing value is never true. Write <code>coalesce(d.status, &#39;&#39;) &lt;&gt; &#39;superseded&#39;</code> to keep them.</p>
+<h2>Roles to start with</h2>
+<p>Since 0.45, <code>tg init</code> offers three roles for a project that has none: <code>reviewer</code>, <code>security</code> and <code>qa</code>. It writes a Claude Code agent for each, and <code>tg init --roles qa</code> adds a single one. They select and hide nothing on purpose, because hiding did not pay off in our test. Treat them as a start and narrow them to your project, as in these two.</p>
+<p><strong>A security reviewer</strong> that sees the constraints and everything they bind:</p>
+<pre>&quot;security&quot;: {
+  &quot;purpose&quot;: &quot;Check changes against the rules nobody here can change&quot;,
+  &quot;select&quot;: [
+    &quot;MATCH (c:Constraint) RETURN c&quot;,
+    &quot;MATCH (:Constraint)-[:constrains]-&gt;(x) RETURN x&quot;
+  ],
+  &quot;budget&quot;: 12000
+}</pre>
+<p><strong>A tester</strong> that sees the requirements of the part it tests. Selecting a requirement brings its scenarios along:</p>
+<pre>&quot;qa&quot;: {
+  &quot;purpose&quot;: &quot;Test sign-in against its requirements and their scenarios&quot;,
+  &quot;select&quot;: [&quot;MATCH (r:Requirement) WHERE r.capability = 'auth' RETURN r&quot;],
+  &quot;budget&quot;: 20000
+}</pre>
+<p>Start with one role and one question. If you cannot write its purpose in a sentence, it is probably two roles.</p>
+<h2>Try it</h2>
+<pre>npm install -g @typedgraph/cli      # 0.42 or later
+tg init --roles security            # 0.45 or later; or write &quot;roles&quot; in .tg/config.json yourself
+tg role list
+tg role show security
+tg role agent security --write</pre>
+<p>People can use the same roles: Obsidian&#39;s Typed Graph view offers them as filters, which is the subject of <a href="blog-graph-view-roles.html">One graph, several readers</a>. Every key and command is in the <a href="docs.html#roles">roles reference</a>.</p>
+
+    <div class="next">Related: <a href="blog-graph-view-roles.html">One graph, several readers: roles in the Graph view →</a></div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Typed Graph · MIT · by Volodymyr Pavlyshyn. Not affiliated with Obsidian, LadybugDB or lat.md.</span>
+      <span><a href="docs.html">Docs</a> · <a href="blog.html">Blog</a> · <a href="https://github.com/Volland/typedgraph">GitHub</a> · <a href="https://bsky.app/profile/typedgraph.org" rel="me">Bluesky</a> · <a href="https://fosstodon.org/@vpavlyshyn" rel="me">Mastodon</a> · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="agb.html">AGB</a></span>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>
