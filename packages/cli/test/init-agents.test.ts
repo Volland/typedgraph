@@ -166,7 +166,7 @@ it('offers the parts as a checklist with every part ticked', async () => {
   const dir = project();
   const r = await tg(dir, ['init'], { pick: { 'What to set up or update': ['skills'] }, answers: [''] });
   const shown = r.shown['What to set up or update']!;
-  expect(shown.map((i) => i.id)).toEqual(['instructions', 'hooks', 'skills', 'specs', 'ontology']);
+  expect(shown.map((i) => i.id)).toEqual(['instructions', 'hooks', 'skills', 'specs', 'ontology', 'roles']);
   expect(shown.every((i) => i.checked)).toBe(true);
   expect(existsSync(join(dir, '.claude/skills/tg-docs/SKILL.md'))).toBe(true);
   expect(existsSync(join(dir, 'CLAUDE.md'))).toBe(false);

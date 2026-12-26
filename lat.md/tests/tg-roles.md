@@ -206,6 +206,10 @@ Declared type aliases and inverse edge names are known.
 
 A role that sees nothing is `role-empty` and a broken one `role-invalid`, and `--ignore` leaves either out.
 
+### Nothing of the type yet
+
+A role that selects scenarios in a project without any is not reported as empty.
+
 ## Limited graph
 
 The graph `tg_cypher` queries behind a role.

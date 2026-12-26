@@ -143,7 +143,7 @@ describe('init and upgrade', () => {
   // @tg: verifies:: [[openspec:tg-agent-integration#Schema folder choice#Init into another folder]]
   it('init --schema-folder writes the ontology there, names it in the instructions and records it in .tg/config.json', async () => {
     const dir = project({});
-    const r = await tg(dir, ['init', '--yes', '--agent', 'claude', '--spec', 'adr', '--schema-folder', 'Ontology', '--no-update-check']);
+    const r = await tg(dir, ['init', '--yes', '--agent', 'claude', '--spec', 'adr', '--roles', 'none', '--schema-folder', 'Ontology', '--no-update-check']);
     expect(r.code).toBe(0);
     for (const f of ['code-types.md', 'core-types.md', 'spec-types.md']) expect(existsSync(join(dir, 'Ontology', f)), f).toBe(true);
     expect(existsSync(join(dir, 'Types'))).toBe(false);
@@ -157,7 +157,7 @@ describe('init and upgrade', () => {
     expect((await tg(dir, ['ontology', 'check'])).code).toBe(0);
 
     // The recorded folder carries over: a second init and an upgrade change nothing and never create Types/.
-    expect((await tg(dir, ['init', '--yes', '--agent', 'claude', '--spec', 'adr', '--no-update-check'])).out).toContain('already set up');
+    expect((await tg(dir, ['init', '--yes', '--agent', 'claude', '--spec', 'adr', '--roles', 'none', '--no-update-check'])).out).toContain('already set up');
     const up = await tg(dir, ['upgrade', '--yes', '--json', '--no-update-check']);
     expect(JSON.parse(up.out)).toMatchObject({ changes: [], setup: { schemaFolder: 'Ontology/' } });
     expect(existsSync(join(dir, 'Types'))).toBe(false);
@@ -168,13 +168,13 @@ describe('init and upgrade', () => {
   // @tg: verifies:: [[openspec:tg-agent-integration#Schema folder choice#Default folder writes no config]]
   it('init without the flag, or with the default folder, writes no .tg/config.json; a new value keeps other keys', async () => {
     const plain = project({});
-    await tg(plain, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--no-update-check']);
+    await tg(plain, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--roles', 'none', '--no-update-check']);
     expect(existsSync(join(plain, '.tg'))).toBe(false);
-    await tg(plain, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--schema-folder', 'Types', '--no-update-check']);
+    await tg(plain, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--roles', 'none', '--schema-folder', 'Types', '--no-update-check']);
     expect(existsSync(join(plain, '.tg'))).toBe(false);
 
     const kept = project({ '.tg/config.json': '{\n  "notes": ["book/**/*.adoc"],\n  "schemaFolder": "Ontology"\n}\n' });
-    await tg(kept, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--schema-folder', 'Schemas', '--no-update-check']);
+    await tg(kept, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--roles', 'none', '--schema-folder', 'Schemas', '--no-update-check']);
     expect(JSON.parse(read(kept, '.tg/config.json'))).toEqual({ notes: ['book/**/*.adoc'], schemaFolder: 'Schemas' });
     expect(existsSync(join(kept, 'Schemas/code-types.md'))).toBe(true);
   });
@@ -184,14 +184,14 @@ describe('init and upgrade', () => {
   // @tg: verifies:: [[openspec:tg-agent-integration#Schema folder choice#Upgrade follows the folder]]
   it('upgrade refreshes the ontology in the configured folder and records a folder given with the flag', async () => {
     const dir = project({});
-    await tg(dir, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--schema-folder', 'Ontology', '--no-update-check']);
+    await tg(dir, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--roles', 'none', '--schema-folder', 'Ontology', '--no-update-check']);
     // An older core is replaced in the folder it lives in.
     writeFileSync(join(dir, 'Ontology/core-types.md'), '---\nedgeTypes: {}\n---\n# Core\n\nOld.\n');
     const up = await tg(dir, ['upgrade', '--yes', '--json', '--no-update-check']);
     expect(JSON.parse(up.out).changes).toEqual([{ path: 'Ontology/core-types.md', created: false }]);
 
     const moved = project({});
-    await tg(moved, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--no-update-check']);
+    await tg(moved, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--roles', 'none', '--no-update-check']);
     const r = await tg(moved, ['upgrade', '--yes', '--json', '--schema-folder', 'Ontology', '--no-update-check']);
     const paths = JSON.parse(r.out).changes.map((c: { path: string }) => c.path);
     expect(paths).toContain('.tg/config.json');
@@ -241,7 +241,7 @@ describe('templates folder', () => {
   // @tg: verifies:: [[openspec:tg-agent-integration#Templates folder choice#Init writes templates into another folder]]
   it('init --templates-folder writes the type templates there, links them from the schema and records the folder', async () => {
     const dir = project({});
-    const r = await tg(dir, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--templates-folder', 'Blueprints', '--no-update-check']);
+    const r = await tg(dir, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--roles', 'none', '--templates-folder', 'Blueprints', '--no-update-check']);
     expect(r.code).toBe(0);
     for (const t of ['Decision', 'Requirement', 'Scenario', 'Constraint', 'Concept', 'Change']) expect(existsSync(join(dir, 'Blueprints', `${t}.md`)), t).toBe(true);
     expect(existsSync(join(dir, 'Templates'))).toBe(false);
@@ -252,14 +252,14 @@ describe('templates folder', () => {
     expect((await tg(dir, ['ontology', 'check'])).code).toBe(0);
 
     // The recorded folder carries over: a second init and an upgrade change nothing and never create Templates/.
-    expect((await tg(dir, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--no-update-check'])).out).toContain('already set up');
+    expect((await tg(dir, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--roles', 'none', '--no-update-check'])).out).toContain('already set up');
     const up = await tg(dir, ['upgrade', '--yes', '--json', '--no-update-check']);
     expect(JSON.parse(up.out)).toMatchObject({ changes: [], setup: { templatesFolder: 'Blueprints/' } });
     expect(existsSync(join(dir, 'Templates'))).toBe(false);
 
     // Without the flag, or with the default folder, no config is written.
     const plain = project({});
-    await tg(plain, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--templates-folder', 'Templates', '--no-update-check']);
+    await tg(plain, ['init', '--yes', '--agent', 'claude', '--spec', 'none', '--roles', 'none', '--templates-folder', 'Templates', '--no-update-check']);
     expect(existsSync(join(plain, '.tg'))).toBe(false);
   });
 });

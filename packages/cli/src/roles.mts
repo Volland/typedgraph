@@ -453,11 +453,14 @@ export function roleFindings(project: Project, set: SchemaSet): RoleFinding[] {
   // Without an ontology no name can be judged; `missing-ontology` already says so.
   const judged = set.schemas.size + set.edgeTypes.size > 0;
   const roles = new ProjectRoles(project);
+  const nodes = [...roles.graph.nodes()];
   for (const [name, role] of declared.roles) {
     const used = { types: new Set(role.exclude?.types ?? []), edgeTypes: new Set<string>() };
+    const selected: string[][] = [];
     for (const q of role.select ?? []) {
       try {
         const names = queryNames(parseQuery(q));
+        selected.push(names.labels);
         names.labels.forEach((l) => used.types.add(l));
         names.edgeTypes.forEach((t) => used.edgeTypes.add(t));
       } catch (e) {
@@ -474,7 +477,9 @@ export function roleFindings(project: Project, set: SchemaSet): RoleFinding[] {
     unknown('type', used.types, types);
     unknown('edge type', used.edgeTypes, edgeTypes);
     try {
-      if (!roles.view(name, role).visible.length) out.push({ kind: 'role-empty', message: `role "${name}" sees no section, requirement or scenario; check its select and exclude` });
+      // A query for a type the project has nothing of yet explains an empty role, as in a project `tg init` just set up.
+      const waiting = selected.some((labels) => labels.length > 0 && !nodes.some((n) => labels.some((l) => n.labels.includes(l))));
+      if (!roles.view(name, role).visible.length && !waiting) out.push({ kind: 'role-empty', message: `role "${name}" sees no section, requirement or scenario; check its select and exclude` });
     } catch (e) {
       if (!(e instanceof RoleInputError)) throw e;
       out.push({ kind: 'role-invalid', message: e.message });

@@ -307,6 +307,17 @@ describe('Framework install', () => {
     expect(r.out).toContain('openspec init --tools claude');
     expect(existsSync(join(dir, 'CLAUDE.md'))).toBe(false);
   });
+
+  // @lat: [[tests/spec-frameworks#Framework install#Nothing else to write]]
+  // @tg: verifies:: [[openspec:spec-frameworks#Framework install#Nothing else to write]] {level: integration}
+  it('says a chosen framework is missing when no file would change', async () => {
+    for (const extra of [[], ['--dry-run']]) {
+      const r = await tg(project(), ['init', '--only', 'specs', '--spec', 'openspec', ...extra], { path: bin('openspec') });
+      expect(r.out).toContain('OpenSpec is not set up here');
+      expect(r.out).toContain('openspec init --tools claude');
+      expect(r.out).not.toContain('already set up');
+    }
+  });
 });
 
 describe('Framework skill patching', () => {

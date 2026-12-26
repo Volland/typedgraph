@@ -195,6 +195,10 @@ With `--install-spec` and only `uvx` on PATH, Spec Kit is installed with a one-o
 
 A dry run runs and writes nothing and prints the command.
 
+### Nothing else to write
+
+With `--only specs` and no file to change, the note that OpenSpec is not set up is still printed, and the project is not called already set up.
+
 ## Framework skill patching
 
 tg blocks in other frameworks' skills and commands.
