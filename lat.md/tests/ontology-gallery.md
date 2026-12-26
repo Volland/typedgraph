@@ -33,7 +33,7 @@ A lesson without a review, an unknown stage and a `grows_into` edge on a note wi
 
 ## Technical book shows unsettled work
 
-The techbook examples answer an editor's questions: a clean review still names its chapter, an accepted major finding stays unsettled, and a borrowed figure without permission is listed.
+The techbook examples answer an editor's questions: a clean review still names its chapter, an accepted major finding stays unsettled, a borrowed figure without permission is listed, and ideas name the words to avoid.
 
 Unknown origins, permissions and finding statuses are reported.
 

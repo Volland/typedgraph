@@ -207,6 +207,8 @@ describe('ontology gallery', () => {
     expect(ask('Which chapters has nobody read as the primary audience?')).toEqual([]);
     expect(ask('What may we not print yet?')).toEqual([['The lost reply', 'Idempotence Is Not a Medical Condition', 'requested']]);
     expect(ask('Which claims have no source?')).toEqual([]);
+    expect(ask('Which exercises have no solution?')).toEqual([]);
+    expect(ask('Which words does the book avoid, and what does it say instead?')).toEqual([['Idempotent consumer', ['duplicate-safe consumer', 'exactly-once consumer']]]);
 
     const md = (path: string, yaml: string, body = ''): NoteInput => ({ path: `Examples/${path}.md`, text: `---\n${yaml}\n---\n${body}`, frontmatter: parseYaml(yaml) as Record<string, unknown> });
     const found = (n: NoteInput) => check([...notes, n]).diagnostics.filter((d) => d.startsWith(n.path));

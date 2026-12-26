@@ -56,8 +56,8 @@ The techbook ontology SHALL build on `manuscript` and `zettelkasten`, SHALL type
 - **THEN** its chapters come back in reading order with their stage, the permanent note leads to the chapter it grew into, and the lesson leads to the agent whose review taught it
 
 #### Scenario: Unsettled work of an editor
-- **WHEN** the example book is asked for reviews without findings, unsettled major findings and borrowed material without permission
-- **THEN** the clean technical review of chapter 1, the accepted finding in chapter 2 and the figure with a requested permission come back
+- **WHEN** the example book is asked for reviews without findings, unsettled major findings borrowed material without permission, exercises without a solution and the words to avoid
+- **THEN** the clean technical review of chapter 1, the accepted finding in chapter 2 the figure with a requested permission and the avoided words of an idea come back, and no exercise does
 
 ### Requirement: OKF ontology exports conformant
 The example notes of the `okf` ontology SHALL export as an Open Knowledge Format bundle that passes the conformance check, with typed edges kept as prose using bundle-absolute links.

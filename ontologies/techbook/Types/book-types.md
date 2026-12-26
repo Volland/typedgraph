@@ -74,6 +74,7 @@ schemas:
       region: text
       run: text
       expected: text
+      tested_with: {kind: list, description: "The versions the code last ran with, such as Python 3.13, because printed code ages."}
       status: {values: [unchecked, passing, failing], default: unchecked}
       checked: date
     edges:
@@ -100,6 +101,7 @@ schemas:
     template: "[[Templates/Exercise]]"
     properties:
       difficulty: {values: [easy, medium, hard], default: medium}
+      solution: {kind: text, description: "The file with the solution, with #region for a part of it. Empty means the book gives none."}
     edges:
       appears_in: {target: Chapter, required: true}
       exercises: Idea

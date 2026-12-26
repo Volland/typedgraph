@@ -5,6 +5,7 @@ source: code/ch02/consumer.py
 region: seen-table
 run: python code/ch02/consumer.py
 expected: code/ch02/consumer.out
+tested_with: [Python 3.13, SQLite 3.46]
 status: passing
 checked: 2026-12-07
 ---

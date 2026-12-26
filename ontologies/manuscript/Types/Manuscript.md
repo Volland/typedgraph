@@ -50,6 +50,7 @@ schemas:
     template: "[[Templates/Idea]]"
     properties:
       aliases: list
+      avoid: {kind: list, description: "Words the book does not use for this idea, so an editor can check that one thing keeps one name."}
     edges:
       broader: Idea
     visualization: {color: "#f59e0b", shape: ellipse, icon: lightbulb}

@@ -12,7 +12,7 @@ The manuscript and technical book ontologies answer an editor's questions: who r
 - **`BookReview` in `techbook`.** A review with the audience it was `reads_as`, by a person or an agent, and the `model` that wrote it.
 - **`borrows_from` in `techbook`.** Text, code or a figure taken from a source, with its `permission` and `credit` line.
 - **More about a finding.** Kinds `code` and `wording`, status `deferred`, and `finding` and `rule` to recognize it later. Severities and statuses now say what they mean.
-- **More about the book.** `promise` on books and chapters, `origin` (author, ai-assisted, ai-generated) on chapters and figures, and `expected` output on listings. A claim can be `supported_by` a listing or an example.
+- **More about the book.** `promise` on books and chapters, `origin` (author, ai-assisted, ai-generated) on chapters and figures, `expected` output and `tested_with` versions on listings, and `solution` on exercises. An `Idea` can list the words to `avoid` for it. A claim can be `supported_by` a listing or an example.
 
 ### Changed
 

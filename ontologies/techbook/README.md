@@ -15,6 +15,8 @@ For writing a technical book in Markdown, with the thinking behind it and the fe
 - **Say who wrote it.** `origin` on a chapter or figure is `author`, `ai-assisted` or `ai-generated`. Text that AI wrote stays `ai-generated` after editing, which is how Amazon KDP counts it.
 - **One paper, two labels.** A paper you took reading notes from and cite in the book is one note: `type: [Source, PaperSource]`.
 - **Evidence can be code.** A claim is `supported_by` a source, a research note, or the listing or example that shows it.
+- **Code ages, exercises need answers.** A listing says what it was `tested_with`, and an exercise names the file with its `solution`.
+- **One thing, one name.** `avoid` on an idea lists the words the book does not use for it, which gives a copy editor a term list.
 - **Borrowed material has a permission.** `borrows_from:: [[helland2012]] {what: figure, permission: requested, credit: "After Helland, 2012"}`. The permission is on the edge, because one source can be quoted freely in one place and need permission in another.
 - **Reading order is written down.** Each line of the book note says its place: `includes:: [[ch01-why-wait]] {order: 1}`.
 - **From a thought to a page.** Label a slip-box note `type: [PermanentNote, BookSeed]` and write `grows_into:: [[Idempotent consumer]]`. It can grow into an idea, a claim or a chapter.
@@ -46,6 +48,12 @@ WITH c, count(a) AS n WHERE n = 0 RETURN c.title
 // What may we not print yet?
 MATCH (x)-[b:borrows_from]->(s:Source) WHERE NOT coalesce(b.permission, 'unchecked') IN ['granted', 'not-needed']
 RETURN x.title, s.title, b.permission
+
+// Which exercises have no solution?
+MATCH (e:Exercise)-[:appears_in]->(c:Chapter) WHERE e.solution IS NULL RETURN c.title, e.title
+
+// Which words does the book avoid, and what does it say instead?
+MATCH (i:Idea) WHERE i.avoid IS NOT NULL RETURN i.title, i.avoid
 
 // What have the reviews taught us so far?
 MATCH (l:Lesson {status: "adopted"})-[:learned_from]->(r:Review) RETURN l.rule, r.title

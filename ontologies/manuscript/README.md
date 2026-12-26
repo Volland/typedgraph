@@ -11,7 +11,7 @@ Copy `Types/` and `Templates/` into the root of your book project, add `Types/Co
 | `Manuscript` | `book.adoc` | The master file that `include::`s the parts and chapters. `status` from proposal to published, `deadline`, `target_words`. | `fabio:Manuscript` |
 | `Part` | `.adoc` | A part that includes chapters. | `doco:Part` |
 | `Chapter` | `.adoc` | A chapter or other book division: `role` (preface, chapter, appendix, glossary, bibliography, ...), `status` (outline → final), `words`, `target_words`, `due`. | `doco:Chapter` |
-| `Idea` | `.md` | A concept the book teaches, with `broader` ideas. | `skos:Concept` |
+| `Idea` | `.md` | A concept the book teaches, with `broader` ideas, `aliases` and the words to `avoid` for it. | `skos:Concept` |
 | `Outline` | `.md` | A version of the book's structure that `plans` the manuscript, parts and chapters. | none; `fabio:ProjectPlan` is closest |
 | `Source` | `.md` | A paper, article, book, thesis, talk, dataset or web page: `kind`, `authors`, `year`, `venue`, `doi`, `url`, `citekey`, reading `status`. | `dcterms:BibliographicResource` |
 | `ResearchNote` | `.md` | One summary, quote, finding or open question from a source that `informs` a chapter, an idea or the outline. | `bibo:Note` |
