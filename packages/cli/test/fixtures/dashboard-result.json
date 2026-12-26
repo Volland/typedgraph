@@ -1,0 +1,291 @@
+{
+ "rows": [
+  [
+   {
+    "_type": "node",
+    "id": "tg.md/dec#Decisions#Short tokens",
+    "labels": [],
+    "properties": {
+     "title": "Short tokens"
+    }
+   },
+   {
+    "_type": "relationship",
+    "type": "motivated_by",
+    "sign": 1,
+    "source": "tg.md/dec#Decisions#Short tokens",
+    "target": "tg.md/rules#Constraints#Session limit",
+    "properties": {}
+   },
+   {
+    "_type": "node",
+    "id": "tg.md/rules#Constraints#Session limit",
+    "labels": [],
+    "properties": {
+     "title": "Session limit"
+    }
+   }
+  ],
+  [
+   {
+    "_type": "node",
+    "id": "src/server.ts#App#listen",
+    "labels": [],
+    "properties": {
+     "title": "listen"
+    }
+   },
+   {
+    "_type": "relationship",
+    "type": "implements",
+    "sign": 1,
+    "source": "src/server.ts#App#listen",
+    "target": "tg.md/dec#Decisions#Short tokens",
+    "properties": {}
+   },
+   {
+    "_type": "node",
+    "id": "tg.md/dec#Decisions#Short tokens",
+    "labels": [],
+    "properties": {
+     "title": "Short tokens"
+    }
+   }
+  ],
+  [
+   {
+    "_type": "node",
+    "id": "tg.md/dec#Decisions#Short tokens",
+    "labels": [],
+    "properties": {
+     "title": "Short tokens"
+    }
+   },
+   {
+    "_type": "relationship",
+    "type": "contradicts",
+    "sign": -1,
+    "source": "tg.md/dec#Decisions#Short tokens",
+    "target": "tg.md/dec#Decisions#Long lived sessions that never expire",
+    "properties": {}
+   },
+   {
+    "_type": "node",
+    "id": "tg.md/dec#Decisions#Long lived sessions that never expire",
+    "labels": [],
+    "properties": {
+     "title": "Long lived sessions that never expire"
+    }
+   }
+  ]
+ ],
+ "elements": [
+  [
+   "arrow",
+   246,
+   35,
+   168,
+   0,
+   null,
+   null,
+   "solid",
+   "#1e1e1e",
+   [
+    [
+     0,
+     0
+    ],
+    [
+     168,
+     0
+    ]
+   ]
+  ],
+  [
+   "arrow",
+   666,
+   35,
+   168,
+   0,
+   null,
+   null,
+   "solid",
+   "#1e1e1e",
+   [
+    [
+     0,
+     0
+    ],
+    [
+     168,
+     0
+    ]
+   ]
+  ],
+  [
+   "arrow",
+   666,
+   35,
+   168,
+   115,
+   null,
+   null,
+   "dashed",
+   "#d94848",
+   [
+    [
+     0,
+     0
+    ],
+    [
+     168,
+     115
+    ]
+   ]
+  ],
+  [
+   "rectangle",
+   0,
+   0,
+   240,
+   70,
+   null,
+   "[[src/server.ts#App#listen]]",
+   "solid",
+   "#1e1e1e",
+   null
+  ],
+  [
+   "rectangle",
+   420,
+   0,
+   240,
+   70,
+   null,
+   "[[tg.md/dec#Decisions#Short tokens]]",
+   "solid",
+   "#1e1e1e",
+   null
+  ],
+  [
+   "rectangle",
+   840,
+   0,
+   240,
+   70,
+   null,
+   "[[tg.md/rules#Constraints#Session limit]]",
+   "solid",
+   "#1e1e1e",
+   null
+  ],
+  [
+   "rectangle",
+   840,
+   110,
+   240,
+   80,
+   null,
+   "[[tg.md/dec#Decisions#Long lived sessions that never expire]]",
+   "solid",
+   "#1e1e1e",
+   null
+  ],
+  [
+   "text",
+   100,
+   -65,
+   40,
+   30,
+   "Why",
+   null,
+   "solid",
+   "#1e1e1e",
+   null
+  ],
+  [
+   "text",
+   294,
+   26.5,
+   72,
+   17,
+   "implements",
+   null,
+   "solid",
+   "#1e1e1e",
+   null
+  ],
+  [
+   "text",
+   487,
+   25,
+   106,
+   20,
+   "Short tokens",
+   null,
+   "solid",
+   "#1e1e1e",
+   null
+  ],
+  [
+   "text",
+   707,
+   26.5,
+   86,
+   17,
+   "motivated_by",
+   null,
+   "solid",
+   "#1e1e1e",
+   null
+  ],
+  [
+   "text",
+   707,
+   84,
+   86,
+   17,
+   "-contradicts",
+   null,
+   "solid",
+   "#1e1e1e",
+   null
+  ],
+  [
+   "text",
+   76,
+   25,
+   88,
+   20,
+   "App.listen",
+   null,
+   "solid",
+   "#1e1e1e",
+   null
+  ],
+  [
+   "text",
+   876,
+   130,
+   168,
+   40,
+   "Long lived sessions\nthat never expire",
+   null,
+   "solid",
+   "#1e1e1e",
+   null
+  ],
+  [
+   "text",
+   902.5,
+   25,
+   115,
+   20,
+   "Session limit",
+   null,
+   "solid",
+   "#1e1e1e",
+   null
+  ]
+ ]
+}

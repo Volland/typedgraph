@@ -16,6 +16,7 @@ import './drift.mjs';
 import './review.mjs';
 import './record.mjs';
 import './link.mjs';
+import './dashboard.mjs';
 import './validate.mjs';
 import './sync.mjs';
 import './ontology.mjs';

@@ -48,6 +48,7 @@
     "@typedgraph/core": "*",
     "@typedgraph/node-vault": "*",
     "esbuild": "^0.28.2",
+    "lz-string": "^1.5.0",
     "zod": "^4.6.5"
   }
 }

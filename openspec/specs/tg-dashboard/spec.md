@@ -1,0 +1,32 @@
+# tg-dashboard Specification
+
+## Purpose
+
+Creates and refreshes a dashboard drawing from a query without an editor, so a script or CI can keep one current.
+
+## Requirements
+
+### Requirement: Dashboard command
+The system SHALL provide `tg dashboard <file> [--query <cypher>] [--title <text>] [--write] [--base <hash>] [--json]`, which previews the change to a dashboard drawing and writes it only with `--write`. It SHALL refuse a file outside the project, a file that is not an empty, new or dashboard drawing, and a query other than the one the dashboard stores.
+
+#### Scenario: Preview writes nothing
+- **WHEN** `tg dashboard lat.md/why.excalidraw.md --query <q>` runs without `--write`
+- **THEN** it reports what would be added and no file is created
+
+#### Scenario: Other files are left alone
+- **WHEN** the target is an ordinary note
+- **THEN** it exits 2 and the note is unchanged
+
+### Requirement: Refresh keeps what the user did
+A refresh SHALL keep positions and hand-drawn additions, draw what vanished as dashed and leave out what the user deleted.
+
+#### Scenario: A new node appears
+- **WHEN** the query returns a node the drawing does not have
+- **THEN** a box for it is added below the others
+
+### Requirement: Same drawing as Vaultdraw
+For the same query result the command SHALL draw what the Vaultdraw extension draws.
+
+#### Scenario: Shared fixture
+- **WHEN** the fixture result shared with Vaultdraw is drawn
+- **THEN** the elements match the fixture

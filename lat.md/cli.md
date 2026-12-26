@@ -662,6 +662,20 @@ Printing the comment for a person to paste, which leaves editors such as Vaultdr
 
 </option>
 
+### Dashboards
+
+`tg dashboard <file>` draws a query as a drawing, or refreshes one from the query it stores, with no editor involved. It previews first and writes with `--write --base <hash>`.
+
+The command leaves alone a file outside the project, a note and a drawing that is not a dashboard. The drawing code is a copy of Vaultdraw's, held to it by a shared fixture, because the editor must still refresh unsaved drawings itself.
+
+- motivated_by:: [[cli#Agent writes]] {weight: secondary, since: "0.47"}
+
+<option id="shared-package" outcome="rejected">
+
+A package both repositories depend on. It is a third thing to publish for a few hundred lines.
+
+</option>
+
 ### Drawings are one node
 
 A file with `excalidraw-plugin` frontmatter is a drawing: one node whose links are checked and whose text never makes an edge, with no section or index rules.
