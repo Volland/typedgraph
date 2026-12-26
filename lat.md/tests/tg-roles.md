@@ -6,7 +6,9 @@ lat:
 ---
 # TG Roles Tests
 
-Test specifications for the roles of `.tg/config.json`: the config and visibility in `packages/core/test/roles-config.test.ts` and `roles.test.ts`, `tg role` and the ontology check in `packages/cli/test/roles.test.ts`. See [[cli#Roles]].
+Test specifications for the roles of `.tg/config.json`. See [[cli#Roles]].
+
+The config, visibility and limited graph are tested in `packages/core/test/roles-config.test.ts` and `roles.test.ts`, `tg role` and the ontology check in `packages/cli/test/roles.test.ts`, the role server in `role-mcp.test.ts`.
 
 ## Role config
 
@@ -95,6 +97,10 @@ A typed edge to a hidden node keeps its name with a marker, or loses its line wh
 ### Alias of a hidden link
 
 The alias goes with the link, in prose, tables, code blocks and source comments.
+
+### Reference and HTML links
+
+Reference links, their definitions and HTML links to a hidden node are redacted like inline ones; other brackets stay.
 
 ### Excluded elements
 
@@ -199,3 +205,195 @@ Declared type aliases and inverse edge names are known.
 ### Empty and broken roles
 
 A role that sees nothing is `role-empty` and a broken one `role-invalid`, and `--ignore` leaves either out.
+
+## Limited graph
+
+The graph `tg_cypher` queries behind a role.
+
+### Hidden decisions
+
+A hidden node keeps its labels and has a marker id, `hidden: true` and no other property; `title` adds the title of an unselected one, never of an excluded one.
+
+### Link in a visible summary
+
+Links to hidden nodes in the text of visible ones are redacted, and a link that a shortened text cut off is dropped.
+
+### Count behind a silent role
+
+Silently hidden nodes and their edges are absent, so counts and paths do not see them.
+
+### Edges at a hidden node
+
+An edge at a hidden node stays, without its properties and without an id that names the node.
+
+## Role results
+
+What `tg_locate`, `tg_section`, `tg_refs`, `tg_search` and `tg_expand` give behind a role.
+
+### Command without role support
+
+A command that does not support roles, such as `tg check`, fails when a role is set and prints nothing.
+
+### Hidden section by id
+
+A hidden id is answered with its marker and type, or its type and title where the role shows titles; an excluded one keeps the marker.
+
+### Hidden section behind a silent role
+
+Behind a silent role a hidden section or requirement gets the same answer from every tool as an id that does not exist.
+
+### References of a requirement
+
+`tg_refs` and `tg_expand` answer the id of a visible requirement with its references and location, and a hidden one with its marker.
+
+### Search with hidden matches
+
+A search returns the visible matches and says how many of each type are hidden, or their titles, or nothing.
+
+### Search finds a requirement
+
+A word of a scenario's steps finds the scenario with its spec id, which `tg_section` prints.
+
+### Search behind a narrow role
+
+A search behind a role embeds nothing but the query and leaves every section in the embedding cache.
+
+## Role context
+
+What `tg_context` gives behind a role.
+
+### Hidden decision binds the code
+
+A hidden decision that binds the target is an item with its marker and type; its text, title and file are in no field, also not in `supersededBy`.
+
+### Hidden target
+
+A hidden target is answered with its label, or like an unknown one behind a silent role.
+
+### Omitted items
+
+A hidden item that the budget leaves out is listed by its marker.
+
+### Edge of a hidden node
+
+A visible item reached from a hidden node has none of the properties that node wrote on the edge.
+
+### Hidden AsciiDoc note
+
+A hidden AsciiDoc note is refused as a target, by file or by section, and a link to one without sections is redacted.
+
+### Budget cap
+
+The role's budget is the default and the most a caller can ask for.
+
+## Role server
+
+How `tg mcp --role` starts and what it serves.
+
+### Tools behind a role
+
+The server lists exactly eight read-only tools, also with sessions enabled, and none takes a role, sessions, episodes or a check.
+
+### Silent role
+
+The instructions of a silent role do not say that anything is hidden.
+
+### Ontology without findings
+
+`tg_ontology` names types and edge types, and nothing outside the schema folder: no template, and links in descriptions are redacted.
+
+### Unknown role
+
+An unknown role, one with a query that fails, and `--proposed-by` next to `--role` each exit 2 with the reason.
+
+### Role that only hides
+
+A role without `select` is not served.
+
+### Config edited while running
+
+The server keeps hiding what it hid at the start when the config changes.
+
+### Docs edited while running
+
+A new section or spec shows in the next call; the graph is built once for ten calls and one edit more.
+
+### Ignored files edited while running
+
+The snippet of a linked source file that git ignores is read again at each call.
+
+### Role that fails later
+
+Once a query of the role fails on changed docs, every tool returns an error and no content.
+
+## Leaks
+
+Whether a word planted in hidden content comes out anywhere.
+
+### No tool gives hidden text
+
+Words planted in a hidden title, text, alias and edge property stay out of every answer of all eight tools, for each `outside`, for excluded and unselected sections, in text and JSON.
+
+## Read guard
+
+`tg hook claude PreToolUse --role <name>`, in `packages/cli/test/role-agent.test.ts`.
+
+### Read a docs file
+
+Docs, specs, notes and `.tg/` are blocked for `Read`, `Grep` and `Glob`, whatever the form, case or symlink of the path, also in a `tg.md/` folder.
+
+### Search the whole project
+
+`Grep` on any folder that holds docs is blocked, also without a path, and the message asks for a source folder.
+
+### Read source code
+
+Source code, other documents and `Glob` over the project are allowed.
+
+### Unreadable input
+
+Input that is not JSON, names no tool or path, or comes from outside a project is blocked; the edit hook stays silent on the same input.
+
+### Git worktree
+
+The docs of a git worktree are blocked, whether the call names them, runs in the worktree or searches a folder that holds it; its source and drafts stay readable.
+
+### Broken config
+
+While `.tg/config.json` cannot be read every call is blocked, since that file names the notes.
+
+### Excluded folder
+
+The folders a role excludes are blocked, whatever the case or symlink of the path, and `Grep` above one does not name it. The draft stays readable, and a role without the rule reads the folder.
+
+### Excluded folder in a worktree
+
+An excluded folder is blocked in a git worktree when either the main checkout or the worktree declares the role.
+
+### Guard for an unknown role
+
+A role that no project of the call declares, or that is broken, blocks every call and is named.
+
+### Read the draft under review
+
+The files of one active change can be read, searched and listed.
+
+### Read an archived change
+
+Archived changes and the changes folder are blocked, and so is any way out of an active change by `..` or a symlink.
+
+## Agent file
+
+`tg role agent <name>`, in `packages/cli/test/role-agent.test.ts`.
+
+### Print the file
+
+The agent has `Read`, `Grep`, `Glob` and its own server's tools, no project instructions, and the read guard; printing it writes nothing.
+
+### Role the server refuses
+
+A role that `tg mcp --role` refuses gets no agent file, with the same message.
+
+### Edited file
+
+`--write` replaces a file it generated, and keeps one changed by hand, shows the difference and exits 1.

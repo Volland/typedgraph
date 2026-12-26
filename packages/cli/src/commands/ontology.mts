@@ -8,7 +8,7 @@ import { CONFIG_FILE, resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.
 import { codeFilter, IGNORE_FLAG, IGNORE_MISSING_ONTOLOGY_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
 import { MISSING_ONTOLOGY } from '../schema-folder.mjs';
 import { TypedMap } from '../cli/args.mjs';
-import { roleFindings, type RoleFindingKind } from '../roles.mjs';
+import { roleFindings, type RoleFindingKind, type RoleLens } from '../roles.mjs';
 import { suggestName as suggestEdgeName } from '../suggest-name.mjs';
 import { Formatter, formatFinding, StyleOptions } from '../colors.mjs';
 
@@ -208,6 +208,17 @@ export function ontologyJson(set: SchemaSet, folder: string, files: string[] = [
   };
 }
 
+/** The ontology without what lies outside the schema folder: no template links, and links in descriptions redacted. */
+// @tg: implements:: [[openspec:tg-agent-integration#Role ontology listing]]
+function ontologyForRole(json: ReturnType<typeof ontologyJson>, lens: RoleLens): unknown {
+  const redact = (v: unknown): unknown => {
+    if (typeof v === 'string') return lens.redact(v, null);
+    if (Array.isArray(v)) return v.map(redact);
+    return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, redact(x)])) : v;
+  };
+  return redact({ ...json, types: json.types.map((t) => ({ ...t, template: null })) });
+}
+
 // @tg: implements:: [[openspec:tg-cli#Ontology listing]] {reviewed: "fp:2a7584e335f7"}
 // @tg: implements:: [[openspec:document-elements#Ontology listing explains documents]] {reviewed: "fp:2a7584e335f7"}
 // @tg: implements:: [[openspec:tg-cli#Colored ontology listing]] {reviewed: "fp:2a7584e335f7"}
@@ -215,6 +226,10 @@ function runList(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology, files: pat
   if (!hasSchemaNotes && !flags.get('ignore')?.includes(MISSING_ONTOLOGY)) {
     ctx.err(`${noOntology}\n`);
     return EXIT_ERROR;
+  }
+  if (ctx.role) {
+    ctx.out(`${toJson(ontologyForRole(ontologyJson(set, folder, paths), ctx.role.current().lens), ctx.jsonFormat)}\n`);
+    return EXIT_OK;
   }
   if (ctx.json) {
     ctx.out(`${toJson(ontologyJson(set, folder, paths), ctx.jsonFormat)}\n`);
@@ -509,6 +524,7 @@ export const ontology = command({
         [EXIT_OK]: 'ontology listed',
         [EXIT_ERROR]: 'usage error, the schema folder cannot be loaded or no ontology declared',
       },
+      supportsRole: true,
       run(ctx, args, flags) {
         // Words that name no sub-command end up here.
         if (args.length) {

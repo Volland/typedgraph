@@ -248,9 +248,12 @@ export class LatIndex {
     return { kind: 'missing', reason: 'no-section', suggestion };
   }
 
-  /** lat.md's tiered locate: exact id, file stem, trailing segments, path subsequence, then fuzzy. */
-  find(query: string): FindMatch[] {
-    const flat = this.allCache;
+  /**
+   * lat.md's tiered locate: exact id, file stem, trailing segments, path subsequence, then fuzzy. With `among`, the
+   * answer is the one an index without the other sections gives.
+   */
+  find(query: string, among?: (s: Section) => boolean): FindMatch[] {
+    const flat = among ? this.allCache.filter(among) : this.allCache;
     const normalized = normalizeRefFilePath(query.startsWith('#') ? query.slice(1) : query);
     const q = normalized.toLowerCase();
     const isFullPath = normalized.includes('#');

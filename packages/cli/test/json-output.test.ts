@@ -40,7 +40,7 @@ it('takes --json on exactly the commands that print JSON, and rejects it on the 
     'completion bash', 'completion fish', 'completion powershell', 'completion sections', 'completion zsh', 'gen', 'help',
     'hook', 'hook claude PreToolUse', 'hook claude SessionEnd', 'hook claude SessionStart', 'hook claude Stop',
     'hook claude UserPromptSubmit', 'hook codex SessionEnd', 'hook codex SessionStart', 'hook cursor stop', 'import',
-    'mcp', 'reindex',
+    'mcp', 'reindex', 'role agent',
   ].sort());
   const dir = project();
   const rejected: [string[], string][] = [

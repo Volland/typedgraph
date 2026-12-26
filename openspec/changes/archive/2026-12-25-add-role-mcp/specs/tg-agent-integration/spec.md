@@ -77,7 +77,7 @@ Behind a role, `tg_locate`, `tg_section` and `tg_search` SHALL cover visible req
 - **THEN** the result is 0
 
 ### Requirement: Role context
-`tg_context` SHALL find the intent that binds its target on the whole graph, and then replace hidden items as `outside` says. This SHALL cover every field that can name a section, including the omitted items. A hidden target SHALL be answered as `tg_section` answers it, before any intent is walked. The role's budget SHALL be the default and the maximum. Past agent episodes SHALL NOT be included.
+`tg_context` SHALL find the intent that binds its target on the whole graph, and then replace hidden items as `outside` says. This SHALL cover every field that can name a section, including the omitted items, and the properties of an edge that a hidden node wrote. A hidden target SHALL be answered as `tg_section` answers it, before any intent is walked. The role's budget SHALL be the default and the maximum. Past agent episodes SHALL NOT be included.
 
 #### Scenario: Hidden decision binds the code
 - **WHEN** code implements a Decision that a `marker` role hides
@@ -118,7 +118,7 @@ A search behind a role SHALL NOT remove anything from the project's embedding ca
 - **THEN** it exits 1, shows the difference and leaves the file as it is
 
 ### Requirement: Role read guard
-`tg hook claude PreToolUse --role <name>` SHALL block `Read`, `Grep` and `Glob` on the docs folder, spec folders, note files and `.tg/`, and `Grep` on any folder that holds one of them, including a call without a path. The message SHALL name the tg tools to use, or a narrower folder. It SHALL block when it cannot read its input. Other files SHALL be allowed.
+`tg hook claude PreToolUse --role <name>` SHALL block `Read`, `Grep` and `Glob` on the docs folder, spec folders, note files and `.tg/`, and `Grep` on any folder that holds one of them, including a call without a path. The message SHALL name the tg tools to use, or a narrower folder. It SHALL block when it cannot read its input or the project's config. Other files SHALL be allowed.
 
 #### Scenario: Read a docs file
 - **WHEN** the agent calls `Read` on `lat.md/decisions.md`, given as a relative path, an absolute path or through `src/../lat.md/decisions.md`
@@ -134,6 +134,13 @@ A search behind a role SHALL NOT remove anything from the project's embedding ca
 
 #### Scenario: Unreadable input
 - **WHEN** the hook gets input that is not JSON
+- **THEN** the call is blocked
+
+### Requirement: Read guard in worktrees
+The read guard SHALL block the docs of every project that the path or the working folder is in, not only of the one the hook starts in, and `Grep` on any folder that holds Claude Code's git worktrees.
+
+#### Scenario: Read docs in a worktree
+- **WHEN** the agent works in a git worktree of the project and calls `Read` on its `lat.md/decisions.md`, or calls `Grep` on `.claude`, which holds the worktree
 - **THEN** the call is blocked
 
 ### Requirement: Draft readable behind a role

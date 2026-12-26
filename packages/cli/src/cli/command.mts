@@ -61,6 +61,8 @@ export interface Command {
   seeAlso?: HelpTopicLink[];
   /** Commands that work without a project (init, gen); a sub-command works without one when any command on its path does. */
   noProject?: boolean;
+  /** Whether the command shows only what `Io.role` sees; one without this is refused when a role is set. */
+  supportsRole?: true;
   /**
    * Runs the command with the arguments after its path. A command has either `run` or `subCommands`, never both:
    * a command with sub-commands runs through its main command, `subCommands['']`. When the words name no

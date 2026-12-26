@@ -1,7 +1,12 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { parseMarker, TG_CONFIG_PATH } from '@typedgraph/core';
 import { AGENT_GROUP, command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, jsonFlag, register, toJson, type Ctx } from '../cli.mjs';
 import { st } from '../cli/styling.mjs';
+import { unifiedDiff } from '../diff.mjs';
 import { NoLatDir, Project } from '../project.mjs';
+import { agentFile, agentPath, CLAUDE_CODE_VERSION, isGenerated } from '../role-agent.mjs';
+import { servedRole } from '../role-scope.mjs';
 import { contentMarkdown, declaredRoles, ProjectRoles, reviewSubject, RoleInputError, type RoleNode, type RoleView } from '../roles.mjs';
 
 const NOT_ACCESS_CONTROL = 'A role focuses its reader and is not access control: whoever can open the files can read what it hides.';
@@ -154,11 +159,57 @@ const resolve = command({
   },
 });
 
+// @tg: implements:: [[openspec:tg-agent-integration#Role agent file]]
+const agent = command({
+  name: 'agent',
+  summary: 'Print a Claude Code agent that reads the project only through a role, for reviews by a subagent',
+  args: [{ name: 'name', kind: 'string', required: true, description: st`a role of ${st.loc(TG_CONFIG_PATH)} with a ${st.value('select')}` }],
+  flags: { write: { kind: 'bool', description: st`write it to ${st.loc('.claude/agents/tg-<name>.md')}, unless that file was changed by hand` } },
+  exitCodes: {
+    [EXIT_OK]: 'agent file printed or written',
+    [EXIT_FINDINGS]: 'the file there was not written by tg, or was changed since; the difference is shown and the file kept',
+    [EXIT_ERROR]: st`usage error, or a role that ${st.cmd('tg mcp --role')} refuses`,
+  },
+  run: (ctx, args, flags) => {
+    const [name] = args;
+    if (!name || args.length > 1) {
+      ctx.err('usage: tg role agent <name> [--write]\n');
+      return EXIT_ERROR;
+    }
+    return onProject(ctx, () => {
+      const text = agentFile(servedRole(ctx.root, name));
+      const notes = `Claude Code ${CLAUDE_CODE_VERSION} or later is needed, and the folder must be trusted: elsewhere the agent runs without its tg tools and without the guard.\n${NOT_ACCESS_CONTROL}\n`;
+      if (!flags.get('write')) {
+        ctx.out(text);
+        ctx.err(notes);
+        return EXIT_OK;
+      }
+      const path = agentPath(name);
+      let before: string | null = null;
+      try {
+        before = readFileSync(join(ctx.root, path), 'utf8');
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+      }
+      if (before !== null && before !== text && !isGenerated(before)) {
+        ctx.out(unifiedDiff(path, before, text, ctx.fmt));
+        ctx.err(`${path} was not written by tg or was changed since, so it is kept. Move it away to write the generated one.\n`);
+        return EXIT_FINDINGS;
+      }
+      mkdirSync(dirname(join(ctx.root, path)), { recursive: true });
+      writeFileSync(join(ctx.root, path), text);
+      ctx.out(`Wrote ${path}\n`);
+      ctx.err(notes);
+      return EXIT_OK;
+    });
+  },
+});
+
 export const role = command({
   name: 'role',
   group: AGENT_GROUP,
   summary: st`List and preview the roles of ${st.loc(TG_CONFIG_PATH)}: what each kind of agent or person that reads the graph sees`,
-  subCommands: { list, show, resolve },
+  subCommands: { list, show, resolve, agent },
 });
 
 register(role);

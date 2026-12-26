@@ -59,6 +59,10 @@ export async function run(argv: string[], io: Io): Promise<number> {
     const path = top ? selectSubCommands(argv, top) : [];
     // The command that runs, and the depth on the path whose words it takes; its options are the ones parsed.
     const { command, depth: runs } = runner(path);
+    if (io.role && !command?.supportsRole) {
+      io.err(`tg ${commandNames(path, argv.slice(Math.max(first, 0))).join(' ')} cannot run behind the role "${io.role.name}"\n`);
+      return EXIT_ERROR;
+    }
     const spec = { ...GLOBAL_FLAGS, ...((command ?? path[path.length - 1])?.flags ?? {}) };
     const parsed = parseArgs(argv, spec);
     if (parsed.flags.get('version') || parsed.flags.get('V')) {

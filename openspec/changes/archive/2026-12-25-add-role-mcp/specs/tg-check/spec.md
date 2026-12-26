@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Spec ids in locate and section
-`tg section` SHALL accept the id of a requirement or scenario of any spec framework the project uses, and print its full text, scenario steps included, with its file, line and the sections and code that reference it. `tg locate` SHALL find requirements and scenarios by id or by name, listed after matching sections. A query that matches a section today SHALL give the same section as before.
+`tg section` SHALL accept the id of a requirement or scenario of any spec framework the project uses, and print its full text, scenario steps included, with its file, line and the sections and code that reference it. `tg locate` SHALL find requirements and scenarios by id or by name, listed after matching sections. A spec id SHALL be looked up in the specs only. Any other query that matches a section today SHALL give the same section as before.
 
 #### Scenario: Requirement by id
 - **WHEN** `tg section "openspec:auth#Token refresh"` runs and that requirement has two scenarios
@@ -16,6 +16,10 @@
 #### Scenario: Locate by name
 - **WHEN** `tg locate "Token refresh"` runs and a section and a requirement have that name
 - **THEN** both are listed, the section first
+
+#### Scenario: Section named like the requirement
+- **WHEN** `tg section "openspec:auth#Token refresh"` runs and a section `lat.md/tests/auth#Token refresh` exists
+- **THEN** the requirement is printed, not the section
 
 #### Scenario: Unknown spec id
 - **WHEN** `tg section "openspec:auth#Nothing"` runs

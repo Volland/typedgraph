@@ -263,6 +263,8 @@ In a terminal, without `--json` or `--yes`, it is a small setup TUI (`packages/c
 
 With sessions enabled, an `evidenced_by` edge to a `session:` anchor goes into the section's evidence block, and the write is refused unless the cited turn holds the quote ([[cli#Sessions]]). The read-only tools `tg_sessions_search`, `tg_sessions_show` and `tg_harvest` are listed only then.
 
+A server started with `--role` has no write tools: see [[cli#Roles#Server for one role]].
+
 ## Updates and upgrade
 
 `tg init` and `tg upgrade` offer a newer `tg` before they write, and `tg upgrade` brings an existing project's tg files up to the running version without touching what the project owns.
@@ -386,7 +388,7 @@ Every git call of Phase A goes through `packages/cli/src/git.mts` with an argume
 
 `computeContext` in `packages/cli/src/context.mts` starts from files, folders, `path#symbol`, lat.md sections, spec requirements or `--since <ref>` (the changed units of [[cli#Change impact]]), and walks a fixed set of named relations on `intentGraph`: `implements` and `verifies` out of the code; `constrains` and `contradicts` into the code and the intents; `motivated_by`, `supersedes` and `contradicts` out of what the code implements; scenarios with their verifying tests; and, when the ontology declares them, `decided_by`, `owns` and `knows_about`. Items rank by kind (a `must` constraint, implemented decisions, requirements, contradictions, other constraints, further decisions, superseded decisions, owners, scenarios and tests), then trust, hop count and id, and whole items fill the budget at four characters a token. JSON (`contextSchema`, `version: 1`) is the `outputSchema` of `tg_context`. `tg hook claude PreToolUse` (installed by `tg init` and `tg upgrade` for `Edit|Write|MultiEdit`) returns a file's context with budget 600 once per file and session, keyed in `.tg/cache/hook-context.json` by the hash of the text. `npm run eval:context` measures recall of labelled items in `eval/context/targets.json` against `baseline.json`.
 
-With sessions enabled, cached episodes that edited a target file in the last 90 days follow the intent items: at most 3 (`--episodes <n>`, `0` turns them off), newest first, each with its anchor, agent, date, quoted opening prompt and files, never tool output. They are read from the manifest through `.tg/cache/episodes.json`, rebuilt when the manifest changes. The edit hook adds at most one, only in room the intent left.
+With sessions enabled, cached episodes that edited a target file in the last 90 days follow the intent items: at most 3 (`--episodes <n>`, `0` turns them off), newest first, each with its anchor, agent, date, quoted opening prompt and files, never tool output. They are read from the manifest through `.tg/cache/episodes.json`, rebuilt when the manifest changes. The edit hook adds at most one, only in room the intent left. Behind a role there are none, and hidden items are replaced after the walk: see [[cli#Roles#Server for one role]].
 
 ### Fixed walk over named relations
 
@@ -447,6 +449,72 @@ Only `purpose` is required. Without `select` a role sees everything that `exclud
 A query compares with an unset property as in Cypher: `d.status <> 'superseded'` leaves out every decision without a `status`. Write `coalesce(d.status, '') <> 'superseded'` to keep them. Only sections below a file's title carry its type, so `exclude.types` leaves the title and its paragraph visible; exclude the folder that holds the file to hide those too. A folder in `exclude.folders` that matches nothing is not reported.
 
 `tg ontology check` reports a broken role (`role-invalid`), a name in a query or in `exclude.types` that neither the ontology nor the graph has (`role-unknown-name`) and a role that sees nothing (`role-empty`). See [[tests/tg-roles#TG Roles Tests]].
+
+### Server for one role
+
+`tg mcp --role <name>` serves one role with eight read tools: `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_cypher`, `tg_context` and `tg_ontology`. It refuses a role without `select`.
+
+`createRoleMcpServer` in `packages/cli/src/commands/mcp-server.mts` runs the same commands as the full server, with `Io.role` set to a `RoleScope` (`packages/cli/src/role-scope.mts`). `RoleLens` in `packages/cli/src/roles.mts` answers for every command what a node looks like and gives its text without hidden parts. A hidden section asked for by id gives its marker, or its type and title; other hidden matches are counted by type. Behind a `silent` role the answer is the one an unknown id gets.
+
+Requirements and scenarios are found too: `tg_section` prints one whole, `tg_refs` and `tg_expand` take its id, and `tg_search` lists them apart from sections. `tg_context` walks the whole graph and then replaces hidden items, so an agent learns that a hidden decision binds its code; the role's budget is the default and the most, and past agent episodes are left out. `tg_ontology` has no `check` and names nothing outside the schema folder.
+
+The definition of the role is read once, at the start. Docs and code are read as they are at each call. When a query of the role fails on changed docs, every tool returns an error.
+
+### Agent file for Claude Code
+
+`tg role agent <name>` prints a Claude Code agent that reads the project through a role: `Read`, `Grep`, `Glob` and the role server's tools, without project instructions. `--write` saves it.
+
+`packages/cli/src/role-agent.mts` writes the file, with a hash of its text in the last line; `--write` keeps a file whose hash does not match and shows the difference. The agent runs `tg` from the `PATH`, so that must be a version with roles. The hook `tg hook claude PreToolUse --role <name>` (`packages/cli/src/read-guard.mts`) keeps the file tools off docs, specs, notes, `.tg/` and the folders in the role's `exclude.folders`, and `Grep` off any folder that holds them. Other prose, such as `CLAUDE.md` or `docs/research/`, stays readable unless the role excludes its folder.
+
+Tried with Claude Code 2.1.358 on Dec 25, 2026, in this repository. The agent had the eight tools of the server, `Read`, `Grep` and `Glob`, and no others. `Read` on `lat.md/cli.md` and `Grep` without a path were blocked with the guard's message, and `Read` on an active change's `design.md` and on source code worked. The text of `CLAUDE.md` was not in its context, while a copy of the agent without `omitClaudeMd` quoted it.
+
+### Allowed tools are listed
+
+A role server lists the tools it serves instead of the ones it leaves out, so a tool added later stays out until someone decides how a role limits it.
+
+- motivated_by:: [[cli#Roles]] {weight: primary}
+
+Rejected: choosing tools per role. Nobody has needed fewer than these eight, and a role could then name a tool that is not redacted.
+
+### Role in the command context
+
+The role travels to a command in `Io.role`, which only the server sets, and `run` refuses a command that does not declare `supportsRole`.
+
+- motivated_by:: [[cli#Roles#Allowed tools are listed]]
+
+Rejected: a filter inside `Project`, because `tg context` must walk the whole graph to say that hidden intent binds the code. Rejected: redacting the finished text, which would have to find titles by string matching. Rejected: a global `--role` option, which suggests a restriction that any caller could leave out.
+
+### Limited graph for queries
+
+`tg_cypher` runs on a copy of the graph with the hidden parts taken out ([[packages/core/src/roles/limit.ts#limitGraph]]), not on the whole graph with its rows filtered.
+
+- motivated_by:: [[cli#Roles]] {weight: primary}
+
+Rejected: filtering the rows. Counts, aggregates and conditions would still read hidden values. The copy is kept between calls and built again when the path, size or modification time of a file changed.
+
+### Embed all, rank visible
+
+A search behind a role embeds every section and ranks only the visible ones, because the embedding cache is rewritten to hold exactly the documents it is given.
+
+- motivated_by:: [[cli#Search]]
+
+Rejected: embedding only the visible sections, which would empty the shared cache for everyone else. The lexical index holds visible text only, so hidden words do not change the ranking.
+
+### Guard fails closed
+
+The read guard blocks a call it cannot judge, unlike the other hooks of tg, which stay silent on an error because they only add context.
+
+- motivated_by:: [[role-constraints#Untrusted folders skip servers and hooks]]
+
+It exits 2, which is how a Claude Code hook blocks a call. An older `tg` that does not know `--role` exits 2 as well. A path in another project, such as a git worktree, is judged by the docs of that project too, because Claude Code may start the hook in the main checkout. While `.tg/config.json` is broken every call is blocked, since that file names the notes and the roles; so is every call for a role that no project of the call declares. The guard reads the role at each call, while the server keeps it from its start. One active OpenSpec change stays readable, since a design reviewer has to open the design and no tool serves it.
+
+### Spec ids are looked up in specs
+
+`tg section`, `tg locate`, `tg refs` and `tg expand` look a spec id such as `openspec:auth#Login` up in the specs only. `tg locate` lists requirements found by name after sections.
+
+- motivated_by:: [[cli#Compatibility contract]]
+
+Before, 450 of this repository's 2154 spec ids gave a section with a similar name, mostly the test spec of the requirement (Dec 25, 2026). Rejected: requirements in `tg search` for everyone, which would change its ranking while two other changes work on it.
 
 ### Queries select, rules cap
 

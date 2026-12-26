@@ -13,16 +13,17 @@
       "budget": 20000,
       "select": [
         "MATCH (n:Constraint) RETURN n",
-        "MATCH (n:Concept) RETURN n"
+        "MATCH (r:Requirement) WHERE r.status = 'pending' RETURN r"
       ]
     },
     "security": {
-      "purpose": "Check changes against the rules nobody here can change, and what those rules bind",
+      "purpose": "Check changes against the rules nobody here can change, what those rules bind, and what tg must not do with sessions, writes and pull requests",
       "select": [
         "MATCH (c:Constraint) RETURN c",
-        "MATCH (:Constraint)-[:constrains]->(x) RETURN x"
+        "MATCH (:Constraint)-[:constrains]->(x) RETURN x",
+        "MATCH (r:Requirement) WHERE r.capability IN ['tg-sessions', 'tg-harvest', 'tg-write', 'tg-agent-integration', 'tg-action'] AND r.text CONTAINS 'SHALL NOT' RETURN r"
       ],
-      "budget": 4000
+      "budget": 12000
     },
     "qa": {
       "purpose": "Test what tg gives agents against its requirements and their scenarios",

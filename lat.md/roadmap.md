@@ -180,6 +180,7 @@ Planned Dec 23, 2026, specified as three OpenSpec changes. A role in `.tg/config
 | --- | --- | --- |
 | add-agent-roles | The `roles` config; `tg role list`, `show` and `resolve`; the draft under review with `--subject`; role findings in `tg ontology check`; the experiment | none |
 | add-role-mcp | `tg mcp --role` with eight read tools, `tg role agent` for a Claude Code agent file, a guard on reading the docs directly; spec ids in `tg section` and `tg locate` | add-agent-roles and its experiment |
+| fix-role-gaps | The guard blocks what the role excludes; spec ids in `tg refs` and `tg expand` | add-role-mcp |
 | add-role-graph-view | A role as a named filter over notes in the Obsidian Graph view | add-agent-roles and a request for it |
 
 This is an exception to [[roadmap#Roadmap#Operating rules]]: no outside request asked for it, and it moves no phase gate. Its order against Phases B and C is not set.
@@ -187,6 +188,8 @@ This is an exception to [[roadmap#Roadmap#Operating rules]]: no outside request 
 Gate: 27 reviews of three archived changes with planted flaws, three for each change and arm: full, selected, and decisions hidden with markers. Hiding and selecting are judged apart by rules fixed beforehand, and `add-role-mcp` ships only the kinds that pass.
 
 Result, Dec 24, 2026: selecting passed and hiding did not. Of 27 planted flaws, reviewers found 18 with all docs, 19 with decisions hidden and 19 with a selection of 5% of the text. `add-role-mcp` therefore serves only roles with a `select`. The numbers and their limits are in `docs/research/roles-experiment.md`.
+
+A review on Dec 26, 2026 added `fix-role-gaps`, built the same day. The first two changes are archived. Built Dec 25, 2026 and not yet released: `tg mcp --role`, `tg role agent` with its read guard, and spec ids in `tg section` and `tg locate`. See [[cli#Roles#Server for one role]].
 
 Later, once roles are in use: what a pull request adds to or removes from a role, and Constraints that no role sees.
 

@@ -88,7 +88,7 @@ The id of a visible node SHALL be shown whole, so it may name a section above it
 - **THEN** the id is shown with the heading `Agent writes`, and the parent's text is not shown
 
 ### Requirement: Hidden links in visible text
-Where visible text links to a hidden node, the link SHALL be redacted along with its alias: with `marker` it becomes the marker, with `title` it stays unless the node is excluded, and with `silent` a typed edge line is dropped and an inline link becomes `another section`. This SHALL also apply to quoted code comments.
+Where visible text links to a hidden node, the link SHALL be redacted along with its alias: with `marker` it becomes the marker, with `title` it stays unless the node is excluded, and with `silent` a typed edge line is dropped and an inline link becomes `another section`. This SHALL apply to wiki links, Markdown links, inline or by reference, and HTML links, also in quoted code comments.
 
 #### Scenario: Typed edge line to a hidden decision
 - **WHEN** a visible Constraint has the line `- constrains:: [[decisions#Token rotation]]` and that Decision is hidden with `marker`

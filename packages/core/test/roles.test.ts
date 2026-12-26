@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLatGraph, cutElements, Graph, hiddenLabel, LatIndex, markerOf, parseMarker, parseQuery, queryNames, readSchemaNote, redactLinks, RoleError, roleVisibility, schemaSetFromNotes, SpecIndex, type Appearance, type RoleConfig } from '../src/index.js';
+import { BuiltinEngine, buildLatGraph, cutElements, Graph, hiddenLabel, LatIndex, limitGraph, linkDefinitions, markerOf, parseMarker, parseQuery, queryNames, readSchemaNote, redactLinks, RoleError, roleVisibility, schemaSetFromNotes, SpecIndex, type Appearance, type RoleConfig } from '../src/index.js';
 
 const TG = '@' + 'tg:';
 
@@ -238,6 +238,23 @@ describe('how hidden content appears', () => {
     expect(redact(`// ${TG} implements:: ${LINK}`, 'marker')).toBe(`// ${TG} implements:: ${MARK}`);
   });
 
+  // @lat: [[tests/tg-roles#Redaction#Reference and HTML links]]
+  it('redacts reference links with their definitions, and HTML links', () => {
+    const file = 'Uses [rotating tokens][rot], [Rot][], [rot] and [other][o].\n\n[rot]: decisions.md#token-rotation "Token rotation"\n[o]: other.md\n';
+    const definitions = linkDefinitions(file);
+    const as = (text: string, how: Appearance) => redactLinks(text, {
+      resolve: (t) => (t === 'decisions.md#token-rotation' ? [ROTATION] : []),
+      definition: (label) => definitions.get(label),
+      appearance: () => how,
+      marker: () => 'MARK',
+    });
+    expect(as(file, 'marker')).toBe('Uses MARK, MARK, MARK and [other][o].\n\nMARK\n[o]: other.md\n');
+    expect(as(file, 'silent')).toBe('Uses another section, another section, another section and [other][o].\n\n[o]: other.md\n');
+    expect(as(file, 'title')).toBe(file);
+    expect(as(`See <a class="x" href='decisions.md#token-rotation'>rotating <b>tokens</b></a> or <a href="other.md">it</a>.`, 'marker')).toBe('See MARK or <a href="other.md">it</a>.');
+    expect(as('- [ ] open, a[0] and [x](other.md)', 'marker')).toBe('- [ ] open, a[0] and [x](other.md)');
+  });
+
   // @lat: [[tests/tg-roles#Redaction#Excluded elements]]
   it('cuts an excluded element out of the visible text around it', () => {
     const lines = ['a', '<rule>', 'secret', '</rule>', 'b'].map((text, i) => ({ line: i + 10, text }));
@@ -301,5 +318,60 @@ describe('names in a query', () => {
     const { labels, edgeTypes } = queryNames(parseQuery(q));
     expect(labels.sort()).toEqual(['Change', 'Concept', 'Constraint', 'Decision', 'Section']);
     expect(edgeTypes.sort()).toEqual(['contains', 'motivated_by', 'refines']);
+  });
+});
+
+describe('the graph a role queries', () => {
+  const HIDE = { select: ['MATCH (c:Constraint) RETURN c', 'MATCH (r:Requirement) RETURN r'] };
+  const query = (q: string, role: Omit<RoleConfig, 'purpose'>, files = docs) => {
+    const g = lattice(files);
+    const seen = see(role, g);
+    const limited = limitGraph(g, seen, 'r', (text, node) =>
+      redactLinks(text, { resolve: (target) => { const r = index(files).resolve(target); return r.kind === 'section' ? [r.id] : []; }, appearance: (id) => seen.get(id) ?? 'visible', marker: (id) => `${markerOf('r', id)} in ${node.labels[0]}` }));
+    return new BuiltinEngine(limited, () => ({ schemas })).run(q).rows;
+  };
+
+  // @lat: [[tests/tg-roles#Limited graph#Hidden decisions]]
+  // @tg: verifies:: [[openspec:tg-agent-integration#Role graph queries#Query over hidden decisions]] {level: unit}
+  it('gives hidden nodes a marker id and their labels only, and a title where the role shows it', () => {
+    const rows = query('MATCH (d:Decision) WHERE d.hidden RETURN d.title, d.summary, d.file, d.section, labels(d), keys(d)', { ...HIDE, outside: 'marker' });
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(r).toEqual([null, null, null, null, expect.arrayContaining(['Decision']), ['hidden']]);
+    expect(query('MATCH (d:Decision) RETURN id(d)', { ...HIDE, outside: 'marker' }).flat()).toContain(markerOf('r', ROTATION));
+    expect(query('MATCH (d:Decision) RETURN d.title', { ...HIDE, outside: 'title' }).flat()).toContain('Token rotation');
+    // Excluded nodes have no title whatever the role says.
+    expect(query('MATCH (d:Decision) RETURN d.title', { ...HIDE, outside: 'title', exclude: { types: ['Decision'] } }).flat().filter(Boolean)).toEqual([]);
+  });
+
+  // @lat: [[tests/tg-roles#Limited graph#Link in a visible summary]]
+  // @tg: verifies:: [[openspec:tg-agent-integration#Role graph queries#Link in a visible summary]] {level: unit}
+  it('redacts links in the text of visible nodes, also one a shortened text cut off', () => {
+    const summary = (role: object, files = docs) => String(query(`MATCH (c:Constraint {title: 'Session limit'}) RETURN c.summary`, { ...HIDE, ...role }, files)[0]![0]);
+    expect(summary({ outside: 'marker' })).toBe(`One hour. See ${markerOf('r', ROTATION)} in Section.`);
+    expect(summary({ outside: 'silent' })).toBe('One hour. See another section.');
+    const cut = { ...docs, 'lat.md/constraints.md': CONSTRAINTS.replace(/See .*/, 'See [[decisions#Decisions#Short-lived access tokens#Token rot…') };
+    expect(summary({ outside: 'marker' }, cut)).toBe('One hour. See …');
+    for (const end of ['[[decisions#Token rotation]…', '![[decisions#Token…', '[the [token] rotation…', '[token rotation]…', '[token rotation](decisions.md#tok…', '[token rotation][ref…', '<a href="decisions.md#tok…', '<a href="x">token rotation…']) {
+      expect(summary({ outside: 'marker' }, { ...docs, 'lat.md/constraints.md': CONSTRAINTS.replace(/See .*/, `See ${end}`) }), end).toBe('One hour. See …');
+    }
+  });
+
+  // @lat: [[tests/tg-roles#Limited graph#Count behind a silent role]]
+  // @tg: verifies:: [[openspec:tg-agent-integration#Role graph queries#Count behind a silent role]] {level: unit}
+  it('leaves silently hidden nodes and their edges out, so counts do not see them', () => {
+    const silent = { ...HIDE, outside: 'silent' as const };
+    expect(query('MATCH (d:Decision) RETURN count(d)', silent)).toEqual([[0]]);
+    expect(query('MATCH (:Constraint)-[r:constrains]->(x) RETURN x.name', silent)).toEqual([['Login']]);
+    expect(query('MATCH (:Constraint)-[r:constrains]->(x) RETURN count(x)', { ...HIDE, outside: 'marker' })).toEqual([[2]]);
+  });
+
+  // @lat: [[tests/tg-roles#Limited graph#Edges at a hidden node]]
+  it('drops the properties of an edge at a hidden node, and the id that names it', () => {
+    const files = { ...docs, 'lat.md/constraints.md': CONSTRAINTS.replace('Token rotation]]\n- constrains:: [[openspec', 'Token rotation]] {reason: "zebra", id: "zebra"}\n- constrains:: [[openspec').replace('#Login]]', '#Login]] {reason: "kept"}') };
+    const rows = query('MATCH (:Constraint)-[r:constrains]->(x) RETURN r, r.reason, x.hidden', { ...HIDE, outside: 'marker' }, files);
+    expect(rows.map((r) => r.slice(1))).toEqual(expect.arrayContaining([['kept', null], [null, true]]));
+    const text = JSON.stringify(rows);
+    expect(text).not.toContain('zebra');
+    expect(text).not.toContain('Token rotation');
   });
 });

@@ -12,6 +12,14 @@ export type Appearance = 'visible' | 'title' | 'marker' | 'silent';
 /** A role that cannot be evaluated: a query that fails, or one that returns something other than nodes. */
 export class RoleError extends Error {}
 
+/** A role whose queries together ran longer than the limit its reader set. */
+export class RoleTimeoutError extends RoleError {}
+
+export interface RoleVisibilityOptions {
+  /** How long all queries of the role may run together, in milliseconds. Without it each query has ten seconds. */
+  timeoutMs?: number;
+}
+
 const QUERY_TIMEOUT_MS = 10_000;
 
 const isCodeNode = (n: GraphNode): boolean => n.labels.includes('CodeFile') || n.labels.includes('CodeSymbol');
@@ -26,15 +34,23 @@ function nodeIds(v: Value, column: string, out: Set<string>): void {
   else throw new RoleError(`"${column}" is not a node; a query of a role must return nodes or paths`);
 }
 
+const tooSlow = (ms: number): string => `too slow: its queries take longer than ${ms / 1000} s`;
+
 /** The node ids the queries return, combined. */
-function runQueries(graph: Graph, queries: readonly string[], schemas: SchemaSet | undefined): Set<string> {
+function runQueries(graph: Graph, queries: readonly string[], schemas: SchemaSet | undefined, limitMs: number | undefined): Set<string> {
   const out = new Set<string>();
-  const engine = new BuiltinEngine(graph, () => ({ timeoutMs: QUERY_TIMEOUT_MS, ...(schemas ? { schemas } : {}) }));
+  const deadline = limitMs === undefined ? Infinity : Date.now() + limitMs;
+  // The engine reads 0 as no limit, so a used-up limit leaves the next query one millisecond.
+  const engine = new BuiltinEngine(graph, () => ({ timeoutMs: limitMs === undefined ? QUERY_TIMEOUT_MS : Math.max(1, deadline - Date.now()), ...(schemas ? { schemas } : {}) }));
   queries.forEach((query, i) => {
     try {
       const { columns, rows } = engine.run(query);
+      // The engine reads the clock only while it matches, so a query can end past the limit without an error.
+      if (Date.now() > deadline) throw new RoleTimeoutError(tooSlow(limitMs!));
       for (const row of rows) row.forEach((v, c) => nodeIds(v, columns[c]!.name, out));
     } catch (e) {
+      if (e instanceof RoleTimeoutError) throw e;
+      if (limitMs !== undefined && e instanceof CypherError && e.kind === 'timeout') throw new RoleTimeoutError(tooSlow(limitMs));
       if (!(e instanceof RoleError) && !(e instanceof CypherError)) throw e;
       const at = e instanceof CypherError && e.line > 0 ? ` (line ${e.line}, column ${e.column})` : '';
       throw new RoleError(`"select" query ${i + 1}: ${e.message}${at}`);
@@ -57,8 +73,8 @@ function holderOf(graph: Graph, id: string): string {
 
 /** The nodes the queries select: elements stand for their holder, and a spec requirement brings its scenarios. */
 // @tg: implements:: [[openspec:tg-roles#Role selection]]
-function selectedIds(graph: Graph, queries: readonly string[], schemas: SchemaSet | undefined): Set<string> {
-  const out = new Set([...runQueries(graph, queries, schemas)].map((id) => holderOf(graph, id)));
+function selectedIds(graph: Graph, queries: readonly string[], schemas: SchemaSet | undefined, limitMs: number | undefined): Set<string> {
+  const out = new Set([...runQueries(graph, queries, schemas, limitMs)].map((id) => holderOf(graph, id)));
   for (const id of [...out]) {
     if (!graph.node(id)?.labels.includes('Requirement')) continue;
     for (const e of graph.outEdges(id)) {
@@ -93,10 +109,11 @@ function excludedIds(graph: Graph, role: RoleConfig, schemas: SchemaSet | undefi
 
 /**
  * How a role sees each node of a graph: visible means selected by its queries and not excluded by its rules. It takes
- * any graph, of sections and specs or of notes. Throws a {@link RoleError} when a query cannot be used.
+ * any graph, of sections and specs or of notes. Throws a {@link RoleError} when a query cannot be used, and a
+ * {@link RoleTimeoutError} when the queries pass `timeoutMs`.
  */
-export function roleVisibility(graph: Graph, role: RoleConfig, schemas?: SchemaSet): Map<string, Appearance> {
-  const selected = role.select ? selectedIds(graph, role.select, schemas) : null;
+export function roleVisibility(graph: Graph, role: RoleConfig, schemas?: SchemaSet, options: RoleVisibilityOptions = {}): Map<string, Appearance> {
+  const selected = role.select ? selectedIds(graph, role.select, schemas, options.timeoutMs) : null;
   const excluded = excludedIds(graph, role, schemas);
   const outside = role.outside ?? DEFAULT_ROLE_OUTSIDE;
   const out = new Map<string, Appearance>();

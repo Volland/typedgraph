@@ -1,8 +1,8 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  cutElements, CypherError, DEFAULT_ROLE_BUDGET, DEFAULT_ROLE_OUTSIDE, edgeNames, ELEMENT_LABEL, GRAPH_EDGE_TYPES, GRAPH_LABELS, hiddenLabel, isSessionTarget, isSpecTarget, markdownTarget, markerOf, nodeTypeOf,
-  parseQuery, queryNames, redactLinks, RoleError, roleVisibility, TG_CONFIG_PATH, type Appearance, type Graph, type GraphNode, type LinkRedaction, type RoleConfig, type SchemaSet, type SourceLine,
+  cutElements, CypherError, DEFAULT_ROLE_BUDGET, DEFAULT_ROLE_OUTSIDE, edgeNames, ELEMENT_LABEL, GRAPH_EDGE_TYPES, GRAPH_LABELS, hiddenLabel, isSessionTarget, isSpecTarget, limitGraph, linkDefinitions, markdownTarget, markerOf, nodeTypeOf,
+  parseQuery, queryNames, redactLinks, RoleError, roleVisibility, TG_CONFIG_PATH, type Appearance, type Graph, type GraphNode, type GraphView, type LinkRedaction, type RoleConfig, type SchemaSet, type SourceLine,
 } from '@typedgraph/core';
 import { fence, HEADER } from './context.mjs';
 import { intentGraph, isCode, locOf } from './intent.mjs';
@@ -82,15 +82,19 @@ export class ProjectRoles {
     throw new RoleInputError(`no role "${name}"${near ? `; did you mean "${near}"?` : '.'} Declared roles: ${names.join(', ')}`);
   }
 
-  /** What a role sees; `without` leaves out the pending text of a change that is shown as the review subject. */
-  view(name: string, role: RoleConfig, without?: string): RoleView {
-    let seen: Map<string, Appearance>;
+  /** How a role reads this graph. Throws when one of its queries cannot be used. */
+  lens(name: string, role: RoleConfig): RoleLens {
     try {
-      seen = roleVisibility(this.graph, role, this.project.schemas());
+      return new RoleLens(this.project, this.graph, name, role, roleVisibility(this.graph, role, this.project.schemas()), (target, kind, file) => this.linked(target, kind, file));
     } catch (e) {
       if (e instanceof RoleError) throw new RoleInputError(`role "${name}" cannot be used: ${e.message}`);
       throw e;
     }
+  }
+
+  /** What a role sees; `without` leaves out the pending text of a change that is shown as the review subject. */
+  view(name: string, role: RoleConfig, without?: string): RoleView {
+    const lens = this.lens(name, role);
     const visible: RoleNode[] = [];
     const hidden: Record<string, number> = {};
     for (const n of this.graph.nodes()) {
@@ -99,15 +103,12 @@ export class ProjectRoles {
       const type = nodeTypeOf(this.graph, n.id);
       const { file, line } = locOf(this.graph, n.id);
       if (without !== undefined && file?.startsWith(`${CHANGES_DIR}/${without}/`)) continue;
-      if (seen.get(n.id) === 'visible') visible.push({ id: n.id, type, kind, file: file ?? (kind === 'note' ? n.id : null), line });
+      if (lens.sees(n.id)) visible.push({ id: n.id, type, kind, file: file ?? (kind === 'note' ? n.id : null), line });
       else hidden[type] = (hidden[type] ?? 0) + 1;
     }
-    const cuts = this.hiddenElements(name, seen);
     const items = visible.flatMap((v): RoleItem[] => {
-      const lines = this.sourceOf(v);
-      if (!lines) return [];
-      const text = cutElements(lines, cuts.get(v.file ?? '') ?? []).map((l) => l.text).join('\n').trim();
-      return [{ ...v, text: redactLinks(text, this.redaction(name, seen, v.file)) }];
+      const text = lens.text(v.id);
+      return text === null ? [] : [{ ...v, text }];
     });
     const view: RoleView = { name, purpose: role.purpose, outside: role.outside ?? DEFAULT_ROLE_OUTSIDE, budget: role.budget ?? DEFAULT_ROLE_BUDGET, visible, hidden, items, tokens: 0 };
     view.tokens = tokensOf(itemsMarkdown(view));
@@ -124,36 +125,6 @@ export class ProjectRoles {
       out.push({ id: n.id, type: nodeTypeOf(this.graph, n.id), kind: kindOf(this.graph, n) ?? 'section', file, line });
     }
     return out;
-  }
-
-  /** The full source of a visible node; null for an AsciiDoc note, whose cross references are not redacted. */
-  // @tg: implements:: [[openspec:tg-roles#Role content]]
-  private sourceOf(v: RoleNode): readonly SourceLine[] | null {
-    if (v.kind === 'note') return null;
-    if (v.kind !== 'section') return this.project.specIndex()?.source(v.id)?.lines ?? null;
-    const s = this.project.index().section(v.id);
-    const text = s && this.project.text(s.filePath);
-    return s && typeof text === 'string' ? text.split(/\r?\n/).slice(s.startLine - 1, s.endLine).map((t, i) => ({ line: s.startLine + i, text: t })) : null;
-  }
-
-  /** The hidden element nodes of each file, with what stands in their place. */
-  private hiddenElements(role: string, seen: ReadonlyMap<string, Appearance>): Map<string, { line: number; endLine: number; label: string | null }[]> {
-    const out = new Map<string, { line: number; endLine: number; label: string | null }[]>();
-    for (const n of this.graph.nodes()) {
-      const appearance = seen.get(n.id);
-      if (!n.labels.includes(ELEMENT_LABEL) || !appearance || appearance === 'visible') continue;
-      const { file, line, endLine } = n.props as { file: string; line: number; endLine: number };
-      out.set(file, [...(out.get(file) ?? []), { line, endLine, label: hiddenLabel(this.graph, role, n.id, appearance) }]);
-    }
-    return out;
-  }
-
-  private redaction(role: string, seen: ReadonlyMap<string, Appearance>, file: string | null): LinkRedaction {
-    return {
-      resolve: (target, kind) => this.linked(target, kind, file),
-      appearance: (id) => seen.get(id) ?? 'visible',
-      marker: (id) => hiddenLabel(this.graph, role, id, 'marker')!,
-    };
   }
 
   /** The graph nodes a written link names. */
@@ -181,7 +152,14 @@ export class ProjectRoles {
     const nodeOf = (id: string) => (this.graph.node(id) ? id : id.split('#')[0]!);
     if (r.kind === 'section' || r.kind === 'element') return [nodeOf(r.id)];
     if (r.kind === 'ambiguous') return r.candidates.flatMap((c) => { const s = index.resolve(c); return s.kind === 'section' || s.kind === 'element' ? [nodeOf(s.id)] : []; });
-    return r.kind === 'missing' ? above() : [];
+    if (r.kind !== 'missing') return [];
+    return target.includes('#') ? above() : this.notesNamed(target);
+  }
+
+  /** The AsciiDoc notes of this name: the index knows a note by its sections only, and one may have none. */
+  private notesNamed(name: string): string[] {
+    const end = `/${name.toLowerCase()}`;
+    return this.project.noteFiles().filter((f) => [end, `${end}.adoc`].some((e) => `/${f.toLowerCase()}`.endsWith(e)));
   }
 
   private markdownLink(dest: string, file: string | null): string[] {
@@ -201,6 +179,168 @@ export class ProjectRoles {
     }
     // A decision record is one node, so a link to its file names it; other spec files hold many.
     return reqs.length === 1 ? [reqs[0]!.id] : reqs.length ? [] : [at.target];
+  }
+}
+
+/** One line of what a role says about hidden matches: a type and title, or how many of a type there are. */
+export type HiddenMatch = { hidden: true; type: string; title: string } | { hidden: true; type: string; count: number };
+
+/** One hidden node a role may know of: its marker and type, and its title where the role shows titles. */
+export interface HiddenNode {
+  hidden: true;
+  id: string;
+  type: string;
+  title?: string;
+}
+
+/** What a role says about hidden matches, one line each. */
+export const hiddenLines = (matches: readonly HiddenMatch[]): string[] =>
+  matches.map((m) => ('title' in m ? `Hidden ${m.type}: ${m.title}` : `${m.count} ${m.type}${m.count === 1 ? '' : 's'} matched and ${m.count === 1 ? 'is' : 'are'} hidden`));
+
+const NO_DEFINITIONS: ReadonlyMap<string, string> = new Map();
+
+/** A project's graph read through one role: what each node looks like, and visible text with the hidden parts taken out. */
+export class RoleLens {
+  private cuts: Map<string, { line: number; endLine: number; label: string | null }[]> | null = null;
+  private limitedGraph: GraphView | null = null;
+  private readonly definitions = new Map<string, ReadonlyMap<string, string>>();
+
+  constructor(
+    private readonly project: Project,
+    readonly graph: Graph,
+    readonly name: string,
+    readonly role: RoleConfig,
+    private readonly seen: ReadonlyMap<string, Appearance>,
+    private readonly linked: (target: string, kind: 'wiki' | 'markdown', file: string | null) => string[],
+  ) {}
+
+  get budget(): number {
+    return this.role.budget ?? DEFAULT_ROLE_BUDGET;
+  }
+
+  /** A section of an AsciiDoc note stands for the note, which is the node. */
+  private nodeId(id: string): string {
+    return this.graph.node(id) ? id : id.split('#')[0]!;
+  }
+
+  /** How the role sees a node or section; one the graph does not have is treated as silently hidden. */
+  appearance(id: string): Appearance {
+    return this.seen.get(this.nodeId(id)) ?? 'silent';
+  }
+
+  sees(id: string): boolean {
+    return this.appearance(id) === 'visible';
+  }
+
+  /** What stands in place of a hidden node, or null when the role hides it silently. */
+  label(id: string): string | null {
+    const appearance = this.appearance(id);
+    if (appearance === 'visible') return id;
+    return appearance === 'silent' ? null : hiddenLabel(this.graph, this.name, this.nodeId(id), appearance);
+  }
+
+  /** The id a node is cited by: its own, its marker, or null when the role hides it silently. */
+  publicId(id: string): string | null {
+    const appearance = this.appearance(id);
+    return appearance === 'visible' ? id : appearance === 'silent' ? null : markerOf(this.name, this.nodeId(id));
+  }
+
+  /** What the role may know about one hidden node, for JSON; null for a visible or silently hidden one. */
+  hidden(id: string): HiddenNode | null {
+    const appearance = this.appearance(id);
+    if (appearance === 'visible' || appearance === 'silent') return null;
+    const type = nodeTypeOf(this.graph, this.nodeId(id));
+    return { hidden: true, id: this.publicId(id)!, type, ...(appearance === 'title' ? { title: String(this.graph.node(this.nodeId(id))?.props.title ?? '') } : {}) };
+  }
+
+  /** Whether a line of a file is inside an element the role hides. */
+  isCut(file: string, line: number): boolean {
+    return this.cutsOf(file).some((c) => c.line <= line && line <= c.endLine);
+  }
+
+  /** Text written in `file`, with every link to a hidden node redacted. */
+  redact(text: string, file: string | null): string {
+    const r: LinkRedaction = {
+      resolve: (target, kind) => this.linked(target, kind, file),
+      definition: (label) => this.definitionsOf(file).get(label),
+      appearance: (id) => this.seen.get(id) ?? 'visible',
+      marker: (id) => hiddenLabel(this.graph, this.name, id, 'marker')!,
+    };
+    return redactLinks(text, r);
+  }
+
+  private definitionsOf(file: string | null): ReadonlyMap<string, string> {
+    let found = file === null ? NO_DEFINITIONS : this.definitions.get(file);
+    if (!found) this.definitions.set(file!, (found = linkDefinitions(this.project.text(file!) ?? '')));
+    return found;
+  }
+
+  /** The whole text of a visible section, requirement or scenario; null for an AsciiDoc note, whose cross references are not redacted. */
+  // @tg: implements:: [[openspec:tg-roles#Role content]]
+  text(id: string): string | null {
+    const s = this.source(id);
+    return s && this.redact(this.cut(s).map((l) => l.text).join('\n').trim(), s.file);
+  }
+
+  /** The leading paragraph of a visible node, given as written; empty for an AsciiDoc note. */
+  lead(id: string, written: string): string {
+    const s = this.source(id);
+    if (!s) return '';
+    const lines = this.cut(s);
+    // Taken from the text again when an element was cut, since the paragraph as written may hold it.
+    if (lines.length === s.lines.length && lines.every((l, i) => l.text === s.lines[i]!.text)) return this.redact(written, s.file);
+    const body = lines.slice(1).map((l) => l.text.trim());
+    const from = body.findIndex((l) => l !== '');
+    const to = body.findIndex((l, i) => i > from && l === '');
+    return from === -1 ? '' : this.redact(body.slice(from, to === -1 ? undefined : to).join('\n'), s.file);
+  }
+
+  /** Hidden nodes that matched something: each title the role shows, and the number of the others by type; nothing for silent ones. */
+  matches(ids: Iterable<string>): HiddenMatch[] {
+    const titles: HiddenMatch[] = [];
+    const counts = new Map<string, number>();
+    for (const id of new Set([...ids].map((x) => this.nodeId(x)))) {
+      const appearance = this.appearance(id);
+      const type = nodeTypeOf(this.graph, id);
+      if (appearance === 'title') titles.push({ hidden: true, type, title: String(this.graph.node(id)?.props.title ?? '') });
+      else if (appearance === 'marker') counts.set(type, (counts.get(type) ?? 0) + 1);
+    }
+    return [...titles, ...[...counts].sort(([a], [b]) => a.localeCompare(b)).map(([type, count]): HiddenMatch => ({ hidden: true, type, count }))];
+  }
+
+  /** The graph as the role sees it, for queries. */
+  limited(): GraphView {
+    return (this.limitedGraph ??= limitGraph(this.graph, this.seen, this.name, (text, node, property) => {
+      if (property === 'summary' || (property === 'text' && node.labels.includes('Requirement'))) return this.lead(node.id, text);
+      const file = typeof node.props.file === 'string' ? node.props.file : node.id;
+      return this.redact(text, file);
+    }));
+  }
+
+  private source(id: string): { file: string; lines: readonly SourceLine[] } | null {
+    if (isSpecTarget(id)) return this.project.specIndex()?.source(id) ?? null;
+    const s = this.project.index().section(id);
+    if (!s || s.filePath.toLowerCase().endsWith('.adoc')) return null;
+    const text = this.project.text(s.filePath);
+    return typeof text === 'string' ? { file: s.filePath, lines: text.split(/\r?\n/).slice(s.startLine - 1, s.endLine).map((t, i) => ({ line: s.startLine + i, text: t })) } : null;
+  }
+
+  /** The lines without the elements the role hides, each replaced by its label. */
+  private cut(s: { file: string; lines: readonly SourceLine[] }): SourceLine[] {
+    return cutElements(s.lines, this.cutsOf(s.file));
+  }
+
+  private cutsOf(file: string): { line: number; endLine: number; label: string | null }[] {
+    if (!this.cuts) {
+      this.cuts = new Map();
+      for (const n of this.graph.nodes()) {
+        const appearance = this.seen.get(n.id);
+        if (!n.labels.includes(ELEMENT_LABEL) || !appearance || appearance === 'visible') continue;
+        const { file: at, line, endLine } = n.props as { file: string; line: number; endLine: number };
+        this.cuts.set(at, [...(this.cuts.get(at) ?? []), { line, endLine, label: hiddenLabel(this.graph, this.name, n.id, appearance) }]);
+      }
+    }
+    return this.cuts.get(file) ?? [];
   }
 }
 

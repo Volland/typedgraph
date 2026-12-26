@@ -5,6 +5,7 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 import { buildSearchDocs, checkLattice, exactMatches, LexicalIndex, rankSections, SOURCE_EXTENSIONS } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_OK, register, run, type Ctx, type Io } from '../cli.mjs';
 import { Project } from '../project.mjs';
+import { guardReason } from '../read-guard.mjs';
 import { existingDocsDir, findRoot } from '../root.mjs';
 import { detectIntegrations } from '../integrations.mjs';
 import { computeContext, contextMarkdown } from '../context.mjs';
@@ -248,12 +249,17 @@ export const hook = command({
         },
         PreToolUse: {
           name: 'PreToolUse',
-          summary: 'Before an edit, add the intent that binds the edited file as context',
-          exitCodes: {
-            [EXIT_OK]: 'always, so a hook never blocks the agent',
-            [EXIT_ERROR]: 'usage error in the hook command line',
+          summary: st`Before an edit, add the intent that binds the edited file as context; with ${st.flag('--role')}, block reading docs past the role's tools`,
+          flags: {
+            role: { kind: 'string', placeholder: 'name', description: st`guard the agent of this role: block ${st.value('Read')}, ${st.value('Grep')} and ${st.value('Glob')} on docs, specs, notes and the folders it excludes` },
           },
-          run: async (ctx: Ctx) => {
+          exitCodes: {
+            [EXIT_OK]: st`always without ${st.flag('--role')}, so the hook never blocks an edit; with it, the call is allowed`,
+            [EXIT_ERROR]: st`usage error, or with ${st.flag('--role')} the call is blocked, also when the input cannot be read`,
+          },
+          run: async (ctx: Ctx, _args: string[], flags: Map<string, string | true>) => {
+            const role = flags.get('role');
+            if (role !== undefined) return guard(ctx, String(role));
             // Silent on every path: no stderr, exit 0, no permission decision.
             try {
               const out = preToolUse(ctx, findRoot(ctx.cwd));
@@ -315,6 +321,21 @@ export const hook = command({
   },
   noProject: true,
 });
+
+/** The read guard of a role: exit 2 is how a Claude Code hook blocks a call, and the message goes to the agent. */
+function guard(ctx: Ctx, role: string): number {
+  let reason: string | null;
+  try {
+    const root = findRoot(ctx.env.CLAUDE_PROJECT_DIR || ctx.cwd);
+    if (!root) throw new Error('no project found');
+    reason = guardReason(root, ctx.cwd, role, ctx.stdin?.() ?? '');
+  } catch (e) {
+    reason = `The call is blocked, since the read guard could not judge it: ${(e as Error).message}`;
+  }
+  if (reason === null) return EXIT_OK;
+  ctx.err(`${reason}\n`);
+  return EXIT_ERROR;
+}
 
 /** A hook event handler, given the project root if there is one; a hook must never block the agent, so it always exits 0. */
 function hookEvent(handle: (ctx: Ctx, root: string | null) => Promise<void> | void): (ctx: Ctx) => Promise<number> {

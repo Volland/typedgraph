@@ -125,6 +125,21 @@ export class Project {
     return this.specCache;
   }
 
+  /** Paths of the spec files `specIndex` reads. */
+  specPaths(): string[] {
+    return detectSpecs(this.root).flatMap((id) => specFiles(this.root, id)).map((f) => f.path);
+  }
+
+  /** The files read so far, whether they exist or not. */
+  filesRead(): ReadonlySet<string> {
+    return new Set(this.textCache.keys());
+  }
+
+  /** Forget the text of every file but these, so that it is read again. */
+  keepTexts(files: ReadonlySet<string>): void {
+    for (const f of this.textCache.keys()) if (!files.has(f)) this.textCache.delete(f);
+  }
+
   /** The schema folder, with a trailing slash: the constructor's, else `schemaFolder` in `.tg/config.json`, else `Types/`. */
   schemaFolder(): string {
     return (this.schemaFolderValue ??= resolveSchemaFolder(this.root, undefined).folder);

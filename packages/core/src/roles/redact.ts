@@ -37,6 +37,8 @@ export interface LinkRedaction {
    * without their alias, `markdown` ones as the destination is written.
    */
   resolve(target: string, kind: 'wiki' | 'markdown'): readonly string[];
+  /** The destination a Markdown reference label stands for in the file the text is from. */
+  definition?(label: string): string | undefined;
   /** How the role sees a node. */
   appearance(id: string): Appearance;
   /** The text in place of a link to a node shown as a marker. */
@@ -47,13 +49,38 @@ export interface LinkRedaction {
 export const SILENT_LINK = 'another section';
 
 const LINK = /!?\[\[([^\]|\r\n]+)(?:\|[^\]\r\n]*)?\]\]|!?\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*(<[^>\n]*>|[^)\s]*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+/** A reference link, `[text][label]`, `[label][]` or `[label]`, whose destination is elsewhere in the file. */
+const REFERENCE = /!?\[((?:[^[\]]|\[[^\]]*\])*)\](?:\[([^\]\n]*)\])?(?![[(:])/g;
+const DEFINITION = /^ {0,3}\[([^\]\n]+)\]:[ \t]*(<[^>\n]*>|\S+).*$/;
+const HTML_LINK = /<a\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>(?:[^]*?<\/a\s*>)?/gi;
 /** The start of a source comment that carries typed edges, before the edge itself. */
 const COMMENT_EDGE = /^\s*(?:\/\/+|\/?\*+|#+|--|;+|<!--)?\s*@tg:\s*/;
 
+const labelOf = (label: string): string => label.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** The reference definitions of a Markdown file, by label; the first of a label counts. */
+export function linkDefinitions(text: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const line of text.split(/\r?\n/)) {
+    const m = DEFINITION.exec(line);
+    if (m && !out.has(labelOf(m[1]!))) out.set(labelOf(m[1]!), m[2]!);
+  }
+  return out;
+}
+
 /** The appearance and id of the hidden node a link names, or null when the link stays. */
-function hiddenTarget(m: RegExpMatchArray, r: LinkRedaction): { id: string; appearance: 'marker' | 'silent' } | null {
+function hiddenTarget(m: RegExpMatchArray, r: LinkRedaction): Hidden | null {
   // In a table the alias separator is escaped (`[[a\|b]]`), which leaves the backslash on the target.
-  const ids = m[1] !== undefined ? r.resolve(m[1].replace(/\\$/, '').trim(), 'wiki') : r.resolve(m[2] ?? '', 'markdown');
+  return m[1] !== undefined ? hiddenAt(m[1].replace(/\\$/, '').trim(), 'wiki', r) : hiddenAt(m[2] ?? '', 'markdown', r);
+}
+
+interface Hidden {
+  id: string;
+  appearance: 'marker' | 'silent';
+}
+
+function hiddenAt(target: string, kind: 'wiki' | 'markdown', r: LinkRedaction): Hidden | null {
+  const ids = r.resolve(target, kind);
   for (const id of ids) {
     const appearance = r.appearance(id);
     if (appearance === 'marker' || appearance === 'silent') return { id, appearance };
@@ -86,13 +113,22 @@ function withoutSilentTargets(line: string, r: LinkRedaction): string | null {
  */
 // @tg: implements:: [[openspec:tg-roles#Hidden links in visible text]]
 export function redactLinks(text: string, r: LinkRedaction): string {
-  const lines = text.split('\n').map((l) => withoutSilentTargets(l, r)).filter((l): l is string => l !== null);
-  return lines.join('\n').replace(LINK, (...args) => {
-    // `replace` passes the match, its two groups, the offset and the text.
-    const m = args.slice(0, 3) as unknown as RegExpMatchArray;
-    const hidden = hiddenTarget(m, r);
-    return !hidden ? m[0]! : hidden.appearance === 'silent' ? SILENT_LINK : r.marker(hidden.id);
+  const shown = (written: string, hidden: Hidden | null) => (!hidden ? written : hidden.appearance === 'silent' ? SILENT_LINK : r.marker(hidden.id));
+  const lines = text.split('\n').flatMap((line) => {
+    const definition = DEFINITION.exec(line);
+    const hidden = definition && hiddenAt(definition[2]!, 'markdown', r);
+    if (hidden) return hidden.appearance === 'silent' ? [] : [r.marker(hidden.id)];
+    return withoutSilentTargets(line, r) ?? [];
   });
+  return lines
+    .join('\n')
+    // `replace` passes the match, its two groups, the offset and the text.
+    .replace(LINK, (...args) => shown(args[0], hiddenTarget(args.slice(0, 3) as unknown as RegExpMatchArray, r)))
+    .replace(HTML_LINK, (all: string, double?: string, single?: string, bare?: string) => shown(all, hiddenAt(double ?? single ?? bare ?? '', 'markdown', r)))
+    .replace(REFERENCE, (all: string, words: string, label?: string) => {
+      const dest = r.definition?.(labelOf(label || words));
+      return dest === undefined ? all : shown(all, hiddenAt(dest, 'markdown', r));
+    });
 }
 
 /** One line of a source file, 1-based. */

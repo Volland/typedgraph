@@ -19,6 +19,7 @@ This directory defines the high-level concepts, business logic, and architecture
 - [[vscode]] — VS Code extension: typed backlinks, graph webview, tg init funnel
 - [[roadmap]] — shipped releases v0.1 to v0.34, the Dec 8, 2026 assessment and the phased plan from Phase 0 (clean up) and Phase A (agent write path)
 - [[session-constraints]] — outside rules on agent transcripts: vendor formats, 30-day retention, lat check links, secrets
+- [[role-constraints]] — Claude Code rules that shape agents behind a role: trust, `omitClaudeMd`, tools per agent
 - [[tests]] — test specifications tied to test code
 - [[publishing]] — releases, store submission and the website
 - [[code-ontology]] — shared vocabulary of intent types and typed edges between intent and code

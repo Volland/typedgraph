@@ -53,7 +53,7 @@ See proposal.md for the motivation. `add-agent-roles` provides `roleVisibility`,
 - Rejected: a tool that serves the draft. It would repeat `Read`, and agents without file access have `tg role show --content --subject`.
 - The agent can open other active changes too. Its caller names the one to review; the guard cannot know which that is.
 
-**10. `tg section` and `tg locate` accept spec ids for everyone, and only the role server searches requirements.** An id that matched nothing now works, which changes no existing result. Adding requirements to `tg search` would change its ranking, which `improve-tg-search-ranking` and `add-hybrid-ranking` are working on. Behind a role they are ranked by words in a list of their own, so neither the ranking of sections nor the embedding cache changes.
+**10. `tg section` and `tg locate` accept spec ids for everyone, and only the role server searches requirements.** A spec id is looked up in the specs only: 450 of the 2154 spec ids here were similar enough to a section, mostly its test spec, to print that section instead (Dec 25, 2026). No other query changes. Adding requirements to `tg search` would change its ranking, which `improve-tg-search-ranking` and `add-hybrid-ranking` are working on. Behind a role they are ranked by words in a list of their own, so neither the ranking of sections nor the embedding cache changes.
 
 **11. `tg_ontology` has no `check` behind a role.** Its findings cite hidden sections, and checking docs is the author's work, not a reviewer's.
 
