@@ -12,7 +12,7 @@ export function intentGraph(project: Project): Graph {
     code: { mode: 'annotated', files: project.codeSources() },
     specs: project.specIndex(),
     schemas: project.schemas(),
-    notes: project.noteFiles().map((path) => ({ path, text: project.text(path) ?? '' })),
+    notes: project.noteInputs(),
     parseYaml,
   }).graph;
 }

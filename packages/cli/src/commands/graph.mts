@@ -81,7 +81,7 @@ export const cypher = command({
       const mode = codeMode(flags.get('code'), ctx.env.TG_CODE);
       const files = mode === 'off' ? [] : project.codeSources();
       const schemas = project.schemas();
-      result = new BuiltinEngine(buildLatGraph(project.index(), { code: { mode, files }, specs: project.specIndex(), schemas, notes: project.noteFiles().map((path) => ({ path, text: project.text(path) ?? '' })), parseYaml, sessions }).graph, () => ({ timeoutMs: 10_000, schemas })).run(query);
+      result = new BuiltinEngine(buildLatGraph(project.index(), { code: { mode, files }, specs: project.specIndex(), schemas, notes: project.noteInputs(), parseYaml, sessions }).graph, () => ({ timeoutMs: 10_000, schemas })).run(query);
     } catch (e) {
       if (e instanceof CypherError) {
         ctx.err(`${e.message}${e.line > 0 ? ` (line ${e.line}, column ${e.column})` : ''}\n`);

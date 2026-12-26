@@ -9,8 +9,8 @@
       "items": {
         "type": "string"
       },
-      "description": "Globs, relative to the project root, of `.adoc` files read as notes.",
-      "markdownDescription": "Globs, relative to the project root, of `.adoc` files read as notes."
+      "description": "Folders or globs, relative to the project root, of Markdown and AsciiDoc files outside the docs folder read as notes. An entry starting with `!` takes files back out; the last match wins.",
+      "markdownDescription": "Folders or globs, relative to the project root, of Markdown and AsciiDoc files outside the docs folder read as notes. An entry starting with `!` takes files back out; the last match wins."
     },
     "schemaFolder": {
       "type": "string",

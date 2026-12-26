@@ -1,6 +1,8 @@
 import { flattenSections, parseMarkdown, type ParsedMarkdown, type Section, type WikiRef } from './markdown.js';
 import { flattenElements, type ElementOccurrence } from '../elements/scan.js';
 import { adocSections } from './adoc.js';
+import { noteFormat } from '../notes.js';
+import { splitFrontmatter } from '../schema/frontmatter.js';
 import { extOf, isSourceTarget, splitTarget, toPosix } from './links.js';
 
 /** One markdown file of the lattice: project-relative posix path (with `.md`) and text. */
@@ -65,6 +67,26 @@ function isRootId(s: Section): boolean {
   return !s.id.includes('#', s.file.length + 1);
 }
 
+/** Index every trailing path suffix of a file, without the first folder: `lat.md/guides/setup` as `guides/setup` and `setup`. */
+function addSuffixes(index: Map<string, Set<string>>, file: string): void {
+  const parts = file.split('/');
+  for (let i = 1; i < parts.length; i++) {
+    const suffix = parts.slice(i).join('/').toLowerCase();
+    if (!index.has(suffix)) index.set(suffix, new Set());
+    index.get(suffix)!.add(file);
+  }
+}
+
+/** The sections of a Markdown note, with lat.md ids; a note without headings is one section named after its file. */
+function markdownNoteSections(path: string, text: string): Section[] {
+  const flat = flattenSections(parseMarkdown(path, text).roots);
+  if (flat.length) return flat;
+  const file = path.replace(/\.md$/i, '');
+  const heading = file.slice(file.lastIndexOf('/') + 1);
+  const body = splitFrontmatter(text).body.trim();
+  return [{ id: `${file}#${heading}`, heading, depth: 1, file, filePath: path, children: [], startLine: 1, endLine: text.split(/\r?\n/).length, firstParagraph: body.split(/\n\s*\n/)[0]!.trim() }];
+}
+
 const MAX_DISTANCE_RATIO = 0.4;
 
 /**
@@ -77,7 +99,7 @@ const MAX_DISTANCE_RATIO = 0.4;
 export class LatIndex {
   readonly files = new Map<string, ParsedMarkdown>();
   private flatCache: Section[] = [];
-  /** Sections of AsciiDoc notes outside the lattice: found by locate, section and search, never checked as lat.md. */
+  /** Sections of notes outside the lattice: found by locate, section and search, never checked as lat.md. */
   private noteSections: Section[] = [];
   private allCache: Section[] = [];
   private ids = new Set<string>();
@@ -99,10 +121,10 @@ export class LatIndex {
     this.reindex();
   }
 
-  /** Add AsciiDoc notes (project-relative `.adoc` paths and text), replacing earlier ones; the lattice and its checks are unchanged. */
+  /** Add notes (project-relative `.md` or `.adoc` paths and text), replacing earlier ones; the lattice and its checks are unchanged. */
   // @tg: implements:: [[openspec:asciidoc-notes#Hosts index AsciiDoc notes]] {confidence: partial}
   setNotes(files: LatFile[]): void {
-    this.noteSections = files.flatMap((f) => adocSections(toPosix(f.path), f.text).flat);
+    this.noteSections = files.flatMap((f) => (noteFormat(f.path) === 'adoc' ? adocSections(toPosix(f.path), f.text).flat : markdownNoteSections(toPosix(f.path), f.text)));
     this.reindex();
   }
 
@@ -118,16 +140,21 @@ export class LatIndex {
     this.byId = new Map();
     for (const s of this.allCache) if (!this.byId.has(s.id.toLowerCase())) this.byId.set(s.id.toLowerCase(), s);
     // Index every trailing path suffix, so `lat.md/guides/setup` is also `guides/setup` and `setup`.
+    // A name the lattice uses stays the lattice's, so adding notes never makes a docs link ambiguous.
     const index = new Map<string, Set<string>>();
-    for (const s of this.allCache) {
+    for (const s of this.flatCache) addSuffixes(index, s.file);
+    const inLattice = new Set(index.keys());
+    for (const s of this.noteSections) {
       const parts = s.file.split('/');
       for (let i = 1; i < parts.length; i++) {
         const suffix = parts.slice(i).join('/').toLowerCase();
+        if (inLattice.has(suffix)) continue;
         if (!index.has(suffix)) index.set(suffix, new Set());
         index.get(suffix)!.add(s.file);
         // A note's file is also found by its name without `.adoc`, as a lattice file is without `.md`.
         if (/\.adoc$/i.test(suffix)) {
           const bare = suffix.replace(/\.adoc$/i, '');
+          if (inLattice.has(bare)) continue;
           if (!index.has(bare)) index.set(bare, new Set());
           index.get(bare)!.add(s.file);
         }

@@ -2,6 +2,22 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## 0.41.0 — 2026-12-26
+
+`tg` reads Markdown notes outside the docs folder, so a book, a slip box or any folder of typed notes joins the graph that `tg cypher` and your agents query.
+
+### Added
+
+- **Markdown in `notes`.** The `notes` list of `.tg/config.json` now reads Markdown files as well as `.adoc` ones. Each is one node with its frontmatter as type and properties, so `MATCH (c:Chapter {status: "draft"}) RETURN c.title` works on `manuscript/`. `tg check`, `tg ontology check`, `tg locate`, `tg section`, `tg search` and `tg context` cover them too.
+- **Folders in `notes`.** An entry may be a folder, and `!` takes files or folders back out: `{ "notes": ["manuscript", "resources", "!manuscript/drafts"] }`. The docs, schema and templates folders are never read as notes.
+- **Links between notes and docs.** A note can link a `lat.md/` or `tg.md/` section, and a section can link a note. When both have the same name, the docs folder keeps it.
+- **Warnings for silent mistakes.** `tg check` warns when `notes` matches no file and when a Markdown note links to nothing.
+
+### Changed
+
+- **Entries without an extension read Markdown.** `book/**` used to pick only the `.adoc` files; write `book/**/*.adoc` to keep that.
+- **`tg ontology check` covers notes.** Typed edges and types in `.adoc` notes are checked as well, so a project with AsciiDoc notes may see new findings.
+
 ## 0.40.1 — 2026-12-15
 
 Fixes for the Obsidian plugin review.

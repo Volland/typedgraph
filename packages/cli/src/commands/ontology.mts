@@ -1,6 +1,7 @@
 import { buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, isSchemaNote, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, st, styledMessage, type StyledPart, type StyledText } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag, PLAIN_FLAG } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
+import { parseYaml } from '@typedgraph/node-vault';
 import { ONTOLOGY_GROUP } from '../cli/groups.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { exportCommand, importCommand, readSchemaNotes } from './schema.mjs';
@@ -396,7 +397,10 @@ function where(graph: Graph, sourceId: string, line: number): { file: string; li
   return { file, line };
 }
 
-/** Typed edges in docs and code that the ontology does not allow. */
+/** A note outside the docs folder: its id is its file. */
+const isNote = (n: GraphNode) => !n.stub && n.props.path === n.id && /\.(md|adoc)$/i.test(n.id);
+
+/** Typed edges in docs, notes and code that the ontology does not allow. */
 // @tg: implements:: [[openspec:tg-cli#Ontology check]]
 // @tg: implements:: [[openspec:schema-notes#Abstract types]]
 // @tg: implements:: [[openspec:schema-notes#Unknown type names]]
@@ -413,7 +417,7 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
     for (const t of writtenTypesOf(graph, n)) {
       // A doc typed with a type the ontology does not declare: reported once per file and type, like an abstract one.
       // Code, spec and element nodes get labels from tg or from declarations, which are checked above.
-      if (set.declared.size > 0 && !isKnownType(t, set) && graph.writtenLabels(n.id).includes('Section')) {
+      if (set.declared.size > 0 && !isKnownType(t, set) && (graph.writtenLabels(n.id).includes('Section') || isNote(n))) {
         const at = where(graph, n.id, Number(n.props.startLine ?? n.props.line ?? 1));
         if (seen.has(`${at.file}\0${t}`)) continue;
         seen.add(`${at.file}\0${t}`);
@@ -433,7 +437,9 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
   }
   for (const e of graph.edges()) {
     if (STRUCTURAL.has(e.type)) continue;
-    const at = where(graph, e.source, e.line);
+    // Edges of a note count lines from 0, those of docs sections and code from 1.
+    const source = graph.node(e.source);
+    const at = where(graph, e.source, source && isNote(source) ? e.line + 1 : e.line);
     const push = (kind: OntologyFinding['kind'], m: StyledText) => out.push({ kind, ...at, edge: e.type, ...styledMessage(m) });
     const types = (names: string[], separator?: string) => st.join(names.map(st.type), separator);
     if (!declared.has(e.type)) {
@@ -483,7 +489,7 @@ function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded,
     }
     throw e;
   }
-  const graph = buildLatGraph(project.index(), { code: { mode: 'annotated', files: project.codeSources() }, specs: project.specIndex(), schemas: set }).graph;
+  const graph = buildLatGraph(project.index(), { code: { mode: 'annotated', files: project.codeSources() }, specs: project.specIndex(), schemas: set, notes: project.noteInputs(), parseYaml }).graph;
   const documents = checkDocuments(project.index(), project.specIndex(), set).map((d): OntologyFinding => ({ kind: d.kind, file: d.file, line: d.line, edge: '', message: d.message, ...(d.messageParts ? { messageParts: d.messageParts } : {}) }));
   const { fmt } = ctx;
   const missing: CheckFinding[] = hasSchemaNotes ? [] : [{ kind: MISSING_ONTOLOGY, file: folder.replace(/\/$/, '') || '.', line: null, edge: '', message: noOntology ?? '' }];

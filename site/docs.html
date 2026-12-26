@@ -189,7 +189,7 @@ A metagraph generalizes a hypergraph.</pre>
         <tr><td><code>xref:</code>, <code>&lt;&lt;…&gt;&gt;</code></td><td>Plain links when link edges are on.</td></tr>
         <tr><td><code>include::</code></td><td>An ordered <code>includes</code> edge with <code>leveloffset</code>, <code>tags</code> and <code>lines</code>; a source file include ends at its code node.</td></tr>
       </table>
-      <p>A link without an extension matches <code>.md</code> and <code>.adoc</code> notes; when both exist it is reported as ambiguous. Obsidian, VS Code and the sidecar index <code>.adoc</code> files by default (a setting turns it off); <code>tg</code> reads the files matched by <code>notes</code> in <code>.tg/config.json</code>, for example <code>{ "notes": ["book/**/*.adoc"] }</code>, which <code>tg init</code> proposes. The OKF export skips AsciiDoc notes. Details are in <a href="spec/tgs/v0.3/#2-1-asciidoc-notes">TGS 0.3</a>.</p>
+      <p>A link without an extension matches <code>.md</code> and <code>.adoc</code> notes; when both exist it is reported as ambiguous. Obsidian, VS Code and the sidecar index <code>.adoc</code> files by default (a setting turns it off); <code>tg</code> reads the files matched by <code>notes</code> in <code>.tg/config.json</code>, for example <code>{ "notes": ["book", "!book/drafts"] }</code> (a folder or a glob; Markdown files are read too). <code>tg init</code> proposes entries for the <code>.adoc</code> files it finds. The OKF export skips AsciiDoc notes. Details are in <a href="spec/tgs/v0.3/#2-1-asciidoc-notes">TGS 0.3</a>.</p>
 
       <h2 id="embeds">Edge property embeds</h2>
 <pre>We met in {{edge: Alice -knows-> Bob . since}}.

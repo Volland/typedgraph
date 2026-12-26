@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { compileIgnore, LatIndex, lookupSymbol, readSchemaNote, scanAnnotations, schemaSetFromNotes, SpecIndex, splitFrontmatter, type Annotation, type Diagnostic, type SchemaSet, type SpecFrameworkId, type TgConfig } from '@typedgraph/core';
 import { parse as parseYaml } from 'yaml';
 import { detectSpecs, specFiles } from './specs.mjs';
-import { readConfig, resolveSchemaFolder } from './config.mjs';
+import { readConfig, resolveSchemaFolder, resolveTemplatesFolder } from './config.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from './root.mjs';
 import { walkProject } from './walk.mjs';
 
@@ -79,8 +79,8 @@ export class Project {
   index(): LatIndex {
     if (!this.indexCache) {
       this.indexCache = new LatIndex(this.mdFiles().map((path) => ({ path, text: this.text(path) ?? '' })));
-      // AsciiDoc notes are found by locate, section and search; they are never checked as lat.md files.
-      this.indexCache.setNotes(this.noteFiles().map((path) => ({ path, text: this.text(path) ?? '' })));
+      // Notes are found by locate, section and search; they are never checked as lat.md files.
+      this.indexCache.setNotes(this.noteInputs());
     }
     return this.indexCache;
   }
@@ -90,16 +90,27 @@ export class Project {
     return (this.configCache ??= readConfig(this.root));
   }
 
-  /** `.adoc` files outside the docs folders that match a `notes` glob of the config: read as notes, never as code. */
+  /**
+   * Markdown and `.adoc` files outside the docs folders that match a `notes` entry of the config: read as notes,
+   * never as code. An entry is a glob or a folder, `!` takes files back out, and the last match wins. Schema notes
+   * and templates are never notes.
+   */
   // @tg: implements:: [[openspec:asciidoc-notes#Hosts index AsciiDoc notes]] {confidence: partial}
+  // @tg: implements:: [[openspec:tg-cli#Markdown notes outside the docs folder]] {confidence: partial}
   noteFiles(): string[] {
     if (!this.noteCache) {
       const globs = this.config().config.notes;
       if (!globs.length) return (this.noteCache = []);
-      const rules = compileIgnore(globs.join('\n'));
-      this.noteCache = walkProject(this.root).filter((e) => e.toLowerCase().endsWith('.adoc') && !DOCS_DIRS.some((d) => e.startsWith(`${d}/`)) && rules.test(e, false) === true);
+      const rules = compileIgnore(globs.flatMap(noteRules).join('\n'));
+      const skip = [...DOCS_DIRS.map((d) => `${d}/`), this.schemaFolder(), resolveTemplatesFolder(this.root, undefined).folder];
+      this.noteCache = walkProject(this.root).filter((e) => /\.(md|adoc)$/i.test(e) && !skip.some((d) => e.startsWith(d)) && rules.test(e, false) === true);
     }
     return this.noteCache;
+  }
+
+  /** The notes with their text, for the graph. */
+  noteInputs(): { path: string; text: string }[] {
+    return this.noteFiles().map((path) => ({ path, text: this.text(path) ?? '' }));
   }
 
   /** `.adoc` files under the docs folder: they are not lat.md sections, and `tg check` says so. */
@@ -214,6 +225,14 @@ export class Project {
     const r = lookupSymbol(file, this.text(file), symbol);
     return r.status === 'absent' ? `symbol "${symbol}" not found in "${file}"` : null;
   }
+}
+
+/** The ignore-style rules of one `notes` entry: the glob itself, and everything below it when it names a folder. */
+function noteRules(entry: string): string[] {
+  const negate = entry.startsWith('!') ? '!' : '';
+  const path = entry.slice(negate.length).trim().replace(/^\.\//, '');
+  const folder = path.replace(/^\/+|\/+$/g, '');
+  return folder ? [`${negate}${path}`, `${negate}/${folder}/**`] : [];
 }
 
 /** File counts by extension, for the "Scanned" line. */

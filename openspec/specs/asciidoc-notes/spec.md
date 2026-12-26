@@ -153,7 +153,7 @@ Graph metadata written as specified SHALL NOT change the rendered output of a st
 - **THEN** every section id the processor emits resolves in the graph to the section with the same title path
 
 ### Requirement: Hosts index AsciiDoc notes
-The Obsidian plugin, the VS Code extension, the sidecar and the `tg` CLI SHALL index `.adoc` notes alongside Markdown notes. Vault hosts SHALL index them by default with a setting to turn them off. The Obsidian plugin SHALL NOT register itself as the editor for `.adoc` files. The CLI SHALL read `.adoc` files matched by the `notes` globs of its config as notes and SHALL NOT scan `.adoc` files as source code.
+The Obsidian plugin, the VS Code extension, the sidecar and the `tg` CLI SHALL index `.adoc` notes alongside Markdown notes. Vault hosts SHALL index them by default with a setting to turn them off. The Obsidian plugin SHALL NOT register itself as the editor for `.adoc` files. The CLI SHALL read `.adoc` files matched by the `notes` entries, globs or folders, of its config as notes and SHALL NOT scan `.adoc` files as source code.
 
 #### Scenario: Obsidian graph
 - **WHEN** a vault contains `book/ch03.adoc` with `type: Chapter`

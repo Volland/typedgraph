@@ -669,9 +669,18 @@ Installers run before planning, so the skills they write are patched in the same
 
 ## AsciiDoc notes
 
-`.adoc` files matched by the `notes` globs of the committed `.tg/config.json` are read as notes: checked by `tg check`, found by locate, section and search, and queryable with `tg cypher`; they are never scanned as code.
+`.adoc` files matched by the `notes` entries of the committed `.tg/config.json` are read as notes, like [[cli#Markdown notes]]: checked by `tg check`, found by locate, section and search, and queryable with `tg cypher`; they are never scanned as code.
 
 `readConfig` in `packages/cli/src/config.mts` reads `{ "notes": ["book/**/*.adoc"] }` and checks it with the shared parser ([[architecture#Shared project config]]); a broken file is an error. `checkNotes` in `packages/cli/src/notes.mts` reports broken includes and cross references, ambiguous links, source links to a missing file or symbol and unreadable property blocks as errors, and edge syntax that would render, property conflicts and `.adoc` files in the docs folder as warnings that always print. `tg init` proposes the globs when it finds `.adoc` files and writes a `.tg/.gitignore` that ignores only the vector cache, so the config can be committed. See [[asciidoc#Hosts route by extension]].
+
+## Markdown notes
+
+The `notes` entries of `.tg/config.json` name folders or globs of Markdown and AsciiDoc files outside the docs folder that the CLI reads as notes, one typed node each with its properties.
+
+Before 0.41 only `.adoc` files were read, so a Markdown entry gave an empty graph and a passing check. `Project.noteFiles` in `packages/cli/src/project.mts` matches the entries (a folder, a glob, or `!` to take files out; the last match wins) and leaves out the docs, schema and templates folders. [[packages/core/src/latmd/graph.ts#buildLatGraph]] adds the nodes, resolves links between notes as a vault does through [[packages/core/src/graph/resolve.ts#pathResolver]], then tries docs sections; a link to a section of a note ends at the note. [[packages/core/src/latmd/index.ts#LatIndex#setNotes]] makes their sections findable and gives a name used in the docs folder to the docs folder, so `tg check` and `lat check` still agree on it. `checkNotes` reports a link to nothing as a warning, because a note may be planned before it is written, and warns when the entries match no file. Specs are in [[tests/markdown-notes]].
+
+- motivated_by:: [[architecture#Source of truth]] {since: "0.41"}
+- motivated_by:: [[cli#Compatibility contract]] {since: "0.41", note: "docs names win over notes"}
 
 ## Vault integration
 
