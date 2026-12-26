@@ -119,7 +119,7 @@ tg completion powershell | Out-String | Invoke-Expression   # in $PROFILE
 
 ## Roles
 
-A role says which part of the graph one kind of reader works from. A security reviewer needs the constraints, not the whole docs folder. Declare it in `.tg/config.json`:
+A role says which part of the graph one kind of reader works from. A security reviewer needs the constraints, not the whole docs folder. `tg init` offers three to start with, `reviewer`, `security` and `qa`; declare your own in `.tg/config.json`:
 
 ```json
 {

@@ -410,7 +410,8 @@ jobs:
 
       <h2 id="roles">Roles</h2>
       <p>A role says which part of the graph one kind of reader works from: a security reviewer sees the constraints, a tester sees the requirements it tests. Agents work behind a role through <code>tg</code>, and people choose one as a filter in the Obsidian Graph view. <strong>A role focuses its reader and is not access control</strong>: whoever can open the files can read what it hides.</p>
-      <p>Declare roles in <code>.tg/config.json</code>, which is committed with the project:</p>
+      <p>Since 0.45, <code>tg init</code> offers the roles <code>reviewer</code>, <code>security</code> and <code>qa</code> to a project that has none, each with a Claude Code agent. <code>tg init --roles qa</code> adds one by name, and <code>--roles none</code> leaves them out. A role you declared is never changed.</p>
+      <p>Declare your own in <code>.tg/config.json</code>, which is committed with the project:</p>
 <pre>{
   "roles": {
     "security": {
@@ -464,7 +465,7 @@ jobs:
       </ul>
       <p>The view filters whole notes, while an agent sees sections, requirements and scenarios. A role that selects requirements can show 0 notes here and still work for an agent; check that with <code>tg role show</code>.</p>
       <h3 id="roles-check">When a role is wrong</h3>
-      <p>An unknown or invalid key makes the whole role unusable, and no command falls back to showing everything. <code>tg ontology check</code> reports a broken role (<code>role-invalid</code>), a type or edge type that nothing declares (<code>role-unknown-name</code>) and a role that sees nothing (<code>role-empty</code>).</p>
+      <p>An unknown or invalid key makes the whole role unusable, and no command falls back to showing everything. <code>tg ontology check</code> reports a broken role (<code>role-invalid</code>), a type or edge type that nothing declares (<code>role-unknown-name</code>) and a role that sees nothing (<code>role-empty</code>), unless one of its queries selects a type the project has nothing of yet.</p>
       <p>Guides: <a href="blog-agent-roles.html">Give your reviewer less to read</a> for agents, and <a href="blog-graph-view-roles.html">One graph, several readers</a> for the Graph view.</p>
 
       <h2 id="writes">Agent writes</h2>

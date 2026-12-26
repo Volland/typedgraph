@@ -177,7 +177,7 @@ The ontology lives in `Types/` unless you say otherwise: commands that read or w
 
 ## Roles: a reviewer with less to read
 
-A role in `.tg/config.json` says which part of the graph one kind of reader works from. Cypher queries select it, and excluded folders and types cap it:
+A role in `.tg/config.json` says which part of the graph one kind of reader works from. Cypher queries select it, and excluded folders and types cap it. `tg init` offers three to start with, `reviewer`, `security` and `qa`, or write your own:
 
 ```json
 {

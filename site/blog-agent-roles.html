@@ -42,7 +42,7 @@
 <p>You can tell the reviewer in its prompt which files to read. That works until someone adds a file, moves a section or forgets to update the prompt. The graph already knows which sections are constraints and which requirements are pending, so let it choose.</p>
 <p>That is a role: a named reader with a purpose and a rule for what it sees.</p>
 <h2>Declare a role</h2>
-<p>The example project has two constraints, three decisions and an OpenSpec change called <code>add-remember-me</code> that is waiting for review. Roles live in <code>.tg/config.json</code>, which is committed, so the whole team has the same ones:</p>
+<p>The example project has two constraints, three decisions and an OpenSpec change called <code>add-remember-me</code> that is waiting for review. Roles live in <code>.tg/config.json</code>, which is committed, so the whole team has the same ones. Since 0.45 <code>tg init</code> can put three general roles there (see &quot;Roles to start with&quot; below); this one is written by hand for one question:</p>
 <pre>{
   &quot;roles&quot;: {
     &quot;security&quot;: {
@@ -168,11 +168,12 @@ lat.md/decisions#Decisions#Short-lived access tokens  (Decision)  lat.md/decisio
 <p>A filter that fails quietly is worse than none, so a role fails loudly.</p>
 <ul>
 <li><strong>A typo breaks the whole role.</strong> Write <code>exlude</code> and the role cannot be used at all: <code>unknown key &quot;exlude&quot;</code>. Ignoring the key would show more than you meant.</li>
-<li><strong>A renamed type is caught.</strong> <code>tg ontology check</code> reports <code>role &quot;security&quot; names the type &#39;Constrain&#39; … did you mean &#39;Constraint&#39;?</code>, and also a role that sees nothing.</li>
+<li><strong>A renamed type is caught.</strong> <code>tg ontology check</code> reports <code>role &quot;security&quot; names the type &#39;Constrain&#39; … did you mean &#39;Constraint&#39;?</code>, and also a role that sees nothing. A role that waits for a type your project has nothing of yet is fine (since 0.45).</li>
 <li><strong>A role that is too big says so.</strong> <code>tg role list</code> marks a role whose text is larger than its budget.</li>
 </ul>
 <p>One trap is ordinary Cypher. <code>WHERE d.status &lt;&gt; &#39;superseded&#39;</code> also drops every decision with no <code>status</code>, because comparing with a missing value is never true. Write <code>coalesce(d.status, &#39;&#39;) &lt;&gt; &#39;superseded&#39;</code> to keep them.</p>
 <h2>Roles to start with</h2>
+<p>Since 0.45, <code>tg init</code> offers three roles for a project that has none: <code>reviewer</code>, <code>security</code> and <code>qa</code>. It writes a Claude Code agent for each, and <code>tg init --roles qa</code> adds a single one. They select and hide nothing on purpose, because hiding did not pay off in our test. Treat them as a start and narrow them to your project, as in these two.</p>
 <p><strong>A security reviewer</strong> that sees the constraints and everything they bind:</p>
 <pre>&quot;security&quot;: {
   &quot;purpose&quot;: &quot;Check changes against the rules nobody here can change&quot;,
@@ -191,7 +192,8 @@ lat.md/decisions#Decisions#Short-lived access tokens  (Decision)  lat.md/decisio
 <p>Start with one role and one question. If you cannot write its purpose in a sentence, it is probably two roles.</p>
 <h2>Try it</h2>
 <pre>npm install -g @typedgraph/cli      # 0.42 or later
-tg role list                        # after adding &quot;roles&quot; to .tg/config.json
+tg init --roles security            # 0.45 or later; or write &quot;roles&quot; in .tg/config.json yourself
+tg role list
 tg role show security
 tg role agent security --write</pre>
 <p>People can use the same roles: Obsidian&#39;s Typed Graph view offers them as filters, which is the subject of <a href="blog-graph-view-roles.html">One graph, several readers</a>. Every key and command is in the <a href="docs.html#roles">roles reference</a>.</p>

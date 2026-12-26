@@ -14,7 +14,7 @@ That is a role: a named reader with a purpose and a rule for what it sees.
 
 ## Declare a role
 
-The example project has two constraints, three decisions and an OpenSpec change called `add-remember-me` that is waiting for review. Roles live in `.tg/config.json`, which is committed, so the whole team has the same ones:
+The example project has two constraints, three decisions and an OpenSpec change called `add-remember-me` that is waiting for review. Roles live in `.tg/config.json`, which is committed, so the whole team has the same ones. Since 0.45 `tg init` can put three general roles there (see "Roles to start with" below); this one is written by hand for one question:
 
 ```json
 {
@@ -188,12 +188,14 @@ A role decides what a reader works from, not what it is allowed to know. Anyone 
 A filter that fails quietly is worse than none, so a role fails loudly.
 
 - **A typo breaks the whole role.** Write `exlude` and the role cannot be used at all: `unknown key "exlude"`. Ignoring the key would show more than you meant.
-- **A renamed type is caught.** `tg ontology check` reports `role "security" names the type 'Constrain' … did you mean 'Constraint'?`, and also a role that sees nothing.
+- **A renamed type is caught.** `tg ontology check` reports `role "security" names the type 'Constrain' … did you mean 'Constraint'?`, and also a role that sees nothing. A role that waits for a type your project has nothing of yet is fine (since 0.45).
 - **A role that is too big says so.** `tg role list` marks a role whose text is larger than its budget.
 
 One trap is ordinary Cypher. `WHERE d.status <> 'superseded'` also drops every decision with no `status`, because comparing with a missing value is never true. Write `coalesce(d.status, '') <> 'superseded'` to keep them.
 
 ## Roles to start with
+
+Since 0.45, `tg init` offers three roles for a project that has none: `reviewer`, `security` and `qa`. It writes a Claude Code agent for each, and `tg init --roles qa` adds a single one. They select and hide nothing on purpose, because hiding did not pay off in our test. Treat them as a start and narrow them to your project, as in these two.
 
 **A security reviewer** that sees the constraints and everything they bind:
 
@@ -224,7 +226,8 @@ Start with one role and one question. If you cannot write its purpose in a sente
 
 ```bash
 npm install -g @typedgraph/cli      # 0.42 or later
-tg role list                        # after adding "roles" to .tg/config.json
+tg init --roles security            # 0.45 or later; or write "roles" in .tg/config.json yourself
+tg role list
 tg role show security
 tg role agent security --write
 ```
