@@ -66,6 +66,12 @@ The demo bundles the real core engine, schema styling and the plugin's pure rend
 
 German legal pages (`impressum.html`, `datenschutz.html`, `agb.html`, in German, `noindex`) are linked from every footer. The privacy policy relies on the site loading nothing from third parties, setting no cookies and storing only the theme choice in `localStorage`; adding analytics, fonts or embeds from another origin requires updating it.
 
+### Roles guides
+
+Roles are explained to users in three places: the reference in `docs.html#roles`, and two articles with real output, one for agents and one for the Graph view.
+
+The articles are `articles/roles-for-agents.md` (`blog-agent-roles.html`) and `articles/roles-in-the-graph-view.md` (`blog-graph-view-roles.html`), built by `npm run site:articles`. The note counts in the second come from the [[publishing#Example vault]], so check them when its people, companies, papers or topics change. The numbers of the reviews come from `docs/research/roles-experiment.md`. Each page says that a role is not access control, as [[cli#Roles]] and [[visualization#Graph view filters#Roles in the Graph view]] do.
+
 ### Query cheat sheet
 
 `query-cheatsheet.html` is a one-page, hand-written reference of what a query can use without declaring anything: note variables, parameters and built-in properties.

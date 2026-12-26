@@ -54,6 +54,7 @@ ORDER BY hours DESC
 - **Note variables and built-in metadata.** A block can use the note it sits in: `{{path}}`, `{{title}}`, `{{folder}}` and frontmatter as `{{fm.status}}` become Cypher literals, so `MATCH (me {path: {{path}}})-[r]-(x) RETURN me, r, x` works in any note. Every node has `path`, `title`, `stub` and its frontmatter, and every edge has `r.sign`, `r.id` and its `{props}`, with no schema. The Graph view binds `$activeFile`. See the [query cheat sheet](https://typedgraph.org/query-cheatsheet.html).
 - **Graph or table, live.** Results render as a labeled, styled graph or a table, and refresh as you edit.
 - **Graph view.** A full-pane explorer that follows the active note, expands neighbors and explains where each style comes from. Frontmatter `subtitle: billing` draws `specs/billing/spec.md` as *spec — billing*, so notes that share a file name stay apart. It is a separate view. Obsidian's core Graph view is left unchanged, but you can color types there yourself with groups such as `[type:Person]` (see the [docs](https://typedgraph.org/docs.html#graph-view)).
+- **Roles in the Graph view.** Name a question you ask often as a role in `.tg/config.json`, such as people and companies only, and pick it as a filter in the view's controls. Agents can work behind the same roles (see [Roles](#roles)).
 - **AsciiDoc notes.** `.adoc` files are typed notes too: properties in a leading `////` block or `:tg-*:` attributes, edges in `// @tg: cites:: [[Source]]` comments, so Asciidoctor renders the file exactly as before. See the [docs](https://typedgraph.org/docs.html#asciidoc).
 - **Edge embeds.** `{{edge: Alice -knows-> Bob . since}}` shows an edge's property inside your prose.
 - **Optional sidecar.** A LadybugDB mirror for full Cypher, local vector search (Ollama), GraphRAG with citations, and an **MCP server** for agents.
@@ -102,6 +103,7 @@ tg impact --since main              # after it: what the diff touches and the te
 tg drift --since main               # code that moved on without its intent; debt past its deadline
 tg review --since main              # the pull request summary; --format markdown for a comment
 tg record Decision --title "…" --summary "…"   # add a typed section: a diff first, --write to write
+tg role show security               # what one kind of reader sees of the docs
 ```
 
 Code points at docs with `// @lat: [[section]]` (a plain link) or a typed edge, `// @tg: implements:: [[auth#Login]] {since: 2}`. `tg mcp` serves the same commands to agents over MCP, including `tg_record` and `tg_link`, which let an agent propose docs but never write `decided_by`. In Obsidian, **Code in the graph** (settings or the Graph view dropdown) shows annotated symbols as nodes without writing anything to the vault. Design: `lat.md/cli.md`.
@@ -114,6 +116,33 @@ source <(tg completion zsh)                          # in ~/.zshrc, after compin
 tg completion fish > ~/.config/fish/completions/tg.fish
 tg completion powershell | Out-String | Invoke-Expression   # in $PROFILE
 ```
+
+## Roles
+
+A role says which part of the graph one kind of reader works from. A security reviewer needs the constraints, not the whole docs folder. Declare it in `.tg/config.json`:
+
+```json
+{
+  "roles": {
+    "security": {
+      "purpose": "Check that a change respects every constraint",
+      "select": [
+        "MATCH (c:Constraint) RETURN c",
+        "MATCH (:Constraint)-[:constrains]->(x) RETURN x"
+      ],
+      "budget": 4000
+    }
+  }
+}
+```
+
+```bash
+tg role list                    # what each role sees, and its size
+tg role agent security --write  # a Claude Code agent that works behind the role
+tg mcp --role security          # the same for any MCP client
+```
+
+In Obsidian, the Graph view offers the roles as filters. A role focuses its reader and is not access control: whoever can open the files can read what it hides. See the [docs](https://typedgraph.org/docs.html#roles), and [what our 27 test reviews showed](docs/research/roles-experiment.md).
 
 ## Pull requests: the GitHub Action
 
