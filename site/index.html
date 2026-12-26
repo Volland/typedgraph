@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Typed Graph — Team memory for agents and humans</title>
-  <meta name="description" content="Team memory for agents and humans: your agents propose, your team approves, your CI keeps it true. Typed Graph turns Markdown and code into one typed, checked graph, with a change loop and GitHub Action for pull requests and session harvest for Claude Code and Codex.">
+  <meta name="description" content="Team memory for agents and humans: your agents propose, your team approves, your CI keeps it true. Typed Graph turns Markdown and code into one typed, checked graph, with a change loop and GitHub Action for pull requests, session harvest for Claude Code and Codex, roles for agents, an Obsidian plugin and practical guides.">
   <meta property="og:title" content="Typed Graph — Team memory for agents and humans">
   <meta property="og:description" content="Your agents propose, your team approves, your CI keeps it true: one typed, checked graph of docs and code, a change loop for every pull request, and decisions harvested from agent sessions.">
   <meta property="og:image" content="https://typedgraph.org/assets/og.png">
@@ -25,7 +25,7 @@
         <a href="teams.html">Teams</a>
         <a href="docs.html">Docs</a>
         <a href="demo.html">Demo</a>
-        <a href="example.html">Example</a>
+        <a href="guides.html">Guides</a>
         <a href="ontologies.html">Ontologies</a>
         <a href="blog.html">Blog</a>
         <a href="https://github.com/Volland/typedgraph">GitHub</a>
@@ -39,17 +39,20 @@
       <div class="wrap">
         <div>
           <h1>Team memory for <span class="grad">agents and humans</span>.</h1>
-          <p class="lead">Your agents propose, your team approves, and your CI keeps it true. Typed Graph turns your Markdown and your code into one typed, checked graph of decisions, constraints and requirements. Before an edit it tells the agent what binds the code. In the pull request it shows what changed and who has to agree. Session harvest turns what was said in last week's chats into decisions you can review.</p>
+          <p class="lead">Your agents propose, your team approves, and your CI keeps it true. Typed Graph turns your Markdown and your code into one typed, checked graph of decisions, constraints and requirements. Before an edit it tells the agent what binds the code. In the pull request it shows what changed and who has to agree. Session harvest turns last week's chats into decisions you can review, and roles give each agent the part it needs. It started as an Obsidian plugin, and the same files still open there.</p>
           <div class="buttons">
             <a class="btn primary" href="install.html">Install in 60 seconds →</a>
-            <a class="btn" href="#change-loop">See the change loop</a>
+            <a class="btn" href="#who">Find your starting point</a>
+            <a class="btn" href="guides.html">Practical guides</a>
             <a class="btn" href="https://github.com/Volland/typedgraph">GitHub</a>
           </div>
           <div class="chips">
             <a class="tag" href="#change-loop">context · impact · drift · review</a>
             <a class="tag" href="#github-action">GitHub Action</a>
-            <a class="tag new" href="#sessions">New: session harvest</a>
-            <a class="tag" href="#memory">Team memory in git</a>
+            <a class="tag" href="#sessions">Session harvest</a>
+            <a class="tag new" href="#roles">New: roles for agents</a>
+            <a class="tag" href="#obsidian">Obsidian plugin</a>
+            <a class="tag new" href="#guides">New: practical guides</a>
           </div>
           <p class="section-lead" style="margin-top:18px">Works with Claude Code · Codex · Cursor · VS Code · Windsurf · Obsidian · any MCP client</p>
         </div>
@@ -57,7 +60,52 @@
       </div>
     </section>
 
-    <section id="get-started">
+    <section id="who">
+      <div class="wrap">
+        <h2>Start from what you do</h2>
+        <p class="section-lead">One graph, four kinds of people. Each gets something different from it, and each has a first step that takes minutes.</p>
+        <div class="clusters">
+          <div class="card">
+            <div class="who">You code with an agent</div>
+            <h3>Stop re-explaining your project</h3>
+            <p>Claude Code, Codex, Cursor or any MCP client. Before an edit the agent asks what binds the code. After it, which tests to run.</p>
+            <ul><li>Rules and decisions on screen before the first keystroke</li><li>Tests picked from the diff</li><li>Reviewer, security and QA agents that read less</li></ul>
+<pre>npm i -g @typedgraph/cli
+tg init</pre>
+            <p class="go">Guide: <a href="guide-coding.html">A coding loop with tg →</a><a href="agents.html">For agents and AI coders</a></p>
+          </div>
+          <div class="card">
+            <div class="who">You lead a team</div>
+            <h3>Decisions that hold in review</h3>
+            <p>Agents propose and people decide. A decision in someone's name waits for that person's approval, and CI notices when code moves on.</p>
+            <ul><li>Why, who and what was rejected, next to the code</li><li>One pull request comment, kept current</li><li>Decisions harvested from agent sessions</li></ul>
+<pre>tg init
+tg review --since main</pre>
+            <p class="go">Guide: <a href="guide-decisions.html">Decisions that stay decided →</a><a href="teams.html">For teams</a></p>
+          </div>
+          <div class="card">
+            <div class="who">You own the product</div>
+            <h3>See what is built, stay the decider</h3>
+            <p>A product decision sits beside the function that carries it. A change to it reaches you as a pull request with your name on it.</p>
+            <ul><li>Specified, built and tested, in one listing</li><li>The options you rejected, so nobody proposes them again</li><li>A product view of the graph, in Obsidian or for an assistant</li></ul>
+<pre>tg trace --gaps
+tg role show product</pre>
+            <p class="go">Guide: <a href="guide-product.html">Product decisions next to the code →</a><a href="spec-frameworks.html">Spec frameworks</a></p>
+          </div>
+          <div class="card">
+            <div class="who">You think in Obsidian</div>
+            <h3>Links that mean something</h3>
+            <p>Notes, research, a Zettelkasten or a book. Typed edges with properties, live openCypher queries and a graph view, on desktop and mobile.</p>
+            <ul><li>Write <code>supports:: [[Note]]</code> like any other line</li><li>Ready ontologies: Zettelkasten, library, manuscript</li><li>Your AI reads the same vault</li></ul>
+<pre>Community plugins
+→ "Typed Graph"</pre>
+            <p class="go">Guide: <a href="blog-zettelkasten-thinking-machine.html">A slip box that answers back →</a><a href="obsidian.html">For Obsidian users</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="get-started" class="soft">
       <div class="wrap">
         <h2>Install where you already work</h2>
         <p class="section-lead">Pick your tool. Each one takes about a minute, and they all read the same Markdown.</p>
@@ -73,7 +121,40 @@ tg mcp</pre><p><a href="agents.html">Agents guide →</a></p></div>
       </div>
     </section>
 
-    <section id="change-loop" class="soft">
+    <section id="how">
+      <div class="wrap">
+        <h2>How it fits together</h2>
+        <p class="section-lead">Every feature is one move in the same cycle. People and agents write one graph together, and the graph is checked each time something changes.</p>
+        <div class="loop">
+          <div class="card"><div class="when">Capture</div><h3>What was said</h3><p><code>tg sessions</code> and <code>tg harvest</code> find the decisions made in agent chats that nobody wrote down. <a href="#sessions">Session harvest</a></p></div>
+          <div class="card"><div class="when">Propose</div><h3>Agents write</h3><p><code>tg record</code> and <code>tg link</code> add typed sections and edges, with a diff first, in the words of your <a href="#ontology">ontology</a>.</p></div>
+          <div class="card"><div class="when">Decide</div><h3>People approve</h3><p><code>tg review</code> and the GitHub Action hold a decision until the person it names approves. <a href="#change-loop">Change loop</a></p></div>
+          <div class="card"><div class="when">Read</div><h3>Each reader's part</h3><p><code>tg context</code> before an edit, a <a href="#roles">role</a> for a reviewer, the graph view in <a href="#obsidian">Obsidian</a> for a person.</p></div>
+          <div class="card"><div class="when">Keep true</div><h3>CI checks</h3><p><code>tg check</code> fails on a broken link and <code>tg drift</code> on code that outran its intent. <a href="#github-action">GitHub Action</a></p></div>
+        </div>
+        <div class="buttons">
+          <a class="btn primary" href="guide-shared-memory.html">Guide: one memory for agents and team →</a>
+          <a class="btn" href="guide-co-create.html">Guide: build the graph with your agent</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="guides" class="soft">
+      <div class="wrap">
+        <h2>Practical guides <span class="tag new">new</span></h2>
+        <p class="section-lead">Five guides that each take one job from start to finish, with real output from one small shop project you can build with a script.</p>
+        <div class="grid">
+          <a class="post-card" href="guide-shared-memory.html"><div class="meta">Guide · Everyone</div><h2>One memory for your agents and your team</h2><p>What goes in, how each side reads it, and the weekly routine that keeps it true.</p></a>
+          <a class="post-card" href="guide-co-create.html"><div class="meta">Guide · Teams with agents</div><h2>Build the graph with your agent</h2><p>The agent proposes, three checks catch its mistakes, a person decides.</p></a>
+          <a class="post-card" href="guide-coding.html"><div class="meta">Guide · Developers</div><h2>A coding loop with tg</h2><p>Context, edit, impact and tests, drift, record and review around one change.</p></a>
+          <a class="post-card" href="guide-decisions.html"><div class="meta">Guide · Tech leads</div><h2>Decisions that stay decided</h2><p>Options that lost, superseding, and conflicts with a deadline.</p></a>
+          <a class="post-card" href="guide-product.html"><div class="meta">Guide · Product</div><h2>Product decisions next to the code</h2><p>What is built and tested, a role for product, and staying the one who decides.</p></a>
+          <a class="post-card" href="guides.html"><div class="meta">All guides</div><h2>Find your reading path →</h2><p>Guides and how-to articles, sorted by what you do.</p></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="change-loop">
       <div class="wrap">
         <h2>The change loop: memory that keeps up with the code</h2>
         <p class="section-lead">Writing decisions down is the easy part. Keeping them true while agents change the code every day is the hard part. Typed Graph asks the graph a question at each moment a change happens. Each command is also an MCP tool, and all of them run from files and git, with no server.</p>
@@ -155,12 +236,62 @@ jobs:
       </div>
     </section>
 
+    <section id="roles" class="soft">
+      <div class="wrap">
+        <h2>Roles: each reader gets its part <span class="tag new">new in 0.42 to 0.45</span></h2>
+        <p class="section-lead">A project that writes down its intent ends up with a lot of it. A reviewer with one question needs a few pages, not the folder. A role is a named reader with a purpose and a Cypher rule for what it sees. <code>tg init</code> sets up three, each with a Claude Code agent, and people use the same roles as filters in Obsidian.</p>
+        <div class="two-col">
+          <div>
+            <h3>A role you write, in <code>.tg/config.json</code></h3>
+<pre>"security": {
+  "purpose": "Check changes against the rules
+    nobody here can change",
+  "select": [
+    "MATCH (c:Constraint) RETURN c",
+    "MATCH (:Constraint)-[:constrains]->(x)
+     RETURN x"
+  ],
+  "budget": 12000
+}</pre>
+            <p class="section-lead" style="margin-top:12px">Queries select, so a section you add next month is covered without touching the role, as long as it has a type. <code>exclude</code> names the folders and types a role never sees.</p>
+          </div>
+          <div>
+            <h3>The three that <code>tg init</code> sets up</h3>
+<pre>$ tg role list
+reviewer  Review a change against the constraints
+  and the requirements it is meant to meet
+  sees 3 sections, 0 requirements, 0 scenarios;
+  about 419 tokens, budget 12000
+security  Check a change against the rules nobody
+  here can change, what they bind, ...
+  sees 3 sections, 0 requirements, 0 scenarios;
+  about 425 tokens, budget 12000
+qa  Test the behavior of the system against its
+  requirements and their scenarios
+  sees 0 sections, 3 requirements, 4 scenarios;
+  about 484 tokens, budget 20000</pre>
+          </div>
+        </div>
+        <p class="section-lead" style="margin-top:12px">Real output from tg 0.45.0 on the shop project of the <a href="guides.html">guides</a>, right after <code>tg init</code>.</p>
+        <div class="grid">
+          <div class="card"><div class="icon">⚙</div><h3>An agent behind each role</h3><p><code>tg role agent security --write</code> writes a Claude Code agent with the role's own MCP server and a guard that keeps its file tools off the docs. <code>tg mcp --role</code> serves any other client.</p></div>
+          <div class="card"><div class="icon">≈</div><h3>As many flaws from 5% of the text</h3><p>In 27 test reviews, readers with a selection found 19 planted flaws where readers with all docs found 18. Hiding alone did not help, so a served role needs a <code>select</code>.</p></div>
+          <div class="card"><div class="icon">◆</div><h3>The same roles for people</h3><p>The Obsidian Graph view offers each role as a filter: one vault, a picture per question. A role focuses a reader. It is not access control.</p></div>
+        </div>
+        <div class="buttons" style="margin-top:28px">
+          <a class="btn primary" href="blog-agent-roles.html">Read: roles for agents →</a>
+          <a class="btn" href="blog-graph-view-roles.html">Roles in the Graph view</a>
+          <a class="btn" href="docs.html#roles">Roles reference</a>
+        </div>
+      </div>
+    </section>
+
     <section id="memory">
       <div class="wrap">
         <h2>Three kinds of memory, one place they meet</h2>
         <p class="section-lead">Memory tools for agents remember what one agent saw. A team needs to remember what people agreed, and why. Typed Graph keeps the two apart, and gives you a reviewed path from the first to the second.</p>
         <div class="grid">
-          <div class="card"><div class="icon">◷</div><h3>Session memory <span class="tag new">new</span></h3><p>What was said in your Claude Code and Codex sessions, read into a local, redacted cache that never leaves your machine. <code>tg sessions search</code> finds the turn, and <code>tg context</code> shows recent episodes that touched a file.</p></div>
+          <div class="card"><div class="icon">◷</div><h3>Session memory</h3><p>What was said in your Claude Code and Codex sessions, read into a local, redacted cache that never leaves your machine. <code>tg sessions search</code> finds the turn, and <code>tg context</code> shows recent episodes that touched a file.</p></div>
           <div class="card"><div class="icon">⇄</div><h3>Team memory</h3><p>Decisions, constraints and concepts, with who proposed them, who decided them and the quote that shows why. They are reviewed in a pull request and live in git, so every teammate's agent reads the same ones. A <a href="blog-team-map.html">team map</a> adds who owns and who knows what.</p></div>
           <div class="card"><div class="icon">◆</div><h3>Project memory</h3><p>The typed graph of docs, specs and code, linked both ways by <code>implements</code>, <code>constrains</code> and <code>supersedes</code>. <code>tg check</code> fails the build when it breaks and <code>tg drift</code> notices when it goes stale.</p></div>
         </div>
@@ -169,7 +300,7 @@ jobs:
 
     <section id="sessions" class="soft">
       <div class="wrap">
-        <h2>Session harvest: last week's decisions, found and quoted <span class="tag new">new in 0.39</span></h2>
+        <h2>Session harvest: last week's decisions, found and quoted</h2>
         <p class="section-lead">Most decisions in agent-assisted work are made in a chat: a correction, a refused edit, an approach tried and reverted. Then the session ends, and Claude Code deletes its transcript after 30 days. <code>tg harvest</code> reads the sessions your agents already wrote and lists the decisions no doc records yet. Each comes with its quote and a ready <code>tg record</code> command.</p>
         <div class="two-col">
           <div>
@@ -309,22 +440,14 @@ $ tg ontology check
       </div>
     </section>
 
-    <section>
+    <section id="obsidian">
       <div class="wrap">
-        <h2>See it work</h2>
-        <p class="section-lead">Two short recordings, both made by script from real runs.</p>
+        <h2>Obsidian: where it started, and where you see it</h2>
+        <p class="section-lead">Typed Graph began as an Obsidian plugin, and the plugin is alive and growing. It gives a vault typed, signed edges with properties, live openCypher queries and a graph view. A repository's <code>lat.md/</code> folder opens as a vault too, so the graph your agents read is one you can look at.</p>
         <div class="two-col">
-          <figure class="demo-video"><video autoplay loop muted playsinline preload="metadata" poster="assets/demos/zettelkasten.jpg" aria-label="A Zettelkasten queried with openCypher: a highlight traced to the literature note and permanent note built from it, then a table of notes, books and writers"><source src="assets/demos/zettelkasten.webm" type="video/webm"><source src="assets/demos/zettelkasten.mp4" type="video/mp4"></video><figcaption><strong>Notes.</strong> A Zettelkasten with note types, sources and highlights, queried live. <a href="obsidian.html">Obsidian guide →</a></figcaption></figure>
-          <figure class="demo-video"><video autoplay loop muted playsinline preload="metadata" poster="assets/demos/code-annotations.jpg" aria-label="Terminal: tg check passes, a Cypher query finds a requirement with no implementation, a typed comment fixes it, and a typo fails the check"><source src="assets/demos/code-annotations.webm" type="video/webm"><source src="assets/demos/code-annotations.mp4" type="video/mp4"></video><figcaption><strong>Code.</strong> Requirements, annotated code and a check that fails on drift. <a href="teams.html">Teams guide →</a></figcaption></figure>
-        </div>
-      </div>
-    </section>
-
-    <section class="soft">
-      <div class="wrap two-col">
-        <div>
-          <h2>Write edges like you write notes</h2>
-          <p class="section-lead">One line per edge, right where it belongs. Plain <code>type:: [[Target]]</code> lines from Graph Link Types keep working; add a sign and properties when you need them.</p>
+          <div>
+            <h3>Write edges like you write notes</h3>
+            <p class="section-lead">One line per edge, right where it belongs. Plain <code>type:: [[Target]]</code> lines from Graph Link Types keep working. Add a sign and properties when you need them.</p>
 <pre>---
 type: Person
 role: research lead
@@ -332,24 +455,36 @@ role: research lead
 knows:: [[Bob]] {since: 2020, label: "met at NeurIPS"}
 works_at:: [[Acme]]
 -distrusts:: [[Mallory]] {id: "alice-mallory"}</pre>
-        </div>
-        <div>
-          <h2>Ask it questions</h2>
-          <p class="section-lead">A <code>graph-query</code> block runs openCypher and shows a graph or a table, live, as the vault changes.</p>
+            <h3 style="margin-top:24px">Ask it questions</h3>
+            <p class="section-lead">A <code>graph-query</code> block runs openCypher and shows a graph or a table, live, as the vault changes.</p>
 <pre>```graph-query
 MATCH (p:Person)-[c:contributes]->(proj:Project)
 RETURN p.title AS person, proj.title AS project,
        c.hours AS hours
 ORDER BY hours DESC
 ```</pre>
+          </div>
+          <figure class="demo-video"><video autoplay loop muted playsinline preload="metadata" poster="assets/demos/zettelkasten.jpg" aria-label="A Zettelkasten queried with openCypher: a highlight traced to the literature note and permanent note built from it, then a table of notes, books and writers"><source src="assets/demos/zettelkasten.webm" type="video/webm"><source src="assets/demos/zettelkasten.mp4" type="video/mp4"></video><figcaption><strong>Notes.</strong> A Zettelkasten with note types, sources and highlights, queried live. <a href="demo.html">Try the live demo →</a></figcaption></figure>
+        </div>
+        <div class="grid" style="margin-top:28px">
+          <div class="card"><div class="icon">◎</div><h3>Roles in the Graph view <span class="tag new">new</span></h3><p>Name the questions you ask your vault as roles and switch between them: who works with whom, what you read, what gets built.</p></div>
+          <div class="card"><div class="icon">▤</div><h3>Ontologies you can download</h3><p>Zettelkasten, library, manuscript, technical book, requirements, team and more, as plain Markdown that combines. <a href="ontologies.html">Gallery</a></p></div>
+          <div class="card"><div class="icon">↗</div><h3>Your vault as AI memory</h3><p>The sidecar serves Cypher, vector search and cited GraphRAG over MCP, and the <code>tg</code> CLI reads the same notes. <a href="blog-sidecar-rag.html">How</a></p></div>
+        </div>
+        <div class="buttons" style="margin-top:28px">
+          <a class="btn primary" href="obsidian://show-plugin?id=typed-graph">Install in Obsidian →</a>
+          <a class="btn" href="obsidian.html">For Obsidian users</a>
+          <a class="btn" href="blog-zettelkasten-thinking-machine.html">Read: a slip box that answers back</a>
+          <a class="btn" href="example.html">Example vault</a>
         </div>
       </div>
     </section>
 
-    <section id="developers">
+    <section id="developers" class="soft">
       <div class="wrap">
         <h2>For developers: <code>tg</code></h2>
         <p class="section-lead">A command line that keeps design docs honest against the code, lets code point back at the docs with typed edges, and gives coding agents the result. It reads the same <code>lat.md/</code> folders as <a href="blog-tg-vs-lat-md.html">lat.md</a> and agrees with its <code>check</code>.</p>
+        <figure class="demo-video" style="margin:0 0 28px"><video autoplay loop muted playsinline preload="metadata" poster="assets/demos/code-annotations.jpg" aria-label="Terminal: tg check passes, a Cypher query finds a requirement with no implementation, a typed comment fixes it, and a typo fails the check"><source src="assets/demos/code-annotations.webm" type="video/webm"><source src="assets/demos/code-annotations.mp4" type="video/mp4"></video><figcaption><strong>Code.</strong> Requirements, annotated code and a check that fails on drift, recorded by script from a real run. <a href="teams.html">Teams guide →</a></figcaption></figure>
         <div class="two-col">
           <div>
 <pre>$ tg check
@@ -375,7 +510,7 @@ function legacyCheck() {}</pre>
           <div class="card"><div class="icon">↗</div><h3>Typed edges from code</h3><p><code>@tg:</code> comments add a type, a sign and properties to a link from a function to a design section.</p></div>
           <div class="card"><div class="icon">⌕</div><h3>Cypher over docs and code</h3><p>Sections and code symbols are nodes in one graph: which sections have no implementation, which are implemented by most.</p></div>
           <div class="card"><div class="icon">≈</div><h3>Search with no setup</h3><p>Lexical ranking needs no model or key, so it runs in a fresh clone. Add Ollama or an OpenAI-compatible endpoint for hybrid search.</p></div>
-          <div class="card"><div class="icon">⚙</div><h3>Agents and MCP</h3><p><code>tg init</code> installs instructions and seven skills for nine coding agents, plus hooks for Claude Code; <code>tg mcp</code> serves sixteen tools, from Cypher to <code>tg_review</code>. <code>--dry-run</code> shows the diff first.</p></div>
+          <div class="card"><div class="icon">⚙</div><h3>Agents and MCP</h3><p><code>tg init</code> installs instructions, eight skills and three roles for nine coding agents, plus hooks for Claude Code; <code>tg mcp</code> serves sixteen tools, from Cypher to <code>tg_review</code>. <code>--dry-run</code> shows the diff first.</p></div>
           <div class="card"><div class="icon">⇄</div><h3>Obsidian and export</h3><p>The plugin opens <code>lat.md</code> links in place and draws code nodes. <code>tg export</code> and <code>tg import</code> move content between a vault and a lat.md folder.</p></div>
         </div>
         <div class="buttons" style="margin-top:28px">
@@ -389,7 +524,7 @@ function legacyCheck() {}</pre>
       </div>
     </section>
 
-    <section id="spec-frameworks" class="soft">
+    <section id="spec-frameworks">
       <div class="wrap">
         <h2>Bring your spec framework</h2>
         <p class="section-lead"><code>tg</code> traces requirements to the code that implements them, the tests that prove them and the docs that explain them, whichever framework you write them in. <code>tg init</code> asks which one you use, and installs it if you have none.</p>
@@ -474,7 +609,7 @@ function legacyCheck() {}</pre>
       </div>
     </section>
 
-    <section>
+    <section class="soft">
       <div class="wrap two-col">
         <div>
           <h2 id="install">Install</h2>
@@ -502,12 +637,16 @@ function legacyCheck() {}</pre>
       </div>
     </section>
 
-    <section class="soft">
+    <section>
       <div class="wrap">
         <h2>Learn more</h2>
-        <p class="section-lead">Articles, a gallery of ready-made ontologies and a vault to explore.</p>
+        <p class="section-lead">Guides, articles, a gallery of ready-made ontologies and a vault to explore.</p>
         <div class="grid">
-          <a class="post-card" href="blog-session-harvest.html"><div class="meta">Blog · New</div><h2>Sessions are evidence, not memory</h2><p>Harvest the decisions made in Claude Code and Codex sessions, as quoted proposals your team reviews.</p></a>
+          <a class="post-card" href="guides.html"><div class="meta">Guides · New</div><h2>Five practical guides</h2><p>Shared memory, building the graph with an agent, a coding loop, decisions and product decisions.</p></a>
+          <a class="post-card" href="blog-agent-roles.html"><div class="meta">Blog · New</div><h2>Give your reviewer less to read</h2><p>Roles for agents: declare one, put a Claude Code agent behind it, and what 27 test reviews showed.</p></a>
+          <a class="post-card" href="blog-graph-view-roles.html"><div class="meta">Blog · Obsidian</div><h2>One graph, several readers</h2><p>Roles as filters in the Obsidian Graph view, on the demo vault.</p></a>
+          <a class="post-card" href="blog-zettelkasten-thinking-machine.html"><div class="meta">Blog · Obsidian</div><h2>A slip box that answers back</h2><p>A Zettelkasten as a typed graph, joined to what you read, and the questions it can answer.</p></a>
+          <a class="post-card" href="blog-session-harvest.html"><div class="meta">Blog · Memory</div><h2>Sessions are evidence, not memory</h2><p>Harvest the decisions made in Claude Code and Codex sessions, as quoted proposals your team reviews.</p></a>
           <a class="post-card" href="blog-change-loop.html"><div class="meta">Blog · Guide</div><h2>The change loop</h2><p>Context, impact, drift, record, link and review, and the GitHub Action that keeps one comment per pull request.</p></a>
           <a class="post-card" href="blog-team-map.html"><div class="meta">Blog · Teams</div><h2>Who knows, who decides</h2><p>A team map in the graph: owners, deciders, and which agent acts for whom.</p></a>
           <a class="post-card" href="blog-explainable-blocks.html"><div class="meta">Blog · Ontology</div><h2>Explainable blocks</h2><p>An ontology for the inside of your documents: blocks an agent understands, code can point at and tg checks.</p></a>
@@ -531,7 +670,7 @@ function legacyCheck() {}</pre>
   <footer>
     <div class="wrap">
       <span>Typed Graph · MIT · by Volodymyr Pavlyshyn. Not affiliated with Obsidian, LadybugDB or lat.md.</span>
-      <span><a href="docs.html">Docs</a> · <a href="demo.html">Demo</a> · <a href="ontologies.html">Ontologies</a> · <a href="https://github.com/Volland/typedgraph">GitHub</a> · <a href="https://bsky.app/profile/typedgraph.org" rel="me">Bluesky</a> · <a href="https://fosstodon.org/@vpavlyshyn" rel="me">Mastodon</a> · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="agb.html">AGB</a></span>
+      <span><a href="docs.html">Docs</a> · <a href="guides.html">Guides</a> · <a href="demo.html">Demo</a> · <a href="ontologies.html">Ontologies</a> · <a href="https://github.com/Volland/typedgraph">GitHub</a> · <a href="https://bsky.app/profile/typedgraph.org" rel="me">Bluesky</a> · <a href="https://fosstodon.org/@vpavlyshyn" rel="me">Mastodon</a> · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="agb.html">AGB</a></span>
     </div>
   </footer>
   <script src="assets/site.js"></script>

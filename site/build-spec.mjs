@@ -37,7 +37,7 @@ function page({ title, description, depth, body }) {
         <a href="${up}">Home</a>
         <a href="${up}docs.html">Docs</a>
         <a href="${up}demo.html">Demo</a>
-        <a href="${up}example.html">Example</a>
+        <a href="${up}guides.html">Guides</a>
         <a href="${up}blog.html">Blog</a>
         <a href="https://github.com/Volland/typedgraph">GitHub</a>
         <button class="theme-toggle" aria-label="Toggle theme">☾</button>

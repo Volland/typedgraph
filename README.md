@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://typedgraph.org/demo.html"><b>Live demo</b></a> ·
   <a href="https://typedgraph.org/docs.html">Docs</a> ·
+  <a href="https://typedgraph.org/guides.html">Guides</a> ·
   <a href="https://typedgraph.org/">Website</a> ·
   <a href="https://github.com/Volland/typedgraph/releases/latest">Download</a>
 </p>

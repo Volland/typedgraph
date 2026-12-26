@@ -1,4 +1,5 @@
-// Render the long-form articles in articles/*.md into flat blog pages in site/.
+// Render the long-form articles in articles/*.md into flat blog pages, and the practical guides
+// (guide: true) into guide pages, in site/.
 // The Markdown stays the source; run `npm run site:articles` after editing one.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { marked } from 'marked';
@@ -132,7 +133,54 @@ POSTS.push(
     related: ['blog-agent-roles.html', 'Give your reviewer less to read: roles for agents'],
   },
 );
-const LINKS = { 'shared-space-for-agents-and-humans.md': 'blog-shared-space.html', 'claude-code-memory-in-five-minutes.md': 'blog-claude-code-memory.html', 'typed-graph-for-coders.md': 'blog-typed-graph-for-coders.html', 'code-ontology-in-practice.md': 'blog-code-ontology.html', 'composable-ontologies.md': 'blog-composable-ontologies.html', 'zettelkasten-thinking-machine.md': 'blog-zettelkasten-thinking-machine.html', 'specs-that-know-their-code.md': 'blog-specs-that-know-their-code.html', 'bring-your-own-spec-framework.md': 'blog-spec-frameworks.html', 'one-file-or-a-graph.md': 'blog-one-file-or-a-graph.html', 'explainable-blocks.md': 'blog-explainable-blocks.html', 'declaring-document-elements.md': 'blog-declaring-elements.html', 'team-map-people-and-agents.md': 'blog-team-map.html', 'the-change-loop.md': 'blog-change-loop.html', 'sessions-are-evidence.md': 'blog-session-harvest.html', 'roles-for-agents.md': 'blog-agent-roles.html', 'roles-in-the-graph-view.md': 'blog-graph-view-roles.html' };
+POSTS.push(
+  {
+    src: 'articles/guide-shared-memory.md',
+    out: 'site/guide-shared-memory.html',
+    guide: true,
+    title: 'One Memory for Your Agents and Your Team',
+    description: 'A practical guide to Typed Graph as the memory people and coding agents share: what goes in it, how each side reads it, the three kinds of memory and the weekly routine that keeps it true.',
+    date: '26 December 2026',
+    related: ['guide-co-create.html', 'Build the graph with your agent'],
+  },
+  {
+    src: 'articles/guide-co-create.md',
+    out: 'site/guide-co-create.html',
+    guide: true,
+    title: 'Build the Graph with Your Agent',
+    description: 'A practical guide to writing project memory together with a coding agent: the agent proposes with a diff first, three checks catch its mistakes, and a person decides in the pull request.',
+    date: '26 December 2026',
+    related: ['guide-coding.html', 'A coding loop with tg'],
+  },
+  {
+    src: 'articles/guide-coding.md',
+    out: 'site/guide-coding.html',
+    guide: true,
+    title: 'A Coding Loop with tg',
+    description: 'A practical guide for developers who code with an agent: context before the edit, impact and tests after it, drift, a recorded decision, a reviewer with a role and a pull request that knows who must agree.',
+    date: '26 December 2026',
+    related: ['guide-decisions.html', 'Decisions that stay decided'],
+  },
+  {
+    src: 'articles/guide-decisions.md',
+    out: 'site/guide-decisions.html',
+    guide: true,
+    title: 'Decisions That Stay Decided',
+    description: 'A practical guide to decisions in Typed Graph: write one in five minutes, keep the options that lost, supersede without losing history, name accepted conflicts with a deadline, and let only people decide.',
+    date: '26 December 2026',
+    related: ['guide-product.html', 'Product decisions next to the code'],
+  },
+  {
+    src: 'articles/guide-product-decisions.md',
+    out: 'site/guide-product.html',
+    guide: true,
+    title: 'Product Decisions Next to the Code',
+    description: 'A practical guide for product managers: where a product decision lives so code and agents follow it, how to see what is built and tested, a role for product, and how to stay the one who decides.',
+    date: '26 December 2026',
+    related: ['guide-shared-memory.html', 'One memory for your agents and your team'],
+  },
+);
+const LINKS = { 'guide-shared-memory.md': 'guide-shared-memory.html', 'guide-co-create.md': 'guide-co-create.html', 'guide-coding.md': 'guide-coding.html', 'guide-decisions.md': 'guide-decisions.html', 'guide-product-decisions.md': 'guide-product.html', 'shared-space-for-agents-and-humans.md': 'blog-shared-space.html', 'claude-code-memory-in-five-minutes.md': 'blog-claude-code-memory.html', 'typed-graph-for-coders.md': 'blog-typed-graph-for-coders.html', 'code-ontology-in-practice.md': 'blog-code-ontology.html', 'composable-ontologies.md': 'blog-composable-ontologies.html', 'zettelkasten-thinking-machine.md': 'blog-zettelkasten-thinking-machine.html', 'specs-that-know-their-code.md': 'blog-specs-that-know-their-code.html', 'bring-your-own-spec-framework.md': 'blog-spec-frameworks.html', 'one-file-or-a-graph.md': 'blog-one-file-or-a-graph.html', 'explainable-blocks.md': 'blog-explainable-blocks.html', 'declaring-document-elements.md': 'blog-declaring-elements.html', 'team-map-people-and-agents.md': 'blog-team-map.html', 'the-change-loop.md': 'blog-change-loop.html', 'sessions-are-evidence.md': 'blog-session-harvest.html', 'roles-for-agents.md': 'blog-agent-roles.html', 'roles-in-the-graph-view.md': 'blog-graph-view-roles.html' };
 const DATE = '6 October 2026';
 
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -182,9 +230,9 @@ for (const p of POSTS) {
         <a href="teams.html">Teams</a>
         <a href="docs.html">Docs</a>
         <a href="demo.html">Demo</a>
-        <a href="example.html">Example</a>
+        <a href="guides.html"${p.guide ? ' class="active"' : ''}>Guides</a>
         <a href="ontologies.html">Ontologies</a>
-        <a href="blog.html" class="active">Blog</a>
+        <a href="blog.html"${p.guide ? '' : ' class="active"'}>Blog</a>
         <a href="https://github.com/Volland/typedgraph">GitHub</a>
         <button class="theme-toggle" aria-label="Toggle theme">☾</button>
       </nav>
@@ -192,7 +240,7 @@ for (const p of POSTS) {
   </header>
 
   <main class="wrap post">
-    <div class="meta"><a href="blog.html">Blog</a> · ${p.date ?? DATE} · Volodymyr Pavlyshyn</div>
+    <div class="meta"><a href="${p.guide ? 'guides.html">Guides' : 'blog.html">Blog'}</a> · ${p.date ?? DATE} · Volodymyr Pavlyshyn</div>
     <h1>${escape(heading)}</h1>
 ${sub ? `    <p class="standfirst">${marked.parseInline(sub[1])}</p>\n` : ''}
 ${html}
@@ -203,7 +251,7 @@ ${html}
   <footer>
     <div class="wrap">
       <span>Typed Graph · MIT · by Volodymyr Pavlyshyn. Not affiliated with Obsidian, LadybugDB or lat.md.</span>
-      <span><a href="docs.html">Docs</a> · <a href="blog.html">Blog</a> · <a href="https://github.com/Volland/typedgraph">GitHub</a> · <a href="https://bsky.app/profile/typedgraph.org" rel="me">Bluesky</a> · <a href="https://fosstodon.org/@vpavlyshyn" rel="me">Mastodon</a> · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="agb.html">AGB</a></span>
+      <span><a href="docs.html">Docs</a> · <a href="guides.html">Guides</a> · <a href="blog.html">Blog</a> · <a href="https://github.com/Volland/typedgraph">GitHub</a> · <a href="https://bsky.app/profile/typedgraph.org" rel="me">Bluesky</a> · <a href="https://fosstodon.org/@vpavlyshyn" rel="me">Mastodon</a> · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="agb.html">AGB</a></span>
     </div>
   </footer>
   <script src="assets/site.js"></script>

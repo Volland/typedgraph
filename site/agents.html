@@ -23,7 +23,7 @@
         <a href="teams.html">Teams</a>
         <a href="docs.html">Docs</a>
         <a href="demo.html">Demo</a>
-        <a href="example.html">Example</a>
+        <a href="guides.html">Guides</a>
         <a href="ontologies.html">Ontologies</a>
         <a href="blog.html">Blog</a>
         <a href="https://github.com/Volland/typedgraph">GitHub</a>
@@ -61,7 +61,7 @@
           <h2>Claude Code in one command</h2>
           <p class="section-lead"><code>tg</code> is a CLI your agent can call directly. <code>tg init</code> asks which coding agents you use and what to set up, then writes the files; <code>--dry-run</code> prints the diff instead.</p>
 <pre>npm install -g @typedgraph/cli
-tg init              # CLAUDE.md block, hooks, .mcp.json, seven skills
+tg init              # CLAUDE.md block, hooks, .mcp.json, eight skills, three roles
 tg check             # does the documentation still match the code?</pre>
           <p class="section-lead">Other agents get the same setup: <code>--agent codex</code>, <code>cursor</code>, <code>github-copilot</code>, <code>opencode</code>, <code>kilocode</code>, <code>pi</code>, <code>oh-my-pi</code> or <code>agents</code> for any agent that reads <code>AGENTS.md</code>, several at once with commas.</p>
         </div>
@@ -253,6 +253,17 @@ Nothing blocks, 3 warnings since b500a02</pre>
       </div>
     </section>
 
+    <section class="soft">
+      <div class="wrap">
+        <h2>Practical guides</h2>
+        <p class="section-lead">One job each, with real output from a small shop project.</p>
+        <div class="grid">
+          <a class="post-card" href="guide-coding.html"><div class="meta">Guide · Developers</div><h2>A coding loop with tg</h2><p>Context, edit, impact and tests, drift, record and review around one change.</p></a>
+          <a class="post-card" href="guide-co-create.html"><div class="meta">Guide · Teams with agents</div><h2>Build the graph with your agent</h2><p>The agent proposes, three checks catch its mistakes, a person decides.</p></a>
+          <a class="post-card" href="blog-agent-roles.html"><div class="meta">Blog · Roles</div><h2>Give your reviewer less to read</h2><p>A role per kind of agent, and a Claude Code agent behind each.</p></a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
