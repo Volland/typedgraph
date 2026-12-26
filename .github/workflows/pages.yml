@@ -4,7 +4,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'spec/**', 'ontologies/**', 'scripts/build-ontologies.mjs', 'packages/core/**', 'packages/plugin/src/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'spec/**', 'ontologies/**', 'scripts/build-ontologies.mjs', 'packages/**', 'openspec/**', 'docs/adr/**', 'lat.md/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,10 @@ jobs:
           cp -r site/ns _site/ns
           cp -r site/ontologies _site/ontologies
           touch _site/.nojekyll
+      - name: Publish the requirement trace under /trace/
+        run: |
+          npm run build:cli
+          node packages/cli/dist/tg.mjs trace --html _site/trace --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --ref "$GITHUB_SHA" --title "Typed Graph requirement trace"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

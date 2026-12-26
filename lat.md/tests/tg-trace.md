@@ -91,6 +91,30 @@ Naming a capability that does not exist exits 2 and lists the known ones.
 
 With color on, `✓` and its title are green, `✗` and its title red, a retired `·` and its title gray; states, gaps, locations, header and totals are colored; the stripped text equals the `--no-color` text.
 
+## HTML report
+
+`tg trace --html` run in-process over small projects, the pages read back through a DOM. See [[cli#Requirement trace#HTML report]].
+
+### Site written
+
+The index, the gaps page, a page per capability and `trace.json` exist, counts match, code links carry the repository, ref and line, every link between pages reaches its anchor, and the JSON equals `--json`.
+
+### Same bytes
+
+A second run and one into another folder give identical files, although the first report lies in the project and its spec quotes an `@tg:` comment.
+
+### Script in a requirement
+
+Markup in requirement text, scenario names and the title is shown as text, no page holds a script or loads anything, and a path that looks like a `javascript:` address is no link.
+
+### Refused options
+
+A repository address that is not http or holds credentials, a ref with `..`, `--json` or `--gaps` beside `--html`, and `--title` without it exit 2 and write nothing.
+
+### Folder with other files
+
+A folder tg did not write is refused untouched; in its own folder stale pages go, foreign files stay, a foreign file or link under a needed name is refused, and a marker naming outside paths deletes nothing.
+
 ## Requirement nodes
 
 Requirements in the section graph.

@@ -1,8 +1,10 @@
+import { resolve } from 'node:path';
 import { qualifiedGroup, specEntries, traceRequirements, type RequirementTrace, type TraceLink } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, TRACEABILITY_GROUP, toJson, jsonFlag } from '../cli.mjs';
 import { type Formatter, type StyleOptions } from '../colors.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { st } from '../cli/styling.mjs';
+import { checkRef, checkRepoUrl, TraceHtmlError, traceJson, traceSite, writeTraceSite } from '../trace-html.mjs';
 
 /** A code or test location in the location style, the test name after it plain. */
 const loc = (fmt: Formatter<StyleOptions>, l: TraceLink): string => `${fmt.location(`${l.file}${l.symbol ? `#${l.symbol}` : ''}:${l.line}`)}${l.test ? ` "${l.test}"` : ''}`;
@@ -30,6 +32,10 @@ export const trace = command({
     json: jsonFlag('pretty'),
     gaps: { kind: 'bool', description: 'list only requirements that are unimplemented or unverified' },
     strict: { kind: 'bool', description: st`exit ${st.value('1')} on any unimplemented or unverified requirement` },
+    html: { kind: 'string', placeholder: 'dir', complete: 'dir', description: 'write the trace as a static site, with trace.json, into this empty folder or one an earlier run wrote' },
+    'repo-url': { kind: 'string', placeholder: 'url', description: st`${st.flag('--html')}: link code and docs to this repository, such as ${st.value('https://github.com/owner/repo')}` },
+    ref: { kind: 'string', placeholder: 'ref', description: st`${st.flag('--html')}: commit, tag or branch in those links (default: ${st.default('HEAD')})` },
+    title: { kind: 'string', placeholder: 'text', description: st`${st.flag('--html')}: title of the site (default: ${st.default('Requirement trace')})` },
   },
   exitCodes: {
     [EXIT_OK]: st`traced (without ${st.flag('--strict')}, also when there are gaps)`,
@@ -37,6 +43,16 @@ export const trace = command({
     [EXIT_ERROR]: 'usage error, no spec framework or unknown capability',
   },
   run(ctx, args, flags) {
+    const html = flags.get('html');
+    const forHtml = (['repo-url', 'ref', 'title'] as const).filter((f) => flags.get(f) !== undefined);
+    if (html === undefined && forHtml.length) {
+      ctx.err(`--${forHtml[0]} needs --html <dir>\n`);
+      return EXIT_ERROR;
+    }
+    if (html !== undefined && (ctx.json || flags.get('gaps'))) {
+      ctx.err(`--html writes the gaps page and trace.json itself; leave out ${ctx.json ? '--json' : '--gaps'}\n`);
+      return EXIT_ERROR;
+    }
     let project: Project;
     try {
       project = new Project(ctx.root);
@@ -69,8 +85,22 @@ export const trace = command({
     const failing = all.some(gap);
     const exit = flags.get('strict') && failing ? EXIT_FINDINGS : EXIT_OK;
 
+    if (html !== undefined) {
+      try {
+        const url = flags.get('repo-url');
+        const site = traceSite(all, { title: flags.get('title') ?? 'Requirement trace', repoUrl: url === undefined ? null : checkRepoUrl(url), ref: checkRef(flags.get('ref') ?? 'HEAD') });
+        const dir = resolve(ctx.cwd, html);
+        writeTraceSite(dir, site);
+        ctx.out(`Wrote ${site.size} files to ${ctx.fmt.location(dir)}\n`);
+      } catch (e) {
+        if (!(e instanceof TraceHtmlError)) throw e;
+        ctx.err(`${e.message}\n`);
+        return EXIT_ERROR;
+      }
+      return exit;
+    }
     if (ctx.json) {
-      ctx.out(`${toJson(rows.map((r) => ({ ...r, requirement: { ...r.requirement, scenarios: undefined } })), ctx.jsonFormat)}\n`);
+      ctx.out(`${toJson(traceJson(rows), ctx.jsonFormat)}\n`);
       return exit;
     }
     // Colors only wrap pieces of each line, so without them the text is unchanged.

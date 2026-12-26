@@ -357,6 +357,26 @@ A `@tg:` comment directly above a test call (`it`, `test`, `describe`, with `.ea
 
 `tg check` passes the index to [[packages/core/src/latmd/check.ts#checkLattice]], which reports unresolved `openspec:` annotation targets, unresolved spec links in lattice files (plain or typed, resolved against the same index rather than as sections) and unknown frontmatter entries; hosts that pass no index (plugin, export) skip these checks. Missing traceability is never a check finding. [[packages/core/src/openspec/trace.ts#traceRequirements]] builds the matrix for `tg trace [<capability...>] [--gaps] [--strict] [--json]` (`packages/cli/src/commands/trace.mts`): a requirement is implemented when an `implements` edge reaches it or a scenario, verified when every scenario has a `verifies` edge, and documented when frontmatter names it. `--strict` exits 1 on any unimplemented or unverified requirement. In a terminal the text is colored through the shared formatter (see [[cli#Color output]]): green `✓`, red `✗` and gaps, gray retired records and locations, each title in the color of its mark, yellow pending and removed states, bold headers and totals. [[packages/core/src/latmd/graph.ts#buildLatGraph]] adds `Requirement` and `Scenario` nodes linked by `contains`, and a plain spec link in a section becomes a `references` edge to its node, so `tg cypher`, `tg edges` and the `tg_trace` MCP tool see the same links.
 
+### HTML report
+
+`tg trace --html <dir>` writes the same trace as a static site, for readers without a terminal: an index with coverage per capability, a gaps page, a page per capability and `trace.json`.
+
+- changed_by:: [[roadmap#Roadmap#Phase B pull request]] {date: 2026-12-26}
+
+`traceSite` in `packages/cli/src/trace-html.mts` renders the objects `--json` prints, so the pages and the command agree, and holds no time, so the same project and options give the same bytes. `--repo-url` and `--ref` make each location a link into the repository, and `--title` names the site. The Pages workflow publishes this repository's report at https://typedgraph.org/trace/.
+
+It has no drift or harvest findings: drift depends on the day it runs, and harvest candidates come from one person's local sessions, which must not reach a public page.
+
+#### Published text is never markup
+
+Specs are written by anyone who can commit, and the report may be public. Every text is escaped, a Content-Security-Policy forbids scripts and outside requests, and links are built only from checked parts.
+
+A path with `..` or a URL scheme stays plain text. `@` is escaped as well, in the pages and in `trace.json`, because a spec may quote an `@tg:` comment and a report inside the project would then be scanned as code that carries it.
+
+#### The report owns its folder by a marker
+
+`.tg-trace-html` lists the files a run wrote. A folder that is not empty and has no marker is refused, so `tg trace --html .` cannot overwrite a project, and a later run replaces or removes only the listed files.
+
 ## Change impact
 
 `tg impact` maps named code or a git diff to the intent that depends on it: requirements, decisions, constraints, scenarios with their tests, and docs. It also lists the coverage a diff removes.

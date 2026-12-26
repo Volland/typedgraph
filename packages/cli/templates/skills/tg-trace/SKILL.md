@@ -55,6 +55,7 @@ tg trace                       # every capability: implements, verifies, docs pe
 tg trace auth billing --gaps   # only requirements still unimplemented or unverified
 tg trace speckit:001-user-auth adr   # one Spec Kit feature, every ADR
 tg trace --json                # for scripts
+tg trace --html trace-site     # a static site for readers without a terminal
 tg trace --strict              # exit 1 while any gap remains (CI, once coverage is complete)
 tg edges --type verifies --to "openspec:auth#Token expiry"
 tg ontology check              # typed edges with undeclared names, wrong endpoints or properties
