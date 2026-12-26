@@ -35,7 +35,8 @@ Name each `Source` note by its citekey (`hogan2021.md`). Then `[[hogan2021]]` in
 | `broader` | Idea → Idea | | `skos:broader` |
 | `reviewed_by` | Review → Reviewer (required) | | `dcterms:creator` |
 | `follows_up` | Review → Review | | none |
-| `comments_on` | Review → Manuscript, Part, Chapter, Outline | `kind`, `severity`, `status`, `note`, `quote`, `response` | `schema:itemReviewed` |
+| `reviews` | Review → Manuscript, Part, Chapter, Outline | `fingerprint` | none |
+| `comments_on` | Review → Manuscript, Part, Chapter, Outline | `kind`, `severity`, `status`, `finding`, `rule`, `note`, `quote`, `response` | `schema:itemReviewed` |
 
 You never write `includes` yourself. Each `include::` line in the master file or a part becomes an `includes` edge with its position as `order`, so the graph knows the reading order.
 
@@ -45,11 +46,12 @@ You never write `includes` yourself. Each `include::` line in the master file or
 
 Write each editor's letter as a `Review` note, and each comment in it as one `comments_on` edge.
 
+- **What was read.** Write one `reviews` edge per chapter the reviewer read. A review without comments then still counts for its chapter. `fingerprint` can hold a hash of the text, to notice when the chapter has changed since.
 - **Pointing at the text.** Point the edge at the chapter, or at a section with `[[ch01-why-graphs#Graphs everywhere]]`. Put the exact words in `quote` when the section is too coarse.
-- **Tracking progress.** As you revise, move the edge's `status` from `open` to `accepted`, `rejected` (stet) or `done`, and write your answer in `response`.
+- **Tracking progress.** As you revise, move the edge's `status` from `open` to `accepted`, `deferred`, `rejected` (stet) or `done`, and write your answer in `response`. An accepted finding is not fixed until it is `done`.
 - **Kind and severity.**
-  - `kind` says what the comment is about: structure, clarity, accuracy, missing, style, consistency, citation, query (an author query) or typo.
-  - `severity` ranks it: blocker, major, minor or nit.
+  - `kind` says what the comment is about: structure, clarity, accuracy, code, missing, style, wording, consistency, citation, query (an author query), typo or permission.
+  - `severity` ranks it: blocker (must not be published like this), major (a reader is misled or stuck), minor (a reader notices and goes on) or nit (taste).
   - Severity is a house convention; publishers have no standard scale.
 
 ```adoc
@@ -60,6 +62,7 @@ Write each editor's letter as a `Review` note, and each comment in it as one `co
 
 ```markdown
 - reviewed_by:: [[Maya Chen]]
+- reviews:: [[ch03-asking-the-graph]]
 - comments_on:: [[ch03-asking-the-graph]] {kind: missing, severity: blocker, status: open, note: "Chapter is an outline."}
 ```
 
@@ -78,11 +81,11 @@ MATCH (m:Manuscript)-[a:includes]->(c:Chapter)-[:relies_on]->(i:Idea)<-[:introdu
 WHERE b.order > a.order RETURN c.title, i.title, d.title
 ```
 
-Open editorial comments that block the next stage:
+Editorial comments that still block the next stage. A comment without a `status` is open, and an accepted or deferred one is not fixed yet:
 
 ```cypher
 MATCH (r:Review)-[e:comments_on]->(c)
-WHERE e.status = 'open' AND e.severity IN ['blocker', 'major']
+WHERE NOT coalesce(e.status, 'open') IN ['done', 'rejected'] AND e.severity IN ['blocker', 'major']
 RETURN r.stage, c.title, e.note
 ```
 

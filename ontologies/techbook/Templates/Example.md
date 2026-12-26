@@ -4,3 +4,4 @@ The case, and what it makes concrete for the reader.
 
 - appears_in::
 - illustrates::
+- borrows_from::

@@ -42,18 +42,22 @@ The Zettelkasten ontology SHALL give every note type a time-ordered `uid`, SHALL
 - **THEN** every named note exists in `ontologies/zettelkasten/Examples/` and appears in exactly one step
 
 ### Requirement: Manuscript ontology
-The manuscript ontology SHALL type AsciiDoc chapters, parts and the master file and order them by their `include::` lines, SHALL require every review to name its reviewer, SHALL restrict review comment status, kind and severity to declared values, and SHALL give every type a template that produces a valid note, AsciiDoc for the manuscript, parts and chapters and Markdown otherwise.
+The manuscript ontology SHALL type AsciiDoc chapters, parts and the master file and order them by their `include::` lines, SHALL require every review to name its reviewer, SHALL let a review name what it read apart from its comments, SHALL restrict review comment status, kind and severity to declared values, and SHALL give every type a template that produces a valid note, AsciiDoc for the manuscript, parts and chapters and Markdown otherwise.
 
 #### Scenario: Review comment checked
 - **WHEN** a `Review` has no `reviewed_by` edge and a `comments_on` edge with a status that is not declared
 - **THEN** both are reported, while the example book reads in include order with no diagnostics
 
 ### Requirement: Technical book ontology
-The techbook ontology SHALL build on `manuscript` and `zettelkasten`, SHALL type Markdown books and chapters as subtypes of `Manuscript` and `Chapter` with a workflow stage, gate result and overrides, SHALL let a thinking note grow into an idea, claim or chapter through the `BookSeed` label, SHALL tell agent reviewers from people, and SHALL require every lesson to name the review it came from.
+The techbook ontology SHALL build on `manuscript` and `zettelkasten`, SHALL type Markdown books and chapters as subtypes of `Manuscript` and `Chapter` with a workflow stage, gate result and overrides, SHALL let a thinking note grow into an idea, claim or chapter through the `BookSeed` label, SHALL tell agent reviewers from people, SHALL record the audience a review was read as, the origin of chapters and figures and the permission for borrowed material, SHALL accept a listing or example as evidence for a claim, and SHALL require every lesson to name the review it came from.
 
 #### Scenario: From a note to a chapter
 - **WHEN** the example book is queried through the `Chapter`, `PermanentNote` and `AgentReviewer` types
 - **THEN** its chapters come back in reading order with their stage, the permanent note leads to the chapter it grew into, and the lesson leads to the agent whose review taught it
+
+#### Scenario: Unsettled work of an editor
+- **WHEN** the example book is asked for reviews without findings, unsettled major findings and borrowed material without permission
+- **THEN** the clean technical review of chapter 1, the accepted finding in chapter 2 and the figure with a requested permission come back
 
 ### Requirement: OKF ontology exports conformant
 The example notes of the `okf` ontology SHALL export as an Open Knowledge Format bundle that passes the conformance check, with typed edges kept as prose using bundle-absolute links.

@@ -3,7 +3,8 @@ type: Listing
 language: python
 source: code/ch02/consumer.py
 region: seen-table
-run: python -m pytest code/ch02
+run: python code/ch02/consumer.py
+expected: code/ch02/consumer.out
 status: passing
 checked: 2026-12-07
 ---
