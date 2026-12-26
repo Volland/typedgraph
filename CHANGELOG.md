@@ -2,7 +2,9 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
-## Unreleased
+## 0.45.0 — 2026-12-26
+
+`tg init` sets up roles for your agents, and its checklists fit small terminals.
 
 ### Added
 

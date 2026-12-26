@@ -558,7 +558,7 @@ export function recommendSpec(root: string): { id: SpecFrameworkId; reason: stri
  * (the detected ones, or the recommended one), else the detected ones. Null
  * after reporting a bad name.
  */
-// @tg: implements:: [[openspec:spec-frameworks#Framework choice]]
+// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:1bc88d1f189f"}
 async function chooseSpecs(ctx: Ctx, root: string, flag: string[] | undefined, interactive: boolean): Promise<SpecFrameworkId[] | null> {
   const detected = detectSpecs(root);
   if (flag !== undefined) {
