@@ -12,6 +12,7 @@ class ElementStub {
   setText() {}
   createDiv() { return new ElementStub(); }
   createEl() { return new ElementStub(); }
+  createSpan() { return new ElementStub(); }
 }
 
 /** Records hotkeys so a test can press one. */
@@ -62,6 +63,8 @@ async function openView(activeFile: string | null) {
     settings: { codeMode: 'off', maxElements: 100 },
     index: { ready: true, graph, engine, onChange: vi.fn() },
     onStylesChanged: vi.fn(),
+    tgRoles: { current: () => ({ roles: {}, errors: new Map(), error: null }), onChange: vi.fn() },
+    refreshRoles: vi.fn(async () => {}),
     makeStyler: vi.fn(),
   };
   // Access private view hooks to isolate rendering from the query and event lifecycle.

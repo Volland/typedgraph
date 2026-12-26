@@ -128,6 +128,10 @@ An outside edit of the file is adopted when pulled, once; pulling after the plug
 
 The watch gets `.tg/config.json` with `Vault.getFileByPath`, adds its user to the `TExternalFile` on start, once, and removes it on stop; a missing file is tried again on the next start, and an indexed file gets no user.
 
+### Roles read without sync
+
+The config's `roles` and the reason for each broken one are read apart from the synced settings, a listener hears each change once, and a file that is broken is not taken for one without roles.
+
 ### Parser options synced
 
 "Frontmatter links as edges" is pushed as `parser.frontmatterEdges`, keeping the rest of `parser`, but not into a file without the key while off.

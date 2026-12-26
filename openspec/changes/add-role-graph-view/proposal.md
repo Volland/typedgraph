@@ -6,7 +6,7 @@ A role is declared once in `.tg/config.json`, but a person can only read it as a
 
 It does not show what an agent sees. An agent's graph holds sections, requirements and scenarios; the vault's graph holds whole notes. `tg role show` remains the way to check an agent's view.
 
-Nobody has asked for this yet. It waits for a request, or for roles to be in use in a vault, as [[roadmap#Roadmap#Operating rules]] asks.
+It waited for a request, as [[roadmap#Roadmap#Operating rules]] asks; the maintainer asked for it on Dec 26, 2026.
 
 ## What Changes
 
@@ -24,6 +24,7 @@ None.
 
 ### Modified Capabilities
 - `graph-view`: new requirements for the role picker and for roles that cannot be used. [[openspec:graph-view#Graph view filters]] keeps its behavior and applies on top of a role.
+- `schema-notes`: `.tg/config.json` is watched whether or not settings are synced with it.
 
 ## Impact
 

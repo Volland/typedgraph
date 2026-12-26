@@ -270,6 +270,7 @@ RETURN me, r, x
         <li><code>$activeFile</code> is the path of the last active Markdown note, so <code>MATCH p = (n {path: $activeFile})-[:knows*1..2]-&gt;(y) RETURN p</code> follows you as you switch notes. It is <code>null</code> until a note has been active.</li>
         <li>Right-click or long-press a node to expand it; double-click or ⌘/Ctrl-click to open its note.</li>
         <li>Select a node or edge to see its properties and where each style came from.</li>
+        <li>When <code>.tg/config.json</code> declares <code>roles</code>, the controls offer each as a filter that leaves only the notes it sees. The view keeps naming the chosen role and how many nodes it hides. An agent behind the role sees sections and requirements instead of notes; check that with <code>tg role show</code>.</li>
       </ul>
       <h3>Node names</h3>
       <p>A node is named after its note's file name. Frontmatter <code>title: Billing spec</code> replaces the file name, in the graph and in queries. Frontmatter <code>subtitle: billing</code> keeps the title and adds to it in the graph only, so <code>specs/billing/spec.md</code> shows as <em>spec — billing</em> instead of one of many <em>spec</em> nodes. OpenSpec accepts frontmatter in <code>spec.md</code> and <code>design.md</code>. A type's <code>visualization.label</code> property still wins over both.</p>

@@ -80,6 +80,32 @@ Value filters belong to a type. For one type, the checked values of a property a
 
 The panel section is [[packages/plugin/src/view/graph-filters.ts#renderNodeTypes]]: a checkbox per type, and a filter button that opens the type's properties and values. A property row in the details pane has the same filter as a menu ([[packages/plugin/src/view/graph-filters.ts#showValueMenu]]), so one can filter from the node being looked at. Filters last while the view is open and across followed notes; Clear filters resets them.
 
+### Roles in the Graph view
+
+When `.tg/config.json` declares [[cli#Roles]], the controls offer them as named filters: choosing one leaves only the notes it sees, and "Everything" turns it off.
+
+- changed_by:: [[roadmap#Roadmap#Roles for agents]] {date: 2026-12-26}
+
+[[packages/plugin/src/view/graph-roles.ts#ViewRoles]] evaluates a role on the whole vault graph with the CLI's [[packages/core/src/roles/visibility.ts#roleVisibility]], because a query may pass through notes that are not drawn, and keeps the result until the graph, the schemas or the config change. It applies before the filters above, so the types and values they offer are those of the nodes the role sees. The followed note always stays. A line above the graph names the role and how many nodes of the view it hides, also with the controls closed, and has the link back to everything.
+
+Opening the controls evaluates the roles one at a time, yielding between them; after an edit only the chosen one is evaluated again. A role has one second for all its queries. The choice is not saved: a role left on from last week would look like missing notes. This is a view for people and not what an agent sees, since an agent's graph holds sections and requirements where the vault's holds whole notes; `tg role show` checks an agent's view. See [[tests/graph-view#Role picker]].
+
+#### An unusable role shows nothing
+
+A role that is broken, too slow or gone from the config leaves only the followed note, with the reason. It never falls back to everything, which would look like the role sees it all.
+
+- motivated_by:: [[cli#Roles#A broken role is dropped whole]] {weight: primary, since: "0.43"}
+
+#### Tables are shown whole
+
+A query whose result is a table keeps every row under a role, with a notice that the role does not apply. Its rows can hold counts that no longer name a note, so removing some would give wrong numbers without saying so.
+
+<option id="limited-graph-query" outcome="rejected">
+
+Running the query on a graph limited to the role, as `tg mcp --role` does. A query a person writes would silently give a different answer.
+
+</option>
+
 ## Remove and collapse
 
 The Graph view's node menu can take nodes out of the view, so exploring does not leave a graph that only grows.
