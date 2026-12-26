@@ -189,6 +189,81 @@
       "description": "How `tg harvest` finds candidate intent in cached sessions.",
       "markdownDescription": "How `tg harvest` finds candidate intent in cached sessions."
     },
+    "roles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "description": "What the reader is for, such as `Review designs`.",
+            "pattern": "\\S",
+            "markdownDescription": "What the reader is for, such as `Review designs`."
+          },
+          "select": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Read-only Cypher queries that select what the role sees, combined; each must return nodes or paths. Without it the role sees everything it does not exclude. A property that may be unset needs `coalesce(d.status, '')`.",
+            "markdownDescription": "Read-only Cypher queries that select what the role sees, combined; each must return nodes or paths. Without it the role sees everything it does not exclude. A property that may be unset needs `coalesce(d.status, '')`."
+          },
+          "exclude": {
+            "type": "object",
+            "properties": {
+              "folders": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Folders, relative to the project root, whose files the role never sees.",
+                "markdownDescription": "Folders, relative to the project root, whose files the role never sees."
+              },
+              "types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Types, with their subtypes, the role never sees.",
+                "markdownDescription": "Types, with their subtypes, the role never sees."
+              }
+            },
+            "additionalProperties": false,
+            "description": "What the role never sees, whatever `select` returns: `folders` and `types`.",
+            "markdownDescription": "What the role never sees, whatever `select` returns: `folders` and `types`."
+          },
+          "outside": {
+            "type": "string",
+            "enum": [
+              "title",
+              "marker",
+              "silent"
+            ],
+            "description": "How hidden content appears: its type and title (`title`), its type and an opaque id (`marker`), or not at all (`silent`). Excluded content never shows its title.",
+            "default": "marker",
+            "markdownDescription": "How hidden content appears: its type and title (`title`), its type and an opaque id (`marker`), or not at all (`silent`). Excluded content never shows its title."
+          },
+          "budget": {
+            "type": "integer",
+            "description": "The estimated tokens the visible text should fit in, four characters each. `tg role` warns when it is larger.",
+            "default": 1500,
+            "minimum": 50,
+            "maximum": 20000,
+            "markdownDescription": "The estimated tokens the visible text should fit in, four characters each. `tg role` warns when it is larger."
+          }
+        },
+        "required": [
+          "purpose"
+        ],
+        "additionalProperties": false,
+        "description": "One role of `.tg/config.json`: what one kind of agent or person that reads the graph sees. It focuses the reader and is not access control: an agent with file tools can still open what a role hides."
+      },
+      "description": "The kinds of agents and people that read the graph, by name, and what each sees: `tg role` lists and previews them. A role focuses its reader and is not access control. One with an unknown or invalid key cannot be used at all.",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "markdownDescription": "The kinds of agents and people that read the graph, by name, and what each sees: `tg role` lists and previews them. A role focuses its reader and is not access control. One with an unknown or invalid key cannot be used at all."
+    },
     "$schema": {
       "type": "string",
       "description": "The JSON Schema editors check the file against.",

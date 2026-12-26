@@ -27,6 +27,8 @@ export function configSchemaText() {
     for (const prop of Object.values(props ?? {})) {
       if (prop.description) prop.markdownDescription = prop.description;
       describe(prop.properties);
+      // A map of named objects, such as `roles`, describes its values.
+      describe(prop.additionalProperties?.properties);
     }
   };
   describe(rest.properties);

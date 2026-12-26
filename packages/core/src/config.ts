@@ -1,4 +1,5 @@
 import type { DeletionPolicy, InversePlacement, SourceOfTruth } from './schema/maintain.js';
+import { checkRole, type RoleConfig } from './roles/role.js';
 import { configFolder, normalizeFolder, schemaFolderProblem } from './schema/schema.js';
 
 /**
@@ -49,6 +50,12 @@ export interface TgConfig {
   sessions?: SessionsConfig;
   /** How `tg harvest` finds candidate intent in cached sessions. */
   harvest?: HarvestConfig;
+  /**
+   * The kinds of agents and people that read the graph, by name, and what each sees: `tg role` lists and previews them.
+   * A role focuses its reader and is not access control. One with an unknown or invalid key cannot be used at all.
+   * @propertyNames {"pattern": "^[a-z][a-z0-9-]*$"}
+   */
+  roles?: Record<string, RoleConfig>;
 }
 
 /** The `sessions` object of `.tg/config.json`: whether and how tg reads agent session transcripts. */
@@ -193,13 +200,24 @@ export function serializeConfig(raw: RawTgConfig): string {
   return `${JSON.stringify(raw, null, 2)}\n`;
 }
 
+/** A checked config, with what is wrong with it. */
+export interface CheckedConfig {
+  config: TgConfig;
+  /** Every problem found, or null. */
+  error: string | null;
+  /** Why each broken role was left out of `config.roles`, by name; absent when none is broken. */
+  roleErrors?: ReadonlyMap<string, string>;
+  /** Why no role can be read at all, when the file or its `roles` is broken; it does not mean that none is declared. */
+  rolesError?: string;
+}
+
 /**
  * The checked config in a stored object: a broken key is reported in `error` and yields the empty value for what is
  * broken, so a typo never hides the rest of the project.
  */
 // @tg: implements:: [[openspec:asciidoc-notes#Hosts index AsciiDoc notes]] {confidence: partial}
 // @tg: implements:: [[openspec:tg-cli#Schema folder]]
-export function checkConfig(raw: RawTgConfig): { config: TgConfig; error: string | null } {
+export function checkConfig(raw: RawTgConfig): CheckedConfig {
   const config: TgConfig = { notes: [] };
   const errors: string[] = [];
   if (raw.notes !== undefined) {
@@ -228,7 +246,30 @@ export function checkConfig(raw: RawTgConfig): { config: TgConfig; error: string
     const harvest = checkHarvest(raw.harvest, errors);
     if (harvest) config.harvest = harvest;
   }
-  return { config, error: errors.length ? errors.join('; ') : null };
+  const roles = raw.roles === undefined ? {} : checkRoles(raw.roles, errors);
+  if (roles.roles) config.roles = roles.roles;
+  return { config, error: errors.length ? errors.join('; ') : null, ...(roles.roleErrors ? { roleErrors: roles.roleErrors } : {}), ...(roles.rolesError ? { rolesError: roles.rolesError } : {}) };
+}
+
+/** The usable roles, and why each of the others, or all of them, cannot be used. */
+// @tg: implements:: [[openspec:tg-roles#Broken role is unusable]]
+function checkRoles(raw: unknown, errors: string[]): { roles?: Record<string, RoleConfig>; roleErrors?: Map<string, string>; rolesError?: string } {
+  if (!isObject(raw)) {
+    const rolesError = `${TG_CONFIG_PATH}: "roles" must be an object`;
+    errors.push(rolesError);
+    return { rolesError };
+  }
+  const roles: [string, RoleConfig][] = [];
+  const roleErrors = new Map<string, string>();
+  for (const [name, value] of Object.entries(raw)) {
+    const { role, error } = checkRole(name, value);
+    if (role) roles.push([name, role]);
+    else {
+      roleErrors.set(name, error);
+      errors.push(`${TG_CONFIG_PATH}: role "${name}": ${error}`);
+    }
+  }
+  return { roles: Object.fromEntries(roles), ...(roleErrors.size ? { roleErrors } : {}) };
 }
 
 /** The checked `parser` object, null when it is not an object; each broken key is reported and left out. */
@@ -359,13 +400,13 @@ function merge(before: Record<string, unknown>, patch: Record<string, unknown>):
  * A missing file (null) is the empty config; a broken file or key is reported in `error` and yields the empty value
  * for what is broken.
  */
-export function parseConfig(text: string | null): { config: TgConfig; error: string | null } {
+export function parseConfig(text: string | null): CheckedConfig {
   const { raw, error } = deserializeConfig(text);
-  return raw === null ? { config: { notes: [] }, error } : checkConfig(raw);
+  return raw === null ? { config: { notes: [] }, error, ...(error ? { rolesError: error } : {}) } : checkConfig(raw);
 }
 
 /** A patch of the stored config: any key, at any depth, may be left out. */
-export type TgConfigPatch = Omit<Partial<TgConfig>, 'parser' | 'sync' | 'sessions' | 'harvest'> & { parser?: Partial<ParserConfig>; sync?: { inverseEdges?: Partial<InverseEdgesConfig> }; sessions?: Partial<SessionsConfig>; harvest?: Partial<HarvestConfig> };
+export type TgConfigPatch = Omit<Partial<TgConfig>, 'parser' | 'sync' | 'sessions' | 'harvest' | 'roles'> & { parser?: Partial<ParserConfig>; sync?: { inverseEdges?: Partial<InverseEdgesConfig> }; sessions?: Partial<SessionsConfig>; harvest?: Partial<HarvestConfig>; roles?: Record<string, Partial<RoleConfig>> };
 
 /**
  * The stored config with `patch` merged in, keeping every other key and their order. Objects such as `parser` and `sync` are

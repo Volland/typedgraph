@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { run } from '../src/cli.mjs';
@@ -66,8 +68,14 @@ it('expand replaces refs with full ids and locations', async () => {
   expect(r.out).toContain('see [[lat.md/tests/login#Login#Checks token]] now');
   expect(r.out).toContain('<lat-context>');
   expect(r.out).toMatch(/lat\.md\/tests\/login\.md:\d+-\d+/);
+});
+
+// @lat: [[tests/tg-check#Refs and expand#Unknown ref]]
+// @tg: verifies:: [[openspec:tg-check#Refs and expand#Unknown ref]] {level: integration}
+it('expand names a ref it cannot locate and asks for a correction', async () => {
   const bad = await tg(SEEDED, 'expand', '[[zzz]]');
   expect(bad.code).toBe(1);
+  expect(bad.out).toContain('[[zzz]]');
   expect(bad.out).toContain('Ask the user to correct the reference.');
 });
 
@@ -246,4 +254,137 @@ it('tg cypher --code all reads the project without creating or changing any file
   expect(r.out).toContain('login');
   expect(r.out).toContain('other');
   expect(snapshot(dir)).toEqual(before);
+});
+
+describe('spec ids in the reading commands', () => {
+  const TG = '@' + 'tg:';
+  const FILES: Record<string, string> = {
+    'lat.md/lat.md': '# Index\n\nEverything.\n\n- [[auth]]\n',
+    'lat.md/auth.md': '# Auth\n\nLogging in.\n\n## Token refresh\n\nHow [[openspec:auth#Token refresh]] works here.\n',
+    'openspec/specs/auth/spec.md': `# auth
+
+## Requirements
+
+### Requirement: Token refresh
+The system SHALL refresh tokens.
+
+It SHALL also rotate them.
+
+#### Scenario: Expired token
+- **WHEN** the token is expired
+- **THEN** a new one is given
+
+#### Scenario: Stolen token
+- **WHEN** a token is used twice
+- **THEN** the session ends
+`,
+    'src/auth.ts': `// ${TG} implements:: [[openspec:auth#Token refresh]]\nexport function refresh() {}\n`,
+  };
+  const dirs: string[] = [];
+  afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
+  const project = (): string => {
+    const root = mkdtempSync(join(tmpdir(), 'tg-spec-ids-'));
+    dirs.push(root);
+    for (const [path, text] of Object.entries(FILES)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    return root;
+  };
+
+  // @lat: [[tests/tg-check#Spec ids#Requirement by id]]
+  // @tg: verifies:: [[openspec:tg-check#Spec ids in locate and section#Requirement by id]] {level: integration}
+  it('prints a requirement whole, with its scenarios and what references it', async () => {
+    const r = await tg(project(), 'section', 'openspec:auth#Token refresh');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('[[openspec:auth#Token refresh]] (openspec/specs/auth/spec.md:5-8)');
+    for (const text of ['It SHALL also rotate them.', 'the token is expired', 'the session ends', '[[lat.md/auth#Auth#Token refresh]]', '* src/auth.ts:1']) expect(r.out).toContain(text);
+    const json = JSON.parse((await tg(project(), 'section', '--json', '[[openspec:auth#token refresh]]')).out);
+    expect(json).toMatchObject({ id: 'openspec:auth#Token refresh', file: 'openspec/specs/auth/spec.md', startLine: 5, scenarios: [{ startLine: 10 }, { startLine: 14 }], referencedByCode: [{ file: 'src/auth.ts', line: 1 }] });
+  });
+
+  // @lat: [[tests/tg-check#Spec ids#Scenario by id]]
+  // @tg: verifies:: [[openspec:tg-check#Spec ids in locate and section#Scenario by id]] {level: integration}
+  it('prints only the steps of a scenario', async () => {
+    const r = await tg(project(), 'section', 'openspec:auth#Token refresh#Expired token');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('(openspec/specs/auth/spec.md:10-12)');
+    expect(r.out).toContain('a new one is given');
+    expect(r.out).not.toMatch(/SHALL|session ends/);
+  });
+
+  // @lat: [[tests/tg-check#Spec ids#Locate by name]]
+  // @tg: verifies:: [[openspec:tg-check#Spec ids in locate and section#Locate by name]] {level: integration}
+  it('locates the section first, then the requirement of the same name', async () => {
+    const root = project();
+    const ids = async (...args: string[]) => (JSON.parse((await tg(root, 'locate', '--json', ...args)).out) as { id: string }[]).map((m) => m.id);
+    expect(await ids('Token refresh')).toEqual(['lat.md/auth#Auth#Token refresh', 'openspec:auth#Token refresh']);
+    expect(await ids('openspec:auth#Token refresh')).toEqual(['openspec:auth#Token refresh']);
+    expect(await ids('stolen')).toEqual(['openspec:auth#Token refresh#Stolen token']);
+    expect((await tg(root, 'locate', 'Expired token')).out).toContain('* Scenario: [[openspec:auth#Token refresh#Expired token]] (name match)\n  Defined in openspec/specs/auth/spec.md:10-12');
+  });
+
+  // @lat: [[tests/tg-check#Spec ids#Section named like the requirement]]
+  // @tg: verifies:: [[openspec:tg-check#Spec ids in locate and section#Section named like the requirement]] {level: integration}
+  it('does not take a similar section for a spec id', async () => {
+    const root = project();
+    writeFileSync(join(root, 'lat.md/lat.md'), '# Index\n\nEverything.\n\n- [[auth]]\n- [[specauth]]\n');
+    writeFileSync(join(root, 'lat.md/specauth.md'), '# Specauth\n\nTests.\n\n## Token refresh\n\nSection text.\n');
+    const r = await tg(root, 'section', 'openspec:auth#Token refresh');
+    expect(r.out).toContain('It SHALL also rotate them.');
+    expect(r.out).not.toContain('Section text.');
+    // A name still gives the section.
+    expect((await tg(root, 'section', 'specauth#Token refresh')).out).toContain('Section text.');
+  });
+
+  // @lat: [[tests/tg-check#Spec ids#References of a requirement]]
+  // @tg: verifies:: [[openspec:tg-check#Refs and expand#References of a requirement]] {level: integration}
+  it('lists the sections and code that reference a requirement', async () => {
+    const root = project();
+    const r = await tg(root, 'refs', 'openspec:auth#token refresh');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('## References to "openspec:auth#Token refresh"');
+    expect(r.out).toContain('[[lat.md/auth#Auth#Token refresh]]');
+    expect(r.out).toContain('* src/auth.ts:1');
+    expect((await tg(root, 'refs', '--scope', 'md', 'openspec:auth#Token refresh')).out).not.toContain('src/auth.ts');
+    expect((await tg(root, 'refs', '--scope', 'code', 'openspec:auth#Token refresh')).out).not.toContain('lat.md/auth');
+    expect(JSON.parse((await tg(root, 'refs', '--json', 'openspec:auth#Token refresh')).out)).toMatchObject({ id: 'openspec:auth#Token refresh', sections: ['lat.md/auth#Auth#Token refresh'], code: [{ file: 'src/auth.ts', line: 1, edges: ['implements'] }] });
+    expect((await tg(root, 'refs', 'openspec:auth#Token refresh#Expired token')).out).toContain('No references found.');
+    const near = await tg(root, 'refs', 'openspec:auth#Token refrsh');
+    expect([near.code, near.out.includes('did you mean "openspec:auth#Token refresh"?')]).toEqual([1, true]);
+  });
+
+  // @lat: [[tests/tg-check#Spec ids#Expand a spec id]]
+  // @tg: verifies:: [[openspec:tg-check#Refs and expand#Expand a spec id]] {level: integration}
+  it('expands the id of a requirement or scenario', async () => {
+    const root = project();
+    const r = await tg(root, 'expand', 'see [[openspec:auth#token refresh]] and [[auth#Token refresh]]');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('see [[openspec:auth#Token refresh]] and [[lat.md/auth#Auth#Token refresh]]');
+    expect(r.out).toContain('    * openspec/specs/auth/spec.md:5-8\n    * The system SHALL refresh tokens.\n');
+    const json = JSON.parse((await tg(root, 'expand', '--json', '[[openspec:auth#Token refresh#Expired token]]')).out);
+    expect(json).toMatchObject({ refs: [{ id: 'openspec:auth#Token refresh#Expired token', location: 'openspec/specs/auth/spec.md:10-12' }], unresolved: [] });
+  });
+
+  // @lat: [[tests/tg-check#Spec ids#Unknown spec ref]]
+  // @tg: verifies:: [[openspec:tg-check#Refs and expand#Unknown spec ref]] {level: integration}
+  it('suggests the nearest requirement for an unknown spec ref', async () => {
+    const r = await tg(project(), 'expand', '[[openspec:auth#Token refrsh]]');
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('did you mean "openspec:auth#Token refresh"?');
+    expect(r.out).toContain('Ask the user to correct the reference.');
+  });
+
+  // @lat: [[tests/tg-check#Spec ids#Unknown spec id]]
+  // @tg: verifies:: [[openspec:tg-check#Spec ids in locate and section#Unknown spec id]] {level: integration}
+  it('suggests the nearest requirement for an unknown spec id', async () => {
+    const root = project();
+    const near = await tg(root, 'section', 'openspec:auth#Token refrsh');
+    expect([near.code, near.err]).toEqual([1, '']);
+    expect(near.out).toContain('did you mean "openspec:auth#Token refresh"?');
+    const none = await tg(root, 'section', 'openspec:auth#Nothing');
+    expect(none.code).toBe(1);
+    expect(none.out).not.toContain('did you mean');
+    expect((await tg(root, 'locate', 'openspec:auth#Token refrsh')).out).toContain('did you mean "openspec:auth#Token refresh"?');
+  });
 });

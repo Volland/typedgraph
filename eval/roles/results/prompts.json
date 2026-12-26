@@ -1,0 +1,83 @@
+[
+  {
+    "draft": "add-tg-context",
+    "arm": "full",
+    "roleTokens": 27918,
+    "draftTokens": 5285,
+    "items": 132,
+    "markers": 0,
+    "sha256": "7fd5f75528e2"
+  },
+  {
+    "draft": "add-tg-context",
+    "arm": "marker",
+    "roleTokens": 12166,
+    "draftTokens": 5285,
+    "items": 97,
+    "markers": 1,
+    "sha256": "ace6acb34e4c"
+  },
+  {
+    "draft": "add-tg-context",
+    "arm": "selected",
+    "roleTokens": 2201,
+    "draftTokens": 5285,
+    "items": 8,
+    "markers": 2,
+    "sha256": "6b1bfed3f282"
+  },
+  {
+    "draft": "add-session-harvest",
+    "arm": "full",
+    "roleTokens": 47621,
+    "draftTokens": 24513,
+    "items": 224,
+    "markers": 0,
+    "sha256": "23288e9a65b7"
+  },
+  {
+    "draft": "add-session-harvest",
+    "arm": "marker",
+    "roleTokens": 16621,
+    "draftTokens": 24513,
+    "items": 145,
+    "markers": 2,
+    "sha256": "0a2dcab2ee3c"
+  },
+  {
+    "draft": "add-session-harvest",
+    "arm": "selected",
+    "roleTokens": 1349,
+    "draftTokens": 24513,
+    "items": 13,
+    "markers": 0,
+    "sha256": "60dc1e3b2bc5"
+  },
+  {
+    "draft": "add-owl-export",
+    "arm": "full",
+    "roleTokens": 40374,
+    "draftTokens": 6894,
+    "items": 234,
+    "markers": 0,
+    "sha256": "6565fec97ecd"
+  },
+  {
+    "draft": "add-owl-export",
+    "arm": "marker",
+    "roleTokens": 18384,
+    "draftTokens": 6894,
+    "items": 171,
+    "markers": 1,
+    "sha256": "6d6fba473b2e"
+  },
+  {
+    "draft": "add-owl-export",
+    "arm": "selected",
+    "roleTokens": 1737,
+    "draftTokens": 6894,
+    "items": 14,
+    "markers": 0,
+    "sha256": "d3411f763d8a"
+  }
+]

@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { compileIgnore, LatIndex, lookupSymbol, readSchemaNote, scanAnnotations, schemaSetFromNotes, SpecIndex, splitFrontmatter, type Annotation, type Diagnostic, type SchemaSet, type SpecFrameworkId, type TgConfig } from '@typedgraph/core';
+import { compileIgnore, LatIndex, lookupSymbol, readSchemaNote, scanAnnotations, schemaSetFromNotes, SpecIndex, splitFrontmatter, type Annotation, type Diagnostic, type SchemaSet, type SpecFrameworkId, type CheckedConfig } from '@typedgraph/core';
 import { parse as parseYaml } from 'yaml';
 import { detectSpecs, specFiles } from './specs.mjs';
 import { readConfig, resolveSchemaFolder, resolveTemplatesFolder } from './config.mjs';
@@ -27,7 +27,7 @@ export class Project {
   private sourceCache: string[] | null = null;
   private annCache: { annotations: Annotation[]; diagnostics: Diagnostic[] } | null = null;
   private specCache: SpecIndex | null | undefined;
-  private configCache: { config: TgConfig; error: string | null } | null = null;
+  private configCache: CheckedConfig | null = null;
   private noteCache: string[] | null = null;
   private schemaCache: SchemaSet | null = null;
 
@@ -86,7 +86,7 @@ export class Project {
   }
 
   /** The committed `.tg/config.json`, or the empty config when it is missing or broken (`error` says which). */
-  config(): { config: TgConfig; error: string | null } {
+  config(): CheckedConfig {
     return (this.configCache ??= readConfig(this.root));
   }
 
@@ -134,6 +134,21 @@ export class Project {
       }));
     }
     return this.specCache;
+  }
+
+  /** Paths of the spec files `specIndex` reads. */
+  specPaths(): string[] {
+    return detectSpecs(this.root).flatMap((id) => specFiles(this.root, id)).map((f) => f.path);
+  }
+
+  /** The files read so far, whether they exist or not. */
+  filesRead(): ReadonlySet<string> {
+    return new Set(this.textCache.keys());
+  }
+
+  /** Forget the text of every file but these, so that it is read again. */
+  keepTexts(files: ReadonlySet<string>): void {
+    for (const f of this.textCache.keys()) if (!files.has(f)) this.textCache.delete(f);
   }
 
   /** The schema folder, with a trailing slash: the constructor's, else `schemaFolder` in `.tg/config.json`, else `Types/`. */

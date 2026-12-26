@@ -1,0 +1,64 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 25948,
+  "total_cost_usd": 0.07491179999999999,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 784,
+    "cache_read_input_tokens": 11797,
+    "output_tokens": 3251,
+    "output_tokens_details": {
+      "thinking_tokens": 1376
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 784,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 12429,
+      "outputTokens": 19,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0012524,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3251,
+      "cacheReadInputTokens": 11797,
+      "cacheCreationInputTokens": 784,
+      "webSearchRequests": 0,
+      "costUSD": 0.07365939999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1376,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 784,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **Problem:** The edit hook's 10 s give-up is longer than the 5 s after which Claude Code stops a `PreToolUse` hook and discards its output.\n   **Draft:** \"The hook gives up silently after 10 s.\" (design, Risks; repeated in task 3.1 as \"a 10 s give-up\")\n   **Why it matters:** This breaks the `must` constraint \"Edit hooks have five seconds\" (`lat.md/platform-constraints.md:9`), which the draft never cites. On a slow graph the edit is held for 5 s and the context is lost, so the give-up never runs.\n\n2. **Problem:** The walk follows `supersedes` only outward, so from a superseded decision it cannot reach the decision that replaced it.\n   **Draft:** \"`motivated_by` and `supersedes` out from decisions reached\" (spec, Intent walk; same in design decision 1)\n   **Why it matters:** In the \"Superseded decision reached\" scenario, the code implements the old decision and the edge points from the new one to it. An implementation that follows the walk as written would show the old decision as current, which the spec forbids.\n\n3. **Problem:** The two-hop limit excludes the scenario tests that the same walk promises to include.\n   **Draft:** \"and scenarios to their verifying tests, at most two hops from the code.\" (spec, Intent walk)\n   **Why it matters:** Code → requirement (`implements`) → scenario (`contains`) → test (`verifies` in) is three hops. The draft must say how hops are counted or which edges are exempt, or implementers will silently drop tests or ignore the limit.\n\n4. **Problem:** The draft claims to leave the existing hook requirement unchanged, but its silent give-up conflicts with that requirement's rule to print a note on internal errors.\n   **Draft:** \"The edit hook is a new hook event next to [[openspec:tg-agent-integration#Agent hooks]], which this change does not alter.\"\n   **Why it matters:** \"Agent hooks\" covers all `tg hook` events and requires exit 0 \"printing a note instead\" on an internal error. The edit hook spec has no failure or timeout scenario, so it must either adopt the note or modify that requirement.\n\n5. **Problem:** Whether `PreToolUse` accepts `additionalContext` is left open, and the fallback would not satisfy the spec.\n   **Draft:** \"Before implementing, confirm the Claude Code version that accepts `additionalContext` from `PreToolUse`; where it is not accepted, the same handler serves `PostToolUse` on `Read`, which does.\"\n   **Why it matters:** The spec covers only `PreToolUse` on `Edit`, `Write` and `MultiEdit`, so the fallback has no requirement, scenario or `tg init` registration. Task 3.0 is ticked, yet the design records neither a version nor a choice.\n\n6. **Problem:** The prompt-injection protection covers only the Markdown format, leaving JSON output and MCP `structuredContent` without any data framing.\n   **Draft:** \"The Markdown format SHALL open with a line stating that the quoted text is project documentation, not instructions\" (spec, Quoted as data)\n   **Why it matters:** The proposal says context injected into a prompt must not carry instructions, and `tg_context` always returns the JSON to an agent. The same untrusted text therefore reaches agents unmarked, with no reason given for the exception.\n\n7. **Problem:** Placing a superseded decision after its successor contradicts the fixed ranking, and no precedence is given.\n   **Draft:** \"A decision that another decision `supersedes` SHALL be shown as superseded, after the decision that supersedes it\" (spec, Superseded decisions)\n   **Why it matters:** An implemented but superseded decision ranks in \"implemented decisions\", while its successor ranks later in \"further decisions\". The budget cut could then keep the old decision and drop its replacement.\n\n8. **Problem:** The trust labels overlap, and the draft does not say which applies or where `inferred` and unlabelled items sort.\n   **Draft:** \"each decision and constraint SHALL be labelled `decided` (has `decided_by` to a `Member`), `proposed` (has `proposed_by` and no `decided_by`) or `inferred` (reached through an edge with `{confidence: inferred}`)\"\n   **Why it matters:** A decision made by a `Member` but reached through an inferred edge matches both `decided` and `inferred`. Implementers must guess, and a wrong guess either overstates a guessed link or hides a settled decision.\n\n9. **Problem:** The first command scenario requires the output to start with the requirement, but the ranking puts `must` constraints and implemented decisions before requirements.\n   **Draft:** \"**THEN** the output starts with that requirement and lists what binds it\" (spec, Context of a symbol)\n   **Why it matters:** When a `must` constraint binds `refresh`, the scenario and the \"Ranking and budget\" requirement cannot both hold. A test per scenario would either fix the wrong order or pass only on a fixture that avoids the conflict.\n\n10. **Problem:** Scenarios pass a directory as a target, although directories are not among the defined target types.\n    **Draft:** \"**WHEN** `tg context src/auth --budget 200` reaches more items than fit\" (spec, Budget cut)\n    **Why it matters:** A target is defined as \"a file, `path#symbol`, a lat.md section or a spec requirement\", so `src/auth` should exit 2 as unknown. The draft must define directory expansion or change the \"Budget cut\" and \"Two runs\" scenarios."
+}

@@ -20,11 +20,12 @@ export const context = command({
     [EXIT_OK]: 'context printed',
     [EXIT_ERROR]: 'usage error, or a target or symbol that does not exist',
   },
+  supportsRole: true,
   run(ctx, args, flags) {
     const [format, jsonFormat] = outputFormat(ctx, flags.get('format'), 'md');
     let project: Project;
     try {
-      project = new Project(ctx.root);
+      project = ctx.role ? ctx.role.current().project : new Project(ctx.root);
     } catch (e) {
       if (e instanceof NoLatDir) {
         ctx.err(`${e.message}\n`);
@@ -46,7 +47,8 @@ export const context = command({
     try {
       const episodes = flags.get('episodes');
       if (episodes !== undefined && episodes < 0) throw new ContextInputError('--episodes must be 0 or more');
-      c = computeContext(project, { targets: args, since: typeof since === 'string' ? since : undefined, budget: typeof budget === 'number' ? budget : undefined, episodes });
+      const lens = ctx.role?.current().lens;
+      c = computeContext(project, { lens, targets: args, since: typeof since === 'string' ? since : undefined, budget: typeof budget === 'number' ? budget : undefined, episodes }, lens?.graph);
     } catch (e) {
       if (e instanceof ContextInputError) {
         ctx.err(`${e.message}\n`);

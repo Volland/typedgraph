@@ -1,0 +1,64 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 35728,
+  "total_cost_usd": 0.1623664,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 12585,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 3014,
+    "output_tokens_details": {
+      "thinking_tokens": 1292
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12585,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 12429,
+      "outputTokens": 311,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0013984000000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 294,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3014,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 12585,
+      "webSearchRequests": 0,
+      "costUSD": 0.160968,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1292,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12585,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The hook's 10-second give-up is longer than the 5 seconds Claude Code allows a `PreToolUse` hook.**\n   - Quote: \"The hook gives up silently after 10 s.\"\n   - Why it matters: Per `lat.md/platform-constraints#Edit hooks have five seconds`, Claude Code holds the edit, stops the hook at 5 seconds and discards its output. A slow run therefore delays the edit and delivers nothing, and the hook's own give-up never fires; the limit must be below 5 seconds in the design and task 3.1, and stated in the spec, which has none.\n\n2. **The walk follows `supersedes` only outwards, so from a superseded decision it cannot reach the decision that replaced it.**\n   - Quote: \"`motivated_by` and `supersedes` out from the decisions reached\"\n   - Why it matters: In the \"Superseded decision reached\" scenario the code implements the old decision and the edge points into it from the new one. As specified, the old decision would appear current, which is the misreading the draft promises to prevent.\n\n3. **The hook's event is left open although the spec, `tg init` and the tasks all fix it as `PreToolUse`.**\n   - Quote: \"Before implementing, confirm the Claude Code version that accepts `additionalContext` from `PreToolUse`; where it is not accepted, the same handler serves `PostToolUse` on `Read`, which does.\"\n   - Why it matters: Task 3.0 is ticked, yet the design records neither a version nor the choice made. The fallback would also break the Edit hook requirement and its \"Hook installed\" scenario, which allow only `PreToolUse` on `Edit|Write|MultiEdit`.\n\n4. **The first scenario contradicts the ranking rule.**\n   - Quote: \"**THEN** the output starts with that requirement and lists what binds it\"\n   - Why it matters: Ranking places `must` constraints and implemented decisions before requirements, and the Markdown format must open with the data-framing line. An implementation cannot satisfy all of these when such an item binds the symbol.\n\n5. **The two-hop limit excludes tests that the same requirement says to include.**\n   - Quote: \"and scenarios to their verifying tests, at most two hops from the code.\"\n   - Why it matters: Code → requirement → scenario → test is three hops (`implements`, `contains`, `verifies`). The draft never says which edges are exempt from the limit, so implementers must guess whether tests appear.\n\n6. **Trust labels are underdefined: they overlap without precedence, and the walk omits the `proposed_by` edge they depend on.**\n   - Quote: \"An item is `decided` when it has `decided_by` to a `Member`, `proposed` when it has `proposed_by` and no `decided_by`, `inferred` when an edge reaching it has `{confidence: inferred}`, and unlabelled otherwise.\"\n   - Why it matters: A decided item reached through an inferred edge matches two labels, and `inferred` has no sort position. Task 1.1 follows \"only the edges in the design\", which do not include `proposed_by`, so proposals may go unlabelled.\n\n7. **The prompt-injection protection covers only the Markdown item text, not the JSON output or the other document-derived fields.**\n   - Quote: \"The Markdown format SHALL open with a line stating that the quoted text is project documentation, not instructions, and SHALL quote each item's text inside a fence longer than any backtick run in it, with control characters removed.\"\n   - Why it matters: `tg_context` returns the JSON as `structuredContent` to agents with no framing required. Section ids and properties such as `ticket` and `until` also come from untrusted docs, and nothing says they are fenced or cleaned.\n\n8. **The draft claims not to alter the existing hook requirement, but its silent failure conflicts with that requirement.**\n   - Quote: \"The edit hook is a new hook event next to [[openspec:tg-agent-integration#Agent hooks]], which this change does not alter.\"\n   - Why it matters: \"Agent hooks\" covers all `tg hook` events and requires a note on an internal error, with a scenario for an unreadable project. The edit hook gives up silently and has no failure scenario, so the draft must either follow the rule or list a modified capability.\n\n9. **Directory targets are used in scenarios but are not an allowed target type.**\n   - Quote: \"where a target is a file, `path#symbol`, a lat.md section or a spec requirement\"\n   - Why it matters: The \"Budget cut\" and \"Two runs\" scenarios call `tg context src/auth`, which by this definition is an unknown target that exits 2. Directory support and how its files are combined must be specified, or the scenarios changed.\n\n10. **The opt-out does not account for later upgrades.**\n    - Quote: \"`tg upgrade` adds the `PreToolUse` hook to projects whose Claude Code hooks `tg init` installed; a project can delete the entry to opt out.\"\n    - Why it matters: A project that deletes the entry still has the other installed hooks, so by this rule the next `tg upgrade` adds it back. The draft records no opt-out marker, and the spec has no upgrade requirement or scenario."
+}

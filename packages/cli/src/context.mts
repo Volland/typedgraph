@@ -1,10 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { formatAnchor, isSessionTarget, isSpecTarget, lookupSymbol, MIN_ID_PREFIX, resolveAnchor, type Graph, type GraphEdge } from '@typedgraph/core';
+import { join, posix } from 'node:path';
+import { formatAnchor, isSessionTarget, isSpecTarget, lookupSymbol, MIN_ID_PREFIX, parseMarker, resolveAnchor, type Graph, type GraphEdge } from '@typedgraph/core';
 import { z } from 'zod';
 import { computeImpact, ImpactInputError } from './impact.mjs';
 import { annotationSymbol, intentGraph, isCode, locOf, resolveAnnotationTarget } from './intent.mjs';
 import type { Project } from './project.mjs';
+import type { RoleLens } from './roles.mjs';
 import { anchorSessions, MANIFEST, readManifest, sessionsSettings } from './sessions-cache.mjs';
 
 // ---- output schema ------------------------------------------------------------------------------------------------
@@ -58,9 +59,15 @@ interface Start {
   intents: string[];
 }
 
-function startsOf(project: Project, graph: Graph, targets: string[], since: string | undefined): Start {
+function startsOf(project: Project, graph: Graph, targets: string[], since: string | undefined, lens: RoleLens | null): Start {
   const start: Start = { code: [], codeEdges: [], intents: [] };
   const anns = project.annotations().annotations;
+  // A hidden target is answered before anything about it is read; a silently hidden one like a target that does not exist.
+  const refuseHidden = (id: string, target: string) => {
+    if (!lens || lens.sees(id)) return;
+    const label = lens.label(id);
+    throw new ContextInputError(label === null ? `unknown target "${target}"` : `${label}\nHidden from the role "${lens.name}".`);
+  };
   const addCode = (file: string, symbol: string | null, whole: boolean) => {
     const own = anns.filter((a) => a.file === file && (whole || annotationSymbol(a) === symbol));
     const id = symbol ? `${file}#${symbol}` : file;
@@ -83,6 +90,7 @@ function startsOf(project: Project, graph: Graph, targets: string[], since: stri
     if (isSpecTarget(t)) {
       const id = resolveAnnotationTarget(project, t);
       if (!graph.node(id)) throw new ContextInputError(`unknown target "${t}"`);
+      refuseHidden(id, t);
       start.intents.push(id);
       continue;
     }
@@ -95,6 +103,9 @@ function startsOf(project: Project, graph: Graph, targets: string[], since: stri
       continue;
     }
     if (existsSync(join(project.root, file)) && !file.endsWith('.md')) {
+      // An AsciiDoc note is a node, though it is not read as one here.
+      const note = posix.normalize(file);
+      if (project.noteFiles().includes(note)) refuseHidden(note, t);
       const symbol = hash === -1 ? null : t.slice(hash + 1);
       if (symbol && lookupSymbol(file, project.text(file), symbol).status === 'absent') throw new ContextInputError(`symbol "${symbol}" not found in "${file}"`);
       addCode(file, symbol, symbol === null);
@@ -104,12 +115,14 @@ function startsOf(project: Project, graph: Graph, targets: string[], since: stri
     const res = project.index().resolve(t);
     const sec = res.kind === 'section' ? res.id : '';
     if (sec && graph.node(sec)) {
+      refuseHidden(sec, t);
       start.intents.push(sec);
       continue;
     }
     // A section of a note stands for the note, which is one node.
     const note = res.kind === 'section' ? res.section.filePath : '';
     if (note && graph.node(note)) {
+      refuseHidden(note, t);
       start.intents.push(note);
       continue;
     }
@@ -164,14 +177,15 @@ const TRUST_ORDER = { decided: 0, none: 1, inferred: 2, proposed: 3 } as const;
 // @tg: implements:: [[openspec:tg-context#Intent walk]]
 // @tg: implements:: [[openspec:tg-context#Superseded decisions]]
 // @tg: implements:: [[openspec:tg-context#Trust labels]]
-export function walk(project: Project, graph: Graph, start: Start): Item[] {
+export function walk(project: Project, graph: Graph, start: Start, lens: RoleLens | null = null): Item[] {
   const declared = project.schemas().edgeTypes;
   const teamEdges = ['owns', 'decided_by', 'knows_about'].filter((t) => declared.has(t));
   const trustDeclared = declared.has('decided_by') || declared.has('proposed_by');
   const items = new Map<string, Item>();
   const node = (id: string) => {
     const l = locOf(graph, id);
-    const p = (graph.node(id)?.props ?? {}) as Record<string, unknown>;
+    // Behind a role the text comes from the limited graph: redacted before it is cut, and empty for a hidden node.
+    const p = ((lens ? lens.limited() : graph).node(id)?.props ?? {}) as Record<string, unknown>;
     const text = clean(String(p.summary ?? p.text ?? ''));
     // Leading paragraphs are at most 250 characters by the lat.md rule; spec requirement text is capped to match.
     return { id, title: l.title, file: l.file, line: l.line, text: text.length > TEXT_CAP ? `${text.slice(0, TEXT_CAP - 1).trimEnd()}…` : text };
@@ -182,7 +196,9 @@ export function walk(project: Project, graph: Graph, start: Start): Item[] {
     if (prev && prev.hop <= hop) return;
     const fromCode = edge && isCode(graph, edge.source) ? { file: edge.source.split('#')[0]!, line: edge.line } : null;
     const atCode = edge && start.codeEdges.includes(edge) ? { file: edge.source.split('#')[0]!, line: edge.line } : fromCode;
-    items.set(key, { ...node(id), kind, hop, path, props: keep(edge?.props ?? {}), at: atCode, trust: null, supersededBy: null, of: null, ...extra });
+    // What an edge says is the text of the node that wrote it, so a hidden one takes the properties away.
+    const open = edge && (!lens || !graph.node(edge.source) || lens.sees(edge.source));
+    items.set(key, { ...node(id), kind, hop, path, props: open ? keep(edge.props) : {}, at: atCode, trust: null, supersededBy: null, of: null, ...extra });
   };
 
   // Hop 1: what the code implements or verifies, and what constrains or contradicts the code itself.
@@ -280,7 +296,8 @@ function itemMarkdown(i: Item): string {
   const loc = i.file ? ` — ${i.file}${i.line ? `:${i.line}` : ''}` : '';
   const at = i.at ? ` — written at ${i.at.file}:${i.at.line}` : '';
   const of = i.of ? ` of ${i.of}` : '';
-  const head = `- ${i.kind}${label(i)}: ${i.id}${of}${loc}${at} — via ${i.path}`;
+  // A marker says nothing by itself, so a hidden item also shows its type or title.
+  const head = `- ${i.kind}${label(i)}: ${i.id}${parseMarker(i.id) ? ` (${i.title})` : ''}${of}${loc}${at} — via ${i.path}`;
   if (!i.text) return `${head}\n`;
   const f = fence(i.text);
   return `${head}\n  ${f}text\n  ${i.text.replace(/\n/g, '\n  ')}\n  ${f}\n`;
@@ -316,6 +333,8 @@ export function contextMarkdown(c: Context, targets: string[]): string {
 // ---- entry point --------------------------------------------------------------------------------------------------
 
 export interface ContextOptions {
+  /** The role the context is for: hidden items are replaced, and its budget is the default and the most. */
+  lens?: RoleLens | null;
   targets: string[];
   since?: string;
   budget?: number;
@@ -409,15 +428,35 @@ function episodeItems(project: Project, graph: Graph, targets: string[], intent:
   }));
 }
 
+/**
+ * The items as a role may see them: a hidden one keeps how it binds the target but has its marker for an id and no
+ * text, a silently hidden one is gone, with the owners and tests listed for it.
+ */
+// @tg: implements:: [[openspec:tg-agent-integration#Role context]]
+function forRole(items: Item[], lens: RoleLens): Item[] {
+  return items.flatMap((i): Item[] => {
+    const id = lens.publicId(i.id);
+    const of = i.of === null ? null : lens.publicId(i.of);
+    if (id === null || (i.of !== null && of === null)) return [];
+    const supersededBy = i.supersededBy === null ? null : lens.publicId(i.supersededBy);
+    const hidden = lens.hidden(i.id);
+    if (hidden) return [{ ...i, id, of, supersededBy, title: hidden.title ?? hidden.type, file: null, line: null, text: '', props: {}, trust: null }];
+    const props = Object.fromEntries(Object.entries(i.props).map(([k, v]) => [k, typeof v === 'string' ? lens.redact(v, null) : v]));
+    return [{ ...i, of, supersededBy, props }];
+  });
+}
+
 /** The context binding the targets, ranked, cited and cut to the budget. */
 // @tg: implements:: [[openspec:tg-context#Provenance]]
 // @tg: implements:: [[openspec:tg-context#Deterministic output]]
 export function computeContext(project: Project, opts: ContextOptions, graph: Graph = intentGraph(project)): Context {
-  const budget = opts.budget ?? 1500;
-  const intent = walk(project, graph, startsOf(project, graph, opts.targets, opts.since));
+  const lens = opts.lens ?? null;
+  const budget = lens ? Math.min(opts.budget ?? lens.budget, lens.budget) : (opts.budget ?? 1500);
+  const walked = walk(project, graph, startsOf(project, graph, opts.targets, opts.since, lens), lens);
+  const intent = lens ? forRole(walked, lens) : walked;
   // Episodes rank last, so they never displace intent: the cut reaches them only when every intent item fit.
   // @tg: implements:: [[openspec:tg-context#Ranking and budget]]
-  const items = [...intent, ...episodeItems(project, graph, opts.targets, intent, opts.episodes ?? 3, opts.now ?? Date.now())];
+  const items = [...intent, ...(lens ? [] : episodeItems(project, graph, opts.targets, intent, opts.episodes ?? 3, opts.now ?? Date.now()))];
   const { shown, omitted } = cut(items, budget);
   return { version: 1, targets: [...opts.targets, ...(opts.since !== undefined ? [`--since ${opts.since}`] : [])], budget, items: shown, omitted: omitted.map((o) => ({ id: o.id, kind: o.kind })) };
 }

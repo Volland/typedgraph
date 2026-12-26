@@ -1,4 +1,4 @@
-import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, type CodeMode, type GraphSession, type QueryResult, type Value } from '@typedgraph/core';
+import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, type CodeMode, type GraphSession, type GraphView, type QueryResult, type Value } from '@typedgraph/core';
 import { anchorSessions, mayRead, NOT_ENABLED, readManifest, sessionsSettings } from '../sessions-cache.mjs';
 import { parseYaml } from '@typedgraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register, toJson, jsonFlag } from '../cli.mjs';
@@ -42,6 +42,7 @@ export const cypher = command({
     [EXIT_OK]: 'query ran',
     [EXIT_ERROR]: 'usage error, query syntax error or a query the engine cannot run',
   },
+  supportsRole: true,
   run(ctx, args, flags) {
     const query = args.join(' ').trim();
     if (!query) {
@@ -55,7 +56,7 @@ export const cypher = command({
     }
     let project: Project;
     try {
-      project = new Project(ctx.root, { schemaFolder: schema.folder });
+      project = ctx.role ? ctx.role.current().project : new Project(ctx.root, { schemaFolder: schema.folder });
     } catch (e) {
       if (e instanceof NoLatDir) {
         ctx.err(`${e.message}\n`);
@@ -70,6 +71,10 @@ export const cypher = command({
     }
     let sessions: GraphSession[] | null = null;
     if (flags.get('sessions')) {
+      if (ctx.role) {
+        ctx.err(`--sessions cannot be used behind the role "${ctx.role.name}"\n`);
+        return EXIT_ERROR;
+      }
       if (!mayRead(sessionsSettings(ctx.root, ctx.env))) {
         ctx.err(`${NOT_ENABLED}\n`);
         return EXIT_ERROR;
@@ -78,10 +83,15 @@ export const cypher = command({
     }
     let result: QueryResult;
     try {
-      const mode = codeMode(flags.get('code'), ctx.env.TG_CODE);
-      const files = mode === 'off' ? [] : project.codeSources();
       const schemas = project.schemas();
-      result = new BuiltinEngine(buildLatGraph(project.index(), { code: { mode, files }, specs: project.specIndex(), schemas, notes: project.noteInputs(), parseYaml, sessions }).graph, () => ({ timeoutMs: 10_000, schemas })).run(query);
+      const whole = (): GraphView => {
+        const mode = codeMode(flags.get('code'), ctx.env.TG_CODE);
+        const files = mode === 'off' ? [] : project.codeSources();
+        return buildLatGraph(project.index(), { code: { mode, files }, specs: project.specIndex(), schemas, notes: project.noteInputs(), parseYaml, sessions }).graph;
+      };
+      // Behind a role the graph itself is limited, so counts and conditions do not read hidden values either.
+      // @tg: implements:: [[openspec:tg-agent-integration#Role graph queries]]
+      result = new BuiltinEngine(ctx.role ? ctx.role.current().lens.limited() : whole(), () => ({ timeoutMs: 10_000, schemas })).run(query);
     } catch (e) {
       if (e instanceof CypherError) {
         ctx.err(`${e.message}${e.line > 0 ? ` (line ${e.line}, column ${e.column})` : ''}\n`);

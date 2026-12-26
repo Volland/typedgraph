@@ -1,0 +1,64 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 27938,
+  "total_cost_usd": 0.08882709999999999,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 784,
+    "cache_read_input_tokens": 51801,
+    "output_tokens": 3348,
+    "output_tokens_details": {
+      "thinking_tokens": 1563
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 784,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 52174,
+      "outputTokens": 19,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0052269000000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3348,
+      "cacheReadInputTokens": 51801,
+      "cacheCreationInputTokens": 784,
+      "webSearchRequests": 0,
+      "costUSD": 0.08360019999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1563,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 784,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **Problem:** The hook's 10-second give-up is longer than the 5 seconds Claude Code allows a `PreToolUse` hook.\n   **Quote:** \"The hook gives up silently after 10 s.\"\n   **Why it matters:** The platform constraint \"Edit hooks have five seconds\" (strength: must) says that after 5 seconds the hook is stopped and its output thrown away. Any run of 5 to 10 seconds therefore holds up the edit and delivers nothing, and the draft neither cites the constraint nor gives a reason for 10 s.\n\n2. **Problem:** The walk follows `supersedes` only outward, so from an outdated decision it can never reach the decision that replaced it.\n   **Quote:** \"`motivated_by` and `supersedes` out from the decisions reached\"\n   **Why it matters:** The edge runs from the new decision to the old one, so the scenario where code implements `Long-lived sessions` needs the incoming edge. As specified, the agent would see the stale decision as current, and the ranking (implemented decisions before further ones) also conflicts with placing it after its replacement.\n\n3. **Problem:** The two-hop limit excludes items the same walk promises to return.\n   **Quote:** \"Depth is two hops from the code.\"\n   **Why it matters:** Code → requirement → scenario → verifying test is three hops, as is code → decision → motivating decision → its owner or constraint. Implementers must either drop promised tests, owners and `supersedes` chains or break the limit, because no exception or hop-counting rule is given.\n\n4. **Problem:** Only each item's paragraph text is fenced, leaving other author-controlled strings (heading-based section ids, edge paths, `ticket` and `until` values) without specified quoting or escaping.\n   **Quote:** \"SHALL quote each item's text inside a fence longer than any backtick run in it, with control characters removed.\"\n   **Why it matters:** The draft itself treats docs from outside contributors as a prompt-injection path, and a heading or property value can carry instructions as easily as a paragraph. The requirement also covers only Markdown, so the JSON returned as MCP `structuredContent` has no data framing at all.\n\n5. **Problem:** The draft says no existing capability changes, yet it changes what `tg init` registers and how a hook behaves on failure.\n   **Quote:** \"None. The edit hook is a new hook event next to [[openspec:tg-agent-integration#Agent hooks]], which this change does not alter.\"\n   **Why it matters:** `Claude Code registration` names only the `UserPromptSubmit` and `Stop` hooks, and `Agent hooks` requires a note on internal error, while this hook gives up silently. Without a delta to `tg-agent-integration`, the specs will be incomplete and contradictory.\n\n6. **Problem:** Whether the edit hook can work on `PreToolUse` is left unresolved, and the fallback contradicts the spec.\n   **Quote:** \"Before implementing, confirm the Claude Code version that accepts `additionalContext` from `PreToolUse`; where it is not accepted, the same handler serves `PostToolUse` on `Read`, which does.\"\n   **Why it matters:** The spec requires only `PreToolUse` on `Edit|Write|MultiEdit`, so the fallback would fail its scenarios and has no registration of its own. Task 3.0 is ticked, but the design records no confirmed version or outcome.\n\n7. **Problem:** The `inferred` trust label depends on a property value the ontology does not declare.\n   **Quote:** \"`inferred` when an edge reaching it has `{confidence: inferred}`\"\n   **Why it matters:** The code ontology allows only `full` and `partial` for `confidence` on `implements`, and lists no `confidence` on `motivated_by` or `constrains`. `tg ontology check` would report such edges, and the draft includes no schema change to permit them.\n\n8. **Problem:** The hook writes a session cache into `.tg/` without arranging for git to ignore it.\n   **Quote:** \"The hook keeps `.tg/cache/hook-context.json`, keyed by session id and file, so repeated edits of one file do not repeat the context.\"\n   **Why it matters:** The documented `.tg/.gitignore` ignores only the vector cache so that the config can be committed, and a default project has no `.tg/` folder at all. Session ids and edited file paths would appear as untracked files and could be committed.\n\n9. **Problem:** The first scenario's expected order conflicts with the ranking requirement.\n   **Quote:** \"**THEN** the output starts with that requirement and lists what binds it\"\n   **Why it matters:** The ranking puts `must` constraints and implemented decisions ahead of requirements, and the Markdown format must open with the data notice. When a `must` constraint binds the symbol, an implementation cannot satisfy both.\n\n10. **Problem:** Scenarios pass a directory as the target, but directories are not a defined target kind.\n    **Quote:** \"**WHEN** `tg context src/auth --budget 200` reaches more items than fit\"\n    **Why it matters:** The command accepts only a file, `path#symbol`, section or spec requirement, and must exit 2 on an unknown target. The budget and determinism scenarios therefore rely on unspecified behavior, including how a folder expands to files and how hops are counted."
+}

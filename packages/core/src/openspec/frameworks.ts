@@ -138,6 +138,9 @@ function scenario(req: SpecRequirement, name: string, line: number, extra: Parti
   return { id: `${req.id}#${name}`, name, file: req.file, line, aliases: [], labels: [], props: {}, ...extra };
 }
 
+/** Every label the readers below give their nodes beyond `Requirement`, `Scenario` and `Decision`. */
+export const SPEC_LABELS = ['UserStory', 'FunctionalRequirement', 'NonFunctionalRequirement', 'SuccessCriterion', 'AcceptanceCriterion', 'BehaviorScenario', 'Story', 'ADR'] as const;
+
 const LABEL_BY_PREFIX: Record<string, string> = { FR: 'FunctionalRequirement', NFR: 'NonFunctionalRequirement', SC: 'SuccessCriterion' };
 
 /**

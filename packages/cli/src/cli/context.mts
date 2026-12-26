@@ -1,4 +1,5 @@
 import type { Formatter, StyleOptions } from '../colors.mjs';
+import type { RoleScope } from '../role-scope.mjs';
 import type { JsonFormat } from './json.mjs';
 
 
@@ -32,6 +33,9 @@ export interface Io {
   isTTY?: boolean;
   /** Version of the running tg; defaults to the build's. */
   version?: string;
+  /** The role the output is for, set only by `tg mcp --role`; `run` refuses commands without `supportsRole`. */
+  // @tg: implements:: [[cli#Roles]]
+  role?: RoleScope;
 }
 
 export interface Ctx extends Io {

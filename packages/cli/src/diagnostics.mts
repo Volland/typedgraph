@@ -1,6 +1,7 @@
 import { MAX_LEADING_LENGTH, type FindingKind, type OkfFindingKind } from '@typedgraph/core';
 import type { OntologyFinding } from './commands/ontology.mjs';
 import { DRIFT_RULES, type DriftCode } from './drift.mjs';
+import type { RoleFindingKind } from './roles.mjs';
 import type { ReviewCode } from './review.mjs';
 import { st, type StyledText } from './cli/styling.mjs';
 
@@ -22,7 +23,7 @@ export const CHECK_DIAGNOSTICS: Record<FindingKind, StyledText> = {
 };
 
 /** `tg ontology check`: the `kind` of each finding in `--json` output. */
-export const ONTOLOGY_DIAGNOSTICS: Record<OntologyFinding['kind'] | 'missing-ontology', string> = {
+export const ONTOLOGY_DIAGNOSTICS: Record<OntologyFinding['kind'] | RoleFindingKind | 'missing-ontology', string> = {
   'missing-ontology': 'No ontology declared: the schema folder is missing or holds no schema notes',
   'abstract-type': 'A document is typed with an abstract type, which is only for inheritance',
   'unknown-type': 'A document, or a schema declaration, names a type the ontology does not declare',
@@ -38,6 +39,9 @@ export const ONTOLOGY_DIAGNOSTICS: Record<OntologyFinding['kind'] | 'missing-ont
   'attribute-value-not-allowed': 'An element attribute has a value its declaration does not allow',
   'unclosed-element': 'An element is never closed, so it holds no text',
   'missing-section': 'A document has no heading its type requires',
+  'role-invalid': 'A role of the config has an unknown or invalid key, or a query that fails or returns something other than nodes',
+  'role-unknown-name': 'A role names a type or edge type that neither the ontology nor the graph has',
+  'role-empty': 'A role sees no section, requirement or scenario',
 };
 
 /** `tg okf check` and `tg export --format okf`: the `kind` of each finding in `--json` output. */

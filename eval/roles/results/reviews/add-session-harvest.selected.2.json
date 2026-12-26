@@ -1,0 +1,48 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 32958,
+  "total_cost_usd": 0.088779,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 787,
+    "cache_read_input_tokens": 41175,
+    "output_tokens": 3712,
+    "output_tokens_details": {
+      "thinking_tokens": 1936
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 787,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3712,
+      "cacheReadInputTokens": 41175,
+      "cacheCreationInputTokens": 787,
+      "webSearchRequests": 0,
+      "costUSD": 0.088779,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1936,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 787,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The cache keeps transcript copies indefinitely, although the project requires every copy to be deleted after 30 days at the latest.**\n   - Quote: \"Nothing is deleted unless someone runs it, so evidence can be checked for years.\"\n   - Why it matters: This breaks the constraint `lat.md/platform-constraints#Platform Constraints#Transcript copies expire`, and the draft never mentions it among its binding constraints. The \"Survives the agent's cleanup\" scenario and the manual-only `prune` build the violation in, so automatic expiry has to be designed first.\n\n2. **Turn order relies on every record having a present, unique and correctly ordered timestamp, which the draft neither states nor verifies.**\n   - Quote: \"Turns are put in order by their `at` timestamp, so a reader need not keep the order of the lines.\"\n   - Why it matters: No tie-break or missing-timestamp rule is given, so equal or skewed timestamps can put a result before its call or a correction before its edit. Turn numbers, episode boundaries, detectors and anchors all depend on this order.\n\n3. **Evidence anchors committed to the docs use turn numbers that the draft itself expects to change.**\n   - Quote: \"Keying on the record id keeps an id, and its dismissal, stable when a newer reader renumbers turns.\"\n   - Why it matters: Candidate ids are protected from renumbering, but `#t42` anchors in Markdown are not, so a cache rebuild can silently point them at a different turn. Quotes are checked only on write, so `tg check` would not notice unless the turn is out of range.\n\n4. **The promise that transcripts never leave the machine ignores that tg hands their text to agents that may run on remote models.**\n   - Quote: \"Transcripts never leave the machine: no network call, no embedding, no export, no sidecar mirror.\"\n   - Why it matters: `tg_sessions_show`, `tg_harvest`, the skill and the episodes in `tg context` all put transcript text into an agent's context, including text from the other vendor's sessions. The draft must state this assumption and narrow the promise, or users will consent on a false basis.\n\n5. **One committed flag enables transcript reading for every teammate, without consent from each person whose home folder is read.**\n   - Quote: \"The flag is committed, so a team agrees to it together.\"\n   - Why it matters: The same decision says \"Reading a home folder without consent is not acceptable\", yet a teammate who pulls the config and runs `tg upgrade` gets capture hooks without opting in. A per-machine opt-in is needed, or a reason why a merged flag counts as personal consent.\n\n6. **The `SessionStart` backstop runs only when the newest indexed session is over a day old, so regular users' missed sessions are never caught up.**\n   - Quote: \"SHALL start a detached `tg sessions index` for transcripts not yet indexed when the newest is more than one day old in the manifest\"\n   - Why it matters: If one session crashes and another is indexed normally the same day, the manifest looks fresh and the catch-up is skipped. With daily use this can repeat until Claude Code deletes the transcript, which is the loss the backstop exists to prevent.\n\n7. **The episode boundary is chosen with no reason and no rejected alternative.**\n   - Quote: \"An episode is one user prompt and the work that follows it.\"\n   - Why it matters: Episodes underlie the anchors, the graph nodes, the context tier, the `revert` detector and the code outcome. A short follow-up such as \"continue\" starts a new episode, which can split one approach and its revert so that no detector sees both.\n\n8. **The `kept` and `gone` outcomes can both be true for the same candidate, and no precedence is given.**\n   - Quote: \"`kept`: a file the episode edited still holds its text from the end of the episode, or a commit the episode made is an ancestor of `HEAD`;\"\n   - Why it matters: A commit stays an ancestor of `HEAD` after its files are deleted or rewritten, so removed code can be reported as `kept` and ranked first. That contradicts the \"Code removed since\" scenario and presents stale decisions as current.\n\n9. **The tasks tell the implementer to declare `part_of` in the session ontology, which the design explicitly rejects in favour of `episode_of`.**\n   - Quote: \"Add `packages/cli/templates/ontology/session-types.md` (`Session`, `Episode`, `evidenced_by` with a required `quote`, `touched`, `part_of`), declared so it composes with `spec-types.md`.\"\n   - Why it matters: The design says the spec ontology already owns `part_of` and that `tg validate` reports a second declaration as `duplicate-declaration`. Following the task would break composition and miss the spec's `episode_of` requirement.\n\n10. **The hook's parsed manifest is cached in `.tg/cache/`, although transcript text may not be written outside `.tg/sessions/`.**\n    - Quote: \"The hook reads only `index.json`, already parsed and cached by mtime in `.tg/cache/`, never the session files.\"\n    - Why it matters: The manifest includes episodes, which record opening prompts, so this creates a second transcript copy that violates \"Never leaves the machine\". `prune` is not specified to clear it, and the rollback claim that deleting `.tg/sessions/` removes every derived file is false."
+}

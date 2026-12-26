@@ -11,6 +11,7 @@ import './okf.mjs';
 import './trace.mjs';
 import './impact.mjs';
 import './context.mjs';
+import './role.mjs';
 import './drift.mjs';
 import './review.mjs';
 import './record.mjs';

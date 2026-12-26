@@ -62,6 +62,36 @@ _Avoid_: reindex (that is the command), migration
 A synced, append-only set of vectors keyed by the hash of their embedded text and grouped by **Model fingerprint**, letting devices reuse each other's embeddings. Never a database.
 _Avoid_: vector cache, shared index
 
+### Agent access
+
+**Lens**:
+A named selection over a **Corpus** that decides what an agent is shown. Every Lens is either a **Focus lens** or a **Disclosure lens**.
+_Avoid_: view (reserved for the Graph view), scope, access level, permission
+
+**Focus lens**:
+A **Lens** that leaves content out so an agent works better, free of bias or overload. It may say that something is hidden, and it is never a security boundary.
+_Avoid_: goldfish mode, restricted access
+
+**Role**:
+A named kind of reader, agent or person, with a purpose, a **Focus lens** and a size budget, declared in the project config. It says what that reader works from, never what it is allowed to know.
+_Avoid_: permission, access level, persona, team member (a `Member` or `TeamAgent` of the team ontology)
+
+**Review subject**:
+The draft an agent behind a **Role** is asked to judge, such as one active OpenSpec change. It is shown whole and never hidden or redacted.
+_Avoid_: target (what `tg context` and `tg impact` take), input
+
+**Disclosure lens**:
+A **Lens** that keeps content from an agent that must not learn it. It does not reveal that anything is hidden, and it exists only where the agent has no other way to reach the **Corpus**.
+_Avoid_: private view, secure mode
+
+**Hidden marker**:
+What an agent behind a **Focus lens** sees in place of hidden content: the lens, the type and an opaque id, never the title or text. That agent cannot open it; another agent that sees the whole **Corpus** can resolve the id. A **Disclosure lens** never shows one.
+_Avoid_: placeholder, redaction, stub
+
+**Grant**:
+The operator's decision to give one agent one **Disclosure lens**, as its rules stood when approved. Changed rules need a new approval, and the **Corpus** itself never holds a Grant.
+_Avoid_: permission, role, token (the secret that proves a Grant)
+
 ## Example dialogue
 
 > **Dev:** If I delete `.tg/graph.lbug`, do I lose anything?

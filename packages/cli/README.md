@@ -149,12 +149,14 @@ The relations come from your ontology, the cue words from the sentence (`because
 | `tg init` | Set up the docs folder, agent instructions, hooks, MCP, skills, OpenSpec rules, code ontology and, with `--integrations github-action`, the pull request workflow |
 | `tg check` | Validate links, code references, index files and section structure |
 | `tg search <query>` | Find sections, lexical by default, hybrid with embeddings |
-| `tg section <id>` / `locate` / `refs` / `expand` | Read a section, find one by name, find what points at it, resolve `[[refs]]` in text |
+| `tg section <id>` / `locate` / `refs` / `expand` | Read a section, or a whole requirement by its spec id; find one by name, find what points at it, resolve `[[refs]]` in text |
 | `tg cypher <query>` | Read-only openCypher over sections, code files and symbols |
 | `tg edges` | List `@lat:` and `@tg:` annotation edges with type, sign and properties |
 | `tg migrate` | Migrate a lat.md project: setup swap, typed files, typed links with metadata, `@lat:` → `@tg:` |
 | `tg ontology` / `ontology files` / `ontology types` / `ontology edgeTypes` / `ontology check` | List the project's types and edge types from the ontology; list its schema files with their counts, or just the type or edge type names; check written typed edges against them |
 | `tg context <target>` | The intent that binds code before you edit it, ranked, cited and cut to a token budget |
+| `tg role list` / `show <name>` / `resolve <marker>` | What each role of `.tg/config.json` sees; `show --content --subject <change>` prints the text for a reviewer, with hidden decisions as markers. Focuses a reader, is not access control |
+| `tg role agent <name> [--write]` | A Claude Code agent that reads the project only through the role: its own server, and a guard that keeps its file tools off docs and the folders the role excludes. Needs Claude Code 2.1.271 or later and a trusted folder |
 | `tg impact <target> \| --since <ref> \| --staged` | What code or a diff touches, the coverage it removes and the tests to run |
 | `tg drift` | Code newer than its intent, symbols newer than their docs, expired contradictions, code on superseded decisions; SARIF |
 | `tg review --since <ref>` | The pull request summary of a diff, as text, JSON or a Markdown comment; checks that decisions were approved |
@@ -165,7 +167,7 @@ The relations come from your ontology, the cue words from the sentence (`because
 | `tg export` / `import` | Move notes between an Obsidian vault and a `lat.md/` folder or an OKF bundle |
 | `tg sessions` | Opt in to reading this project's Claude Code and Codex transcripts into a local, redacted cache; list, show and search them |
 | `tg harvest` | Candidate decisions and constraints from cached sessions that the docs lack, each with a quote and a dry-run `tg record` |
-| `tg mcp` | MCP server over stdio for any agent |
+| `tg mcp` | MCP server over stdio for any agent; `--role <name>` serves only what a role with a `select` sees, with read tools (a focus, not access control) |
 | `tg hook` | Agent hook handler (installed by `tg init`) |
 
 Every command that prints JSON takes `--json[=pretty|compact|minify]` (any other command rejects it): `--json` alone pretty-prints, except for `locate`, `section`, `refs`, `expand`, `search`, `cypher`, `edges`, `init` and `upgrade`, which print one line (`--json=compact` does too, for now). Commands with a `--format` that takes `json` (`validate`, `drift`, `review`, `context`, `harvest`) also take `--format json:pretty`, `json:compact` or `json:minify`, and reject `--json` beside any other `--format`. Exit code 0 means clean, 1 means findings, 2 means a usage error.

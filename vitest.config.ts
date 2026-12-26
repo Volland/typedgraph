@@ -12,5 +12,6 @@ export default defineConfig({
       },
     },
   ],
-  test: { include: ['packages/*/test/**/*.test.ts'], exclude: ['**/node_modules/**', '**/fixtures/**'] },
+  // 30 s, not the default 5: tests that spawn git, shells or the CLI pass 5 s on a busy machine. Speed checks assert their own limits.
+  test: { testTimeout: 30_000, hookTimeout: 30_000, include: ['packages/*/test/**/*.test.ts'], exclude: ['**/node_modules/**', '**/fixtures/**'] },
 });

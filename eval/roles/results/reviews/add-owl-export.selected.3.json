@@ -1,0 +1,64 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "duration_ms": 25446,
+  "total_cost_usd": 0.0720991,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 788,
+    "cache_read_input_tokens": 14334,
+    "output_tokens": 3071,
+    "output_tokens_details": {
+      "thinking_tokens": 1374
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 788,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 14918,
+      "outputTokens": 17,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0015003000000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-6": {
+      "inputTokens": 2,
+      "outputTokens": 3071,
+      "cacheReadInputTokens": 14334,
+      "cacheCreationInputTokens": 788,
+      "webSearchRequests": 0,
+      "costUSD": 0.0705988,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1374,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 788,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "result": "1. **The export writes an `owl:imports` for every vocabulary used, which conflicts with a \"must\" constraint of the project.**\n   - Quote: \"For each prefix a schema uses, the export writes `owl:imports` with the IRI of that vocabulary, so editors show the labels of its terms.\"\n   - Why it matters: `platform-constraints#Editors fetch every import` says editors refuse a file when an import cannot be fetched, and many users open exports offline, so Protégé, the stated target, would reject these files. The draft never mentions this constraint, and no requirement, scenario or task covers the imports.\n\n2. **Role conflicts are detected by local name, although the rule is about IRIs.**\n   - Quote: \"It collects the roles in a map keyed by the local name of each term.\"\n   - Why it matters: Different IRIs with the same local name (a base-IRI `name` and `schema:name`) would be treated as one term, so valid axioms are dropped and a false `owl-property-conflict` is reported. The spec says \"An IRI used in two roles SHALL keep one\", so the key must be the full IRI.\n\n3. **The draft invites `uri: owl:Thing` but does not say how to export it, and its own rules contradict each other there.**\n   - Quote: \"every `tgs:` term used declared `owl:AnnotationProperty`, no reserved vocabulary declared, cardinalities typed `xsd:nonNegativeInteger`.\"\n   - Why it matters: The Class mapping requires every type to be exported as an `owl:Class`, so a type with `uri: owl:Thing` must be both declared and not declared. No scenario or loss code covers a type, property or edge type mapped to a reserved term.\n\n4. **Several TGS constructs are neither mapped nor reported as lost, despite the stated goal.**\n   - Quote: \"Every TGS construct either mapped or named in a loss report.\"\n   - Why it matters: The SHACL export keeps type aliases, templates, `elements` and `sections` as `tgs:` annotations, but the OWL spec gives them no mapping and the fixed list of loss codes has none for them. They would be dropped silently, which Decision 6 is meant to prevent.\n\n5. **The property mapping uses the XSD datatype of each kind without checking that OWL 2 DL allows it.**\n   - Quote: \"`owl:DatatypeProperty` with the XSD range of its kind, or `owl:ObjectProperty` for kind `link`\"\n   - Why it matters: `xsd:date` is not in the OWL 2 datatype map, so a `date` property with that range breaks the promised OWL 2 DL output. The tests would miss it, because the design excludes a profile checker and checks only the declaration rules.\n\n6. **The non-goals exclude type inheritance, while the rest of the draft implements it.**\n   - Quote: \"`extends` between types (`rdfs:subClassOf` between classes), which waits on inheritance in TGS itself.\"\n   - Why it matters: The proposal, Decision 9 and the requirement \"Inheritance and inverse edges\" all export `is` as `rdfs:subClassOf`. The scope contradicts itself, and the stated reason is out of date.\n\n7. **The draft claims SHACL output does not change, but it modifies that output.**\n   - Quote: \"SHACL output is unchanged.\"\n   - Why it matters: The `shacl-interop` delta and task 1.4 remove unused prefixes, so existing `shapes.ttl` files change even when schemas do not. The Migration Plan repeats the claim (\"Existing exports, notes and commands are unchanged\"), so users who commit or compare exports get no warning.\n\n8. **Decision 1 rejects global ranges, but the specs require them.**\n   - Quote: \"Alternative: `owl:FunctionalProperty` and global `rdfs:range`.\"\n   - Why it matters: The Property mapping writes a global XSD range and the Edge type mapping writes `rdfs:range` from `to`, which is the kind of axiom the decision says \"would claim more than the schema does\". The design must say when a global range is safe, because reasoners will infer target types from it.\n\n9. **The default ontology IRI is not a valid URN and is the same for every vault that keeps the default base.**\n   - Quote: \"the ontology is `<https://example.org/people>`, or `<urn:tgs>`, and every class and property in the base IRI has it as `rdfs:isDefinedBy`\"\n   - Why it matters: A URN needs a namespace-specific part after `urn:tgs:`, so strict IRI tools may reject `urn:tgs`. Unrelated default exports would also claim to be the same ontology, and the draft neither gives a reason for this nor warns about it.\n\n10. **The spec delta adds a \"document validator\" conformance level that the proposal does not mention.**\n    - Quote: \"document validator (validator plus document elements and sections)\"\n    - Why it matters: The current requirement defines three levels, and the proposal announces only an OWL exporter level and does not list \"Conformance levels\" among the changed requirements. An unrelated normative level would enter the specification without a reason, a task or a scenario."
+}

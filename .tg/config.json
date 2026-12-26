@@ -1,0 +1,36 @@
+{
+  "sessions": {
+    "enabled": true
+  },
+  "roles": {
+    "reviewer": {
+      "purpose": "Review a draft without the decisions already made, so missing reasons and unstated assumptions stand out",
+      "exclude": {
+        "types": [
+          "Decision"
+        ]
+      },
+      "budget": 20000,
+      "select": [
+        "MATCH (n:Constraint) RETURN n",
+        "MATCH (r:Requirement) WHERE r.status = 'pending' RETURN r"
+      ]
+    },
+    "security": {
+      "purpose": "Check changes against the rules nobody here can change, what those rules bind, and what tg must not do with sessions, writes and pull requests",
+      "select": [
+        "MATCH (c:Constraint) RETURN c",
+        "MATCH (:Constraint)-[:constrains]->(x) RETURN x",
+        "MATCH (r:Requirement) WHERE r.capability IN ['tg-sessions', 'tg-harvest', 'tg-write', 'tg-agent-integration', 'tg-action'] AND r.text CONTAINS 'SHALL NOT' RETURN r"
+      ],
+      "budget": 12000
+    },
+    "qa": {
+      "purpose": "Test what tg gives agents against its requirements and their scenarios",
+      "select": [
+        "MATCH (r:Requirement) WHERE r.capability IN ['tg-context', 'tg-write'] RETURN r"
+      ],
+      "budget": 20000
+    }
+  }
+}

@@ -29,7 +29,11 @@ References and ref expansion.
 
 ### Expand text
 
-`tg expand` rewrites short refs to full ids and appends a context block with locations, and an unresolvable ref exits 1 asking for a correction.
+`tg expand` rewrites short refs to full ids and appends a context block with locations.
+
+### Unknown ref
+
+A ref that no section name is close to is named, with a request to correct it, and exits 1.
 
 ## Check
 
@@ -70,3 +74,39 @@ On a fixture with a broken link, a missing symbol, a bad code reference, an unco
 ### Upstream project
 
 On a snapshot of the upstream lat.md project, which has over two hundred findings, both tools report the same set; the only normalized difference is the message for `.mjs`, `.cjs`, `.mts` and `.cts` source links that tg accepts.
+
+## Spec ids
+
+`tg section`, `tg locate`, `tg refs` and `tg expand` on requirements and scenarios.
+
+### Requirement by id
+
+A requirement is printed whole, with the steps of its scenarios, its file and lines, and the sections and code that reference it.
+
+### Scenario by id
+
+A scenario is printed alone, with its steps, file and lines.
+
+### Locate by name
+
+A section and a requirement of the same name are both listed, the section first; part of a name finds specs only when no section has the name.
+
+### Section named like the requirement
+
+A spec id is looked up in the specs only, so a section with a similar id does not take its place.
+
+### References of a requirement
+
+`tg refs` lists the sections and code that point at a requirement, by scope and as JSON, and not those of its scenarios.
+
+### Expand a spec id
+
+`tg expand` writes the id as the spec does and gives the file, lines and first line of text, also when a section has a similar name.
+
+### Unknown spec ref
+
+`tg expand` suggests the nearest requirement for a spec ref that names none, and exits 1.
+
+### Unknown spec id
+
+An unknown spec id exits 1 with the nearest requirement when there is one.

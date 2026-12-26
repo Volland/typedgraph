@@ -5,7 +5,7 @@ describe('.tg/config.json', () => {
   it('parses a missing, broken and valid file, keeping what is not broken', () => {
     expect(parseConfig(null)).toEqual({ config: { notes: [] }, error: null });
     expect(parseConfig('{').error).toMatch(/^\.tg\/config\.json: /);
-    expect(parseConfig('[1]')).toEqual({ config: { notes: [] }, error: '.tg/config.json: must be a JSON object' });
+    expect(parseConfig('[1]')).toMatchObject({ config: { notes: [] }, error: '.tg/config.json: must be a JSON object' });
     expect(parseConfig('{"notes": ["a/**/*.adoc"], "schemaFolder": "Ontology", "templatesFolder": "Tpl"}')).toEqual({
       config: { notes: ['a/**/*.adoc'], schemaFolder: 'Ontology', templatesFolder: 'Tpl' },
       error: null,

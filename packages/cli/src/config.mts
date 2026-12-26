@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { flag } from './cli/args.mjs';
-import { TG_CONFIG_PATH, configFolder, DEFAULT_SCHEMA_FOLDER, DEFAULT_INVERSE_HEADING, DEFAULT_TEMPLATES_FOLDER, frontmatterEdgesOf, inverseEdgesOf, normalizeFolder, parseConfig, schemaFolderOf, schemaFolderProblem, templatesFolderOf, type DeletionPolicy, type InversePlacement, type SourceOfTruth, type TgConfig } from '@typedgraph/core';
+import { TG_CONFIG_PATH, configFolder, DEFAULT_SCHEMA_FOLDER, DEFAULT_INVERSE_HEADING, DEFAULT_TEMPLATES_FOLDER, frontmatterEdgesOf, inverseEdgesOf, normalizeFolder, parseConfig, schemaFolderOf, schemaFolderProblem, templatesFolderOf, type DeletionPolicy, type InversePlacement, type SourceOfTruth, type CheckedConfig, type TgConfig } from '@typedgraph/core';
 import { st, type StyledText } from './cli/styling.mjs';
 
 export { configFolder, schemaFolderProblem };
@@ -43,6 +43,7 @@ export const CONFIG_KEYS: Record<keyof TgConfig, StyledText> = {
   sync: st`How ${st.cmd('tg sync')} and the editors keep notes consistent: ${st.value('inverseEdges')} holds the defaults of ${st.flag('--placement')}, ${st.flag('--heading')}, ${st.flag('--property-winner')} and ${st.flag('--deletion-winner')} (${st.value('placement')}, ${st.value('heading')}, ${st.value('propertyWinner')}, ${st.value('deletionWinner')}); a flag overrides each`,
   sessions: st`Agent session transcripts read as evidence, off by default: ${st.value('enabled')} (set by ${st.cmd('tg sessions enable')}), ${st.value('agents')} (${st.value('claude')}, ${st.value('codex')}), ${st.value('claudeDir')} and ${st.value('codexDir')} in place of the agents' own folders, ${st.value('redact')} (regular expressions replaced before caching) and ${st.value('dropFiles')} (file globs whose reads are dropped); the cache in ${st.loc('.tg/sessions/')} never leaves the machine`,
   harvest: st`How ${st.cmd('tg harvest')} finds candidates: ${st.value('phrases')} (extra phrases per detector), ${st.value('detectors')} (the detectors to run) and ${st.value('proposedBy')} (the ${st.edge('proposed_by')} target of suggested records)`,
+  roles: st`The kinds of agents and people that read the graph, by name, shown with ${st.cmd('tg role show')}: ${st.value('purpose')}, ${st.value('select')} (Cypher queries for what the role sees), ${st.value('exclude')} (${st.value('folders')} and ${st.value('types')} it never sees), ${st.value('outside')} (${st.value('title')}, ${st.value('marker')} or ${st.value('silent')}, default: ${st.default('marker')}) and ${st.value('budget')} (estimated tokens, default: ${st.default('1500')}); a role focuses its reader and is not access control`,
 };
 
 /** Where the committed config lives; the derived caches beside it are ignored. */
@@ -53,12 +54,14 @@ export const TG_GITIGNORE = 'vectors.json\nvectors.f32\nsessions/\n';
 
 /** Read `.tg/config.json` under `root` and check it ({@link parseConfig}); a missing file is the empty config. */
 // @tg: implements:: [[openspec:tg-cli#Schema folder]]
-export function readConfig(root: string): { config: TgConfig; error: string | null } {
+export function readConfig(root: string): CheckedConfig {
   let text: string | null = null;
   try {
     text = readFileSync(join(root, TG_CONFIG_PATH), 'utf8');
-  } catch {
-    // A missing or unreadable file is the empty config.
+  } catch (e) {
+    // A missing or unreadable file is the empty config, but an unreadable one does not say that no roles are declared.
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code !== 'ENOENT' && code !== 'ENOTDIR') return { ...parseConfig(null), rolesError: `${TG_CONFIG_PATH}: cannot be read (${code ?? String(e)})` };
   }
   return parseConfig(text);
 }
