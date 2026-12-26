@@ -1,5 +1,6 @@
 import { Menu, setIcon } from 'obsidian';
 import { EMPTY_VALUE, propertyValues, typeCounts, typesOf, valueLabel, type GraphElements, type NodeElement, type ViewFilters } from '@typedgraph/graph-ui';
+import type { RoleHost } from './graph-roles';
 
 /** What the Graph view lends the controls panel so it can filter the nodes it shows. */
 export interface FilterHost {
@@ -10,6 +11,8 @@ export interface FilterHost {
   restoreRemoved(): void;
   /** Called after `filters` changed, so the view can redraw. */
   changed(): void;
+  /** The project's roles, offered above the node types. */
+  roleHost: RoleHost;
 }
 
 /**

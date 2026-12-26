@@ -237,13 +237,21 @@ In Obsidian, [[packages/plugin/src/code-layer.ts#CodeLayer]] reads vault source 
 
 `tg search` ranks sections lexically with no key or network, and becomes hybrid lexical plus vector when an embedding provider is configured.
 
-[[packages/core/src/latmd/search.ts#LexicalIndex]] scores title, leading paragraph and body with weighted BM25 and is rebuilt on every call. With `TG_EMBED_PROVIDER` (`ollama` or `openai`) or a key set, `packages/cli/src/embed.mts` embeds each section through the sidecar's provider classes; nothing is configured by default, so a bare run never touches the network. [[packages/core/src/latmd/search.ts#rankSections]] fuses the lexical and vector lists with reciprocal rank fusion and then applies the exact tier: when the query is one identifier-like token (camelCase, or containing `_ . / : # @ -`), every section whose id, file, heading or body holds it ranks first, labeled `exact match`. [[packages/core/src/latmd/search.ts#identifierTokens]] also indexes a token's `#` parts and `/` suffixes, so `LexicalIndex` and `search.ts` are found inside a link to `packages/core/src/latmd/search.ts#LexicalIndex`. The prompt hook ranks the same way, lexically. `--json` hits carry `tier`, 1-based `ranks` per list and the vector `similarity`. A failing provider degrades to lexical results with a notice and exit 0. `LAT_LLM_KEY`, `LAT_LLM_KEY_FILE` and `LAT_LLM_KEY_HELPER` are honored as aliases of `TG_EMBED_KEY*`, with lat.md's prefix convention (`sk-` OpenAI, `vck_` Vercel AI Gateway), and keys are never written anywhere. Vectors live in `.tg/vectors.json` plus `.tg/vectors.f32`, keyed by content hash and model, self-ignored by a `.gitignore` inside `.tg/` and rebuilt by `tg reindex`.
+[[packages/core/src/latmd/search.ts#LexicalIndex]] scores title, leading paragraph and body with weighted BM25 and is rebuilt on every call. With `TG_EMBED_PROVIDER` (`ollama` or `openai`) or a key set, `packages/cli/src/embed.mts` embeds each section in pieces ([[cli#Search#Vector hits]]) through the sidecar's provider classes; nothing is configured by default, so a bare run never touches the network. [[packages/core/src/latmd/search.ts#rankSections]] fuses the lexical and vector lists with reciprocal rank fusion and then applies the exact tier: when the query is one identifier-like token (camelCase, or containing `_ . / : # @ -`), every section whose id, file, heading or body holds it ranks first, labeled `exact match`. [[packages/core/src/latmd/search.ts#identifierTokens]] also indexes a token's `#` parts and `/` suffixes, so `LexicalIndex` and `search.ts` are found inside a link to `packages/core/src/latmd/search.ts#LexicalIndex`. The prompt hook ranks the same way, lexically. `--json` hits carry `tier`, 1-based `ranks` per list and the vector `similarity`. A failing provider degrades to lexical results with a notice and exit 0. `LAT_LLM_KEY`, `LAT_LLM_KEY_FILE` and `LAT_LLM_KEY_HELPER` are honored as aliases of `TG_EMBED_KEY*`, with lat.md's prefix convention (`sk-` OpenAI, `vck_` Vercel AI Gateway), and keys are never written anywhere. Vectors live in `.tg/vectors.json` plus `.tg/vectors.f32`, keyed by the hash of each piece's text, the model and the chunker version, self-ignored by a `.gitignore` inside `.tg/` and rebuilt by `tg reindex`.
+
+### Vector hits
+
+A section is embedded in pieces, counts by its best piece, and is a hit only when that piece is similar enough to the query, so a nonsense query finds nothing.
+
+[[packages/core/src/latmd/search.ts#sectionChunks]] cuts a body into pieces of at most 1,500 characters, at paragraphs, then sentences, then words, and puts the section's id and summary above each, so text late in a long section is found and still says where it belongs. An edit embeds only the pieces it changed. [[packages/core/src/latmd/search.ts#vectorRank]] drops pieces below the floor, keeps the best piece of each section and only then takes the top 50, so a few long sections cannot fill the list.
+
+The floor is a cosine similarity: 0.55 for Ollama models, the best value on the tuning half of [[cli#Search#Ranking evaluation]], and 0.2, lat.md's value, for OpenAI-compatible ones, which have not been measured. Models spread their similarities differently, so `TG_SEARCH_MIN_SIMILARITY` sets it for a model it does not suit, and `similarity` in `--json` shows where the cut falls. It holds for `tg search --role` too.
 
 ### Ranking evaluation
 
 `npm run eval:search` scores 44 labeled queries over this repository's `lat.md/` for the previous and the current ranking, so a ranking change is measured rather than guessed.
 
-The queries in `eval/search/queries.json` are identifiers, keywords, paraphrases (meaning) and nonsense, split into a tuning and a held-out half. `eval/search/run.mts` reports MRR@10, nDCG@10 and recall@5 per half and per kind, lexically always, hybrid when a provider is configured, and for `lat search` with `--lat`; `--verbose` lists every query whose answer is not first. `--record` writes the lexical held-out MRR@10 to `eval/search/baseline.json`, and a vitest test fails CI when the current ranking falls below it. The corpus is this repository's own docs, so a docs change that moves a labeled section or mentions a labeled identifier elsewhere can move the numbers: fix the labels or re-record. Current results are in [[embedded-search#First iteration results]].
+The queries in `eval/search/queries.json` are identifiers, keywords, paraphrases (meaning) and nonsense, split into a tuning and a held-out half. `eval/search/run.mts` reports MRR@10, nDCG@10 and recall@5 per half and per kind, lexically always, hybrid when a provider is configured, and for `lat search` with `--lat`; `--verbose` lists every query whose answer is not first, and `--floors` tries similarity floors. `--record` writes the lexical held-out MRR@10 to `eval/search/baseline.json`, and a vitest test fails CI when the current ranking falls below it. The corpus is this repository's own docs, so a docs change that moves a labeled section or mentions a labeled identifier elsewhere can move the numbers: fix the labels or re-record. Current results are in [[embedded-search#First iteration results]].
 
 ## Agent integration
 
@@ -356,6 +364,26 @@ The lattice becomes a property graph that `tg cypher`, `tg edges` and the MCP se
 A `@tg:` comment directly above a test call (`it`, `test`, `describe`, with `.each`, `.skip`, `.only` and similar) attaches to the file without a warning and puts `test: <name>` on each edge, so a test carries `@lat:` for its test-spec section and `@tg: verifies::` for the scenario it proves. A lat.md file lists what it explains as `openspec: [capability, "capability#Requirement"]` in frontmatter.
 
 `tg check` passes the index to [[packages/core/src/latmd/check.ts#checkLattice]], which reports unresolved `openspec:` annotation targets, unresolved spec links in lattice files (plain or typed, resolved against the same index rather than as sections) and unknown frontmatter entries; hosts that pass no index (plugin, export) skip these checks. Missing traceability is never a check finding. [[packages/core/src/openspec/trace.ts#traceRequirements]] builds the matrix for `tg trace [<capability...>] [--gaps] [--strict] [--json]` (`packages/cli/src/commands/trace.mts`): a requirement is implemented when an `implements` edge reaches it or a scenario, verified when every scenario has a `verifies` edge, and documented when frontmatter names it. `--strict` exits 1 on any unimplemented or unverified requirement. In a terminal the text is colored through the shared formatter (see [[cli#Color output]]): green `✓`, red `✗` and gaps, gray retired records and locations, each title in the color of its mark, yellow pending and removed states, bold headers and totals. [[packages/core/src/latmd/graph.ts#buildLatGraph]] adds `Requirement` and `Scenario` nodes linked by `contains`, and a plain spec link in a section becomes a `references` edge to its node, so `tg cypher`, `tg edges` and the `tg_trace` MCP tool see the same links.
+
+### HTML report
+
+`tg trace --html <dir>` writes the same trace as a static site, for readers without a terminal: an index with coverage per capability, a gaps page, a page per capability and `trace.json`.
+
+- changed_by:: [[roadmap#Roadmap#Phase B pull request]] {date: 2026-12-26}
+
+`traceSite` in `packages/cli/src/trace-html.mts` renders the objects `--json` prints, so the pages and the command agree, and holds no time, so the same project and options give the same bytes. `--repo-url` and `--ref` make each location a link into the repository, and `--title` names the site. The Pages workflow publishes this repository's report at https://typedgraph.org/trace/.
+
+It has no drift or harvest findings: drift depends on the day it runs, and harvest candidates come from one person's local sessions, which must not reach a public page.
+
+#### Published text is never markup
+
+Specs are written by anyone who can commit, and the report may be public. Every text is escaped, a Content-Security-Policy forbids scripts and outside requests, and links are built only from checked parts.
+
+A path with `..` or a URL scheme stays plain text. `@` is escaped as well, in the pages and in `trace.json`, because a spec may quote an `@tg:` comment and a report inside the project would then be scanned as code that carries it.
+
+#### The report owns its folder by a marker
+
+`.tg-trace-html` lists the files a run wrote. A folder that is not empty and has no marker is refused, so `tg trace --html .` cannot overwrite a project, and a later run replaces or removes only the listed files.
 
 ## Change impact
 

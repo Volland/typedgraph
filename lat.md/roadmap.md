@@ -138,9 +138,9 @@ Planned for 0.39 and 0.40. The results of Phase A appear where teams review: in 
 
 The comment logic lives in `tg review`, not in the Action, so it is tested like any command and works on any CI. The approver check turns the MCP refusal of `decided_by` from a guard rail into a gate.
 
-Status: `add-tg-review` ships in 0.36.0 and is archived. `add-github-action` is implemented and runs on this repository's pull requests; the two outside projects of the gate are still to find. The HTML report is next.
+Status: `add-tg-review` ships in 0.36.0 and is archived. `add-github-action` is implemented and runs on this repository's pull requests; the two outside projects of the gate are still to find. `add-trace-html` ships in 0.43.0 and is archived ([[cli#Requirement trace#HTML report]]).
 
-Tweak to add-trace-html, Dec 14, 2026: the site leads with problems (drift, expired debt, open harvest candidates), each linked to its note, before the coverage tables.
+Tweak to add-trace-html, Dec 14, 2026: the site leads with problems (drift, expired debt, open harvest candidates), each linked to its note, before the coverage tables. The first version leads with the gaps of the trace only; drift, debt and harvest candidates wait for a request.
 
 Gate: the Action runs green on this repository and on two outside projects.
 
@@ -170,7 +170,7 @@ Follows the modellers' pull once TGS 1.0 is out. It gives the ontology more powe
 
 Revised Dec 8, 2026: search grows only where the evaluation shows a gain; the rest of [[embedded-search]] waits for demand from the Phase D audience.
 
-Done in 0.23 from improve-tg-search-ranking: the exact-identifier tier and the ranking evaluation. Still open in that change: section chunks for vectors, the similarity floor and the chunk vector cache. Later, only when `npm run eval:search` shows a gain or Obsidian users ask for semantic search: add-embedded-graph-store, add-local-embedding and add-hybrid-ranking, then add-plugin-search once the mobile spike passes, converge-sidecar-vectors last.
+improve-tg-search-ranking is done and archived: the exact-identifier tier and the ranking evaluation in 0.23, section chunks, the similarity floor and the chunk vector cache in 0.43. Its floor is measured for Ollama models only; for OpenAI-compatible ones it stays at the default until someone runs the evaluation with a key. Later, only when `npm run eval:search` shows a gain or Obsidian users ask for semantic search: add-embedded-graph-store, add-local-embedding and add-hybrid-ranking, then add-plugin-search once the mobile spike passes, converge-sidecar-vectors last.
 
 ## Roles for agents
 
@@ -190,6 +190,8 @@ Gate: 27 reviews of three archived changes with planted flaws, three for each ch
 Result, Dec 24, 2026: selecting passed and hiding did not. Of 27 planted flaws, reviewers found 18 with all docs, 19 with decisions hidden and 19 with a selection of 5% of the text. `add-role-mcp` therefore serves only roles with a `select`. The numbers and their limits are in `docs/research/roles-experiment.md`.
 
 A review on Dec 26, 2026 added `fix-role-gaps`, built the same day. All three changes are archived and shipped in 0.42.0: roles, `tg mcp --role`, `tg role agent` with its read guard, and spec ids in `tg section`, `tg locate`, `tg refs` and `tg expand`. See [[cli#Roles#Server for one role]].
+
+`add-role-graph-view` was built the same day at the maintainer's request and ships in 0.43.0 ([[visualization#Graph view filters#Roles in the Graph view]]).
 
 Later, once roles are in use: what a pull request adds to or removes from a role, and Constraints that no role sees.
 

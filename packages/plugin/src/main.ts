@@ -12,7 +12,7 @@ import { DiagnosticsModal, registerSchemaCommands } from './schema-commands';
 import { registerTgIcon, TG_ICON } from './icon';
 import { noteScope, obsidianIgnored } from './note-scope';
 import { statusCount, type StatusCount } from './status-count';
-import { syncOnLoad, TgConfigSync, TgConfigWatch, type SyncedSettings } from './tg-config';
+import { syncOnLoad, TgConfigRoles, TgConfigSync, TgConfigWatch, type SyncedSettings } from './tg-config';
 
 /** Pause after the last folder-setting edit before the vault is re-indexed. */
 const REINDEX_DELAY_MS = 800;
@@ -32,7 +32,9 @@ export default class ObsigraphPlugin extends Plugin {
   private reindexing: Promise<void> = Promise.resolve();
   /** Keeps the synced settings in step with `.tg/config.json` while "Sync settings with .tg/config.json" is on. */
   tgConfig!: TgConfigSync;
-  /** Holds `.tg/config.json` under Obsidian's external change monitoring while sync is on. */
+  /** The roles `.tg/config.json` declares, for the Graph view; read whether or not sync is on. */
+  tgRoles!: TgConfigRoles;
+  /** Holds `.tg/config.json` under Obsidian's external change monitoring while the plugin runs. */
   private tgWatch!: TgConfigWatch;
   private reindexActive = false;
   private onSave: OnSaveSync | null = null;
@@ -44,6 +46,7 @@ export default class ObsigraphPlugin extends Plugin {
       () => this.settings,
       (patch) => this.applyTgConfig(patch),
     );
+    this.tgRoles = new TgConfigRoles(this.app.vault.adapter);
     this.tgWatch = new TgConfigWatch(this.app.vault, this.tgConfig);
     await this.loadSettings();
     this.index = new VaultIndex(
@@ -69,10 +72,12 @@ export default class ObsigraphPlugin extends Plugin {
     // `.tg/config.json` is outside Obsidian's index; while it is monitored, edits to it arrive as `modify` events.
     this.registerEvent(
       this.app.vault.on('modify', (file) => {
-        if (this.settings.syncTgConfig && this.tgWatch.matches(file)) void this.tgConfig.pull();
+        if (!this.tgWatch.matches(file)) return;
+        void this.tgRoles.load();
+        if (this.settings.syncTgConfig) void this.tgConfig.pull();
       }),
     );
-    if (this.settings.syncTgConfig) this.tgWatch.start();
+    void this.refreshRoles();
 
     this.registerMarkdownCodeBlockProcessor('graph-query', (source, el, ctx) => {
       ctx.addChild(new QueryBlock(el, source, ctx.sourcePath, this));
@@ -253,7 +258,7 @@ export default class ObsigraphPlugin extends Plugin {
       this.pushTimer = window.setTimeout(() => {
         this.pushTimer = null;
         // A file the push just created is monitored from now on.
-        void this.tgConfig.push().then(() => this.settings.syncTgConfig && this.tgWatch.start());
+        void this.tgConfig.push().then(() => this.refreshRoles());
       }, REINDEX_DELAY_MS);
     }
   }
@@ -271,11 +276,18 @@ export default class ObsigraphPlugin extends Plugin {
     else if (patch.schemaFolder !== undefined && this.hasScope()) this.requestReindex();
   }
 
+  /**
+   * Read the roles again and monitor their file from now on. Obsidian says nothing when a `.tg/config.json` appears or
+   * goes away, so the Graph view also asks when it opens and when its controls do.
+   */
+  async refreshRoles(): Promise<void> {
+    this.tgWatch.start();
+    await this.tgRoles.load();
+  }
+
   /** Turn "Sync settings with .tg/config.json" on or off. Turning it on adopts the settings the file names, and writes the others into it. */
   async setTgConfigSync(on: boolean): Promise<void> {
     this.settings.syncTgConfig = on;
-    if (on) this.tgWatch.start();
-    else this.tgWatch.stop();
     if (on && (await this.tgConfig.pull())) return;
     await this.saveSettings();
   }

@@ -1,9 +1,11 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { CHUNKER_VERSION, DEFAULT_MIN_SIMILARITY, vectorRank, type SearchDoc } from '@typedgraph/core';
 import { expect, it } from 'vitest';
 import { run } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
+import { minSimilarity } from '../src/embed.mjs';
 
 function project(): string {
   const dir = mkdtempSync(join(tmpdir(), 'tg-search-'));
@@ -227,4 +229,107 @@ it('reports tier, per-list ranks and similarity in JSON output', async () => {
   const hybrid = hitsOf((await tg(dir, { TG_EMBED_PROVIDER: 'ollama' }, fakeFetch().impl, 'search', 'login', '--json')).out);
   expect(hybrid[0]!.ranks.vector).toBe(1);
   expect(hybrid[0]!.similarity).toBeGreaterThan(0.9);
+});
+
+/** A project whose one notes file holds the given sections, by title. */
+function sectionsProject(sections: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'tg-search-chunks-'));
+  mkdirSync(join(dir, 'lat.md'));
+  writeFileSync(join(dir, 'lat.md', 'lat.md'), '# Lat\n\nIndex.\n\n- [[long]] — l\n');
+  writeFileSync(join(dir, 'lat.md', 'long.md'), `# Long\n\nLong sections.\n${Object.entries(sections).map(([t, b]) => `\n## ${t}\n\n${b}\n`).join('')}`);
+  return dir;
+}
+
+/** Paragraphs of about 300 characters, each with its own number. */
+const filler = (n: number, word = 'weather'): string[] => Array.from({ length: n }, (_, i) => `Paragraph ${i} ${`${word} `.repeat(36)}`.trim() + '.');
+
+const OLLAMA = { TG_EMBED_PROVIDER: 'ollama' };
+
+// @tg: verifies:: [[tests/tg-search#Hybrid ranking#Text late in a long section]] {since: "2026-12-26", level: unit}
+// @lat: [[tests/tg-search#Hybrid ranking#Text late in a long section]]
+// @tg: verifies:: [[openspec:tg-search#Hybrid ranking#Text late in a long section]]
+it('finds a long section by its last paragraph', async () => {
+  const body = [...filler(20), 'People sign in with a credential.'].join('\n\n');
+  expect(body.length).toBeGreaterThan(6000);
+  const f = fakeFetch();
+  const hits = hitsOf((await tg(sectionsProject({ Climate: body }), OLLAMA, f.impl, 'search', 'login', '--json')).out);
+  expect(hits.map((h) => h.id)).toEqual(['lat.md/long#Long#Climate']);
+  expect(hits[0]!.ranks).toEqual({ vector: 1 });
+  // Every piece is short and says which section it belongs to.
+  const pieces = f.calls.flatMap((c) => c.inputs).filter((t) => t.startsWith('lat.md/long#Long#Climate\n'));
+  expect(pieces.length).toBeGreaterThan(3);
+  for (const p of pieces) expect(p.length).toBeLessThan(1500 + 400);
+});
+
+// @tg: verifies:: [[tests/tg-search#Similarity floor#Nonsense query]] {since: "2026-12-26", level: unit}
+// @lat: [[tests/tg-search#Similarity floor#Nonsense query]]
+// @tg: verifies:: [[openspec:tg-search#Similarity floor#Nonsense query]]
+it('returns nothing when no list has a hit', async () => {
+  // Every text is a little like every other, as with real embedding models.
+  const impl = (async (_url: string | URL | Request, init?: RequestInit) => {
+    const { input } = JSON.parse(String(init?.body)) as { input: string[] };
+    return new Response(JSON.stringify({ embeddings: input.map((t) => (t === 'zxqv flurb' ? [1, 0] : [0.1, 1])) }), { status: 200 });
+  }) as typeof fetch;
+  const r = await tg(project(), OLLAMA, impl, 'search', 'zxqv flurb', '--json');
+  expect(JSON.parse(r.out)).toMatchObject({ mode: 'hybrid', hits: [] });
+});
+
+// @tg: verifies:: [[tests/tg-search#Similarity floor#Override]] {since: "2026-12-26", level: unit}
+// @lat: [[tests/tg-search#Similarity floor#Override]]
+// @tg: verifies:: [[openspec:tg-search#Similarity floor#Override]]
+it('takes the floor from TG_SEARCH_MIN_SIMILARITY', async () => {
+  // Cosines to the query: Access 0.45, Edge Syntax 0.6, everything else 0.
+  const impl = (async (_url: string | URL | Request, init?: RequestInit) => {
+    const { input } = JSON.parse(String(init?.body)) as { input: string[] };
+    const at = (c: number): number[] => [c, Math.sqrt(1 - c * c)];
+    return new Response(JSON.stringify({ embeddings: input.map((t) => at(t === 'login' ? 1 : t.startsWith('lat.md/access') ? 0.45 : t.startsWith('lat.md/syntax') ? 0.6 : 0)) }), { status: 200 });
+  }) as typeof fetch;
+  const dir = project();
+  const ids = async (floor?: string) => hitsOf((await tg(dir, { ...OLLAMA, ...(floor ? { TG_SEARCH_MIN_SIMILARITY: floor } : {}) }, impl, 'search', 'login', '--json')).out).map((h) => h.id);
+  expect(await ids('0.5')).toEqual(['lat.md/syntax#Edge Syntax']);
+  expect(await ids('0.4')).toEqual(['lat.md/syntax#Edge Syntax', 'lat.md/access#Access']);
+  expect(await ids('0.7')).toEqual([]);
+  const bad = await tg(dir, { ...OLLAMA, TG_SEARCH_MIN_SIMILARITY: 'high' }, impl, 'search', 'login');
+  expect(bad.out + bad.err).toContain('TG_SEARCH_MIN_SIMILARITY must be a number from -1 to 1');
+  expect(minSimilarity({}, 'openai/text-embedding-3-small')).toBe(DEFAULT_MIN_SIMILARITY);
+});
+
+// @tg: verifies:: [[tests/tg-search#Similarity floor#Distinct sections]] {since: "2026-12-26", level: unit}
+// @lat: [[tests/tg-search#Similarity floor#Distinct sections]]
+// @tg: verifies:: [[openspec:tg-search#Distinct-section vector candidates#Long sections]]
+it('counts sections, not chunks, against the size of the vector list', () => {
+  const doc = (id: string): SearchDoc => ({ id, file: 'a.md', startLine: 1, endLine: 2, title: id, summary: '', body: '', idents: new Set() }) as unknown as SearchDoc;
+  const near = Array.from({ length: 30 }, () => [1, 0.1]);
+  const hits = vectorRank(['a', 'b', 'c', 'd', 'e'].map(doc), [near, near, near, [[1, 1]], [[0, 1]]], [1, 0], { limit: 50 });
+  expect(hits.map((h) => h.id)).toEqual(['a', 'b', 'c', 'd']);
+  // Even a list of four, far shorter than the 90 closer chunks, has room for the fourth section.
+  expect(vectorRank(['a', 'b', 'c', 'd'].map(doc), [near, near, near, [[1, 1]]], [1, 0], { limit: 4 })).toHaveLength(4);
+});
+
+// @tg: verifies:: [[tests/tg-search#Derived cache#Edit one paragraph]] {since: "2026-12-26", level: unit}
+// @lat: [[tests/tg-search#Derived cache#Edit one paragraph]]
+// @tg: verifies:: [[openspec:tg-search#Chunk vector cache#Edit one paragraph]]
+it('embeds only the chunks an edit changed', async () => {
+  const paragraphs = filler(20);
+  const dir = sectionsProject({ Climate: paragraphs.join('\n\n') });
+  await tg(dir, OLLAMA, fakeFetch().impl, 'reindex');
+  const file = join(dir, 'lat.md', 'long.md');
+  writeFileSync(file, readFileSync(file, 'utf8').replace('Paragraph 10 weather', 'Paragraph 10 climate'));
+  const f = fakeFetch();
+  await tg(dir, OLLAMA, f.impl, 'search', 'login');
+  const embedded = f.calls.flatMap((c) => c.inputs).filter((t) => t !== 'login');
+  expect(embedded).toHaveLength(1);
+  expect(embedded[0]).toContain('Paragraph 10 climate');
+});
+
+// @tg: verifies:: [[tests/tg-search#Derived cache#Chunker version]] {since: "2026-12-26", level: unit}
+// @lat: [[tests/tg-search#Derived cache#Chunker version]]
+it('embeds everything again when the chunker version changes', async () => {
+  const dir = project();
+  await tg(dir, OLLAMA, fakeFetch().impl, 'reindex');
+  const file = join(dir, '.tg', 'vectors.json');
+  const index = readFileSync(file, 'utf8');
+  expect(index).toContain(`ollama/nomic-embed-text/${CHUNKER_VERSION}`);
+  writeFileSync(file, index.replace(CHUNKER_VERSION, 'section-chunks-v0'));
+  expect((await tg(dir, OLLAMA, fakeFetch().impl, 'reindex')).out).toMatch(/[1-9]\d* embedded, 0 reused/);
 });

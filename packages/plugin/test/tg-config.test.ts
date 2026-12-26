@@ -1,7 +1,7 @@
 import './dom';
 import { describe, expect, it, vi } from 'vitest';
 import { TG_CONFIG_PATH, deserializeConfig, parseConfig, schemaFolderOf, serializeConfig, withSchemaFolder } from '@typedgraph/core';
-import { SYNCED_KEYS, syncOnLoad, TgConfigSync, TgConfigWatch, type ConfigAdapter, type SyncedSettings } from '../src/tg-config';
+import { SYNCED_KEYS, syncOnLoad, TgConfigRoles, TgConfigSync, TgConfigWatch, type ConfigAdapter, type SyncedSettings } from '../src/tg-config';
 
 vi.mock('obsidian', () => {
   class TFile {
@@ -202,6 +202,51 @@ describe('tg config sync', () => {
     const indexed = new TgConfigWatch({ getFileByPath: () => new TFile(TG_CONFIG_PATH) as never }, user);
     expect(indexed.start()).toBe(true);
     indexed.stop();
+  });
+});
+
+describe('tg config roles', () => {
+  // @tg: verifies:: [[tests/schema-notes#Schema folder from tg config#Roles read without sync]] {level: unit}
+  // @lat: [[tests/schema-notes#Schema folder from tg config#Roles read without sync]]
+  it('reads roles and their errors whether or not sync is on, and tells listeners once per change', async () => {
+    const { adapter, touch, data } = memory({ [TG_CONFIG_PATH]: '{"roles": {"qa": {"purpose": "Test"}, "typo": {"purpose": "x", "selects": []}}}' });
+    const roles = new TgConfigRoles(adapter);
+    const heard = vi.fn();
+    const stop = roles.onChange(heard);
+    expect(roles.current()).toEqual({ roles: {}, errors: new Map(), error: null });
+    expect(await roles.load()).toBe(true);
+    expect(Object.keys(roles.current().roles)).toEqual(['qa']);
+    expect(roles.current().errors.get('typo')).toContain('selects');
+    // The same text changes nothing, and keeps the object.
+    const before = roles.current();
+    expect(await roles.load()).toBe(false);
+    expect(roles.current()).toBe(before);
+    // A broken file is not a file without roles.
+    touch(TG_CONFIG_PATH, '{');
+    await roles.load();
+    expect(roles.current().error).not.toBeNull();
+    data.delete(TG_CONFIG_PATH);
+    await roles.load();
+    expect(roles.current()).toEqual({ roles: {}, errors: new Map(), error: null });
+    expect(heard).toHaveBeenCalledTimes(3);
+    stop();
+    touch(TG_CONFIG_PATH, '{"roles": {}}');
+    await roles.load();
+    expect(heard).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps the roles of the newest read, and says when the file cannot be read', async () => {
+    let release: (t: string) => void = () => {};
+    const reads = [new Promise<string>((r) => (release = r)), Promise.resolve('{"roles": {"new": {"purpose": "n"}}}'), Promise.reject(new Error('EACCES'))];
+    const roles = new TgConfigRoles({ exists: async () => true, read: () => reads.shift()! });
+    const slow = roles.load();
+    await Promise.resolve();
+    await roles.load();
+    release('{"roles": {"old": {"purpose": "o"}}}');
+    expect(await slow).toBe(false);
+    expect(Object.keys(roles.current().roles)).toEqual(['new']);
+    await roles.load();
+    expect(roles.current().error).toContain('EACCES');
   });
 });
 

@@ -2,6 +2,24 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## 0.43.0 — 2026-12-26
+
+See your graph through a role in Obsidian, publish a trace report as a web page, and find text deep in long sections with `tg search` when embeddings are on.
+
+### Added
+
+- **Roles in the Graph view.** Pick a role from `.tg/config.json` as a filter in the Obsidian Graph view, to see the notes that role sees.
+- **`tg trace --html <dir>`.** Writes the trace as a static site without scripts: the gaps first, then one page per capability with the code and tests behind each requirement. `--repo-url` and `--ref` turn code locations into links. This repository publishes its own at [typedgraph.org/trace](https://typedgraph.org/trace/).
+- **`TG_SEARCH_MIN_SIMILARITY`.** The lowest similarity that counts as a hit in `tg search` with embeddings. The default is 0.55 with Ollama and 0.2 otherwise.
+
+### Changed
+
+- **`tg search` with embeddings reads whole sections.** Long sections are embedded in pieces, so text at the end of one is found, and an edit embeds only the pieces it changed. The first search after the upgrade embeds your docs once more. Search without embeddings ranks as before.
+
+### Fixed
+
+- **A search for nonsense no longer returns five sections** just because embeddings are on: sections too unlike the query are left out. With some models, such as `embeddinggemma-2`, this needs a higher `TG_SEARCH_MIN_SIMILARITY`.
+
 ## 0.42.0 — 2026-12-26
 
 A role gives an agent the part of the graph its job needs: a reviewer sees constraints and pending requirements, not the whole docs folder. Declare roles in `.tg/config.json` and serve one with `tg mcp --role`.

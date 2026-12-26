@@ -14,6 +14,7 @@ import {
   withConfig,
   type DeletionPolicy,
   type InversePlacement,
+  type RoleConfig,
   type SourceOfTruth,
   type TgConfig,
   type TgConfigPatch,
@@ -170,6 +171,68 @@ export class TgConfigSync {
   }
 }
 
+/** The roles `.tg/config.json` declares, as the Graph view offers them. */
+export interface ProjectRoles {
+  /** The roles that can be evaluated. */
+  roles: Readonly<Record<string, RoleConfig>>;
+  /** Why each broken role cannot be used, by name. */
+  errors: ReadonlyMap<string, string>;
+  /** Why no role can be read at all, or null. */
+  error: string | null;
+}
+
+const NO_ROLES: ProjectRoles = { roles: {}, errors: new Map(), error: null };
+
+/**
+ * The `roles` of `.tg/config.json`, read whether or not the settings are synced with it. They are never written and
+ * are no plugin setting: a role belongs to the project.
+ */
+// @tg: implements:: [[openspec:graph-view#Roles that cannot be used]]
+export class TgConfigRoles {
+  private value: ProjectRoles = NO_ROLES;
+  private text: string | null = null;
+  private loads = 0;
+  private readonly listeners = new Set<() => void>();
+
+  constructor(private readonly adapter: Pick<ConfigAdapter, 'exists' | 'read'>) {}
+
+  /** The roles as last read; the same object until the file changes. */
+  current(): ProjectRoles {
+    return this.value;
+  }
+
+  /** Subscribe to changes of the roles; returns an unsubscribe function. */
+  onChange(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  /** Read the file again; true when its text changed. */
+  async load(): Promise<boolean> {
+    const load = ++this.loads;
+    let text: string | null = null;
+    let failed: string | null = null;
+    try {
+      if (await this.adapter.exists(TG_CONFIG_PATH)) text = await this.adapter.read(TG_CONFIG_PATH);
+    } catch (e) {
+      // Not the same as a file without roles, which would drop a chosen role as if someone had removed it.
+      failed = `${TG_CONFIG_PATH} could not be read: ${e instanceof Error ? e.message : String(e)}`;
+    }
+    // A later read has the newer text.
+    if (load !== this.loads) return false;
+    if (failed === null && text === this.text && !this.value.error) return false;
+    if (failed !== null && failed === this.value.error) return false;
+    this.text = text;
+    if (failed !== null) this.value = { ...NO_ROLES, error: failed };
+    else {
+      const { config, roleErrors, rolesError } = parseConfig(text);
+      this.value = { roles: config.roles ?? {}, errors: roleErrors ?? new Map(), error: rolesError ?? null };
+    }
+    for (const fn of this.listeners) fn();
+    return true;
+  }
+}
+
 /**
  * Change monitoring for `.tg/config.json`. Obsidian does not index dot folders, so `Vault.getFileByPath` returns a
  * `TExternalFile` for it, which reports external changes as vault `modify` events only while it has a user. The
@@ -203,7 +266,7 @@ export class TgConfigWatch {
     typeof TExternalFile === 'function' && file instanceof TExternalFile && file.removeUser(this.user);
   }
 
-  /** True for a vault `modify` event about `.tg/config.json`. */
+  /** True for a vault event about `.tg/config.json`. */
   matches(file: TAbstractFile): boolean {
     return file.path === TG_CONFIG_PATH;
   }

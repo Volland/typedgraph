@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { buildSearchDocs, exactMatches, identifierTokens, LexicalIndex, rankSections, vectorRank, type ListName, type RankedHit, type SearchDoc, type SearchHit } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
-import { embedConfig, VectorCache, type EmbedConfig } from '../embed.mjs';
+import { embedConfig, minSimilarity, VectorCache, type EmbedConfig } from '../embed.mjs';
 import { describeSpec, specEntries } from '../lookup.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { hiddenLines, type HiddenMatch, type RoleLens } from '../roles.mjs';
@@ -83,9 +83,11 @@ export const search = command({
     const lexical = lens ? [] : new LexicalIndex(docs).search(query, LIST_LENGTH);
 
     let config: EmbedConfig | null = null;
+    let floor = 0;
     if (!flags.get('lexical')) {
       try {
         config = embedConfig(ctx.env, ctx.fetch);
+        if (config) floor = minSimilarity(ctx.env, config.label);
       } catch (e) {
         ctx.err(`${(e as Error).message}\n`);
         return EXIT_ERROR;
@@ -101,9 +103,9 @@ export const search = command({
         // Every section is embedded, whoever searches: the cache is rewritten to hold exactly what it is given.
         // @tg: implements:: [[openspec:tg-agent-integration#Role search cache]]
         const cache = new VectorCache(join(ctx.root, '.tg'));
-        const { vectors } = await cache.vectorsFor(docs, config);
+        const { vectors } = await cache.sectionVectors(docs, config);
         const [q] = await config.provider.embed([query]);
-        const vector = vectorRank(docs, vectors, q!, lens ? docs.length : LIST_LENGTH);
+        const vector = vectorRank(docs, vectors, q!, { limit: lens ? docs.length : LIST_LENGTH, floor });
         if (lens) ranked = vector;
         else hits = rankSections({ exact, lists: { lexical, vector }, limit });
         mode = 'hybrid';
@@ -170,8 +172,8 @@ export const reindex = command({
     }
     const docs = buildSearchDocs(project.index(), (p) => project.text(p));
     try {
-      const { embedded, reused } = await new VectorCache(join(ctx.root, '.tg')).vectorsFor(docs, config);
-      ctx.out(`Indexed ${docs.length} sections with ${config.label}: ${embedded} embedded, ${reused} reused.\n`);
+      const { embedded, reused } = await new VectorCache(join(ctx.root, '.tg')).sectionVectors(docs, config);
+      ctx.out(`Indexed ${docs.length} sections as ${embedded + reused} chunks with ${config.label}: ${embedded} embedded, ${reused} reused.\n`);
       return EXIT_OK;
     } catch (e) {
       ctx.err(`embedding failed: ${(e as Error).message}\n`);

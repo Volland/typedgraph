@@ -1,7 +1,7 @@
 // Ranking evaluation for `tg search` over this repository's lat.md/.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { exactMatches, fuseRanks, LexicalIndex, rankSections, vectorRank, type SearchDoc } from '@typedgraph/core';
+import { exactMatches, LexicalIndex, rankSections, vectorRank, type SearchDoc } from '@typedgraph/core';
 
 export type Kind = 'identifier' | 'keyword' | 'meaning' | 'nonsense';
 export type Split = 'tune' | 'holdout';
@@ -49,29 +49,33 @@ export function lexicalConfigs(docs: SearchDoc[]): Config[] {
   ];
 }
 
-/** Hybrid configurations over section vectors (`vectors[i]` belongs to `docs[i]`) and a query embedder. */
-export function hybridConfigs(docs: SearchDoc[], vectors: (number[] | undefined)[], embed: (q: string) => Promise<number[]>): Config[] {
+/** What the previous ranking embedded: the start of the whole section. */
+export const previousText = (d: SearchDoc): string => `${d.id}\n${d.summary}\n${d.body}`.slice(0, 2000);
+
+export interface Vectors {
+  /** One vector per section, of its {@link previousText}. */
+  previous: number[][];
+  /** The vectors of each section's chunks. */
+  chunks: number[][][];
+  embed: (q: string) => Promise<number[]>;
+  /** The similarity floor of the new ranking. */
+  floor: number;
+}
+
+/** Hybrid configurations: the ranking before the exact tier, that with whole sections, and today's with chunks and a floor. */
+export function hybridConfigs(docs: SearchDoc[], v: Vectors): Config[] {
   const index = new LexicalIndex(docs);
-  const lists = async (q: string) => {
-    const vector = vectorRank(docs, vectors, await embed(q));
-    return { lexical: index.search(q, 50), vector };
-  };
-  return [
-    {
-      name: 'hybrid previous',
-      rank: async (q) => {
-        const l = await lists(q);
-        return { ids: fuseRanks([l.lexical, l.vector], DEPTH).map((h) => h.id), vectorHits: l.vector.length };
-      },
+  const queries = new Map<string, Promise<number[]>>();
+  const embed = (q: string) => queries.get(q) ?? queries.set(q, v.embed(q)).get(q)!;
+  const whole = v.previous.map((x) => [x]);
+  const config = (name: string, exact: boolean, chunks: number[][][], floor: number): Config => ({
+    name,
+    rank: async (q) => {
+      const vector = vectorRank(docs, chunks, await embed(q), { floor });
+      return { ids: rankSections({ exact: exact ? exactMatches(docs, q) : [], lists: { lexical: index.search(q, 50), vector }, limit: DEPTH }).map((h) => h.id), vectorHits: vector.length };
     },
-    {
-      name: 'hybrid new',
-      rank: async (q) => {
-        const l = await lists(q);
-        return { ids: rankSections({ exact: exactMatches(docs, q), lists: l, limit: DEPTH }).map((h) => h.id), vectorHits: l.vector.length };
-      },
-    },
-  ];
+  });
+  return [config('hybrid previous', false, whole, 0), config('hybrid exact tier', true, whole, 0), config('hybrid chunks, no floor', true, v.chunks, -1), config('hybrid new', true, v.chunks, v.floor)];
 }
 
 function scoreOne(query: Query, r: Ranked): { mrr: number; ndcg: number; recall5: number } {

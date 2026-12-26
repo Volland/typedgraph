@@ -259,3 +259,8 @@
 .obsigraph-controls-panel::-webkit-scrollbar, .obsigraph-details::-webkit-scrollbar { width: 10px; background: transparent; }
 .obsigraph-controls-panel::-webkit-scrollbar-thumb, .obsigraph-details::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb-bg, var(--background-modifier-border-hover)); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; min-height: 30px; }
 .obsigraph-controls-panel::-webkit-scrollbar-thumb:hover, .obsigraph-details::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-active-thumb-bg, var(--text-faint)); background-clip: padding-box; }
+
+/* The chosen role of the Graph view, and the Role section when no role is declared */
+.obsigraph-role-bar:empty { display: none; }
+.obsigraph-role-bar a { margin-inline-start: 8px; font-style: normal; }
+.obsigraph-controls-section.obsigraph-hidden { display: none; }

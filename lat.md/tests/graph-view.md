@@ -55,3 +55,66 @@ With a known schema, a node's labels, stub flag, path, style rows and undeclared
 
 A property value splits into text and link parts: one line per list item, aliases and subpaths kept, markdown links resolved against the note, and empty or non-note links left as text.
 
+## Role picker
+
+Roles of `.tg/config.json` in the Graph view's controls, described in [[visualization#Graph view filters#Roles in the Graph view]]. The view, its controls and the engine are real; only the drawing surface is a stub.
+
+### Choose a role
+
+Choosing a role leaves the nodes it sees and the edges between them, names the role with the number of hidden nodes, and "Everything" brings them back.
+
+### Followed note outside the role
+
+The followed note stays when the role hides it, and the role line says so; following a note the role sees drops the remark.
+
+### Role for sections
+
+A role that selects only requirements shows 0 in a vault, and without declared roles the section is hidden.
+
+### Role stays visible
+
+With the controls closed the view still names the role, and after a query error, when no graph or controls are drawn, its link turns the role off.
+
+### One evaluation after an edit
+
+No role is evaluated until the controls open or one is chosen, each runs once per graph version, and an edit evaluates only the chosen one again.
+
+### Count agrees with a query
+
+In the example vault, a role over `Person` and `Company` counts as many notes as `MATCH (n) WHERE n:Person OR n:Company RETURN count(n)`.
+
+## Role with other filters
+
+A role applies before the Node types filters, to expansion too, and not to tables.
+
+### Types under a role
+
+Node types lists only types the role sees, and Clear filters leaves the role chosen.
+
+### Expand under a role
+
+Expanding a node with one visible and one hidden neighbor adds only the visible one.
+
+### Table under a role
+
+A count over all notes stays as it is, with the notice that the role does not apply to it.
+
+## Unusable roles
+
+Roles that are broken, fail, are too slow or are gone never show everything.
+
+### Broken role listed
+
+A role with an unknown key and one whose query returns no nodes are listed as unavailable with the reason, and others can be chosen.
+
+### Chosen role removed
+
+Removing the chosen role from the config leaves only the followed note and the reason; declaring it again brings its view back.
+
+### Slow role
+
+A role whose queries pass one second on a fake clock is unavailable as too slow, others still get their count, and it is tried again only after an edit.
+
+### Role edited without settings sync
+
+A role added to the config while the view and its controls are open is offered with its count.

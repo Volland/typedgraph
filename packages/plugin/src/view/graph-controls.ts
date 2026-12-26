@@ -1,12 +1,13 @@
 import { setIcon } from 'obsidian';
 import { renderNodeTypes, type FilterHost } from './graph-filters';
+import { renderRoles } from './graph-roles';
 import { DISPLAY_RANGES, FORCE_RANGES, formatLayoutOptions, type ControlsMode, type GraphRenderer } from '@typedgraph/graph-ui';
 
 /**
  * Gear button and panel over a graph, in the spirit of Obsidian's graph settings: Display, Edge types,
  * Forces and Pins. It only drives the renderer's public settings and pin methods, so it works for inline
  * blocks and the Graph view alike. `hide` adds nothing. The Graph view also passes a `filterHost`, which
- * adds a Node types section to hide types and filter by property values.
+ * adds a Role section and a Node types section to hide types and filter by property values.
  */
 // @tg: implements:: [[visualization#Forces and pinning]] {since: "2026-10-12"}
 // @lat: [[visualization#Forces and pinning]]
@@ -56,6 +57,7 @@ export function attachGraphControls(renderer: GraphRenderer, mode: ControlsMode,
   button.addEventListener('click', () => {
     panel.toggleClass('is-open', !panel.hasClass('is-open'));
     fit();
+    if (panel.hasClass('is-open')) filterHost?.roleHost.opened();
   });
   window.setTimeout(fit, 0);
 
@@ -133,6 +135,12 @@ export function attachGraphControls(renderer: GraphRenderer, mode: ControlsMode,
   renderer.onElementsChange(renderTypes);
 
   if (filterHost) {
+    const roles = section('Role');
+    const drawRoles = () => renderRoles(roles.parentElement!, roles, filterHost.roleHost);
+    drawRoles();
+    filterHost.roleHost.onRows(drawRoles, () => panel.hasClass('is-open'));
+    if (mode === 'open') filterHost.roleHost.opened();
+
     const nodes = section('Node types');
     const openTypes = new Set<string>();
     const draw = () => renderNodeTypes(nodes, filterHost, openTypes, draw);

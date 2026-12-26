@@ -1,13 +1,15 @@
 // `npm run eval:search [-- --record]`: ranking metrics for the previous and new `tg search` ranking.
 // Lexical always; hybrid when an embedding provider is configured (TG_EMBED_PROVIDER, TG_EMBED_KEY, ...);
-// lat.md's `lat search` when `lat` is on PATH and --lat is given. --record writes baseline.json, --verbose lists misses.
+// lat.md's `lat search` when `lat` is on PATH and --lat is given. --record writes baseline.json, --verbose lists misses,
+// --floors tries similarity floors, of which the tuning half picks the constants in packages/cli/src/embed.mts.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSearchDocs } from '@typedgraph/core';
-import { embedConfig, VectorCache } from '../../packages/cli/src/embed.mjs';
+import { embedConfig, minSimilarity, VectorCache } from '../../packages/cli/src/embed.mjs';
 import { Project } from '../../packages/cli/src/project.mjs';
-import { evaluate, hybridConfigs, lexicalConfigs, loadQueries, type Config, type Metrics } from './evaluate.mjs';
+import { evaluate, hybridConfigs, lexicalConfigs, loadQueries, previousText, type Config, type Metrics } from './evaluate.mjs';
 
 const root = process.cwd();
 const args = new Set(process.argv.slice(2));
@@ -18,8 +20,14 @@ const docs = buildSearchDocs(project.index(), (p) => project.text(p));
 const configs: Config[] = lexicalConfigs(docs);
 const config = embedConfig(process.env);
 if (config) {
-  const { vectors } = await new VectorCache(join(root, '.tg')).vectorsFor(docs, config);
-  configs.push(...hybridConfigs(docs, vectors, async (q) => (await config.provider.embed([q]))[0]!).map((c) => ({ ...c, name: `${c.name} (${config.label})` })));
+  const { vectors: chunks } = await new VectorCache(join(root, '.tg')).sectionVectors(docs, config);
+  // Outside the project: its own cache holds only what `tg search` embeds.
+  const { vectors: previous } = await new VectorCache(join(tmpdir(), 'tg-eval-previous')).vectorsFor(docs.map(previousText), config, config.label);
+  const embed = async (q: string) => (await config.provider.embed([q]))[0]!;
+  const floors = args.has('--floors') ? [0.2, 0.3, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7] : [];
+  const today = hybridConfigs(docs, { previous, chunks, embed, floor: minSimilarity(process.env, config.label) });
+  configs.push(...today.map((c) => ({ ...c, name: `${c.name} (${config.label})` })));
+  for (const floor of floors) configs.push({ ...hybridConfigs(docs, { previous, chunks, embed, floor }).at(-1)!, name: `hybrid new, floor ${floor}` });
 }
 if (args.has('--lat')) {
   configs.push({

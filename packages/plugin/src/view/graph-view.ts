@@ -8,6 +8,7 @@ import type { GraphElements } from '../render/elements';
 import { DEFAULT_DISPLAY, DEFAULT_FORCES, GraphRenderer, type DisplaySettings, type ForceSettings, type LayoutSettings } from '../render/graph-renderer';
 import { attachGraphControls } from './graph-controls';
 import { showValueMenu, type FilterHost } from './graph-filters';
+import { roleLine, roleTableNotice, ViewRoles, type RoleHost } from './graph-roles';
 import { showGraphMenu } from './graph-menu';
 import { themeFrom } from '../render/theme';
 import { renderTable } from '../render/table';
@@ -51,6 +52,8 @@ export class GraphView extends ItemView {
   private readonly fieldHeights = new Map<string, number>();
   private selection: { kind: 'node' | 'edge'; id: string } | null = null;
   private message!: HTMLElement;
+  /** Names the chosen role and what it hides; stays when the controls are closed and when no graph is drawn. */
+  private roleBar!: HTMLElement;
   private query = '';
   private focus: string | null = null;
   private readonly expanded = new Set<string>();
@@ -58,7 +61,13 @@ export class GraphView extends ItemView {
   private readonly removed = new Set<string>();
   /** Node types and property values the user filtered out. */
   private readonly filters = new ViewFilters();
-  /** The elements the filters choose from (everything not removed by hand), and what is drawn. */
+  /** The role chosen in the controls, applied before the filters. */
+  private readonly roles: ViewRoles;
+  private roleRows: () => void = () => {};
+  private rolesOpen: () => boolean = () => false;
+  /** Set while the roles are evaluated one at a time after the controls opened. */
+  private roleTimer: number | null = null;
+  /** The elements the filters choose from (what the role sees and was not removed by hand), and what is drawn. */
   private candidates: GraphElements = { nodes: [], edges: [] };
   private shown: GraphElements = { nodes: [], edges: [] };
 
@@ -67,6 +76,7 @@ export class GraphView extends ItemView {
     private readonly plugin: ObsigraphPlugin,
   ) {
     super(leaf);
+    this.roles = new ViewRoles({ graph: () => plugin.index.graph, schemas: () => plugin.index.schemas(), roles: () => plugin.tgRoles.current() });
     // A view-scoped hotkey, not a keydown listener on the input: Obsidian's keymap
     // sees Mod+Enter first and a global hotkey bound to it would swallow the key.
     this.scope = new Scope(this.app.scope);
@@ -105,6 +115,7 @@ export class GraphView extends ItemView {
     run.addEventListener('click', () => this.submit());
 
     this.message = root.createDiv({ cls: 'obsigraph-status' });
+    this.roleBar = root.createDiv({ cls: 'obsigraph-status obsigraph-role-bar' });
     const main = root.createDiv({ cls: 'obsigraph-view-main' });
     this.body = main.createDiv({ cls: 'obsigraph-view-body' });
     this.resizer = main.createDiv({ cls: 'obsigraph-resizer', attr: { 'aria-label': 'Drag to resize the details pane' } });
@@ -114,6 +125,14 @@ export class GraphView extends ItemView {
 
     this.register(this.plugin.index.onChange(() => this.refresh()));
     this.register(this.plugin.onStylesChanged(() => this.refresh()));
+    this.register(
+      this.plugin.tgRoles.onChange(() => {
+        this.refresh();
+        this.evaluateRoles();
+      }),
+    );
+    // Obsidian does not say when the config file appears, so a view asks for it when it opens.
+    void this.plugin.refreshRoles();
     this.registerEvent(
       this.app.workspace.on('file-open', (file) => {
         if (!file || file.extension !== 'md') return;
@@ -128,6 +147,8 @@ export class GraphView extends ItemView {
   }
 
   async onClose(): Promise<void> {
+    if (this.roleTimer !== null) window.clearTimeout(this.roleTimer);
+    this.roleTimer = null;
     this.renderer?.destroy();
     this.renderer = null;
   }
@@ -147,6 +168,7 @@ export class GraphView extends ItemView {
       return;
     }
     this.message.setText('');
+    this.showRole(null);
     const graph = this.plugin.index.graph;
     let base: GraphElements;
 
@@ -164,6 +186,7 @@ export class GraphView extends ItemView {
       if (plan.kind === 'table') {
         this.dropRenderer();
         this.body.empty();
+        if (this.roles.chosen !== null) this.showRole(roleTableNotice(this.roles.chosen));
         for (const n of [plan.notice, ...plan.notices]) if (n) this.body.createDiv({ cls: 'obsigraph-notice', text: n });
         renderTable(this.body, result, plan.indexes, (p) => this.openNote(p));
         return;
@@ -180,13 +203,67 @@ export class GraphView extends ItemView {
     }
 
     const merged = mergeElements(base, ...[...this.expanded].map((id) => neighborhood(graph, id)));
-    this.candidates = applyFilters(merged, new ViewFilters(), this.removed);
-    this.shown = applyFilters(merged, this.filters, this.removed);
+    // The role comes first, so the types and values the filters offer are those of the nodes it sees.
+    const role = this.roles.apply(applyFilters(merged, new ViewFilters(), this.removed), this.query ? null : this.focus);
+    if (this.roles.chosen !== null) this.showRole(roleLine(this.roles.chosen, role));
+    this.candidates = role.elements;
+    this.shown = applyFilters(this.candidates, this.filters, new Set());
     const selected = this.selection;
     const renderer = this.ensureRenderer();
     renderer.setStyler(this.plugin.makeStyler());
     renderer.setElements(this.shown);
     this.keepSelection(renderer, selected);
+  }
+
+  /** The line about the chosen role, with the way back to everything: without a graph there are no controls to turn it off. */
+  // @tg: implements:: [[openspec:graph-view#Chosen role stays visible]]
+  private showRole(text: string | null): void {
+    this.roleBar.empty();
+    const name = this.roles.chosen;
+    if (name === null) return;
+    this.roleBar.createSpan({ text: text ?? `Role ${name}` });
+    this.roleBar.createEl('a', { text: 'Show everything' }).addEventListener('click', () => this.chooseRole(null));
+  }
+
+  private chooseRole(name: string | null): void {
+    this.roles.chosen = name;
+    this.refresh();
+    this.roleRows();
+  }
+
+  // @tg: implements:: [[openspec:graph-view#Role picker]]
+  private roleHost(): RoleHost {
+    return {
+      roles: this.roles,
+      choose: (name) => this.chooseRole(name),
+      opened: () => {
+        // A changed file evaluates through `onChange`; an unchanged one still needs its numbers.
+        void this.plugin.refreshRoles();
+        this.evaluateRoles();
+      },
+      onRows: (fn, isOpen) => {
+        this.roleRows = fn;
+        this.rolesOpen = isOpen;
+      },
+    };
+  }
+
+  /** Evaluate the roles one at a time, giving the interface its turn between them, and show each number as it comes. */
+  private evaluateRoles(): void {
+    if (this.roleTimer !== null) window.clearTimeout(this.roleTimer);
+    this.roleTimer = null;
+    this.roleRows();
+    if (!this.plugin.index.ready || !this.rolesOpen()) return;
+    const names = Object.keys(this.plugin.tgRoles.current().roles);
+    const next = () => {
+      const name = names.shift();
+      this.roleTimer = null;
+      if (name === undefined) return;
+      this.roles.sight(name);
+      this.roleRows();
+      this.roleTimer = window.setTimeout(next, 0);
+    };
+    this.roleTimer = window.setTimeout(next, 0);
   }
 
   /** After a redraw: keep the selected element selected and its details current, or clear them if it is gone. */
@@ -222,7 +299,8 @@ export class GraphView extends ItemView {
     // Option/Alt-click: expand when the note has neighbors that are not in the view, else collapse the ones that hang off it.
     const toggle = (id: string) => {
       const have = new Set(this.candidates.nodes.map((n) => n.id));
-      if (neighborhood(this.plugin.index.graph, id).nodes.some((n) => !have.has(n.id))) expand(id);
+      // A neighbor the role hides cannot be added, so it is no reason to expand.
+      if (neighborhood(this.plugin.index.graph, id).nodes.some((n) => !have.has(n.id) && this.roles.sees(n.id))) expand(id);
       else collapse(id);
     };
     const renderer = new GraphRenderer(host, {
@@ -270,6 +348,7 @@ export class GraphView extends ItemView {
         this.refresh();
       },
       changed: () => this.refresh(),
+      roleHost: this.roleHost(),
     };
   }
 
@@ -548,6 +627,8 @@ export class GraphView extends ItemView {
   private dropRenderer(): void {
     this.renderer?.destroy();
     this.renderer = null;
+    this.roleRows = () => {};
+    this.rolesOpen = () => false;
     this.candidates = this.shown = { nodes: [], edges: [] };
     this.details.empty();
   }

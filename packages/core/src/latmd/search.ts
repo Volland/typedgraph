@@ -1,4 +1,4 @@
-import { cosine } from '../embed/chunk.js';
+import { cosine, DEFAULT_CHUNK_CHARS, packText } from '../embed/chunk.js';
 import type { LatIndex } from './index.js';
 
 export interface SearchDoc {
@@ -172,14 +172,39 @@ export class LexicalIndex {
   }
 }
 
-/** Rank documents by cosine similarity to a query vector. */
-export function vectorRank(docs: SearchDoc[], vectors: (number[] | undefined)[], query: number[], limit = 50): SearchHit[] {
+/** Names how {@link sectionChunks} cuts text; part of the vector cache's label, so a change of it embeds everything again. */
+export const CHUNKER_VERSION = 'section-chunks-v1';
+
+/**
+ * The texts embedded for a section: its body in pieces of at most 1,500 characters, cut at paragraphs, then sentences,
+ * then words, each below the section's id and its summary, unless the piece holds the summary itself.
+ */
+// @tg: implements:: [[openspec:tg-search#Hybrid ranking]]
+export function sectionChunks(d: Pick<SearchDoc, 'id' | 'summary' | 'body'>): string[] {
+  const flat = (t: string): string => t.replace(/\s+/g, ' ').trim();
+  const summary = flat(d.summary);
+  const pieces = packText(d.body, DEFAULT_CHUNK_CHARS);
+  if (!pieces.length) return [summary ? `${d.id}\n${d.summary}` : d.id];
+  return pieces.map((p) => (summary && !flat(p).includes(summary) ? `${d.id}\n${d.summary}\n${p}` : `${d.id}\n${p}`));
+}
+
+/** The lowest cosine similarity a vector hit needs when nothing else is set; the one lat.md uses. */
+export const DEFAULT_MIN_SIMILARITY = 0.2;
+
+/**
+ * Rank sections by the cosine similarity of their best chunk to a query vector. Chunks below `floor` are dropped, and
+ * sections are cut to `limit` only after that, so many chunks of a few long sections cannot crowd out the others.
+ */
+// @tg: implements:: [[openspec:tg-search#Similarity floor]]
+// @tg: implements:: [[openspec:tg-search#Distinct-section vector candidates]]
+export function vectorRank(docs: SearchDoc[], chunks: (number[][] | undefined)[], query: number[], { limit = 50, floor = DEFAULT_MIN_SIMILARITY }: { limit?: number; floor?: number } = {}): SearchHit[] {
   const hits: SearchHit[] = [];
   docs.forEach((doc, i) => {
-    const v = vectors[i];
-    if (v) hits.push({ id: doc.id, doc, score: cosine(v, query) });
+    let best = -Infinity;
+    for (const v of chunks[i] ?? []) best = Math.max(best, cosine(v, query));
+    if (best >= floor && best > -Infinity) hits.push({ id: doc.id, doc, score: best });
   });
-  return hits.filter((h) => h.score > 0).sort((a, b) => b.score - a.score).slice(0, limit);
+  return hits.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, limit);
 }
 
 /**

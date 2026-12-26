@@ -17,7 +17,7 @@
 
 - [x] 3.1 Unit tests for `comment.mjs` and the approver filter against a fake REST server, one per scenario with `@tg: verifies::`
 - [x] 3.2 A test that runs the action's shell steps against a temporary shallow clone, and one that greps the action and template for `${{` inside `run:` and for `pull_request_target`
-- [ ] 3.3 `actionlint` on the action and the workflows in CI
+- [x] 3.3 `actionlint` on the workflows in CI (it cannot read a composite action; `packages/cli/test/action.test.ts` checks that file)
 - [x] 3.4 Test specs in `lat.md/tests/tg-action.md` with `@lat:` refs
 
 ## 4. Gate

@@ -20,3 +20,15 @@ jobs:
       - name: Install the reference lat.md for the parity suite
         run: npm install -g lat.md@0.12.2
       - run: npm run verify
+
+  workflows:
+    # Checks the workflows' syntax, expressions and shell text. It does not read composite actions such as
+    # action/check/action.yml, which packages/cli/test/action.test.ts covers.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color

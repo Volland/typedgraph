@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import { parseBlock } from '../src/query/block';
 import { planRender } from '../src/query/plan';
+import { ViewRoles } from '../src/view/graph-roles';
 
 const ROOT = join(__dirname, '../../../example');
 const PLAYGROUND = 'Sandbox/Diagnostics playground.md';
@@ -49,6 +50,17 @@ const blocks = notes.flatMap((n) => queryBlocks(n.text).map((b) => ({ ...b, path
 describe('example vault', () => {
   const graph = loadGraph();
   const engine = new BuiltinEngine(graph);
+
+  // @tg: verifies:: [[tests/graph-view#Role picker#Count agrees with a query]] {level: unit}
+  // @lat: [[tests/graph-view#Role picker#Count agrees with a query]]
+  it('counts for a role what the same query counts', () => {
+    const schemas = schemasFromGraph(graph, 'Types');
+    const people = { purpose: 'People and companies', select: ['MATCH (p:Person) RETURN p', 'MATCH (c:Company) RETURN c'] };
+    const roles = new ViewRoles({ graph: () => graph, schemas: () => schemas, roles: () => ({ roles: { people }, errors: new Map(), error: null }) });
+    const count = engine.run('MATCH (n) WHERE n:Person OR n:Company RETURN count(n) AS n').rows[0]![0];
+    expect(count).toBeGreaterThan(5);
+    expect(roles.sight('people')).toMatchObject({ notes: count });
+  });
 
   // @tg: verifies:: [[tests/example-vault#Every guide query runs]] {since: "2026-10-04", level: unit}
   // @lat: [[tests/example-vault#Every guide query runs]]
