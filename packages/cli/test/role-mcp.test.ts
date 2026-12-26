@@ -217,6 +217,48 @@ describe('commands behind a role', () => {
     expect(hidden).not.toContain('spec.md');
   });
 
+  // @lat: [[tests/tg-roles#Role results#Markdown notes]]
+  it.each(['marker', 'silent'] as const)('shows visible Markdown notes and hides the others, with outside %s', async (outside) => {
+    const select = ["MATCH (c:Chapter) RETURN c", 'MATCH (c:Constraint) RETURN c'];
+    const root = project(role(), {
+      'Types/types.md': TYPES.replace('  Requirement: {}\n', '  Requirement: {}\n  Chapter: {}\n  Idea: {}\n'),
+      '.tg/config.json': JSON.stringify({ notes: ['book'], roles: { reviewer: role({ select, outside }) } }),
+      // `constraints` is also a docs file: a link written in a note means the note.
+      'book/intro.md': '---\ntype: Chapter\n---\n# Intro\n\nOpening about walrus, see [[Zebranote|zebraalias]], [it](ideas/Zebranote.md), [[Zebranote#Zebrapart]] and [[constraints|zebraalias]].\n\n## Part\n\nMore walrus.\n',
+      'book/ideas/Zebranote.md': '---\ntype: Idea\n---\n# Zebraheading\n\nZebratext walrus.\n\n## Zebrapart\n\nZebratext.\n',
+      'book/ideas/constraints.md': '---\ntype: Idea\n---\nZebratext walrus.\n',
+      'lat.md/constraints.md': '---\ntype: Constraint\n---\n# Constraints\n\nRules.\n\n## Session limit\n\nOne hour, see [[Zebranote|zebraalias]].\n',
+      'lat.md/decisions.md': '# Decisions\n\nChoices.\n',
+      'src/auth.ts': 'export function login() {}\n',
+      'openspec/specs/auth/spec.md': '# auth\n',
+    });
+    const { call } = await connect(root);
+    const seen = [
+      await call('tg_section', { query: 'book/intro#Intro' }),
+      await call('tg_section', { query: LIMIT }),
+      await call('tg_search', { query: 'walrus' }),
+      await call('tg_locate', { query: 'Intro' }),
+      await call('tg_cypher', { query: 'MATCH (c:Chapter)-[r]->(x) RETURN c, r, x' }),
+      await call('tg_cypher', { query: 'MATCH (i:Idea) RETURN i' }),
+      await call('tg_context', { targets: ['book/intro'] }),
+    ].map((r) => r.text);
+    for (const at of [0, 2, 3]) expect(seen[at]).toContain('book/intro');
+    expect(seen[0]).toContain('Opening about walrus');
+    expect(seen[6]).toContain('"items"');
+    for (const text of seen) expect(text).not.toMatch(/zebra/i);
+    if (outside === 'silent') for (const text of seen) expect(text).not.toMatch(/hidden:|matched and/);
+    else expect(seen[0]).toContain(markerOf('reviewer', 'book/ideas/Zebranote.md'));
+    for (const target of ['book/ideas/Zebranote', 'book/ideas/Zebranote.md', 'book/ideas/Zebranote#Zebraheading#Zebrapart']) {
+      const r = await call('tg_context', { targets: [target] });
+      expect(r.isError, target).toBe(true);
+      expect(r.text.replaceAll(target, '')).not.toMatch(/zebra/i);
+      for (const name of ['tg_section', 'tg_refs']) expect((await call(name, { query: target })).text.replaceAll(target, ''), name).not.toMatch(/zebra/i);
+    }
+    const content = (await tg(root, ['role', 'show', 'reviewer', '--content'])).out;
+    expect(content).toContain('More walrus.');
+    expect(content).not.toMatch(/zebra/i);
+  });
+
   // @lat: [[tests/tg-roles#Role results#Search with hidden matches]]
   // @tg: verifies:: [[openspec:tg-agent-integration#Role results#Search with hidden matches]] {level: integration}
   it('returns the visible matches of a search and counts the hidden ones by type', async () => {

@@ -61,6 +61,7 @@ Test specifications whose leaf sections must each be referenced by exactly one `
 - [[tg-write]] — tg record and tg link: placement, validation, dry run and base, scope, provenance and the write MCP tools
 - [[spec-frameworks]] — Spec Kit, Kiro, BMAD, GSD, OpenFlow and ADR readers, the init framework step, installers, patches and the spec ontology
 - [[tg-validate]] — `tg validate` findings, codes, exit codes, formats and plugin agreement
+- [[markdown-notes]] — Markdown notes outside the docs folder: folders, links, findings and lookup
 - [[asciidoc-notes]] — AsciiDoc notes: parser, render safety, graph, links, chunks, export, new notes and hosts
 - [[document-elements]] — descriptions, element and section declarations, scanner, `#^id` links, element nodes, shape checks, SHACL and CLI
 - [[tg-upgrade]] — the update check of `tg init` and `tg upgrade`, and refreshing an existing project's tg files

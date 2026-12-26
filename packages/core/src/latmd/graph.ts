@@ -2,23 +2,24 @@ import { parseEdges, type ParsedEdge } from '../edges/parse.js';
 import { latElementNodes, specElementNodes, type ElementNode } from '../elements/nodes.js';
 import type { SchemaSet } from '../schema/schema.js';
 import { buildCodeLayer, upsertCodeNode, type CodeLayer, type CodeMode, type CodeSource } from '../code/layer.js';
-import { parseAsciidoc } from '../asciidoc/parse.js';
+import { noteFrontmatter, parseAsciidoc } from '../asciidoc/parse.js';
 import { noteFormat } from '../notes.js';
 import type { YamlParser } from '../asciidoc/meta.js';
 import { Graph } from '../graph/graph.js';
+import { pathResolver } from '../graph/resolve.js';
 import { isSourceTarget } from './links.js';
 import { isSpecTarget, type SpecIndex } from '../openspec/index.js';
 import { isSessionTarget, resolveAnchor, parseAnchor } from '../sessions/anchor.js';
 import type { Episode, SessionMeta } from '../sessions/model.js';
 import type { LatIndex } from './index.js';
-import { specEntries } from './markdown.js';
+import { specEntries, type Section } from './markdown.js';
 
 export interface LatGraphOptions {
   /** Code to bring into the graph; default `off`. */
   code?: { mode: CodeMode; files: CodeSource[] };
   /** OpenSpec requirements to add as `Requirement` and `Scenario` nodes. */
   specs?: SpecIndex | null;
-  /** AsciiDoc notes (project-relative path and text): one node each with its properties, comment edges, includes and cross references. */
+  /** Markdown and AsciiDoc notes (project-relative path and text): one node each with its properties, typed edges and links. */
   notes?: { path: string; text: string }[];
   /** YAML parser for the notes' property blocks. */
   parseYaml?: YamlParser;
@@ -62,6 +63,7 @@ function edge(type: string, target: string, line: number): ParsedEdge {
 // @tg: implements:: [[openspec:tg-cli#Typed edges in docs]]
 // @tg: implements:: [[openspec:spec-frameworks#Framework nodes in the graph]]
 // @tg: implements:: [[openspec:tg-sessions#Session nodes in the graph]]
+// @tg: implements:: [[openspec:tg-cli#Markdown notes outside the docs folder]] {confidence: partial}
 export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): { graph: Graph; code: CodeLayer } {
   const known = new Set<string>(index.sections().map((s) => s.id));
   const specs = options.specs ?? null;
@@ -80,27 +82,33 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
     const r = index.resolve(target);
     return r.kind === 'element' ? (elementIds.get(r.id.toLowerCase()) ?? null) : null;
   };
+  const notes = options.notes ?? [];
+  const notePaths = new Set(notes.map((n) => n.path));
+  // A note is one node, so a section of it stands for the note.
+  const nodeOf = (s: Section): string => (notePaths.has(s.filePath) ? s.filePath : s.id);
   const resolveSection = (target: string): string | null => {
     if (target.includes('#^')) return resolveElement(target);
     if (isSpecTarget(target)) return resolveSpec(target);
     const r = index.resolve(target);
-    return r.kind === 'section' ? r.id : null;
+    return r.kind === 'section' ? nodeOf(r.section) : null;
   };
-  const notes = (options.notes ?? []).filter((n) => noteFormat(n.path) === 'adoc');
-  const parsedNotes = notes.map((n) => ({ ...n, parsed: parseAsciidoc(n.text, n.path, { parseYaml: options.parseYaml, linkEdges: true }) }));
+  /** A link written in a note that names no note: a docs section by its full or short id, a requirement or an element. */
+  const resolveFromNote = (target: string): string | null => {
+    if (target.includes('#^') || isSpecTarget(target)) return resolveSection(target);
+    // Not `resolve`, whose spelling suggestion for a missing target compares it with every section.
+    const s = index.section(index.resolveRef(target).resolved);
+    return s ? nodeOf(s) : null;
+  };
+  const parsedNotes = notes
+    .filter((n) => noteFormat(n.path) === 'adoc')
+    .map((n) => ({ ...n, parsed: parseAsciidoc(n.text, n.path, { parseYaml: options.parseYaml, linkEdges: true }) }));
   // Source files a note includes or links get code nodes, so an include ends at the file it names.
   const noteCodeTargets = parsedNotes.flatMap((n) => n.parsed.edges.filter((e) => isSourceTarget(e.target)).map((e) => (e.subpath ? `${e.target}#${e.subpath}` : e.target)));
   const code = options.code ? buildCodeLayer(options.code.files, options.code.mode, resolveSection, noteCodeTargets) : { nodes: [], unresolved: [] };
   for (const n of code.nodes) known.add(n.path);
-  // A note is reached by its path, or by its name when that is unambiguous, as in a vault.
-  const noteNames = new Map<string, string | null>();
-  for (const n of notes) {
-    known.add(n.path);
-    const base = n.path.slice(n.path.lastIndexOf('/') + 1);
-    for (const key of [n.path, n.path.replace(/\.adoc$/i, ''), base, base.replace(/\.adoc$/i, '')].map((k) => k.toLowerCase())) {
-      noteNames.set(key, noteNames.has(key) && noteNames.get(key) !== n.path ? null : n.path);
-    }
-  }
+  // A note is reached by its path or its name, as in a vault.
+  for (const n of notes) known.add(n.path);
+  const resolveNote = pathResolver(() => notePaths);
   for (const r of specs?.requirements() ?? []) {
     known.add(r.id);
     for (const sc of r.scenarios) known.add(sc.id);
@@ -135,8 +143,8 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
     (elementsByFile.get(filePath) ?? []).filter((n) => n.line <= line && line <= n.endLine).sort((a, b) => b.line - a.line || a.endLine - b.endLine)[0] ?? null;
 
   const graph = new Graph(
-    (link) => (known.has(link) ? link : noteNames.get(link.toLowerCase()) ?? null),
-    (link, sub) => (known.has(`${link}#${sub}`) ? `${link}#${sub}` : null),
+    (link, source) => (known.has(link) ? link : notePaths.size ? (resolveNote(link, source) ?? resolveFromNote(link)) : null),
+    (link, sub) => (known.has(`${link}#${sub}`) ? `${link}#${sub}` : notePaths.size && !resolveNote(link, '') ? resolveFromNote(`${link}#${sub}`) : null),
     // A file typed with an alias gets the primary type's label.
     { linkEdges: true, parseYaml: options.parseYaml, typeAliases: options.schemas?.aliases },
   );
@@ -159,7 +167,7 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
     let target: string | null = null;
     // A plain link to a spec requirement, scenario or element is a `references` edge to that node, as a typed edge line is.
     if (isSpecTarget(ref.target)) target = resolveSection(ref.target);
-    else if (res.kind === 'section') target = res.id;
+    else if (res.kind === 'section') target = nodeOf(res.section);
     else if (res.kind === 'element') target = elementIds.get(res.id.toLowerCase()) ?? null;
     else if (res.kind === 'code') target = known.has(res.symbol ? `${res.file}#${res.symbol}` : res.file) ? (res.symbol ? `${res.file}#${res.symbol}` : res.file) : null;
     if (!target) continue;
@@ -274,7 +282,10 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
     graph.node(ref)!.props.title = ref;
   }
   // Notes last, so their includes and links end at the code and section nodes already there.
-  for (const n of parsedNotes) graph.upsertNote({ path: n.path, text: n.text, frontmatter: n.parsed.meta });
+  for (const n of notes) {
+    const { frontmatter, error } = noteFrontmatter(n.path, n.text, options.parseYaml);
+    graph.upsertNote({ path: n.path, text: n.text, frontmatter, ...(error ? { frontmatterError: error } : {}) });
+  }
   // A section of a `Person` file also matches `(:LegalEntity)` when the ontology says `Person is LegalEntity`.
   if (options.schemas) graph.setTypeHierarchy(options.schemas.supertypes);
   return { graph, code };

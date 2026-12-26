@@ -444,7 +444,7 @@ Whoever can open the files can read what a role hides, and a `@tg:` comment in s
 
 Only `purpose` is required. Without `select` a role sees everything that `exclude` leaves. `outside` says how hidden content appears: `marker` (the default) shows its type and an opaque id, `title` its type and title, `silent` nothing. Excluded content never shows a title.
 
-[[packages/core/src/roles/role.ts#checkRole]] checks a role, [[packages/core/src/roles/visibility.ts#roleVisibility]] decides what each node of a graph looks like, and [[packages/core/src/roles/redact.ts#redactLinks]] rewrites links in visible text. `packages/cli/src/roles.mts` applies them to the intent graph for `tg role list`, `tg role show [--content [--subject <change>]]` and `tg role resolve <marker>`. The text of a requirement or scenario comes whole from [[packages/core/src/openspec/index.ts#SpecIndex#source]]. Size is estimated at four characters a token.
+[[packages/core/src/roles/role.ts#checkRole]] checks a role, [[packages/core/src/roles/visibility.ts#roleVisibility]] decides what each node of a graph looks like, and [[packages/core/src/roles/redact.ts#redactLinks]] rewrites links in visible text. `packages/cli/src/roles.mts` applies them to the intent graph for `tg role list`, `tg role show [--content [--subject <change>]]` and `tg role resolve <marker>`. The text of a requirement or scenario comes whole from [[packages/core/src/openspec/index.ts#SpecIndex#source]]. Size is estimated at four characters a token. A note outside the docs folder ([[cli#Markdown notes]]) is one node, so a role sees or hides it whole; the text of an AsciiDoc note is not shown to roles.
 
 A query compares with an unset property as in Cypher: `d.status <> 'superseded'` leaves out every decision without a `status`. Write `coalesce(d.status, '') <> 'superseded'` to keep them. Only sections below a file's title carry its type, so `exclude.types` leaves the title and its paragraph visible; exclude the folder that holds the file to hide those too. A folder in `exclude.folders` that matches nothing is not reported.
 
@@ -797,9 +797,18 @@ Installers run before planning, so the skills they write are patched in the same
 
 ## AsciiDoc notes
 
-`.adoc` files matched by the `notes` globs of the committed `.tg/config.json` are read as notes: checked by `tg check`, found by locate, section and search, and queryable with `tg cypher`; they are never scanned as code.
+`.adoc` files matched by the `notes` entries of the committed `.tg/config.json` are read as notes, like [[cli#Markdown notes]]: checked by `tg check`, found by locate, section and search, and queryable with `tg cypher`; they are never scanned as code.
 
 `readConfig` in `packages/cli/src/config.mts` reads `{ "notes": ["book/**/*.adoc"] }` and checks it with the shared parser ([[architecture#Shared project config]]); a broken file is an error. `checkNotes` in `packages/cli/src/notes.mts` reports broken includes and cross references, ambiguous links, source links to a missing file or symbol and unreadable property blocks as errors, and edge syntax that would render, property conflicts and `.adoc` files in the docs folder as warnings that always print. `tg init` proposes the globs when it finds `.adoc` files and writes a `.tg/.gitignore` that ignores only the vector cache, so the config can be committed. See [[asciidoc#Hosts route by extension]].
+
+## Markdown notes
+
+The `notes` entries of `.tg/config.json` name folders or globs of Markdown and AsciiDoc files outside the docs folder that the CLI reads as notes, one typed node each with its properties.
+
+Before 0.41 only `.adoc` files were read, so a Markdown entry gave an empty graph and a passing check. `Project.noteFiles` in `packages/cli/src/project.mts` matches the entries (a folder, a glob, or `!` to take files out; the last match wins) and leaves out the docs, schema and templates folders. [[packages/core/src/latmd/graph.ts#buildLatGraph]] adds the nodes, resolves links between notes as a vault does through [[packages/core/src/graph/resolve.ts#pathResolver]], then tries docs sections; a link to a section of a note ends at the note. [[packages/core/src/latmd/index.ts#LatIndex#setNotes]] makes their sections findable and gives a name used in the docs folder to the docs folder, so `tg check` and `lat check` still agree on it. `checkNotes` reports a link to nothing as a warning, because a note may be planned before it is written, and warns when the entries match no file. Specs are in [[tests/markdown-notes]].
+
+- motivated_by:: [[architecture#Source of truth]] {since: "0.41"}
+- motivated_by:: [[cli#Compatibility contract]] {since: "0.41", note: "docs names win over notes"}
 
 ## Vault integration
 

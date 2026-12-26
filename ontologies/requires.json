@@ -1,4 +1,5 @@
 {
   "requirements": ["code"],
-  "team": ["code"]
+  "team": ["code"],
+  "techbook": ["manuscript", "zettelkasten"]
 }

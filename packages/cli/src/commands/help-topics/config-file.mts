@@ -16,7 +16,7 @@ export const configFileTopic = command({
       st`Project settings live in ${st.loc(CONFIG_FILE)} in the project root: a JSON object, committed with the project; ${st.loc('.tg/.gitignore')} keeps the derived files beside it (${derived}) out of git. All keys are optional, and command-line options override them. Without the file tg uses the defaults; a file that is not JSON, or a key with a wrong value, is reported by ${st.cmd('tg check')} and the default applies instead. Unknown keys are ignored.`,
       [['Keys', keys]],
       fmt,
-      ['Example:', '', '   { "schemaFolder": "Ontology", "notes": ["book/**/*.adoc"] }'],
+      ['Example:', '', '   { "schemaFolder": "Ontology", "notes": ["manuscript", "!manuscript/drafts"] }'],
     );
   },
 });

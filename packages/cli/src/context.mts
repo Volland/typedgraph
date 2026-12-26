@@ -119,6 +119,13 @@ function startsOf(project: Project, graph: Graph, targets: string[], since: stri
       start.intents.push(sec);
       continue;
     }
+    // A section of a note stands for the note, which is one node.
+    const note = res.kind === 'section' ? res.section.filePath : '';
+    if (note && graph.node(note)) {
+      refuseHidden(note, t);
+      start.intents.push(note);
+      continue;
+    }
     throw new ContextInputError(`unknown target "${t}"`);
   }
   start.code = [...new Set(start.code)];

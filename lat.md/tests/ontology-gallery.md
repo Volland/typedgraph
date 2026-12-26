@@ -25,6 +25,12 @@ The manuscript examples read as AsciiDoc chapters in include order and answer th
 
 A review without a reviewer or with an unknown comment status is reported, and every type's template makes a valid note in its format.
 
+## Technical book joins thinking, book and feedback
+
+The techbook examples use every type of the ontology, read in `includes` order through the manuscript's `Chapter`, and lead from a slip-box note to a chapter and from an agent's review to a lesson.
+
+A lesson without a review, an unknown stage and a `grows_into` edge on a note without the `BookSeed` label are reported, and every template makes a valid Markdown note.
+
 ## Ontologies compose
 
 All ontologies placed in one schema folder, with a note labelled by two ontologies at once, produce no diagnostics and the combined type count is the sum of the parts.

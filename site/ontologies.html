@@ -66,6 +66,7 @@
     <div class="map-tabs" role="tablist" aria-label="Ontologies">
       <button type="button" role="tab" data-onto="zettelkasten" aria-selected="true">Zettelkasten</button>
       <button type="button" role="tab" data-onto="library" aria-selected="false">Book management</button>
+      <button type="button" role="tab" data-onto="techbook" aria-selected="false">Technical book</button>
       <button type="button" role="tab" data-onto="code" aria-selected="false">Code</button>
       <button type="button" role="tab" data-onto="requirements" aria-selected="false">Requirements</button>
       <button type="button" role="tab" data-onto="team" aria-selected="false">Team</button>
@@ -102,6 +103,19 @@
           <a class="btn primary" href="ontologies/library.zip" download>Download vault (.zip)</a>
           <a class="btn" href="ontologies/library/Library.md" download>Schema note (.md)</a>
           <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/library">GitHub</a>
+        </div>
+      </div>
+      <div class="card onto" id="techbook">
+        <h3>Technical book</h3>
+        <p>A technical book in Markdown, joined to the notes it grew from and the feedback on it. Built on the manuscript ontology (chapters, ideas, sources, reviews) and the Zettelkasten; the download includes both.</p>
+        <p class="chips"><strong>11 types</strong> <span class="tag">BookManuscript</span> <span class="tag">BookChapter</span> <span class="tag">BookSeed</span> <span class="tag">Audience</span> <span class="tag">Claim</span> <span class="tag">Example</span> <span class="tag">Listing</span> <span class="tag">Figure</span> <span class="tag">Exercise</span> <span class="tag">AgentReviewer</span> <span class="tag">Lesson</span> <span class="tag">+ manuscript and Zettelkasten</span></p>
+        <p class="chips"><strong>10 edge types</strong> <span class="tag">written_for</span> <span class="tag">grows_into</span> <span class="tag">already_knows</span> <span class="tag">appears_in</span> <span class="tag">supported_by</span> <span class="tag">illustrates</span> <span class="tag">exercises</span> <span class="tag">reads_as</span> <span class="tag">learned_from</span> <span class="tag">applies_to</span></p>
+        <p class="asks"><em>It answers:</em> Which chapters passed a gate only by override? Which claims have no source? What have the reviews taught us?</p>
+        <p><a href="#map-techbook" data-map="techbook">See its map ↑</a></p>
+        <div class="buttons">
+          <a class="btn primary" href="ontologies/techbook.zip" download>Download vault (.zip)</a>
+          <a class="btn" href="ontologies/techbook/book-types.md" download>Schema note (.md)</a>
+          <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/techbook">GitHub</a>
         </div>
       </div>
       <div class="card onto" id="code">

@@ -52,7 +52,7 @@ export interface RoleView {
   visible: RoleNode[];
   /** Hidden nodes per type. */
   hidden: Record<string, number>;
-  /** The visible sections, requirements and scenarios with their text; AsciiDoc notes have none here. */
+  /** The visible sections, requirements, scenarios and Markdown notes with their text; AsciiDoc notes have none here. */
   items: RoleItem[];
   /** Estimated tokens of the text `--content` prints for the role. */
   tokens: number;
@@ -60,13 +60,22 @@ export interface RoleView {
 
 const slug = (s: string): string => s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
 
+/** The graph node of a node or section id: a section of a note outside the docs folder stands for the note, which is one node. */
+function nodeIdOf(project: Project, graph: Graph, id: string): string {
+  if (graph.node(id)) return id;
+  const file = project.index().section(id)?.filePath;
+  return file !== undefined && graph.node(file) ? file : id.split('#')[0]!;
+}
+
 /** The roles of a project over its intent graph, evaluated on demand; nothing is stored. */
 export class ProjectRoles {
   readonly graph: Graph;
   private readonly links = new Map<string, string[]>();
+  private readonly noteSet: ReadonlySet<string>;
 
   constructor(private readonly project: Project) {
     this.graph = intentGraph(project);
+    this.noteSet = new Set(project.noteFiles());
   }
 
   /** The usable role with this name. Never falls back to showing everything: a broken or unknown one throws. */
@@ -129,9 +138,14 @@ export class ProjectRoles {
 
   /** The graph nodes a written link names. */
   private linked(target: string, kind: 'wiki' | 'markdown', file: string | null): string[] {
-    const key = `${kind}\0${kind === 'markdown' ? file : ''}\0${target}`;
+    // A link written in a note names a note before a docs file of the same name.
+    const inNote = kind === 'wiki' && file !== null && this.noteSet.has(file);
+    const key = `${kind}\0${kind === 'markdown' ? file : inNote}\0${target}`;
     let ids = this.links.get(key);
-    if (!ids) this.links.set(key, (ids = (kind === 'wiki' ? this.wikiTarget(target) : this.markdownLink(target, file)).filter((id) => this.graph.node(id))));
+    if (!ids) {
+      const found = kind === 'markdown' ? this.markdownLink(target, file) : [...(inNote ? this.notesNamed(target.split('#')[0]!.trim()) : []), ...this.wikiTarget(target)];
+      this.links.set(key, (ids = found.filter((id) => this.graph.node(id))));
+    }
     return ids;
   }
 
@@ -148,18 +162,18 @@ export class ProjectRoles {
     }
     const index = this.project.index();
     const r = index.resolve(target);
-    // A section of an AsciiDoc note stands for the note, which is the node.
-    const nodeOf = (id: string) => (this.graph.node(id) ? id : id.split('#')[0]!);
+    const nodeOf = (id: string) => nodeIdOf(this.project, this.graph, id);
     if (r.kind === 'section' || r.kind === 'element') return [nodeOf(r.id)];
     if (r.kind === 'ambiguous') return r.candidates.flatMap((c) => { const s = index.resolve(c); return s.kind === 'section' || s.kind === 'element' ? [nodeOf(s.id)] : []; });
     if (r.kind !== 'missing') return [];
     return target.includes('#') ? above() : this.notesNamed(target);
   }
 
-  /** The AsciiDoc notes of this name: the index knows a note by its sections only, and one may have none. */
+  /** The notes of this name: the index knows a note by its sections only, and one may have none. */
   private notesNamed(name: string): string[] {
+    if (!name) return [];
     const end = `/${name.toLowerCase()}`;
-    return this.project.noteFiles().filter((f) => [end, `${end}.adoc`].some((e) => `/${f.toLowerCase()}`.endsWith(e)));
+    return this.project.noteFiles().filter((f) => [end, `${end}.md`, `${end}.adoc`].some((e) => `/${f.toLowerCase()}`.endsWith(e)));
   }
 
   private markdownLink(dest: string, file: string | null): string[] {
@@ -218,9 +232,8 @@ export class RoleLens {
     return this.role.budget ?? DEFAULT_ROLE_BUDGET;
   }
 
-  /** A section of an AsciiDoc note stands for the note, which is the node. */
   private nodeId(id: string): string {
-    return this.graph.node(id) ? id : id.split('#')[0]!;
+    return nodeIdOf(this.project, this.graph, id);
   }
 
   /** How the role sees a node or section; one the graph does not have is treated as silently hidden. */
@@ -275,7 +288,7 @@ export class RoleLens {
     return found;
   }
 
-  /** The whole text of a visible section, requirement or scenario; null for an AsciiDoc note, whose cross references are not redacted. */
+  /** The whole text of a visible section, requirement, scenario or Markdown note; null for an AsciiDoc note, whose cross references are not redacted. */
   // @tg: implements:: [[openspec:tg-roles#Role content]]
   text(id: string): string | null {
     const s = this.source(id);
@@ -319,6 +332,10 @@ export class RoleLens {
 
   private source(id: string): { file: string; lines: readonly SourceLine[] } | null {
     if (isSpecTarget(id)) return this.project.specIndex()?.source(id) ?? null;
+    if (id.toLowerCase().endsWith('.md') && this.graph.node(id)) {
+      const note = this.project.text(id);
+      return note === null ? null : { file: id, lines: note.split(/\r?\n/).map((t, i) => ({ line: i + 1, text: t })) };
+    }
     const s = this.project.index().section(id);
     if (!s || s.filePath.toLowerCase().endsWith('.adoc')) return null;
     const text = this.project.text(s.filePath);
@@ -364,7 +381,7 @@ const quoted = (text: string, lang: string): string => {
 const itemMarkdown = (i: RoleItem): string => `\n- ${i.type}: ${i.id}${i.file ? ` — ${i.file}${i.line ? `:${i.line}` : ''}` : ''}\n${quoted(i.text, 'text')}`;
 
 function itemsMarkdown(v: RoleView): string {
-  const notes = v.visible.filter((n) => n.kind === 'note');
+  const notes = v.visible.filter((n) => n.kind === 'note' && !v.items.some((i) => i.id === n.id));
   return `${HEADER}\nRole ${v.name}: ${v.purpose}\n${v.items.map(itemMarkdown).join('')}${notes.length ? `\nAsciiDoc notes, named only: ${notes.map((n) => n.id).join(', ')}\n` : ''}${v.items.length || notes.length ? '' : '\nThis role sees nothing.\n'}`;
 }
 

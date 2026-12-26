@@ -1,7 +1,7 @@
 # ontology-gallery Specification
 
 ## Purpose
-Ships ready-made Typed Graph ontologies (`zettelkasten`, `library`, `manuscript`, `code`, `requirements`, `team`, `agents`, `okf` and the shared `core`) as plain Markdown vaults that load on their own, compose with each other and are offered for download on the website.
+Ships ready-made Typed Graph ontologies (`zettelkasten`, `library`, `manuscript`, `techbook`, `code`, `requirements`, `team`, `agents`, `okf` and the shared `core`) as plain Markdown vaults that load on their own, compose with each other and are offered for download on the website.
 
 ## Requirements
 
@@ -47,6 +47,13 @@ The manuscript ontology SHALL type AsciiDoc chapters, parts and the master file 
 #### Scenario: Review comment checked
 - **WHEN** a `Review` has no `reviewed_by` edge and a `comments_on` edge with a status that is not declared
 - **THEN** both are reported, while the example book reads in include order with no diagnostics
+
+### Requirement: Technical book ontology
+The techbook ontology SHALL build on `manuscript` and `zettelkasten`, SHALL type Markdown books and chapters as subtypes of `Manuscript` and `Chapter` with a workflow stage, gate result and overrides, SHALL let a thinking note grow into an idea, claim or chapter through the `BookSeed` label, SHALL tell agent reviewers from people, and SHALL require every lesson to name the review it came from.
+
+#### Scenario: From a note to a chapter
+- **WHEN** the example book is queried through the `Chapter`, `PermanentNote` and `AgentReviewer` types
+- **THEN** its chapters come back in reading order with their stage, the permanent note leads to the chapter it grew into, and the lesson leads to the agent whose review taught it
 
 ### Requirement: OKF ontology exports conformant
 The example notes of the `okf` ontology SHALL export as an Open Knowledge Format bundle that passes the conformance check, with typed edges kept as prose using bundle-absolute links.

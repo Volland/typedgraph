@@ -51,7 +51,7 @@ A bare link matches `.md` and `.adoc` notes; when both exist it is reported and 
 
 Each host indexes `.adoc` notes beside Markdown with a setting to turn them off, and never registers itself as an editor for them.
 
-Obsidian reads them with `vault.getFiles()` and `cachedRead` because its metadata cache has nothing for them, and re-reads edits itself. The node loader ([[packages/node-vault/src/index.ts#listNotes]]) serves the sidecar and VS Code. The CLI reads only files matched by the `notes` globs of the committed `.tg/config.json`, never scans `.adoc` as code, and warns about `.adoc` in `lat.md/` through `checkNotes` in `packages/cli/src/notes.mts`, so `tg check` and `lat check` agree on every `lat.md/` folder.
+Obsidian reads them with `vault.getFiles()` and `cachedRead` because its metadata cache has nothing for them, and re-reads edits itself. The node loader ([[packages/node-vault/src/index.ts#listNotes]]) serves the sidecar and VS Code. The CLI reads only files matched by the `notes` entries ([[cli#Markdown notes]]) of the committed `.tg/config.json`, never scans `.adoc` as code, and warns about `.adoc` in `lat.md/` through `checkNotes` in `packages/cli/src/notes.mts`, so `tg check` and `lat check` agree on every `lat.md/` folder.
 
 - motivated_by:: [[architecture#Source of truth]]
 - motivated_by:: [[asciidoc#Line parser in core]]

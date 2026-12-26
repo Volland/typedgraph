@@ -87,7 +87,7 @@ export const cypher = command({
       const whole = (): GraphView => {
         const mode = codeMode(flags.get('code'), ctx.env.TG_CODE);
         const files = mode === 'off' ? [] : project.codeSources();
-        return buildLatGraph(project.index(), { code: { mode, files }, specs: project.specIndex(), schemas, notes: project.noteFiles().map((path) => ({ path, text: project.text(path) ?? '' })), parseYaml, sessions }).graph;
+        return buildLatGraph(project.index(), { code: { mode, files }, specs: project.specIndex(), schemas, notes: project.noteInputs(), parseYaml, sessions }).graph;
       };
       // Behind a role the graph itself is limited, so counts and conditions do not read hidden values either.
       // @tg: implements:: [[openspec:tg-agent-integration#Role graph queries]]

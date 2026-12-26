@@ -246,6 +246,10 @@ Behind a silent role a hidden section or requirement gets the same answer from e
 
 `tg_refs` and `tg_expand` answer the id of a visible requirement with its references and location, and a hidden one with its marker.
 
+### Markdown notes
+
+A visible Markdown note is found, read and used as a target; a hidden one gives no title, heading, alias or text, also through a link whose name a docs file shares.
+
 ### Search with hidden matches
 
 A search returns the visible matches and says how many of each type are hidden, or their titles, or nothing.

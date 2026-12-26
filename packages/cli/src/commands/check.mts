@@ -63,7 +63,7 @@ export const check = command({
       },
       scopes,
     );
-    // AsciiDoc notes and `.adoc` files in the docs folder are checked with the links.
+    // Notes and `.adoc` files in the docs folder are checked with the links.
     const notes = !scope || scope === 'md' ? checkNotes(project) : { findings: [], warnings: [] };
     const findings = [...lattice, ...notes.findings];
     const files = countByExt([...project.mdFiles(), ...project.noteFiles(), ...(needsCode ? project.sourceFiles() : [])]);

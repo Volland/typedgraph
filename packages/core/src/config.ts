@@ -14,7 +14,10 @@ import { configFolder, normalizeFolder, schemaFolderProblem } from './schema/sch
  * `@default` must be the default folder as a config writes it.
  */
 export interface TgConfig {
-  /** Globs, relative to the project root, of `.adoc` files read as notes. */
+  /**
+   * Folders or globs, relative to the project root, of Markdown and AsciiDoc files outside the docs folder read as
+   * notes. An entry starting with `!` takes files back out; the last match wins.
+   */
   notes: string[];
   /**
    * The schema folder, relative to the project root, as written (`Ontology`); absent means `Types/`.
