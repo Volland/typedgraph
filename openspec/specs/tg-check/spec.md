@@ -124,3 +124,14 @@ The system SHALL require each directory in `lat.md/` that has children to have a
 #### Scenario: Unknown spec id
 - **WHEN** `tg section "openspec:auth#Nothing"` runs
 - **THEN** it exits 1 with the nearest requirement as a suggestion, when there is one
+
+### Requirement: Drawings
+A Markdown file with `excalidraw-plugin` in its frontmatter SHALL be read as a drawing: one node named after the file, typed by its `type` frontmatter. Its wiki links outside the drawing data SHALL be checked, except links to embedded assets. It SHALL produce no edges, be exempt from the leading-paragraph rule and the index listing, and never be written to by `tg link`.
+
+#### Scenario: Edge syntax as drawn text
+- **WHEN** a drawing holds the text `- motivated_by:: [[decisions#Other]]`
+- **THEN** no edge is created
+
+#### Scenario: Broken shape link
+- **WHEN** a drawing links a shape to a section that does not exist
+- **THEN** `tg check` reports the broken link

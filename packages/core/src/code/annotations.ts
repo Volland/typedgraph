@@ -41,7 +41,7 @@ const COMMENT_LINE = /^\s*(?:\/\/|#|\*|\/\*|\*\/|--|<!--)/;
 const SEGMENT_SPLIT = /,\s*(?=[+-]?[\p{L}_][\p{L}\p{N}_-]*::)/u;
 
 /** Split `a:: [[x]], b:: [[y]] {p: 1, q: 2}` into edge segments without cutting property blocks. */
-function splitSegments(payload: string): string[] {
+export function splitSegments(payload: string): string[] {
   const out: string[] = [];
   let depth = 0;
   let start = 0;

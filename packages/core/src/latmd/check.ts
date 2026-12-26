@@ -1,3 +1,4 @@
+import { isDrawingText } from '../schema/frontmatter.js';
 import type { Annotation } from '../code/annotations.js';
 import { isSpecTarget, type SpecIndex } from '../openspec/index.js';
 import { ELEMENT_MARK, type LatIndex } from './index.js';
@@ -222,7 +223,8 @@ function checkIndex(input: CheckInput): Finding[] {
     }
     const listed = parseIndexEntries(content);
     const childStems = new Set(children.map(stem));
-    const missing = children.filter((c) => !listed.has(stem(c)));
+    // A drawing may be listed but need not be.
+    const missing = children.filter((c) => !listed.has(stem(c)) && !isDrawingText(input.readLatFile(`${prefix}${c}`) ?? ''));
     if (missing.length) out.push({ kind: 'index', file: relDir, line: 0, message: `"${indexRel}" is missing entries — add:\n\n${snippet(missing)}` });
     const indexStem = stem(indexFileName);
     for (const name of listed) {

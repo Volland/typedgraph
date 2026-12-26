@@ -1,5 +1,6 @@
 import { parseEdges, type ParsedEdge } from '../edges/parse.js';
 import { scanElements, type ElementOccurrence } from '../elements/scan.js';
+import { isDrawingText } from '../schema/frontmatter.js';
 import { toPosix } from './links.js';
 
 export interface Section {
@@ -37,6 +38,8 @@ export interface Frontmatter {
   openspec?: string[];
   /** Spec ids of any framework this file explains, scheme included (`speckit:001-auth`, `adr:0003`), from `specs:`. */
   specs?: string[];
+  /** An Excalidraw drawing: one section, links only. */
+  drawing?: boolean;
 }
 
 /** Every spec entry a file's frontmatter names: `openspec:` entries as written (OpenSpec by default) and `specs:` entries. */
@@ -99,6 +102,9 @@ const BULLET = /^ {0,3}(?:[-*+]|(\d{1,9})[.)])(?:[ \t]+|$)/;
 const QUOTE = /^ {0,3}>/;
 const HTML = /^ {0,3}<[A-Za-z/!?]/;
 const SETEXT = /^ {0,3}(=+|-+)[ \t]*$/;
+/** Files a drawing embeds, which are not link targets tg can resolve. */
+const ASSET = /\.(png|jpe?g|gif|svg|webp|bmp|pdf|mp4|webm|mp3|wav)$/i;
+
 const WIKI = /\[\[([^\]|\r\n]*[^\]|\s][^\]|\r\n]*)(?:\|([^\]\r\n]*[^\]\s][^\]\r\n]*))?\]\]/g;
 
 function blank(line: string): boolean {
@@ -310,7 +316,19 @@ export function parseMarkdown(filePath: string, text: string): ParsedMarkdown {
   }
   refs.sort((x, y) => x.line - y.line);
 
+  if (isDrawingText(text)) return drawingParse(posix, file, lines, refs, frontmatter);
   return { roots, flat, refs, frontmatter, edges: parseEdges(text, filePath).edges, elements: scanElements(text) };
+}
+
+/** A drawing as one section named after its file, ending before the drawing data, keeping only its links. */
+// @tg: implements:: [[openspec:tg-check#Drawings]]
+function drawingParse(posix: string, file: string, lines: string[], refs: WikiRef[], frontmatter: Frontmatter): ParsedMarkdown {
+  const data = lines.findIndex((l) => /^##? Drawing\s*$/.test(l));
+  const end = data === -1 ? lines.length : data;
+  const heading = file.slice(file.lastIndexOf('/') + 1);
+  const section: Section = { id: `${file}#${heading}`, heading, depth: 1, file, filePath: posix, children: [], startLine: 1, endLine: end, firstParagraph: 'Excalidraw drawing.' };
+  const links = refs.filter((r) => r.line <= end && !ASSET.test(r.target)).map((r) => ({ ...r, fromSection: section.id }));
+  return { roots: [section], flat: [section], refs: links, frontmatter: { ...frontmatter, drawing: true }, edges: [], elements: [] };
 }
 
 // @tg: implements:: [[openspec:lat-resolver#Section tree]]

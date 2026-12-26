@@ -2,6 +2,27 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
+## Unreleased
+
+## 0.46.0 — 2026-12-26
+
+`tg` can now write and remove edges in code comments, remove edges from docs, and read a project that holds Excalidraw drawings.
+
+### Added
+
+- **`tg unlink`.** Removes one typed edge line from a docs section, or one edge from a declaration's `@tg:` comment: a diff first, written with `--write`.
+- **`tg link` writes code comments.** With `src/a.ts#Class#method` as the source it adds the `@tg:` comment above the declaration, checked before anything is written.
+- **Excalidraw drawings.** A file with `excalidraw-plugin` frontmatter is one node: its links are checked, its text never makes an edge, and it needs no leading paragraph or index entry.
+
+### Changed
+
+- **The MCP tool `tg_link` can write code comments.** An agent may now name a declaration as the source, so the edge goes into a source file, checked the same way.
+
+### Documentation
+
+- A roles reference, and guides for agents and the Graph view, covering the roles `tg init` sets up since 0.45.0.
+- The website has practical guides, audience paths and roles on the home page.
+
 ## 0.45.0 — 2026-12-26
 
 `tg init` sets up roles for your agents, and its checklists fit small terminals.

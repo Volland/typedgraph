@@ -162,7 +162,8 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
   // Section links, including links from prose to code nodes and elements; a link inside an element node starts at that element.
   const linksBySection = new Map<string, Map<string, number>>();
   for (const ref of index.refs()) {
-    if (!ref.fromSection) continue;
+    // A drawing's links are checked, not turned into edges.
+    if (!ref.fromSection || index.files.get(`${ref.file}.md`)?.frontmatter.drawing) continue;
     const res = index.resolve(ref.target);
     let target: string | null = null;
     // A plain link to a spec requirement, scenario or element is a `references` edge to that node, as a typed edge line is.
@@ -233,7 +234,7 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
       path: s.id,
       text: '',
       edges,
-      frontmatter: { type: ['Section', ...(s.depth > 1 ? (index.files.get(s.filePath)?.frontmatter.types ?? []) : [])], section: s.id, file: s.filePath, depth: s.depth, startLine: s.startLine, endLine: s.endLine, summary: s.firstParagraph },
+      frontmatter: { type: ['Section', ...(s.depth > 1 || fm?.drawing ? (fm?.types ?? []) : [])], section: s.id, file: s.filePath, depth: s.depth, startLine: s.startLine, endLine: s.endLine, summary: s.firstParagraph },
     });
     // Node titles default to the last path segment, which for a section id is not the heading.
     graph.node(s.id)!.props.title = s.heading;

@@ -14,12 +14,17 @@ import {
   formatProps,
   insertLines,
   isEdgeOrHeadingLine,
+  isDrawingText,
   isEdgeTypeName,
   isKnownType,
   keepsEveryLine,
   parseEdges,
   parseMarkdown,
   pluralFileStem,
+  scanAnnotations,
+  scanElements,
+  scanFile,
+  splitSegments,
   sectionBlock,
   shapeTemplate,
   type Graph,
@@ -43,7 +48,7 @@ const findingOut = z.object({ kind: z.string(), file: z.string(), line: z.number
 /** The `--json` output of `tg record` and `tg link`, version 1; the MCP tools publish it as `outputSchema`. */
 export const writeShape = {
   version: z.literal(1),
-  command: z.enum(['record', 'link']),
+  command: z.enum(['record', 'link', 'unlink']),
   /** Whether the files were written; false for a dry run, a finding or a no-op. */
   applied: z.boolean(),
   /** Why nothing needed writing, such as an edge that is already there. */
@@ -53,6 +58,8 @@ export const writeShape = {
   files: z.array(fileOut),
   /** Every typed edge the parser finds in the edited files and not in the originals. */
   added: z.array(edgeOut),
+  /** The edges `tg unlink` takes away. */
+  removed: z.array(edgeOut).optional(),
   findings: z.array(findingOut),
 };
 export const writeSchema = z.object(writeShape);
@@ -182,7 +189,7 @@ interface PlannedFile {
 }
 
 interface Plan {
-  command: 'record' | 'link';
+  command: 'record' | 'link' | 'unlink';
   files: PlannedFile[];
   findings: Finding[];
   noop: string | null;
@@ -276,36 +283,176 @@ export interface LinkOptions {
   negative?: boolean;
 }
 
+// ---- code comments ------------------------------------------------------------------------------------------------
+
+type Edge = ReturnType<typeof parseEdges>['edges'][number];
+
+const written = (e: { target: string; subpath?: string | null }) => (e.subpath ? `${e.target}#${e.subpath}` : e.target);
+
+/** One spelling per node, so a short link and a full id compare equal. */
+function canonical(project: Project, target: string): string {
+  const r = project.index().resolve(target);
+  if (r.kind === 'section' || r.kind === 'element') return r.id.toLowerCase();
+  if (r.kind === 'code') return `${r.file}#${r.symbol ?? ''}`.toLowerCase();
+  return target.toLowerCase();
+}
+
+/** Whether a written edge is the wanted one; `--props` narrows the match only when given. */
+function sameEdge(project: Project, e: { type: string; sign: number; target: string; subpath?: string | null; props: Props }, wanted: Edge, props: boolean): boolean {
+  return e.type === wanted.type && e.sign === wanted.sign && canonical(project, written(e)) === canonical(project, written(wanted)) && (!props || JSON.stringify(e.props) === JSON.stringify(wanted.props));
+}
+
+interface CodeSource {
+  file: string;
+  symbol: string;
+  before: string;
+  /** 1-based line the declaration starts on. */
+  line: number;
+}
+
+/** A `file#Symbol` in a source file of this project, or null when the name is not one. */
+// @tg: implements:: [[openspec:tg-write#Code comments]]
+function codeSource(project: Project, name: string): CodeSource | null {
+  const at = name.indexOf('#');
+  if (at === -1) return null;
+  const file = name.slice(0, at).replace(/^\.\//, '');
+  const symbol = name.slice(at + 1);
+  // Only files the code layer itself reads: inside the project, not ignored, not another project.
+  if (!project.sourceFiles().includes(file)) return null;
+  if (!realpathSync(resolve(project.root, file)).startsWith(realpathSync(project.root) + sep)) return null;
+  const before = project.text(file);
+  if (before === null) return null;
+  const found = scanFile(file, before)?.symbols.find((s) => (s.parent ? `${s.parent}#${s.name}` : s.name) === symbol);
+  return found ? { file, symbol, before, line: found.startLine } : null;
+}
+
+/** The `@tg:` annotations of one declaration. */
+const annotationsOf = (c: CodeSource) => scanAnnotations(c.file, c.before).annotations.filter((a) => a.kind === 'tg' && a.source.kind === 'symbol' && a.source.symbolPath === c.symbol);
+
+function planCodeLink(project: Project, c: CodeSource, wanted: Edge, line: string): Plan {
+  const section = `${c.file}#${c.symbol}`;
+  if (annotationsOf(c).some((a) => a.edges.some((e) => sameEdge(project, e, wanted, true)))) {
+    return { command: 'link', files: [], findings: [], noop: `${section} already has ${line}`, title: null, section };
+  }
+  const lines = c.before.split('\n');
+  const declaration = c.line - 1;
+  // The comment goes above decorators and attributes when the declaration stays close enough to attach.
+  let top = declaration;
+  while (top > 0 && /^\s*(@|#\[)/.test(lines[top - 1]!)) top--;
+  const indent = /^[ \t]*/.exec(lines[declaration]!)![0];
+  const mark = c.file.endsWith('.py') ? '#' : '//';
+  const comment = `${indent}${mark} @tg: ${line}${c.before.includes('\r\n') ? '\r' : ''}`;
+  for (const at of [top, declaration]) {
+    const after = insertLines(c.before, at, [comment]);
+    const attached = annotationsOf({ ...c, before: after }).some((a) => a.line === at + 1);
+    if (attached) return { command: 'link', files: [{ path: c.file, before: c.before, after }], findings: [], noop: null, title: null, section };
+  }
+  throw new WriteInputError(`a comment above ${section} would not attach to it`);
+}
+
+// ---- unlink -------------------------------------------------------------------------------------------------------
+
+/** Remove line `n` (1-based) and, when that leaves two blank lines or a trailing one, one of them. */
+function removeLine(text: string, n: number): string {
+  const all = text.split('\n');
+  const hasFinal = text.endsWith('\n');
+  if (hasFinal) all.pop();
+  all.splice(n - 1, 1);
+  const blank = (i: number) => i >= 0 && i < all.length && !all[i]!.trim();
+  if (blank(n - 2) && (n - 1 >= all.length || blank(n - 1))) all.splice(n - 2, 1);
+  return `${all.join('\n')}${hasFinal && all.length ? '\n' : ''}`;
+}
+
+function planCodeUnlink(project: Project, c: CodeSource, wanted: Edge, line: string, props: boolean): Plan {
+  const section = `${c.file}#${c.symbol}`;
+  for (const a of annotationsOf(c)) {
+    if (!a.edges.some((e) => sameEdge(project, e, wanted, props))) continue;
+    const lines = c.before.split('\n');
+    const text = lines[a.line - 1]!;
+    const parts = /^(.*?@tg:\s*)(.*?)(\s*(?:\*\/|-->)?\s*)$/.exec(text)!;
+    const segments = splitSegments(parts[2]!);
+    const keep = segments.filter((s) => !parseEdges(s.startsWith('[[') ? `references:: ${s}` : s).edges.some((e) => sameEdge(project, e, wanted, props)));
+    if (keep.length === segments.length) continue;
+    let after: string;
+    if (keep.length) {
+      lines[a.line - 1] = `${parts[1]}${keep.join(', ')}${parts[3]}`;
+      after = lines.join('\n');
+    } else if (/^\s*(?:\/\/+|#+|--)\s*@tg:/.test(text)) after = removeLine(c.before, a.line);
+    else throw new WriteInputError(`the edge is inside a block comment at ${c.file}:${a.line}; remove it by hand`);
+    return { command: 'unlink', files: [{ path: c.file, before: c.before, after }], findings: [], noop: null, title: null, section };
+  }
+  return { command: 'unlink', files: [], findings: [], noop: `${section} has no ${line}`, title: null, section };
+}
+
 /** The lines a section owns: its heading to the line before its first child section. */
 const ownEnd = (s: Section): number => (s.children.length ? Math.min(...s.children.map((c) => c.startLine)) - 1 : s.endLine);
 
 // @tg: implements:: [[openspec:tg-write#Link command]]
 export function planLink(project: Project, o: LinkOptions): Plan {
+  const { line, wanted, section, code } = linkInput(project, o);
+  if (code) return planCodeLink(project, code, wanted, line.slice(2));
+  const found = section!;
+  const before = project.text(found.filePath) ?? '';
+
+  // An identical edge in the section's own lines is a no-op.
+  const end = ownEnd(found);
+  const own = before.split('\n').slice(found.startLine, end).join('\n');
+  const key = (e: { type: string; sign: number; target: string; subpath: string | null; props: Props }) => JSON.stringify([e.type, e.sign, e.target, e.subpath, e.props]);
+  if (parseEdges(own).edges.some((e) => key(e) === key(wanted))) {
+    return { command: 'link', files: [], findings: [], noop: `${found.id} already has ${line.slice(2)}`, title: null, section: found.id };
+  }
+  const evidence = isEvidenceLine(line);
+  if (evidence) verifyEvidence(project.root, line);
+  const ins = evidence ? evidenceInsertion(before, found.startLine, end, line) : edgeInsertion(before, found.startLine, end, line);
+  return { command: 'link', files: [{ path: found.filePath, before, after: insertLines(before, ins.after, ins.lines) }], findings: [], noop: null, title: null, section: found.id };
+}
+
+/** Remove one typed edge line from a section or a code comment: the mirror of {@link planLink}. */
+// @tg: implements:: [[openspec:tg-write#Unlink command]]
+export function planUnlink(project: Project, o: LinkOptions): Plan {
+  const { line, wanted, section, code } = linkInput(project, o);
+  const props = o.props !== undefined;
+  if (code) return planCodeUnlink(project, code, wanted, line.slice(2), props);
+  const found = section!;
+  const before = project.text(found.filePath) ?? '';
+  const end = ownEnd(found);
+  // Edges inside an element node start at the element, not at the section.
+  const inElement = (n: number) => {
+    const walk = (list: ReturnType<typeof scanElements>): boolean => list.some((e) => (e.line <= n && n <= e.endLine) || walk(e.children ?? []));
+    return walk(scanElements(before));
+  };
+  const hits = parseEdges(before).edges.filter((e) => !e.evidence && e.line + 1 > found.startLine && e.line + 1 <= end && !inElement(e.line + 1) && sameEdge(project, e, wanted, props));
+  if (!hits.length) return { command: 'unlink', files: [], findings: [], noop: `${found.id} has no ${line.slice(2)}`, title: null, section: found.id };
+  let after = before;
+  for (const n of [...new Set(hits.map((e) => e.line + 1))].sort((a, b) => b - a)) {
+    if (parseEdges(`${before.split('\n')[n - 1]}\n`).edges.length !== 1) throw new WriteInputError(`line ${n} of ${found.filePath} holds other edges too; edit it by hand`);
+    after = removeLine(after, n);
+  }
+  return { command: 'unlink', files: [{ path: found.filePath, before, after }], findings: [], noop: null, title: null, section: found.id };
+}
+
+/** The checked arguments of link and unlink, with the source as a docs section or a code declaration. */
+function linkInput(project: Project, o: LinkOptions) {
   const type = o.edgeType.trim();
   if (!isEdgeTypeName(type)) throw new WriteInputError(`not an edge type name: ${JSON.stringify(o.edgeType)}`);
   const target = bareTarget(o.target);
   if (!target || /[\r\n]|\[\[|\]\]/.test(target)) throw new WriteInputError(`not a link target: ${JSON.stringify(o.target)}`);
   const props = parseProps(o.props);
-  const r = project.index().resolve(bareTarget(o.section));
+  const line = `- ${o.negative ? '-' : ''}${type}:: [[${target}]]${Object.keys(props).length ? ` ${formatProps(props)}` : ''}`;
+  const wanted = parseEdges(`${line}\n`).edges[0]!;
+  const name = bareTarget(o.section);
+  const r = project.index().resolve(name);
+  if (r.kind === 'code') {
+    const code = codeSource(project, name);
+    if (!code) throw new WriteInputError(`no declaration ${JSON.stringify(o.section)} in a source file of this project`);
+    return { line, wanted, section: null, code };
+  }
   if (r.kind !== 'section') throw new WriteInputError(`no section ${JSON.stringify(o.section)}; use the id tg locate prints`);
   const section = project.index().sections().find((s) => s.id === r.id);
   if (!section) throw new WriteInputError(`no section ${JSON.stringify(o.section)}`);
   checkScope(project, section.filePath);
-  const before = project.text(section.filePath) ?? '';
-  const line = `- ${o.negative ? '-' : ''}${type}:: [[${target}]]${Object.keys(props).length ? ` ${formatProps(props)}` : ''}`;
-
-  // An identical edge in the section's own lines is a no-op.
-  const end = ownEnd(section);
-  const own = before.split('\n').slice(section.startLine, end).join('\n');
-  const wanted = parseEdges(`${line}\n`).edges[0]!;
-  const key = (e: { type: string; sign: number; target: string; subpath: string | null; props: Props }) => JSON.stringify([e.type, e.sign, e.target, e.subpath, e.props]);
-  if (parseEdges(own).edges.some((e) => key(e) === key(wanted))) {
-    return { command: 'link', files: [], findings: [], noop: `${section.id} already has ${line.slice(2)}`, title: null, section: section.id };
-  }
-  const evidence = isEvidenceLine(line);
-  if (evidence) verifyEvidence(project.root, line);
-  const ins = evidence ? evidenceInsertion(before, section.startLine, end, line) : edgeInsertion(before, section.startLine, end, line);
-  return { command: 'link', files: [{ path: section.filePath, before, after: insertLines(before, ins.after, ins.lines) }], findings: [], noop: null, title: null, section: section.id };
+  if (isDrawingText(project.text(section.filePath) ?? '')) throw new WriteInputError(`${section.filePath} is a drawing; edges are not written into drawings`);
+  return { line, wanted, section, code: null };
 }
 
 // ---- validation ---------------------------------------------------------------------------------------------------
@@ -316,22 +463,22 @@ interface Checked {
 }
 
 /** What `tg check` (links, index, sections) and `tg ontology check` say about a project. */
-function checkAll(project: Project): Checked {
+function checkAll(project: Project, code = false): Checked {
   const index = project.index();
   const lattice = checkLattice(
     {
       index,
-      annotations: [],
+      annotations: code ? project.annotations().annotations : [],
       latEntries: project.latEntries(),
       latDirName: project.latDirName,
       readLatFile: (rel) => project.text(`${project.latDirName}/${rel}`),
       checkSourceLink: (f, s) => project.checkSourceLink(f, s),
       specs: project.specIndex(),
     },
-    ['md', 'index', 'sections'],
+    code ? ['md', 'code-refs', 'index', 'sections'] : ['md', 'index', 'sections'],
   );
   const set = project.schemas();
-  const graph = docGraph(project);
+  const graph = code ? codeGraph(project) : docGraph(project);
   const findings: Finding[] = [
     ...lattice.map((f) => ({ kind: f.kind, file: f.file, line: f.line, message: f.message })),
     ...checkOntology(graph, set).map((f) => ({ kind: f.kind, file: f.file, line: f.line, message: f.message })),
@@ -342,9 +489,15 @@ function checkAll(project: Project): Checked {
 
 const STRUCTURAL = new Set(['contains', 'references']);
 
+/** The docs graph with annotated code, for edits of source files. */
+const codeGraph = (project: Project): Graph => buildLatGraph(project.index(), { code: { mode: 'annotated', files: project.codeSources() }, specs: project.specIndex(), schemas: project.schemas() }).graph;
+
+/** The file a node was written in: docs nodes say `file`, code nodes `path`. */
+const fileOf = (graph: Graph, id: string): string => String(graph.node(id)?.props.file ?? graph.node(id)?.props.path ?? '').split('#')[0]!;
+
 /** Typed edges whose source lies in one of the files. */
 function edgesIn(graph: Graph, paths: ReadonlySet<string>) {
-  return [...graph.edges()].filter((e) => !STRUCTURAL.has(e.type) && paths.has(String(graph.node(e.source)?.props.file ?? '')));
+  return [...graph.edges()].filter((e) => !STRUCTURAL.has(e.type) && paths.has(fileOf(graph, e.source)));
 }
 
 /** The docs and specs graph of a project, without code: what a doc edit can change. */
@@ -367,7 +520,7 @@ export interface DocEdge {
  */
 export function edgeDifference(before: Graph, after: Graph, paths: ReadonlySet<string>): { added: DocEdge[]; removed: DocEdge[] } {
   const key = (e: { type: string; sign: number; source: string; target: string; props: Record<string, unknown> }) => JSON.stringify([e.type, e.sign, e.source, e.target, e.props]);
-  const side = (g: Graph, e: ReturnType<typeof edgesIn>[number]): DocEdge => ({ type: e.type, sign: e.sign, source: e.source, target: e.target, props: { ...e.props }, file: String(g.node(e.source)?.props.file ?? ''), line: e.line });
+  const side = (g: Graph, e: ReturnType<typeof edgesIn>[number]): DocEdge => ({ type: e.type, sign: e.sign, source: e.source, target: e.target, props: { ...e.props }, file: fileOf(g, e.source), line: e.line });
   const minus = (a: Graph, b: Graph): DocEdge[] => {
     const had = new Map<string, number>();
     for (const e of edgesIn(b, paths)) had.set(key(e), (had.get(key(e)) ?? 0) + 1);
@@ -389,12 +542,13 @@ export function edgeDifference(before: Graph, after: Graph, paths: ReadonlySet<s
 // @tg: implements:: [[openspec:tg-write#Validated before writing]]
 // @tg: implements:: [[openspec:tg-write#Added edges from the parse]]
 // @tg: implements:: [[openspec:tg-write#Proposed by agents]]
-export function validatePlan(root: string, plan: Plan, opts: { refuseDecidedBy?: boolean } = {}): { findings: Finding[]; added: WriteResult['added']; section: string | null } {
+export function validatePlan(root: string, plan: Plan, opts: { refuseDecidedBy?: boolean } = {}): { findings: Finding[]; added: WriteResult['added']; removed: WriteResult['added']; section: string | null } {
   const original = new Project(root);
   const edited = new Project(root);
   for (const f of plan.files) edited.overlay(f.path, f.after);
-  const a = checkAll(original);
-  const b = checkAll(edited);
+  const code = plan.files.some((f) => !f.path.startsWith(`${original.latDirName}/`));
+  const a = checkAll(original, code);
+  const b = checkAll(edited, code);
 
   const count = new Map<string, number>();
   const fkey = (f: Finding) => `${f.file}\0${f.kind}\0${f.message}`;
@@ -406,13 +560,16 @@ export function validatePlan(root: string, plan: Plan, opts: { refuseDecidedBy?:
     else findings.push(f);
   }
 
-  const added: WriteResult['added'] = edgeDifference(a.graph, b.graph, new Set(plan.files.map((f) => f.path))).added.map(({ type, sign, source, target, props }) => ({ type, sign, source, target, props }));
+  const difference = edgeDifference(a.graph, b.graph, new Set(plan.files.map((f) => f.path)));
+  const plain = ({ type, sign, source, target, props }: DocEdge) => ({ type, sign, source, target, props });
+  const added: WriteResult['added'] = difference.added.map(plain);
+  const removed: WriteResult['added'] = difference.removed.map(plain);
   // Through MCP an agent proposes; only people decide.
   if (opts.refuseDecidedBy && added.some((e) => e.type === 'decided_by')) throw new WriteInputError('only people decide: an agent may not write decided_by; record who proposed it with proposed_by');
 
   let section = plan.section;
   if (plan.title !== null) section = edited.index().sections().find((s) => s.filePath === plan.files[0]!.path && s.heading.trim() === plan.title)?.id ?? null;
-  return { findings: findings.sort((x, y) => x.file.localeCompare(y.file) || x.line - y.line), added, section };
+  return { findings: findings.sort((x, y) => x.file.localeCompare(y.file) || x.line - y.line), added, removed, section };
 }
 
 // ---- applying -----------------------------------------------------------------------------------------------------
@@ -426,9 +583,10 @@ const onDisk = (root: string, rel: string): string | null => (existsSync(join(ro
  */
 // @tg: implements:: [[openspec:tg-write#Atomic writes]]
 // @tg: implements:: [[openspec:tg-write#Write scope]]
-export function applyPlan(root: string, files: PlannedFile[]): string | null {
+export function applyPlan(root: string, files: PlannedFile[], removes = false): string | null {
   for (const f of files) {
-    if (f.before !== null && !keepsEveryLine(f.before, f.after)) throw new Error(`internal: the edit of ${f.path} would change existing lines`);
+    // Only unlink takes text away; everything else must be append-only.
+    if (!removes && f.before !== null && !keepsEveryLine(f.before, f.after)) throw new Error(`internal: the edit of ${f.path} would change existing lines`);
     if (sha256(onDisk(root, f.path)) !== sha256(f.before)) return `${f.path} changed since dry run; run it again without --write`;
   }
   const temps: [string, string][] = [];
@@ -462,14 +620,14 @@ export function runWrite(project: Project, plan: Plan, o: RunOptions): WriteResu
   const files = plan.files.map((f) => ({ path: f.path, created: f.before === null, base: sha256(f.before), diff: unifiedDiff(f.path, f.before, f.after) }));
   if (plan.noop) return { version: 1, command: plan.command, applied: false, noop: plan.noop, section: plan.section, files: [], added: [], findings: [] };
   const v = validatePlan(project.root, plan, { refuseDecidedBy: o.refuseDecidedBy });
-  const result: WriteResult = { version: 1, command: plan.command, applied: false, noop: null, section: v.section, files, added: v.added, findings: v.findings };
+  const result: WriteResult = { version: 1, command: plan.command, applied: false, noop: null, section: v.section, files, added: v.added, ...(plan.command === 'unlink' ? { removed: v.removed } : {}), findings: v.findings };
   if (!o.write || v.findings.length) return result;
   const primary = plan.files[0]!;
   if (o.base !== undefined && o.base !== sha256(primary.before)) {
     result.findings.push({ kind: 'stale-base', file: primary.path, line: 0, message: `${primary.path} changed since dry run; run it again without --write` });
     return result;
   }
-  const stale = applyPlan(project.root, plan.files);
+  const stale = applyPlan(project.root, plan.files, plan.command === 'unlink');
   if (stale) result.findings.push({ kind: 'stale-base', file: primary.path, line: 0, message: stale });
   else result.applied = true;
   return result;

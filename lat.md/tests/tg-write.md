@@ -55,3 +55,19 @@ An MCP server started with a proposer adds `proposed_by`, `tg mcp` refuses a `Me
 ## Write MCP tools
 
 A dry run returns the diff and base without writing, `apply` with that base writes and lists the file, and only the two write tools are not read-only.
+
+## Drawings and code sources
+
+Scenarios for drawings and for edges written into or taken out of code, in `packages/cli/test/drawings-and-code-writes.test.ts`.
+
+### Drawn text is not an edge
+
+A drawing's text makes no edge, its broken links are reported, and `tg link` refuses to write into it.
+
+### Comment attaches to the declaration
+
+`tg link` from a method or a decorated Python member writes a comment that the scanner attaches to it, and refuses disallowed types, missing targets and paths outside the project.
+
+### Unlink restores the file
+
+Removing what link added gives the original bytes back, in docs and in code, and a shared comment line keeps its other edges.

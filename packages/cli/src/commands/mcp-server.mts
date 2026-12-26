@@ -205,9 +205,9 @@ export function createTgMcpServer(root: string, io: Io, options: { proposedBy?: 
   // @tg: implements:: [[openspec:tg-write#Write MCP tools]]
   writeTool(
     'tg_link',
-    'Add one typed edge line to an existing lat.md section, such as supersedes or motivated_by, with flat properties. Validated against tg check and the ontology; an edge already there is a no-op. Returns the diff and base hash, and writes only with apply. decided_by is refused: only people decide.',
+    'Add one typed edge line to an existing lat.md section, such as supersedes or motivated_by, with flat properties, or an @tg comment above a code declaration named as src/a.ts#Class#method, such as implements. Validated against tg check and the ontology; an edge already there is a no-op. Returns the diff and base hash, and writes only with apply. decided_by is refused: only people decide.',
     {
-      section: z.string().describe('the section id, as tg_locate returns it'),
+      section: z.string().describe('the section id, as tg_locate returns it, or a code declaration as file#Symbol'),
       edgeType: z.string().describe('a declared edge type'),
       target: z.string().describe('the link target'),
       props: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.union([z.string(), z.number(), z.boolean()]))])).optional().describe('flat edge properties'),

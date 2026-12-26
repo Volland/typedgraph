@@ -92,7 +92,7 @@ tg review --since main --approvers alice --format markdown   # the pull request 
 
 **Every pull request, on GitHub.** `tg init --integrations github-action` writes `.github/workflows/typed-graph.yml`, which runs [`Volland/typedgraph/action/check@v1`](https://github.com/Volland/typedgraph/tree/main/action/check). The action keeps one review comment on the pull request up to date, uploads drift findings to code scanning, reruns when someone approves, and fails only on blocking findings: expired debt, an unapproved `decided_by`, a requirement left without code, or `tg check` and `tg validate` errors. `tg upgrade` moves the CLI version the workflow pins.
 
-**Agents write docs, people decide.** `tg record Decision --title … --summary … --edge "motivated_by:: [[…]]"` adds a typed section and `tg link <section> supersedes <target>` one edge line. Both show a diff first and write with `--write --base <hash>`, after checking the project with the edit in place; they only ever add lines. Through MCP (`tg_record`, `tg_link`) an agent can never write `decided_by`, and `tg mcp --proposed-by "[[agents#Claude]]"` stamps every section it records with `proposed_by`.
+**Agents write docs, people decide.** `tg record Decision --title … --summary … --edge "motivated_by:: [[…]]"` adds a typed section, `tg link <section> supersedes <target>` one edge line (or, from `src/a.ts#Class#method`, an `@tg:` comment) and `tg unlink` takes an edge away. Each shows a diff first and writes with `--write --base <hash>`, after checking the project with the edit in place; only `unlink` removes anything. Through MCP (`tg_record`, `tg_link`) an agent can never write `decided_by`, and `tg mcp --proposed-by "[[agents#Claude]]"` stamps every section it records with `proposed_by`.
 
 **Search that needs nothing.** `tg search "how are tokens refreshed"` ranks sections lexically with no model to download and no key. Point it at Ollama or an OpenAI-compatible endpoint and it becomes hybrid lexical plus vector search.
 
@@ -114,7 +114,7 @@ tg review --since main --approvers alice --format markdown   # the pull request 
 | OpenSpec requirement tracing | — | `tg trace`, gap reports, OpenSpec rules and skill patches |
 | Agent setup | Claude Code, Cursor, Pi, OpenCode | Nine agents, chosen in a setup checklist |
 | Change impact, drift and pull request review | — | `tg context`, `tg impact`, `tg drift`, `tg review` |
-| Agent writes | — | `tg record`, `tg link`: validated, append-only, never `decided_by` through MCP |
+| Agent writes | — | `tg record`, `tg link`, `tg unlink`: validated, a diff first, never `decided_by` through MCP |
 | Migration from the other | — | `tg migrate`: typed files, typed links with metadata, typed code edges |
 | MCP tools | 6 | 16 (adds `tg_cypher`, `tg_edges`, `tg_trace`, `tg_ontology`, `tg_context`, `tg_impact`, `tg_drift`, `tg_review`, `tg_record`, `tg_link`) |
 | Search | Semantic, local model or API key | Lexical with no setup; hybrid with embeddings |
@@ -160,7 +160,7 @@ The relations come from your ontology, the cue words from the sentence (`because
 | `tg impact <target> \| --since <ref> \| --staged` | What code or a diff touches, the coverage it removes and the tests to run |
 | `tg drift` | Code newer than its intent, symbols newer than their docs, expired contradictions, code on superseded decisions; SARIF |
 | `tg review --since <ref>` | The pull request summary of a diff, as text, JSON or a Markdown comment; checks that decisions were approved |
-| `tg record <Type>` / `tg link` | Add a typed section or one typed edge line to the docs: validated, a diff first, written with `--write` |
+| `tg record <Type>` / `tg link` / `tg unlink` | Add a typed section, or add or remove one typed edge in the docs or in a code comment: validated, a diff first, written with `--write` |
 | `tg trace --html <dir>` | The same trace as a static site with links to the code (`--repo-url`, `--ref`), for example for GitHub Pages |
 | `tg trace [<capability...>] --gaps` | Which code implements, which tests verify and which docs explain each OpenSpec requirement |
 | `tg validate` | Check a notes vault against its schema notes, with JSON or SARIF for CI |

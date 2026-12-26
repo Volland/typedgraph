@@ -62,6 +62,7 @@ export class Project {
    */
   overlay(rel: string, text: string): void {
     this.textCache.set(rel, text);
+    this.annCache = null;
     const prefix = `${this.latDirName}/`;
     if (rel.startsWith(prefix) && !this.latEntries().includes(rel.slice(prefix.length))) this.latEntriesCache = [...this.latEntries(), rel.slice(prefix.length)].sort();
     this.indexCache = null;

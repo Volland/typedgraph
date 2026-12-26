@@ -642,11 +642,33 @@ In a shallow clone an edge whose newest line comes from the cut commit is skippe
 
 ## Agent writes
 
-`tg record` adds a typed section and `tg link` one typed edge line to the lat.md docs, checked like `tg check` and `tg ontology check` before anything is written, and shown as a diff first.
+`tg record` adds a typed section, `tg link` one typed edge line and `tg unlink` takes one away, checked like `tg check` and `tg ontology check` before anything is written, and shown as a diff first.
 
 `tg record <Type> --title --summary [--body] [--edge]... [--file]` places the section at the end of the one file typed `<Type>` (or creates `<docs>/<plural>.md` and its docs index line) and shapes it from the type's template. `tg link <section> <edge-type> <target> [--props] [--negative]` adds the line after the section's last edge line, or after its leading paragraph. Without `--write` both print the diff and a SHA-256 base per file; `--write --base <hash>` refuses a file that changed since. The engine is `packages/cli/src/write.mts`; the text edits are [[packages/core/src/latmd/write.ts#edgeInsertion]] and its neighbours, which only ever insert lines.
 
 - motivated_by:: [[architecture#Source of truth]] {weight: primary, since: "0.38", note: "markdown stays the source; tools edit it"}
+
+### Code comments
+
+`tg link` also takes a declaration as its source and writes the edge as a `@tg:` comment above it, and `tg unlink` removes it again, so every graph write goes through one tool.
+
+An `implements` edge starts at code, so without this the most common edge could not be written by a tool. The comment is kept only if the annotation scanner attaches it to that declaration.
+
+- motivated_by:: [[cli#Agent writes]] {weight: primary, since: "0.46"}
+
+<option id="print-the-comment" outcome="rejected">
+
+Printing the comment for a person to paste, which leaves editors such as Vaultdraw to write code themselves.
+
+</option>
+
+### Drawings are one node
+
+A file with `excalidraw-plugin` frontmatter is a drawing: one node whose links are checked and whose text never makes an edge, with no section or index rules.
+
+Drawn text is not a statement, so a label that reads like an edge line must not become one. The check is made where Markdown is parsed, so vault mode agrees.
+
+- motivated_by:: [[architecture#Source of truth]] {since: "0.46", note: "an edge lives in the source's own file, never in a drawing of it"}
 
 ### Validate the edited project
 
@@ -664,7 +686,9 @@ Validating `--edge`, `--title` and `--summary` one by one, which misses edges wr
 
 ### Append-only at fixed points
 
-A write inserts lines and never changes one: a new section at the end of its file, a new edge line after the last one; paths resolve inside the docs folder after symlinks, and never into the schema or templates folder.
+Record and link insert lines and never change one: a new section at the end of its file, a new edge line after the last one. Unlink removes only the edge it names.
+
+Docs paths resolve inside the docs folder after symlinks and never into the schema or templates folder; a code comment goes only into a source file the code layer reads.
 
 Each file goes through a temporary file in its folder and is renamed into place after its text is checked again, so a reader never sees half a file and a concurrent edit turns into "changed since dry run".
 

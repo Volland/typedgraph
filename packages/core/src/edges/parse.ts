@@ -1,6 +1,6 @@
 import type { StyledPart } from '../styling.js';
 import { parseProps, PropsSyntaxError, type Props, type PropValue } from './props.js';
-import { frontmatterClose } from '../schema/frontmatter.js';
+import { frontmatterClose, isDrawingText } from '../schema/frontmatter.js';
 
 export type Sign = 1 | -1;
 
@@ -142,6 +142,9 @@ export function parseEdges(text: string, path: string | null = null, options: Pa
   let start = 0;
   // Inside an HTML comment: 'evidence' for a `<!-- tg:evidence` block, whose edge lines are read; 'other' otherwise.
   let comment: 'evidence' | 'other' | null = null;
+
+  // A drawing's text is drawn, not stated: nothing in it is an edge.
+  if (isDrawingText(text)) return { edges, diagnostics: [] };
 
   // Skip YAML frontmatter.
   const fmClose = frontmatterClose(lines);

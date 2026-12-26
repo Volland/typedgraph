@@ -73,7 +73,7 @@ export { applyInverseEdits, DEFAULT_INVERSE_HEADING, formatProps, planInverseSyn
 export { OnSaveSync, syncInverseEdges, syncSummary, type SyncTimers } from './schema/sync.js';
 export type { InverseSettings, SyncFiles, SyncResult } from './schema/sync.js';
 export type { DeletionPolicy, InverseAction, InverseEdit, InversePlacement, InversePlan, InverseSyncOptions, SourceOfTruth } from './schema/maintain.js';
-export { frontmatterClose, splitFrontmatter, toYaml } from './schema/frontmatter.js';
+export { frontmatterClose, isDrawingText, splitFrontmatter, toYaml } from './schema/frontmatter.js';
 export {
   compareLuhmann,
   dateParts,
@@ -127,3 +127,5 @@ export * from './asciidoc/index.js';
 export * from './notes.js';
 export * from './sessions/index.js';
 export * from './roles/index.js';
+export { scanAnnotations, splitSegments } from './code/annotations.js';
+export { scanFile } from './code/symbols.js';

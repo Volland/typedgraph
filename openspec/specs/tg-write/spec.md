@@ -35,6 +35,28 @@ The system SHALL provide `tg link <section> <edge-type> <target> [--props <yaml>
 - **WHEN** the same command runs again
 - **THEN** it reports that the edge exists, writes nothing and exits 0
 
+### Requirement: Code comments
+When `<section>` names a declaration as `file#Symbol` in a source file of the project, `tg link` SHALL add one `@tg:` comment in the file's comment syntax with the declaration's indentation, above its decorators, and only when the comment attaches to that declaration. The edge SHALL be validated with the code layer before anything is written.
+
+#### Scenario: Comment above a method
+- **WHEN** `tg link src/server.ts#App#listen implements "reqs#Token expiry" --write` runs
+- **THEN** `// @tg: implements:: [[reqs#Token expiry]]` appears above `listen` and nothing else in the file changes
+
+#### Scenario: Edge code may not have
+- **WHEN** the edge type is not allowed from a code symbol
+- **THEN** the finding is reported, the command exits 1 and writes nothing
+
+### Requirement: Unlink command
+The system SHALL provide `tg unlink <section> <edge-type> <target> [--props <yaml>] [--negative] [--write] [--base <hash>] [--json]`, which removes the matching edge line from a docs section, or the matching edge from a declaration's `@tg:` comment, keeping any other edges on that line. A missing edge SHALL be reported as a no-op. The result SHALL be validated before writing, as for `tg link`.
+
+#### Scenario: Link then unlink
+- **WHEN** an edge is added with `tg link --write` and removed with `tg unlink --write`
+- **THEN** the file is byte for byte what it was before
+
+#### Scenario: Nothing to remove
+- **WHEN** the section has no such edge
+- **THEN** the command says so, writes nothing and exits 0
+
 ### Requirement: Hardened inputs
 The title SHALL be one line of at most 120 characters with no `[[`, `]]` or leading `#`; the summary SHALL be one paragraph with no line that parses as a heading or a typed edge; `--props` SHALL be a flat YAML mapping whose values are scalars or lists of scalars. Any other input SHALL exit 2 with nothing written.
 
@@ -91,7 +113,7 @@ Each file SHALL be written to a temporary file in its folder and renamed into pl
 - **THEN** one is written and the other fails with "changed since dry run"
 
 ### Requirement: Write scope
-The commands SHALL only add new sections and new edge lines, and SHALL only write lat.md files whose resolved real path lies inside the resolved docs folder. They SHALL NOT change existing lines, code files, the schema folder, the templates folder or any path outside the project.
+`tg record` and `tg link` SHALL only add new sections, edge lines and `@tg:` comment lines. They SHALL only write lat.md files whose resolved real path lies inside the resolved docs folder and, for a declaration as `tg link`'s source, a source file the code layer reads inside the project. Only `tg unlink` SHALL remove text, and only the edge it names. No command SHALL write the schema folder, the templates folder or any path outside the project.
 
 #### Scenario: File outside the docs folder
 - **WHEN** `tg record Decision --file src/notes.md ... --write` runs
@@ -102,7 +124,7 @@ The commands SHALL only add new sections and new edge lines, and SHALL only writ
 - **THEN** it exits 2 saying the resolved path is outside the docs folder, and nothing is written
 
 #### Scenario: Existing text untouched
-- **WHEN** any write succeeds
+- **WHEN** `tg record` or `tg link` succeeds
 - **THEN** every line of the file before the change is still present in the same order
 
 ### Requirement: Docs index entry

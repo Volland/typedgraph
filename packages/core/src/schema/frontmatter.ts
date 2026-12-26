@@ -59,3 +59,11 @@ export function scalar(v: unknown): string {
     !/^(true|false|null|yes|no|on|off|~|[-+]?\d[\d._]*([eE][-+]?\d+)?)$/i.test(s) && !s.startsWith('-');
   return plain ? s : JSON.stringify(s);
 }
+
+/** An Obsidian Excalidraw drawing: its links are checked, but it has no sections to write and no typed edges. */
+// @tg: implements:: [[openspec:tg-check#Drawings]]
+export function isDrawingText(text: string): boolean {
+  const lines = text.split(/\r?\n/);
+  const close = frontmatterClose(lines);
+  return close > 0 && lines.slice(1, close).some((l) => /^excalidraw-plugin:\s*\S/.test(l));
+}
