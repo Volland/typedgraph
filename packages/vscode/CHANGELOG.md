@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.21.0
+
+- **Roles in `.tg/config.json`.** The file's `roles` get completion, descriptions and checks as you type. A role says which part of the graph an agent sees; `tg mcp --role` serves it.
+- **Reading order in Markdown books.** `includes::` lines of a Markdown note get an `order` property from their position; an `order` you write wins.
+- **Set up Typed Graph runs the latest CLI.** The setup flow runs the newest `@typedgraph/cli` on npm, 0.42.0 once it is published there.
+
 ## 0.20.0
 
 Thanks to [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski), who contributed every change in this release.

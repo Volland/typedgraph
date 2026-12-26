@@ -189,7 +189,7 @@ Gate: 27 reviews of three archived changes with planted flaws, three for each ch
 
 Result, Dec 24, 2026: selecting passed and hiding did not. Of 27 planted flaws, reviewers found 18 with all docs, 19 with decisions hidden and 19 with a selection of 5% of the text. `add-role-mcp` therefore serves only roles with a `select`. The numbers and their limits are in `docs/research/roles-experiment.md`.
 
-A review on Dec 26, 2026 added `fix-role-gaps`, built the same day. The first two changes are archived. Built Dec 25, 2026 and not yet released: `tg mcp --role`, `tg role agent` with its read guard, and spec ids in `tg section` and `tg locate`. See [[cli#Roles#Server for one role]].
+A review on Dec 26, 2026 added `fix-role-gaps`, built the same day. All three changes are archived and shipped in 0.42.0: roles, `tg mcp --role`, `tg role agent` with its read guard, and spec ids in `tg section`, `tg locate`, `tg refs` and `tg expand`. See [[cli#Roles#Server for one role]].
 
 Later, once roles are in use: what a pull request adds to or removes from a role, and Constraints that no role sees.
 
