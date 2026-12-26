@@ -213,7 +213,35 @@ Choosing which parts `tg init` sets up or updates.
 
 ### Parts checklist
 
-In a terminal the parts checklist lists all five parts (the spec frameworks part named `specs`) with every part ticked, and only the ticked parts are written.
+In a terminal the parts checklist lists all six parts (the spec frameworks part named `specs`) with every part ticked, and only the ticked parts are written.
+
+## Default roles
+
+The `roles` part of `tg init`, described in [[cli#Roles#Default roles]], in `packages/cli/test/init-roles.test.ts`.
+
+### New project
+
+An empty project gets `reviewer`, `security` and `qa` with an agent file each, `tg check` and `tg ontology check` pass at once, and a second run changes nothing.
+
+### Roles see typed intent
+
+With typed docs and a spec, `reviewer` and `security` see a constraint and the decision it binds but no other decision, `security` a SHALL NOT requirement, and `qa` requirements and scenarios.
+
+### Own roles kept
+
+A config with roles, even an empty list, gets none unasked. `--roles` adds the missing ones, keeps other keys, and writes the agent of a declared role from its own definition.
+
+### Roles checklist
+
+A terminal run offers the three ticked, and later only the ones not declared, unticked.
+
+### Left out
+
+`--roles none`, `--skip roles`, no code ontology and `--dry-run` write no role, an unknown name exits 2, and without Claude Code no agent file is written.
+
+### Files of the project kept
+
+An agent file written by hand and a config that is not JSON are left as they are, with a note.
 
 ## Integrations
 
@@ -301,7 +329,7 @@ Both checks pass, no `Types/` exists, and a second init or an upgrade without th
 
 ### Default folder writes no config
 
-Without the flag, or with `--schema-folder Types`, no `.tg/` is created; a new folder replaces only `schemaFolder` in an existing config.
+Without the flag, or with `--schema-folder Types`, and with `--roles none`, no `.tg/` is created; a new folder replaces only `schemaFolder` in an existing config.
 
 ## Templates folder choice
 

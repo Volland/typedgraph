@@ -41,7 +41,7 @@ export const ONTOLOGY_DIAGNOSTICS: Record<OntologyFinding['kind'] | RoleFindingK
   'missing-section': 'A document has no heading its type requires',
   'role-invalid': 'A role of the config has an unknown or invalid key, or a query that fails or returns something other than nodes',
   'role-unknown-name': 'A role names a type or edge type that neither the ontology nor the graph has',
-  'role-empty': 'A role sees no section, requirement or scenario',
+  'role-empty': 'A role sees no section, requirement or scenario, though the project has some of every type its queries name',
 };
 
 /** `tg okf check` and `tg export --format okf`: the `kind` of each finding in `--json` output. */

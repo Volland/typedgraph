@@ -1,4 +1,4 @@
-The promise of the chapter in one paragraph: what the reader can do at the end.
+The opening the reader sees. Keep the `promise` in the properties to one sentence: what the reader can do at the end.
 
 ## First section
 
@@ -9,3 +9,4 @@ The promise of the chapter in one paragraph: what the reader can do at the end.
 - introduces::
 - relies_on::
 - cites::
+- borrows_from::

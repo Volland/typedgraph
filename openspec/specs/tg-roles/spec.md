@@ -154,7 +154,7 @@ Where visible text links to a hidden node, the link SHALL be redacted along with
 - **THEN** the command exits 1 and says so
 
 ### Requirement: Roles checked against the ontology
-`tg ontology check` SHALL report, with the role's name, a broken role (`role-invalid`), a type or edge type in `select` or `exclude` that neither the ontology nor tg's own graph has (`role-unknown-name`), where type aliases, inverse edge names and the labels of spec frameworks count as known, and a role that sees no intent (`role-empty`). Each SHALL be a finding that `--only` and `--ignore` accept.
+`tg ontology check` SHALL report, with the role's name, a broken role (`role-invalid`), a type or edge type in `select` or `exclude` that neither the ontology nor tg's own graph has (`role-unknown-name`), where type aliases, inverse edge names and the labels of spec frameworks count as known, and a role that sees no intent (`role-empty`), unless one of its queries names only types the project has nothing of yet. Each SHALL be a finding that `--only` and `--ignore` accept.
 
 #### Scenario: Renamed type
 - **WHEN** a role selects `(:Constrain)` and the ontology declares `Constraint`
@@ -171,3 +171,7 @@ Where visible text links to a hidden node, the link SHALL be redacted along with
 #### Scenario: Empty role
 - **WHEN** a role's queries run but return nothing
 - **THEN** the check reports `role-empty`
+
+#### Scenario: Nothing of the type yet
+- **WHEN** a role selects `(:Scenario)` and the project has no scenario
+- **THEN** no `role-empty` is reported

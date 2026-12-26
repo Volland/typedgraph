@@ -170,7 +170,7 @@ For each chosen framework the project does not use yet, `tg init` SHALL offer to
 - **Ways to run, each shown with its exact command:** the tool when it is on PATH, a one-off `npx` or `uvx` run, or a global install followed by the tool.
 - **Interactive runs:** a single choice that also offers to skip.
 - **Non-interactive runs:** only with `--install-spec`, using the first way.
-- **Skipped, dry runs and hosts that cannot run programs:** the command SHALL be printed as a note instead.
+- **Skipped, dry runs and hosts that cannot run programs:** the command SHALL be printed as a note instead, also when no file changes. `tg init` SHALL NOT call a project already set up while a chosen framework is missing.
 - **Missing prerequisite:** when a framework's prerequisite is not on PATH, a note SHALL say what to install.
 - **Failure:** a step that exits non-zero SHALL stop that framework's install with a note.
 - **ADRs:** no installer is run.
@@ -182,6 +182,10 @@ For each chosen framework the project does not use yet, `tg init` SHALL offer to
 #### Scenario: Script without consent
 - **WHEN** `tg init --spec openspec --json` runs without `--install-spec` in a project without `openspec/`
 - **THEN** nothing is run and a note gives the command
+
+#### Scenario: Nothing else to write
+- **WHEN** `tg init --only specs --spec openspec` runs in a project without `openspec/`, with or without `--dry-run`
+- **THEN** the note with the command is printed and the project is not called already set up
 
 #### Scenario: Script with consent
 - **WHEN** `tg init --spec speckit --install-spec --json` runs with `uvx` on PATH and no `specify`

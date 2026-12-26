@@ -5,12 +5,13 @@ import { walkProject } from '../walk.mjs';
 import { command, EXIT_ERROR, EXIT_OK, flags, register, SETUP_GROUP, type Ctx, type ParsedFlags, toJson, jsonFlag } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from '../root.mjs';
-import { TG_CONFIG_PATH, DEFAULT_SCHEMA_FOLDER, DEFAULT_TEMPLATES_FOLDER, deserializeConfig, parseMarkdown, serializeConfig, withConfig, type SpecFrameworkId, type TgConfig } from '@typedgraph/core';
+import { TG_CONFIG_PATH, DEFAULT_SCHEMA_FOLDER, DEFAULT_TEMPLATES_FOLDER, deserializeConfig, parseMarkdown, serializeConfig, withConfig, type RoleConfig, type SpecFrameworkId, type TgConfig } from '@typedgraph/core';
 import { AGENT_IDS, AGENTS, detectAgents, parseAgents, type Agent } from './agents.mjs';
 import { CORE_ONTOLOGY_FILE, moveToCore } from '../core-ontology.mjs';
 import { forSchema, forTemplates, ONTOLOGY_TEMPLATES, OPENSPEC_PATCHES, SKILLS, SPEC_TEMPLATES, STAGE_PATCHES, TEMPLATES } from './gen.mjs';
 import { withOpenspecRules } from './openspec-config.mjs';
 import { detectIntegrations, forIntegrations, INTEGRATION_IDS, INTEGRATIONS, parseIntegrations, WORKFLOW_PATH, workflowText, type IntegrationId } from '../integrations.mjs';
+import { DEFAULT_ROLE_IDS, DEFAULT_ROLES, declaresRoleTypes, planRoles, rolesInConfig, type DefaultRole } from '../default-roles.mjs';
 import { offerUpdate } from '../update.mjs';
 import { adrDirs, detectSpecs, forSpecs, forStage, installOptions, showCommand, SPEC_IDS, SPEC_ONTOLOGY_FILE, SPEC_SETUPS, SPEC_STAGES, specOntology, specSetup } from '../specs.mjs';
 import { st } from '../cli/styling.mjs';
@@ -180,6 +181,7 @@ export const PARTS = [
   { id: 'skills', name: 'tg skills for each agent' },
   { id: 'specs', name: 'Spec frameworks: choose and install OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow or ADRs; tg steps in their skills and commands' },
   { id: 'ontology', name: 'Code ontology: code-ontology.md in the docs, Types/, Templates/' },
+  { id: 'roles', name: 'Roles for agents: reviewer, security and qa in .tg/config.json, each with a Claude Code agent' },
 ] as const;
 
 export type Part = (typeof PARTS)[number]['id'];
@@ -208,6 +210,8 @@ export interface InitOptions {
    * `.tg/config.json` when it differs from what the project uses; without it, the config's folder or `Templates/`.
    */
   templatesFolder?: string;
+  /** Default roles to declare, each with an agent file for Claude Code (default none). */
+  roles?: readonly DefaultRole[];
 }
 
 const INDEX = `# Project
@@ -309,7 +313,8 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   }
   // The pull request workflow: created once, then only its pinned version moves.
   if (integrations.includes('github-action')) add(WORKFLOW_PATH, workflowText(read(join(root, WORKFLOW_PATH))));
-  planConfig(root, { schemaFolder: options.schemaFolder, templatesFolder: options.templatesFolder }, add, notes);
+  const roles = parts.has('roles') ? planRoles(root, options.roles ?? [], ids.has('claude'), add, notes) : {};
+  planConfig(root, { schemaFolder: options.schemaFolder, templatesFolder: options.templatesFolder, roles }, add, notes);
   return { changes, notes };
 }
 
@@ -358,14 +363,16 @@ function planSpecScaffolds(root: string, specs: readonly SpecFrameworkId[], add:
  * propose them in `.tg/config.json`, and keep the derived caches in `.tg/` out of git without ignoring the config.
  * Projects without `.adoc` files are left exactly as they were.
  */
-// @tg: implements:: [[openspec:asciidoc-notes#Hosts index AsciiDoc notes]] {confidence: partial, reviewed: "fp:02282188b432"}
+// @tg: implements:: [[openspec:asciidoc-notes#Hosts index AsciiDoc notes]] {confidence: partial, reviewed: "fp:ef52f36e3316"}
 function planNotes(root: string, patch: Partial<TgConfig>, notes: string[]): boolean {
   const adoc = walkProject(root).filter((e) => e.toLowerCase().endsWith('.adoc') && !DOCS_DIRS.some((d) => e.startsWith(`${d}/`)));
   if (!adoc.length) return false;
   const { config, error } = readConfig(root);
+  // A config that only holds the default roles does not say that the notes were left out on purpose.
+  const { raw } = deserializeConfig(read(join(root, TG_CONFIG_PATH)));
   if (error) {
     notes.push(`${error}; its notes globs were not changed.`);
-  } else if (!config.notes.length && !existsSync(join(root, TG_CONFIG_PATH))) {
+  } else if (!config.notes.length && raw && Object.keys(raw).every((k) => k === 'roles')) {
     const folders = [...new Set(adoc.map((e) => (e.includes('/') ? e.slice(0, e.indexOf('/')) : '')))].sort();
     const globs = folders.map((f) => (f ? `${f}/**/*.adoc` : '*.adoc'));
     patch.notes = globs;
@@ -391,12 +398,13 @@ function planFolder(root: string, key: 'schemaFolder' | 'templatesFolder', folde
   patch[key] = wanted;
 }
 
-/** `.tg/config.json` with the AsciiDoc note globs, the schema and templates folders, written once, and the `.tg/.gitignore` beside it. */
-function planConfig(root: string, folders: { schemaFolder?: string; templatesFolder?: string }, add: (rel: string, after: string) => void, notes: string[]): void {
+/** `.tg/config.json` with the AsciiDoc note globs, the schema and templates folders and the default roles, written once, and the `.tg/.gitignore` beside it. */
+function planConfig(root: string, folders: { schemaFolder?: string; templatesFolder?: string; roles?: Record<string, RoleConfig> }, add: (rel: string, after: string) => void, notes: string[]): void {
   const patch: Partial<TgConfig> = {};
   const adoc = planNotes(root, patch, notes);
   planFolder(root, 'schemaFolder', folders.schemaFolder, DEFAULT_SCHEMA_FOLDER, patch);
   planFolder(root, 'templatesFolder', folders.templatesFolder, DEFAULT_TEMPLATES_FOLDER, patch);
+  if (Object.keys(folders.roles ?? {}).length) patch.roles = folders.roles;
   if (Object.keys(patch).length) {
     const { raw } = deserializeConfig(read(join(root, TG_CONFIG_PATH)));
     if (raw === null) notes.push(`${TG_CONFIG_PATH} is not a JSON object; it was not changed.`);
@@ -512,6 +520,30 @@ async function chooseIntegrations(ctx: Ctx, root: string, flag: string[] | undef
 }
 
 /**
+ * Default roles from `--roles` (`none` for none), else ticked in the terminal, else all of them in a project whose
+ * config has no `roles` yet: a project that declares its own, or took one out, gets none back unasked.
+ */
+// @tg: implements:: [[openspec:tg-agent-integration#Default roles]]
+async function chooseRoles(ctx: Ctx, root: string, flag: string[] | undefined, interactive: boolean): Promise<DefaultRole[] | null> {
+  if (flag !== undefined) {
+    const ids = flag.map((x) => x.trim()).filter(Boolean);
+    if (ids.length === 1 && ids[0] === 'none') return [];
+    const bad = ids.filter((id) => !(DEFAULT_ROLE_IDS as string[]).includes(id));
+    if (bad.length || !ids.length) {
+      ctx.err(`unknown role "${bad.join(', ') || flag}"; expected one or more of ${DEFAULT_ROLE_IDS.join(', ')}, comma-separated, or none\n`);
+      return null;
+    }
+    return DEFAULT_ROLE_IDS.filter((id) => ids.includes(id));
+  }
+  const declared = rolesInConfig(root);
+  const open = DEFAULT_ROLE_IDS.filter((id) => !declared?.includes(id));
+  if (!interactive) return declared === null ? open : [];
+  if (!open.length) return [];
+  const picked = await ctx.choose!('Roles for agents to add', open.map((id) => ({ id, label: `${id} — ${DEFAULT_ROLES[id].purpose}`, checked: declared === null })));
+  return open.filter((id) => picked.includes(id));
+}
+
+/**
  * A framework to suggest when a project uses none, with the reason: OpenSpec's
  * change deltas suit an existing codebase, Spec Kit's feature specs a new one.
  */
@@ -526,7 +558,7 @@ export function recommendSpec(root: string): { id: SpecFrameworkId; reason: stri
  * (the detected ones, or the recommended one), else the detected ones. Null
  * after reporting a bad name.
  */
-// @tg: implements:: [[openspec:spec-frameworks#Framework choice]]
+// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:1bc88d1f189f"}
 async function chooseSpecs(ctx: Ctx, root: string, flag: string[] | undefined, interactive: boolean): Promise<SpecFrameworkId[] | null> {
   const detected = detectSpecs(root);
   if (flag !== undefined) {
@@ -545,7 +577,8 @@ async function chooseSpecs(ctx: Ctx, root: string, flag: string[] | undefined, i
     'Spec frameworks to use',
     SPEC_SETUPS.map((s) => ({
       id: s.id,
-      label: `${s.blurb}${detected.includes(s.id) ? '  (found)' : rec?.id === s.id ? `  (recommended: ${rec.reason})` : ''}`,
+      // Right after the name, so a narrow terminal that shortens the line keeps it.
+      label: s.blurb.replace(' — ', () => `${detected.includes(s.id) ? ' (found)' : rec?.id === s.id ? ` (recommended: ${rec.reason})` : ''} — `),
       checked: detected.includes(s.id) || rec?.id === s.id,
     })),
   );
@@ -642,24 +675,25 @@ const INIT_FLAGS = flags({
   'no-openspec': { kind: 'bool', deprecated: true, description: st`same as ${st.flag('--skip')} ${st.value('specs')}` },
   'skills-only': { kind: 'bool', deprecated: true, description: st`same as ${st.flag('--only')} ${st.value('skills,specs')}` },
   integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: st`comma-separated integrations, or ${st.value('none')} (default: those in use)`, errorMessage: (v) => `unknown integration "${v}"` },
+  roles: { kind: 'choice', separator: ',', choices: [...DEFAULT_ROLE_IDS, 'none'], description: st`comma-separated default roles to add, or ${st.value('none')} (default: all, unless the project has roles)`, errorMessage: (v) => `unknown role "${v}"; expected one or more of ${DEFAULT_ROLE_IDS.join(', ')}, comma-separated, or none` },
   'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
 });
 
-// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:dea5a301bee6"}
-// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:dea5a301bee6"}
-// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:dea5a301bee6"}
-// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:dea5a301bee6"}
+// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:149bb4554083"}
+// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:149bb4554083"}
+// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:149bb4554083"}
+// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:149bb4554083"}
 export const init = command({
   name: 'init',
   group: SETUP_GROUP,
-  summary: st`Set up the docs folder (${st.loc('lat.md/')} or ${st.loc('tg.md/')}), the code ontology, agent instructions, hooks, MCP, skills and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; ${st.flag('--dry-run')} only prints the diff)`,
+  summary: st`Set up the docs folder (${st.loc('lat.md/')} or ${st.loc('tg.md/')}), the code ontology, agent instructions, hooks, MCP, skills, roles and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; ${st.flag('--dry-run')} only prints the diff)`,
   seeAlso: [{ type: 'command', target: ['upgrade'] }, { type: 'command', target: ['gen'] }, { type: 'command', target: ['migrate'] }],
   args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'folder to set up' }],
   flags: INIT_FLAGS,
   noProject: true,
   exitCodes: {
     [EXIT_OK]: 'set up, or nothing selected',
-    [EXIT_ERROR]: 'usage error, an unknown agent, part, docs folder or spec framework, or a cancelled choice',
+    [EXIT_ERROR]: 'usage error, an unknown agent, part, docs folder, spec framework or role, or a cancelled choice',
   },
   async run(ctx, args, flags) {
     // Init sets up the folder it is pointed at, never a parent: a stray docs folder higher up must not capture it.
@@ -692,16 +726,24 @@ export const init = command({
     const texts = parts.includes('instructions') || parts.includes('skills') || parts.includes('specs');
     const integrations = await chooseIntegrations(ctx, root, flags.get('integrations'), interactive && texts);
     if (!integrations) return EXIT_ERROR;
+    // The default roles query the code ontology, so without it they would only be reported by `tg ontology check`.
+    const ontologyNote = read(join(root, inSchemaFolder(ONTOLOGY_SCHEMA, schema.folder)));
+    const roleTypes = ontologyNote === null ? parts.includes('ontology') : declaresRoleTypes(ontologyNote);
+    const roles = parts.includes('roles') && (roleTypes || flags.has('roles')) ? await chooseRoles(ctx, root, flags.get('roles'), interactive) : [];
+    if (!roles) return EXIT_ERROR;
     const install = parts.includes('specs') ? await installSpecs(ctx, root, specs, agents, { interactive, run: flags.get('install-spec'), dryRun: flags.get('dry-run') }) : { notes: [], installed: [] };
-    const { changes, notes } = planInit(root, agents, flags.get('migrate'), { parts, integrations, docs: docs.dir, specs, schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
+    const { changes, notes } = planInit(root, agents, flags.get('migrate'), { parts, integrations, docs: docs.dir, specs, roles: roleTypes ? roles : [], schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
     notes.unshift(...update.notes, ...docs.notes, ...install.notes);
+    if (roles.length && !roleTypes) notes.push(`The default roles need the types Constraint, Requirement and Scenario and the edge constrains of the code ontology, so none was added; run tg init --only ontology,roles.`);
     // Writing is the default; `--dry-run` only prints the diff. `--write` is accepted for older scripts and changes nothing.
     const write = !flags.get('dry-run');
     const files = `${changes.length} file${changes.length === 1 ? '' : 's'}`;
     if (ctx.json) {
-      ctx.out(`${toJson({ root, write, agents: agents.map((a) => a.id), parts, integrations, docs: docs.dir, schemaFolder: schema.folder, templatesFolder: templates.folder, specs, installed: install.installed, changes: changes.map((c) => ({ path: c.path, created: c.before === null })), notes }, ctx.jsonFormat)}\n`);
+      ctx.out(`${toJson({ root, write, agents: agents.map((a) => a.id), parts, integrations, docs: docs.dir, schemaFolder: schema.folder, templatesFolder: templates.folder, specs, roles: roleTypes ? roles : [], installed: install.installed, changes: changes.map((c) => ({ path: c.path, created: c.before === null })), notes }, ctx.jsonFormat)}\n`);
     } else if (!changes.length) {
-      ctx.out(`${basename(root)} is already set up; nothing to change.\n`);
+      for (const n of notes) ctx.out(`Note: ${n}\n`);
+      const present = detectSpecs(root);
+      ctx.out(notes.length || specs.some((id) => !present.includes(id)) ? 'No files to change.\n' : `${basename(root)} is already set up; nothing to change.\n`);
     } else if (!write) {
       const { fmt } = ctx;
       for (const c of changes) ctx.out(`${unifiedDiff(c.path, c.before, c.after, fmt)}\n\n`);

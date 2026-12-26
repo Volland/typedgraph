@@ -31,6 +31,12 @@ The techbook examples use every type of the ontology, read in `includes` order t
 
 A lesson without a review, an unknown stage and a `grows_into` edge on a note without the `BookSeed` label are reported, and every template makes a valid Markdown note.
 
+## Technical book shows unsettled work
+
+The techbook examples answer an editor's questions: a clean review still names its chapter, an accepted major finding stays unsettled, a borrowed figure without permission is listed, and ideas name the words to avoid.
+
+Unknown origins, permissions and finding statuses are reported.
+
 ## Ontologies compose
 
 All ontologies placed in one schema folder, with a note labelled by two ontologies at once, produce no diagnostics and the combined type count is the sum of the parts.

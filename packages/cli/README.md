@@ -146,7 +146,7 @@ The relations come from your ontology, the cue words from the sentence (`because
 
 | Command | What it does |
 | --- | --- |
-| `tg init` | Set up the docs folder, agent instructions, hooks, MCP, skills, OpenSpec rules, code ontology and, with `--integrations github-action`, the pull request workflow |
+| `tg init` | Set up the docs folder, agent instructions, hooks, MCP, skills, OpenSpec rules, code ontology, default agent roles (`--roles reviewer,security,qa` or `none`) and, with `--integrations github-action`, the pull request workflow |
 | `tg check` | Validate links, code references, index files and section structure |
 | `tg search <query>` | Find sections, lexical by default, hybrid with embeddings |
 | `tg section <id>` / `locate` / `refs` / `expand` | Read a section, or a whole requirement by its spec id; find one by name, find what points at it, resolve `[[refs]]` in text |

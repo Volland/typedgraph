@@ -12,6 +12,9 @@ Each comment is one edge to the chapter or section it is about. Its `status` mov
 ## Links
 
 - reviewed_by:: [[Maya Chen]]
+- reviews:: [[book]]
+- reviews:: [[ch01-why-graphs]]
+- reviews:: [[ch03-asking-the-graph]]
 - comments_on:: [[book]] {kind: structure, severity: major, status: done, note: "Definitions arrive after they are used; move each to the chapter that first needs it.", response: "Outline v2 reorders them."}
 - comments_on:: [[ch01-why-graphs#Graphs everywhere]] {kind: structure, severity: major, status: open, note: "'Typed edge' is used here but defined in chapter 2."}
 - comments_on:: [[ch01-why-graphs#Nodes, relationships, properties]] {kind: clarity, severity: minor, status: accepted, note: "One example graph would help."}
