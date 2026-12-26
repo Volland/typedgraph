@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Typed Graph guides — practical ways to use tg</title>
+  <meta name="description" content="Practical guides to Typed Graph: a shared memory for agents and people, building the graph with your agent, a coding loop, decisions that stay decided, and product decisions next to the code.">
+  <meta property="og:title" content="Typed Graph guides — practical ways to use tg">
+  <meta property="og:description" content="Five practical guides with real output: shared memory, co-creating the graph with an agent, a coding loop, decisions and product decisions.">
+  <meta property="og:image" content="https://typedgraph.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="assets/logo.svg" alt="">Typed Graph</a>
+      <nav class="nav">
+        <a href="./">Home</a>
+        <a href="agents.html">Agents</a>
+        <a href="obsidian.html">Obsidian</a>
+        <a href="teams.html">Teams</a>
+        <a href="docs.html">Docs</a>
+        <a href="demo.html">Demo</a>
+        <a href="guides.html" class="active">Guides</a>
+        <a href="ontologies.html">Ontologies</a>
+        <a href="blog.html">Blog</a>
+        <a href="https://github.com/Volland/typedgraph">GitHub</a>
+        <button class="theme-toggle" aria-label="Toggle theme">☾</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Practical guides: <span class="grad">what to do on Monday</span>.</h1>
+          <p class="lead">Each guide takes one job and walks through it with real commands and real output, on one small shop project you can build with a script. Pick the job that is yours.</p>
+          <div class="buttons">
+            <a class="btn primary" href="guide-shared-memory.html">Start with shared memory →</a>
+            <a class="btn" href="install.html">Install first</a>
+          </div>
+        </div>
+        <img class="hero-logo" src="assets/logo.svg" alt="Typed Graph logo">
+      </div>
+    </section>
+
+    <section id="guides">
+      <div class="wrap">
+        <h2>Five guides, one project</h2>
+        <p class="section-lead">They share a story: Bob asks his agent to lower the free shipping threshold, and the number turns out to be Dana's decision. Read one, or read them in order. Every output is from tg 0.45.0.</p>
+        <div class="grid">
+          <a class="post-card" href="guide-shared-memory.html"><div class="meta">Guide 1 · Everyone · 8 min</div><h2>One memory for your agents and your team</h2><p>What goes into a shared memory, how an agent and a person each read it, the three kinds of memory, and the weekly routine that keeps it true.</p></a>
+          <a class="post-card" href="guide-co-create.html"><div class="meta">Guide 2 · Teams with agents · 8 min</div><h2>Build the graph with your agent</h2><p>The agent proposes with a diff first, three checks catch its mistakes, and a person decides in the pull request.</p></a>
+          <a class="post-card" href="guide-coding.html"><div class="meta">Guide 3 · Developers · 9 min</div><h2>A coding loop with tg</h2><p>Six steps around one change: context, edit, impact and tests, drift, a recorded decision, and a review by a role and by the pull request.</p></a>
+          <a class="post-card" href="guide-decisions.html"><div class="meta">Guide 4 · Tech leads · 8 min</div><h2>Decisions that stay decided</h2><p>Write one in five minutes, keep the options that lost, supersede without losing history, and give accepted conflicts a deadline.</p></a>
+          <a class="post-card" href="guide-product.html"><div class="meta">Guide 5 · Product managers · 8 min</div><h2>Product decisions next to the code</h2><p>Where a product decision lives so code and agents follow it, what is built and tested, a role for product, and staying the one who decides.</p></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="who" class="soft">
+      <div class="wrap">
+        <h2>Or start from what you do</h2>
+        <p class="section-lead">Four kinds of people use Typed Graph. Each has a first command and a reading path.</p>
+        <div class="clusters">
+          <div class="card">
+            <div class="who">You code with an agent</div>
+            <h3>Stop re-explaining your project</h3>
+            <p>Claude Code, Codex, Cursor or any MCP client. The agent asks the graph what binds a file before it edits.</p>
+            <ul><li><a href="blog-claude-code-memory.html">Give Claude Code a memory in five minutes</a></li><li><a href="guide-coding.html">A coding loop with tg</a></li><li><a href="blog-agent-roles.html">Roles for agents</a></li></ul>
+            <p class="go"><a href="agents.html">The agents page →</a></p>
+          </div>
+          <div class="card">
+            <div class="who">You lead a team</div>
+            <h3>Decisions that hold in review</h3>
+            <p>Agents propose, the named person approves, and CI notices when code and intent part ways.</p>
+            <ul><li><a href="guide-shared-memory.html">One memory for agents and team</a></li><li><a href="guide-decisions.html">Decisions that stay decided</a></li><li><a href="blog-change-loop.html">The change loop</a></li><li><a href="blog-team-map.html">A team map</a></li></ul>
+            <p class="go"><a href="teams.html">The teams page →</a></p>
+          </div>
+          <div class="card">
+            <div class="who">You own the product</div>
+            <h3>See what is built, stay the decider</h3>
+            <p>Your decisions sit next to the code that carries them, and a change to one reaches you as a pull request.</p>
+            <ul><li><a href="guide-product.html">Product decisions next to the code</a></li><li><a href="blog-specs-that-know-their-code.html">Specs that know where their code is</a></li><li><a href="blog-spec-frameworks.html">Bring your own spec framework</a></li></ul>
+            <p class="go"><a href="spec-frameworks.html">Spec frameworks →</a></p>
+          </div>
+          <div class="card">
+            <div class="who">You think in Obsidian</div>
+            <h3>Links that mean something</h3>
+            <p>Typed edges, openCypher queries and a graph view for notes, research and books. Your AI reads the same vault.</p>
+            <ul><li><a href="blog-zettelkasten-thinking-machine.html">A slip box that answers back</a></li><li><a href="blog-graph-view-roles.html">Roles in the Graph view</a></li><li><a href="blog-composable-ontologies.html">Ontologies you can combine</a></li><li><a href="example.html">The example vault</a></li></ul>
+            <p class="go"><a href="obsidian.html">The Obsidian page →</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>More how-to reading</h2>
+        <p class="section-lead">Longer articles that teach one feature each, also with real output.</p>
+        <div class="grid">
+          <a class="post-card" href="blog-session-harvest.html"><div class="meta">Memory</div><h2>Sessions are evidence</h2><p>Read Claude Code and Codex sessions into a local cache and harvest the decisions made in them.</p></a>
+          <a class="post-card" href="blog-agent-roles.html"><div class="meta">Roles</div><h2>Give your reviewer less to read</h2><p>Declare a role, put an agent behind it, and what 27 test reviews showed.</p></a>
+          <a class="post-card" href="blog-change-loop.html"><div class="meta">Change loop</div><h2>The change loop</h2><p>Every command of the loop and the GitHub Action, in reference depth.</p></a>
+          <a class="post-card" href="blog-explainable-blocks.html"><div class="meta">Ontology</div><h2>Explainable blocks</h2><p>Teach agents what goes inside your documents, and check what they write.</p></a>
+          <a class="post-card" href="blog-team-map.html"><div class="meta">Teams</div><h2>Who knows, who decides</h2><p>The team ontology: owners, deciders and which agent acts for whom.</p></a>
+          <a class="post-card" href="query-cheatsheet.html"><div class="meta">Reference</div><h2>Query cheat sheet</h2><p>What a Cypher query can use without declaring anything.</p></a>
+        </div>
+        <p class="section-lead" style="margin-top:24px">To rerun a guide, build its project with <a href="https://github.com/Volland/typedgraph/blob/main/scripts/guide-project/make.sh"><code>scripts/guide-project/make.sh</code></a> from the repository.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Typed Graph · MIT · by Volodymyr Pavlyshyn. Not affiliated with Obsidian, LadybugDB or lat.md.</span>
+      <span><a href="install.html">Install</a> · <a href="docs.html">Docs</a> · <a href="demo.html">Demo</a> · <a href="ontologies.html">Ontologies</a> · <a href="https://github.com/Volland/typedgraph">GitHub</a> · <a href="https://bsky.app/profile/typedgraph.org" rel="me">Bluesky</a> · <a href="https://fosstodon.org/@vpavlyshyn" rel="me">Mastodon</a> · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="agb.html">AGB</a></span>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

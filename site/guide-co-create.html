@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build the Graph with Your Agent</title>
+  <meta name="description" content="A practical guide to writing project memory together with a coding agent: the agent proposes with a diff first, three checks catch its mistakes, and a person decides in the pull request.">
+  <meta property="og:title" content="Build the graph with your agent">
+  <meta property="og:description" content="A practical guide to writing project memory together with a coding agent: the agent proposes with a diff first, three checks catch its mistakes, and a person decides in the pull request.">
+  <meta property="og:image" content="https://typedgraph.org/assets/og.png">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="assets/logo.svg" alt="">Typed Graph</a>
+      <nav class="nav">
+        <a href="./">Home</a>
+        <a href="agents.html">Agents</a>
+        <a href="obsidian.html">Obsidian</a>
+        <a href="teams.html">Teams</a>
+        <a href="docs.html">Docs</a>
+        <a href="demo.html">Demo</a>
+        <a href="guides.html" class="active">Guides</a>
+        <a href="ontologies.html">Ontologies</a>
+        <a href="blog.html">Blog</a>
+        <a href="https://github.com/Volland/typedgraph">GitHub</a>
+        <button class="theme-toggle" aria-label="Toggle theme">☾</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap post">
+    <div class="meta"><a href="guides.html">Guides</a> · 26 December 2026 · Volodymyr Pavlyshyn</div>
+    <h1>Build the graph with your agent</h1>
+    <p class="standfirst">A practical guide to writing your project&#39;s memory together with a coding agent: who writes what, how an agent adds a decision without owning it, and the three checks that catch its mistakes. The output is from tg 0.45.0 on a small shop project, shortened where you see <code>…</code>.</p>
+
+<h2>The split that works</h2>
+<p>Nobody enjoys writing documentation after the work is done, and an agent that has just done the work knows most of what should be written. So let it write. The trouble starts when the agent also decides: a Markdown file accepts &quot;decided by Dana&quot; from anyone.</p>
+<p>The split that works is simple.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>The agent</th>
+<th>A person</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Notices that a choice was made</td>
+<td>yes</td>
+<td>sometimes</td>
+</tr>
+<tr>
+<td>Drafts the section and its links</td>
+<td>yes</td>
+<td>reviews it</td>
+</tr>
+<tr>
+<td>Says where the reason came from</td>
+<td>quotes the session</td>
+<td>confirms it</td>
+</tr>
+<tr>
+<td>Decides</td>
+<td>never</td>
+<td>always</td>
+</tr>
+<tr>
+<td>Changes the vocabulary</td>
+<td>proposes</td>
+<td>approves the diff to <code>Types/</code></td>
+</tr>
+</tbody></table>
+<p>Typed Graph does not leave this split to good manners. The ontology says who may be at the end of a <code>decided_by</code> edge, the write commands refuse the rest, and the pull request waits for the person named.</p>
+<h2>Step 1: the agent learns your words</h2>
+<p>An agent should not invent a relation when the project already has a name for it. <code>tg ontology</code> prints every type and edge with a description, and the instructions that <code>tg init</code> installs tell the agent to read it once per session:</p>
+<pre>$ tg ontology
+Ontology from Types/: 4 schema files, 10 types, 21 edge types
+…
+  Decision  (Types/code-types.md)
+    A choice that was made, with its reason and the alternatives rejected. An ADR is one.
+    elements:
+      &lt;option&gt; — An alternative that was considered, and why it won or lost. …
+…
+  decided_by: Decision → Member  (Types/team-types.md)
+    Who made this decision, and in what role. An agent can propose; only people decide.
+  proposed_by: Decision|Requirement|Change → Member|TeamAgent  (Types/team-types.md)
+    Who first wrote this down, a person or an agent.</pre>
+<p>That one line, <code>decided_by: Decision → Member</code>, is the rule of this guide. An agent is a <code>TeamAgent</code>, so it cannot be the target.</p>
+<h2>Step 2: the agent proposes, with a diff first</h2>
+<p>Bob asks Claude to lower the free shipping threshold to 40 euros for a test. The code change is one line. The reason is in the chat and nowhere else, so the agent records it:</p>
+<pre>$ tg record Decision --file lat.md/product.md \
+    --title &quot;Free shipping from 40 euros&quot; \
+    --summary &quot;Orders with a net total of 40 euros or more ship free, for a test of eight weeks; the flat rate below stays 4.90 euros.&quot; \
+    --body &quot;Bob asked for the lower threshold in the session that changed shippingCost. Basket data for the test is not in the repository.&quot; \
+    --edge 'supersedes:: [[product#Free shipping from 50 euros]] {reason: &quot;test of a lower threshold&quot;}' \
+    --proposed-by &quot;[[agents#Claude]]&quot;
+base lat.md/product.md 72b0d3499a27…
++## Free shipping from 40 euros
++
++Orders with a net total of 40 euros or more ship free, for a test of eight weeks; the flat rate below stays 4.90 euros.
++
++- supersedes:: [[product#Free shipping from 50 euros]] {reason: &quot;test of a lower threshold&quot;}
++- proposed_by:: [[agents#Claude]]
++
++Bob asked for the lower threshold in the session that changed shippingCost. Basket data for the test is not in the repository.
++
+Dry run: nothing written. Apply with --write --base 72b0d3499a27…</pre>
+<p>Three things make this safe to hand to an agent:</p>
+<ul>
+<li><strong>Nothing is written without <code>--write</code></strong>, and <code>--write</code> needs the <code>--base</code> hash of the dry run. If the file changed in between, the write is refused.</li>
+<li><strong>It only adds lines.</strong> <code>tg record</code> adds a section and <code>tg link</code> adds one edge. Neither can delete or reword what a person wrote.</li>
+<li><strong>The whole project is checked with the new text in place</strong> before anything is written.</li>
+</ul>
+<p>Notice what a good proposal says: where the request came from, and what the agent does not know (&quot;basket data is not in the repository&quot;). A proposal that admits a gap is more useful to Dana than one that sounds sure.</p>
+<h2>Step 3: the checks catch the mistakes</h2>
+<p>Agents make three kinds of mistake when they write to a graph. Each has a check.</p>
+<p><strong>A relation that does not exist.</strong> The agent writes <code>motivates</code> where the project says <code>motivated_by</code>:</p>
+<pre>- lat.md/product.md:45: unknown-edge edge type 'motivates' is not in the ontology; did you mean 'motivated_by'?
+1 finding; nothing written.</pre>
+<p><strong>A decision in its own name.</strong> The agent writes itself as the decider:</p>
+<pre>- lat.md/product.md:45: wrong-target 'decided_by' ends at Member, not TeamAgent
+1 finding; nothing written.</pre>
+<p><strong>A decision in someone else&#39;s name.</strong> This one passes the ontology, because Dana is a <code>Member</code>. So the MCP server starts every write with <code>--no-decided-by</code>, and an agent that tries gets:</p>
+<pre>only people decide: an agent may not write decided_by; record who proposed it with proposed_by</pre>
+<p>An agent with a shell can still edit the file by hand. That is what the last check is for.</p>
+<h2>Step 4: a person decides, and the pull request holds them to it</h2>
+<p>After the agent&#39;s write, one query shows what is waiting:</p>
+<pre>$ tg cypher 'MATCH (d:Decision)-[:proposed_by]-&gt;(a:TeamAgent)
+             OPTIONAL MATCH (d)-[r:decided_by]-&gt;(p:Member)
+             WITH d, a, count(r) AS deciders WHERE deciders = 0
+             RETURN d.title AS waiting_for_a_person, a.title AS proposed_by'
+waiting_for_a_person        | proposed_by
+----------------------------+------------
+Free shipping from 40 euros | Claude</pre>
+<p>Dana reads the proposal, agrees, and adds her line. She can type it or use <code>tg link</code>:</p>
+<pre>$ tg link &quot;lat.md/product#Product decisions#Free shipping from 40 euros&quot; decided_by \
+    &quot;lat.md/people#People#Dana Okafor&quot; --props '{role: driver, date: 2026-12-26, assisted_by: &quot;Claude Code&quot;}'
++- decided_by:: [[lat.md/people#People#Dana Okafor]] {role: driver, date: &quot;2026-12-26&quot;, assisted_by: &quot;Claude Code&quot;}
+Dry run: nothing written. Apply with --write --base 89e3f8cd1cbd…</pre>
+<p><code>assisted_by</code> is disclosure as plain data: the decision is Dana&#39;s, and an agent helped draft it.</p>
+<p>Now suppose the line was not typed by Dana. Someone, or something, wrote it for her, and Bob approved the pull request:</p>
+<pre>$ tg review --since main --approvers bob
+lat.md/product.md:47  error decided-by-unapproved  …Free shipping from 40 euros is decided by Dana Okafor (@dana), who has not approved this change (approved by @bob)
+…
+Doc edges
+  + supersedes  …Free shipping from 40 euros → …Free shipping from 50 euros  lat.md/product.md:45
+  + proposed_by  …Free shipping from 40 euros → lat.md/agents#Agents#Claude  lat.md/product.md:46
+  + decided_by  …Free shipping from 40 euros → lat.md/people#People#Dana Okafor  lat.md/product.md:47
+
+Blocking: 1 error, 4 warnings since aed99de; 2 requirements with gaps in the project.</pre>
+<p>A <code>decided_by</code> that a diff adds must name someone who approved that diff. The GitHub Action passes the approvers in, and reruns when Dana approves:</p>
+<pre>$ tg review --since main --approvers dana
+…
+Nothing blocks, 4 warnings since aed99de; 2 requirements with gaps in the project.</pre>
+<h2>Make the agent&#39;s part routine</h2>
+<p>You do not have to ask for any of this each time.</p>
+<ul>
+<li><strong>Instructions.</strong> <code>tg init</code> writes a block into <code>CLAUDE.md</code>, <code>AGENTS.md</code> or your agent&#39;s rules file: search first, use the ontology&#39;s names, update the docs with the code, run the checks before finishing.</li>
+<li><strong>Skills.</strong> Eight skills cover the common jobs, among them <code>tg-docs</code> for writing typed sections, <code>tg-team</code> for routing a &quot;why&quot; question to the person who knows, and <code>tg-harvest</code> for turning past sessions into proposals.</li>
+<li><strong>MCP.</strong> <code>tg mcp --proposed-by &quot;[[agents#Claude]]&quot;</code> serves the write tools with the agent&#39;s name already on every proposal.</li>
+<li><strong>Hooks.</strong> For Claude Code, a hook runs the checks before the agent stops, so a broken link does not reach you.</li>
+</ul>
+<h2>Where the agent should not write</h2>
+<ul>
+<li><strong><code>Types/</code>.</strong> A new edge type changes what every section may say. Let the agent propose it, and review it like a schema migration.</li>
+<li><strong><code>people.md</code>.</strong> Who owns and who knows what is for the people in it to say.</li>
+<li><strong>A decision&#39;s outcome.</strong> <code>status: accepted</code> and <code>decided_by</code> are a person&#39;s lines.</li>
+</ul>
+<h2>What co-creation gives you</h2>
+<p>After a month the graph holds things nobody would have typed: the reason a threshold moved, the option that was tried and dropped, the name of the person who agreed. The agent wrote most of the words. People made every decision, and the pull request history proves it.</p>
+<h2>Try it</h2>
+<pre>tg init                                   # instructions, skills, hooks, MCP
+tg gen team-types.md &gt; Types/team-types.md
+tg record Decision --title &quot;…&quot; --summary &quot;…&quot; --proposed-by &quot;[[agents#Claude]]&quot;
+tg review --since main --approvers your-login</pre>
+<p>The shop project is built by <a href="https://github.com/Volland/typedgraph/blob/main/scripts/guide-project/make.sh"><code>scripts/guide-project/make.sh</code></a>. For the read side, see <a href="guide-shared-memory.html">One memory for your agents and your team</a>, and for the team ontology, <a href="blog-team-map.html">A team map in tg</a>.</p>
+
+    <div class="next">Related: <a href="guide-coding.html">A coding loop with tg →</a></div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Typed Graph · MIT · by Volodymyr Pavlyshyn. Not affiliated with Obsidian, LadybugDB or lat.md.</span>
+      <span><a href="docs.html">Docs</a> · <a href="guides.html">Guides</a> · <a href="blog.html">Blog</a> · <a href="https://github.com/Volland/typedgraph">GitHub</a> · <a href="https://bsky.app/profile/typedgraph.org" rel="me">Bluesky</a> · <a href="https://fosstodon.org/@vpavlyshyn" rel="me">Mastodon</a> · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="agb.html">AGB</a></span>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

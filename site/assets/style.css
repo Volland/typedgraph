@@ -774,3 +774,24 @@ footer .wrap {
 @media (max-width: 860px) {
   .loop { grid-template-columns: minmax(0, 1fr); gap: 18px; }
 }
+
+/* Home and guides: audience clusters, each a card with who it is for, what they get and where to start. */
+.clusters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.clusters .card { display: flex; flex-direction: column; }
+.clusters .who { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+.clusters h3 { font-size: 19px; margin: 6px 0 8px; }
+.clusters ul { margin: 12px 0 14px; padding-left: 18px; color: var(--muted); font-size: 15px; }
+.clusters li { margin: 4px 0; }
+.clusters pre { margin: 0 0 14px; font-size: 13px; }
+.clusters .go { margin: auto 0 0; font-size: 15px; font-weight: 600; }
+.clusters .go a { display: block; margin-top: 4px; }
+@media (max-width: 1040px) {
+  .clusters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .clusters { grid-template-columns: minmax(0, 1fr); }
+}

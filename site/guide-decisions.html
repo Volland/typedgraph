@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Decisions That Stay Decided</title>
+  <meta name="description" content="A practical guide to decisions in Typed Graph: write one in five minutes, keep the options that lost, supersede without losing history, name accepted conflicts with a deadline, and let only people decide.">
+  <meta property="og:title" content="Decisions that stay decided">
+  <meta property="og:description" content="A practical guide to decisions in Typed Graph: write one in five minutes, keep the options that lost, supersede without losing history, name accepted conflicts with a deadline, and let only people decide.">
+  <meta property="og:image" content="https://typedgraph.org/assets/og.png">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="assets/logo.svg" alt="">Typed Graph</a>
+      <nav class="nav">
+        <a href="./">Home</a>
+        <a href="agents.html">Agents</a>
+        <a href="obsidian.html">Obsidian</a>
+        <a href="teams.html">Teams</a>
+        <a href="docs.html">Docs</a>
+        <a href="demo.html">Demo</a>
+        <a href="guides.html" class="active">Guides</a>
+        <a href="ontologies.html">Ontologies</a>
+        <a href="blog.html">Blog</a>
+        <a href="https://github.com/Volland/typedgraph">GitHub</a>
+        <button class="theme-toggle" aria-label="Toggle theme">☾</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap post">
+    <div class="meta"><a href="guides.html">Guides</a> · 26 December 2026 · Volodymyr Pavlyshyn</div>
+    <h1>Decisions that stay decided</h1>
+    <p class="standfirst">A practical guide to keeping decisions in Typed Graph: how to write one in five minutes, how to record the options that lost, how to replace one without losing history, and how to name a conflict you accept for now. The output is from tg 0.45.0 on a small shop project.</p>
+
+<h2>Why decisions get made twice</h2>
+<p>A team decides something in a meeting or a chat. Three months later someone new, or an agent, meets the same question with none of the context, and decides again. Sometimes the answer is the same and an hour is lost. Sometimes it is different, and now the code holds both.</p>
+<p>Decision records were meant to stop this, and they often fail for two reasons. They are filed where nobody looks while coding, and nothing notices when the code stops following them. In Typed Graph a decision is a section with named links to its reasons, its people and its code, so it turns up when someone touches that code, and a check complains when the two part ways.</p>
+<h2>Write one in five minutes</h2>
+<p>A decision needs four things: what was decided, why, what lost, and who decided.</p>
+<pre>## Payments through a hosted page
+
+The customer types card details on the provider's page, so no card number reaches our servers.
+
+&lt;option id=&quot;hosted-page&quot; outcome=&quot;chosen&quot;&gt;
+
+Redirect to the provider's hosted checkout. We give up control of that page's design.
+
+&lt;/option&gt;
+
+&lt;option id=&quot;own-form&quot; outcome=&quot;rejected&quot;&gt;
+
+Our own card form with the provider's API. Full control, and a full PCI audit every year.
+
+&lt;/option&gt;
+
+- motivated_by:: [[constraints#No card numbers stored]] {weight: primary}
+- decided_by:: [[people#Alice Moreau]] {role: driver, date: 2026-09-10}
+- decided_by:: [[people#Dana Okafor]] {role: consulted, date: 2026-09-09}</pre>
+<ul>
+<li><strong>The first paragraph is the decision</strong>, in a sentence a stranger understands. Search results and <code>tg context</code> show this paragraph, so it has to stand alone.</li>
+<li><strong><code>&lt;option&gt;</code> blocks hold the alternatives.</strong> The ontology that <code>tg init</code> installs declares them for the <code>Decision</code> type, with an <code>outcome</code> of chosen, rejected or deferred.</li>
+<li><strong><code>motivated_by</code> names the reason</strong> as a link, not as prose. Here the reason is a constraint from outside.</li>
+<li><strong><code>decided_by</code> names people</strong>, each with a role and a date. It comes from the team ontology: <code>tg gen team-types.md &gt; Types/team-types.md</code>.</li>
+</ul>
+<p>If you start from an empty page, <code>tg record Decision --title … --summary …</code> prints the template for you.</p>
+<h2>The options that lost are the valuable part</h2>
+<p>The chosen option is visible in the code. The rejected ones are visible nowhere, and they are what the next person will propose. Because an option is an element with an <code>outcome</code>, you can ask for all of them:</p>
+<pre>$ tg cypher 'MATCH (d:Decision)-[:contains]-&gt;(o:Element {outcome: &quot;rejected&quot;})
+             RETURN d.title AS decision, o.id AS rejected, o.text AS why'
+decision                       | rejected    | why
+-------------------------------+-------------+------------------------------------------------------
+Discounts apply before tax     | after-tax   | Subtract the discount from the gross price. Simpler
+                               |             | to show, but the tax line no longer matches the tax owed.
+Payments through a hosted page | own-form    | Our own card form with the provider's API. Full
+                               |             | control, and a full PCI audit every year.
+Free shipping from 50 euros    | always-free | Free shipping on every order. It costs more than the
+                               |             | margin on baskets under 20 euros.</pre>
+<p>(The <code>why</code> column is wrapped here to fit the page.)</p>
+<p>An agent asked to &quot;just build our own card form&quot; finds this row through <code>tg search</code> or <code>tg context</code> before it writes any code. An option with an <code>id</code> is also a link target: <code>[[decisions#^own-form]]</code> works from another section or from a code comment.</p>
+<h2>Ask why, and ask who</h2>
+<pre>$ tg cypher 'MATCH (d:Decision)-[r]-&gt;(x) WHERE d.title = &quot;Free shipping from 50 euros&quot;
+             RETURN type(r) AS relation, x.title AS target, r.role AS role'
+relation     | target       | role
+-------------+--------------+-------
+contains     | threshold-50 | null
+contains     | always-free  | null
+contains     | threshold-30 | null
+motivated_by | Net total    | null
+decided_by   | Dana Okafor  | driver</pre>
+<pre>$ tg cypher 'MATCH (p:Member)-[:owns]-&gt;(d:Decision) RETURN p.title AS owner, collect(d.title) AS decisions'
+owner        | decisions
+-------------+-----------------------------------------------------------------
+Alice Moreau | [&quot;Discounts apply before tax&quot;,&quot;Payments through a hosted page&quot;]
+Dana Okafor  | [&quot;Free shipping from 50 euros&quot;,&quot;Guest checkout before accounts&quot;]</pre>
+<p>The second query is the one new teammates need: before changing something, who do I ask?</p>
+<h2>Change your mind without losing history</h2>
+<p>A decision that was right in October can be wrong in December. Do not edit the old one. Write a new one that supersedes it:</p>
+<pre>## Free shipping from 40 euros
+
+Orders with a net total of 40 euros or more ship free, for a test of eight weeks; the flat rate below stays 4.90 euros.
+
+- supersedes:: [[product#Free shipping from 50 euros]] {reason: &quot;test of a lower threshold&quot;}</pre>
+<p>The old decision stays as history, and the graph knows which one is current:</p>
+<pre>$ tg cypher 'MATCH (new:Decision)-[r:supersedes]-&gt;(old:Decision)
+             RETURN old.title AS was, new.title AS now, r.reason AS reason'
+was                         | now                         | reason
+----------------------------+-----------------------------+--------------------------
+Free shipping from 50 euros | Free shipping from 40 euros | test of a lower threshold</pre>
+<p>Code that still follows the old one is reported by <code>tg drift</code>:</p>
+<pre>src/shipping.ts:2  warning implements-superseded  src/shipping.ts#shippingCost implements …Free shipping from 50 euros, which Free shipping from 40 euros supersedes</pre>
+<h2>Name the conflict you accept</h2>
+<p>Real projects hold decisions that pull against each other. Guest checkout says no account is needed. The hosted payment page, for now, asks a guest to open a provider account. Pretending the conflict is not there helps nobody. Write it down as debt, with a ticket and a date:</p>
+<pre>$ tg link &quot;lat.md/product#Product decisions#Guest checkout before accounts&quot; contradicts \
+    &quot;lat.md/decisions#Decisions#Payments through a hosted page&quot; --negative \
+    --props '{reason: &quot;the hosted page asks a guest to open a provider account&quot;, ticket: &quot;SHOP-212&quot;, until: &quot;2027-Q1&quot;}'
++- -contradicts:: [[lat.md/decisions#Decisions#Payments through a hosted page]] {reason: &quot;the hosted page asks a guest to open a provider account&quot;, ticket: &quot;SHOP-212&quot;, until: &quot;2027-Q1&quot;}
+Dry run: nothing written. Apply with --write --base 809769ed92bd…</pre>
+<p>The leading minus means &quot;knowingly in conflict&quot;. Now the debt is a row in a table, not a memory:</p>
+<pre>$ tg cypher 'MATCH (a)-[r:contradicts]-&gt;(b)
+             RETURN a.title AS decision, b.title AS conflicts_with, r.ticket AS ticket, r.until AS until'
+decision                       | conflicts_with                 | ticket   | until
+-------------------------------+--------------------------------+----------+--------
+Guest checkout before accounts | Payments through a hosted page | SHOP-212 | 2027-Q1</pre>
+<p>And a deadline someone wrote down is a promise. When the quarter ends, drift stops warning and fails:</p>
+<pre>$ tg drift --as-of 2027-04-02
+lat.md/product.md:40  error contradiction-expired  the contradiction with …Payments through a hosted page (SHOP-212) was due to be gone by 2027-Q1, which ended 2027-03-31
+…
+1 error, 2 warnings: 4 implements edges, 3 doc links and 1 deadline checked.</pre>
+<p>Then you either fix the conflict or move the date in a pull request, where the team sees you doing it.</p>
+<h2>Who may decide</h2>
+<p>An agent can draft every line above. It cannot be the decider: the ontology ends <code>decided_by</code> at a <code>Member</code>, and <code>tg review</code> blocks a pull request that records a decision in the name of someone who has not approved it.</p>
+<pre>$ tg review --since main --approvers bob
+lat.md/product.md:47  error decided-by-unapproved  …Free shipping from 40 euros is decided by Dana Okafor (@dana), who has not approved this change (approved by @bob)</pre>
+<p>A decision an agent proposed and nobody took is not lost. It is listed as <em>proposed, not decided</em> in the review, and one query finds all of them. <a href="guide-co-create.html">Build the graph with your agent</a> walks through it.</p>
+<h2>Habits that make it work</h2>
+<ul>
+<li><strong>One decision per section.</strong> If the title needs &quot;and&quot;, it is two.</li>
+<li><strong>Decide in the pull request that changes the code.</strong> The diff then holds the reason and the change together, and the review comment shows both.</li>
+<li><strong>Record the small ones.</strong> &quot;We use whole percent points for discounts&quot; takes two minutes and saves an argument.</li>
+<li><strong>Harvest the ones made in chat.</strong> <code>tg harvest</code> lists decisions made in agent sessions that no section records yet, each with its quote. See <a href="blog-session-harvest.html">Sessions are evidence</a>.</li>
+<li><strong>Read the list of debt once a month.</strong> It is one query.</li>
+</ul>
+<h2>If you already have ADRs</h2>
+<p>Keep them. <code>tg init --spec adr</code> reads MADR, Nygard and log4brains records in <code>docs/adr/</code>, and code points at one with <code>// @<span></span>tg: implements:: [[adr:0003]]</code>. Typed sections in <code>lat.md/</code> and ADR files work in the same graph, so you can start with the decisions that hurt and leave the rest where they are.</p>
+<h2>Try it</h2>
+<pre>tg init                                    # installs the Decision type and its template
+tg gen team-types.md &gt; Types/team-types.md # people, decided_by, proposed_by
+tg record Decision --title &quot;…&quot; --summary &quot;…&quot;
+tg drift                                   # superseded decisions and expired debt</pre>
+<p>The shop project is built by <a href="https://github.com/Volland/typedgraph/blob/main/scripts/guide-project/make.sh"><code>scripts/guide-project/make.sh</code></a>. For decisions about the product rather than the code, read <a href="guide-product.html">Product decisions next to the code</a>.</p>
+
+    <div class="next">Related: <a href="guide-product.html">Product decisions next to the code →</a></div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Typed Graph · MIT · by Volodymyr Pavlyshyn. Not affiliated with Obsidian, LadybugDB or lat.md.</span>
+      <span><a href="docs.html">Docs</a> · <a href="guides.html">Guides</a> · <a href="blog.html">Blog</a> · <a href="https://github.com/Volland/typedgraph">GitHub</a> · <a href="https://bsky.app/profile/typedgraph.org" rel="me">Bluesky</a> · <a href="https://fosstodon.org/@vpavlyshyn" rel="me">Mastodon</a> · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="agb.html">AGB</a></span>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>
