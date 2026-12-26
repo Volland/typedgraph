@@ -4,6 +4,10 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ## Unreleased
 
+## 0.47.0 — 2026-12-26
+
+`tg` can now create and refresh dashboard drawings without an editor.
+
 ### Added
 
 - **`tg dashboard`.** Creates or refreshes an Excalidraw dashboard drawing from a query, the same drawing the Vaultdraw extension makes: a summary first, written with `--write`.
