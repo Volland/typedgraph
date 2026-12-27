@@ -44,6 +44,10 @@ interface Pending {
  * at it with `declared_by`. Node ids are `type:Name`, `edge:name`, `file:path` and,
  * below types and edge types, `/property:p`, `/rule:e`, `/element:tag`,
  * `/attribute:a` and `/section:heading`.
+ *
+ * `openEdges` alone says what a type inherits too: a subtype of a type with an
+ * edges list is as closed as its parent. Every edge is `literal`, so the
+ * ontology's own inverse and symmetric names never rewrite the schema graph.
  */
 // @tg: implements:: [[openspec:schema-graph#Schema graph from the ontology]]
 export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Graph {
@@ -111,7 +115,7 @@ export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Grap
       declared: true,
       builtin: BUILTIN_TYPES.has(t.type),
       abstract: t.abstract === true,
-      openEdges: t.edges === null,
+      openEdges: (set.schemas.get(t.type) ?? t).edges === null,
       aliases: t.aliases?.length ? t.aliases : null,
       template: t.template,
       ids: t.ids.length ? t.ids.map((r) => r.kind) : null,
@@ -191,7 +195,21 @@ export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Grap
   const graph = new Graph((l) => (nodes.has(l) ? l : null));
   graph.setTypeHierarchy(new Map(SCHEMA_LABELS.map((l) => [l, [SCHEMA_DECLARATION]])));
   for (const n of nodes.values()) graph.upsertNote({ path: n.id, text: '', frontmatter: n.props, edges: n.edges });
+  for (const e of graph.edges()) e.literal = true;
   return graph;
+}
+
+/**
+ * The file a host opens for a node: the node's own path, and for a node of the schema graph the schema note that
+ * declares it. Null for a stub and for a declaration no note holds (a built-in or undeclared name), where opening the
+ * node id would create or miss a file.
+ */
+// @tg: implements:: [[openspec:schema-graph#Opening a schema node]]
+export function notePathOf(n: GraphNode): string | null {
+  const own = (key: 'note' | 'file') => (typeof n.props[key] === 'string' ? (n.props[key] as string) : null);
+  if (/^(type|edge):/.test(n.id) && n.labels.includes(SCHEMA_DECLARATION)) return own('note');
+  if (n.id.startsWith('file:') && n.labels.includes(SCHEMA_FILE)) return own('file');
+  return n.stub ? null : n.id;
 }
 
 export interface JoinOptions {
@@ -202,8 +220,9 @@ export interface JoinOptions {
 /**
  * A view of a data graph joined with its schema graph: every node and edge of
  * both, plus an `instance_of` edge from each data node to the `SchemaType` of
- * every label it carries (including `Section`, `CodeFile` and `CodeSymbol`), with
- * `inferred: true` when the label comes from a supertype. The data graph wins a
+ * every label it carries that the schema graph has (a declared type, a name a
+ * declaration uses, `Section`, `CodeFile` or `CodeSymbol`), with `inferred: true`
+ * when the label comes from a supertype. A label the ontology never names gets none. The data graph wins a
  * node id that both have; neither graph is changed.
  */
 // @tg: implements:: [[openspec:schema-graph#Joined with the data]]
@@ -227,7 +246,7 @@ class JoinedView implements GraphView {
       for (const label of n.labels) {
         const target = schemaTypeId(label);
         if (!schema.node(target) || data.node(target)) continue;
-        const e: GraphEdge = { id: `${INSTANCE_OF}:${n.id}->${target}`, type: INSTANCE_OF, sign: 1, source: n.id, target, props: { inferred: written ? !written.has(label) : false }, heading: null, line: 0 };
+        const e: GraphEdge = { id: `${INSTANCE_OF}:${n.id}->${target}`, type: INSTANCE_OF, sign: 1, source: n.id, target, props: { inferred: written ? !written.has(label) : false }, heading: null, line: 0, literal: true };
         this.instanceEdges.set(e.id, e);
         this.instanceOut.set(n.id, [...(this.instanceOut.get(n.id) ?? []), e]);
         this.instanceIn.set(target, [...(this.instanceIn.get(target) ?? []), e]);

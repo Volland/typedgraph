@@ -23,8 +23,8 @@ export interface SessionView {
  */
 // @tg: implements:: [[vscode#Graph webview]] {since: "2026-10-04"}
 // @lat: [[vscode#Graph webview]]
-// @tg: implements:: [[openspec:vscode-extension#Graph webview]]
-// @tg: implements:: [[openspec:vscode-extension#Whole project graph]]
+// @tg: implements:: [[openspec:vscode-extension#Graph webview]] {reviewed: "fp:74646f39eb62"}
+// @tg: implements:: [[openspec:vscode-extension#Whole project graph]] {reviewed: "fp:74646f39eb62"}
 export class GraphSession {
   private readonly expanded = new Set<string>();
   private current: string | null = null;

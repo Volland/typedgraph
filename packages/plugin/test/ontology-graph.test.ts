@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathResolver, splitFrontmatter } from '@typedgraph/core';
+import { nodeElement } from '@typedgraph/graph-ui';
 import type { App } from 'obsidian';
 import { expect, it, vi } from 'vitest';
 import { parse as parseYaml } from 'yaml';
@@ -53,6 +54,10 @@ it('queries the vault ontology as a graph, alone or joined with the notes', asyn
   // Without the ontology, the schema graph is not there.
   expect(rows('MATCH (t:SchemaType) RETURN count(t)', 'off')).toEqual([[0]]);
   expect(index.queryGraph('join').node('type:Engineer')?.labels).toContain('SchemaDeclaration');
+  // A double-click opens the schema note; a built-in type has none, so nothing is opened or created.
+  const element = (id: string) => nodeElement(index.queryGraph('only').node(id)!);
+  expect(element('type:Engineer').path).toMatch(/^Types\/.+\.md$/);
+  expect(element('type:Section').path).toBeNull();
   index.destroy();
   vi.unstubAllGlobals();
 });

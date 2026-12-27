@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
-import { BuiltinEngine, Graph, joinSchemaGraph, readSchemaNote, schemaGraph, schemaSetFromNotes, splitFrontmatter, validateSchemas, type GraphView, type SchemaSet } from '../src/index.js';
+import { BuiltinEngine, Graph, joinSchemaGraph, notePathOf, readSchemaNote, schemaGraph, schemaSetFromNotes, splitFrontmatter, validateSchemas, type GraphView, type SchemaSet } from '../src/index.js';
 
 const GALLERY = join(__dirname, '../../../ontologies');
 const META = join(GALLERY, 'schema/Types/schema-types.md');
@@ -136,5 +136,73 @@ describe('schema graph', () => {
     expect(joined.size.edges).toBe([...joined.edges()].length);
     expect(joined.size.nodes).toBe([...joined.nodes()].length);
     expect(joined.inEdges('type:Person').filter((e) => e.type === 'instance_of').map((e) => e.source)).toEqual(['Ada']);
+  });
+});
+
+describe('schema graph beside the ontology it describes', () => {
+  // `contains` and `has_property` reuse names of the schema graph as an inverse and a symmetric type.
+  const CLASH = {
+    'Types/clash.md': `
+schemas:
+  Party: {edges: [includes], properties: {name: text}}
+  Person:
+    is: Party
+    sections: {Background: {required: true}}
+  Note: {}
+edgeTypes:
+  includes: {inverseEdge: subtype_of}
+  contains: {inverseEdge: has_section}
+  has_property: {inverseEdge: has_property}
+`,
+  };
+
+  // @lat: [[tests/tg-ontology#Ontology as a graph#Inherited edges list closes a type]]
+  // @tg: verifies:: [[openspec:schema-graph#Schema graph from the ontology#Closed by a supertype]]
+  it('says a type is closed when a supertype declares the edges list', () => {
+    const g = schemaGraph(setOf(CLASH));
+    expect(rows(g, 'MATCH (t:SchemaType) WHERE t.declared RETURN t.name, t.openEdges ORDER BY t.name')).toEqual([
+      ['Note', true],
+      ['Party', false],
+      ['Person', false],
+    ]);
+  });
+
+  // @lat: [[tests/tg-ontology#Ontology as a graph#Schema edge names are literal]]
+  // @tg: verifies:: [[openspec:schema-graph#Edge names of the schema graph are literal#A name the schema graph also uses]]
+  it('reads schema edges as written whatever the ontology declares inverse or symmetric', () => {
+    const set = setOf(CLASH);
+    const data = new Graph((l) => l);
+    data.upsertNote({ path: 'A', text: 'has_section:: [[B]]', frontmatter: { type: 'Person' } });
+    data.upsertNote({ path: 'B', text: '', frontmatter: { type: 'Note' } });
+    for (const view of [schemaGraph(set), joinSchemaGraph(data, schemaGraph(set))]) {
+      const q = (query: string) => new BuiltinEngine(view, () => ({ schemas: set })).run(query).rows;
+      expect(q('MATCH (t:SchemaType)-[r:has_section]->(s:SchemaSection) RETURN t.name, type(r), s.name')).toEqual([['Person', 'has_section', 'Background']]);
+      expect(q('MATCH (a:SchemaType)-[:subtype_of]->(b:SchemaType) RETURN a.name, b.name')).toEqual([['Person', 'Party']]);
+      expect(q('MATCH (a:SchemaProperty)-[:has_property]->(b) RETURN count(b)')).toEqual([[0]]);
+      expect(q('MATCH (:SchemaType)<-[:contains]-(x:SchemaSection) RETURN count(x)')).toEqual([[0]]);
+    }
+    // The data half keeps the ontology's meaning.
+    const joined = new BuiltinEngine(joinSchemaGraph(data, schemaGraph(set)), () => ({ schemas: set }));
+    expect(joined.run("MATCH (b)-[:contains]->(a) WHERE a.type = 'Person' RETURN b.type").rows).toEqual([['Note']]);
+  });
+
+  // @lat: [[tests/tg-ontology#Ontology as a graph#Undeclared type has no instance_of]]
+  // @tg: verifies:: [[openspec:schema-graph#Joined with the data#A type nothing declares]]
+  it('gives no instance_of for a label the ontology never names', () => {
+    const data = new Graph((l) => l);
+    data.upsertNote({ path: 'G', text: '', frontmatter: { type: 'Ghost' } });
+    const view = joinSchemaGraph(data, schemaGraph(setOf(CLASH)));
+    expect(rows(view, 'MATCH (n:Ghost) OPTIONAL MATCH (n)-[:instance_of]->(t) RETURN count(n), count(t)')).toEqual([[1, 0]]);
+  });
+
+  // @lat: [[tests/tg-ontology#Ontology as a graph#Opening a schema node]]
+  // @tg: verifies:: [[openspec:schema-graph#Opening a schema node#Declared and built-in types]]
+  it('opens a schema node at its schema note, or nowhere', () => {
+    const g = schemaGraph(setOf(SAMPLE));
+    const open = (id: string) => notePathOf(g.node(id)!);
+    expect(['type:Person', 'edge:employs', 'type:Person/property:born', 'file:Types/sample.md'].map(open)).toEqual(Array(4).fill('Types/sample.md'));
+    expect(['type:Section', 'type:Robot'].map(open)).toEqual([null, null]);
+    expect(notePathOf({ id: 'a.md', labels: ['SchemaType'], props: {}, stub: false })).toBe('a.md');
+    expect(notePathOf({ id: 'Missing', labels: [], props: {}, stub: true })).toBeNull();
   });
 });

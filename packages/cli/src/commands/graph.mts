@@ -92,7 +92,7 @@ export const cypher = command({
     // With --ontology the schema graph joins in, with an instance_of edge from each typed node to its type.
     const ontology = flags.get('ontology') === true;
     // Behind a role the graph itself is limited, so counts and conditions do not read hidden values either.
-    // @tg: implements:: [[openspec:tg-agent-integration#Role graph queries]]
+    // @tg: implements:: [[openspec:tg-agent-integration#Role graph queries]] {reviewed: "fp:f590c74031b8"}
     if (ctx.role) {
       const { lens } = ctx.role.current();
       return runQuery(ctx, ontology ? joinForRole(lens, schemas) : lens.limited(), query, schemas);

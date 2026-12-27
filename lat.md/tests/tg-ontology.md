@@ -135,6 +135,26 @@ The ontology is queried as a graph, alone or joined with the docs, as [[schema-g
 
 `tg cypher --ontology` takes each typed section to its declared `SchemaType` through `instance_of` and checks a written edge against the edge type's `edge_from`; without the flag there are no schema nodes.
 
+### Query without schema notes
+
+With no schema notes, `tg ontology cypher` exits 2 with the message of `tg cypher`, and with `--ignore missing-ontology` it returns the built-in types in the `--json` layout asked for.
+
+### Inherited edges list closes a type
+
+A type with no `edges` list of its own whose supertype has one reports `openEdges: false`.
+
+### Schema edge names are literal
+
+An ontology that declares schema graph names as inverse or symmetric names leaves the schema edges as written, alone and joined, while its data edges keep their declared meaning.
+
+### Undeclared type has no instance_of
+
+A note typed with a name no declaration has or uses keeps its label and gets no `instance_of` edge.
+
+### Opening a schema node
+
+A declared schema node opens its schema note; a built-in or undeclared name opens nothing.
+
 ## Ontology-aware guidance
 
 The instructions, skills and OpenSpec guidance teach the ontology.

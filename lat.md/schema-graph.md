@@ -22,7 +22,7 @@ Every name starts with `Schema`, following the gallery's rule of specific names.
 
 [[packages/core/src/schema/schema-graph.ts#schemaGraph]] builds the graph from a `SchemaSet`, as a `Graph` with the schema ontology's type hierarchy, so it validates like any vault.
 
-Ids are opaque and readable: `type:Decision`, `edge:motivated_by`, `file:Types/code-types.md`, and below the first two `/property:status`, `/rule:motivated_by`, `/element:option`, `/attribute:outcome` and `/section:Context`. A type node holds only what `SchemaSet.declared` gives it. What it inherits is reached through `subtype_of`, as in `(t)-[:subtype_of*0..]->()-[:has_property]->(p)`, so the graph has one node per declaration and no copies. A type name that a declaration uses but no note declares still gets a node, with `declared: false`. The built-in `Section`, `CodeFile` and `CodeSymbol` are always present with `builtin: true`, so every node of a joined graph has a type to point at. An inverse name gets a `SchemaEdgeType` node of its own, with `inverse: true`, its ends swapped and `inverse_of` to the declared edge type. A symmetric edge type points `inverse_of` at itself. Every declared type and edge type, and every inverse name, has `declared_by` to the `SchemaFile` of the note that declares it; built-in and undeclared names have none. The edge is not called `defined_by`, because the OKF ontology already declares that name for Metric to Term and gallery ontologies must compose. Property values and defaults are text: strings as written, anything else as JSON. A test builds the schema graph of every gallery ontology, and of the schema ontology itself, and validates each against the schema ontology.
+Ids are opaque and readable: `type:Decision`, `edge:motivated_by`, `file:Types/code-types.md`, and below the first two `/property:status`, `/rule:motivated_by`, `/element:option`, `/attribute:outcome` and `/section:Context`. A type node holds only what `SchemaSet.declared` gives it. What it inherits is reached through `subtype_of`, as in `(t)-[:subtype_of*0..]->()-[:has_property]->(p)`, so the graph has one node per declaration and no copies. The exception is `openEdges`: it says whether notes of the type may write any edge, so an inherited edges list closes it. A type name that a declaration uses but no note declares still gets a node, with `declared: false`. The built-in `Section`, `CodeFile` and `CodeSymbol` are always present with `builtin: true`, so every node of a joined graph has a type to point at. An inverse name gets a `SchemaEdgeType` node of its own, with `inverse: true`, its ends swapped and `inverse_of` to the declared edge type. A symmetric edge type points `inverse_of` at itself. Every declared type and edge type, and every inverse name, has `declared_by` to the `SchemaFile` of the note that declares it; built-in and undeclared names have none. The edge is not called `defined_by`, because the OKF ontology already declares that name for Metric to Term and gallery ontologies must compose. Property values and defaults are text: strings as written, anything else as JSON. A test builds the schema graph of every gallery ontology, and of the schema ontology itself, and validates each against the schema ontology.
 
 - motivated_by:: [[graph-model#Inverse edges]] {weight: secondary, note: "every name an edge line may carry is a SchemaEdgeType"}
 
@@ -32,7 +32,7 @@ The schema graph joins a data graph as a read-only view ([[packages/core/src/sch
 
 <option id="view" outcome="chosen">
 
-A `GraphView` overlays both graphs and adds an `instance_of` edge from each data node to the `SchemaType` of every label it carries. The edge is `inferred: true` when the label comes from a supertype rather than from the written type. Labels already include supertypes, so this needs no extra rule. Every host that has a `Graph` and a `SchemaSet` gets the same join through [[packages/core/src/schema/schema-graph.ts#queryView]], and the engine's canonical view of inverse edges works on it unchanged.
+A `GraphView` overlays both graphs and adds an `instance_of` edge from each data node to the `SchemaType` of every label it carries that the schema graph has; a type written in a note that the ontology never names has no node and gets no edge. The edge is `inferred: true` when the label comes from a supertype rather than from the written type. Labels already include supertypes, so this needs no extra rule. Every host that has a `Graph` and a `SchemaSet` gets the same join through [[packages/core/src/schema/schema-graph.ts#queryView]], and the engine's canonical view of inverse edges rewrites only the data half: schema edges and `instance_of` are `literal`, so an ontology that declares `has_section` as an inverse name does not turn its own schema graph around.
 
 </option>
 
@@ -52,6 +52,18 @@ Off by default, the data graph and its queries are exactly what they were. A dat
 
 - motivated_by:: [[architecture#Source of truth]] {weight: primary, note: "the schema graph is derived from the schema notes on every query"}
 - motivated_by:: [[architecture#Inferred supertype labels]] {weight: secondary, note: "instance_of follows the labels, inferred for supertypes"}
+
+## Behind a role
+
+A join behind a role is built from the role-limited graph ([[cli#Roles#Limited graph for queries]]), so it reaches no node the role does not.
+
+The schema half is what `tg ontology` already lists to a role: every declaration, with links in its texts redacted and no template links. `instance_of` from a hidden node follows its labels, which the limited graph keeps. `tg ontology cypher` does not declare `supportsRole`, so it is refused, and the role server's `tg_cypher` has no `ontology` argument: a tool added to a role stays out until someone decides how the role limits it. The Obsidian Graph view applies the chosen role to what it draws, and since a role selects vault notes only, it hides every schema node.
+
+- motivated_by:: [[cli#Roles#Allowed tools are listed]] {weight: primary}
+
+## Opening a node
+
+A schema node's id is not a path, so hosts open [[packages/core/src/schema/schema-graph.ts#notePathOf]]: the schema note that declares it, or nothing for a built-in or undeclared name. Without it a double-click made Obsidian create a note named after the id.
 
 ## Hosts
 

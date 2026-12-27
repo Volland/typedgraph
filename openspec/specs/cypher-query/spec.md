@@ -89,7 +89,7 @@ The system SHALL abort a query that runs longer than the timeout its host config
 - **THEN** it stops and fails with kind `timeout` instead of returning partial rows
 
 ### Requirement: Inverse and symmetric patterns
-When the engine is given a schema set, it SHALL query the canonical edge view. A relationship pattern with an inverse name SHALL match the declared edge type in the opposite direction, and a directed pattern with a symmetric edge type SHALL match its edges in both directions. `type(r)` SHALL return the declared type. Without a schema set, queries SHALL behave as before.
+When the engine is given a schema set, it SHALL query the canonical edge view. A relationship pattern with an inverse name SHALL match the declared edge type in the opposite direction, and a directed pattern with a symmetric edge type SHALL match its edges in both directions. `type(r)` SHALL return the declared type. Without a schema set, queries SHALL behave as before. Edges of the ontology's own graph SHALL be matched as written (see [[openspec:schema-graph#Edge names of the schema graph are literal]]).
 
 #### Scenario: Inverse name in a pattern
 - **WHEN** Acme writes `hasEmployee:: [[Ada]]` and the query is `MATCH (p)-[:worksAt]->(c) RETURN p.title, c.title`
