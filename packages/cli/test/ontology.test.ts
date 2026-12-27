@@ -475,3 +475,19 @@ it('joins the ontology with the docs in tg cypher --ontology', async () => {
   // Without the flag the schema graph is not there.
   expect(rows((await tg(dir, ['cypher', '--json', 'MATCH (t:SchemaType) RETURN count(t)'])).out)).toEqual([[0]]);
 });
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology as a graph#Query without schema notes]] {level: unit}
+// @lat: [[tests/tg-ontology#Ontology as a graph#Query without schema notes]]
+// @tg: verifies:: [[openspec:schema-graph#Querying the ontology from the CLI#No schema notes]]
+it('runs tg ontology cypher without schema notes as tg cypher does', async () => {
+  const dir = project(bareDecisions(''));
+  const q = 'MATCH (t:SchemaType) RETURN t.name ORDER BY t.name';
+  const r = await tgSplit(dir, ['ontology', 'cypher', '--json', q]);
+  expect([r.code, r.out, r.err]).toEqual([2, '', `${NO_ONTOLOGY}\n`]);
+  expect((await tgSplit(dir, ['cypher', q])).err).toBe(r.err);
+  const ignored = await tgSplit(dir, ['ontology', 'cypher', '--ignore', 'missing-ontology', '--json', q]);
+  expect([ignored.code, rows(ignored.out)]).toEqual([0, [['CodeFile'], ['CodeSymbol'], ['Section']]]);
+  // --json takes a layout, as on every other command.
+  const pretty = await tg(dir, ['ontology', 'cypher', '--ignore', 'missing-ontology', '--json=pretty', q]);
+  expect(pretty.out).toContain('\n  "columns"');
+});

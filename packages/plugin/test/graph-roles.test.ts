@@ -323,3 +323,23 @@ describe('roles that cannot be used', () => {
     expect(roles.apply({ nodes: [], edges: [] }, null).reason).toBe('broken file');
   });
 });
+
+describe('a role over the ontology graph', () => {
+  // @lat: [[tests/graph-query-block#Role over the ontology graph]]
+  it('keeps only what the role sees of the notes, and no schema node', async () => {
+    const graph = new Graph((link) => `${link.replace(/\.md$/, '')}.md`);
+    for (const [path, [type, text]] of Object.entries(NOTES)) graph.upsertNote({ path, text, frontmatter: { type } });
+    const schemas = core.schemasFromGraph(graph, 'Types/');
+    const view = core.joinSchemaGraph(graph, core.schemaGraph(schemas));
+    const elements: GraphElements = {
+      nodes: [...view.nodes()].map((n) => ({ id: n.id, label: n.id, labels: n.labels, stub: n.stub, path: n.id, props: n.props })),
+      edges: [...view.edges()].map((e) => ({ id: e.id, source: e.source, target: e.target, type: e.type, sign: e.sign })),
+    };
+    const roles = new ViewRoles({ graph: () => graph, schemas: () => schemas, roles: () => ({ roles: { security: SECURITY }, errors: new Map(), error: null }) });
+    roles.chosen = 'security';
+    const kept = roles.apply(elements, null).elements;
+    expect(kept.nodes.map((n) => n.id).sort()).toEqual(['Limit.md', 'Login.md']);
+    expect(kept.edges.map((e) => e.type)).not.toContain('instance_of');
+    expect(roles.sees('type:Decision')).toBe(false);
+  });
+});

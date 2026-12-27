@@ -552,3 +552,54 @@ describe('leaks', () => {
     if (outside === 'title' && !excluded) expect(all).toContain('Hidden Decision: Zebratitle tokens');
   });
 });
+
+describe('the ontology behind a role', () => {
+  // Decision is a kind of Record, so a join has an inferred instance_of to check.
+  const types = TYPES.replace('  Decision:\n', '  Record: {}\n  Decision:\n    is: Record\n');
+  const DUMP = ['MATCH (n) RETURN n', 'MATCH (a)-[r]->(b) RETURN a, r, b', 'MATCH (n) RETURN properties(n)'];
+  const joined = async (root: string, scope: RoleScope | undefined, query: string) => {
+    const r = await tg(root, ['cypher', '--ontology', '--json', query], scope ? { role: scope } : {});
+    expect([r.code, r.err], query).toEqual([0, '']);
+    return { text: r.out, rows: (JSON.parse(r.out) as { rows: unknown[][] }).rows };
+  };
+  const INSTANCES = "MATCH (n)-[i:instance_of]->(t:SchemaType) WHERE t.name IN ['Decision', 'Record'] RETURN t.name, i.inferred, n.title, n.hidden ORDER BY t.name";
+
+  // @lat: [[tests/tg-roles#Role results#Ontology join behind a role]]
+  // @tg: verifies:: [[openspec:schema-graph#Joined behind a role#Hidden nodes stay hidden]] {level: integration}
+  it.each(['silent', 'marker'] as const)('joins the ontology to the limited graph only, with outside %s', async (outside) => {
+    const root = project(role({ outside, exclude: { types: ['Decision'] } }), { 'Types/types.md': types });
+    const scope = servedRole(root, 'reviewer');
+    // Without the role the join does reach what the role hides, so finding none of it below means something.
+    expect((await joined(root, undefined, DUMP[0]!)).text).toMatch(/zebratext/i);
+    for (const query of DUMP) expect((await joined(root, scope, query)).text, query).not.toMatch(/zebratext|zebraticket|zebrareason|quagga/i);
+    const instances = (await joined(root, scope, INSTANCES)).rows;
+    if (outside === 'silent') expect(instances).toEqual([]);
+    else {
+      // A marker keeps its labels, so its instance_of says no more than they do.
+      expect(instances.length).toBeGreaterThan(0);
+      for (const [name, inferred, title, hidden] of instances) expect([name, inferred, title, hidden]).toEqual([name, name === 'Record', null, true]);
+    }
+    // The schema half is what `tg ontology` lists to a role: redacted texts and no template link.
+    const decision = (await joined(root, scope, "MATCH (t:SchemaType {name: 'Decision'}) RETURN t.description, t.template")).rows;
+    expect(decision[0]![1]).toBeNull();
+    expect(decision[0]![0]).toContain('A choice, as in');
+    expect(decision[0]![0]).not.toMatch(/zebra/i);
+  });
+
+  // @lat: [[tests/tg-roles#Role results#No ontology query behind a role]]
+  // @tg: verifies:: [[openspec:schema-graph#Joined behind a role#No way around the role]] {level: integration}
+  it('refuses tg ontology cypher and gives the role server no ontology argument', async () => {
+    const root = project();
+    const scope = servedRole(root, 'reviewer');
+    for (const args of [['ontology', 'cypher', 'MATCH (n) RETURN n'], ['schema', 'cypher', 'MATCH (n) RETURN n']]) {
+      const r = await tg(root, args, { role: scope });
+      expect([r.code, r.out], args.join(' ')).toEqual([2, '']);
+      expect(r.err).toContain('cannot run behind the role "reviewer"');
+    }
+    const { client, call } = await connect(root, scope);
+    const cypher = (await client.listTools()).tools.find((t) => t.name === 'tg_cypher')!;
+    expect(Object.keys(cypher.inputSchema.properties ?? {})).toEqual(['query']);
+    const r = await call('tg_cypher', { query: 'MATCH (t:SchemaType) RETURN count(t)', ontology: 'only' });
+    expect((JSON.parse(r.text) as { rows: unknown[][] }).rows).toEqual([[0]]);
+  });
+});

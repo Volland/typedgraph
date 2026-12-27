@@ -517,7 +517,7 @@ function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded,
 }
 
 // "Ontology" and "schema" mean the same thing here, so `tg schema` is an alias of `tg ontology`.
-// @tg: implements:: [[openspec:tg-cli#Schema is an alias of ontology]] {since: "2026-12-11"}
+// @tg: implements:: [[openspec:tg-cli#Schema is an alias of ontology]] {since: "2026-12-11", reviewed: "fp:7d8d0848d97f"}
 // @lat: [[cli#Code ontology#Ontology command#Schema is ontology]]
 export const ontology = command({
   name: 'ontology',

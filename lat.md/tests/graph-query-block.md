@@ -74,3 +74,7 @@ The `ontology` header option reads `off`, `join` or `only` in any case, reports 
 ## Ontology graph in the vault index
 
 On the example vault, `VaultIndex.run` with `only` finds `Engineer` a subtype of `Person`. With `join` it gives each `Paper` note `instance_of` to `Paper`, and, marked inferred, to `Work`. With `off` there are no schema nodes.
+
+## Role over the ontology graph
+
+With a role chosen, the Graph view's filter keeps only the notes the role sees of a joined view, and no schema node or `instance_of` edge.

@@ -1,4 +1,4 @@
-import { CypherError, mergeSchemas, type GraphView as GraphViewData, type OntologyMode, type SchemaSet, type TypeSchema } from '@typedgraph/core';
+import { CypherError, mergeSchemas, notePathOf, type GraphView as GraphViewData, type OntologyMode, type SchemaSet, type TypeSchema } from '@typedgraph/core';
 import { applyFilters, collapseTargets, schemaInfo, isEmptyValue, nodeElement, removalTargets, typesOf, ViewFilters } from '@typedgraph/graph-ui';
 import { ItemView, Notice, Scope, TFile, setIcon, type WorkspaceLeaf } from 'obsidian';
 import type ObsigraphPlugin from '../main';
@@ -34,10 +34,10 @@ const MIN_DETAILS_WIDTH = 160;
  */
 // @tg: implements:: [[visualization#Surfaces]] {since: "2026-10-03"}
 // @lat: [[visualization#Surfaces]]
-// @tg: implements:: [[openspec:code-layer#Visible on demand]]
-// @tg: implements:: [[openspec:graph-view#Graph view leaf]]
-// @tg: implements:: [[visualization#Active note in queries]]
-// @tg: implements:: [[openspec:graph-view#Active file query parameter]]
+// @tg: implements:: [[openspec:code-layer#Visible on demand]] {reviewed: "fp:40b6507f6299"}
+// @tg: implements:: [[openspec:graph-view#Graph view leaf]] {reviewed: "fp:40b6507f6299"}
+// @tg: implements:: [[visualization#Active note in queries]] {reviewed: "fp:40b6507f6299"}
+// @tg: implements:: [[openspec:graph-view#Active file query parameter]] {reviewed: "fp:40b6507f6299"}
 export class GraphView extends ItemView {
   private renderer: GraphRenderer | null = null;
   private input!: HTMLTextAreaElement;
@@ -113,7 +113,7 @@ export class GraphView extends ItemView {
     }
     code.value = this.plugin.settings.codeMode;
     code.addEventListener('change', () => void this.plugin.setCodeMode(code.value === 'all' ? 'all' : code.value === 'annotated' ? 'annotated' : 'off'));
-    // @tg: implements:: [[openspec:schema-graph#Ontology graph in Obsidian]]
+    // @tg: implements:: [[openspec:schema-graph#Ontology graph in Obsidian]] {reviewed: "fp:62bcc47ebf4b"}
     const ontology = bar.createEl('select', { attr: { 'aria-label': 'Ontology in the graph', title: 'Query the ontology as a graph: joined with the notes, or alone' } });
     for (const [value, text] of [['off', 'Ontology: off'], ['join', 'Ontology: join'], ['only', 'Ontology: only']] as const) {
       ontology.createEl('option', { value, text });
@@ -299,7 +299,7 @@ export class GraphView extends ItemView {
     return id ? { kind: 'node', id } : null;
   }
 
-  // @tg: implements:: [[openspec:graph-view#Click to expand]]
+  // @tg: implements:: [[openspec:graph-view#Click to expand]] {reviewed: "fp:f747b0519deb"}
   private ensureRenderer(): GraphRenderer {
     if (this.renderer) return this.renderer;
     this.body.empty();
@@ -394,7 +394,7 @@ export class GraphView extends ItemView {
     return { forces: pick(o.forces, DEFAULT_FORCES), display: pick(o.display, DEFAULT_DISPLAY) };
   }
 
-  // @tg: implements:: [[openspec:graph-view#Details panel]]
+  // @tg: implements:: [[openspec:graph-view#Details panel]] {reviewed: "fp:c02be63aab64"}
   private showDetails(selected: { kind: 'node' | 'edge'; id: string } | null): void {
     // The pane never goes blank while it is switched on: with nothing selected it shows the primary note.
     const sel = selected ?? this.primary();
@@ -448,10 +448,11 @@ export class GraphView extends ItemView {
         this.showDetails(this.selection);
       });
     }
-    if (node && !node.stub) {
+    const path = node ? notePathOf(node) : null;
+    if (path !== null) {
       const link = icons.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': 'Open note' } });
       setIcon(link, 'link');
-      link.addEventListener('click', () => this.openNote(node.id));
+      link.addEventListener('click', () => this.openNote(path));
     }
     const schemaView = this.schemaView && !!schema && !!node;
     const table = this.details.createEl('table');
@@ -569,7 +570,7 @@ export class GraphView extends ItemView {
   }
 
   /** A filter icon next to a property: opens the values of that property among the nodes of the same type. */
-  // @tg: implements:: [[openspec:graph-view#Graph view filters]] {since: "2026-10-24"}
+  // @tg: implements:: [[openspec:graph-view#Graph view filters]] {since: "2026-10-24", reviewed: "fp:147b14a32d0d"}
   private addFilterButton(th: HTMLElement, node: { id: string; labels: string[] }, prop: string): void {
     const active = typesOf(node).some((t) => this.filters.filteredProperties(t).includes(prop));
     const button = th.createEl('button', { cls: `obsigraph-prop-filter clickable-icon${active ? ' is-active' : ''}`, attr: { 'aria-label': `Filter nodes by ${prop}` } });

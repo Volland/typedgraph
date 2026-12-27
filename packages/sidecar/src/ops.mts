@@ -51,10 +51,10 @@ export class Ops {
     return this.schemaCache.set;
   }
 
-  // @tg: implements:: [[openspec:sidecar-mcp-graphrag#Cypher query tool]]
-  // @tg: implements:: [[openspec:sidecar-service#Bounded request handling]]
-  // @tg: implements:: [[openspec:sidecar-service#Read-only query surface]]
-  // @tg: implements:: [[openspec:sidecar-service#Same semantics as the plugin]]
+  // @tg: implements:: [[openspec:sidecar-mcp-graphrag#Cypher query tool]] {reviewed: "fp:346ccec59564"}
+  // @tg: implements:: [[openspec:sidecar-service#Bounded request handling]] {reviewed: "fp:346ccec59564"}
+  // @tg: implements:: [[openspec:sidecar-service#Read-only query surface]] {reviewed: "fp:346ccec59564"}
+  // @tg: implements:: [[openspec:sidecar-service#Same semantics as the plugin]] {reviewed: "fp:346ccec59564"}
   async cypher(input: Obj): Promise<JsonQueryResult> {
     const query = str(input, 'query')!;
     const params = input.params && typeof input.params === 'object' && !Array.isArray(input.params) ? (input.params as Obj) : {};

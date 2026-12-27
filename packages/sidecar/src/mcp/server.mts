@@ -27,11 +27,11 @@ async function answer(fn: () => Promise<unknown>) {
  */
 // @tg: implements:: [[sidecar#Interfaces]] {since: "2026-10-03"}
 // @lat: [[sidecar#Interfaces]]
-// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Cypher query tool]]
-// @tg: implements:: [[openspec:sidecar-mcp-graphrag#MCP server with three tools]]
-// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Read-only tools]]
-// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Server identity]]
-// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Vector search tool]]
+// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Cypher query tool]] {reviewed: "fp:6232c9a4bd52"}
+// @tg: implements:: [[openspec:sidecar-mcp-graphrag#MCP server with three tools]] {reviewed: "fp:6232c9a4bd52"}
+// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Read-only tools]] {reviewed: "fp:6232c9a4bd52"}
+// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Server identity]] {reviewed: "fp:6232c9a4bd52"}
+// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Vector search tool]] {reviewed: "fp:6232c9a4bd52"}
 export function createMcpServer(ops: Ops): McpServer {
   const server = new McpServer({ name: 'typed-graph', version: VERSION });
 

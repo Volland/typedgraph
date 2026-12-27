@@ -22,7 +22,7 @@ schemas:
       declared: {kind: boolean, default: true, description: "false for a name that edge types, rules or elements use but no schema note declares."}
       builtin: {kind: boolean, default: false, description: "true for the types tg gives the nodes it makes: Section, CodeFile and CodeSymbol."}
       abstract: {kind: boolean, default: false, description: "Only for inheritance and queries; no note is written with it."}
-      openEdges: {kind: boolean, default: true, description: "true when the type declares no edges list, so its notes may write any edge type."}
+      openEdges: {kind: boolean, default: true, description: "true when neither the type nor a supertype declares an edges list, so its notes may write any edge type."}
       aliases: {kind: text, many: true, description: "Other names notes may use for it in type."}
       template: {kind: text, description: "The template link as written."}
       ids: {kind: text, many: true, description: "The identifiers a new note gets: uuid, uuid7, timestamp or luhmann."}
@@ -117,7 +117,7 @@ edgeTypes:
     from: SchemaElement
     to: SchemaType
   allows_edge:
-    description: An entry of the type's edges list; a type without one is open (openEdges).
+    description: "An entry of the type's own edges list; openEdges says whether it or a supertype has one."
     from: SchemaType
     to: SchemaEdgeRule
     properties:
