@@ -64,6 +64,8 @@ describe('built-in ontology', () => {
     expect(notes.map((n) => n.path)).toEqual([FILE]);
     const { set, diagnostics } = check(notes);
     expect(diagnostics).toEqual([]);
+    // A node takes the style of its first label that has one, and these two come before a project's own type.
+    expect(['Section', 'Element'].map((t) => set.schemas.get(t)!.style)).toEqual([null, null]);
     expect([...set.schemas.keys()].sort()).toEqual([...BUILTIN_TYPES].sort());
     expect([...set.edgeTypes.keys()].sort()).toEqual(['contains', 'references']);
     expect(validateJson(notes[0]!.frontmatter ?? {}), JSON.stringify(validateJson.errors)).toBe(true);
@@ -97,8 +99,8 @@ describe('built-in ontology', () => {
     expect(found).toEqual(["Notes/Loose.md:0 Missing required property 'section' for type Section", "Notes/Loose.md:0 Missing required property 'file' for type Section", "Notes/Loose.md:0 Missing required property 'depth' for type Section", "Notes/Loose.md:0 Missing required property 'startLine' for type Section", "Notes/Loose.md:0 Missing required property 'endLine' for type Section"]);
   });
 
-  // @tg: verifies:: [[tests/builtin-ontology#Composes with the gallery]] {level: unit}
-  // @lat: [[tests/builtin-ontology#Composes with the gallery]]
+  // @tg: verifies:: [[tests/builtin-ontology#Composes with every ontology]] {level: unit}
+  // @lat: [[tests/builtin-ontology#Composes with every ontology]]
   it('composes with every gallery ontology, and is not one of them', () => {
     const gallery = readdirSync(ROOT).filter((f) => !f.startsWith('.') && f !== 'builtin' && statSync(join(ROOT, f)).isDirectory());
     const merged = gallery.flatMap((id) => load(id).map((n) => ({ ...n, path: n.path.startsWith('Types/') ? n.path : `${id}/${n.path}` })));

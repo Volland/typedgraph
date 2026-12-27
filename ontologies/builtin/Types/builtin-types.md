@@ -10,7 +10,6 @@ schemas:
       startLine: {kind: number, required: true, description: "The line of its heading."}
       endLine: {kind: number, required: true, description: "Its last line."}
       summary: {kind: text, description: "Its leading paragraph, shown in search results."}
-    visualization: {color: "#64748b", shape: round-rectangle}
   CodeFile:
     description: A source file that a doc links to or that holds a @lat or @tg annotation. tg makes one when the code layer is on.
     properties:
@@ -42,7 +41,6 @@ schemas:
       owner: {kind: text, required: true, description: "The id of the section, spec node or element it is in."}
       title: {kind: text, required: true, description: "Its title attribute, else its id, else its tag."}
       description: {kind: text, description: "The description its declaration gives."}
-    visualization: {color: "#94a3b8", shape: ellipse}
 edgeTypes:
   contains:
     description: "Holds the target directly: a section its child sections and elements, an element the elements nested in it, a code file its top-level symbols, a class its members, a spec requirement its scenarios. tg derives it from structure; nobody writes it."
@@ -50,6 +48,6 @@ edgeTypes:
     description: "A plain link that no typed edge names: a wiki link in a section or element, or a bare @lat or @tg annotation on a code file or symbol. tg derives it; write a typed edge instead when the relation has a name."
     from: [Section, Element, CodeFile, CodeSymbol]
 ---
-The types and edge types tg gives the nodes it makes itself, written out as a schema so they can be read, exported and queried like any other. tg counts `Section`, `CodeFile`, `CodeSymbol` and `Element` as declared whether or not this file is in `Types/`, so a project needs it only to see their properties, to export them to SHACL or to check notes it types with them by hand.
+The types and edge types of the section and code layers, written out as a schema so they can be read, exported and queried like any other. tg counts `Section`, `CodeFile`, `CodeSymbol` and `Element` as declared whether or not this file is in `Types/`, so a project needs it only to see their properties, to export them to SHACL or to check notes it types with them by hand.
 
 The required properties are the ones tg always sets. `contains` leaves its ends open because spec requirements and scenarios, which other ontologies declare, contain things too; `references` starts at any of the four built-in types, since code annotations link too, and ends anywhere a link resolves. Your own types belong in your own schema note, not here.

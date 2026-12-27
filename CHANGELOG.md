@@ -4,6 +4,14 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ## Unreleased
 
+### Added
+
+- **Built-in ontology.** `ontologies/builtin/Types/builtin-types.md` declares `Section`, `CodeFile`, `CodeSymbol` and `Element` with the properties tg sets on them (required where tg always sets them), and the derived `contains` and `references` edge types. Copy it into `Types/` to see them in `tg ontology`, export them to SHACL or check notes typed with them by hand. Session nodes and edges such as `links_to` are not described. It is not part of the ontology gallery.
+
+### Fixed
+
+- **`Element` is a built-in type.** Like `Section`, `CodeFile` and `CodeSymbol`, the `Element` label tg gives element nodes no longer raises `unknown-type` when an ontology names it without declaring it.
+
 ## 0.47.0 — 2026-12-26
 
 `tg` can now create and refresh dashboard drawings without an editor.
@@ -174,10 +182,6 @@ Two fixes to CLI help, contributed by Lukas Waslowski ([@cr7pt0gr4ph7](https://g
 ### Fixed
 
 - **`tg sync --heading` placeholder styled as a default.** ([#56](https://github.com/Volland/typedgraph/pull/56)) In colored help, the `Relations` placeholder of `--heading` now takes the default color like `--schema-folder Types`, and a test makes sure no raw placeholder of a real command leaves text unstyled.
-
-### Added
-
-- **Built-in ontology.** `ontologies/builtin/Types/builtin-types.md` declares `Section`, `CodeFile`, `CodeSymbol` and `Element` with the properties tg sets on them (required where tg always sets them), and the derived `contains` and `references` edge types. Copy it into `Types/` to see them in `tg ontology`, export them to SHACL or check notes typed with them by hand. It is not part of the ontology gallery.
 
 ## 0.39.0 — 2026-12-12
 

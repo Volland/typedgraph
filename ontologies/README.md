@@ -15,7 +15,7 @@ Ready-made Typed Graph ontologies. Each one is a folder of plain Markdown (and, 
 | `okf/` | a data catalog (tables, metrics, dashboards, terms, runbooks) that exports as an Open Knowledge Format bundle |
 | `core/` | edge types shared by several ontologies, declared once so they can be combined (the same `core-types.md` `tg init` writes) |
 
-`builtin/` is not part of the gallery: it describes the `Section`, `CodeFile`, `CodeSymbol` and `Element` nodes and the `contains` and `references` edges that tg makes itself, for projects that want to read or export them. It has no examples and no download.
+`builtin/` is not part of the gallery: it describes the `Section`, `CodeFile`, `CodeSymbol` and `Element` nodes and the `contains` and `references` edges of the section and code layers, for projects that want to read or export them. It has no examples and no download.
 
 ## Use one
 
