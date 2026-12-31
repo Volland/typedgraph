@@ -9,13 +9,28 @@ export interface Masked {
 
 const REGEX_PREV = new Set(['(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '<', '>', '~', '^']);
 
-function blankRange(out: string[], from: number, to: number, src: string): void {
-  for (let i = from; i < to; i++) if (src[i] !== '\n') out[i] = ' ';
+/** Characters that can open a comment, string, raw string or regex; everything between them is copied as it is. */
+const OPENERS = /["'`/]/g;
+const RUST_OPENERS = /["'`/rb]/g;
+
+/** The masked text, built from copied and blanked stretches of the source; ranges arrive in order. */
+class Mask {
+  private out = '';
+  private at = 0;
+  constructor(private src: string) {}
+  blank(from: number, to: number): void {
+    if (to <= from) return;
+    this.out += this.src.slice(this.at, from) + this.src.slice(from, to).replace(/[^\n]+/g, (run) => ' '.repeat(run.length));
+    this.at = to;
+  }
+  text(): string {
+    return this.out + this.src.slice(this.at);
+  }
 }
 
 /** Blank comments and string literals so declarations and braces can be found with plain patterns. */
 export function maskCode(src: string, lang: Lang): Masked {
-  const out = src.split('');
+  const out = new Mask(src);
   const n = src.length;
   let ok = true;
   let i = 0;
@@ -26,7 +41,7 @@ export function maskCode(src: string, lang: Lang): Masked {
       if (c === '#') {
         const e = src.indexOf('\n', i);
         const end = e === -1 ? n : e;
-        blankRange(out, i, end, src);
+        out.blank(i, end);
         i = end;
       } else if (c === '"' || c === "'") {
         const triple = src.startsWith(c.repeat(3), i);
@@ -47,21 +62,25 @@ export function maskCode(src: string, lang: Lang): Masked {
         }
         const end = closed ? j + q.length : Math.min(j, n);
         if (!closed && triple) ok = false;
-        blankRange(out, i + q.length, closed ? j : end, src);
+        out.blank(i + q.length, closed ? j : end);
         i = end;
       } else i++;
     }
-    return { text: out.join(''), ok };
+    return { text: out.text(), ok };
   }
 
-  let prev = '';
+  const openers = lang === 'rust' ? RUST_OPENERS : OPENERS;
   while (i < n) {
+    openers.lastIndex = i;
+    const at = openers.exec(src)?.index;
+    if (at === undefined) break;
+    i = at;
     const c = src[i]!;
     const next = src[i + 1];
     if (c === '/' && next === '/') {
       const e = src.indexOf('\n', i);
       const end = e === -1 ? n : e;
-      blankRange(out, i, end, src);
+      out.blank(i, end);
       i = end;
       continue;
     }
@@ -69,10 +88,10 @@ export function maskCode(src: string, lang: Lang): Masked {
       const e = src.indexOf('*/', i + 2);
       if (e === -1) {
         ok = false;
-        blankRange(out, i, n, src);
+        out.blank(i, n);
         i = n;
       } else {
-        blankRange(out, i, e + 2, src);
+        out.blank(i, e + 2);
         i = e + 2;
       }
       continue;
@@ -84,9 +103,8 @@ export function maskCode(src: string, lang: Lang): Masked {
       const e = src.indexOf(close, start);
       const end = e === -1 ? n : e + close.length;
       if (e === -1) ok = false;
-      blankRange(out, start, e === -1 ? n : e, src);
+      out.blank(start, e === -1 ? n : e);
       i = end;
-      prev = '"';
       continue;
     }
     if (c === '"' || (c === '`' && (lang === 'typescript' || lang === 'javascript' || lang === 'go'))) {
@@ -105,9 +123,8 @@ export function maskCode(src: string, lang: Lang): Masked {
         j++;
       }
       if (!closed && (c === '`' || lang === 'rust')) ok = false;
-      blankRange(out, i + 1, Math.min(j, n), src);
+      out.blank(i + 1, Math.min(j, n));
       i = closed ? j + 1 : Math.min(j, n);
-      prev = '"';
       continue;
     }
     if (c === "'") {
@@ -115,17 +132,15 @@ export function maskCode(src: string, lang: Lang): Masked {
         // Char literal `'x'` or `'\n'`; anything else is a lifetime.
         const m = /^'(?:\\.[^']*|[^'\\])'/.exec(src.slice(i, i + 12));
         if (m) {
-          blankRange(out, i + 1, i + m[0].length - 1, src);
+          out.blank(i + 1, i + m[0].length - 1);
           i += m[0].length;
         } else i++;
-        prev = "'";
         continue;
       }
       let j = i + 1;
       while (j < n && src[j] !== "'" && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1;
-      blankRange(out, i + 1, Math.min(j, n), src);
+      out.blank(i + 1, Math.min(j, n));
       i = src[j] === "'" ? j + 1 : Math.min(j, n);
-      prev = "'";
       continue;
     }
     if (c === '/' && (lang === 'typescript' || lang === 'javascript')) {
@@ -149,16 +164,13 @@ export function maskCode(src: string, lang: Lang): Masked {
           j++;
         }
         if (closed) {
-          blankRange(out, i + 1, j, src);
+          out.blank(i + 1, j);
           i = j + 1;
-          prev = '/';
           continue;
         }
       }
     }
-    if (!/\s/.test(c)) prev = c;
     i++;
   }
-  void prev;
-  return { text: out.join(''), ok };
+  return { text: out.text(), ok };
 }

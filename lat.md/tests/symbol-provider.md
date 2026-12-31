@@ -50,3 +50,7 @@ A provider registered for a language replaces the built-in finder for it, which 
 ### Registered provider
 
 After registering a provider for `typescript`, lookups use its symbols and ignore the built-in scan.
+
+### One scan per text
+
+Looking up several symbols of one file scans it once; a changed text or another provider is scanned again.

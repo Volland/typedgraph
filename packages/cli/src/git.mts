@@ -135,6 +135,18 @@ export function diffChanges(root: string, opts: { base: string } | { staged: tru
   return changes.sort((x, y) => (x.path < y.path ? -1 : x.path > y.path ? 1 : 0));
 }
 
+/** What changed since a ref: the merge base it is compared with, and the changed files. */
+export interface Diff {
+  base: string;
+  changes: FileChange[];
+}
+
+/** The changes from the merge base of a ref and HEAD to the working tree. */
+export function diffSince(root: string, ref: string): Diff {
+  const base = mergeBase(root, ref);
+  return { base, changes: diffChanges(root, { base }) };
+}
+
 // ---- history for tg drift -------------------------------------------------------------------------------------------
 
 /** Commits a shallow clone cut its history at; empty for a full clone. */

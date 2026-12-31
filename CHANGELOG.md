@@ -4,6 +4,11 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ## Unreleased
 
+### Fixed
+
+- **`tg drift`, `tg review`, `tg ontology check` and `tg cypher` are fast on projects with many spec links.** They compared every `openspec:` or `adr:` link with every docs section to work out a spelling suggestion nobody saw. On a project with 732 sections and about 1,000 such links, `tg review` went from over 4 minutes to 2.4 s, with the same output.
+- **`tg check` reads a source file once**, however many links point into it: 3.3 s to 0.6 s on the same project.
+
 ## 0.47.0 — 2026-12-26
 
 `tg` can now create and refresh dashboard drawings without an editor.
