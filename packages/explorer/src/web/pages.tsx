@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { docHref, requirementHref } from '../links.js';
+import { docHref, requirementHref } from './site.js';
 import type { Doc, Index, Requirement, Scenario, SectionLink } from '../types.js';
 import { useApi } from './api.js';
 import { Copy, Html, MarkdownView, PlaceCard, plural, SectionItem, SourceView, Switch, Trouble, WordView } from './parts.js';

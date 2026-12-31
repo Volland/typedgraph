@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { docHref, requirementHref } from '../links.js';
 import type { MarkdownFile, Place as CodePlace, Problem, RequirementItem, SectionLink, Source, SourceLine, WordUse } from '../types.js';
 import { useApi } from './api.js';
 import { usePlace, withParams } from './router.js';
+import { docHref, ownLinks, requirementHref } from './site.js';
 
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 export const complete = (r: RequirementItem): boolean => r.code && r.tested;
@@ -25,7 +25,7 @@ export function Html({ html, tag: Tag = 'div', class: cls }: { html: string; tag
   const place = usePlace();
   const word = place.params.get('word');
   const base = withParams(place, { src: null, word: '' }).replace(/&/g, '&amp;');
-  const linked = html.replace(/href="#word:([^"]*)"/g, (_, name: string) => `href="${base}${name}"${word !== null && decodeURIComponent(name) === word ? ' aria-current="true"' : ''}`);
+  const linked = ownLinks(html).replace(/href="#word:([^"]*)"/g, (_, name: string) => `href="${base}${name}"${word !== null && decodeURIComponent(name) === word ? ' aria-current="true"' : ''}`);
   return <Tag class={cls} dangerouslySetInnerHTML={{ __html: linked }} />;
 }
 

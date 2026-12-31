@@ -1,11 +1,11 @@
 import { render } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { docHref, requirementHref } from '../links.js';
 import type { Capability, DocFile, Index, RequirementItem, SearchHit } from '../types.js';
 import { get, useApi, useStamp } from './api.js';
 import { complete, Mark, Switch } from './parts.js';
 import { overview, sourcePage, useDoc, useRequirement, type Panes } from './pages.js';
 import { navigate, takeScroll, usePlace, withParams } from './router.js';
+import { built, docHref, own, requirementHref } from './site.js';
 
 function useMedia(query: string): boolean {
   const [on, set] = useState(() => matchMedia(query).matches);
@@ -60,7 +60,7 @@ function Search() {
     setOpen(false);
     setQuery('');
     input.current?.blur();
-    navigate(hit.href);
+    navigate(own(hit.href));
   };
   const hits = query.trim() && found ? found.hits : [];
   const showing = open && query.trim() !== '' && found !== null;
@@ -84,7 +84,7 @@ function Search() {
       <div class="hits" hidden={!showing}>
         <div id="hits" role="listbox" aria-label="Search results">
           {hits.map((h, i) => (
-            <a key={h.href + h.title} id={`hit-${i}`} role="option" aria-selected={i === at} tabIndex={-1} href={h.href} onMouseDown={(e) => e.preventDefault()} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(h); }}>
+            <a key={h.href + h.title} id={`hit-${i}`} role="option" aria-selected={i === at} tabIndex={-1} href={own(h.href)} onMouseDown={(e) => e.preventDefault()} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(h); }}>
               <span class="kind">{h.kind}</span><span class="hit">{h.title}</span><span class="muted">{h.context}</span>
             </a>
           ))}
@@ -217,10 +217,10 @@ function App() {
       <header>
         {listed && <button type="button" class="button menu" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>List</button>}
         <strong class="project">{index?.project}</strong>
-        <nav aria-label="Views">{VIEWS.map(([href, text]) => <a key={href} href={href} aria-current={place.path === href ? 'page' : undefined}>{text}</a>)}</nav>
+        <nav aria-label="Views">{VIEWS.map(([href, text]) => <a key={href} href={own(href)} aria-current={place.path === href ? 'page' : undefined}>{text}</a>)}</nav>
         <Search />
         <span class={`live${stamp === 0 || index?.error ? ' trouble' : ''}`} role="status">
-          {stamp === 0 ? 'Not connected. Is the explorer still running?' : index?.error ? `Showing the last readable version: ${index.error}` : 'Up to date with the files'}
+          {stamp === 0 ? 'Not connected. Is the explorer still running?' : index?.error ? `Showing the last readable version: ${index.error}` : built ? 'Static build' : 'Up to date with the files'}
         </span>
       </header>
       <div class={`panes${listed ? '' : ' no-list'}${panes?.side ? '' : ' no-side'}${open ? ' open' : ''}${drawer ? ' drawer' : ''}${docsSide ? ' docs-side' : ''}`}>
@@ -230,7 +230,7 @@ function App() {
           </nav>
         )}
         <main ref={main} tabIndex={-1}>
-          {loaded && 'problem' in loaded ? <div class="empty"><h1>Not connected</h1><p>{loaded.problem.error}</p></div> : panes?.main}
+          {loaded && 'problem' in loaded ? <div class="empty"><h1>{built ? 'Not loaded' : 'Not connected'}</h1><p>{loaded.problem.error}</p></div> : panes?.main}
           {docsSide && !wide && !panes?.open && <div class="below">{panes?.side}</div>}
         </main>
         {panes?.side && <aside ref={side} tabIndex={-1} aria-label="Details">{open && <p class="pad back"><a href={back}>Back to {panes.title}</a></p>}{(wide || panes.open) && panes.side}</aside>}

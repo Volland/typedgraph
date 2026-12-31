@@ -179,6 +179,24 @@ export interface Source {
   links: { type: string; kind: 'requirement' | 'scenario' | 'section'; id: string; title: string; context: string }[];
 }
 
+type SourceLinks = Source['links'];
+
+/** Everything the pages show of a file, from which `source.ts` takes each excerpt. */
+export interface FileView {
+  file: string;
+  prose: boolean;
+  /** Every line as HTML. */
+  lines: string[];
+  /** Comment runs with links: their lines, and the end of the declaration below (0 without one). */
+  places: { lines: number[]; end: number; title: string; links: SourceLinks }[];
+  /** Sections of a docs file, in order. */
+  sections: { from: number; to: number; title: string; links: SourceLinks }[];
+  /** What the whole file links to. */
+  links: SourceLinks;
+  /** Last line of each heading's block in a Markdown or AsciiDoc file; null for other files. */
+  blocks: Record<number, number> | null;
+}
+
 export interface SearchHit {
   kind: 'requirement' | 'scenario' | 'section' | 'file' | 'symbol';
   title: string;
@@ -190,3 +208,6 @@ export interface Problem {
   error: string;
   suggestion?: { id: string; title: string } | null;
 }
+
+/** An answer, or why there is none. */
+export type Answer<T> = { ok: T } | { missing: Problem };

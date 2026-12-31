@@ -1,24 +1,21 @@
 import { realpathSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, posix, relative, sep } from 'node:path';
 import {
-  designIntent, isSpecTarget, levenshtein, scanFile, SpecIndex, specEntries, traceRequirements,
-  type Annotation, type RequirementIntent, type RequirementTrace, type Section, type SpecRequirement, type SpecScenario, type TraceLink,
+  designIntent, isSpecTarget, scanFile, SpecIndex, specEntries, traceRequirements,
+  type Annotation, type LinkResult, type RequirementIntent, type RequirementTrace, type Section, type SpecRequirement, type SpecScenario, type TraceLink,
 } from '@typedgraph/core';
 import { Project } from '../../cli/src/project.mjs';
 import { docHref, requirementHref, sourceHref } from './links.js';
 import { highlightLines, markdownLines } from './highlight.mjs';
 import { renderMarkdown, type LinkTargets } from './markdown.js';
 import { NameSearch } from './search.js';
+import { closest, excerpt, markdownAt, noMarkdown, noRequirement, noSection, notShown, noWord } from './source.js';
+import { MARKER } from './folder.js';
 import { linkWords, mentions, type Word } from './words.js';
-import type { Capability, Change, Doc, DocFile, Index, IntentLink, MarkdownFile, Place, Problem, Requirement, RequirementItem, Scenario, SearchHit, SectionLink, Source, SourceLine, Totals, WordUse } from './types.js';
+import type { Answer, Capability, Change, Doc, DocFile, FileView, Index, IntentLink, MarkdownFile, Place, Requirement, RequirementItem, Scenario, SearchHit, SectionLink, Source, Totals, WordUse } from './types.js';
 
 const MAX_SOURCE_BYTES = 1_500_000;
-/** Lines shown around a linked place. */
-const EXCERPT_LINES = 60;
 const TEST_NAME = /^\s*(?:it|test|describe)(?:\.\w+)*\s*\(\s*(['"`])((?:\\.|(?!\1).)*)\1/;
-
-/** An answer, or why there is none. */
-export type Answer<T> = { ok: T } | { missing: Problem };
 
 /** Annotations that belong together: on one declaration, or in one run of comment lines. */
 interface Run {
@@ -53,6 +50,7 @@ export class Model {
   private readonly servable: Set<string>;
   private readonly capabilities: Capability[];
   private readonly changes: Change[];
+  private readonly resolved = new Map<string, LinkResult>();
   private searchCache: NameSearch | null = null;
 
   constructor(private readonly project: Project, private readonly words: Word[] = []) {
@@ -69,7 +67,10 @@ export class Model {
     });
     for (const r of traceRequirements(this.specs, annotations, docs)) if ((r.requirement.framework ?? 'openspec') === 'openspec') this.rows.set(r.requirement.id, r);
     this.intent = designIntent(this.specs, index, annotations, docs);
-    this.servable = new Set([...project.mdFiles(), ...project.specPaths(), ...project.sourceFiles()]);
+    const listed = [...new Set([...project.mdFiles(), ...project.specPaths(), ...project.sourceFiles()])];
+    // A static build in the project is a copy of it, not a part.
+    const copies = listed.flatMap((f) => (f.endsWith(`/${MARKER}`) ? [f.slice(0, -MARKER.length)] : []));
+    this.servable = new Set(listed.filter((f) => !copies.some((c) => f.startsWith(c))));
 
     for (const path of project.specPaths()) {
       const change = changeOf(path);
@@ -127,8 +128,15 @@ export class Model {
     }
   }
 
+  /** Where a wiki link leads. The same few targets are linked thousands of times, and a missing one is slow to look up. */
+  private resolve(target: string): LinkResult {
+    let r = this.resolved.get(target);
+    if (!r) this.resolved.set(target, (r = this.project.index().resolve(target)));
+    return r;
+  }
+
   private sectionId(target: string): string | null {
-    const r = this.project.index().resolve(target);
+    const r = this.resolve(target);
     if (r.kind === 'section') return r.id;
     if (r.kind !== 'element') return null;
     return this.sectionAt(r.file, r.element.line)?.id ?? null;
@@ -201,8 +209,8 @@ export class Model {
     const row = hit.kind === 'missing' ? undefined : this.rows.get(hit.requirement.id);
     const delta = change && row ? this.deltas.get(change)?.get(row.requirement.id) : undefined;
     if (!row || (change && !delta)) {
-      const near = row?.requirement ?? this.nearest(id);
-      return { missing: { error: change && row ? `The change ${change} has no requirement ${row.requirement.id}. It may have been archived.` : `There is no requirement ${id}.`, suggestion: near && { id: near.id, title: near.name } } };
+      const near = row?.requirement ?? closest([...this.rows.values()].map((r) => r.requirement), id);
+      return noRequirement(id, row ? change : null, near && { id: near.id, title: near.name });
     }
     const active = row.requirement;
     const shown = delta?.requirement ?? active;
@@ -250,18 +258,6 @@ export class Model {
     return null;
   }
 
-  private nearest(id: string): SpecRequirement | null {
-    const want = id.replace(/^openspec:/, '').toLowerCase();
-    // A scenario's address names its requirement in the first two parts.
-    const wanted = want.split('#').slice(0, 2).join('#');
-    let best: { r: SpecRequirement; d: number } | null = null;
-    for (const { requirement: r } of this.rows.values()) {
-      const d = levenshtein(`${r.capability}#${r.name}`.toLowerCase(), wanted);
-      if (!best || d < best.d) best = { r, d };
-    }
-    return best?.r ?? null;
-  }
-
   // @tg: implements:: [[openspec:explorer#Design doc pages]] {confidence: partial}
   doc(id: string): Answer<Doc> {
     const index = this.project.index();
@@ -269,7 +265,7 @@ export class Model {
     if (r.kind !== 'section') {
       const near = r.kind === 'missing' ? r.suggestion : r.kind === 'ambiguous' ? (r.suggested ?? r.candidates[0] ?? null) : null;
       const s = near ? index.section(near) : undefined;
-      return { missing: { error: `There is no section ${id}.`, suggestion: s ? { id: s.id, title: s.heading } : null } };
+      return noSection(id, s ? { id: s.id, title: s.heading } : null);
     }
     const s = r.section;
     const text = (this.project.text(s.filePath) ?? '').split(/\r?\n/).slice(s.startLine, s.endLine).join('\n');
@@ -308,45 +304,45 @@ export class Model {
     return { id: s.id, title: s.heading, path: this.parents(s).map((p) => p.heading), file: s.filePath, line: s.startLine, summary: plain(s.firstParagraph), types: s.depth > 1 ? types : [] };
   }
 
-  /** The source around a line, or the whole file. */
+  /** Everything the pages show of a file. */
   // @tg: implements:: [[openspec:explorer#Source view]] {confidence: partial}
-  source(file: string, line: number | null, whole: boolean): Answer<Source> {
+  fileView(file: string): Answer<FileView> {
     const text = this.read(file);
-    if (text === null) return { missing: { error: `The explorer does not show ${file}. It shows docs, specs and the source files tg reads.` } };
+    if (text === null) return notShown(file);
     if (text.includes('\0')) return { missing: { error: `${file} is not a text file.` } };
-    const all = this.lines(file, text);
-    const at = Math.min(Math.max(line ?? 1, 1), all.length);
+    const raw = text.split(/\r?\n/);
     const runs = this.runs.get(file) ?? [];
-    const run = runs.find((r) => r.lines.includes(at)) ?? null;
-    const section = this.project.index().files.has(file) ? this.sectionAt(file, at) : null;
-    let from = 1;
-    let to = all.length;
-    if (!whole && run) {
-      const symbol = run.symbol ? scanFile(file, text)?.symbols.find((s) => s.startLine > at && (s.parent ? `${s.parent}#${s.name}` : s.name) === run.symbol) : undefined;
-      from = Math.max(1, run.lines[0]! - 2);
-      to = Math.min(all.length, Math.max(symbol?.endLine ?? 0, at + 20), from + EXCERPT_LINES);
-    } else if (!whole && section) {
-      from = section.startLine;
-      to = Math.min(section.endLine, from + EXCERPT_LINES);
-    } else if (!whole) {
-      from = Math.max(1, at - 10);
-      to = Math.min(all.length, from + EXCERPT_LINES);
-    }
-    const linked = whole ? runs : run ? [run] : [];
-    const links = linked.flatMap((r) => r.annotations).flatMap((a) => a.edges.map((e) => ({ type: edgeLabel(e.sign, e.type), target: e.target })));
-    if (!whole && section && !run) for (const ref of this.project.index().files.get(file)?.refs ?? []) if (ref.fromSection.toLowerCase() === section.id.toLowerCase()) links.push({ type: 'links to', target: ref.target });
+    const symbols = runs.some((r) => r.symbol) ? (scanFile(file, text)?.symbols ?? []) : [];
+    const linksOf = (list: Run[]): Source['links'] => this.linkTargets(list.flatMap((r) => r.annotations).flatMap((a) => a.edges.map((e) => ({ type: edgeLabel(e.sign, e.type), target: e.target }))));
+    const refs = this.project.index().files.get(file)?.refs ?? [];
+    const markup = /\.(md|adoc)$/i.test(file);
     return {
       ok: {
         file,
-        line: at,
-        title: run ? this.runPlace(run).title : (section?.heading ?? basename(file)),
-        lines: numbered(all, from, to),
-        more: from > 1 || to < all.length,
         prose: /\.(md|adoc|txt)$/i.test(file),
-        marked: whole ? runs.flatMap((r) => r.lines) : line === null ? [] : [at],
-        links: this.linkTargets(links),
+        lines: this.lines(file, text),
+        places: runs.map((r) => ({
+          lines: r.lines,
+          end: symbols.find((s) => s.startLine > r.lines[r.lines.length - 1]! && (s.parent ? `${s.parent}#${s.name}` : s.name) === r.symbol)?.endLine ?? 0,
+          title: this.runPlace(r).title,
+          links: linksOf([r]),
+        })),
+        sections: this.project.index().sections().filter((s) => s.filePath === file).sort((a, b) => a.startLine - b.startLine).map((s) => ({
+          from: s.startLine,
+          to: s.endLine,
+          title: s.heading,
+          links: this.linkTargets(refs.filter((r) => r.fromSection.toLowerCase() === s.id.toLowerCase()).map((r) => ({ type: 'links to', target: r.target }))),
+        })),
+        links: linksOf(runs),
+        blocks: markup ? Object.fromEntries(raw.flatMap((l, i) => (headingLevel(l) ? [[i + 1, blockEnd(raw, i + 1)]] : []))) : null,
       },
     };
+  }
+
+  /** The source around a line, or the whole file. */
+  source(file: string, line: number | null, whole: boolean): Answer<Source> {
+    const view = this.fileView(file);
+    return 'ok' in view ? { ok: excerpt(view.ok, line, whole) } : view;
   }
 
   /** A file's lines as HTML; Markdown keeps its links, and its words are linked. */
@@ -359,18 +355,15 @@ export class Model {
   /** A spec or docs file as written, with the lines of the requirement, scenario or section that starts at `line`. */
   // @tg: implements:: [[openspec:explorer#Markdown view]]
   markdown(file: string, line: number): Answer<MarkdownFile> {
-    const text = /\.(md|adoc)$/i.test(file) ? this.read(file) : null;
-    if (text === null) return { missing: { error: `There is no Markdown file ${file}.` } };
-    const lines = this.lines(file, text);
-    const from = Math.min(Math.max(line, 1), lines.length);
-    return { ok: { file, from, to: blockEnd(text.split(/\r?\n/), from), lines: numbered(lines, 1, lines.length) } };
+    const view = this.fileView(file);
+    return 'ok' in view ? markdownAt(view.ok, line) : noMarkdown(file);
   }
 
   /** Where a word is explained and used. */
   // @tg: implements:: [[openspec:explorer#Linked words]]
   word(name: string): Answer<WordUse> {
     const word = this.words.find((w) => w.word.toLowerCase() === name.toLowerCase());
-    if (!word) return { missing: { error: `${name} is not one of the linked words.` } };
+    if (!word) return noWord(name);
     const uses = mentions(word);
     const index = this.project.index();
     const own = word.section ? this.sectionId(word.section) : null;
@@ -436,7 +429,17 @@ export class Model {
     return this.searchCache.find(query);
   }
 
-  private names(): SearchHit[] {
+  /** The files whose text the pages can show. */
+  files(): string[] {
+    return [...this.servable];
+  }
+
+  wordList(): string[] {
+    return this.words.map((w) => w.word);
+  }
+
+  /** Everything the search finds. */
+  names(): SearchHit[] {
     const out: SearchHit[] = [];
     for (const { requirement: r } of this.rows.values()) {
       const context = r.change ? `${r.capability}, pending in ${r.change}` : r.capability;
@@ -447,6 +450,7 @@ export class Model {
     for (const s of this.project.index().sections()) out.push({ kind: 'section', title: s.heading, context: s.filePath, href: docHref(s.id) });
     for (const f of this.servable) out.push({ kind: 'file', title: basename(f), context: f, href: sourceHref(f) });
     for (const { path, text } of this.project.codeSources()) {
+      if (!this.servable.has(path)) continue;
       for (const s of scanFile(path, text)?.symbols ?? []) out.push({ kind: 'symbol', title: s.parent ? `${s.parent}#${s.name}` : s.name, context: `${path}:${s.startLine}`, href: sourceHref(path, s.startLine) });
     }
     return out;
@@ -479,7 +483,7 @@ export class Model {
           const at = r.kind === 'scenario' ? r.scenario : r.requirement;
           return { href: requirementHref(at.id, r.requirement.change), title: at.name, code: false };
         }
-        const r = index.resolve(target);
+        const r = this.resolve(target);
         if (r.kind === 'section') return { href: docHref(r.id), title: r.section.heading, code: false };
         if (r.kind === 'element') {
           const s = this.sectionAt(r.file, r.element.line);
@@ -506,19 +510,18 @@ export class Model {
   }
 }
 
-const numbered = (lines: string[], from: number, to: number): SourceLine[] => lines.slice(from - 1, to).map((html, i) => ({ line: from + i, html }));
+const headingLevel = (l: string): number => /^(#{1,6}|={1,6})\s/.exec(l)?.[1]!.length ?? 0;
 
 /** The last line of the heading's block that starts at `from`: up to the next heading of its level or above. */
 function blockEnd(lines: string[], from: number): number {
-  const level = (l: string): number => /^(#{1,6}|={1,6})\s/.exec(l)?.[1]!.length ?? 0;
-  const own = level(lines[from - 1] ?? '');
+  const own = headingLevel(lines[from - 1] ?? '');
   if (!own) return from;
   let end = from;
   let fence = false;
   for (let i = from; i < lines.length; i++) {
     const l = lines[i]!;
     if (/^\s*(```|~~~|----$)/.test(l)) fence = !fence;
-    else if (!fence && level(l) && level(l) <= own) break;
+    else if (!fence && headingLevel(l) && headingLevel(l) <= own) break;
     if (l.trim()) end = i + 1;
   }
   return end;

@@ -9,7 +9,7 @@ const r = await start(process.argv.slice(2), {
   cwd: process.cwd(),
   out: (t) => process.stdout.write(t),
   err: (t) => process.stderr.write(t),
-  assets: { js: asset('app.js'), css: asset('app.css') },
+  assets: { js: asset('app.js'), css: asset('app.css'), licenses: asset('THIRD-PARTY-LICENSES.txt') },
   version: __EXPLORER_VERSION__,
 });
 if ('exit' in r) process.exitCode = r.exit;

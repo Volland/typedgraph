@@ -131,6 +131,54 @@ A word shows its section, the requirements that use it and the other sections th
 
 Source comes as an excerpt around its declaration with the marked line, or whole when asked for.
 
+## Static build
+
+`build` and `preview`, run on small projects without a browser.
+
+### Command choice
+
+`dev` is the default, and an unknown command or an option of another command is named with exit code 2.
+
+### Site written
+
+A build holds the pages and the licenses, prints its folder and how to look at it, and is the same when made again.
+
+### Same answers
+
+For every requirement, version, section, file, line and search asked for, the build answers as the server does.
+
+### Kept out of git
+
+A build in the default folder shows up in no `git status`, changes no ignore file of the project, and keeps an ignore file that is already there.
+
+### Folder with other files
+
+A folder with files that are not a build stays as it is, and the command exits 2.
+
+### Earlier build replaced
+
+A new build drops data of deleted files and keeps files that no build wrote.
+
+### Build inside the project
+
+A build in the project is in no search hit and not in the next build, and `tg trace` gives the same as before.
+
+### Ignored file left out
+
+The content of an ignored file is in no file of the build, and the command says who can read the rest.
+
+### Build served
+
+`preview` serves files and folders as a static host does, and nothing outside the folder.
+
+### Nothing built
+
+Without a build `preview` says to run `build` first and exits 2.
+
+### Data file names
+
+Names become paths that every host and file system takes, and two names never share one.
+
 ## Pages
 
 The pages in a real browser.
@@ -190,6 +238,10 @@ Without requirements the page says so and links to the design docs, which work.
 ### Narrow screens
 
 At 360 and 390 pixels nothing scrolls sideways, and list, requirement, source and overview can be reached.
+
+### Below a path
+
+A static build in a folder of a host opens there, and its links, search, a copied address and an unknown id work without a request that fails.
 
 ### No errors
 

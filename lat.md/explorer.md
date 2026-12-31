@@ -1,12 +1,12 @@
 ---
 type: Decision
-openspec: [explorer]
+openspec: [explorer, explorer-static-site]
 ---
 # Explorer
 
 `@typedgraph/explorer` serves a local, read-only web page on which each OpenSpec requirement stands next to its scenarios, tests, code and design docs, with links both ways.
 
-`npx @typedgraph/explorer [--host]` starts `start` in `packages/explorer/src/command.mts`. The `Model` in `packages/explorer/src/model.mts` turns a project into plain data, the server hands it out as JSON, and a Preact app in `packages/explorer/src/web/` draws it. The figures are those of [[cli#Requirement trace]]. Ideas for later are in [[roadmap#Ideas]].
+`npx @typedgraph/explorer` runs `start` in `packages/explorer/src/command.mts`: `dev` serves the project and is the default, `build` writes a static site, and `preview` serves that site. The `Model` in `packages/explorer/src/model.mts` turns a project into plain data, the server hands it out as JSON, and a Preact app in `packages/explorer/src/web/` draws it. The figures are those of [[cli#Requirement trace]]. Ideas for later are in [[roadmap#Ideas]].
 
 ## Separate npm package
 
@@ -14,7 +14,7 @@ The explorer is a second published package and not a `tg` subcommand, because it
 
 - motivated_by:: [[cli#Packaging]] {weight: primary, note: "the CLI is one small file that CI downloads often"}
 
-A `tg` command could still start it later. Both packages are released with the same version. In this repository, `npm run explorer` builds the explorer and runs it on the repository itself; `npm run explorer -- --port 5000` passes options on.
+A `tg` command could still start it later. Both packages are released with the same version. In this repository, `npm run explorer` builds the explorer and runs it on the repository itself; `npm run explorer -- build` passes a command or options on.
 
 ## Project read in process
 
@@ -46,7 +46,7 @@ Source is served only from the docs, specs and source files that `tg` scans. Eve
 
 - motivated_by:: [[explorer#Shared without a password]] {weight: primary}
 
-The request's path is compared with the list of files and never joined to the root first, so there is no path to escape with.
+The request's path is compared with the list of files and never joined to the root first, so there is no path to escape with. A static build holds the text of exactly these files, and the command says that whoever opens the site can read them.
 
 ## Shared without a password
 
@@ -77,6 +77,28 @@ Pages rendered by the server without script, as `tg trace --html` does, cannot k
 Source is colored on the server by highlight.js, bundled with only the languages needed. Markdown files get a small separate highlighter, because their links have to work.
 
 Shiki was rejected: its grammars and engine are many times larger. `highlightLines` in `packages/explorer/src/highlight.mts` closes and reopens the tags of comments and strings that span lines.
+
+## Data files instead of pages
+
+`build` writes the server's answers as JSON files next to the same browser app, so a static site needs no second renderer.
+
+- motivated_by:: [[explorer#Preact in the browser]] {weight: primary, note: "panes, filters and search need the app anyway"}
+
+`buildSite` in `packages/explorer/src/build.mts` groups the answers by capability and docs file, which keeps the number of files near the number of source files. Each page carries the way to the top of the site, from which `own` in `packages/explorer/src/web/site.ts` builds every link, so one build works below any path and needs no option for it. A hash of the content is added to every request, or a browser could mix two builds. `tg trace --html` stays the small report of figures, see [[cli#Requirement trace#HTML report]].
+
+## One set of answers
+
+The app asks the same questions in both cases: the server answers them from the project, and `builtAnswers` from the files of a build. A test compares the two for every page of a project.
+
+- motivated_by:: [[explorer#Data files instead of pages]] {weight: primary, note: "two sources for one app must not drift apart"}
+
+What depends on more than an id is computed in the browser by the functions the server uses: [[packages/explorer/src/source.ts#excerpt]] cuts the part around a line out of the whole file, and [[packages/explorer/src/search.ts#NameSearch]] searches the names. [[packages/explorer/src/built.ts#builtAnswers]] gets a function that loads a file, so tests run it without a browser.
+
+## Only an own folder is replaced
+
+`build` writes into a new or empty folder or over an earlier build, which `explorer-build.json` shows. Of an earlier build it removes only what a build holds, so a `CNAME` stays.
+
+The marker also keeps a build that lies in the project out of the explorer and of the next build. `tg` and `lat` do scan it, so its data files write `@` as `\u0040` and hold nothing that reads as an annotation. The default folder is `.tg/dist/explorer`, beside the other files `tg` derives. `build` adds a `.gitignore` to `.tg/dist/` when there is none, as a project's committed `.tg/.gitignore` may not list it.
 
 ## Words come from outside
 

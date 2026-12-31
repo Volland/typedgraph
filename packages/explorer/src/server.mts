@@ -1,33 +1,21 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { isIP } from 'node:net';
+import { basename, extname, join, sep } from 'node:path';
 import { parseAt } from './links.js';
+import { PAGES, pageHtml, POLICY } from './page.js';
 import type { LiveProject } from './live.mjs';
-import type { Answer } from './model.mjs';
+import type { Answer } from './types.js';
 
 export interface Assets {
   js: string;
   css: string;
+  /** Licenses of the libraries in them, which a static build has to pass on. */
+  licenses?: string;
 }
 
-const PAGES = new Set(['/', '/requirements', '/docs', '/source']);
-
-const HTML = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Typed Graph Explorer</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M4 4v8' stroke='%236d4fd9' stroke-width='1.5'/%3E%3Cg fill='%236d4fd9'%3E%3Ccircle cx='4' cy='4' r='2.5'/%3E%3Ccircle cx='4' cy='12' r='2.5'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="/app.css">
-</head>
-<body><div id="app"></div><noscript>The explorer needs JavaScript.</noscript><script type="module" src="/app.js"></script></body>
-</html>
-`;
-
 const HEADERS = {
-  // Script and style only from this server: text that slips through the renderer still runs nothing.
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'",
+  'Content-Security-Policy': POLICY,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cross-Origin-Resource-Policy': 'same-origin',
@@ -50,28 +38,61 @@ export function knownHost(header: string | undefined, given: string | null): boo
   return isIP(name) !== 0 || name === 'localhost' || (given !== null && name === given.toLowerCase());
 }
 
-/** The explorer's web server for one project. `host` is the name given with `--host`, if any. */
-// @tg: implements:: [[openspec:explorer#Read only]]
-export function explorerServer(live: LiveProject, assets: Assets, host: string | null): Server {
+/** A server that lets `answer` see only `GET` and `HEAD` requests made by a known name. */
+function readOnlyServer(host: string | null, answer: (req: IncomingMessage, res: ServerResponse) => void): Server {
   return createServer((req, res) => {
     try {
+      for (const [k, v] of Object.entries(HEADERS)) res.setHeader(k, v);
+      if (!knownHost(req.headers.host, host)) return text(res, 403, 'Open the explorer by the link it printed.\n');
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.setHeader('Allow', 'GET, HEAD');
+        return text(res, 405, 'The explorer only shows the project.\n');
+      }
       answer(req, res);
     } catch (e) {
       if (!res.headersSent) json(res, 500, { error: e instanceof Error ? e.message : String(e) });
       else res.end();
     }
   });
+}
+
+const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+
+/**
+ * Serves a folder the way static hosts such as GitHub Pages do: files as they are, `index.html` for a folder, and a
+ * redirect to the address with a slash for a folder without one.
+ */
+// @tg: implements:: [[openspec:explorer-static-site#Preview command]] {confidence: partial}
+export function folderServer(dir: string, host: string | null): Server {
+  return readOnlyServer(host, (req, res) => {
+    const [address = '/', ...query] = (req.url ?? '/').split('?');
+    try {
+      const top = realpathSync(dir);
+      let path = realpathSync(join(top, decodeURIComponent(address)));
+      if (path !== top && !path.startsWith(top + sep)) return text(res, 404, 'Not found\n');
+      if (statSync(path).isDirectory()) {
+        if (!address.endsWith('/')) {
+          res.setHeader('Location', [`${encodeURIComponent(basename(path))}/`, ...query].join('?'));
+          return text(res, 301, 'Moved\n');
+        }
+        path = realpathSync(join(path, 'index.html'));
+      }
+      return send(res, 200, TYPES[extname(path)] ?? 'text/plain', readFileSync(path, 'utf8'));
+    } catch {
+      return text(res, 404, 'Not found\n');
+    }
+  });
+}
+
+/** The explorer's web server for one project. `host` is the name given with `--host`, if any. */
+// @tg: implements:: [[openspec:explorer#Read only]]
+export function explorerServer(live: LiveProject, assets: Assets, host: string | null): Server {
+  return readOnlyServer(host, answer);
 
   function answer(req: IncomingMessage, res: ServerResponse): void {
-    for (const [k, v] of Object.entries(HEADERS)) res.setHeader(k, v);
-    if (!knownHost(req.headers.host, host)) return text(res, 403, 'Open the explorer by the link it printed.\n');
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.setHeader('Allow', 'GET, HEAD');
-      return text(res, 405, 'The explorer only shows the project.\n');
-    }
     const url = new URL(req.url ?? '/', 'http://localhost');
     const p = (name: string): string => url.searchParams.get(name) ?? '';
-    if (PAGES.has(url.pathname)) return send(res, 200, 'text/html', HTML);
+    if (PAGES.includes(url.pathname)) return send(res, 200, 'text/html', pageHtml());
     if (url.pathname === '/app.js') return send(res, 200, 'text/javascript', assets.js);
     if (url.pathname === '/app.css') return send(res, 200, 'text/css', assets.css);
     if (!url.pathname.startsWith('/api/')) return text(res, 404, 'Not found\n');

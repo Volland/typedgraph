@@ -51,7 +51,7 @@ The server SHALL refuse a request whose `Host` header is neither an IP address, 
 - **THEN** the answer is 403 and holds no project content
 
 ### Requirement: Read only
-The explorer SHALL NOT write to the project and SHALL answer only `GET` and `HEAD` requests.
+The server SHALL NOT write to the project and SHALL answer only `GET` and `HEAD` requests.
 
 #### Scenario: Write request
 - **WHEN** a `POST` request arrives

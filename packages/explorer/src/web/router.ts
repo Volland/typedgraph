@@ -1,13 +1,14 @@
 import { useLayoutEffect, useState } from 'preact/hooks';
+import { own, viewAt } from './site.js';
 
-const PAGES = ['/', '/requirements', '/docs', '/source'];
 
 export interface Place {
+  /** The view, such as `/docs`, wherever the site lies. */
   path: string;
   params: URLSearchParams;
 }
 
-const read = (): Place => ({ path: location.pathname, params: new URLSearchParams(location.search) });
+const read = (): Place => ({ path: viewAt(location.pathname) ?? '/', params: new URLSearchParams(location.search) });
 const listeners = new Set<() => void>();
 /** Scroll position of the main pane by address, for the back button. */
 const scrolled = new Map<string, number>();
@@ -47,7 +48,7 @@ addEventListener('popstate', () => {
 document.addEventListener('click', (e) => {
   const a = (e.target as Element).closest?.('a');
   if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
-  if (a.origin !== location.origin || !PAGES.includes(a.pathname)) return;
+  if (a.origin !== location.origin || !viewAt(a.pathname)) return;
   e.preventDefault();
   navigate(a.href);
 });
@@ -71,5 +72,5 @@ export function withParams(place: Place, change: Record<string, string | null>):
     if (v !== null) params.set(k, v);
   }
   const q = params.toString().replace(/%2F/g, '/').replace(/%3A/g, ':');
-  return q ? `${place.path}?${q}` : place.path;
+  return own(q ? `${place.path}?${q}` : place.path);
 }

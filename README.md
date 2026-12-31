@@ -124,7 +124,7 @@ tg completion powershell | Out-String | Invoke-Expression   # in $PROFILE
 npx @typedgraph/explorer
 ```
 
-Run it in a project with a `lat.md/` or `tg.md/` folder and open the link it prints. Each OpenSpec requirement stands next to its scenarios, the tests that verify them, the code that implements it and the design docs that explain it; choose any of them to read it beside the requirement. `--host` shares the page on your network. See the [package's README](packages/explorer/README.md).
+Run it in a project with a `lat.md/` or `tg.md/` folder and open the link it prints. Each OpenSpec requirement stands next to its scenarios, the tests that verify them, the code that implements it and the design docs that explain it; choose any of them to read it beside the requirement. `--host` shares the page on your network, and `npx @typedgraph/explorer build` writes a static site for hosts such as GitHub Pages. See the [package's README](packages/explorer/README.md).
 
 ## Roles
 

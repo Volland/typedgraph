@@ -1,10 +1,13 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import type { Server } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildWeb } from '../build.mjs';
+import { buildSite, writeSite } from '../src/build.mjs';
 import { LiveProject } from '../src/live.mjs';
-import { explorerServer, type Assets } from '../src/server.mjs';
+import { explorerServer, folderServer, type Assets } from '../src/server.mjs';
 import type { Word } from '../src/words.js';
 import { makeProject, portOf, PROJECT, removeProjects, TG, write } from './support/project.js';
 
@@ -266,6 +269,50 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       await page.getByRole('link', { name: 'Overview' }).click();
       await page.getByRole('heading', { name: /requirements linked to code and tests/ }).waitFor();
       await fits();
+    }
+  });
+
+  // @tg: verifies:: [[openspec:explorer-static-site#Works in any folder#Below the repository's name]]
+  // @tg: verifies:: [[openspec:explorer-static-site#Same pages as dev#Search in a build]]
+  // @lat: [[tests/tg-explorer#Pages#Below a path]]
+  it('opens a static build in a folder of a host', async () => {
+    const host = mkdtempSync(join(tmpdir(), 'tg-host-'));
+    try {
+      writeSite(join(host, 'repo'), buildSite(new LiveProject(makeProject(), [{ word: 'token' }]).model, assets, '1.2.3').files);
+      const server = folderServer(host, null);
+      servers.push(server);
+      await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+      const top = `http://localhost:${portOf(server)}/repo`;
+      const page = await openPage(`${top}/`);
+      const failed: string[] = [];
+      page.on('response', (r) => { if (r.status() >= 400) failed.push(r.url()); });
+      page.on('console', (m) => { if (m.type() === 'error') failed.push(m.text()); });
+      expect(await page.getByRole('status').first().innerText()).toBe('Static build');
+      await page.keyboard.press('/');
+      await page.keyboard.type('check tok');
+      await page.keyboard.press('Enter');
+      await heading(page, 'Check token');
+      expect(page.url()).toBe(`${top}/requirements/?id=openspec:auth%23Check+token`);
+      // A link in rendered text, a word and a card.
+      const main = page.getByRole('main');
+      expect(await main.getByRole('link', { name: 'Sessions', exact: true }).first().getAttribute('href')).toBe('/repo/docs/?id=lat.md/auth%23Auth%23Sessions');
+      await main.locator('a.word').first().click();
+      await page.getByRole('complementary').getByRole('heading', { name: 'token' }).waitFor();
+      await main.getByRole('link', { name: /lets a valid token in/ }).click();
+      await page.getByRole('complementary').getByText('Verifies the scenario Valid token').waitFor();
+      const copy = await openPage(page.url());
+      await copy.getByRole('complementary').getByText('Verifies the scenario Valid token').waitFor();
+      await main.getByRole('link', { name: 'Sessions', exact: true }).first().click();
+      await heading(page, 'Sessions');
+      await page.goBack();
+      await heading(page, 'Check token');
+      expect(failed).toEqual([]);
+      // Without the slash, as an address may be typed.
+      const unknown = await openPage(`${top}/requirements?id=openspec:auth%23Chek+token`);
+      await unknown.getByRole('main').getByRole('link', { name: 'Check token' }).click();
+      await heading(unknown, 'Check token');
+    } finally {
+      rmSync(host, { recursive: true, force: true });
     }
   });
 

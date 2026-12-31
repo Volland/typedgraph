@@ -29,16 +29,65 @@ it('refuses an expired token', () => {});
 
 A link says that code or a test names the requirement. It does not say that the test passes.
 
+## Commands
+
+| Command | What it does |
+|---|---|
+| `dev` | Shows the project and follows its files as they change. Runs when no command is given |
+| `build` | Writes a static site with the same pages |
+| `preview` | Serves the site that `build` wrote, to look at it before publishing |
+
+## Publish a static site
+
+```bash
+npx @typedgraph/explorer build
+```
+
+```bash
+npx @typedgraph/explorer preview
+```
+
+The site is written to `.tg/dist/explorer`, which git ignores, or to the folder given with `--out`. Any host that serves files can hold it, in any folder, so it needs no setting for `https://<user>.github.io/<repository>/`. An earlier build is replaced; a folder with other files is left alone.
+
+The site holds the full text of the docs, specs and source files that `tg` scans. **Everyone who can open it can read them**, also when the repository is private.
+
+A GitHub Actions workflow that publishes it to GitHub Pages (choose "GitHub Actions" as the source in the repository's Pages settings):
+
+```yaml
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  explorer:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx -y @typedgraph/explorer build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .tg/dist/explorer
+      - uses: actions/deploy-pages@v4
+```
+
 ## Options
 
 | Option | Meaning |
 |---|---|
-| `--host [address]` | Listen on the network: on every address, or on the given one |
-| `--port <port>` | Use exactly this port. The default is 4830, or the next free one |
+| `--host [address]` | `dev`, `preview`: listen on the network: on every address, or on the given one |
+| `--port <port>` | `dev`, `preview`: use exactly this port. The default is 4830, or the next free one |
 | `--dir <path>` | The project's folder. The default is this folder or the nearest one above it |
+| `--out <path>` | `build`, `preview`: the site's folder. The default is `.tg/dist/explorer` in the project |
 
 ## Safety
 
-The explorer only reads the project, and shows only the docs, specs and source files that `tg` scans; ignored files are left out. It listens on your machine only. With `--host`, anyone who can reach the machine can read these files, without a password.
+The explorer changes nothing in the project except the folder `build` writes to, and shows only the docs, specs and source files that `tg` scans; ignored files are left out. It listens on your machine only. With `--host`, anyone who can reach the machine can read these files, without a password.
 
 The page loads nothing from the internet.
