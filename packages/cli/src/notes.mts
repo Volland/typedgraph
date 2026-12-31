@@ -27,7 +27,7 @@ export interface NoteCheck {
  * Check the notes matched by the `notes` entries: broken includes and cross references, ambiguous links, source
  * links that name a missing file or symbol, and unreadable property blocks are errors; edge syntax that would
  * render, property conflicts, links from a Markdown note to nothing (a note may be planned), entries that together
- * match no file, and `.adoc` files inside the docs folder are warnings. Notes are never scanned for annotations.
+ * match no file, and `.adoc` files inside the docs folder are warnings, as are `code` entries that together match no file.
  */
 // @tg: implements:: [[openspec:asciidoc-notes#Hosts index AsciiDoc notes]]
 // @tg: implements:: [[openspec:asciidoc-notes#lat.md folder stays Markdown-only]]
@@ -43,6 +43,7 @@ export function checkNotes(project: Project): NoteCheck {
 
   const paths = project.noteFiles();
   if (config.notes.length && !paths.length) warnings.push({ path: '.tg/config.json', line: 0, column: 0, code: 'notes-empty', message: `"notes" matches no Markdown or AsciiDoc file: ${config.notes.join(', ')}` });
+  if (config.code?.length && !project.sourceFiles().length) warnings.push({ path: '.tg/config.json', line: 0, column: 0, code: 'code-empty', message: `"code" matches no code file: ${config.code.join(', ')}` });
   const resolver = pathResolver(() => paths);
   const graph = new Graph(resolver, undefined, { linkEdges: true, parseYaml });
   for (const path of paths) {

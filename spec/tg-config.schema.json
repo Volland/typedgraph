@@ -9,8 +9,16 @@
       "items": {
         "type": "string"
       },
-      "description": "Folders or globs, relative to the project root, of Markdown and AsciiDoc files outside the docs folder read as notes. An entry starting with `!` takes files back out; the last match wins.",
-      "markdownDescription": "Folders or globs, relative to the project root, of Markdown and AsciiDoc files outside the docs folder read as notes. An entry starting with `!` takes files back out; the last match wins."
+      "description": "Files, folders or globs, relative to the project root, of the Markdown and AsciiDoc files outside the docs folder read as notes, such as `docs/*.{adoc,md}`. An entry starting with `!` takes files back out; the last match wins.",
+      "markdownDescription": "Files, folders or globs, relative to the project root, of the Markdown and AsciiDoc files outside the docs folder read as notes, such as `docs/*.{adoc,md}`. An entry starting with `!` takes files back out; the last match wins."
+    },
+    "code": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Files, folders or globs, relative to the project root, of the files scanned for code annotations and symbols. An entry starting with `!` takes files back out; the last match wins. Absent means every file outside the docs folder. Markdown and AsciiDoc files are never code.",
+      "markdownDescription": "Files, folders or globs, relative to the project root, of the files scanned for code annotations and symbols. An entry starting with `!` takes files back out; the last match wins. Absent means every file outside the docs folder. Markdown and AsciiDoc files are never code."
     },
     "schemaFolder": {
       "type": "string",

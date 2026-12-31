@@ -2,6 +2,7 @@
 
 Test specifications whose leaf sections must each be referenced by exactly one `@lat:` comment in test code.
 
+- [[config-files]] — file lists in `.tg/config.json`: files, folders, braces and the `code` setting
 - [[edge-parsing]] — parser behaviors from the edge-parsing spec
 - [[graph-store]] — store behaviors from the graph-model spec
 - [[edge-notes]] — notes that declare an edge instead of a node

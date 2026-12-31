@@ -926,12 +926,29 @@ Installers run before planning, so the skills they write are patched in the same
 
 ## Markdown notes
 
-The `notes` entries of `.tg/config.json` name folders or globs of Markdown and AsciiDoc files outside the docs folder that the CLI reads as notes, one typed node each with its properties.
+The `notes` entries of `.tg/config.json` name files, folders or globs of Markdown and AsciiDoc files outside the docs folder that the CLI reads as notes, one typed node each with its properties.
 
-Before 0.41 only `.adoc` files were read, so a Markdown entry gave an empty graph and a passing check. `Project.noteFiles` in `packages/cli/src/project.mts` matches the entries (a folder, a glob, or `!` to take files out; the last match wins) and leaves out the docs, schema and templates folders. [[packages/core/src/latmd/graph.ts#buildLatGraph]] adds the nodes, resolves links between notes as a vault does through [[packages/core/src/graph/resolve.ts#pathResolver]], then tries docs sections; a link to a section of a note ends at the note. [[packages/core/src/latmd/index.ts#LatIndex#setNotes]] makes their sections findable and gives a name used in the docs folder to the docs folder, so `tg check` and `lat check` still agree on it. `checkNotes` reports a link to nothing as a warning, because a note may be planned before it is written, and warns when the entries match no file. Specs are in [[tests/markdown-notes]].
+Before 0.41 only `.adoc` files were read, so a Markdown entry gave an empty graph and a passing check. `Project.noteFiles` in `packages/cli/src/project.mts` matches the entries ([[cli#File lists in the config]]) and leaves out the docs, schema and templates folders. [[packages/core/src/latmd/graph.ts#buildLatGraph]] adds the nodes, resolves links between notes as a vault does through [[packages/core/src/graph/resolve.ts#pathResolver]], then tries docs sections; a link to a section of a note ends at the note. [[packages/core/src/latmd/index.ts#LatIndex#setNotes]] makes their sections findable and gives a name used in the docs folder to the docs folder, so `tg check` and `lat check` still agree on it. `checkNotes` reports a link to nothing as a warning, because a note may be planned before it is written, and warns when the entries match no file. Specs are in [[tests/markdown-notes]].
 
 - motivated_by:: [[architecture#Source of truth]] {since: "0.41"}
 - motivated_by:: [[cli#Compatibility contract]] {since: "0.41", note: "docs names win over notes"}
+
+## File lists in the config
+
+`notes` and `code` in `.tg/config.json` are lists of files, folders or globs of either, with `{a,b}` groups; `!` takes files back out and the last match wins.
+
+`globMatcher` in `packages/cli/src/globs.mts` expands the braces and hands the rest to [[packages/core/src/code/ignore.ts#compileIgnore]], so a pattern means what it means in a `.gitignore`. A folder in `notes` stands for its `.md` and `.adoc` files. Specs are in [[tests/config-files]].
+
+- motivated_by:: [[architecture#Shared project config]] {since: "0.48"}
+
+## Code files
+
+`code` in `.tg/config.json` lists the files scanned for annotations and symbols. Without it tg scans every file outside the docs folder, `.mdx` included, except Markdown and AsciiDoc.
+
+A project whose docs show annotations as examples lists its source folders, so `tg check` does not take the examples for links. `Project.isCodePath` in `packages/cli/src/project.mts` judges a path alone, so `tg impact` can ask it about a deleted file, and `Project.sourceFiles` adds the folders that are never code. `code` cannot add Markdown, whose annotations are examples. `lat check` does not know the setting and scans every file, so the two can differ when a listed test spec is mentioned only outside `code`. The VS Code extension reads neither list and indexes the workspace itself.
+
+- motivated_by:: [[cli#Annotations]] {since: "0.48"}
+- motivated_by:: [[cli#Compatibility contract]] {since: "0.48", note: "the default scans what lat check scans"}
 
 ## Vault integration
 

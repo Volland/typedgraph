@@ -293,7 +293,7 @@ The CLI SHALL offer help topics, texts about something other than one command, a
 
 #### Scenario: Config file topic
 - **WHEN** `tg help config-file`, `tg help .tg/config.json` or `tg help config.json` runs
-- **THEN** it names `.tg/config.json` and lists the keys `notes`, `schemaFolder`, `templatesFolder`, `parser` and `sync` under `Keys:`, each with what it means and its default, followed by an example
+- **THEN** it names `.tg/config.json` and lists the keys `notes`, `code`, `schemaFolder`, `templatesFolder`, `parser` and `sync` under `Keys:`, each with what it means and its default, followed by an example
 
 ### Requirement: See also
 A command or help topic MAY declare related commands and help topics; its help SHALL then end with a `See also:` section that lists them in the order declared, each with the summary of what it names. A command SHALL be listed as `tg` and its path (`tg ontology check`) in the command style, a help topic as `tg help` in the command style and the topic's name in the topic style (`tg help aliases`). In a command's help the section SHALL come after `Exit codes:`, in the same column as the other sections, and a command with a main command SHALL show the main command's entries, else its own. In a help topic the section SHALL follow the topic's text. Without entries there SHALL be no such section. Every entry SHALL name a command or sub-command, by name or alias, or a help topic, by name or alias. An export command and the import command that is its inverse (`tg export` and `tg import`, `tg schema export` and `tg schema import`) SHALL each list the other. Every command that reports finding codes listed in `tg help diagnostics` SHALL list `tg help diagnostics`. No command or topic SHALL list `tg help topics`, and `tg help topics` SHALL list none.
@@ -734,7 +734,7 @@ The `parser` object of `.tg/config.json` SHALL hold only options for how notes a
 - **THEN** `tg sync --write` writes missing ends under `## Links` and removes lone ends written with the inverse name, while `--deletion-winner keep` completes them instead
 
 ### Requirement: Markdown notes outside the docs folder
-The CLI SHALL read the Markdown files matched by the `notes` entries of `.tg/config.json` as notes: one node per file, with its frontmatter as labels and properties and its typed edge lines and links as edges. An entry SHALL be a glob or a folder, an entry starting with `!` SHALL take files back out, and the last match SHALL win. Files in the docs, schema and templates folders SHALL NOT be notes.
+The CLI SHALL read the Markdown files matched by the `notes` entries of `.tg/config.json` as notes: one node per file, with its frontmatter as labels and properties and its typed edge lines and links as edges. Entries SHALL be written as [[openspec:tg-cli#File lists in the project config]] says. Files in the docs, schema and templates folders SHALL NOT be notes.
 
 #### Scenario: Typed note with properties
 - **WHEN** `notes` lists `manuscript` and `manuscript/01-intro.md` has `type: Chapter` and `status: outline`
@@ -758,4 +758,26 @@ The CLI SHALL read the Markdown files matched by the `notes` entries of `.tg/con
 
 #### Scenario: Entries that match nothing
 - **WHEN** the `notes` entries together match no file
+- **THEN** `tg check` warns and names the entries
+
+### Requirement: File lists in the project config
+The entries of `notes` and `code` in `.tg/config.json` SHALL each name a file, a folder with everything below it, or a glob of files or folders, relative to the project root, with `*`, `**`, `?`, `[…]` and `{a,b}`. An entry starting with `!` SHALL take files back out, and the last match SHALL win.
+
+#### Scenario: Files and folders
+- **WHEN** `notes` is `["README.md", "packages/*/docs", "guide/**/*.{adoc,md}"]`
+- **THEN** the notes are `README.md` files, the Markdown and AsciiDoc files below the `docs` folder of each package, and those below `guide/`
+
+### Requirement: Code files setting
+The CLI SHALL scan for code annotations and symbols only the files matched by the `code` entries of `.tg/config.json`; without the key it SHALL scan every file, `.mdx` included. In both cases Markdown and AsciiDoc files, the docs folder, `.claude/`, files that git ignores and nested projects SHALL NOT be scanned. `tg check` SHALL warn when the entries together match no file.
+
+#### Scenario: Only listed files are code
+- **WHEN** `code` is `["src", "!src/generated"]` and annotations stand in `src/a.ts`, `src/generated/b.ts` and `docs/setup.mdx`
+- **THEN** `tg edges` lists only the one in `src/a.ts`, and `tg check` reports no broken link in the others
+
+#### Scenario: Diff outside the code files
+- **WHEN** a diff removes an `implements` annotation from a file that `code` does not match
+- **THEN** `tg impact` reports no lost coverage for it
+
+#### Scenario: Code entries that match nothing
+- **WHEN** the `code` entries together match no file
 - **THEN** `tg check` warns and names the entries

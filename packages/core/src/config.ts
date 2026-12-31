@@ -15,10 +15,16 @@ import { configFolder, normalizeFolder, schemaFolderProblem } from './schema/sch
  */
 export interface TgConfig {
   /**
-   * Folders or globs, relative to the project root, of Markdown and AsciiDoc files outside the docs folder read as
-   * notes. An entry starting with `!` takes files back out; the last match wins.
+   * Files, folders or globs, relative to the project root, of the Markdown and AsciiDoc files outside the docs folder
+   * read as notes, such as `docs/*.{adoc,md}`. An entry starting with `!` takes files back out; the last match wins.
    */
   notes: string[];
+  /**
+   * Files, folders or globs, relative to the project root, of the files scanned for code annotations and symbols. An
+   * entry starting with `!` takes files back out; the last match wins. Absent means every file outside the docs folder.
+   * Markdown and AsciiDoc files are never code.
+   */
+  code?: string[];
   /**
    * The schema folder, relative to the project root, as written (`Ontology`); absent means `Types/`.
    * @default "Types"
@@ -223,6 +229,10 @@ export function checkConfig(raw: RawTgConfig): CheckedConfig {
   if (raw.notes !== undefined) {
     if (!Array.isArray(raw.notes) || raw.notes.some((n) => typeof n !== 'string')) errors.push(`${TG_CONFIG_PATH}: "notes" must be a list of glob strings`);
     else config.notes = raw.notes as string[];
+  }
+  if (raw.code !== undefined) {
+    if (isStrings(raw.code)) config.code = raw.code;
+    else errors.push(`${TG_CONFIG_PATH}: "code" must be a list of glob strings`);
   }
   for (const key of ['schemaFolder', 'templatesFolder'] as const) {
     if (raw[key] === undefined) continue;
