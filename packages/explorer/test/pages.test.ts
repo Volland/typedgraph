@@ -28,8 +28,8 @@ afterAll(async () => {
   removeProjects();
 });
 
-async function site(root: string, words?: Word[]): Promise<string> {
-  const server = explorerServer(new LiveProject(root, words), assets, null);
+async function site(root: string, words?: Word[], css = ''): Promise<string> {
+  const server = explorerServer(new LiveProject(root, words), { ...assets, css: assets.css + css }, null);
   servers.push(server);
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   return `http://localhost:${portOf(server)}`;
@@ -174,12 +174,19 @@ describe.skipIf(!browser)('the pages in a browser', () => {
   // @tg: verifies:: [[openspec:explorer#Live files#Annotation added]]
   // @lat: [[tests/tg-explorer#Pages#Annotation added]]
   it('shows a new link without a reload and keeps the scroll position', async () => {
-    const root = makeProject({ 'openspec/specs/auth/spec.md': PROJECT['openspec/specs/auth/spec.md']!.replace('SHALL end the session.', `SHALL end the session.\n\n${'More text.\n\n'.repeat(60)}`) });
-    const page = await openPage((await site(root)) + LOG_OUT);
-    await page.evaluate(() => { document.querySelector('main')!.scrollTop = 700; });
+    const paragraphs = Array.from({ length: 60 }, (_, n) => `Paragraph ${n}.\n\n`).join('');
+    const root = makeProject({ 'openspec/specs/auth/spec.md': PROJECT['openspec/specs/auth/spec.md']!.replace('SHALL end the session.', `SHALL end the session.\n\n${paragraphs}`) });
+    // The status grows by a line when the code is linked, so the text below it moves within the page.
+    const grows = '.state { display: block } .state > .gap-text { display: none }';
+    const page = await openPage((await site(root, [], grows)) + LOG_OUT);
+    const height = (): Promise<number> => page.locator('.state').evaluate((e) => e.clientHeight);
+    const line = page.getByText('Paragraph 30.', { exact: true });
+    await line.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    const before = { height: await height(), top: (await line.boundingBox())!.y };
     write(root, 'src/auth.ts', PROJECT['src/auth.ts']!.replace('export function logOut', `// ${TG} implements:: [[openspec:auth#Log out]]\nexport function logOut`));
     await page.locator('.state').getByText('Code linked in 1 place').waitFor({ timeout: 8000 });
-    expect(await page.evaluate(() => document.querySelector('main')!.scrollTop)).toBe(700);
+    expect(await height()).toBeGreaterThan(before.height);
+    expect(Math.abs((await line.boundingBox())!.y - before.top)).toBeLessThan(2);
   });
 
   // @tg: verifies:: [[openspec:explorer#Addressable pages#Shared address]]

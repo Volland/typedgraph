@@ -169,7 +169,7 @@ Slash, a few letters and Enter open a requirement, and the arrow keys choose ano
 
 ### Annotation added
 
-A link saved in the code appears on the open page within seconds, and the page stays where it was scrolled.
+A link saved in the code appears on the open page within seconds, and the text being read stays in place when the text above it grows.
 
 ### Shared address
 
