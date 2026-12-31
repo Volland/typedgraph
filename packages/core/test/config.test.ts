@@ -12,7 +12,7 @@ describe('.tg/config.json', () => {
     });
     expect(checkConfig({ notes: 'x', schemaFolder: '../up', templatesFolder: 'Tpl' })).toEqual({
       config: { notes: [], templatesFolder: 'Tpl' },
-      error: '.tg/config.json: "notes" must be a list of glob strings; .tg/config.json: "schemaFolder" must stay inside the project',
+      error: '.tg/config.json: "notes" must be a list of glob strings, or an object with "include", "exclude" and "useGitignore"; .tg/config.json: "schemaFolder" must stay inside the project',
     });
   });
 

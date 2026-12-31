@@ -935,19 +935,28 @@ Before 0.41 only `.adoc` files were read, so a Markdown entry gave an empty grap
 
 ## File lists in the config
 
-`notes` and `code` in `.tg/config.json` are lists of files, folders or globs of either, with `{a,b}` groups; `!` takes files back out and the last match wins.
+`notes` and `code` in `.tg/config.json` are lists of files, folders or globs of either, with `{a,b}` groups; `!` takes files back out and the last match wins. A list is short for `{include: […]}`.
 
-`globMatcher` in `packages/cli/src/globs.mts` expands the braces and hands the rest to [[packages/core/src/code/ignore.ts#compileIgnore]], so a pattern means what it means in a `.gitignore`. A folder in `notes` stands for its `.md` and `.adoc` files. Specs are in [[tests/config-files]].
+`globMatcher` in `packages/cli/src/globs.mts` expands the braces and hands the rest to [[packages/core/src/code/ignore.ts#compileIgnore]], so a pattern means what it means in a `.gitignore`. A folder in `notes` stands for its `.md` and `.adoc` files. The object form adds what to leave out ([[cli#Excluded files]]); [[packages/core/src/config.ts#fileSelection]] gives readers one shape for both. Specs are in [[tests/config-files]].
 
 - motivated_by:: [[architecture#Shared project config]] {since: "0.48"}
 
 ## Code files
 
-`code` in `.tg/config.json` lists the files scanned for annotations and symbols. Without it tg scans every file outside the docs folder, `.mdx` included, except Markdown and AsciiDoc.
+`code` in `.tg/config.json` lists the files scanned for annotations and symbols. Without it tg scans every file, `.mdx` included, except what [[cli#Excluded files]] leaves out.
 
-A project whose docs show annotations as examples lists its source folders, so `tg check` does not take the examples for links. `Project.isCodePath` in `packages/cli/src/project.mts` judges a path alone, so `tg impact` can ask it about a deleted file, and `Project.sourceFiles` adds the folders that are never code. `code` cannot add Markdown, whose annotations are examples. `lat check` does not know the setting and scans every file, so the two can differ when a listed test spec is mentioned only outside `code`. The VS Code extension reads neither list and indexes the workspace itself.
+A project whose docs show annotations as examples lists its source folders, so `tg check` does not take the examples for links. `Project.isCodePath` in `packages/cli/src/project.mts` judges a path alone, so `tg impact` can ask it about a deleted file, and `Project.sourceFiles` leaves out nested projects, whose links belong to their own docs. `lat check` does not know the setting and scans every file, so the two can differ when a listed test spec is mentioned only outside `code`. The VS Code extension reads neither list and indexes the workspace itself.
 
 - motivated_by:: [[cli#Annotations]] {since: "0.48"}
+- motivated_by:: [[cli#Compatibility contract]] {since: "0.48", note: "the default scans what lat check scans"}
+
+## Excluded files
+
+`exclude` and `useGitignore` in the object form of `notes` and `code` say what each leaves out. A list of its own replaces the default one, so `[]` reads everything git does not ignore.
+
+By default both leave out top-level dot files, and `code` also `lat.md/`, `tg.md/`, Markdown and AsciiDoc, whose annotations are mostly examples. `Exclusion` in `packages/cli/src/exclude.mts` judges each step down a path, so the walk and `tg impact`, which asks about deleted files, agree. Unlike in git, a `!` entry can bring back part of an ignored folder. `.git`, `node_modules` and `.tg`, whose transcripts can look like annotations, stay out unless an entry is exactly `!` and that name. Each setting has its own list, because a file to leave out of the code is often one to read as a note. Specs are in [[tests/exclude]].
+
+- motivated_by:: [[cli#File lists in the config]] {since: "0.48"}
 - motivated_by:: [[cli#Compatibility contract]] {since: "0.48", note: "the default scans what lat check scans"}
 
 ## Vault integration

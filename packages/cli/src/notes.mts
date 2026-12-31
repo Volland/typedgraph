@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { Graph, isSessionTarget, isSourceTarget, isSpecTarget, noteFormat, noteFrontmatter, parseAsciidoc, parseEdges, pathResolver, type Diagnostic, type Finding, type LinkResolver } from '@typedgraph/core';
+import { fileSelection, Graph, isSessionTarget, isSourceTarget, isSpecTarget, noteFormat, noteFrontmatter, parseAsciidoc, parseEdges, pathResolver, type Diagnostic, type Finding, type LinkResolver } from '@typedgraph/core';
 import { parseYaml } from '@typedgraph/node-vault';
 import type { Project } from './project.mjs';
 
@@ -42,8 +42,11 @@ export function checkNotes(project: Project): NoteCheck {
   }
 
   const paths = project.noteFiles();
-  if (config.notes.length && !paths.length) warnings.push({ path: '.tg/config.json', line: 0, column: 0, code: 'notes-empty', message: `"notes" matches no Markdown or AsciiDoc file: ${config.notes.join(', ')}` });
-  if (config.code?.length && !project.sourceFiles().length) warnings.push({ path: '.tg/config.json', line: 0, column: 0, code: 'code-empty', message: `"code" matches no code file: ${config.code.join(', ')}` });
+  const notes = fileSelection(config.notes);
+  const code = fileSelection(config.code);
+  const left = (exclude: string[] | undefined) => (exclude ? ' that "exclude" leaves in' : '');
+  if (notes.include?.length && !paths.length) warnings.push({ path: '.tg/config.json', line: 0, column: 0, code: 'notes-empty', message: `"notes" matches no Markdown or AsciiDoc file${left(notes.exclude)}: ${notes.include.join(', ')}` });
+  if (code.include?.length && !project.sourceFiles().length) warnings.push({ path: '.tg/config.json', line: 0, column: 0, code: 'code-empty', message: `"code" matches no code file${left(code.exclude)}: ${code.include.join(', ')}` });
   const resolver = pathResolver(() => paths);
   const graph = new Graph(resolver, undefined, { linkEdges: true, parseYaml });
   for (const path of paths) {

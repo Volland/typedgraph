@@ -16,6 +16,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 - **Built-in ontology.** `ontologies/builtin/Types/builtin-types.md` declares `Section`, `CodeFile`, `CodeSymbol` and `Element` with the properties tg sets on them (required where tg always sets them), and the derived `contains` and `references` edge types. Copy it into `Types/` to see them in `tg ontology`, export them to SHACL or check notes typed with them by hand. Session nodes and edges such as `links_to` are not described. It is not part of the ontology gallery.
 - **Edges in comments.** `<!-- @tg: motivated_by:: [[constraints#Session limit]] -->` in Markdown is an edge that readers of the page do not see. It works for every edge type, starts where a visible edge line in its place would, and `tg check` follows its link. `tg unlink` removes it with its comment.
 - **`code` setting.** A list in `.tg/config.json` of the files scanned for `@lat:` and `@tg:` annotations, such as `["src", "!src/generated"]`. Without it every file is scanned as before.
+- **`exclude` and `useGitignore`.** `code` and `notes` can be an object, such as `{ "include": ["src"], "exclude": [], "useGitignore": false }`. `exclude` replaces what is left out by default, so `[]` also reads Markdown and `lat.md/` as code. A plain list is the same as only `include`.
 - **Braces in `notes`.** An entry may name a file, a folder or a glob of either, with groups such as `guide/**/*.{adoc,md}`.
 
 ### Changed

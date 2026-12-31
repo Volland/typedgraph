@@ -3,14 +3,14 @@
 ## ADDED Requirements
 
 ### Requirement: File lists in the project config
-The entries of `notes` and `code` in `.tg/config.json` SHALL each name a file, a folder with everything below it, or a glob of files or folders, relative to the project root, with `*`, `**`, `?`, `[…]` and `{a,b}`. An entry starting with `!` SHALL take files back out, and the last match SHALL win.
+The entries of `notes` and `code` in `.tg/config.json` SHALL each name a file, a folder with everything below it, or a glob of files or folders, relative to the project root, with `*`, `**`, `?`, `[…]` and `{a,b}`. An entry starting with `!` SHALL take files back out, and the last match SHALL win. Either setting MAY be an object with `include`, `exclude` and `useGitignore`; a list SHALL mean the same as an object with only that `include`. Without `include`, `code` SHALL match every file and `notes` none.
 
 #### Scenario: Files and folders
 - **WHEN** `notes` is `["README.md", "packages/*/docs", "guide/**/*.{adoc,md}"]`
 - **THEN** the notes are `README.md` files, the Markdown and AsciiDoc files below the `docs` folder of each package, and those below `guide/`
 
 ### Requirement: Code files setting
-The CLI SHALL scan for code annotations and symbols only the files matched by the `code` entries of `.tg/config.json`; without the key it SHALL scan every file, `.mdx` included. In both cases Markdown and AsciiDoc files, the docs folder, `.claude/`, files that git ignores and nested projects SHALL NOT be scanned. `tg check` SHALL warn when the entries together match no file.
+The CLI SHALL scan for code annotations and symbols only the files matched by the `code` entries of `.tg/config.json`; without them it SHALL scan every file, `.mdx` included. In both cases what [[openspec:tg-cli#Excluded files]] leaves out and nested projects with their own docs folder SHALL NOT be scanned. `tg check` SHALL warn when the entries together match no file.
 
 #### Scenario: Only listed files are code
 - **WHEN** `code` is `["src", "!src/generated"]` and annotations stand in `src/a.ts`, `src/generated/b.ts` and `docs/setup.mdx`
@@ -23,6 +23,33 @@ The CLI SHALL scan for code annotations and symbols only the files matched by th
 #### Scenario: Code entries that match nothing
 - **WHEN** the `code` entries together match no file
 - **THEN** `tg check` warns and names the entries
+
+### Requirement: Excluded files
+The CLI SHALL leave out of `notes` and `code` the files that a `.gitignore` in the project ignores, unless `useGitignore` of that setting is `false`, and the files matched by its `exclude` entries, even when `include` names them. An `exclude` entry SHALL be a pattern with the meaning it has in the root `.gitignore`, also with `{a,b}`; one that matches a folder SHALL hold for everything below it, one starting with `!` SHALL bring files back, also ignored ones, and the last match SHALL win. Without `exclude`, dot files and folders at the top level SHALL be left out of both settings, and `lat.md/`, `tg.md/`, Markdown and AsciiDoc files also out of `code`; an `exclude` SHALL replace these defaults. `.git`, `.tg` and `node_modules` SHALL be left out unless an entry is `!.git`, `!.tg` or `!node_modules`.
+
+#### Scenario: Default excludes
+- **WHEN** `code` is `["**", ".claude", "dist", "README.md"]` and annotations stand in `src/a.ts`, `.claude/hook.mjs`, `README.md` and the ignored `dist/out.js`
+- **THEN** only `src/a.ts` is scanned
+
+#### Scenario: Everything as code
+- **WHEN** `code` is `{"include": ["src", "docs"], "exclude": [], "useGitignore": false}`
+- **THEN** every file below `src/` and `docs/` is scanned, Markdown, AsciiDoc and ignored files included
+
+#### Scenario: Files brought back
+- **WHEN** `dist/` is ignored and `exclude` is `["!dist/types"]`
+- **THEN** the files below `dist/types/` are read and the rest of `dist/` is not
+
+#### Scenario: Git folder
+- **WHEN** `include` lists `.git` and `exclude` is `[]`
+- **THEN** nothing in it is scanned, while with `["!.git"]` its files are
+
+#### Scenario: Diff of an excluded file
+- **WHEN** a diff deletes a file with an `implements` annotation that `code.exclude` matches
+- **THEN** `tg impact` reports no lost coverage for it
+
+#### Scenario: Unusable excludes
+- **WHEN** `include` or `exclude` is not a list of strings, or `useGitignore` is not a boolean
+- **THEN** `tg check` reports a config error that names the setting and the key
 
 ## MODIFIED Requirements
 

@@ -62,7 +62,7 @@ export class RoleScope {
     let project: string[] = [];
     try {
       const p = new Project(this.root);
-      project = [...p.latEntries().map((e) => `${p.latDirName}/${e}`), ...p.specPaths()];
+      project = [...p.latEntries().map((e) => `${p.latDirName}/${e}`), ...p.specPaths(), ...p.noteFiles(), ...p.sourceFiles()];
     } catch (e) {
       if (!(e instanceof NoLatDir)) throw e;
     }

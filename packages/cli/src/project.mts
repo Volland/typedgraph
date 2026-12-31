@@ -1,9 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { LatIndex, lookupSymbol, readSchemaNote, scanAnnotations, schemaSetFromNotes, SpecIndex, splitFrontmatter, type Annotation, type Diagnostic, type SchemaSet, type SpecFrameworkId, type CheckedConfig } from '@typedgraph/core';
+import { fileSelection, LatIndex, lookupSymbol, readSchemaNote, scanAnnotations, schemaSetFromNotes, SpecIndex, splitFrontmatter, type Annotation, type Diagnostic, type SchemaSet, type SpecFrameworkId, type CheckedConfig } from '@typedgraph/core';
 import { parse as parseYaml } from 'yaml';
 import { detectSpecs, specFiles } from './specs.mjs';
 import { readConfig, resolveSchemaFolder, resolveTemplatesFolder } from './config.mjs';
+import { DEFAULT_CODE_EXCLUDE, DEFAULT_EXCLUDE, Exclusion } from './exclude.mjs';
 import { globMatcher } from './globs.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from './root.mjs';
 import { walkProject } from './walk.mjs';
@@ -31,6 +32,7 @@ export class Project {
   private configCache: CheckedConfig | null = null;
   private noteCache: string[] | null = null;
   private codeMatcher: ((path: string) => boolean) | null = null;
+  private codeExclusionCache: Exclusion | null = null;
   private schemaCache: SchemaSet | null = null;
 
   private schemaFolderValue: string | undefined;
@@ -94,19 +96,19 @@ export class Project {
   }
 
   /**
-   * Markdown and `.adoc` files outside the docs folders that match a `notes` entry of the config: read as notes,
-   * never as code. An entry is a file, folder or glob, `!` takes files back out, and the last match wins.
-   * Schema notes and templates are never notes.
+   * Markdown and `.adoc` files outside the docs folders that match a `notes` entry of the config: read as notes.
+   * An entry is a file, folder or glob, `!` takes files back out, and the last match wins. Schema notes, templates and
+   * what `notes.exclude` leaves out are never notes.
    */
   // @tg: implements:: [[openspec:asciidoc-notes#Hosts index AsciiDoc notes]] {confidence: partial}
   // @tg: implements:: [[openspec:tg-cli#Markdown notes outside the docs folder]] {confidence: partial}
   noteFiles(): string[] {
     if (!this.noteCache) {
-      const globs = this.config().config.notes;
+      const { include: globs = [], exclude = DEFAULT_EXCLUDE, useGitignore } = fileSelection(this.config().config.notes);
       if (!globs.length) return (this.noteCache = []);
       const matches = globMatcher(globs);
       const skip = [...DOCS_DIRS.map((d) => `${d}/`), this.schemaFolder(), resolveTemplatesFolder(this.root, undefined).folder];
-      this.noteCache = walkProject(this.root).filter((e) => /\.(md|adoc)$/i.test(e) && !skip.some((d) => e.startsWith(d)) && matches(e));
+      this.noteCache = walkProject(this.root, new Exclusion(this.root, exclude, useGitignore)).filter((e) => /\.(md|adoc)$/i.test(e) && !skip.some((d) => e.startsWith(d)) && matches(e));
     }
     return this.noteCache;
   }
@@ -189,30 +191,44 @@ export class Project {
   }
 
   /**
-   * Whether tg reads a path as code, judged by the path alone, so also for a deleted file: no Markdown or AsciiDoc, and
-   * matched by the `code` entries when the config has them.
+   * Whether tg reads a path as code, judged by the path alone, so also for a deleted file: matched by the `code`
+   * entries when the config has them, and not left out by its `exclude`.
    */
   // @tg: implements:: [[openspec:tg-cli#Code files setting]] {confidence: partial}
   isCodePath(path: string): boolean {
-    const code = this.config().config.code;
-    if (code) this.codeMatcher ??= globMatcher(code);
-    return !/\.(md|adoc)$/i.test(path) && (this.codeMatcher?.(path) ?? true);
+    return this.isCodeEntry(path) && !this.codeExclusion().excludes(path);
   }
 
-  /** Source files outside the docs folder: no Markdown or AsciiDoc, only what `code` matches, no `.claude/`, no nested projects that have their own docs folder. */
+  /** {@link isCodePath} before `exclude`, which a walk has already applied. */
+  private isCodeEntry(path: string): boolean {
+    const { include } = fileSelection(this.config().config.code);
+    if (include) this.codeMatcher ??= globMatcher(include);
+    return this.codeMatcher?.(path) ?? true;
+  }
+
+  /** What `code` leaves out: by default also Markdown, AsciiDoc and the docs folders, whose annotations are examples. */
+  private codeExclusion(): Exclusion {
+    if (!this.codeExclusionCache) {
+      const { exclude = DEFAULT_CODE_EXCLUDE, useGitignore } = fileSelection(this.config().config.code);
+      this.codeExclusionCache = new Exclusion(this.root, exclude, useGitignore);
+    }
+    return this.codeExclusionCache;
+  }
+
+  /** The files read as code: what `code` matches and its `exclude` leaves in, without nested projects that have their own docs folder. */
   // @tg: implements:: [[openspec:tg-cli#Code files setting]]
   sourceFiles(): string[] {
     if (!this.sourceCache) {
-      const all = walkProject(this.root);
+      const { exclude, useGitignore } = fileSelection(this.config().config.code);
       const nested = new Set<string>();
-      for (const e of all) {
+      // The default `exclude` hides the docs folders; one of the project's own may open folders that hold other projects.
+      for (const e of walkProject(this.root, new Exclusion(this.root, exclude && [], useGitignore))) {
         for (const d of DOCS_DIRS) {
           const i = e.indexOf(`/${d}/`);
           if (i !== -1) nested.add(e.slice(0, i + 1));
         }
       }
-      // Both docs folders are skipped: an unused `tg.md/` next to `lat.md/` is docs, not code.
-      this.sourceCache = all.filter((e) => this.isCodePath(e) && !DOCS_DIRS.some((d) => e.startsWith(`${d}/`)) && !e.startsWith('.claude/') && ![...nested].some((p) => e.startsWith(p)));
+      this.sourceCache = walkProject(this.root, this.codeExclusion()).filter((e) => this.isCodeEntry(e) && ![...nested].some((p) => e.startsWith(p)));
     }
     return this.sourceCache;
   }

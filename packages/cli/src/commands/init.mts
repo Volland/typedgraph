@@ -367,12 +367,12 @@ function planSpecScaffolds(root: string, specs: readonly SpecFrameworkId[], add:
 function planNotes(root: string, patch: Partial<TgConfig>, notes: string[]): boolean {
   const adoc = walkProject(root).filter((e) => e.toLowerCase().endsWith('.adoc') && !DOCS_DIRS.some((d) => e.startsWith(`${d}/`)));
   if (!adoc.length) return false;
-  const { config, error } = readConfig(root);
+  const { error } = readConfig(root);
   // A config that only holds the default roles does not say that the notes were left out on purpose.
   const { raw } = deserializeConfig(read(join(root, TG_CONFIG_PATH)));
   if (error) {
     notes.push(`${error}; its notes globs were not changed.`);
-  } else if (!config.notes.length && raw && Object.keys(raw).every((k) => k === 'roles')) {
+  } else if (raw && Object.keys(raw).every((k) => k === 'roles')) {
     const folders = [...new Set(adoc.map((e) => (e.includes('/') ? e.slice(0, e.indexOf('/')) : '')))].sort();
     const globs = folders.map((f) => (f ? `${f}/**/*.adoc` : '*.adoc'));
     patch.notes = globs;

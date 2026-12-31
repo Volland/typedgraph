@@ -4,6 +4,7 @@
 
 - [x] 1.1 Read file, folder and brace entries, verified by `packages/cli/test/config-files.test.ts`
 - [x] 1.2 Add the `code` setting to the config, the scan, impact and checks, verified by the same tests
+- [x] 1.3 Add `exclude` and `useGitignore` to both settings, verified by `packages/cli/test/exclude.test.ts`
 
 ## 2. Documentation
 
