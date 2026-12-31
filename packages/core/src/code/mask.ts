@@ -54,10 +54,36 @@ export function maskCode(src: string, lang: Lang): Masked {
     return { text: out.join(''), ok };
   }
 
+  const script = lang === 'typescript' || lang === 'javascript';
+  /** Start of the outermost open template string, or -1 outside one. */
+  let templateStart = -1;
+  /** Open braces in each `${}` interpolation around the current position, innermost last. */
+  const interpolations: number[] = [];
   let prev = '';
   while (i < n) {
     const c = src[i]!;
     const next = src[i + 1];
+    // An interpolation is code, which may hold strings, regexes and further templates, so it goes through
+    // this loop like any other code. The outermost template is blanked as a whole once it closes.
+    if (script && (c === '`' || (c === '}' && interpolations.at(-1) === 0))) {
+      if (c === '}') interpolations.pop();
+      else if (templateStart === -1) templateStart = i;
+      let j = i + 1;
+      while (j < n && src[j] !== '`' && !(src[j] === '$' && src[j + 1] === '{')) j += src[j] === '\\' ? 2 : 1;
+      if (src[j] === '$') {
+        interpolations.push(0);
+        i = j + 2;
+        prev = '{';
+        continue;
+      }
+      if (j < n && interpolations.length === 0) {
+        blankRange(out, templateStart + 1, j, src);
+        templateStart = -1;
+      }
+      i = Math.min(j + 1, n);
+      prev = '"';
+      continue;
+    }
     if (c === '/' && next === '/') {
       const e = src.indexOf('\n', i);
       const end = e === -1 ? n : e;
@@ -89,7 +115,7 @@ export function maskCode(src: string, lang: Lang): Masked {
       prev = '"';
       continue;
     }
-    if (c === '"' || (c === '`' && (lang === 'typescript' || lang === 'javascript' || lang === 'go'))) {
+    if (c === '"' || (c === '`' && lang === 'go')) {
       let j = i + 1;
       let closed = false;
       while (j < n) {
@@ -128,7 +154,7 @@ export function maskCode(src: string, lang: Lang): Masked {
       prev = "'";
       continue;
     }
-    if (c === '/' && (lang === 'typescript' || lang === 'javascript')) {
+    if (c === '/' && script) {
       const before = src.slice(Math.max(0, i - 8), i).trimEnd();
       const last = before.slice(-1);
       if (before === '' || REGEX_PREV.has(last) || /(?:^|[^\w$])(?:return|typeof|case|in|of)$/.test(before)) {
@@ -156,8 +182,13 @@ export function maskCode(src: string, lang: Lang): Masked {
         }
       }
     }
+    if (interpolations.length && (c === '{' || c === '}')) interpolations[interpolations.length - 1]! += c === '{' ? 1 : -1;
     if (!/\s/.test(c)) prev = c;
     i++;
+  }
+  if (templateStart !== -1) {
+    ok = false;
+    blankRange(out, templateStart + 1, n, src);
   }
   void prev;
   return { text: out.join(''), ok };

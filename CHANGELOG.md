@@ -4,6 +4,10 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ## Unreleased
 
+### Fixed
+
+- **Code below a nested template string is found again.** After some template strings inside another one, or an escaped backtick, `tg` missed the declarations further down a TypeScript or JavaScript file. `@tg:` and `@lat:` comments there attached to the whole file, so `tg impact` and `tg review` reported false "Lost coverage" and `tg drift` compared the wrong fingerprint.
+
 ## 0.47.0 — 2026-12-26
 
 `tg` can now create and refresh dashboard drawings without an editor.
