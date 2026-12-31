@@ -4,7 +4,7 @@ import { fileSelection, LatIndex, lookupSymbol, readSchemaNote, scanAnnotations,
 import { parse as parseYaml } from 'yaml';
 import { detectSpecs, specFiles } from './specs.mjs';
 import { readConfig, resolveSchemaFolder, resolveTemplatesFolder } from './config.mjs';
-import { DEFAULT_CODE_EXCLUDE, DEFAULT_EXCLUDE, Exclusion } from './exclude.mjs';
+import { DEFAULT_CODE_EXCLUDE, DEFAULT_EXCLUDE, Exclusion, isDocsFile } from './exclude.mjs';
 import { globMatcher } from './globs.mjs';
 import { DOCS_DIRS, existingDocsDir, type DocsDir } from './root.mjs';
 import { walkProject } from './walk.mjs';
@@ -199,9 +199,10 @@ export class Project {
     return this.isCodeEntry(path) && !this.codeExclusion().excludes(path);
   }
 
-  /** {@link isCodePath} before `exclude`, which a walk has already applied. */
+  /** {@link isCodePath} before the patterns of `exclude`, which a walk has already applied. */
   private isCodeEntry(path: string): boolean {
-    const { include } = fileSelection(this.config().config.code);
+    const { include, exclude } = fileSelection(this.config().config.code);
+    if (!exclude && isDocsFile(path)) return false;
     if (include) this.codeMatcher ??= globMatcher(include);
     return this.codeMatcher?.(path) ?? true;
   }

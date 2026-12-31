@@ -19,13 +19,15 @@ export interface FolderState {
   scopes: { base: string; rules: IgnoreRules }[];
 }
 
-/** Folders skipped at any depth unless an entry says `!<name>`; `.tg` holds tg's own caches. */
+/** Folders skipped unless an entry says `!<name>`: `.tg`, which holds tg's own caches, at the root, the others at any depth. */
 const ALWAYS_SKIP = ['.git', '.tg', 'node_modules'];
 
 /** What `notes` leaves out without an `exclude` of its own, as does every walk that does not follow the config. */
 export const DEFAULT_EXCLUDE: readonly string[] = ['/.*'];
-/** What `code` leaves out without an `exclude` of its own; the classes match the extensions in any case. */
-export const DEFAULT_CODE_EXCLUDE: readonly string[] = [...DEFAULT_EXCLUDE, ...DOCS_DIRS.map((d) => `/${d}/`), '*.[mM][dD]', '*.[aA][dD][oO][cC]'];
+/** What `code` leaves out without an `exclude` of its own, next to the files that {@link isDocsFile} names. */
+export const DEFAULT_CODE_EXCLUDE: readonly string[] = [...DEFAULT_EXCLUDE, ...DOCS_DIRS.map((d) => `/${d}/`)];
+/** Markdown and AsciiDoc files; no pattern, because one like `*.md` would also match a folder of that name. */
+export const isDocsFile = (path: string): boolean => path.endsWith('.md') || path.toLowerCase().endsWith('.adoc');
 
 const parse = (entry: string): { negate: boolean; glob: string } => {
   const negate = entry.startsWith('!');
@@ -47,8 +49,8 @@ function globRule(glob: string, negate: boolean): Rule {
 
 /**
  * Which files under a project root are left out: what git ignores, unless `useGitignore` is false, then the `exclude`
- * entries in order, the last match winning, where an entry that matches a folder holds for everything below it. `.git`, `.tg` and `node_modules` are left out unless an entry is
- * exactly `!.git`, `!.tg` or `!node_modules`.
+ * entries in order, the last match winning, where an entry that matches a folder holds for everything below it. `.git`, the root's
+ * `.tg` and `node_modules` are left out unless an entry is exactly `!.git`, `!.tg` or `!node_modules`.
  */
 // @lat: [[cli#Excluded files]]
 // @tg: implements:: [[openspec:tg-cli#Excluded files]]
@@ -73,7 +75,7 @@ export class Exclusion {
   /** Whether `path`, in a folder with state `parent`, is left out, and its state when it is a folder worth reading. */
   step(parent: FolderState, path: string, isDir: boolean): { excluded: boolean; folder: FolderState | null } {
     const name = path.slice(path.lastIndexOf('/') + 1);
-    if (this.skip.has(name)) return { excluded: true, folder: null };
+    if (this.skip.has(name) && (name !== '.tg' || path === name)) return { excluded: true, folder: null };
     let ignored = parent.ignored;
     if (!ignored) {
       for (const s of parent.scopes) ignored = s.rules.test(s.base ? path.slice(s.base.length + 1) : path, isDir) ?? ignored;

@@ -72,6 +72,17 @@ it('leaves out Markdown, docs, top-level dot files and what git ignores by defau
   expect(notes({ exclude: [] })).toEqual([]);
 });
 
+// The files that tg read before the setting existed, some of them by accident: a changed default changes projects.
+// @tg: verifies:: [[openspec:tg-cli#Excluded files#Nested dot files by default]] {level: integration}
+// @lat: [[tests/exclude#Unchanged defaults]]
+it('reads the same files as before without a setting of its own', () => {
+  const read = ['GUIDE.MD', 'a/.git.js', 'a/.storybook/main.ts', 'a/.tg/x.js', 'a/x.md/y.ts', 'a/z.mdx'];
+  const left = ['.env.js', '.tg/x.js', 'a/.git/x.js', 'a/node_modules/x.js', 'a/x.md/y.md', 'b.ADOC', 'c.md'];
+  const p = new Project(project({}, Object.fromEntries([...read, ...left].map((f) => [f, annotation]))));
+  expect(p.sourceFiles().sort()).toEqual(read);
+  expect([...read, ...left].filter((f) => p.isCodePath(f)).sort()).toEqual(read);
+});
+
 // @tg: verifies:: [[openspec:tg-cli#Excluded files#Everything as code]] {level: integration}
 // @lat: [[tests/exclude#Own excludes]]
 it('replaces the default list with one of its own', () => {
