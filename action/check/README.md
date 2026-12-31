@@ -48,6 +48,8 @@ You don't need `fetch-depth: 0`: in a shallow checkout the action fetches the hi
 4. **`tg drift --since origin/<base>`.** Its SARIF is uploaded to code scanning under the category `tg-drift`; `tg validate`'s goes under `tg-validate`.
 5. **`tg review --since origin/<base> --approvers <logins>`.** The approvers are the users whose latest review approves the pull request. The Markdown becomes the comment, and the JSON is kept as the `typed-graph-report` artifact.
 
+`tg check` runs first. The other commands then run at the same time, so a pull request waits for the slowest of them, not for their sum. The action does not wait for code scanning to process the uploads, so alerts can appear a few seconds after the job ends.
+
 The comment starts with `<!-- tg:review v1 -->`. The action edits that comment on later pushes, and makes no write at all when the text is unchanged. For pull requests from forks the token cannot write, so the report goes to the job summary and the upload is skipped.
 
 ## Inputs
