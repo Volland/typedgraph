@@ -1,0 +1,176 @@
+# Spec Delta
+
+## Purpose
+
+Defines the `@typedgraph/explorer` command: a local, read-only web interface for exploring OpenSpec requirements and their links to code, tests and design docs.
+
+## ADDED Requirements
+
+### Requirement: Start command
+`@typedgraph/explorer` SHALL find the project root as `tg` does, or use `--dir`, start a web server, print a link to it and run until it is interrupted.
+
+#### Scenario: Started in a subfolder
+- **WHEN** the command runs in a subfolder of a project that has `lat.md/` and `openspec/`
+- **THEN** it prints an `http://localhost:<port>/` link that answers with the explorer of that project
+
+#### Scenario: No project
+- **WHEN** no parent folder has `lat.md/`, `tg.md/` or `.tg/`
+- **THEN** it says to run `tg init`, starts no server and exits 2
+
+#### Scenario: No OpenSpec requirements
+- **WHEN** the project has a docs folder but no OpenSpec requirements
+- **THEN** the server starts, the design docs can be read, and the requirements page says that `openspec/specs` has none
+
+### Requirement: Port choice
+The command SHALL use a fixed default port, take the next free one when it is in use, and use exactly the port given with `--port`.
+
+#### Scenario: Default port in use
+- **WHEN** another program listens on the default port
+- **THEN** the server starts on a later port and the printed link names that port
+
+#### Scenario: Given port in use
+- **WHEN** `--port 5000` is given and port 5000 is in use
+- **THEN** the command says so and exits 2
+
+### Requirement: Network exposure
+The server SHALL accept connections from this machine only, unless `--host` is given. `--host` alone SHALL listen on every address and `--host <address>` on that one; the command SHALL then print a link for each reachable address and warn that anyone who can reach it can read the project's docs and source.
+
+#### Scenario: Local by default
+- **WHEN** the command runs without `--host`
+- **THEN** the server listens on a loopback address only
+
+#### Scenario: Shared on the network
+- **WHEN** the command runs with `--host` on a machine that has a network address
+- **THEN** it prints the local link, a link with that address, and the warning
+
+### Requirement: Foreign requests refused
+The server SHALL refuse a request whose `Host` header is neither an IP address, `localhost` nor the name given with `--host`, so that a web page elsewhere cannot read the project through the reader's browser.
+
+#### Scenario: Rebound name
+- **WHEN** a request arrives with `Host: evil.example`
+- **THEN** the answer is 403 and holds no project content
+
+### Requirement: Read only
+The explorer SHALL NOT write to the project and SHALL answer only `GET` and `HEAD` requests.
+
+#### Scenario: Write request
+- **WHEN** a `POST` request arrives
+- **THEN** the answer is 405 and no file in the project changes
+
+### Requirement: Served files
+The server SHALL serve source only from the files `tg` reads for the project: its docs, OpenSpec specs and scanned source files. Any other path SHALL be answered as not found.
+
+#### Scenario: Ignored file
+- **WHEN** a request asks for the source of `.env`, which `.gitignore` lists
+- **THEN** the answer is 404
+
+#### Scenario: Path outside the project
+- **WHEN** a request asks for `../secret.txt`, or for a link in the project that leads outside it
+- **THEN** the answer is 404
+
+### Requirement: Safe pages
+Pages SHALL show HTML in specs, docs and code as text, SHALL NOT run script from project content, and SHALL load nothing from other hosts, so that the explorer also works offline.
+
+#### Scenario: Script in a requirement
+- **WHEN** a requirement's text holds a `<script>` element and a link to `javascript:alert(1)`
+- **THEN** the page shows the element as text and the link leads nowhere
+
+### Requirement: Overview page
+The overview SHALL show how many active requirements have linked code and a test for every scenario, those that lack one or both, the capabilities ordered by gaps, and each pending change with its requirement count. Pending requirements SHALL NOT count in the totals.
+
+#### Scenario: Same figures as tg trace
+- **WHEN** the project has active and pending requirements, some with gaps
+- **THEN** the totals and the figures per capability equal those computed from `tg trace --json` for active OpenSpec requirements
+
+### Requirement: Requirement list
+The requirements view SHALL list OpenSpec requirements by capability, each marked by shape as well as color as complete or with a gap, with filters for all, gaps and pending. Requirements of other spec frameworks SHALL be left out.
+
+#### Scenario: Gaps filter
+- **WHEN** the reader chooses the gaps filter
+- **THEN** only active requirements without linked code or with an untested scenario are listed
+
+#### Scenario: Other framework
+- **WHEN** the project also has ADRs
+- **THEN** the list holds no ADR
+
+### Requirement: Requirement page
+A requirement's page SHALL show its rendered text, file and line, each scenario with the tests that verify it, tests that verify the requirement as a whole, the code that implements it, and its design intent.
+
+#### Scenario: Linked requirement
+- **WHEN** a requirement has an implementing function and one of its two scenarios has a test
+- **THEN** the page shows the function with its file and line, the test under its scenario, and the other scenario as having no test
+
+#### Scenario: Nothing linked
+- **WHEN** no code implements a requirement
+- **THEN** the page says so and offers the `implements` annotation for that requirement to copy
+
+### Requirement: Links are not results
+The explorer SHALL describe an annotation as a link (code linked, has a test) and SHALL NOT state that a test passes or that a requirement is fulfilled.
+
+#### Scenario: Linked test wording
+- **WHEN** every scenario of a requirement has a verifying annotation
+- **THEN** the page says how many scenarios have a test, not that they pass
+
+### Requirement: Pending requirements
+A requirement from an unarchived change SHALL be marked as pending with the change's name. An active requirement that a pending change modifies, removes or renames SHALL name that change.
+
+#### Scenario: Modified by a change
+- **WHEN** change `add-x` has `Check` under `## MODIFIED Requirements`
+- **THEN** the page of the active `Check` names `add-x` and links to the pending version
+
+### Requirement: Design intent links
+A requirement's page SHALL list the docs sections that link to it, sections implemented by the same declaration as the requirement, and docs files whose frontmatter names it, and SHALL say for each how it was found. A file that names only the whole capability SHALL be listed apart from these.
+
+#### Scenario: Shared declaration
+- **WHEN** one function has `implements` annotations for a requirement and for a docs section
+- **THEN** the requirement's page lists the section and names the function that connects them
+
+#### Scenario: Capability in frontmatter
+- **WHEN** a docs file names only the requirement's capability in `openspec:`
+- **THEN** the page lists the file as explaining the whole capability
+
+### Requirement: Source view
+Choosing a code, test or docs link on a requirement's page SHALL show the source beside the requirement, at the linked line and with it marked, together with the other requirements and sections linked from the same place.
+
+#### Scenario: Code beside the requirement
+- **WHEN** the reader chooses an implementing function that also implements a second requirement
+- **THEN** its source is shown with the annotation's line marked, and the second requirement is a link
+
+### Requirement: Design doc pages
+The explorer SHALL show each section of the project's docs folder, rendered with its links working, with the requirements it explains, the code and tests linked to it, and the sections that link to it.
+
+#### Scenario: From a section to its requirements
+- **WHEN** a section is implemented by a function that also implements a requirement
+- **THEN** the section's page links to that requirement and to the function
+
+### Requirement: Explorer search
+The explorer SHALL find requirements, scenarios, docs sections, files and symbols by the words in their names, from every page and with the keyboard alone.
+
+#### Scenario: Find by name
+- **WHEN** the reader presses `/`, types `trace comm` and presses Enter
+- **THEN** the page of requirement `Trace command` opens
+
+### Requirement: Live files
+Open pages SHALL show changes to the project's docs, specs and code without a restart or a manual reload, and SHALL keep the last good content and say so when the files cannot be read.
+
+#### Scenario: Annotation added
+- **WHEN** an `implements` annotation for a requirement without code is saved while its page is open
+- **THEN** the page shows the code within a few seconds and keeps its scroll position
+
+### Requirement: Addressable pages
+Every requirement, scenario, section and source location shown SHALL have its own address, built from its `tg` id, that opens the same view again and works with the browser's back button.
+
+#### Scenario: Shared address
+- **WHEN** the address of a requirement with an open source view is opened in a new tab
+- **THEN** the same requirement and source are shown
+
+#### Scenario: Unknown id
+- **WHEN** an address names a requirement that no longer exists
+- **THEN** the page says so and suggests the closest id
+
+### Requirement: Small screens and assistive use
+The pages SHALL work from a width of 360 pixels, with the keyboard alone, and in light and dark color schemes.
+
+#### Scenario: Phone width
+- **WHEN** a requirement with an open source view is shown at 390 pixels wide
+- **THEN** the page does not scroll sideways and the list, the requirement and the source can each be reached
