@@ -210,6 +210,9 @@ Most come from a Dec 14, 2026 review of [claude-code-second-brain](https://githu
 - **Keep Excalidraw drawings out of the index:** added Dec 19, 2026. The plugin indexes every `.md` file, so a drawing's links make it a hub in every query for users of both plugins today. Skip files with `excalidraw-plugin:` frontmatter unless a setting turns them back on. A fix, not a feature, so it needs no request; about a day.
 - **Disclosure lens:** added Dec 23, 2026. Keeps secrets from an agent, through the sidecar with one token and one graph per lens, since MCP filtering can't stop an agent that reads files. Waits for one user with a real secret. The other half of the idea, focusing an agent, is planned as [[roadmap#Roadmap#Roles for agents]]. The idea note is `docs/research/agent-lenses.md`.
 - **Learn from edited proposals:** compare a section an agent proposed with what was merged, and offer the difference as a harvest candidate, the way the second brain learns its drafting rules from draft against sent.
+- **Explorer inside VS Code:** added Dec 31, 2026. Run [[explorer]] in a dev container and open it from VS Code, where "Open in editor" can then jump to a line.
+- **User documentation of a requirement:** added Dec 31, 2026. Once `tg` can link specs to user documentation, the explorer lists those files beside a requirement's design docs. Their name is open.
+- **Source of the explorer's word list:** added Dec 31, 2026. The explorer links the words it is given ([[explorer#Words come from outside]]); where a project keeps that list is undecided.
 
 ## Later
 

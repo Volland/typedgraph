@@ -1,0 +1,374 @@
+import { readdirSync, renameSync, statSync, symlinkSync } from 'node:fs';
+import { createServer, type Server } from 'node:net';
+import { networkInterfaces, tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { run } from '../../cli/src/cli.mjs';
+import '../../cli/src/commands/index.mjs';
+import { links, parseOptions, start } from '../src/command.mjs';
+import { highlightLines, markdownLines } from '../src/highlight.mjs';
+import { LiveProject } from '../src/live.mjs';
+import { renderMarkdown, type LinkTargets } from '../src/markdown.js';
+import { NameSearch } from '../src/search.js';
+import type { Doc, Index, MarkdownFile, Requirement, SearchHit, Source, WordUse } from '../src/types.js';
+import { linkWords } from '../src/words.js';
+import { ask, makeProject, portOf, removeProjects, TG, write } from './support/project.js';
+
+const open: { close(): unknown }[] = [];
+afterEach(async () => {
+  for (const s of open.splice(0)) await new Promise((done) => (s as Server).close(done));
+  removeProjects();
+});
+
+async function explore(cwd: string, ...argv: string[]) {
+  let out = '';
+  let err = '';
+  // Port 0 would be chosen by the system; a high first port keeps clear of an explorer that runs here.
+  const r = await start(argv, { cwd, out: (t) => (out += t), err: (t) => (err += t), assets: { js: '', css: '' }, version: '1.2.3', defaultPort: 20000 + Math.floor(Math.random() * 30000) });
+  if ('server' in r) open.push(r.server);
+  return { ...r, out, err };
+}
+
+async function serve(cwd: string, ...argv: string[]) {
+  const r = await explore(cwd, ...argv);
+  if (!('server' in r)) throw new Error(r.err);
+  const get = async <T>(path: string): Promise<T> => JSON.parse((await ask(r.port, path)).text) as T;
+  return { ...r, get };
+}
+
+const CHECK = 'openspec:auth%23Check+token';
+
+/** A server that holds a free port. */
+async function takenPort(): Promise<number> {
+  const s = createServer();
+  open.push(s);
+  await new Promise<void>((done) => s.listen(0, '127.0.0.1', done));
+  return (s.address() as { port: number }).port;
+}
+
+describe('the command', () => {
+  // @tg: verifies:: [[openspec:explorer#Start command#Started in a subfolder]]
+  // @lat: [[tests/tg-explorer#Command#Started in a subfolder]]
+  it('finds the project above the folder it runs in and prints a working link', async () => {
+    const root = makeProject();
+    const r = await serve(join(root, 'src'));
+    expect(r.out).toContain(`http://localhost:${r.port}/`);
+    expect((await ask(r.port, '/')).text).toContain('<div id="app">');
+    expect((await r.get<Index>('/api/index')).capabilities.map((c) => c.name)).toEqual(['audit', 'auth']);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Start command#No project]]
+  // @lat: [[tests/tg-explorer#Command#No project]]
+  it('says to run tg init where there is no project, and exits 2', async () => {
+    const r = await explore(tmpdir(), '--dir', tmpdir());
+    expect(r).toMatchObject({ exit: 2, out: '' });
+    expect(r.err).toContain('tg init');
+  });
+
+  // @lat: [[tests/tg-explorer#Command#Options]]
+  it('reads its options and names a wrong one', async () => {
+    expect(parseOptions(['--host', '--port', '5000'])).toEqual({ host: '', port: 5000, dir: null });
+    expect(parseOptions(['--host=0.0.0.0', '--dir', 'x'])).toEqual({ host: '0.0.0.0', port: null, dir: 'x' });
+    expect(parseOptions(['--host', '10.0.0.5'])).toMatchObject({ host: '10.0.0.5' });
+    for (const argv of [['--port', 'x'], ['--port', '70000'], ['--port'], ['--nope']]) expect(await explore(tmpdir(), ...argv)).toMatchObject({ exit: 2 });
+    expect(await explore(tmpdir(), '--version')).toMatchObject({ exit: 0, out: '1.2.3\n' });
+    expect((await explore(tmpdir(), '--help')).out).toContain('--host [address]');
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Port choice#Default port in use]]
+  // @lat: [[tests/tg-explorer#Command#Default port in use]]
+  it('takes the next free port when the default one is in use', async () => {
+    const taken = await takenPort();
+    let out = '';
+    const r = await start([], { cwd: makeProject(), out: (t) => (out += t), err: () => {}, assets: { js: '', css: '' }, version: '', defaultPort: taken });
+    if (!('server' in r)) throw new Error('not started');
+    open.push(r.server);
+    expect(r.port).toBeGreaterThan(taken);
+    expect(out).toContain(`:${r.port}/`);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Port choice#Given port in use]]
+  // @lat: [[tests/tg-explorer#Command#Given port in use]]
+  it('does not replace a given port that is in use', async () => {
+    const taken = await takenPort();
+    const r = await explore(makeProject(), '--port', String(taken));
+    expect(r).toMatchObject({ exit: 2 });
+    expect(r.err).toContain(`Port ${taken} is in use`);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Network exposure#Local by default]]
+  // @lat: [[tests/tg-explorer#Command#Local by default]]
+  it('listens on this machine only without --host', async () => {
+    const r = await serve(makeProject());
+    expect((r.server.address() as { address: string }).address).toBe('127.0.0.1');
+    expect(r.out).not.toMatch(/Network|Warning/);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Network exposure#Shared on the network]]
+  // @lat: [[tests/tg-explorer#Command#Shared on the network]]
+  it('prints a link per network address and a warning with --host', async () => {
+    const address = { address: '192.168.1.5', family: 'IPv4', internal: false } as NonNullable<ReturnType<typeof networkInterfaces>['x']>[number];
+    const loop = { ...address, address: '127.0.0.1', internal: true };
+    const local6 = { ...address, address: 'fe80::1', family: 'IPv6' } as typeof address;
+    expect(links('', 4830, { eth0: [address, local6], lo: [loop] })).toEqual({ local: ['http://localhost:4830/'], network: ['http://192.168.1.5:4830/'] });
+    expect(links('10.0.0.5', 4830, {})).toEqual({ local: [], network: ['http://10.0.0.5:4830/'] });
+    const r = await serve(makeProject(), '--host');
+    expect(['::', '0.0.0.0']).toContain((r.server.address() as { address: string }).address);
+    expect(r.out).toContain(`http://localhost:${r.port}/`);
+    expect(r.out).toContain('Warning: anyone who can reach this machine');
+    expect((await ask(r.port, '/api/index')).status).toBe(200);
+    expect((await serve(makeProject(), '--host', 'localhost')).out).not.toContain('Warning');
+  });
+});
+
+describe('the server', () => {
+  // @tg: verifies:: [[openspec:explorer#Foreign requests refused#Rebound name]]
+  // @lat: [[tests/tg-explorer#Server#Rebound name]]
+  it('refuses a request by a name it was not given', async () => {
+    const { port } = await serve(makeProject());
+    for (const host of ['evil.example', `evil.example:${port}`, 'localhost.evil.example', '127.0.0.1.evil.example']) {
+      const r = await ask(port, '/api/index', { host });
+      expect(r.status, host).toBe(403);
+      expect(r.text).not.toContain('auth');
+    }
+    for (const host of [`localhost:${port}`, `127.0.0.1:${port}`, `[::1]:${port}`, '192.168.1.5']) expect((await ask(port, '/api/index', { host })).status, host).toBe(200);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Read only#Write request]]
+  // @lat: [[tests/tg-explorer#Server#Write request]]
+  it('answers only GET and HEAD and changes no file', async () => {
+    const root = makeProject();
+    const files = (): string[] => (readdirSync(root, { recursive: true }) as string[]).sort().map((f) => `${f} ${statSync(join(root, f)).mtimeMs}`);
+    const before = files();
+    const { port } = await serve(root);
+    for (const method of ['POST', 'PUT', 'DELETE', 'PATCH']) expect((await ask(port, '/api/index', { method })).status, method).toBe(405);
+    expect(await ask(port, '/', { method: 'HEAD' })).toMatchObject({ status: 200, text: '' });
+    await ask(port, `/api/requirement?id=${CHECK}`);
+    expect(files()).toEqual(before);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Served files#Ignored file]]
+  // @lat: [[tests/tg-explorer#Server#Ignored file]]
+  it('does not serve a file tg does not read', async () => {
+    const { port } = await serve(makeProject());
+    for (const at of ['.env', '.env:1', './.env', '.gitignore', 'src/none.ts', '']) {
+      const r = await ask(port, `/api/source?at=${encodeURIComponent(at)}`);
+      expect(r.status, at).toBe(404);
+      expect(r.text).not.toContain('hunter2');
+    }
+    expect((await ask(port, '/api/markdown?at=src/auth.ts:1')).status).toBe(404);
+    expect((await ask(port, '/api/source?at=src/auth.ts:3')).status).toBe(200);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Served files#Path outside the project]]
+  // @lat: [[tests/tg-explorer#Server#Path outside the project]]
+  it('does not leave the project by a path or a link', async () => {
+    const outside = makeProject({ 'src/secret.ts': 'export const secret = 1;\n' });
+    const root = makeProject();
+    symlinkSync(join(outside, 'src/secret.ts'), join(root, 'src/linked.ts'));
+    symlinkSync(join(outside, 'src'), join(root, 'src/dir'));
+    const { port } = await serve(root);
+    const name = outside.split('/').pop();
+    for (const at of ['../secret.txt', `../${name}/src/secret.ts`, `src/../../${name}/src/secret.ts`, join(outside, 'src/secret.ts'), 'src/linked.ts', 'src/dir/secret.ts']) expect((await ask(port, `/api/source?at=${encodeURIComponent(at)}`)).status, at).toBe(404);
+  });
+
+  // @lat: [[tests/tg-explorer#Server#Unreadable files]]
+  it('keeps the last good content and says so when the files cannot be read', () => {
+    const root = makeProject();
+    const live = new LiveProject(root);
+    renameSync(join(root, 'lat.md'), join(root, 'gone'));
+    live.check();
+    expect(live.error).toBeTruthy();
+    expect(live.model.index(live.stamp, live.error).capabilities).toHaveLength(2);
+    const stamp = live.stamp;
+    live.check();
+    expect(live.stamp).toBe(stamp);
+    renameSync(join(root, 'gone'), join(root, 'lat.md'));
+    live.check();
+    expect(live.error).toBeNull();
+    expect(live.stamp).toBeGreaterThan(stamp);
+  });
+});
+
+describe('what the pages show', () => {
+  // @tg: verifies:: [[openspec:explorer#Overview page#Same figures as tg trace]]
+  // @lat: [[tests/tg-explorer#Content#Same figures as tg trace]]
+  it('counts what tg trace counts', async () => {
+    const root = makeProject();
+    const index = await (await serve(root)).get<Index>('/api/index');
+    let json = '';
+    await run(['trace', '--json'], { cwd: root, out: (t) => (json += t), err: () => {}, env: {}, interactive: false });
+    const all = (JSON.parse(json) as { requirement: { status: string; framework: string; capability: string }; implemented: boolean; scenarios: { verifiedBy: unknown[] }[] }[]).filter((r) => r.requirement.status === 'active' && r.requirement.framework === 'openspec');
+    const count = (rows: typeof all) => {
+      const tested = (r: (typeof all)[number]): boolean => r.scenarios.every((s) => s.verifiedBy.length > 0);
+      const scenarios = rows.flatMap((r) => r.scenarios);
+      return {
+        requirements: rows.length,
+        complete: rows.filter((r) => r.implemented && tested(r)).length,
+        codeOnly: rows.filter((r) => r.implemented && !tested(r)).length,
+        testsOnly: rows.filter((r) => !r.implemented && tested(r)).length,
+        neither: rows.filter((r) => !r.implemented && !tested(r)).length,
+        scenarios: scenarios.length,
+        testedScenarios: scenarios.filter((s) => s.verifiedBy.length > 0).length,
+      };
+    };
+    expect(index.totals).toEqual(count(all));
+    expect(index.totals).toMatchObject({ requirements: 3, codeOnly: 2, neither: 1, scenarios: 5, testedScenarios: 1 });
+    for (const c of index.capabilities) expect(c.totals, c.name).toEqual(count(all.filter((r) => r.requirement.capability === c.name)));
+    expect(index.changes).toMatchObject([{ name: 'add-x', added: [{ name: 'Remember me' }], modified: [{ name: 'Check token' }], removed: [] }]);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Requirement list#Other framework]]
+  // @lat: [[tests/tg-explorer#Content#Other framework]]
+  it('leaves out requirements of other frameworks', async () => {
+    const root = makeProject();
+    let json = '';
+    await run(['trace', '--json'], { cwd: root, out: (t) => (json += t), err: () => {}, env: {}, interactive: false });
+    expect(json).toContain('adr:');
+    const index = await (await serve(root)).get<Index>('/api/index');
+    expect(index.capabilities.flatMap((c) => c.items).map((i) => i.id).filter((id) => !id.startsWith('openspec:'))).toEqual([]);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Pending requirements#Modified by a change]]
+  // @lat: [[tests/tg-explorer#Content#Modified by a change]]
+  it('names the change on the active requirement and shows its pending version', async () => {
+    const s = await serve(makeProject());
+    const active = await s.get<Requirement>(`/api/requirement?id=${CHECK}`);
+    expect(active.changedBy).toEqual([{ change: 'add-x', kind: 'modifies' }]);
+    expect(active.html).not.toContain('revoked');
+    const pending = await s.get<Requirement>(`/api/requirement?id=${CHECK}&change=add-x`);
+    expect(pending).toMatchObject({ change: 'add-x', replacesActive: true, file: 'openspec/changes/add-x/specs/auth/spec.md' });
+    expect(pending.html).toContain('revoked');
+    expect(pending.scenarios.map((x) => x.name)).toEqual(['Valid token', 'Revoked token']);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Design intent links#Shared declaration]]
+  // @lat: [[tests/tg-explorer#Content#Shared declaration]]
+  it('finds a section through the function that implements both, and says which', async () => {
+    const r = await (await serve(makeProject())).get<Requirement>(`/api/requirement?id=${CHECK}`);
+    expect(r.intent.map((i) => ({ title: i.title, direct: i.direct, through: i.through }))).toEqual([{ title: 'Sessions', direct: false, through: ['verifyToken'] }]);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Design intent links#Capability in frontmatter]]
+  // @lat: [[tests/tg-explorer#Content#Capability in frontmatter]]
+  it('lists a file that names only the capability apart from the design intent', async () => {
+    const s = await serve(makeProject({ 'lat.md/precise.md': '---\nopenspec: ["auth#Log out"]\n---\n# Precise\n\nNames one requirement.\n' }));
+    const r = await s.get<Requirement>(`/api/requirement?id=${CHECK}`);
+    expect(r.capabilityFiles.map((f) => f.file)).toEqual(['lat.md/auth.md']);
+    expect(r.files).toEqual([]);
+    expect((await s.get<Requirement>('/api/requirement?id=openspec:auth%23Log+out')).files.map((f) => f.file)).toEqual(['lat.md/precise.md']);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Design doc pages#From a section to its requirements]]
+  // @lat: [[tests/tg-explorer#Content#From a section to its requirements]]
+  it('shows a section with its requirements, code and backlinks', async () => {
+    const d = await (await serve(makeProject())).get<Doc>('/api/doc?id=lat.md/auth%23Auth%23Sessions');
+    expect(d.requirements.map((r) => [r.name, r.through])).toEqual(expect.arrayContaining([['Check token', ['verifyToken']], ['Refusals logged', ['verifyToken']]]));
+    expect(d.code.map((c) => [c.type, c.place.title, c.place.file])).toEqual([['implements', 'verifyToken', 'src/auth.ts']]);
+    expect(d.backlinks.map((b) => b.title)).toEqual(expect.arrayContaining(['Auth', 'Audit']));
+    expect(d.html).toContain('href="/source?at=src/auth.ts:');
+    expect(d.html).toContain('href="/docs?id=lat.md/auth%23Auth%23Audit"');
+  });
+
+  // @lat: [[tests/tg-explorer#Content#Search ranking]]
+  it('ranks whole names before beginnings, and beginnings before parts', async () => {
+    const hit = (title: string, context = ''): SearchHit => ({ kind: 'file', title, context, href: '' });
+    const names = new NameSearch([hit('retrace'), hit('trace-html.mts'), hit('The trace'), hit('trace'), hit('other', 'trace'), hit('traceRequirements', 'core')]);
+    expect(names.find('trace').map((h) => h.title)).toEqual(['trace', 'trace-html.mts', 'traceRequirements', 'The trace', 'retrace']);
+    expect(names.find('core requirements').map((h) => h.title)).toEqual(['traceRequirements']);
+    expect(names.find(' ')).toEqual([]);
+    const s = await serve(makeProject());
+    expect((await s.get<SearchHit[]>('/api/search?q=verifytoken'))[0]).toMatchObject({ kind: 'symbol', title: 'verifyToken' });
+  });
+});
+
+const targets: LinkTargets = { wiki: (t) => (t === 'known' ? { href: '/docs?id=known', title: 'Known', code: false } : null), relative: (h) => (h === 'a.md' ? '/docs?id=a' : null) };
+
+describe('text of the project', () => {
+  // @tg: verifies:: [[openspec:explorer#Safe pages#Script in a requirement]]
+  // @lat: [[tests/tg-explorer#Text#Script in a requirement]]
+  it('shows HTML as text and drops links that could run script', async () => {
+    const bad = 'Hi <script>alert(1)</script> <img src=x onerror=alert(1)> [run](javascript:alert(1)) [data](data:text/html,x) ![pic](https://e.example/x.png) [[<b>x</b>]] [ok](https://e.example/?a="b)\n\n<div onclick="x()">block</div>\n\n```html\n<script>1</script>\n```\n';
+    const lines = markdownLines(bad, targets).join('\n');
+    const code = highlightLines('const a = "<script>alert(1)</script>"; // <img src=x>', 'a.ts').join('\n');
+    const words = linkWords(renderMarkdown(bad, targets), [{ word: 'alert' }, { word: 'amp' }, { word: 'lt' }]);
+    for (const html of [renderMarkdown(bad, targets), lines, code, words, highlightLines(bad, 'x.unknown').join('\n')]) {
+      expect(html).not.toMatch(/<(script|img|div|b)\b/i);
+      expect(html).not.toMatch(/href="(javascript|data):/i);
+      expect(html).toContain('&lt;script&gt;');
+    }
+    const s = await serve(makeProject({ 'openspec/specs/evil/spec.md': `# evil\n\n## Requirements\n\n### Requirement: Evil\nIt SHALL ${bad.split('\n')[0]}\n\n#### Scenario: <b>S</b>\n- **WHEN** <script>1</script>\n- **THEN** x\n` }));
+    const r = await s.get<Requirement>('/api/requirement?id=openspec:evil%23Evil');
+    expect(r.html).toContain('&lt;script&gt;');
+    expect(r.html + r.scenarios.map((x) => x.html).join('')).not.toMatch(/<script|<img|href="javascript/i);
+    expect(String((await ask(s.port, '/')).headers['content-security-policy'])).toMatch(/default-src 'none'; script-src 'self'/);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Colored code#Comment across lines]]
+  // @lat: [[tests/tg-explorer#Text#Comment across lines]]
+  it('colors every line of a long comment and keeps the text', () => {
+    const text = 'const a = 1;\n/* one\n * two\n */\nconst b = 2;';
+    const lines = highlightLines(text, 'src/a.ts');
+    expect(lines.map((l) => l.includes('hljs-comment'))).toEqual([false, true, true, true, false]);
+    for (const l of lines) expect(l.match(/<span/g)?.length ?? 0).toBe(l.match(/<\/span>/g)?.length ?? 0);
+    expect(lines.map((l) => l.replace(/<[^>]+>/g, '')).join('\n')).toBe(text);
+    for (const ext of ['tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs', 'py', 'go', 'rs', 'c', 'h']) expect(highlightLines('return "x"', `a.${ext}`)[0], ext).toContain('hljs-');
+    expect(highlightLines('a <b>', 'a.unknown')).toEqual(['a &lt;b&gt;']);
+  });
+
+  // @lat: [[tests/tg-explorer#Text#Markdown lines]]
+  it('colors Markdown line by line and keeps its links and text', () => {
+    const text = '---\ntype: X\n---\n# Title [[known]]\n- motivated_by:: [[known|alias]] {a: 1}\nSee `[[known]]`, [[gone]], [a](a.md), [b](b.md) and https://e.example/x.\n```ts\n# no [[known]]\n```\n**bold**';
+    const lines = markdownLines(text, targets);
+    expect(lines.map((l) => l.replace(/<[^>]+>/g, '')).join('\n')).toBe(text);
+    expect(lines.map((l) => l.match(/href="[^"]*"/g) ?? [])).toEqual([[], [], [], ['href="/docs?id=known"'], ['href="/docs?id=known"'], ['href="/docs?id=a"', 'href="https://e.example/x."'], [], [], [], []]);
+    expect(lines[3]).toMatch(/^<span class="md-head">/);
+    expect(lines[4]).toContain('<span class="md-edge">motivated_by::</span>');
+  });
+
+  // @lat: [[tests/tg-explorer#Text#Markdown range]]
+  it('gives the lines of the shown requirement in its file', async () => {
+    const s = await serve(makeProject());
+    const r = await s.get<Requirement>(`/api/requirement?id=${CHECK}`);
+    const m = await s.get<MarkdownFile>(`/api/markdown?at=${r.file}:${r.line}`);
+    const plain = (n: number): string => m.lines[n - 1]!.html.replace(/<[^>]+>/g, '');
+    expect([plain(m.from), plain(m.to)]).toEqual(['### Requirement: Check token', '- **THEN** the caller is refused']);
+    expect(m.lines.map((l) => l.html).join()).toContain('href="/docs?id=lat.md/auth%23Auth%23Sessions"');
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Linked words#Part of a name]]
+  // @lat: [[tests/tg-explorer#Text#Part of a name]]
+  it('links whole words only, outside links, headings and code blocks', () => {
+    const words = [{ word: 'trace', forms: ['tracing'] }, { word: 'tg trace' }];
+    const linked = (md: string): string[] => [...linkWords(renderMarkdown(md, targets), words).matchAll(/<a class="word" href="([^"]+)">([^<]+)<\/a>/g)].map((m) => `${m[2]} ${m[1]}`);
+    expect(linked('See trace.ts, tg-trace, retrace and [trace](https://e.example/trace).\n\n# trace\n\n```\ntrace\n```\n')).toEqual([]);
+    expect(linked('Trace, traces (tracing). Run `tg trace` or a trace.')).toEqual(['Trace #word:trace', 'traces #word:trace', 'tracing #word:trace', 'tg trace #word:tg%20trace', 'trace #word:trace']);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Linked words#No list]]
+  // @lat: [[tests/tg-explorer#Text#No list]]
+  it('links no words without a list', async () => {
+    const s = await serve(makeProject());
+    expect((await s.get<Requirement>(`/api/requirement?id=${CHECK}`)).html).not.toContain('class="word"');
+    expect((await ask(s.port, '/api/word?word=token')).status).toBe(404);
+  });
+
+  // @lat: [[tests/tg-explorer#Text#Uses of a word]]
+  it('finds where a word is explained and used', () => {
+    const live = new LiveProject(makeProject(), [{ word: 'token', section: 'auth#Sessions' }]);
+    const r = live.model.word('Token') as { ok: WordUse };
+    expect(r.ok.explained?.title).toBe('Sessions');
+    expect(r.ok.requirements.map((q) => `${q.capability} ${q.name} ${q.change ?? ''}`)).toEqual(expect.arrayContaining(['auth Check token ', 'audit Refusals logged ']));
+    expect(r.ok.sections.map((s) => s.title)).toEqual(['Audit']);
+  });
+
+  // @lat: [[tests/tg-explorer#Text#Source excerpt]]
+  it('gives an excerpt around a declaration, or the whole file', async () => {
+    const s = await serve(makeProject({ 'src/long.ts': `${'// filler\n'.repeat(200)}// ${TG} implements:: [[openspec:auth#Log out]]\nexport function out() {\n  return 1;\n}\n${'// more\n'.repeat(200)}` }));
+    const part = await s.get<Source>('/api/source?at=src/long.ts:201');
+    expect(part).toMatchObject({ title: 'out', more: true, marked: [201], links: [{ kind: 'requirement', title: 'Log out' }] });
+    expect(part.lines.length).toBeLessThan(60);
+    expect(part.lines.some((l) => l.line === 203 && l.html.includes('return'))).toBe(true);
+    expect((await s.get<Source>('/api/source?at=src/long.ts:201&whole=1')).lines).toHaveLength(404);
+  });
+});

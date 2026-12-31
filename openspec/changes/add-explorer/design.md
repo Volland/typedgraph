@@ -52,7 +52,7 @@ Three views share a top bar with search. The requirement view is the main one:
 
 **2. Read the project in process, not through `tg --json`.** The explorer bundles `Project` from `packages/cli/src/project.mts`. Rejected: running the installed `tg`, which would tie the pages to whichever version is there and lacks section and source data in one call. Rejected for now: moving `Project` to its own package, which touches every command for one more reader. Consequence: the explorer and an older installed `tg` can disagree, so both are released with the same version.
 
-**3. Rebuild everything, swap when done.** On a file change the server waits for writes to settle, builds a new model and replaces the old one only if that worked; open pages are told over server-sent events and fetch again. Rejected: updating the model in place, which is not worth its bugs at under a second. Rejected: a Reload button, which leaves the reader unsure whether the page is current. Motivated by [[architecture#No parse cache yet]].
+**3. Rebuild everything, swap when done.** While a page is open, the server compares the files' times and sizes once a second (about 40 ms for this repository's 2,000 files). After a change it builds a new model and replaces the old one only if that worked; open pages are told over server-sent events and fetch again. Rejected: updating the model in place, which is not worth its bugs at under a second. Rejected: watching folders, which differs between systems and misses changes on container mounts. Rejected: a Reload button, which leaves the reader unsure whether the page is current. Motivated by [[architecture#No parse cache yet]].
 
 **4. Design intent found through shared code, labelled as such.** A section and a requirement implemented by one declaration are shown as connected, naming the declaration. Rejected: listing only frontmatter links, which would show `cli.md` for 22 capabilities. The derivation is a pure function in `core`, so `tg` commands can use it later. It adds no edge to the graph, because nobody wrote that edge.
 
@@ -62,12 +62,15 @@ Three views share a top bar with search. The requirement view is the main one:
 
 **7. `--host` shares without a password.** It follows the convention of Vite and similar tools: explicit, warned about, and limited by the served-files rule. Rejected: a token in the link, which protects little on plain http and breaks bookmarks at every restart.
 
-**8. No "open in editor" yet.** An editor link works only when browser and files are on one machine, and which editor to open needs a setting. The first version copies `path:line`.
+**8. Linked words come from outside.** The server takes a list of words, each with its other forms and the section that explains it, and links them after rendering; which words belong on it is decided elsewhere. Rejected: taking every `Concept` section as a word, since here three files are typed so for other reasons and the text would fill with links.
+
+**9. Colors by highlight.js, on the server.** It covers every language `tg` scans, has no dependencies, and only the 14 languages needed are bundled. Rejected: Shiki, whose grammars and engine are many times larger. Markdown gets a small highlighter of its own, because its links have to work.
+
+**10. No "open in editor" yet.** An editor link works only when browser and files are on one machine, and which editor to open needs a setting. The first version copies `path:line`. Running in a VS Code dev container and connecting from VS Code is planned; so that VS Code can show the pages in a frame, the `Content-Security-Policy` does not forbid framing, and requests under a forwarded `localhost` port are accepted already.
 
 ## Risks / Trade-offs
 
 - [`npx @typedgraph/explorer` works only after a first publish by an owner of the npm scope] → Until then it runs from a checkout or an `npm pack` file; the pull request says so.
-- [`openspec-explorer` is a similar name for a similar tool] → The README names the difference in its first lines.
-- [Recursive file watching is missing or limited on some systems] → Fall back to checking modification times every few seconds.
+- [Checking times costs a walk of the project every second] → Only while a page is open; otherwise before an answer.
 - [A shared function can connect a section that has little to do with the requirement] → The page names the function, and sections that link directly come first.
 - [Bundling `Project` pulls in CLI modules] → The build reports the bundle size; if it passes 1 MB, split out what is not needed.

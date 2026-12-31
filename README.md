@@ -118,6 +118,14 @@ tg completion fish > ~/.config/fish/completions/tg.fish
 tg completion powershell | Out-String | Invoke-Expression   # in $PROFILE
 ```
 
+## Explorer: requirements in the browser
+
+```bash
+npx @typedgraph/explorer
+```
+
+Run it in a project with a `lat.md/` or `tg.md/` folder and open the link it prints. Each OpenSpec requirement stands next to its scenarios, the tests that verify them, the code that implements it and the design docs that explain it; choose any of them to read it beside the requirement. `--host` shares the page on your network. See the [package's README](packages/explorer/README.md).
+
 ## Roles
 
 A role says which part of the graph one kind of reader works from. A security reviewer needs the constraints, not the whole docs folder. `tg init` offers three to start with, `reviewer`, `security` and `qa`; declare your own in `.tg/config.json`:

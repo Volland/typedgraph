@@ -1,0 +1,85 @@
+---
+type: Decision
+openspec: [explorer]
+---
+# Explorer
+
+`@typedgraph/explorer` serves a local, read-only web page on which each OpenSpec requirement stands next to its scenarios, tests, code and design docs, with links both ways.
+
+`npx @typedgraph/explorer [--host]` starts `start` in `packages/explorer/src/command.mts`. The `Model` in `packages/explorer/src/model.mts` turns a project into plain data, the server hands it out as JSON, and a Preact app in `packages/explorer/src/web/` draws it. The figures are those of [[cli#Requirement trace]]. Ideas for later are in [[roadmap#Ideas]].
+
+## Separate npm package
+
+The explorer is a second published package and not a `tg` subcommand, because its browser app would weigh on every CI run that downloads the CLI.
+
+- motivated_by:: [[cli#Packaging]] {weight: primary, note: "the CLI is one small file that CI downloads often"}
+
+A `tg` command could still start it later. Both packages are released with the same version. In this repository, `npm run explorer` builds the explorer and runs it on the repository itself; `npm run explorer -- --port 5000` passes options on.
+
+## Project read in process
+
+The explorer bundles the CLI's `Project` instead of running the installed `tg`, so one read gives sections, links and source, and the pages do not depend on the version that is installed.
+
+- motivated_by:: [[architecture#Monorepo layout]] {note: "a workspace package can import the reader directly"}
+
+The price is that an older installed `tg` can disagree with the pages. Moving `Project` into another package was rejected for now: it touches every command for one more reader.
+
+## Files checked, not watched
+
+While a page is open, the times and sizes of the project's files are compared once a second. A change builds a whole new model, which replaces the old one only if that worked.
+
+- motivated_by:: [[architecture#No parse cache yet]] {weight: primary, note: "a full read takes under a second, so nothing is updated in place"}
+
+Folder watchers differ between systems and miss changes on container mounts, and one check of this repository's 2,000 files takes about 40 ms. Open pages hear of a change by server-sent events and fetch again, which keeps their scroll position. When the files cannot be read, `LiveProject` in `packages/explorer/src/live.mts` keeps the last good model and the pages say so.
+
+## Intent found through shared code
+
+A section and a requirement that one declaration implements are shown as connected, naming the declaration. It is a finding, not an edge, so the graph does not hold it.
+
+- motivated_by:: [[cli#Requirement trace]] {weight: primary, note: "most requirements are documented only by a file that names their whole capability"}
+
+`lat.md/cli.md` alone names over 20 capabilities, so listing files says little about one requirement. [[packages/core/src/openspec/intent.ts#designIntent]] finds, in this order of trust, sections that link to the requirement, sections that share code with it, and files that name it in their frontmatter. Files that name only the capability are kept apart. It is a pure function in `core`, so `tg` commands can use it too.
+
+## Only files tg reads
+
+Source is served only from the docs, specs and source files that `tg` scans. Everything else, such as an ignored `.env` or a link that leads out of the project, is answered as not found.
+
+- motivated_by:: [[explorer#Shared without a password]] {weight: primary}
+
+The request's path is compared with the list of files and never joined to the root first, so there is no path to escape with.
+
+## Shared without a password
+
+`--host` opens the explorer to the network without a password, as development servers do: it is off by default and prints a warning that names who can read what.
+
+A token in the link protects little on plain http and breaks bookmarks at every restart.
+
+## Requests by a foreign name refused
+
+A request is answered only when its `Host` header is an IP address, `localhost` or the name given with `--host`. Else a web page could point its own domain at this machine and read the project.
+
+- motivated_by:: [[explorer#Shared without a password]] {weight: primary, note: "without a password, the name is what tells a rebound page apart"}
+
+## Project text never runs
+
+HTML in specs, docs and code is shown as text, links lead only to web pages and to the explorer, and the `Content-Security-Policy` allows script and style from the server alone.
+
+[[packages/explorer/src/markdown.ts#renderMarkdown]] escapes everything it does not make itself. The policy is the second line of defense: text that slips through still runs nothing. It does not forbid framing, so that VS Code can show the pages later.
+
+## Preact in the browser
+
+Three panes that share a selection, live updates and search are drawn with Preact, which adds a few kilobytes and is bundled, so the published package has no dependencies.
+
+Pages rendered by the server without script, as `tg trace --html` does, cannot keep the panes in place. The licenses of the bundled libraries are in `dist/THIRD-PARTY-LICENSES.txt`.
+
+## Colors by highlight.js
+
+Source is colored on the server by highlight.js, bundled with only the languages needed. Markdown files get a small separate highlighter, because their links have to work.
+
+Shiki was rejected: its grammars and engine are many times larger. `highlightLines` in `packages/explorer/src/highlight.mts` closes and reopens the tags of comments and strings that span lines.
+
+## Words come from outside
+
+Words of the project's own language, such as "annotation", are linked wherever they occur, from a list the server is given. Which words belong on it is decided elsewhere; without a list nothing is linked.
+
+Taking every `Concept` section as a word was rejected: several files are typed so for other reasons, and the text would fill with links. [[packages/explorer/src/words.ts#linkWords]] works on the rendered text and leaves links, headings and code blocks alone. No option or config key gives the list yet; `LiveProject` in `packages/explorer/src/live.mts` takes it as a parameter.

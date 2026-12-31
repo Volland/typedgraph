@@ -10,6 +10,7 @@ This directory defines the high-level concepts, business logic, and architecture
 - [[sidecar]] — headless Docker service exposing REST and MCP for RAG
 - [[embedded-search]] — planned: embedded Ladybug graph store, bundled local model and hybrid ranking on every host
 - [[cli]] — `tg` CLI: lat.md replacement, annotations, code layer, OpenSpec trace, vault integration
+- [[explorer]] — `@typedgraph/explorer`: local web page for requirements with their code, tests and design docs
 - [[asciidoc]] — AsciiDoc notes: properties in comments, typed edges, sections, links and host support
 - [[okf]] — Open Knowledge Format: reading bundles, OKF export and conformance check
 - [[rdf]] — RDF interop: the open Typed Graph Schema spec, identifiers and `tgs:` annotations shared by both exports, `tg ontology export` and `tg ontology import` commands

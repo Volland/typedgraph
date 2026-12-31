@@ -1,0 +1,192 @@
+---
+type: Scenario
+lat:
+  require-code-mention: true
+---
+# Explorer Tests
+
+Test specifications for `@typedgraph/explorer`: the command, its server, the data behind the pages and the pages in a browser. See [[explorer]].
+
+## Command
+
+How the command finds the project, picks a port and says where to open it.
+
+### Started in a subfolder
+
+Started in a subfolder, the command prints a localhost link that answers with the project above it.
+
+### No project
+
+Where no folder has a project, the command says to run `tg init` and exits 2.
+
+### Options
+
+Each option is read in both forms, `--help` and `--version` exit 0, and an unknown option or a bad port exits 2.
+
+### Default port in use
+
+When another program has the default port, a later one is used and printed.
+
+### Given port in use
+
+A port given with `--port` is never replaced: when it is in use the command says so and exits 2.
+
+### Local by default
+
+Without `--host` the server listens on the loopback address and prints no warning.
+
+### Shared on the network
+
+With `--host` the command prints the local link, one link per address of the machine, and the warning. Loopback names get no warning.
+
+## Server
+
+What the server refuses, and what it does when files cannot be read.
+
+### Rebound name
+
+A request by any name other than an address, `localhost` or the given host gets 403 without project content.
+
+### Write request
+
+Methods other than GET and HEAD get 405, and answering requests changes no file.
+
+### Ignored file
+
+An ignored, hidden or missing file is not found, whichever way its path is written.
+
+### Path outside the project
+
+Paths with `..`, absolute paths and symbolic links that lead outside the project are not found.
+
+### Unreadable files
+
+When the docs folder disappears, the last good content stays with an error, and the error goes when the folder is back.
+
+## Content
+
+What the answers behind the pages hold for a small project.
+
+### Same figures as tg trace
+
+Totals and figures per capability equal those of `tg trace --json`, and a pending change counts apart.
+
+### Other framework
+
+An ADR that `tg trace` knows is not among the requirements.
+
+### Modified by a change
+
+The active requirement names the change that modifies it, and the pending version has its own text and scenarios.
+
+### Shared declaration
+
+A section implemented by the same function as the requirement is listed with that function.
+
+### Capability in frontmatter
+
+A file that names the capability is listed apart from one that names the requirement.
+
+### From a section to its requirements
+
+A section shows the requirements its code implements, that code, the sections that link to it, and working links in its text.
+
+### Search ranking
+
+Whole names come before names that start with the query, then word starts, then parts; a word may match the path.
+
+## Text
+
+How project text becomes HTML.
+
+### Script in a requirement
+
+Script elements, event handlers and `javascript:` links come out as text in rendered pages, Markdown files, code and linked words.
+
+### Comment across lines
+
+Each line of a long comment is colored by itself, no text changes, and every language `tg` scans is colored.
+
+### Markdown lines
+
+Markdown is colored line by line with working links, and neither code nor frontmatter gets links.
+
+### Markdown range
+
+The Markdown view marks the lines from the requirement's heading to its last scenario.
+
+### Part of a name
+
+Words are linked with their plural and other forms, longest first, but not inside names, links, headings or code blocks.
+
+### No list
+
+Without a list the text has no word links and no word has a page.
+
+### Uses of a word
+
+A word shows its section, the requirements that use it and the other sections that do.
+
+### Source excerpt
+
+Source comes as an excerpt around its declaration with the marked line, or whole when asked for.
+
+## Pages
+
+The pages in a real browser.
+
+### Linked requirement
+
+Each scenario shows its test or that it has none, and the code and design intent show where they are and how they were found.
+
+### Nothing linked
+
+A requirement without code offers the `implements` comment, and the button copies it.
+
+### Linked test wording
+
+A requirement whose scenarios all have tests says so and never that they pass.
+
+### Gaps filter
+
+The gaps filter leaves only active requirements with a gap, and the pending filter only those of changes.
+
+### Code beside the requirement
+
+Choosing the code shows it beside the requirement, colored and marked, and leads to the other requirement it implements.
+
+### Switch to Markdown
+
+The switch shows the file with the requirement marked, survives a reload, and its links open pages.
+
+### Word chosen
+
+Choosing a linked word shows its section and uses beside the page, and going back closes it.
+
+### Find by name
+
+Slash, a few letters and Enter open a requirement, and the arrow keys choose another hit.
+
+### Annotation added
+
+A link saved in the code appears on the open page within seconds, and the page stays where it was scrolled.
+
+### Shared address
+
+A copied address opens the same requirement with the same source, and the back button returns.
+
+### Unknown id
+
+An id that does not exist leads to a page with a link to the closest one.
+
+### No OpenSpec requirements
+
+Without requirements the page says so and links to the design docs, which work.
+
+### Narrow screens
+
+At 360 and 390 pixels nothing scrolls sideways, and list, requirement, source and overview can be reached.
+
+### No errors
+
+None of the pages above had a script error or asked another host for anything.

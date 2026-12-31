@@ -6,6 +6,10 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ### Added
 
+- **`@typedgraph/explorer`**, a web page for exploring OpenSpec requirements. Run `npx @typedgraph/explorer` in a project with a `lat.md/` or `tg.md/` folder and open the link it prints.
+  - Each requirement shows its scenarios with their tests, the code that implements it and the design docs that explain it, with the source beside it. Docs sections show the same links from their side.
+  - An overview with the gaps by capability and the pending changes, search from every page with `/`, and a switch from each page to its Markdown file.
+  - Pages follow the files as they change. The explorer only reads, and listens on this machine only unless `--host` is given.
 - **The ontology as a graph.** Every type, edge type, property, element, section and edge rule a schema note declares is now a node, typed by the new `schema` ontology in `ontologies/schema/` (`tgs:SchemaType`, `tgs:SchemaEdgeType`, `tgs:SchemaProperty`, ... with edges such as `tgs:subtype_of`, `tgs:has_property`, `tgs:allows_edge`, `tgs:edge_from`, `tgs:edge_to` and `tgs:inverse_of`). Each type and edge type points with `tgs:declared_by` (`rdfs:isDefinedBy`) at the `tgs:SchemaFile` that declares it.
   - The names start with `tgs:`, so your ontology can have its own `subtype_of` or `has_property`. Cypher writes them in backticks: `` MATCH (t:`tgs:SchemaType`)-[:`tgs:has_property`]->(p) RETURN t.name, p.name ``. The TGS 0.8 draft reserves `tgs:` names, and declaring one is not reported as `invalid-name`.
   - `tg ontology cypher '<query>'` queries the ontology alone; `tg cypher --ontology` joins it to docs and code with a `tgs:instance_of` edge from each typed node to its type (`inferred: true` for supertypes).

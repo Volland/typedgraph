@@ -31,6 +31,7 @@ jobs:
       - run: npx vitest run --reporter=dot
       - run: npm run build
       - run: npm run build:cli
+      - run: npm run build:explorer
       - name: Package the demo vault with the plugin installed
         run: |
           mkdir -p example/.obsidian/plugins/typed-graph
@@ -61,7 +62,7 @@ jobs:
         # Obsidian reads manifest.json from main and downloads this release's assets.
         run: |
           for _ in 1 2 3 4 5; do node scripts/check-plugin-install.mjs "${GITHUB_REPOSITORY}" && exit 0; sleep 15; done; exit 1
-      - name: Publish the tg CLI to npm
+      - name: Publish the tg CLI and the explorer to npm
         # Needs an NPM_TOKEN secret with publish rights on the @typedgraph scope.
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -69,3 +70,4 @@ jobs:
           if [ -z "$NODE_AUTH_TOKEN" ]; then echo "NPM_TOKEN not set; skipping npm publish"; exit 0; fi
           npm config set //registry.npmjs.org/:_authToken "$NODE_AUTH_TOKEN"
           npm publish -w @typedgraph/cli --access public
+          npm publish -w @typedgraph/explorer --access public

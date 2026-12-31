@@ -1,0 +1,192 @@
+/** What the server sends to the pages. Every `html` field is rendered by `markdown.mts`, which escapes raw HTML. */
+
+/** A place in a source file that carries links: a comment run above a declaration, a test or nothing. */
+export interface Place {
+  file: string;
+  /** 1-based line of the annotation. */
+  line: number;
+  /** The declaration, the test's name, or the file's name. */
+  title: string;
+  /** True when `title` is a test's name rather than a symbol. */
+  test: boolean;
+}
+
+export interface RequirementItem {
+  id: string;
+  name: string;
+  /** Set for a requirement of an unarchived change, also for its new version of an active requirement. */
+  change: string | null;
+  /** Has implementing code. */
+  code: boolean;
+  /** Every scenario has a test. */
+  tested: boolean;
+}
+
+export interface Totals {
+  requirements: number;
+  /** Code linked and every scenario tested. */
+  complete: number;
+  codeOnly: number;
+  testsOnly: number;
+  neither: number;
+  scenarios: number;
+  testedScenarios: number;
+}
+
+export interface Capability {
+  name: string;
+  /** Active requirements only. */
+  totals: Totals;
+  /** Active requirements, then pending ones. */
+  items: RequirementItem[];
+}
+
+export interface Change {
+  name: string;
+  added: RequirementItem[];
+  modified: RequirementItem[];
+  /** Active requirements it removes or renames. */
+  removed: RequirementItem[];
+}
+
+export interface DocFile {
+  file: string;
+  /** The first section's id. */
+  id: string;
+  title: string;
+  sections: { id: string; title: string; depth: number }[];
+}
+
+export interface Index {
+  project: string;
+  docsDir: string;
+  /** Changes whenever the files do. */
+  stamp: number;
+  /** Why the files could not be read last time; the rest is then the last good content. */
+  error: string | null;
+  totals: Totals;
+  capabilities: Capability[];
+  changes: Change[];
+  docs: DocFile[];
+}
+
+export interface Scenario {
+  id: string;
+  name: string;
+  file: string;
+  line: number;
+  /** WHEN, THEN and AND steps in order; null when it is not written that way. */
+  steps: { word: string; html: string }[] | null;
+  html: string;
+  tests: Place[];
+  /** The change that adds it to an active requirement. */
+  change: string | null;
+}
+
+export interface SectionLink {
+  id: string;
+  title: string;
+  /** Titles above it, the file's first. */
+  path: string[];
+  file: string;
+  line: number;
+  summary: string;
+  types: string[];
+}
+
+export interface IntentLink extends SectionLink {
+  direct: boolean;
+  /** Declarations that implement both. */
+  through: string[];
+}
+
+export interface Requirement {
+  id: string;
+  name: string;
+  capability: string;
+  file: string;
+  line: number;
+  /** The change this version belongs to; null for an active requirement. */
+  change: string | null;
+  /** True when `change` replaces an active requirement of the same id. */
+  replacesActive: boolean;
+  html: string;
+  scenarios: Scenario[];
+  /** Tests that verify the requirement as a whole. */
+  tests: Place[];
+  code: Place[];
+  other: { type: string; place: Place }[];
+  intent: IntentLink[];
+  /** Docs files whose frontmatter names it, then those that name only the capability. */
+  files: SectionLink[];
+  capabilityFiles: SectionLink[];
+  changedBy: { change: string; kind: 'modifies' | 'removes' }[];
+  /** The comment to put above code that implements it. */
+  annotation: string;
+}
+
+export interface Doc {
+  section: SectionLink;
+  parents: { id: string; title: string }[];
+  html: string;
+  children: SectionLink[];
+  /** Capabilities the file's frontmatter names, for its first section. */
+  capabilities: string[];
+  requirements: { id: string; name: string; capability: string; change: string | null; direct: boolean; through: string[] }[];
+  code: { type: string; place: Place }[];
+  tests: { type: string; place: Place }[];
+  backlinks: SectionLink[];
+}
+
+export interface SourceLine {
+  line: number;
+  /** Colored, with everything from the file escaped. */
+  html: string;
+}
+
+/** A whole Markdown file, and the lines of the requirement or section that is shown. */
+export interface MarkdownFile {
+  file: string;
+  from: number;
+  to: number;
+  lines: SourceLine[];
+}
+
+export interface WordUse {
+  word: string;
+  /** The section the word list names for it. */
+  explained: SectionLink | null;
+  /** Other sections with the word in their title. */
+  titled: SectionLink[];
+  requirements: (RequirementItem & { capability: string })[];
+  /** Sections that use it in their text; test specs are left out. */
+  sections: SectionLink[];
+}
+
+export interface Source {
+  file: string;
+  line: number;
+  title: string;
+  /** Lines with their numbers; an excerpt, or the whole file when asked for. */
+  lines: SourceLine[];
+  /** True when the file has more lines than these. */
+  more: boolean;
+  /** Prose wraps, code does not. */
+  prose: boolean;
+  /** Lines that carry links. */
+  marked: number[];
+  /** What is linked from the same place, or from the whole file when it is shown. */
+  links: { type: string; kind: 'requirement' | 'scenario' | 'section'; id: string; title: string; context: string }[];
+}
+
+export interface SearchHit {
+  kind: 'requirement' | 'scenario' | 'section' | 'file' | 'symbol';
+  title: string;
+  context: string;
+  href: string;
+}
+
+export interface Problem {
+  error: string;
+  suggestion?: { id: string; title: string } | null;
+}

@@ -1,0 +1,248 @@
+import { existsSync } from 'node:fs';
+import type { Server } from 'node:http';
+import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildWeb } from '../build.mjs';
+import { LiveProject } from '../src/live.mjs';
+import { explorerServer, type Assets } from '../src/server.mjs';
+import type { Word } from '../src/words.js';
+import { makeProject, portOf, PROJECT, removeProjects, TG, write } from './support/project.js';
+
+const INSTALLED = '/opt/pw-browsers/chromium';
+const launch = (): Promise<Browser> => (existsSync(INSTALLED) ? chromium.launch({ executablePath: INSTALLED }) : chromium.launch({ channel: 'chrome' }));
+// CI has a browser, so there these tests must run; elsewhere a machine without one leaves them out.
+const browser: Browser | null = await launch().catch((e: unknown) => {
+  if (process.env.CI) throw e;
+  return null;
+});
+const servers: Server[] = [];
+let assets: Assets;
+
+beforeAll(async () => { if (browser) assets = await buildWeb(); });
+afterAll(async () => {
+  await browser?.close();
+  for (const s of servers) {
+    s.closeAllConnections();
+    s.close();
+  }
+  removeProjects();
+});
+
+async function site(root: string, words?: Word[]): Promise<string> {
+  const server = explorerServer(new LiveProject(root, words), assets, null);
+  servers.push(server);
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  return `http://localhost:${portOf(server)}`;
+}
+
+const failures: string[] = [];
+async function openPage(url: string, options: BrowserContextOptions = {}): Promise<Page> {
+  const page = await (await browser!.newContext({ viewport: { width: 1400, height: 900 }, ...options })).newPage();
+  page.setDefaultTimeout(10_000);
+  page.on('pageerror', (e) => failures.push(e.message));
+  page.on('request', (r) => { if (!r.url().startsWith(new URL(url).origin) && !r.url().startsWith('data:')) failures.push(`outside request ${r.url()}`); });
+  await page.goto(url);
+  await page.waitForSelector('main h1', { state: 'attached' });
+  return page;
+}
+const heading = (page: Page, name: string): Promise<void> => page.getByRole('heading', { level: 1, name, exact: true }).waitFor();
+const CHECK = '/requirements?id=openspec:auth%23Check+token';
+const LOG_OUT = '/requirements?id=openspec:auth%23Log+out';
+
+describe.skipIf(!browser)('the pages in a browser', () => {
+  let base: string;
+  beforeAll(async () => { base = await site(makeProject()); });
+
+  // @tg: verifies:: [[openspec:explorer#Requirement page#Linked requirement]]
+  // @lat: [[tests/tg-explorer#Pages#Linked requirement]]
+  it('shows each scenario with its tests, and the code', async () => {
+    const page = await openPage(base + CHECK);
+    const main = page.getByRole('main');
+    const scenario = (name: string) => main.locator('.scenario').filter({ has: page.getByRole('heading', { name, exact: true }) });
+    expect(await scenario('Valid token').innerText()).toMatch(/lets a valid token in\s+test\/auth\.test\.ts:1/);
+    expect(await scenario('Expired token').innerText()).toContain('No test');
+    expect(await main.locator('.cards').innerText()).toMatch(/verifyToken\s+src\/auth\.ts:3/);
+    expect(await main.innerText()).toContain('openspec/specs/auth/spec.md:8');
+    expect(await main.innerText()).toMatch(/Sessions[\s\S]*Found through the code: verifyToken implements both/);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Requirement page#Nothing linked]]
+  // @lat: [[tests/tg-explorer#Pages#Nothing linked]]
+  it('offers the annotation for a requirement without code', async () => {
+    const page = await openPage(base + LOG_OUT, { permissions: ['clipboard-read', 'clipboard-write'] });
+    expect(await page.locator('.state').innerText()).toContain('No code linked');
+    await page.getByRole('button', { name: 'Copy line' }).click();
+    await page.getByRole('button', { name: 'Copied' }).waitFor();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`// ${TG} implements:: [[openspec:auth#Log out]]`);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Links are not results#Linked test wording]]
+  // @lat: [[tests/tg-explorer#Pages#Linked test wording]]
+  it('says that scenarios have a test, not that it passes', async () => {
+    const root = makeProject({ 'openspec/changes/add-x/specs/auth/spec.md': null, 'test/more.test.ts': `// ${TG} verifies:: [[openspec:auth#Check token#Expired token]]\nit('refuses', () => {});\n` });
+    const page = await openPage((await site(root)) + CHECK);
+    expect(await page.locator('.state').innerText()).toContain('2 of 2 scenarios have a test');
+    expect(await page.getByRole('main').innerText()).not.toMatch(/\bpass(es|ed)?\b|fulfilled/i);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Requirement list#Gaps filter]]
+  // @lat: [[tests/tg-explorer#Pages#Gaps filter]]
+  it('lists only active requirements with a gap', async () => {
+    const root = makeProject({ 'test/audit.test.ts': `// ${TG} verifies:: [[openspec:audit#Refusals logged#Logged]]\nit('logs', () => {});\n` });
+    const page = await openPage((await site(root)) + CHECK);
+    const list = page.getByRole('navigation', { name: 'Requirements' });
+    const groups = (): Promise<string[]> => list.locator('.group').evaluateAll((g) => g.map((x) => x.textContent ?? ''));
+    expect(await groups()).toEqual(['audit1 of 1', 'auth0 of 2']);
+    await list.getByRole('button', { name: 'Gaps' }).click();
+    expect(await groups()).toEqual(['auth2']);
+    expect(await list.locator('.tree ul a').evaluateAll((a) => a.map((x) => x.textContent))).toEqual([expect.stringContaining('Check token'), expect.stringContaining('Log out')]);
+    await list.getByRole('button', { name: 'Pending' }).click();
+    expect(await groups()).toEqual(['add-x2']);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Source view#Code beside the requirement]]
+  // @lat: [[tests/tg-explorer#Pages#Code beside the requirement]]
+  it('shows the code beside the requirement, with the other requirement linked', async () => {
+    const page = await openPage(base + CHECK);
+    await page.getByRole('main').getByRole('link', { name: /lets a valid token in/ }).click();
+    await page.getByRole('main').getByRole('link', { name: /^verifyToken/ }).click();
+    const side = page.getByRole('complementary');
+    await side.getByText('Implements this requirement').waitFor();
+    expect(await side.locator('.marked .no').allInnerTexts()).toContain('3');
+    expect(await side.locator('.lines').innerText()).toContain('// <b>minutes</b>');
+    expect(await side.locator('.hljs-keyword').count()).toBeGreaterThan(0);
+    expect(await side.locator('.links a').allInnerTexts()).toEqual(expect.arrayContaining(['Refusals logged', 'Sessions']));
+    await heading(page, 'Check token');
+    await side.getByRole('link', { name: 'Refusals logged' }).click();
+    await heading(page, 'Refusals logged');
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Markdown view#Switch to Markdown]]
+  // @lat: [[tests/tg-explorer#Pages#Switch to Markdown]]
+  it('switches a page to its Markdown file and back', async () => {
+    const page = await openPage(base + CHECK);
+    const view = page.getByRole('group', { name: 'View as' });
+    await view.getByRole('button', { name: 'Markdown' }).click();
+    const lines = page.getByRole('region', { name: 'openspec/specs/auth/spec.md as Markdown' });
+    await lines.waitFor();
+    expect(await lines.locator('.marked').first().innerText()).toContain('### Requirement: Check token');
+    expect(await lines.locator('.marked').last().innerText()).toContain('the caller is refused');
+    expect(page.url()).toContain('view=markdown');
+    await page.reload();
+    await lines.getByRole('link', { name: 'auth#Sessions' }).click();
+    await heading(page, 'Sessions');
+    await page.goBack();
+    await view.getByRole('button', { name: 'Page' }).click();
+    await page.getByRole('heading', { name: 'Scenarios and their tests' }).waitFor();
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Linked words#Word chosen]]
+  // @lat: [[tests/tg-explorer#Pages#Word chosen]]
+  it('shows a word beside the page that uses it', async () => {
+    const page = await openPage((await site(makeProject(), [{ word: 'token', section: 'auth#Sessions' }])) + CHECK);
+    await page.locator('.statement a.word', { hasText: 'token' }).first().click();
+    const side = page.getByRole('complementary');
+    await side.getByRole('heading', { name: 'token', exact: true }).waitFor();
+    expect(await side.innerText()).toContain('A session is a token with an end');
+    expect(await side.innerText()).toMatch(/Used in \d requirements[\s\S]*Refusals logged/);
+    await heading(page, 'Check token');
+    await page.locator('.statement a.word[aria-current=true]').first().waitFor();
+    await page.goBack();
+    await side.getByText('Implements this requirement').waitFor();
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Explorer search#Find by name]]
+  // @lat: [[tests/tg-explorer#Pages#Find by name]]
+  it('opens a requirement with the keyboard alone', async () => {
+    const page = await openPage(`${base}/docs`);
+    await page.keyboard.press('/');
+    await page.keyboard.type('log ou');
+    await page.keyboard.press('Enter');
+    await heading(page, 'Log out');
+    await page.keyboard.press('/');
+    const answered = page.waitForResponse((r) => r.url().endsWith('/api/search?q=session'));
+    await page.keyboard.type('session');
+    await answered;
+    await page.getByRole('option', { name: /Session ended/ }).waitFor();
+    await page.keyboard.press('ArrowDown');
+    const second = page.getByRole('option', { selected: true });
+    const title = await second.locator('.hit').innerText();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((t) => document.querySelector('main h1')?.textContent === t || document.querySelector('.target h3 a')?.textContent === t, title);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Live files#Annotation added]]
+  // @lat: [[tests/tg-explorer#Pages#Annotation added]]
+  it('shows a new link without a reload and keeps the scroll position', async () => {
+    const root = makeProject({ 'openspec/specs/auth/spec.md': PROJECT['openspec/specs/auth/spec.md']!.replace('SHALL end the session.', `SHALL end the session.\n\n${'More text.\n\n'.repeat(60)}`) });
+    const page = await openPage((await site(root)) + LOG_OUT);
+    await page.evaluate(() => { document.querySelector('main')!.scrollTop = 700; });
+    write(root, 'src/auth.ts', PROJECT['src/auth.ts']!.replace('export function logOut', `// ${TG} implements:: [[openspec:auth#Log out]]\nexport function logOut`));
+    await page.locator('.state').getByText('Code linked in 1 place').waitFor({ timeout: 8000 });
+    expect(await page.evaluate(() => document.querySelector('main')!.scrollTop)).toBe(700);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Addressable pages#Shared address]]
+  // @lat: [[tests/tg-explorer#Pages#Shared address]]
+  it('opens the same requirement and source from a copied address, and goes back', async () => {
+    const page = await openPage(base + CHECK);
+    await page.getByRole('main').getByRole('link', { name: /lets a valid token in/ }).click();
+    const side = page.getByRole('complementary');
+    await side.getByText('Verifies the scenario Valid token').waitFor();
+    const copy = await openPage(page.url());
+    await heading(copy, 'Check token');
+    await copy.getByRole('complementary').getByText('Verifies the scenario Valid token').waitFor();
+    await page.goBack();
+    await side.getByText('Implements this requirement').waitFor();
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Addressable pages#Unknown id]]
+  // @lat: [[tests/tg-explorer#Pages#Unknown id]]
+  it('suggests the closest requirement for an unknown one', async () => {
+    const page = await openPage(`${base}/requirements?id=openspec:auth%23Chek+token`);
+    await heading(page, 'Not found');
+    await page.getByRole('main').getByRole('link', { name: 'Check token' }).click();
+    await heading(page, 'Check token');
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Start command#No OpenSpec requirements]]
+  // @lat: [[tests/tg-explorer#Pages#No OpenSpec requirements]]
+  it('says that there are no requirements and still shows the docs', async () => {
+    const none = Object.fromEntries(Object.keys(PROJECT).filter((k) => /^(openspec|docs|src|test)\//.test(k)).map((k) => [k, null]));
+    const url = await site(makeProject({ ...none, 'lat.md/auth.md': '# Auth\n\nHow signing in works.\n' }));
+    const page = await openPage(`${url}/requirements`);
+    expect(await page.getByRole('main').innerText()).toContain('openspec/specs has no requirements');
+    await page.getByRole('link', { name: 'read the design docs' }).click();
+    await heading(page, 'Docs');
+    await page.getByRole('navigation', { name: 'Design docs' }).getByRole('link', { name: 'auth' }).click();
+    await heading(page, 'Auth');
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Small screens and assistive use#Phone width]]
+  // @lat: [[tests/tg-explorer#Pages#Narrow screens]]
+  it('reaches the list, the requirement and the source on a phone', async () => {
+    for (const width of [360, 390]) {
+      const page = await openPage(`${base}${CHECK}&src=src/auth.ts:3`, { viewport: { width, height: 800 } });
+      const fits = async (): Promise<void> => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('main, aside, .list')].every((e) => e.scrollWidth <= e.clientWidth))).toBe(true);
+      await page.locator('aside .lines').waitFor();
+      await fits();
+      await page.getByRole('link', { name: 'Back to Check token' }).click();
+      await page.getByRole('main').locator('.statement').waitFor();
+      await fits();
+      await page.getByRole('button', { name: 'List' }).click();
+      const list = page.getByRole('navigation', { name: 'Requirements' });
+      await fits();
+      await list.getByRole('link', { name: /Log out/ }).click();
+      await heading(page, 'Log out');
+      expect(await list.isVisible()).toBe(false);
+      await page.getByRole('link', { name: 'Overview' }).click();
+      await page.getByRole('heading', { name: /requirements linked to code and tests/ }).waitFor();
+      await fits();
+    }
+  });
+
+  // @lat: [[tests/tg-explorer#Pages#No errors]]
+  it('ran every page above without a script error or a request to another host', () => {
+    expect(failures).toEqual([]);
+  });
+});

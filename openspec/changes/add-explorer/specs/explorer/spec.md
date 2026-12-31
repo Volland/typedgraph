@@ -136,6 +136,35 @@ Choosing a code, test or docs link on a requirement's page SHALL show the source
 - **WHEN** the reader chooses an implementing function that also implements a second requirement
 - **THEN** its source is shown with the annotation's line marked, and the second requirement is a link
 
+### Requirement: Colored code
+Source SHALL be shown with its syntax colored for the languages `tg` scans, and as plain text when the language is not known.
+
+#### Scenario: Comment across lines
+- **WHEN** a TypeScript file with a comment that spans three lines is shown
+- **THEN** each of the three lines is colored as a comment and the code around it is not
+
+### Requirement: Markdown view
+The page of a requirement or section SHALL have a switch between the rendered page and the Markdown file it comes from, lightly colored, scrolled to the shown part and with that part marked. Links in it SHALL lead to the same pages as in the rendered page, and the address SHALL keep the choice.
+
+#### Scenario: Switch to Markdown
+- **WHEN** the reader chooses Markdown on a requirement's page
+- **THEN** its spec file is shown as written, with the requirement's lines marked, and a `[[wiki link]]` in it opens its target
+
+### Requirement: Linked words
+Given a list of the project's words, the explorer SHALL link their plain-text occurrences in specs and docs, styled to stay in the reading flow. Choosing one SHALL show beside the page where the word is explained and which requirements and sections use it. Text in links, headings and code blocks SHALL stay as it is. The list comes from outside the explorer; without one, no words are linked.
+
+#### Scenario: Word chosen
+- **WHEN** `annotation` is on the list and the reader chooses `annotations` in a requirement's text
+- **THEN** the requirement stays and the pane beside it shows the section the list names and the requirements that use the word
+
+#### Scenario: Part of a name
+- **WHEN** `trace` is on the list and a text holds `trace.ts`, `tg-trace` and a link named `trace`
+- **THEN** none of the three gets a word link
+
+#### Scenario: No list
+- **WHEN** no list is given
+- **THEN** the text has no word links
+
 ### Requirement: Design doc pages
 The explorer SHALL show each section of the project's docs folder, rendered with its links working, with the requirements it explains, the code and tests linked to it, and the sections that link to it.
 

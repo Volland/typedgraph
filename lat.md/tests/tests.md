@@ -50,6 +50,7 @@ Test specifications whose leaf sections must each be referenced by exactly one `
 - [[new-notes]] — identifier generators, the id key and template planning
 - [[plugin-install]] — Obsidian install: manifest, release assets, bundle load and live install check
 - [[tg-trace]] — OpenSpec requirement index, `openspec:` targets and frontmatter, `tg trace`
+- [[tg-explorer]] — `@typedgraph/explorer`: command, server rules, data and pages in a browser
 - [[tg-impact]] — tg impact: diff to intent, lost coverage, test selection and the MCP tool
 - [[tg-sessions]] — agent transcripts: readers, redaction, the local cache, `tg sessions`, capture hooks and evidence blocks
 - [[tg-harvest]] — tg harvest: detectors, candidate identity and state, the MCP tool, the skill and the evaluation
