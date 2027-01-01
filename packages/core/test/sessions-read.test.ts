@@ -107,6 +107,17 @@ describe('episodes', () => {
     expect(toEpisodes(synthetic).map((e) => [e.from, e.to])).toEqual([[1, 8], [9, 14]]);
   });
 
+  // @lat: [[tests/tg-sessions#Long sessions]]
+  it('reads each turn a fixed number of times, however many episodes a session has', () => {
+    const reads = (length: number) => {
+      let count = 0;
+      const turns = Array.from({ length }, (_, i) => new Proxy<Turn>({ n: i + 1, role: 'user', kind: 'prompt', text: 'go', at: '' }, { get: (t, k) => (count++, Reflect.get(t, k)) }));
+      expect(toEpisodes(turns)).toHaveLength(length);
+      return count / length;
+    };
+    expect(reads(400)).toBe(reads(100));
+  });
+
   // @tg: verifies:: [[openspec:tg-sessions#Episodes#Files touched]]
   it('lists the files an episode edited, not the ones it read', () => {
     const turns: Turn[] = [
