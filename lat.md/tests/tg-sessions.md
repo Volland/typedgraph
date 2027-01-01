@@ -16,6 +16,10 @@ Nothing is read until a project enables sessions; `tg sessions index` exits 2 an
 
 `tg sessions enable` writes the config, ignores `.tg/sessions/` and registers the Claude Code session hooks.
 
+## Enable with an unusable config
+
+With a `.tg/config.json` that is not a JSON object, `tg sessions enable` changes nothing, says so and exits 2, instead of saying that sessions are already on.
+
 ## Discovery and index
 
 Indexing reads the project's Claude Code and Codex transcripts and skips other projects and subagent folders.
