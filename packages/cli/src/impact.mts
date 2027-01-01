@@ -1,9 +1,7 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { lookupSymbol, scanAnnotations, type Annotation, type Graph, type GraphEdge } from '@typedgraph/core';
 import { z } from 'zod';
 import { diffChanges, diffSince, isWorkTree, showFile, type Diff, type FileChange, type LineRange } from './git.mjs';
-import { annotationSymbol, byId, codeLoc, intentGraph, isCode, isSection, locOf, resolveAnnotationTarget, symbolRanges, uniqBy } from './intent.mjs';
+import { annotationSymbol, byId, codeLoc, intentGraph, isCode, isSection, locOf, parseTarget, resolveAnnotationTarget, symbolRanges, uniqBy } from './intent.mjs';
 import type { Project } from './project.mjs';
 
 // ---- output schema ------------------------------------------------------------------------------------------------
@@ -249,6 +247,8 @@ function lostCoverage(graph: Graph, project: Project, base: string, changes: Fil
 
 export interface ImpactOptions {
   targets: string[];
+  /** The folder target paths may also be relative to (default: the project root). */
+  cwd?: string;
   since?: string;
   staged?: boolean;
   /** The diff `since` stands for, when the caller has it already. */
@@ -295,10 +295,8 @@ export function computeImpact(project: Project, opts: ImpactOptions, graph: Grap
   }
 
   for (const t of opts.targets) {
-    const hash = t.indexOf('#');
-    const file = hash === -1 ? t : t.slice(0, hash);
-    const symbol = hash === -1 ? null : t.slice(hash + 1);
-    if (!existsSync(join(project.root, file))) throw new ImpactInputError(`file "${file}" not found`);
+    const { file, fragment: symbol } = parseTarget(project, t, opts.cwd);
+    if (file === null) throw new ImpactInputError(`file "${t.split('#')[0]}" not found`);
     const docSections = project.index().sections().filter((s) => s.filePath === file);
     const reqs = (project.specIndex()?.requirements() ?? []).filter((r) => r.file === file);
     if (!symbol && (docSections.length || reqs.length)) {

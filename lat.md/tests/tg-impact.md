@@ -13,6 +13,10 @@ Test specifications for `tg impact` and the `tg_impact` MCP tool, run on tempora
 A ref git cannot resolve, a missing symbol and a ref holding shell syntax all exit 2, and the shell syntax reaches git as one argument.
 
 
+## Target paths
+
+A bound file gives the same JSON as `./` path, with `..`, as an absolute path and from a subfolder; a path outside the project exits 2.
+
 ## Code to intent
 
 A named method lists the requirement it implements, the scenario with its test, the docs section that explains the requirement and the constraint with `strength: must`.

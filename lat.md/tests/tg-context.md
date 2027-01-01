@@ -12,6 +12,12 @@ Test specifications for `tg context`, the `tg_context` MCP tool, the Claude Code
 
 A method implementing only a requirement starts with it, an unknown target exits 2, and a file nothing binds prints that no intent binds it.
 
+## Target paths
+
+A bound file or folder gives the same items as `./` path, with `..`, with a trailing slash, as an absolute path, as `.` and from a subfolder; a file outside the project is an unknown target.
+
+A path both folders have means the root's unless it starts with `./`, and a section id keeps its meaning in a subfolder holding a folder of that name.
+
 ## Intent walk
 
 A decision is followed to the constraint that motivated it, the decider is named when the team ontology is declared, and nothing about owners appears without it.

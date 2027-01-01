@@ -3,7 +3,7 @@ import { computeContext, contextMarkdown, ContextInputError, type Context } from
 import { NoLatDir, Project } from '../project.mjs';
 import { st } from '../cli/styling.mjs';
 
-// @tg: implements:: [[openspec:tg-context#Context command]] {reviewed: "fp:99e7e00097d8"}
+// @tg: implements:: [[openspec:tg-context#Context command]] {reviewed: "fp:986b4cf3da01"}
 export const context = command({
   name: 'context',
   group: TRACEABILITY_GROUP,
@@ -48,7 +48,7 @@ export const context = command({
       const episodes = flags.get('episodes');
       if (episodes !== undefined && episodes < 0) throw new ContextInputError('--episodes must be 0 or more');
       const lens = ctx.role?.current().lens;
-      c = computeContext(project, { lens, targets: args, since: typeof since === 'string' ? since : undefined, budget: typeof budget === 'number' ? budget : undefined, episodes }, lens?.graph);
+      c = computeContext(project, { lens, targets: args, cwd: ctx.cwd, since: typeof since === 'string' ? since : undefined, budget: typeof budget === 'number' ? budget : undefined, episodes }, lens?.graph);
     } catch (e) {
       if (e instanceof ContextInputError) {
         ctx.err(`${e.message}\n`);
