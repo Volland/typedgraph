@@ -1,9 +1,10 @@
-import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatAnchor, isSessionTarget, lookupSymbol, MIN_ID_PREFIX, parseMarker, resolveAnchor, type Graph, type GraphEdge } from '@typedgraph/core';
 import { z } from 'zod';
 import { computeImpact, ImpactInputError } from './impact.mjs';
 import { annotationSymbol, inFolder, intentGraph, intentOfTarget, isCode, locOf, parseTarget, resolveAnnotationTarget, type Target } from './intent.mjs';
+import { writeTgCache } from './config.mjs';
 import type { Project } from './project.mjs';
 import type { RoleLens } from './roles.mjs';
 import { anchorSessions, MANIFEST, readManifest, sessionsSettings } from './sessions-cache.mjs';
@@ -328,7 +329,7 @@ export interface ContextOptions {
 // ---- episodes -----------------------------------------------------------------------------------------------------
 
 const EPISODE_DAYS = 90;
-const EPISODE_CACHE = '.tg/cache/episodes.json';
+const EPISODE_CACHE = 'episodes.json';
 interface EpisodeEntry {
   anchor: string;
   agent: string;
@@ -353,7 +354,7 @@ function episodesByFile(root: string): Record<string, EpisodeEntry[]> {
     return {};
   }
   try {
-    const c = JSON.parse(readFileSync(join(root, EPISODE_CACHE), 'utf8')) as { mtime: number; files: Record<string, EpisodeEntry[]> };
+    const c = JSON.parse(readFileSync(join(root, '.tg/cache', EPISODE_CACHE), 'utf8')) as { mtime: number; files: Record<string, EpisodeEntry[]> };
     if (c.mtime === mtime) return c.files;
   } catch {
     // Rebuild.
@@ -367,10 +368,7 @@ function episodesByFile(root: string): Record<string, EpisodeEntry[]> {
     }
   }
   try {
-    mkdirSync(join(root, '.tg/cache'), { recursive: true });
-    const tmp = join(root, `${EPISODE_CACHE}.${process.pid}.tmp`);
-    writeFileSync(tmp, JSON.stringify({ mtime, files }));
-    renameSync(tmp, join(root, EPISODE_CACHE));
+    writeTgCache(root, EPISODE_CACHE, JSON.stringify({ mtime, files }));
   } catch {
     // A read-only tree still gets the episodes, uncached.
   }

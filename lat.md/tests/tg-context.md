@@ -56,6 +56,10 @@ The first edit of a bound file gets its context; a second edit in the same sessi
 
 Unbound files, other tools, broken input and files outside the project get nothing, no permission decision is ever returned, `tg init` installs the hook, and a 300-file project answers within 500 ms.
 
+## Cache kept out of git
+
+After the edit hook and `tg context` with sessions wrote their caches, `git status` shows nothing of `.tg/cache/`, whatever the project's ignore files list.
+
 ## Context evaluation
 
 Recall of the labelled targets in `eval/context/targets.json` within the default budget stays at the recorded baseline, and a labelled item outside the budget lowers it.
