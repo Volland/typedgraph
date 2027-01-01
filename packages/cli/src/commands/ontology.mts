@@ -6,6 +6,7 @@ import { NoLatDir, Project } from '../project.mjs';
 import { exportCommand, importCommand, readSchemaNotes } from './schema.mjs';
 import { runQuery, schemaGraphForRole } from './graph.mjs';
 import { CONFIG_FILE, resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
+import { ONTOLOGY_DIAGNOSTICS } from '../diagnostics.mjs';
 import { codeFilter, IGNORE_FLAG, IGNORE_MISSING_ONTOLOGY_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
 import { MISSING_ONTOLOGY } from '../schema-folder.mjs';
 import { TypedMap } from '../cli/args.mjs';
@@ -471,9 +472,9 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
 }
 
 // @tg: implements:: [[openspec:tg-cli#Ontology check]] {reviewed: "fp:b468defc9656"}
-// @tg: implements:: [[openspec:document-elements#Document shape validation]] {reviewed: "fp:b468defc9656"}
+// @tg: implements:: [[openspec:document-elements#Document shape validation]] {reviewed: "fp:7733bab1602a"}
 function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; only?: string[]; ignore?: string[] }>): number {
-  const filter = codeFilter(flags.get('only'), flags.get('ignore'));
+  const filter = codeFilter(flags.get('only'), flags.get('ignore'), ONTOLOGY_DIAGNOSTICS);
   let project: Project;
   try {
     project = new Project(ctx.root, { schemaFolder: folder });

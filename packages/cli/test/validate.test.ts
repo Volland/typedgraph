@@ -170,6 +170,18 @@ describe('tg validate', () => {
     expect(s.findings.map((f) => [f.code, f.path])).toEqual([['duplicate-declaration', 'Types/B.md']]);
   });
 
+  // @lat: [[tests/tg-validate#Unknown finding code]]
+  // @tg: verifies:: [[openspec:tg-validate#Selecting findings#Unknown code]] {level: unit}
+  it('refuses a finding code it does not know in --only and --ignore instead of finding nothing', async () => {
+    const v = people();
+    const only = await tg(v, 'validate', '--json', '--only', 'mising-edge');
+    expect(only).toMatchObject({ code: 2, out: '' });
+    expect(only.err).toBe('unknown finding code "mising-edge" for --only; did you mean missing-edge?\ntg help diagnostics lists the codes\n');
+    const ignore = await tg(v, 'validate', '--ignore', 'missing-property,edge-not-alowed');
+    expect(ignore).toMatchObject({ code: 2, out: '' });
+    expect(ignore.err).toContain('"edge-not-alowed" for --ignore; did you mean edge-not-allowed?');
+  });
+
   // @tg: verifies:: [[tests/tg-validate#Frontmatter edges flag]] {since: "2026-10-13", level: unit}
   // @lat: [[tests/tg-validate#Frontmatter edges flag]]
   it('checks frontmatter links against edge types only with --frontmatter-edges', async () => {
