@@ -70,3 +70,7 @@ A project without `lat.md/` or `tg.md/`, a clone named `lat.md/`, a file and a m
 ### Project with tg.md
 
 Without `--into`, a project whose docs are in `tg.md/` refuses the import and gets no `lat.md/`, while an empty `tg.md/` is filled.
+
+### Into another folder
+
+`--into notes` says that `tg check` reads the folder only through a `notes` entry, while `--into lat.md/shared` and the default destination point to `tg check`.

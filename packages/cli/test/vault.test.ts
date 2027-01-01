@@ -154,3 +154,20 @@ it('imports into the docs folder the project uses, never into a lat.md beside tg
   expect(again.err).toContain(`refusing to import into ${join(dest, 'tg.md')}`);
   expect(readdirSync(dest)).toEqual(['tg.md']);
 });
+
+// @tg: verifies:: [[tests/tg-vault#Import#Into another folder]] {level: unit}
+// @lat: [[tests/tg-vault#Import#Into another folder]]
+// @tg: verifies:: [[openspec:lat-vault-integration#Import#Into another folder]]
+it('suggests tg check only for an import into the folder it reads', async () => {
+  const src = mkdtempSync(join(tmpdir(), 'tg-src-'));
+  const dest = mkdtempSync(join(tmpdir(), 'tg-dest-'));
+  mkdirSync(join(src, 'lat.md'));
+  writeFileSync(join(src, 'lat.md/a.md'), '# A\n');
+  const check = 'Run tg check to validate it here.';
+  const notes = await tg(dest, 'import', src, '--into', 'notes');
+  expect(notes.code).toBe(0);
+  expect(notes.out).toContain('tg check reads it only when a notes entry in .tg/config.json names it');
+  expect(notes.out).not.toContain(check);
+  expect((await tg(dest, 'import', src)).out).toContain(check);
+  expect((await tg(dest, 'import', src, '--into', 'lat.md/shared')).out).toContain(check);
+});
