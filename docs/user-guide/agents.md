@@ -1,5 +1,6 @@
 ---
 description: "How to set up Claude Code, Codex, Cursor and other coding agents."
+icon: bot
 ---
 # Agents and hooks {#cli-agents}
 

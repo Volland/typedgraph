@@ -1,5 +1,6 @@
 ---
 description: "Obsidian, VS Code and a first typed edge."
+icon: download
 ---
 # Install and quick start
 

@@ -1,5 +1,6 @@
 ---
 description: "Find out what each setting of the Obsidian plugin does."
+icon: settings
 ---
 # Settings {#settings}
 

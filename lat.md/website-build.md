@@ -46,6 +46,8 @@ The texts are in `docs/user-guide/`, next to the other documents of the reposito
 
 A topic that grows too long gets sub-pages in a folder with its name: `cli/check.md` becomes `docs/cli/check.html` and belongs to `cli.md`. They fold beneath it in the sidebar, are linked from its card on the overview, and follow it in reading order. *Commands* has them, with a section for each `tg` command.
 
+Each topic names its overview icon in its frontmatter (`icon: download`). The icons are from Lucide; only the files in use are copied to `site/src/icons/`, with their license, because the package adds 70 MB to every install.
+
 `site/src/layouts/Docs.astro` shows the list of pages with the sections of the current one beneath it. A bar on the line beside them marks the section being read; it is one element that slides from section to section, and jumps when the reader asks for reduced motion. On phones the list is folded behind *All pages*; without scripts it stays open. `site/src/docs-page.ts` holds what the pages do in the browser. `site/build.mjs` bundles it rather than Astro, because Astro would load it from an absolute address and the site's links are relative.
 
 ## The overview forwards old anchors

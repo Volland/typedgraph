@@ -1,5 +1,6 @@
 ---
 description: "See which decisions and requirements a code change affects."
+icon: git-compare
 ---
 # Changes and review {#changes}
 

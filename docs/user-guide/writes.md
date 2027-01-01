@@ -1,5 +1,6 @@
 ---
 description: "Let agents add sections and links to your docs, and draw dashboards."
+icon: pencil-line
 ---
 # Agent writes {#writes}
 

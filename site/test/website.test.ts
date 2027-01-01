@@ -107,6 +107,7 @@ describe('website', () => {
     expect(grouped(main, /<h2/)).toEqual(grouped(sidebar, /<div class="group"/));
     expect(grouped(main, /<h2/).flat().sort()).toEqual(topics().sort());
     for (const card of main.split('<h3').slice(1)) expect(textOf(/<p>([^]*?)<\/p>/.exec(card)![1]!)).not.toBe('');
+    expect(main.match(/<div[^>]*>\s*<span class="icon" aria-hidden="true">[^]*?<svg/g)).toHaveLength(main.split('<h3').length - 1);
     expect(attributes(readPage('docs/index.html'), 'content', 'meta')).toContain('0; url=../docs.html');
   });
 

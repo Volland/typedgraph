@@ -1,5 +1,6 @@
 ---
 description: "Link source code to your specifications with short comments."
+icon: code-xml
 ---
 # Code annotations
 

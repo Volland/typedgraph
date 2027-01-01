@@ -1,5 +1,6 @@
 ---
 description: "Look up every tg command, with its options and what it does."
+icon: square-terminal
 ---
 # Commands {#cli}
 

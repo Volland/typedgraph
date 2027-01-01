@@ -1,5 +1,6 @@
 ---
 description: "Show each person or agent only the part of the graph they need."
+icon: users
 ---
 # Roles {#roles}
 

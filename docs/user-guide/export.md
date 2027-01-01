@@ -1,5 +1,6 @@
 ---
 description: "Export your notes, and exchange schemas with other tools as SHACL or OWL."
+icon: arrow-left-right
 ---
 # Export and import {#export}
 

@@ -1,5 +1,6 @@
 ---
 description: "Explore the graph and set colors and shapes."
+icon: chart-network
 ---
 # Graph view and styling
 
