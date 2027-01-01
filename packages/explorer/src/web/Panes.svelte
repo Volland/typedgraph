@@ -7,6 +7,8 @@
 <script lang="ts">
   // @tg: implements:: [[openspec:explorer#Scrollbars]]
   // @tg: implements:: [[explorer#Room for scrollbars]]
+  // @tg: implements:: [[openspec:explorer#Smooth scrolling]]
+  // @tg: implements:: [[explorer#Smooth only within a page]]
   import { untrack, type Snippet } from 'svelte';
   import Grip from './Grip.svelte';
   import { here, takeScroll, withParams } from './router.svelte.js';
@@ -42,6 +44,8 @@
   let probed = $state(0);
   /** What a side pane can take, with this much used by the other one. */
   const room = (other: number, least: number): number => Math.max(least, whole - other - LEAST.middle);
+  /** The page that was scrolled last, without the place in it. */
+  let scrolled = '';
   const narrowOpen = $derived(open && !wide);
 
   $effect(() => {
@@ -49,9 +53,10 @@
     if (!ready) return;
     const back = takeScroll();
     const target = mainPane.querySelector('.target');
-    if (back !== null) mainPane.scrollTop = back;
-    else if (target) target.scrollIntoView({ block: 'start' });
-    else mainPane.scrollTop = 0;
+    const now = `${key} ${here().params.get('id')}`;
+    if (target && back === null) target.scrollIntoView({ block: 'start', behavior: now === scrolled ? 'auto' : 'instant' });
+    else mainPane.scrollTo({ top: back ?? 0, behavior: 'instant' });
+    scrolled = now;
     if (!first && back === null) mainPane.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
     first = false;
   });
@@ -59,7 +64,7 @@
     void beside;
     untrack(() => {
       if (!sidePane) return;
-      sidePane.scrollTop = 0;
+      sidePane.scrollTo({ top: 0, behavior: 'instant' });
       if (narrowOpen) sidePane.focus();
     });
   });

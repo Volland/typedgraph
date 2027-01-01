@@ -153,6 +153,12 @@ A pane always keeps the room of its scrollbar with `scrollbar-gutter: stable` an
 
 CSS can neither lay a scrollbar over content nor tell its width, which depends on the system and is zero where it floats. `Panes.svelte` therefore measures a hidden box that always has one and passes the width on as `--bar`. What reaches to the edge of the right pane, as the lines of a source do, ends before the scrollbar.
 
+## Smooth only within a page
+
+The panes have `scroll-behavior: smooth`, so that a jump within a page is seen. Opening another page, going back and showing a source use `behavior: 'instant'`.
+
+The property also holds for scrolling by script, so each new page would glide up from where the last one was left. It is set only without `prefers-reduced-motion`.
+
 ## Colors by highlight.js
 
 Source is colored on the server by highlight.js, bundled with only the languages needed. Markdown files get a small separate highlighter, because their links have to work.

@@ -354,6 +354,13 @@ Every scrollbar SHALL show the background of its area behind its thumb. The one 
 - **WHEN** the content of a pane grows until the pane has to scroll
 - **THEN** its scrollbar appears at the edge, and the text keeps its place and width
 
+### Requirement: Smooth scrolling
+A pane SHALL glide to another place of what it already shows, unless the reader's system asks for reduced motion. Another page or source SHALL start in its place at once, and so SHALL a page that the reader goes back to.
+
+#### Scenario: Within a page and to another
+- **WHEN** the reader chooses "Code linked in 2 places" and then another requirement
+- **THEN** the page glides to its implementing code, and the other requirement is shown from its top without gliding
+
 ### Requirement: Small screens and assistive use
 The pages SHALL work from a width of 360 pixels, with the keyboard alone, and in light and dark color schemes. Whatever can be chosen SHALL change its look under the pointer. On a phone, the links to the other pages SHALL stay in sight, and the search SHALL be a button that opens the field over the header.
 

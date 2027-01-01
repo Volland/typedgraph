@@ -403,6 +403,10 @@ A wiki link to nothing says that there is no page for it, and a link with a prev
 
 With scrollbars that take room, the content of each pane has the same place and width whether the pane scrolls or not, and the free space at its edge is no wider for it.
 
+### Smooth within a page
+
+A count glides to its heading, or jumps with reduced motion; the next requirement starts at its top, and going back jumps to where it was left.
+
 ### Dragged width
 
 Dragging the edge of the list or the details resizes that pane alone, down to its least width, and the middle never gets below 360 pixels.

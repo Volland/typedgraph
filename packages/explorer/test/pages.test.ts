@@ -91,7 +91,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       await page.getByRole('button', { name: count }).click();
       const title = page.getByRole('heading', { name: part });
       expect(await title.evaluate((e) => e === document.activeElement)).toBe(true);
-      expect(await title.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })).toBe(true);
+      await expect.poll(() => title.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })).toBe(true);
     }
     await page.getByRole('button', { name: 'Markdown' }).click();
     await page.getByRole('region', { name: /as Markdown$/ }).waitFor();
@@ -706,6 +706,38 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       expect(space[1]! + bar).toBe(Math.max(space[0]!, bar));
     } finally {
       await visible.close();
+    }
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Smooth scrolling#Within a page and to another]]
+  // @lat: [[tests/tg-explorer#Pages#Smooth within a page]]
+  it('glides to a part of the page, and starts another page at once', async () => {
+    for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+      const page = await openPage(base + CHECK, { viewport: { width: 1280, height: 420 }, reducedMotion });
+      const main = page.getByRole('main');
+      await main.evaluate((e) => {
+        const at: number[] = [];
+        Object.assign(window, { at });
+        e.addEventListener('scroll', () => at.push(e.scrollTop));
+      });
+      const places = (): Promise<number[]> => page.evaluate(() => (window as unknown as { at: number[] }).at.splice(0));
+      await page.getByRole('button', { name: 'Explained in 1 section' }).click();
+      const intent = page.getByRole('heading', { name: 'Design intent' });
+      await expect.poll(() => intent.evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight)).toBe(true);
+      await page.waitForTimeout(700);
+      const glide = await places();
+      if (reducedMotion === 'reduce') expect(glide).toHaveLength(1);
+      else expect(glide.length).toBeGreaterThan(2);
+
+      const left = glide.at(-1)!;
+      await page.getByRole('navigation', { name: 'Requirements' }).getByRole('link', { name: 'Log out' }).click();
+      await heading(page, 'Log out');
+      await page.waitForTimeout(300);
+      expect((await places()).filter((y) => y > 0)).toEqual([]);
+      await page.goBack();
+      await heading(page, 'Check token');
+      await page.waitForTimeout(300);
+      expect(await places()).toEqual([left]);
     }
   });
 

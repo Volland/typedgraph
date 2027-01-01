@@ -58,3 +58,4 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 - [x] 9.1 Requirements say what the comments asked for and the pages do
 - [x] 9.2 Entries of the right pane act as their link, and the copy button of a block changes under the pointer; browser tests for Entries of the right pane and Copy text
 - [x] 9.3 Panes keep the room of their scrollbar; browser test for Scrollbars
+- [x] 9.4 Panes glide within a page; browser test for Smooth scrolling

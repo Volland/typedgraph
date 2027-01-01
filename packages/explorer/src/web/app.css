@@ -124,6 +124,8 @@ header nav a[aria-current] { background: var(--soft); color: var(--deep); font-w
 .panes.no-list.no-side { grid-template-columns: minmax(0, 1fr); }
 /* A pane keeps the room of its scrollbar, `--bar` wide, and takes it from its own space at the edge: the text stays where it is when the scrollbar comes, which seems to lie over the pane. */
 .panes > * { overflow-y: auto; min-width: 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; }
+/* Another page starts in its place at once: `Panes.svelte` and `Lines.svelte` say so where they scroll. */
+@media (prefers-reduced-motion: no-preference) { .panes > * { scroll-behavior: smooth; } }
 .panes > .bar { position: absolute; top: 0; left: 0; width: 50px; height: 50px; overflow-y: scroll; visibility: hidden; pointer-events: none; }
 .list { background: var(--list); border-right: 1px solid var(--border); padding: 16px max(0px, 12px - var(--bar)) 16px 12px; }
 /* Over the line between two panes, and beside the scrollbar there. Being absolute, it takes no cell of the grid. */

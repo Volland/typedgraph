@@ -12,7 +12,7 @@
     if (!first) return;
     // A whole file scrolls in its box alone, so that the heading above it stays in view.
     if (whole) box.scrollTop += first.getBoundingClientRect().top - box.getBoundingClientRect().top - 5;
-    else first.scrollIntoView({ block: 'center' });
+    else first.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
 </script>
 
