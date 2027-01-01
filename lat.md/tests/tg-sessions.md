@@ -52,6 +52,10 @@ A tool result holding a fence is quoted inside a longer fence and marked as tool
 
 The cache is written only under `.tg/sessions/`, which the generated `.tg/.gitignore` lists.
 
+## Cache ignored without enable
+
+An index with `--sessions-dir` adds `sessions/` to `.tg/.gitignore` before it writes the cache, also to an existing file, so `git status` lists no transcript.
+
 ## Capture hooks
 
 At session end the hook starts a detached index of that session and returns at once, printing nothing.

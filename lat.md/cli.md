@@ -732,6 +732,8 @@ A transcript says what was said, not what holds. A section stays the intent; a c
 
 A project turns reading on in its shared config, and each machine reads only its own transcripts. Nothing from a transcript reaches git except the quote a person chose to record.
 
+Whatever writes to `.tg/sessions/` first makes `.tg/.gitignore` ignore it (`ignoreCache` in `packages/cli/src/sessions-cache.mts`), because `--sessions-dir` fills the cache in projects that never ran `tg sessions enable`.
+
 - motivated_by:: [[session-constraints#Transcripts hold secrets and personal data]] {weight: primary, since: "0.39"}
 
 ### Evidence in an HTML-comment block
