@@ -212,3 +212,23 @@ it('writes imported types only to notes in the schema folder', async () => {
   const named = await tg(vault, 'ontology', 'import', 'org.ttl', '--layout', 'single', '--into', 'Org.md');
   expect(named.out).toContain('created Types/Org.md (Org)');
 });
+
+// @tg: verifies:: [[tests/shacl-interop#IRI options are absolute IRIs]] {level: unit}
+// @lat: [[tests/shacl-interop#IRI options are absolute IRIs]]
+// @tg: verifies:: [[openspec:shacl-interop#IRI options are absolute IRIs#Invalid base IRI]]
+it('refuses IRI options that are not absolute IRIs', async () => {
+  const v = folder({ 'Types/Person.md': '---\nschema: {}\n---\n' });
+  const cases = [
+    ...['not an iri', 'urn:a>b', 'people#', ''].flatMap((iri) => [['base', iri, 'shacl'], ['base', iri, 'owl']]),
+    ['ontology-iri', 'my ontology', 'owl'],
+    ['ontology-version-iri', '1.0', 'owl'],
+  ] as const;
+  for (const [option, iri, format] of cases) {
+    const r = await tg(v, 'ontology', 'export', 'o.ttl', '--format', format, `--${option}=${iri}`);
+    expect(r).toEqual({ code: 2, out: '', err: `--${option} must be an absolute IRI such as https://example.org/schema#, not "${iri}"\n` });
+  }
+  expect(existsSync(join(v, 'o.ttl'))).toBe(false);
+  expect((await tg(v, 'ontology', 'export', 'o.ttl', '--ontology-iri', 'my ontology', '--base', 'https://example.org/é#')).code).toBe(0);
+  expect((await tg(v, 'ontology', 'import', 'o.ttl', '--base', 'not an iri')).code).toBe(2);
+  expect((await tg(v, 'ontology', 'import', 'o.ttl', '--base', 'https://example.org/é#')).code).toBe(0);
+});
