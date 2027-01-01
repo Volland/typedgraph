@@ -75,7 +75,7 @@ async function runSync(ctx: Ctx, flags: ParsedFlags<typeof SYNC_FLAGS>): Promise
     const at = (p: string, l: number | null) => (l === null ? p : `${p}:${l + 1}`);
     for (const a of plan.actions) ctx.out(`${a.kind.padEnd(6)} ${at(a.path, a.line)}: ${a.text}  (from ${at(a.cause.path, a.cause.line)})\n`);
     if (!plan.actions.length) ctx.out('Every inverse and symmetric edge is written on both ends.\n');
-    else ctx.out(`\n${changes.length} change${changes.length === 1 ? '' : 's'} in ${plan.edits.size} note${plan.edits.size === 1 ? '' : 's'}${write ? ' written' : '; run with --write to apply'}.${stale ? ` ${stale} edit${stale === 1 ? '' : 's'} skipped because the line changed.` : ''}\n`);
+    else ctx.out(`\n${changes.length} change${changes.length === 1 ? '' : 's'} in ${plan.edits.size} note${plan.edits.size === 1 ? '' : 's'}${write ? ' written' : changes.length ? '; run with --write to apply' : ''}.${stale ? ` ${stale} edit${stale === 1 ? '' : 's'} skipped because the line changed.` : ''}\n`);
   }
   return write || changes.length === 0 ? EXIT_OK : EXIT_FINDINGS;
 }

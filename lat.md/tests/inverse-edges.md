@@ -105,6 +105,10 @@ With `deletionWinner` set to `declared` or `last-edited`, a lone end that source
 
 `tg sync` finds the inverse names in the `schemaFolder` of the vault's `.tg/config.json`, `--schema-folder` wins over it, and a folder outside the vault is a usage error, exit 2.
 
+## tg sync with nothing it can apply
+
+When every pair is skipped, a dry run lists the skips with 0 changes, exits 0 and does not suggest `--write`.
+
 ## tg inverses options from the config
 
 `tg inverses` reads frontmatter links as edges when the vault's `.tg/config.json` sets `parser.frontmatterEdges`, and not with `--no-frontmatter-edges`.
