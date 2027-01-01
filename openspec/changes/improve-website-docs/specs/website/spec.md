@@ -12,11 +12,15 @@ Every page address the website had before it moved to Astro SHALL still answer w
 - **THEN** the output holds every `.html` page the site published before, at the same path
 
 ### Requirement: One build for the website
-`npm run site:build` SHALL produce the complete website in `site/dist/`, except the requirement trace, and the Pages workflow SHALL publish that folder. The built pages SHALL load scripts, styles, fonts and images only from the site itself.
+`npm run site:build` SHALL produce the complete website in `site/dist/`, except the requirement trace, and the Pages workflow SHALL publish that folder. For a pull request that changes what the website is made from, the workflow SHALL build it without publishing. The built pages SHALL load scripts, styles, fonts and images only from the site itself.
 
 #### Scenario: Nothing from other origins
 - **WHEN** the built pages are checked
 - **THEN** no script, style sheet, font or image is loaded from another origin
+
+#### Scenario: Pull request that changes the website
+- **WHEN** a pull request changes a file the website is made from, such as one in `docs/user-guide/` or `articles/`
+- **THEN** the Pages workflow builds the website and publishes nothing
 
 ### Requirement: One frame for every page
 Every page SHALL take its head, top navigation and footer from one shared layout, except the generated pages under `spec/`, `ns/` and `trace/` and the redirect at `docs/`. The page for missing addresses SHALL take only its head from it. The navigation SHALL mark the entry of the page or of the part of the website it belongs to.

@@ -1,20 +1,22 @@
 name: Website
 
-# Builds the website in site/ with Astro and publishes it to GitHub Pages.
+# Builds the website in site/ with Astro and publishes it to GitHub Pages. A pull request only builds it.
 # @tg: implements:: [[openspec:website#One build for the website]]
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'spec/**', 'articles/**', 'ontologies/**', 'package-lock.json', 'packages/**', 'openspec/**', 'docs/adr/**', 'docs/user-guide/**', 'docs/query-cheatsheet/**', 'lat.md/**', '.github/workflows/pages.yml']
+    # Everything the website and its requirement trace are made from.
+    paths: &sources ['site/**', 'spec/**', 'articles/**', 'ontologies/**', 'package.json', 'package-lock.json', 'tsconfig.base.json', 'packages/**', 'openspec/**', 'docs/adr/**', 'docs/user-guide/**', 'docs/query-cheatsheet/**', 'lat.md/**', '.github/workflows/pages.yml']
+  pull_request:
+    paths: *sources
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# A pull request has a group of its own, so it never cancels a deployment.
 concurrency:
-  group: pages
+  group: pages${{ github.event_name == 'pull_request' && format('-{0}', github.event.number) || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -34,12 +36,17 @@ jobs:
         run: |
           npm run build:cli
           node packages/cli/dist/tg.mjs trace --html site/dist/trace --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --ref "$GITHUB_SHA" --title "Typed Graph requirement trace"
-      - uses: actions/upload-pages-artifact@v3
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

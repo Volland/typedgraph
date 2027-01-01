@@ -152,6 +152,14 @@ In `site/` the scripts are `dev`, `generate`, `build` and `preview`. From the ro
 
 `site/build.mjs` bundles the demo and calls `site/build-spec.mjs`, and then Astro builds the pages and the ontology downloads. The Pages workflow adds the requirement trace to `site/dist/trace/` afterwards, so a local build has no `/trace/`.
 
+## Pull requests build the website
+
+The Pages workflow also runs for pull requests that change what the website is made from. It builds the website and its requirement trace, and publishes nothing.
+
+- motivated_by:: [[website-build#Generated files stay out of Git]] {weight: secondary}
+
+One list of paths in `.github/workflows/pages.yml` serves pushes and pull requests. Besides `site/` it names the texts, the specification, the ontologies, and the packages, because the demo and the command help are made from their sources. A new source folder has to be added there. `npm run verify` also builds the website, as part of its tests, but without the trace. Only the deployment has the permission to publish, and a pull request has a concurrency group of its own, so it never cancels one.
+
 ## Build cache
 
 Rendered Markdown and the ontology downloads are Astro content collections, which Astro caches and makes again only when their sources change.

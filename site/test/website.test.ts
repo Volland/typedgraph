@@ -35,6 +35,17 @@ beforeAll(() => {
 }, 180_000);
 
 describe('website', () => {
+  // @tg: verifies:: [[openspec:website#One build for the website#Pull request that changes the website]]
+  // @lat: [[tests/website#Pull request that changes the website]]
+  it('is built but not published for pull requests that change it', () => {
+    const { on, jobs } = parse(readFileSync(join(REPO, '.github/workflows/pages.yml'), 'utf8')) as { on: Record<string, { paths: string[] }>; jobs: Record<string, { if?: string; steps: { if?: string; uses?: string }[] }> };
+    const made = ['site', 'docs/user-guide', 'docs/query-cheatsheet', 'articles', 'spec', 'ontologies', 'packages', 'openspec', 'docs/adr', 'lat.md'];
+    expect(on.pull_request!.paths).toEqual(expect.arrayContaining(made.map((folder) => `${folder}/**`)));
+    expect(on.pull_request!.paths).toEqual(on.push!.paths);
+    const skipped = "github.event_name != 'pull_request'";
+    expect([jobs.deploy!.if, jobs.build!.steps.find((step) => step.uses?.includes('upload'))!.if]).toEqual([skipped, skipped]);
+  });
+
   // @tg: verifies:: [[openspec:website#One frame for every page#Same frame on every page]]
   // @lat: [[tests/website#Same frame on every page]]
   it('has the same navigation and footer on every page, with its own entry marked', () => {

@@ -15,6 +15,10 @@ Every address in `site/test/former-pages.json`, the pages published before Astro
 
 No page loads a script, style sheet, icon, image or video from another origin.
 
+## Pull request that changes the website
+
+The Pages workflow has the same paths for pull requests as for pushes, they include every folder the website is made from, and its upload and deployment skip pull requests.
+
 ## Same frame on every page
 
 Every page but `404.html` has the same navigation and footer links, each page in the navigation marks its own entry, and no page source brings a header, footer or `<head>` of its own.
