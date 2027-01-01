@@ -20,6 +20,10 @@ Running from `src/auth/` of a project whose root holds `lat.md/` finds that root
 
 `--dir` wins over the working directory, so a command can target another project without changing directory.
 
+### Folder of a command without a project
+
+`validate`, `sync`, `export`, `ontology export` and `import`, and `okf check` read the folder of `--dir`; `--vault` or a folder argument wins, and every typed path stays relative to the current directory.
+
 ### No project found
 
 With no `lat.md/` or `.tg/` above the working directory a command exits 2 and suggests `tg init`.

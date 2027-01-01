@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, noteFormat, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@typedgraph/core';
-import { existingDocsDir, isDocsFolder } from '../root.mjs';
+import { existingDocsDir, isDocsFolder, targetFolder } from '../root.mjs';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, SETUP_GROUP, jsonFlag } from '../cli.mjs';
 import { formatFinding } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
@@ -87,8 +87,8 @@ const EXPORT_FLAGS = flags({
   title: { kind: 'string', placeholder: 'title', description: st`${st.value('okf')}: title of the bundle` },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:10c86af6178c"}
-// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:10c86af6178c"}
+// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:2963d844e5a3"}
+// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:2963d844e5a3"}
 export const exportCmd = command({
   name: 'export',
   group: SETUP_GROUP,
@@ -110,7 +110,7 @@ export const exportCmd = command({
     }
     const format = flags.get('format');
     const out = resolve(ctx.cwd, outArg);
-    const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
+    const vault = targetFolder(ctx, flags.get('vault'));
     const relativeFolder = flags.get('folder');
     const base = relativeFolder ? join(vault, relativeFolder) : vault;
     if (!existsSync(base) || !statSync(base).isDirectory()) {

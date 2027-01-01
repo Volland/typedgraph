@@ -18,6 +18,12 @@ A project keeps its docs in `lat.md/` or, for teams not using lat.md, in `tg.md/
 
 `existingDocsDir` in `packages/cli/src/root.mts` picks the folder and `findRoot` stops at either (or `.tg/`); a `lat.md/` or `tg.md/` folder that is its own git repository, such as a clone of the lat.md tool, is not a docs folder. `tg init` never searches upward: it sets up the folder it is run in or given. `Project` (`packages/cli/src/project.mts`) exposes it as `latDirName`, which `check`, `export`, `hook` and every lattice command pass to [[packages/core/src/latmd/check.ts#checkLattice]], so section ids start with the folder name (`tg.md/auth#Auth#Login`) and the root index is `tg.md/tg.md`, as `lat.md/lat.md` is for lat.md. Neither folder is scanned as source code. Hook reminders and stale-docs checks name the folder in use. `tg init` uses the existing folder; with none it takes `--docs lat.md|tg.md`, else asks in a terminal (single choice through `Io.select`), else creates `lat.md/`, and `forDocs` in `packages/cli/src/commands/init.mts` rewrites the `lat.md/` paths in the bundled instructions, skills and ontology guide to the chosen folder. The Obsidian plugin reads `tg.md/` folders in place like `lat.md/` ones, and the VS Code extension accepts either as set up.
 
+## Project root
+
+A command works on the nearest project above the current directory or the folder of `--dir`; one that needs no project works on the folder it is given, else `--dir`, else the current directory.
+
+`run` in `packages/cli/src/cli.mts` puts the root in `Ctx.root` and the folder of `--dir` in `Ctx.dir`, null when the option is not given. `validate`, `sync`, `export`, `ontology export`, `ontology import` and `okf check` read any folder, so they call `targetFolder` in `packages/cli/src/root.mts`: their folder argument or `--vault` wins, and without it and `--dir` they stay in the current directory and never search upward. Paths typed as arguments, such as the output folder of `tg export`, are relative to the current directory whatever `--dir` says. The requirement is "Project root discovery" in the `tg-cli` spec; see [[tests/cli-core#Project root discovery#Folder of a command without a project]].
+
 ## Own implementation
 
 `tg` re-implements lat.md instead of wrapping its npm package, so the parsed sections and code links can feed the existing graph, Cypher engine and styling.
