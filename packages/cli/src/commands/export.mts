@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@typedgraph/core';
 import { existingDocsDir, isDocsFolder } from '../root.mjs';
@@ -194,6 +194,8 @@ export const importCmd = command({
       return EXIT_ERROR;
     }
     mkdirSync(dirname(dest), { recursive: true });
+    // The link or copy takes the place of an empty folder, onto which newer Node versions refuse to copy; rmdir refuses one that is not.
+    if (existsSync(dest)) rmdirSync(dest);
     if (flags.get('mount')) symlinkSync(src, dest, 'dir');
     else cpSync(src, dest, { recursive: true, errorOnExist: true, force: false });
     const docsDir = existingDocsDir(ctx.root);
