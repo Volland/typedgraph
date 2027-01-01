@@ -161,6 +161,10 @@ The section of `tg check` has its usage and summary first, then the hand-written
 
 Every argument and option in a usage line links to a table row that exists. A click on one highlights its row, moves the focus there and ends the highlight of the row before.
 
+## Mouse over an option
+
+With the mouse over `--json` in the usage of `tg check`, only the name in the row of `--json` is marked, and no longer once the mouse leaves.
+
 ## Every command documented
 
 The commands the CLI declares and the `tg-help` blocks on *Commands* and its sub-pages are the same list, without repeats.
