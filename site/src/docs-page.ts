@@ -150,13 +150,15 @@ const markSection = () => {
     else link.removeAttribute('aria-current');
   }
   if (label) nameSection(contents!.querySelector('a.section[aria-current]')?.textContent ?? 'On this page');
-  // The bar in the sidebar, on the line at the link's left edge and 6px shorter than the link at both ends. Above the first section it fades out where it is.
-  const link = pages?.querySelector<HTMLElement>('a.section[aria-current]');
-  pages?.classList.toggle('in-section', !!link);
-  if (!link) return;
-  pages!.style.setProperty('--section-left', `${link.offsetLeft - 2}px`);
-  pages!.style.setProperty('--section-top', `${link.offsetTop + 6}px`);
-  pages!.style.setProperty('--section-height', `${link.offsetHeight - 12}px`);
+  // The bar in both lists, on the line left of the sections and 6px shorter than the link at both ends. Above the first section it fades out where it is.
+  for (const list of [pages, contents?.querySelector('nav')]) {
+    const link = list?.querySelector<HTMLElement>('a.section[aria-current]');
+    list?.classList.toggle('in-section', !!link);
+    if (!link) continue;
+    list!.style.setProperty('--section-left', `${link.offsetLeft - 2}px`);
+    list!.style.setProperty('--section-top', `${link.offsetTop + 6}px`);
+    list!.style.setProperty('--section-height', `${link.offsetHeight - 12}px`);
+  }
 };
 if (marks.length) {
   let waiting = false;
