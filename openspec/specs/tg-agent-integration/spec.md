@@ -219,11 +219,15 @@ When OpenSpec skills exist in a selected agent's skills folder, or OpenSpec comm
 - `ontology`.
 - `roles`: default roles in `.tg/config.json` and their agent files, see Default roles.
 
-`--only` and `--skip` SHALL take comma-separated part names. `--no-ontology` and `--no-openspec` SHALL skip the `ontology` and `specs` parts. `--skills-only` SHALL mean `skills` and `specs`. Without any of these flags, an interactive setup SHALL show a checklist of the parts with all ticked; otherwise every part SHALL be set up. An unknown part name SHALL be an error.
+`--only` and `--skip` SHALL take comma-separated part names. `--no-ontology` and `--no-openspec` SHALL skip the `ontology` and `specs` parts. `--skills-only` SHALL mean `skills` and `specs`. Without any of these flags, an interactive setup SHALL show a checklist of the parts with all ticked; otherwise every part SHALL be set up. An unknown part name SHALL be an error. When the chosen parts have no file for the chosen agents, the output SHALL say so instead of reporting the project as already set up.
 
 #### Scenario: Only the OpenSpec config
 - **WHEN** a project has `openspec/config.yaml` and `tg init --only openspec --write` runs
 - **THEN** only OpenSpec files change and `CLAUDE.md` and `AGENTS.md` are not created
+
+#### Scenario: Nothing for the agent
+- **WHEN** `tg init --agent cursor --only hooks` runs in an empty folder
+- **THEN** it says that the chosen parts write nothing for Cursor, does not say that the folder is already set up, and exits 0
 
 #### Scenario: Skip instructions
 - **WHEN** `tg init --skip instructions --write` runs
