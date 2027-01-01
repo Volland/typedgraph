@@ -204,3 +204,25 @@ it('mounts onto an empty folder but not onto one with files', async () => {
   expect(lstatSync(join(dest, 'lat.md')).isSymbolicLink()).toBe(true);
   expect(read(dest, 'lat.md/a.md')).toBe('# A\n');
 });
+
+// @tg: verifies:: [[tests/tg-vault#Loss report#AsciiDoc notes left out]] {level: unit}
+// @lat: [[tests/tg-vault#Loss report#AsciiDoc notes left out]]
+// @tg: verifies:: [[openspec:lat-vault-integration#Loss report#AsciiDoc notes left out]]
+// @tg: verifies:: [[openspec:okf-compat#AsciiDoc notes skipped in OKF export#Chapter skipped]]
+it('reports the AsciiDoc notes that an export leaves out', async () => {
+  const src = mkdtempSync(join(tmpdir(), 'tg-src-'));
+  mkdirSync(join(src, 'book'));
+  writeFileSync(join(src, 'a.md'), '# A\n\nSee [[ch03]].\n');
+  writeFileSync(join(src, 'book/ch03.adoc'), '= Chapter 3\n\nText.\n');
+  for (const [format, file] of [['lat', 'lat.md/a.md'], ['okf', 'a.md']] as const) {
+    const out = mkdtempSync(join(tmpdir(), 'tg-out-'));
+    const r = await tg(src, 'export', out, '--format', format);
+    expect([r.code, r.err]).toEqual([0, '']);
+    expect(r.out).toContain('Exported 1 notes');
+    expect(r.out).toMatch(/1 {2}AsciiDoc notes left out.*\(e\.g\. book\/ch03\.adoc\)/);
+    expect(read(out, file)).toContain('See ch03.');
+    expect(r.out).not.toContain('attachment');
+  }
+  rmSync(join(src, 'a.md'));
+  expect((await tg(src, 'export', join(src, '../none'))).err).toContain('no markdown notes found');
+});
