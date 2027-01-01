@@ -48,11 +48,15 @@ The documentation SHALL consist of an overview at `docs.html` and one page per t
 - **THEN** every topic page is linked with a short description, each topic with an icon, grouped as in the sidebar
 
 ### Requirement: Documentation navigation
-Every documentation page SHALL show a sidebar with all pages in their groups, with the current page marked and its sections listed beneath it, the one being read marked as the reader scrolls, and every topic page SHALL show a breadcrumb and links to the previous and the next page. On a narrow screen the page list SHALL be folded. Sub-pages SHALL be listed beneath the page they belong to, unfolded while that page or one of them is open, and a button SHALL fold and unfold them; without JavaScript they SHALL stay visible.
+Every documentation page SHALL show a sidebar with all pages in their groups, with the current page marked and its sections listed beneath it, the one being read marked as the reader scrolls, and every topic page SHALL show a breadcrumb, a link to edit the page on GitHub and links to the previous and the next page. On a narrow screen the page list SHALL be folded. Sub-pages SHALL be listed beneath the page they belong to, unfolded while that page or one of them is open, and a button SHALL fold and unfold them; without JavaScript they SHALL stay visible.
 
 #### Scenario: Current page marked
 - **WHEN** a reader opens `docs/edges.html`
 - **THEN** the sidebar marks that page, lists its sections, and the page links to the one before and the one after it
+
+#### Scenario: Edit link
+- **WHEN** a reader follows *Edit this page on GitHub* at the end of a topic page
+- **THEN** GitHub opens the Markdown file of that page for editing
 
 #### Scenario: Sub-pages
 - **WHEN** a reader opens `docs/cli/check.html`
@@ -70,11 +74,15 @@ Opening `docs.html` with an anchor of the former single page SHALL lead to the p
 - **THEN** the overview stays open
 
 ### Requirement: Links reach their target
-Every link between pages of the built website SHALL lead to an existing page and, when it names an anchor, to an existing anchor. Links in the repository SHALL point to the page that holds a documentation section, not to the forwarding address.
+Every link between pages of the built website SHALL lead to an existing page and, when it names an anchor, to an existing anchor. Links in the repository SHALL point to the page that holds a documentation section, not to the forwarding address. Links in the documentation's Markdown files SHALL also work when the files are read on GitHub.
 
 #### Scenario: Links inside the site
 - **WHEN** the built pages are checked
 - **THEN** every internal link finds its page and its anchor
+
+#### Scenario: Documentation read on GitHub
+- **WHEN** a reader follows a link to another page in a file of `docs/user-guide/` on GitHub
+- **THEN** GitHub opens the Markdown file of that page, and the same link on the website opens the page
 
 #### Scenario: Links from the repository
 - **WHEN** the Markdown files and templates of the repository are checked

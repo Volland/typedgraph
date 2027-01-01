@@ -16,6 +16,7 @@
 - [x] 3.1 Split the documentation into topic pages with unchanged anchors, and the overview; `@tg: implements:: [[openspec:website#Documentation split into pages]]`
 - [x] 3.2 Sidebar, breadcrumb, previous and next links, folded page list on phones; `@tg: implements:: [[openspec:website#Documentation navigation]]`
 - [x] 3.3 Sub-pages that fold in the sidebar, with one section per command below *Commands*; `@tg: implements:: [[openspec:website#Documentation navigation]]`
+- [x] 3.4 Link from the end of each topic page to its source on GitHub; `@tg: implements:: [[openspec:website#Documentation navigation]]`
 
 ## 4. Old links
 
@@ -24,6 +25,7 @@
 ## 5. Links in the repository
 
 - [x] 5.1 Point links in the site, READMEs, articles, demo vault, CLI templates and lat.md to the new pages; `@tg: implements:: [[openspec:website#Links reach their target]]`
+- [x] 5.2 Link between the documentation's Markdown files by file name, so the links work on GitHub too; `@tg: implements:: [[openspec:website#Links reach their target]]`
 
 ## 6. Search
 

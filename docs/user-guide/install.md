@@ -6,7 +6,7 @@ icon: download
 
 *Install Typed Graph in Obsidian or VS Code, then write a first typed edge and query it.*
 
-## Install {#install}
+## Install
 
 Typed Graph works on desktop and mobile. Pick one:
 

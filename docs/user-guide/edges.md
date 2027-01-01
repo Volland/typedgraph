@@ -6,7 +6,7 @@ icon: spline
 
 *Write a typed link as one line in a note, give notes a type, and show an edge's properties where you need them.*
 
-## Edges {#edges}
+## Edges
 
 An edge is one line in a note; the note is the source.
 

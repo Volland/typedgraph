@@ -2,7 +2,7 @@
 description: "Find out what each setting of the Obsidian plugin does."
 icon: settings
 ---
-# Settings {#settings}
+# Settings
 
 *Every setting of the Obsidian plugin, in the order of its settings tab.*
 

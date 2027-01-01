@@ -22,9 +22,9 @@ Articles, guides, legal pages and the documentation are Markdown; pages that are
 
 - motivated_by:: [[website-build#Astro keeps every address]] {weight: secondary}
 
-`articles/*.md` name their page in frontmatter (`page`, `pageTitle`, `description`, `date`, `guide`, and `related` or `next` for the last line); without `page` an article is not published. They stay in `articles/` so they can be read on GitHub, where they link to each other by file name; `site/markdown.mjs` turns those links into page links and fails the build on one to an unpublished article. Other text pages are in `site/src/content/`. `site/src/content.config.ts` checks the frontmatter, `site/src/pages/[page].astro` makes the pages, and `site/src/layouts/Site.astro` holds the one header and footer they share.
+`articles/*.md` name their page in frontmatter (`page`, `pageTitle`, `description`, `date`, `guide`, and `related` or `next` for the last line); without `page` an article is not published. They stay in `articles/` so they can be read on GitHub, where they link to each other by file name; `site/markdown.mjs` turns those links into page links and fails the build on one to an unpublished article. The documentation does the same, and links to pages without a Markdown file by their full address, which the build makes relative. Other text pages are in `site/src/content/`. `site/src/content.config.ts` checks the frontmatter, `site/src/pages/[page].astro` makes the pages, and `site/src/layouts/Site.astro` holds the one header and footer they share.
 
-Smart punctuation is off, so quotes stay as typed. A heading gets a fixed anchor with `{#anchor}`; otherwise the anchor comes from its text.
+Smart punctuation is off, so quotes stay as typed. A heading gets a fixed anchor with `{#anchor}`; otherwise the anchor comes from its text, as on GitHub. GitHub does not know `{#anchor}` and shows it, so only headings whose published anchor differs from their text have one.
 
 ## Missing addresses
 
@@ -43,6 +43,8 @@ The page has neither navigation nor footer, and the same colors in light and dar
 - motivated_by:: [[website-constraints#Published links cannot change]] {weight: primary}
 
 The texts are in `docs/user-guide/`, next to the other documents of the repository rather than inside `site/`. Their `README.md` leads readers on GitHub to the website and to `site/`, and is not a page; `site/src/docs.ts` holds their order and groups, and the build fails when it and the folder disagree. Titles and section lists come from the rendered headings, so a page is described in one place. A page that was a single section carries that section's anchor on its title.
+
+Below its text each topic page links to its Markdown file in GitHub's editor, on `main` of `Volland/typedgraph`. The overview has no such link, as it is put together from the pages.
 
 A topic that grows too long gets sub-pages in a folder with its name: `cli/check.md` becomes `docs/cli/check.html` and belongs to `cli.md`. They fold beneath it in the sidebar, are linked from its card on the overview, and follow it in reading order. *Commands* has them, with a section for each `tg` command.
 

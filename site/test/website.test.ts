@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { parse } from 'yaml';
@@ -126,6 +126,22 @@ describe('website', () => {
     expect(attributes(neighbors, 'href', 'a').slice(0, 2)).toEqual(['../docs/install.html', '../docs/schemas.html']);
   });
 
+  // @tg: verifies:: [[openspec:website#Documentation navigation#Edit link]]
+  // @lat: [[tests/website#Edit link]]
+  it('links each topic page to its source on GitHub, above its neighbors', () => {
+    const topics = pages.filter((page) => page.startsWith('docs/') && page !== 'docs/index.html');
+    expect(topics).toContain('docs/cli/check.html');
+    for (const page of topics) {
+      const { document } = openPage(page);
+      const link = document.querySelector<HTMLAnchorElement>('.docs-edit a')!;
+      expect([page, link.textContent]).toEqual([page, 'Edit this page on GitHub']);
+      const [, file] = /^https:\/\/github\.com\/Volland\/typedgraph\/edit\/main\/(.+)$/.exec(link.href)!;
+      expect(file).toBe(page.replace(/^docs\/(.+)html$/, 'docs/user-guide/$1md'));
+      expect(existsSync(join(REPO, file!))).toBe(true);
+      expect(document.querySelector('.docs-edit')!.nextElementSibling!.className).toBe('docs-neighbors');
+    }
+  });
+
   // @tg: verifies:: [[openspec:website#Documentation navigation#Sub-pages]]
   // @lat: [[tests/website#Sub-pages]]
   it('lists sub-pages beneath their page, unfolded while one of them is open', () => {
@@ -184,6 +200,20 @@ describe('website', () => {
         .map((href) => `${page}: ${href}`),
     );
     expect(broken).toEqual([]);
+  });
+
+  // @tg: verifies:: [[openspec:website#Links reach their target#Documentation read on GitHub]]
+  // @lat: [[tests/website#Documentation read on GitHub]]
+  it('links from the documentation to Markdown files that exist, and to those pages on the website', () => {
+    const guide = join(REPO, 'docs/user-guide');
+    const links = filesBelow(guide, '.md').flatMap((file) =>
+      [...readFileSync(join(guide, file), 'utf8').replace(/^```[^]*?^```|`[^`\n]*`/gm, '').matchAll(/\]\((?![a-z]+:|#)([^)#]*)[^)]*\)/g)].map((m) => ({ file, to: m[1]! })),
+    );
+    expect(links.length).toBeGreaterThan(50);
+    expect(links.filter(({ file, to }) => (!to.endsWith('.md') && file !== 'README.md') || !existsSync(join(guide, file, '..', to)))).toEqual([]);
+    const hrefs = attributes(readPage('docs/cli/trace.html').split('<main')[1]!, 'href', 'a');
+    expect(hrefs).toEqual(expect.arrayContaining(['../changes.html', '../../spec-frameworks.html']));
+    expect(attributes(readPage('docs/cli/check.html'), 'href', 'a')).toEqual(expect.arrayContaining(['../../blog-okf-ready.html', '../../spec/tgs/v0.2/#9-validation']));
   });
 
   // @tg: verifies:: [[openspec:website#Links reach their target#Links from the repository]]
@@ -411,7 +441,7 @@ describe('command help', () => {
   const shownCommands = () =>
     pages.filter((page) => /^docs\/cli[./]/.test(page)).flatMap((page) => {
       const source = readFileSync(join(REPO, page.replace(/^docs\/(.+)html$/, 'docs/user-guide/$1md')), 'utf8');
-      return [...source.matchAll(/^#+ (tg .+?) \{#([\w-]+)\}\n\n```tg-help\n(.+)\n```$/gm)].map(([, title, anchor, line]) => ({ page, title, anchor, line: line! }));
+      return [...source.matchAll(/^#+ (tg .+)\n\n```tg-help\n(.+)\n```$/gm)].map(([, title, line]) => ({ page, title: title!, anchor: title!.toLowerCase().replaceAll(' ', '-'), line: line! }));
     });
 
   // @tg: verifies:: [[openspec:website#Command help from the command line#Every command documented]]

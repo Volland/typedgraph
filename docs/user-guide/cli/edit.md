@@ -5,39 +5,39 @@ description: "Add sections and edges, draw dashboards and keep inverse edges in 
 
 *Change notes from the command line, with a preview first.*
 
-## tg record {#tg-record}
+## tg record
 
 ```tg-help
 tg record
 ```
 
-[Agent writes](../writes.html#writes) says where the section goes and what is checked before anything is written. Also the MCP tool `tg_record`.
+[Agent writes](../writes.md) says where the section goes and what is checked before anything is written. Also the MCP tool `tg_record`.
 
-## tg link {#tg-link}
+## tg link
 
 ```tg-help
 tg link
 ```
 
-See [Agent writes](../writes.html#writes). Also the MCP tool `tg_link`.
+See [Agent writes](../writes.md). Also the MCP tool `tg_link`.
 
-## tg unlink {#tg-unlink}
+## tg unlink
 
 ```tg-help
 tg unlink
 ```
 
-See [Agent writes](../writes.html#writes).
+See [Agent writes](../writes.md).
 
-## tg dashboard {#tg-dashboard}
+## tg dashboard
 
 ```tg-help
 tg dashboard
 ```
 
-See [Dashboards](../writes.html#dashboards) for an example and what a refresh keeps.
+See [Dashboards](../writes.md#dashboards) for an example and what a refresh keeps.
 
-## tg sync {#tg-sync}
+## tg sync
 
 ```tg-help
 tg sync

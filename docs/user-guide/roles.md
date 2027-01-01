@@ -2,7 +2,7 @@
 description: "Show each person or agent only the part of the graph they need."
 icon: users
 ---
-# Roles {#roles}
+# Roles
 
 *Name a part of the graph once, and let an agent, a command or the Graph view work from it.*
 
@@ -45,7 +45,7 @@ Code is always visible, since a role chooses intent and not code. Two things to 
 
 ## Commands {#roles-commands}
 
-Every option is listed in [Agent integration](cli/agents.html#tg-role).
+Every option is listed in [Agent integration](cli/agents.md#tg-role).
 
 |  |  |
 | --- | --- |
@@ -78,4 +78,4 @@ The view filters whole notes, while an agent sees sections, requirements and sce
 
 An unknown or invalid key makes the whole role unusable, and no command falls back to showing everything. `tg ontology check` reports a broken role (`role-invalid`), a type or edge type that nothing declares (`role-unknown-name`) and a role that sees nothing (`role-empty`), unless one of its queries selects a type the project has nothing of yet.
 
-Guides: [Give your reviewer less to read](../blog-agent-roles.html) for agents, and [One graph, several readers](../blog-graph-view-roles.html) for the Graph view.
+Guides: [Give your reviewer less to read](../../articles/roles-for-agents.md) for agents, and [One graph, several readers](../../articles/roles-in-the-graph-view.md) for the Graph view.
