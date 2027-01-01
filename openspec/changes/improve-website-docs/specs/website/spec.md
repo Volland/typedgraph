@@ -1,0 +1,96 @@
+## Purpose
+
+Defines how typedgraph.org is built and published, where its text lives, how the documentation is divided and navigated, and what keeps old links working.
+
+## ADDED Requirements
+
+### Requirement: Addresses stay
+Every page address the website had before it moved to Astro SHALL still answer with that page, including the pages under `spec/`, `ns/`, `ontologies/` and `trace/`.
+
+#### Scenario: Former pages exist
+- **WHEN** the site is built
+- **THEN** the output holds every `.html` page the site published before, at the same path
+
+### Requirement: One build for the website
+`npm run site:build` SHALL produce the complete website in `site/dist/`, except the requirement trace, and the Pages workflow SHALL publish that folder. The built pages SHALL load scripts, styles, fonts and images only from the site itself.
+
+#### Scenario: Nothing from other origins
+- **WHEN** the built pages are checked
+- **THEN** no script, style sheet, font or image is loaded from another origin
+
+### Requirement: Text pages written in Markdown
+Articles, guides, legal pages and documentation pages SHALL be written in Markdown with their page details in frontmatter, and SHALL take their header, navigation and footer from one shared layout.
+
+#### Scenario: Article from Markdown
+- **WHEN** an article in `articles/` names a page in its frontmatter
+- **THEN** the site has that page, with the title, the description and the text of the article
+
+#### Scenario: Unpublished article
+- **WHEN** an article in `articles/` names no page
+- **THEN** the site has no page for it
+
+### Requirement: Documentation split into pages
+The documentation SHALL consist of an overview at `docs.html` and one page per topic under `docs/`. Each section SHALL be on exactly one page and SHALL keep the anchor it had on the single page. `docs/` SHALL lead to the overview.
+
+#### Scenario: No section lost
+- **WHEN** the anchors of the former single page are looked up in the topic pages
+- **THEN** each one is on exactly one page
+
+#### Scenario: Overview lists every page
+- **WHEN** a reader opens `docs.html`
+- **THEN** every topic page is linked with a short description, grouped as in the sidebar
+
+### Requirement: Documentation navigation
+Every documentation page SHALL show a sidebar with all pages in their groups, with the current page marked and its sections listed beneath it, and every topic page SHALL show a breadcrumb and links to the previous and the next page. On a narrow screen the page list SHALL be folded.
+
+#### Scenario: Current page marked
+- **WHEN** a reader opens `docs/edges.html`
+- **THEN** the sidebar marks that page, lists its sections, and the page links to the one before and the one after it
+
+### Requirement: Old documentation links forward
+Opening `docs.html` with an anchor of the former single page SHALL lead to the page that now holds that section, at that anchor. An unknown anchor SHALL leave the reader on the overview.
+
+#### Scenario: Old link to a section
+- **WHEN** a reader opens `docs.html#roles`
+- **THEN** the browser shows `docs/roles.html#roles`
+
+#### Scenario: Unknown anchor
+- **WHEN** a reader opens `docs.html#no-such-section`
+- **THEN** the overview stays open
+
+### Requirement: Links reach their target
+Every link between pages of the built website SHALL lead to an existing page and, when it names an anchor, to an existing anchor. Links in the repository SHALL point to the page that holds a documentation section, not to the forwarding address.
+
+#### Scenario: Links inside the site
+- **WHEN** the built pages are checked
+- **THEN** every internal link finds its page and its anchor
+
+#### Scenario: Links from the repository
+- **WHEN** the Markdown files and templates of the repository are checked
+- **THEN** none of them links to an anchor on `docs.html`
+
+### Requirement: Documentation search
+Every documentation page SHALL offer a search field that lists matching sections while the reader types, each with its title, its page and an excerpt with the match highlighted. Matches in titles SHALL come before matches in the text. The field SHALL be usable with the keyboard alone: `/` focuses it, the arrow keys move, Enter opens and Esc closes. Searching SHALL send nothing the reader types to any server.
+
+#### Scenario: Find a section
+- **WHEN** a reader types `edge`
+- **THEN** sections with that word in the title come first, and Enter opens the selected one at its anchor
+
+#### Scenario: No match
+- **WHEN** nothing matches
+- **THEN** the list says so and suggests trying a command or a type name
+
+#### Scenario: Query stays in the browser
+- **WHEN** a reader types a query
+- **THEN** no request contains it
+
+### Requirement: Page contents on phones
+On a narrow screen every topic page SHALL show a floating button that stays visible at the top while scrolling and opens a list of the page's sections, with the section being read marked. Choosing a section, pressing Esc or tapping outside SHALL close the list.
+
+#### Scenario: Jump to a section
+- **WHEN** a reader on a phone opens the list and chooses a section
+- **THEN** the page scrolls to that section and the list closes
+
+#### Scenario: Wide screen
+- **WHEN** the same page is open on a wide screen
+- **THEN** the button is hidden, because the sidebar lists the sections

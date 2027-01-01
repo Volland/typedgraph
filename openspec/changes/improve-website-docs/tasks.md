@@ -1,0 +1,40 @@
+## 1. Astro
+
+- [ ] 1.1 Move the pages to `site/src/pages/` and the assets to `site/public/`, add `site/astro.config.mjs`, and let `npm run site:build` produce `site/dist/`; compare the output with the former site
+- [ ] 1.2 Publish `site/dist/` in `.github/workflows/pages.yml`; `@tg: implements:: [[openspec:website#One build for the website]]` and `[[openspec:website#Addresses stay]]`
+
+## 2. Markdown sources
+
+- [ ] 2.1 Shared layout with header, navigation and footer; `@tg: implements:: [[openspec:website#Text pages written in Markdown]]`
+- [ ] 2.2 Articles and guides rendered by Astro from frontmatter; remove `site/build-articles.mjs` and its output
+- [ ] 2.3 Convert the blog posts, legal pages and other text pages that exist only as HTML, and `docs.html`, to Markdown with unchanged text
+- [ ] 2.4 Fix mistakes in the content found on the way, in separate commits
+
+## 3. Documentation pages
+
+- [ ] 3.1 Split the documentation into topic pages with unchanged anchors, and the overview; `@tg: implements:: [[openspec:website#Documentation split into pages]]`
+- [ ] 3.2 Sidebar, breadcrumb, previous and next links, folded page list on phones; `@tg: implements:: [[openspec:website#Documentation navigation]]`
+
+## 4. Old links
+
+- [ ] 4.1 Forward the former anchors from `docs.html`; `@tg: implements:: [[openspec:website#Old documentation links forward]]`
+
+## 5. Links in the repository
+
+- [ ] 5.1 Point links in the site, READMEs, articles, demo vault, CLI templates and lat.md to the new pages; `@tg: implements:: [[openspec:website#Links reach their target]]`
+
+## 6. Search
+
+- [ ] 6.1 Section index, ranking and the search field with keyboard control; `@tg: implements:: [[openspec:website#Documentation search]]`
+
+## 7. Page contents on phones
+
+- [ ] 7.1 Floating "On this page" button with the list of sections; `@tg: implements:: [[openspec:website#Page contents on phones]]`
+
+## 8. Tests and records
+
+Written along with each step above.
+
+- [ ] 8.1 A test for every scenario in `site/test/`, each with `@tg: verifies::` and an `@lat:` reference to a section in `lat.md/tests/website.md`
+- [ ] 8.2 Record the decisions and the constraints of the design in `lat.md/` as typed sections, and update [[publishing#Website]] with `website` in its `openspec:` frontmatter
+- [ ] 8.3 Run `tg check`, `lat check`, `tg ontology check` and `tg trace website --gaps`, and close every gap
