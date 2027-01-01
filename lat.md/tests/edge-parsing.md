@@ -39,6 +39,10 @@ An unclosed `{since: 2020` keeps the edge with no properties and reports a diagn
 
 Edge syntax inside fenced code blocks, and inside YAML frontmatter, creates no edges.
 
+## Fence inside a longer fence
+
+A three-backtick block shown inside a four-backtick one makes no edge, in a visible line or an `@tg:` comment, and edges after it are read.
+
 ## List items and multiple links
 
 List-item edges and comma-separated links are recognized, with the shared props copied to every link and aliases and subpaths split out.

@@ -113,7 +113,8 @@ const MD_LINK = /\[((?:[^[\]]|\[[^\]]*\])*)\]\(\s*(<[^>\n]*>|[^)\s]*)(?:\s+(?:"[
 const PROSE_LINK = /(!?)(?:\[\[([^\]|#\r\n]*)(?:#([^\]|\r\n]*))?(?:\|([^\]\r\n]*))?\]\]|\[((?:[^[\]\r\n]|\[[^\]\r\n]*\])*)\]\(\s*(<[^>\n]*>|[^)\s]*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\))/g;
 const INLINE_CODE = /(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g;
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
-const FENCE = /^\s*(```|~~~)/;
+// A fence opens with three or more backticks or tildes, a backtick one with no backtick after them.
+const FENCE = /^\s*(`{3,}(?=[^`]*$)|~{3,})(.*)$/;
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const COMMENT_OPEN = /^\s*<!--/;
 /** The HTML comment whose edge lines tg reads: `<!-- tg:evidence`, which `lat check` and Markdown renderers ignore. */
@@ -161,8 +162,9 @@ export function parseEdges(text: string, path: string | null = null, options: Pa
 
     const f = FENCE.exec(line);
     if (f) {
+      // Only a run of the same character, at least as long and with nothing after it, closes: a longer fence can show a shorter one.
       if (fence === null) fence = f[1]!;
-      else if (f[1] === fence) fence = null;
+      else if (f[1]![0] === fence[0] && f[1]!.length >= fence.length && !f[2]!.trim()) fence = null;
       continue;
     }
     if (fence !== null) continue;

@@ -92,6 +92,19 @@ describe('edge parsing', () => {
     expect(parseEdges('plain text with [[Bob]]\nnot an edge: [[Bob]]').edges).toEqual([]);
   });
 
+  // @lat: [[tests/edge-parsing#Fence inside a longer fence]]
+  // @tg: verifies:: [[openspec:edge-parsing#Non-edge text is ignored#Fence inside a longer fence]]
+  it('reads no edge from a fence shown in a longer one', () => {
+    const shown = ['knows:: [[Bob]]', ['<!-- @', 'tg: knows:: [[Carol]] -->'].join('')];
+    const targets = (...lines: string[]) => parseEdges([...lines, 'knows:: [[Dave]]'].join('\n')).edges.map((e) => e.target);
+    expect(targets('````md', '```', ...shown, '```', '````')).toEqual(['Dave']);
+    expect(targets('````md', '```', ...shown, '````')).toEqual(['Dave']);
+    expect(targets('```md', '```ts', ...shown, '```')).toEqual(['Dave']);
+    expect(targets('~~~', '```', ...shown, '~~~~')).toEqual(['Dave']);
+    expect(targets('1. a', '   - b', '', '     ```', ...shown.map((l) => `     ${l}`), '     ```')).toEqual(['Dave']);
+    expect(targets('```inline``` code')).toEqual(['Dave']);
+  });
+
   // @tg: verifies:: [[tests/edge-parsing#Dataview inline field keys]] {since: "2026-12-14", level: unit}
   // @lat: [[tests/edge-parsing#Dataview inline field keys]]
   // @tg: verifies:: [[openspec:edge-parsing#Edge type names on edge lines#Key with spaces and markup]]
