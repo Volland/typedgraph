@@ -1,0 +1,138 @@
+---
+import Text from '../layouts/Text.astro';
+---
+<Text
+  title="Typed Graph Blog"
+  description="Articles about Typed Graph: property graphs in Obsidian, openCypher, the tg CLI for developers, a comparison with lat.md, Open Knowledge Format export, and using a vault as RAG storage for AI agents."
+  active="blog"
+>
+  <h1>Blog</h1>
+  <p class="standfirst">Notes on typed graphs, openCypher and turning a vault into storage that agents can use.</p>
+  <div class="post-list">
+    <a class="post-card" href="guides.html">
+      <div class="meta">26 December 2026 · Guides</div>
+      <h2>Practical guides: what to do on Monday</h2>
+      <p>Five guides that each take one job from start to finish, with real output from one small shop project: a shared memory for agents and people, building the graph with your agent, a coding loop, decisions that stay decided, and product decisions next to the code.</p>
+    </a>
+    <a class="post-card" href="blog-graph-view-roles.html">
+      <div class="meta">26 December 2026 · Obsidian · Guide</div>
+      <h2>One graph, several readers: roles in the Graph view</h2>
+      <p>Name the questions you ask your vault, such as who works with whom or what a paper is about, and switch between them in the Graph view. Three roles for the demo vault, how they work with filters and queries, and what happens when one breaks. New in 0.43.</p>
+    </a>
+    <a class="post-card" href="blog-agent-roles.html">
+      <div class="meta">26 December 2026 · Agents · Teams · Guide</div>
+      <h2>Give your reviewer less to read</h2>
+      <p>A role gives an agent the part of your docs its job needs. How to declare one, how to put a Claude Code agent behind it, and what 27 test reviews showed: as many flaws found from 5% of the text, and no clear gain from hiding decisions.</p>
+    </a>
+    <a class="post-card" href="blog-session-harvest.html">
+      <div class="meta">12 December 2026 · Agents · Teams · Guide</div>
+      <h2>Your agent's sessions are evidence, not memory</h2>
+      <p>tg sessions reads the Claude Code and Codex transcripts on your machine into a local, redacted cache. tg harvest finds the decisions made in them, and each becomes a quoted, checked proposal your team reviews in a pull request. New in 0.39.</p>
+    </a>
+    <a class="post-card" href="blog-change-loop.html">
+      <div class="meta">10 December 2026 · Developers · Teams · Guide</div>
+      <h2>The change loop: what binds this code, what did my change touch, did the intent keep up</h2>
+      <p>Six commands and a GitHub Action that read the typed graph from the side of a change. Context before the edit, impact after it, drift over time, record and link for agents that propose, and a pull request review that blocks a decision nobody approved. Real output from one branch.</p>
+    </a>
+    <a class="post-card" href="blog-team-map.html">
+      <div class="meta">18 November 2026 · Teams · Guide</div>
+      <h2>Who knows, who decides, what the agent may do: a team map in tg</h2>
+      <p>The tools half of "From Islands to Archipelago": a team ontology for people, teams and agents, typed edges for ownership, knowledge and decisions, seven queries that route people to each other, and a skill that teaches agents to do the same.</p>
+    </a>
+    <a class="post-card" href="blog-declaring-elements.html">
+      <div class="meta">11 November 2026 · Developers · Guide</div>
+      <h2>Declaring document elements: one shape, one reading</h2>
+      <p>TGS 0.5 settles how a type declares the blocks inside its documents. YAML declares and XML occurs. Attributes have four keys and a reserved id, nested tags have a scope, counts are per container, and every shorthand has one normal form. With a checklist.</p>
+    </a>
+    <a class="post-card" href="blog-explainable-blocks.html">
+      <div class="meta">11 November 2026 · Developers</div>
+      <h2>Explainable blocks: an ontology for the inside of your documents</h2>
+      <p>A type can now declare and explain the XML blocks its sections hold, such as a decision's options, a requirement's rules or a runbook's rollback. Blocks with an id become graph nodes that code can point at, the rest stays prose, and tg checks both.</p>
+    </a>
+    <a class="post-card" href="blog-one-file-or-a-graph.html">
+      <div class="meta">9 November 2026 · Long read · Research</div>
+      <h2>One big file or a graph of small ones?</h2>
+      <p>About sixty papers and benchmarks on agent context: what long context costs, what the 2026 AGENTS.md studies found, whether XML beats Markdown, where graphs help and where they lose, and the layered design the evidence points to.</p>
+    </a>
+    <a class="post-card" href="blog-spec-frameworks.html">
+      <div class="meta">27 October 2026 · Developers</div>
+      <h2>Bring your own spec framework</h2>
+      <p>tg now traces Spec Kit, Kiro-style specs, BMAD, Get Shit Done and ADRs to code and tests, next to OpenSpec. tg init asks which one you use and installs it if you have none.</p>
+    </a>
+    <a class="post-card" href="blog-specs-that-know-their-code.html">
+      <div class="meta">8 October 2026 · Long read</div>
+      <h2>Specs that know where their code is</h2>
+      <p>We linked 239 OpenSpec requirements to their code, tests and docs with typed annotations. An audit on the way found 13 drifted specs and 11 real bugs; one command now keeps the three in step.</p>
+    </a>
+    <a class="post-card" href="blog-zettelkasten-thinking-machine.html">
+      <div class="meta">8 October 2026 · Long read</div>
+      <h2>A slip box that answers back</h2>
+      <p>Build a Zettelkasten as a typed graph, connect it to your books and articles, compose it with a library ontology, and ask it a dozen questions, from the unprocessed inbox to the ideas that came from fiction.</p>
+    </a>
+    <a class="post-card" href="blog-shared-space.html">
+      <div class="meta">7 October 2026 · Manifesto</div>
+      <h2>A shared space for agents and humans</h2>
+      <p>Why coding agents need the same documented, checked knowledge as the people they work with, and what that looks like in plain files.</p>
+    </a>
+    <a class="post-card" href="blog-claude-code-memory.html">
+      <div class="meta">7 October 2026 · Tutorial</div>
+      <h2>Give Claude Code a memory in five minutes</h2>
+      <p>Install the tg CLI, let tg init wire up Claude Code, write a first typed link and see what the agent gets.</p>
+    </a>
+    <a class="post-card" href="blog-composable-ontologies.html">
+      <div class="meta">6 October 2026 · Gallery</div>
+      <h2>Ontologies you can download, and combine</h2>
+      <p>Five ready-made ontologies as plain Markdown (Zettelkasten, books, requirements, prompts and agents, and an OKF catalog) and the rules for putting several in one graph: a shared core, multi-label notes and mixins.</p>
+    </a>
+    <a class="post-card" href="blog-code-ontology.html">
+      <div class="meta">6 October 2026 · Developers</div>
+      <h2>One vocabulary for the whole team: using the code ontology</h2>
+      <p>Six intent types and eleven edge types that tg init installs as a note and a TGS schema, and how developers, architects, product people and agents use them.</p>
+    </a>
+    <a class="post-card" href="blog-typed-graph-for-coders.html">
+      <div class="meta">6 October 2026 · Deep dive</div>
+      <h2>Your codebase has two graphs. You only maintain one.</h2>
+      <p>Typed graphs for developers: what to model, what to leave to the machine, why specs are code now, and a small ontology for intent and code.</p>
+    </a>
+    <a class="post-card" href="blog-typed-graph-schema.html">
+      <div class="meta">6 October 2026 · Schemas</div>
+      <h2>An ontology you can edit by hand, and hand to an RDF tool</h2>
+      <p>Typed Graph Schema: types, edge types and templates in plain YAML notes, exported to and imported from W3C SHACL, and published as an open specification with a JSON Schema and conformance examples.</p>
+    </a>
+    <a class="post-card" href="blog-okf-ready.html">
+      <div class="meta">6 October 2026 · Interchange</div>
+      <h2>Getting your vault OKF-ready</h2>
+      <p>Four habits that make notes conformant with Google Cloud's Open Knowledge Format, a one-command export that keeps typed edges, a conformance check, and reading any OKF bundle as a graph.</p>
+    </a>
+    <a class="post-card" href="blog-typed-graph.html">
+      <div class="meta">4 October 2026 · Features</div>
+      <h2>Your vault as a property graph</h2>
+      <p>Typed, signed edges with properties, typed nodes and schema notes, openCypher queries and graphs that look like what they mean, all in plain Markdown.</p>
+    </a>
+    <a class="post-card" href="blog-sidecar-rag.html">
+      <div class="meta">4 October 2026 · Sidecar and RAG</div>
+      <h2>Your vault as RAG storage</h2>
+      <p>The sidecar serves your vault to programs and agents: full Cypher on LadybugDB, local vector search over notes and edges, GraphRAG that follows links and cites sources, and MCP.</p>
+    </a>
+    <a class="post-card" href="blog-tg-cli.html">
+      <div class="meta">4 October 2026 · Developers</div>
+      <h2>tg: your docs and your code as one typed graph</h2>
+      <p>A CLI that checks design docs against code, links functions to docs with typed edges, queries both with Cypher and sets up coding agents safely.</p>
+    </a>
+    <a class="post-card" href="blog-tg-vs-lat-md.html">
+      <div class="meta">4 October 2026 · Comparison</div>
+      <h2>tg and lat.md: what is the same, what differs</h2>
+      <p>Same folder format and the same check verdicts. What tg adds, where lat.md is stronger, and how to switch in four commands.</p>
+    </a>
+    <a class="post-card" href="blog-why-typed-graph-for-code.html">
+      <div class="meta">4 October 2026 · Essay</div>
+      <h2>Why a typed graph for your codebase, and why you still write the docs</h2>
+      <p>Typed links between design and code, what tg adds to lat.md, and why intent cannot be generated from the source.</p>
+    </a>
+    <a class="post-card" href="example.html">
+      <div class="meta">Guide</div>
+      <h2>A vault that teaches itself</h2>
+      <p>Download the demo vault: a small research lab with the plugin preinstalled, a guide to typed graphs and a hands-on Cypher course.</p>
+    </a>
+  </div>
+</Text>

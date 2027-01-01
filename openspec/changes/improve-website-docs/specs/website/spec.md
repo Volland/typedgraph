@@ -18,6 +18,13 @@ Every page address the website had before it moved to Astro SHALL still answer w
 - **WHEN** the built pages are checked
 - **THEN** no script, style sheet, font or image is loaded from another origin
 
+### Requirement: One frame for every page
+Every page SHALL take its head, top navigation and footer from one shared layout, except the generated pages under `spec/`, `ns/` and `trace/` and the redirect at `docs/`. The page for missing addresses SHALL take only its head from it. The navigation SHALL mark the entry of the page or of the part of the website it belongs to.
+
+#### Scenario: Same frame on every page
+- **WHEN** the built pages are compared
+- **THEN** they have the same navigation and the same footer links, and each page the navigation lists has its own entry marked
+
 ### Requirement: Page for missing addresses
 The website SHALL have a page of its own for addresses without a file, that fills the screen in the colors of the logo. It SHALL name the address, offer the documentation search, and link to the home page and the main parts of the website. It SHALL look and work the same at every address, and search engines SHALL NOT list it.
 
@@ -26,7 +33,7 @@ The website SHALL have a page of its own for addresses without a file, that fill
 - **THEN** the page shows with its style and logo and names that address, and its links and search results lead to existing pages
 
 ### Requirement: Text pages written in Markdown
-Articles, guides, legal pages and documentation pages SHALL be written in Markdown with their page details in frontmatter, and SHALL take their header, navigation and footer from one shared layout.
+Articles, guides, legal pages and documentation pages SHALL be written in Markdown with their page details in frontmatter.
 
 #### Scenario: Article from Markdown
 - **WHEN** an article in `articles/` names a page in its frontmatter

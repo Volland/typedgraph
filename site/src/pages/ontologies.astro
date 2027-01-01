@@ -1,0 +1,200 @@
+---
+import Text from '../layouts/Text.astro';
+---
+<Text
+  title="Ontology Gallery"
+  description="Ready-made Typed Graph ontologies to download: Zettelkasten, book management, code, requirements, a team map, prompts and agents, and OKF. Plain Markdown, conflict-free when combined, exportable to SHACL."
+  active="ontologies"
+  meta="[Blog](blog.html) · Gallery"
+  social={{ title: 'Ontology gallery: download, use and combine', description: 'Ready-made Typed Graph ontologies to download: Zettelkasten, book management, requirements and code, and prompts and agents.', type: 'website' }}
+>
+  <h1>Ontology gallery</h1>
+  <p class="standfirst">Ready-made ontologies you can download, open and combine. Each one is a folder of plain Markdown: schema notes that declare node types, edge types and their properties, and a few example notes so the graph is not empty on first open.</p>
+  <div class="buttons">
+    <a class="btn primary" href="ontologies/all.zip" download>Download all, composed (.zip)</a>
+    <a class="btn" href="blog-composable-ontologies.html">Read: composable ontology graphs</a>
+    <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies">Browse on GitHub</a>
+  </div>
+
+  <h2 id="how-it-works">See how a Zettelkasten works</h2>
+  <p class="section-lead">An ontology is a set of note types and the links allowed between them. Step through one real Zettelkasten, drawn from the example notes you can download below, from a quick capture to a chapter of writing.</p>
+  <div class="trail">
+    <div class="trail-canvas" id="trail-canvas" role="img" aria-label="A graph that builds up step by step: a fleeting note, a book with a writer and a highlight, a literature note, permanent notes, a structure note and a project note"></div>
+    <div class="trail-side">
+      <p class="trail-count" id="trail-count">Step 1 of 7</p>
+      <h3 id="trail-title">Capture</h3>
+      <p id="trail-text" aria-live="polite">A thought arrives. You write it down as a fleeting note.</p>
+      <p class="chips" id="trail-chips"></p>
+      <div class="buttons">
+        <button class="btn" id="trail-prev" type="button">← Back</button>
+        <button class="btn primary" id="trail-next" type="button">Next →</button>
+        <button class="btn" id="trail-play" type="button">▶ Play</button>
+      </div>
+      <div class="trail-dots" id="trail-dots"></div>
+    </div>
+  </div>
+  <noscript><p>The steps are: capture a fleeting note, read a source and mark highlights, rewrite them as a literature note, distil permanent notes, connect them with typed links, index them in a structure note, and draw on them in a project note.</p></noscript>
+
+  <h2 id="schema-maps">Look inside an ontology</h2>
+  <p class="section-lead">Every ontology as a map: each shape is a type, each arrow a link its notes may have, with the colors and shapes written in the schema notes. Faint arrows are <code>about</code> links to topics.</p>
+  <div class="map-tabs" role="tablist" aria-label="Ontologies">
+    <button type="button" role="tab" data-onto="zettelkasten" aria-selected="true">Zettelkasten</button>
+    <button type="button" role="tab" data-onto="library" aria-selected="false">Book management</button>
+    <button type="button" role="tab" data-onto="techbook" aria-selected="false">Technical book</button>
+    <button type="button" role="tab" data-onto="code" aria-selected="false">Code</button>
+    <button type="button" role="tab" data-onto="requirements" aria-selected="false">Requirements</button>
+    <button type="button" role="tab" data-onto="team" aria-selected="false">Team</button>
+    <button type="button" role="tab" data-onto="agents" aria-selected="false">Prompts and agents</button>
+    <button type="button" role="tab" data-onto="okf" aria-selected="false">OKF</button>
+    <button type="button" role="tab" data-onto="schema" aria-selected="false">Schema</button>
+  </div>
+  <div class="map-canvas" id="map-canvas" role="img" aria-label="Map of the types of the selected ontology and the links allowed between them"></div>
+  <p class="map-note" id="map-note"></p>
+
+  <h2>Pick one</h2>
+  <div class="grid onto-grid">
+    <div class="card onto" id="zettelkasten">
+      <h3>Zettelkasten</h3>
+      <p>The note types of the method (fleeting, literature, permanent, structure and project notes), books, articles and papers with their writers, highlights and topics. Papers can cite each other, so their citation graph sits beside your notes. Moving a note forward leaves a link back, so the trail from capture to idea stays in the graph.</p>
+      <p class="chips"><strong>11 types</strong> <span class="tag">FleetingNote</span> <span class="tag">LiteratureNote</span> <span class="tag">PermanentNote</span> <span class="tag">StructureNote</span> <span class="tag">ProjectNote</span> <span class="tag">BookSource</span> <span class="tag">ArticleSource</span> <span class="tag">PaperSource</span> <span class="tag">Highlight</span> <span class="tag">Writer</span> <span class="tag">Topic</span></p>
+      <p class="chips"><strong>15 edge types</strong> <span class="tag">cites</span> <span class="tag">based_on</span> <span class="tag">processed_into</span> <span class="tag">highlighted_in</span> <span class="tag">authored_by</span> <span class="tag">about</span> <span class="tag">indexes</span> <span class="tag">draws_on</span> <span class="tag">extends</span> <span class="tag">supports</span> <span class="tag">example_of</span> <span class="tag">follows</span> <span class="tag">related_to</span> <span class="tag">contradicts</span> <span class="tag">derived_from</span></p>
+      <p>Every note gets a time-ordered <code>uid</code>, permanent notes can take Luhmann ids (<code>1</code>, <code>1a</code>, <code>1a1</code>) through child and sibling commands, and each note type has a template. Needs the plugin or the VS Code extension with TGS 0.2.</p>
+      <p class="asks"><em>It answers:</em> Which fleeting notes are still in the inbox? Which highlights have no literature note? Which permanent notes come from which book or paper?</p>
+      <p><a href="#map-canvas" data-map="zettelkasten">See its map ↑</a></p>
+      <div class="buttons">
+        <a class="btn primary" href="ontologies/zettelkasten.zip" download>Download vault (.zip)</a>
+        <a class="btn" href="ontologies/zettelkasten/Zettelkasten.md" download>Schema note (.md)</a>
+        <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/zettelkasten">GitHub</a>
+      </div>
+    </div>
+    <div class="card onto" id="library">
+      <h3>Book management</h3>
+      <p>What you own, are reading and want to read, with authors, series, genres and saved quotes. <code>status</code>, <code>started</code> and <code>finished</code> give you a reading log.</p>
+      <p class="chips"><strong>5 types</strong> <span class="tag">Book</span> <span class="tag">Author</span> <span class="tag">Series</span> <span class="tag">Genre</span> <span class="tag">Quote</span></p>
+      <p class="chips"><strong>6 edge types</strong> <span class="tag">written_by</span> <span class="tag">in_series</span> <span class="tag">has_genre</span> <span class="tag">sequel_of</span> <span class="tag">inspired_by</span> <span class="tag">influenced</span> <span class="tag">quoted_from</span></p>
+      <p class="asks"><em>It answers:</em> What am I reading? Which series have I started and not finished?</p>
+      <p><a href="#map-canvas" data-map="library">See its map ↑</a></p>
+      <div class="buttons">
+        <a class="btn primary" href="ontologies/library.zip" download>Download vault (.zip)</a>
+        <a class="btn" href="ontologies/library/Library.md" download>Schema note (.md)</a>
+        <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/library">GitHub</a>
+      </div>
+    </div>
+    <div class="card onto" id="techbook">
+      <h3>Technical book</h3>
+      <p>A technical book in Markdown, joined to the notes it grew from and the feedback on it. Built on the manuscript ontology (chapters, ideas, sources, reviews) and the Zettelkasten; the download includes both.</p>
+      <p class="chips"><strong>11 types</strong> <span class="tag">BookManuscript</span> <span class="tag">BookChapter</span> <span class="tag">BookSeed</span> <span class="tag">Audience</span> <span class="tag">Claim</span> <span class="tag">Example</span> <span class="tag">Listing</span> <span class="tag">Figure</span> <span class="tag">Exercise</span> <span class="tag">AgentReviewer</span> <span class="tag">Lesson</span> <span class="tag">+ manuscript and Zettelkasten</span></p>
+      <p class="chips"><strong>10 edge types</strong> <span class="tag">written_for</span> <span class="tag">grows_into</span> <span class="tag">already_knows</span> <span class="tag">appears_in</span> <span class="tag">supported_by</span> <span class="tag">illustrates</span> <span class="tag">exercises</span> <span class="tag">reads_as</span> <span class="tag">learned_from</span> <span class="tag">applies_to</span></p>
+      <p class="asks"><em>It answers:</em> Which chapters passed a gate only by override? Which claims have no source? What have the reviews taught us?</p>
+      <p><a href="#map-canvas" data-map="techbook">See its map ↑</a></p>
+      <div class="buttons">
+        <a class="btn primary" href="ontologies/techbook.zip" download>Download vault (.zip)</a>
+        <a class="btn" href="ontologies/techbook/book-types.md" download>Schema note (.md)</a>
+        <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/techbook">GitHub</a>
+      </div>
+    </div>
+    <div class="card onto" id="code">
+      <h3>Code</h3>
+      <p>What the code is meant to do and why: decisions, requirements, scenarios, constraints, concepts and changes. The same file <code>tg init</code> installs in a code project, so the requirements and team ontologies build on it.</p>
+      <p class="chips"><strong>6 types</strong> <span class="tag">Decision</span> <span class="tag">Requirement</span> <span class="tag">Scenario</span> <span class="tag">Constraint</span> <span class="tag">Concept</span> <span class="tag">Change</span></p>
+      <p class="chips"><strong>10 edge types</strong> <span class="tag">implements</span> <span class="tag">verifies</span> <span class="tag">supersedes</span> <span class="tag">motivated_by</span> <span class="tag">constrains</span> <span class="tag">refines</span> <span class="tag">depends_on</span> <span class="tag">defines</span> <span class="tag">introduced_by</span> <span class="tag">changed_by</span> <span class="tag">+ contradicts from core</span></p>
+      <p class="asks"><em>It answers:</em> Why is this decision the way it is? What is knowingly in conflict, and until when?</p>
+      <p><a href="#map-canvas" data-map="code">See its map ↑</a></p>
+      <div class="buttons">
+        <a class="btn primary" href="ontologies/code.zip" download>Download vault (.zip)</a>
+        <a class="btn" href="ontologies/code/code-types.md" download>Schema note (.md)</a>
+        <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/code">GitHub</a>
+      </div>
+    </div>
+    <div class="card onto" id="requirements">
+      <h3>Requirements and product</h3>
+      <p>Stakeholders, releases and risks on top of the code ontology, for product work. The download includes the code ontology; in a tg project, copy only this note.</p>
+      <p class="chips"><strong>3 types</strong> <span class="tag">Stakeholder</span> <span class="tag">Release</span> <span class="tag">Risk</span> <span class="tag">+ the code ontology</span></p>
+      <p class="chips"><strong>4 edge types</strong> <span class="tag">requested_by</span> <span class="tag">ships_in</span> <span class="tag">threatens</span> <span class="tag">mitigated_by</span></p>
+      <p class="asks"><em>It answers:</em> Which must-have requirements have no release? Which open risks threaten stable requirements?</p>
+      <p><a href="#map-canvas" data-map="requirements">See its map ↑</a></p>
+      <div class="buttons">
+        <a class="btn primary" href="ontologies/requirements.zip" download>Download vault (.zip)</a>
+        <a class="btn" href="ontologies/requirements/Requirements.md" download>Schema note (.md)</a>
+        <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/requirements">GitHub</a>
+      </div>
+    </div>
+    <div class="card onto" id="team">
+      <h3>Team map</h3>
+      <p>The team's who-knows-what map next to the decisions it points at: who owns and knows what, who decided with which agent's help, and which agent acts for whom. Built on the code ontology; <code>tg gen team-types.md</code> writes the same file.</p>
+      <p class="chips"><strong>3 types</strong> <span class="tag">Member</span> <span class="tag">Team</span> <span class="tag">TeamAgent</span> <span class="tag">+ the code ontology</span></p>
+      <p class="chips"><strong>7 edge types</strong> <span class="tag">member_of</span> <span class="tag">owns</span> <span class="tag">knows_about</span> <span class="tag">decided_by</span> <span class="tag">proposed_by</span> <span class="tag">acts_for</span> <span class="tag">hands_off_to</span></p>
+      <p class="asks"><em>It answers:</em> Who should I ask about this decision? What did an agent propose that no person has decided? See <a href="blog-team-map.html">the team map article</a>.</p>
+      <p><a href="#map-canvas" data-map="team">See its map ↑</a></p>
+      <div class="buttons">
+        <a class="btn primary" href="ontologies/team.zip" download>Download vault (.zip)</a>
+        <a class="btn" href="ontologies/team/team-types.md" download>Schema note (.md)</a>
+        <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/team">GitHub</a>
+      </div>
+    </div>
+    <div class="card onto" id="agents">
+      <h3>Prompts and agents</h3>
+      <p>A catalogue of prompts, the agents that use them, the tools and skills those agents call, the knowledge they read and the evals that score them.</p>
+      <p class="chips"><strong>6 types</strong> <span class="tag">Prompt</span> <span class="tag">Agent</span> <span class="tag">Tool</span> <span class="tag">Skill</span> <span class="tag">Knowledge</span> <span class="tag">Eval</span></p>
+      <p class="chips"><strong>8 edge types</strong> <span class="tag">uses_prompt</span> <span class="tag">calls_tool</span> <span class="tag">has_skill</span> <span class="tag">reads</span> <span class="tag">delegates_to</span> <span class="tag">derived_from</span> <span class="tag">composes</span> <span class="tag">evaluated_by</span></p>
+      <p class="asks"><em>It answers:</em> Which production prompts have no eval? Which autonomous agents can reach a destructive tool?</p>
+      <p><a href="#map-canvas" data-map="agents">See its map ↑</a></p>
+      <div class="buttons">
+        <a class="btn primary" href="ontologies/agents.zip" download>Download vault (.zip)</a>
+        <a class="btn" href="ontologies/agents/Agents.md" download>Schema note (.md)</a>
+        <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/agents">GitHub</a>
+      </div>
+    </div>
+    <div class="card onto" id="okf">
+      <h3>OKF knowledge catalog</h3>
+      <p>Tables, metrics, dashboards, glossary terms, runbooks and their owners, with the keys the Open Knowledge Format recommends on every type. A vault using it exports as a conformant OKF bundle.</p>
+      <p class="chips"><strong>6 types</strong> <span class="tag">Table</span> <span class="tag">Metric</span> <span class="tag">Dashboard</span> <span class="tag">Term</span> <span class="tag">Runbook</span> <span class="tag">Person</span></p>
+      <p class="chips"><strong>6 edge types</strong> <span class="tag">owned_by</span> <span class="tag">derived_from</span> <span class="tag">computed_from</span> <span class="tag">defined_by</span> <span class="tag">shown_in</span> <span class="tag">covers</span></p>
+      <p class="asks"><em>It answers:</em> Which metrics are computed from this table? Who owns the dashboard that shows them? What does the export look like for an agent? See <a href="blog-okf-ready.html">Getting your vault OKF-ready</a>.</p>
+      <p><a href="#map-canvas" data-map="okf">See its map ↑</a></p>
+      <div class="buttons">
+        <a class="btn primary" href="ontologies/okf.zip" download>Download vault (.zip)</a>
+        <a class="btn" href="ontologies/okf/OKF.md" download>Schema note (.md)</a>
+        <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/okf">GitHub</a>
+      </div>
+    </div>
+    <div class="card onto" id="schema">
+      <h3>Schema</h3>
+      <p>The ontology itself as a graph: every type, edge type, property, element, section and edge rule a schema note declares is a node. <code>tg ontology cypher</code> queries it, and <code>tg cypher --ontology</code> joins it to your notes with a <code>tgs:instance_of</code> edge from each note to its type.</p>
+      <p class="chips"><strong>8 types</strong> <span class="tag">tgs:SchemaDeclaration</span> <span class="tag">tgs:SchemaType</span> <span class="tag">tgs:SchemaEdgeType</span> <span class="tag">tgs:SchemaProperty</span> <span class="tag">tgs:SchemaElement</span> <span class="tag">tgs:SchemaSection</span> <span class="tag">tgs:SchemaEdgeRule</span> <span class="tag">tgs:SchemaFile</span></p>
+      <p class="chips"><strong>14 edge types</strong> <span class="tag">tgs:subtype_of</span> <span class="tag">tgs:has_property</span> <span class="tag">tgs:has_attribute</span> <span class="tag">tgs:has_element</span> <span class="tag">tgs:has_section</span> <span class="tag">tgs:element_type</span> <span class="tag">tgs:allows_edge</span> <span class="tag">tgs:rule_edge_type</span> <span class="tag">tgs:rule_target</span> <span class="tag">tgs:edge_from</span> <span class="tag">tgs:edge_to</span> <span class="tag">tgs:inverse_of</span> <span class="tag">tgs:declared_by</span> <span class="tag">tgs:instance_of</span></p>
+      <p class="asks"><em>It answers:</em> Which types require an owner? What may a Decision link to? Which notes lack an edge their type requires?</p>
+      <p><a href="#map-canvas" data-map="schema">See its map ↑</a></p>
+      <div class="buttons">
+        <a class="btn primary" href="ontologies/schema.zip" download>Download vault (.zip)</a>
+        <a class="btn" href="ontologies/schema/schema-types.md" download>Schema note (.md)</a>
+        <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/schema">GitHub</a>
+      </div>
+    </div>
+  </div>
+  <p>Several of them use the same edge words: <code>contradicts</code> in Zettelkasten and Code, <code>derived_from</code> in Prompts and agents and OKF. Each is declared once in a small shared <a href="ontologies/core/core-types.md" download><code>core</code></a> note that every download already contains and that <code>tg init</code> writes too, which is what lets them be combined. <a href="blog-composable-ontologies.html">The article</a> explains why.</p>
+
+  <h2>Use one</h2>
+  <ol class="steps">
+    <li>Download a <code>.zip</code> and unzip it. It contains <code>Types/</code> (the schema), <code>Examples/</code> and a README.</li>
+    <li>In Obsidian, choose <em>Open another vault → Open folder as vault</em>, and turn on the <a href="https://community.obsidian.md/plugins/typed-graph">Typed Graph</a> plugin. The schema folder is <code>Types/</code>, which is the plugin's default.</li>
+    <li>Open an example note. Its <code>type:</code> frontmatter is the label, and lines such as <code>written_by:: [[Frank Herbert]]</code> are typed edges. Add a block with <code>MATCH (n) RETURN n</code> to see the graph colored by the schema.</li>
+    <li>Delete <code>Examples/</code> and start writing your own notes.</li>
+  </ol>
+
+  <h2>Add one to a vault you already have</h2>
+  <p>Copy the <code>.md</code> files from the ontology's <code>Types/</code> folder into your vault's schema folder. Nothing else changes: notes with no <code>type:</code> are untouched, and notes whose type matches a schema are validated against it. Validation is advisory, so a missing property or a disallowed edge is a warning on the note and never removes anything from the graph.</p>
+
+  <h2>Combine several</h2>
+  <p>Put the schema notes of every ontology you want into the same <code>Types/</code> folder, with <code>core-types.md</code>. One note can then carry labels from two ontologies, for example <code>type: [Book, BookSource]</code> for a book that is also a source in your Zettelkasten, or <code>type: [Person, Member]</code> for a data owner in OKF who is also on your team. <code>all.zip</code> is exactly that: all ten ontologies composed in one vault, and a test keeps it free of conflicts.</p>
+  <p>The rules that keep it that way: each type and edge type is declared by one ontology only (the reader reports a duplicate and uses the first by path). An ontology that needs another's types builds on it and ships it in its download, as Requirements and Team build on Code. A type that others build on leaves its outgoing edges open, so their edge types can start at it. In a project set up with <code>tg init</code>, <code>core-types.md</code> and <code>code-types.md</code> are already there under the same names, so copying a download's <code>Types/</code> folder replaces them instead of declaring anything twice.</p>
+
+  <h2>Use it from a project or another tool</h2>
+<pre>tg ontology export shapes.ttl --vault path/to/vault   # any ontology as W3C SHACL
+tg ontology import shapes.ttl --vault path/to/vault   # SHACL shapes back into schema notes</pre>
+  <p>In a code repository, <code>tg init</code> installs the smaller code ontology with <code>lat.md/</code>. To use a gallery ontology there instead, keep its <code>Types/</code> notes in a folder such as <code>ontology/</code> and pass <code>--schema-folder ontology</code>. The format is the open <a href="spec/tgs/v0.1/">Typed Graph Schema</a>, so other tools can read it.</p>
+
+  <h2>Make it yours</h2>
+  <p>They are starting points. Rename a type, drop a property you will never fill in, add a value to an enumeration. A type earns its place when you would ask a question that depends on it. If you build one other people could use, a pull request to the <code>ontologies/</code> folder is welcome; it needs to read without diagnostics, and the test suite checks that for every ontology.</p>
+  <script is:inline slot="scripts" type="module" src="assets/ontology-map.js"></script>
+</Text>

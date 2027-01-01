@@ -1,5 +1,6 @@
 ---
-/** The frame of every page written in Markdown: head, top navigation and footer. */
+// @tg: implements:: [[openspec:website#One frame for every page]] {reviewed: "fp:ffedff430f9c"}
+/** The frame of every page: head, top navigation and footer. `slot="footer"` replaces the first text of the footer. */
 interface Props {
   title: string;
   description: string;
@@ -7,7 +8,7 @@ interface Props {
   noindex?: boolean;
   /** Only the head and the content. Links start at the root of the domain, so the page also works at addresses that are not its own. */
   bare?: boolean;
-  /** The top navigation entry to mark, as its file name without `.html`. */
+  /** The top navigation entry to mark: its file name without `.html`, or `home`. */
   active?: string;
   social?: { title: string; description: string; image?: string; type?: string; card?: string };
 }
@@ -52,7 +53,7 @@ const nav = [
       <div class="wrap">
         <a class="brand" href={up || './'}><img src={`${up}assets/logo.svg`} alt="">Typed Graph</a>
         <nav class="nav">
-          <a href={up || './'}>Home</a>
+          <a href={up || './'} class={active === 'home' ? 'active' : undefined}>Home</a>
           {nav.map(([page, label]) => <a href={`${up}${page}.html`} class={page === active ? 'active' : undefined}>{label}</a>)}
           <a href="https://github.com/Volland/typedgraph">GitHub</a>
           <button class="theme-toggle" aria-label="Toggle theme">☾</button>
@@ -66,8 +67,8 @@ const nav = [
   {!bare && (
     <footer>
       <div class="wrap">
-        <span>Typed Graph · MIT · by Volodymyr Pavlyshyn. Not affiliated with Obsidian, LadybugDB, lat.md or Google.</span>
-        <span><a href={`${up}docs.html`}>Docs</a> · <a href={`${up}guides.html`}>Guides</a> · <a href={`${up}blog.html`}>Blog</a> · <a href="https://github.com/Volland/typedgraph">GitHub</a> · <a href="https://bsky.app/profile/typedgraph.org" rel="me">Bluesky</a> · <a href="https://fosstodon.org/@vpavlyshyn" rel="me">Mastodon</a> · <a href={`${up}impressum.html`}>Impressum</a> · <a href={`${up}datenschutz.html`}>Datenschutz</a> · <a href={`${up}agb.html`}>AGB</a></span>
+        <span><slot name="footer">Typed Graph · MIT · by Volodymyr Pavlyshyn. Not affiliated with Obsidian, LadybugDB, lat.md or Google.</slot></span>
+        <span><a href={`${up}docs.html`}>Docs</a> · <a href={`${up}guides.html`}>Guides</a> · <a href={`${up}demo.html`}>Demo</a> · <a href={`${up}install.html`}>Install</a> · <a href={`${up}ontologies.html`}>Ontologies</a> · <a href={`${up}blog.html`}>Blog</a> · <a href="https://github.com/Volland/typedgraph">GitHub</a> · <a href="https://bsky.app/profile/typedgraph.org" rel="me">Bluesky</a> · <a href="https://fosstodon.org/@vpavlyshyn" rel="me">Mastodon</a> · <a href={`${up}impressum.html`}>Impressum</a> · <a href={`${up}datenschutz.html`}>Datenschutz</a> · <a href={`${up}agb.html`}>AGB</a></span>
       </div>
     </footer>
   )}

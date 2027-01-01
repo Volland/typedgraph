@@ -18,19 +18,29 @@ The alternatives were to extend the script that rendered articles, which would h
 
 ## Text lives in Markdown
 
-Articles, guides, legal pages, the documentation and the query cheat sheet are Markdown; pages that are mostly layout, such as the home page, stay HTML in `site/src/pages/`.
+Articles, guides, legal pages, the documentation and the query cheat sheet are Markdown; pages that are mostly layout, such as the home page, are Astro pages in `site/src/pages/`.
 
 - motivated_by:: [[website-build#Astro keeps every address]] {weight: secondary}
 
-`articles/*.md` name their page in frontmatter (`page`, `pageTitle`, `description`, `date`, `guide`, and `related` or `next` for the last line); without `page` an article is not published. They stay in `articles/` so they can be read on GitHub, where they link to each other by file name; `site/markdown.mjs` turns those links into page links and fails the build on one to an unpublished article. The documentation does the same, and links to pages without a Markdown file by their full address, which the build makes relative. Other text pages are in `site/src/content/`. `site/src/content.config.ts` checks the frontmatter, `site/src/pages/[page].astro` makes the pages, and `site/src/layouts/Site.astro` holds the one header and footer they share.
+`articles/*.md` name their page in frontmatter (`page`, `pageTitle`, `description`, `date`, `guide`, and `related` or `next` for the last line); without `page` an article is not published. They stay in `articles/` so they can be read on GitHub, where they link to each other by file name; `site/markdown.mjs` turns those links into page links and fails the build on one to an unpublished article. The documentation does the same, and links to pages without a Markdown file by their full address, which the build makes relative. Other text pages are in `site/src/content/`. `site/src/content.config.ts` checks the frontmatter, `site/src/pages/[page].astro` makes the pages.
 
 Smart punctuation is off, so quotes stay as typed. A heading gets a fixed anchor with `{#anchor}`; otherwise the anchor comes from its text, as on GitHub. GitHub does not know `{#anchor}` and shows it, so only headings whose published anchor differs from their text have one.
+
+## One frame for every page
+
+`site/src/layouts/Site.astro` holds the head, the top navigation and the footer of every page, so a new entry or link is added in one place.
+
+- motivated_by:: [[website-build#Astro keeps every address]] {weight: secondary}
+
+The pages had copies of the header and footer, and the copies had drifted: four footers with different links, and *Teams* unmarked in the navigation. Other layouts build on this one: `Landing.astro` puts sections below a hero, `Text.astro` is a column of text, and `Docs.astro` adds the list of pages. `DemoVideo.astro` holds the markup of the short clips. Only the live demo replaces the first text of the footer, to say that nothing is uploaded.
+
+Astro reads `{` as the start of an expression, so a `<pre>` that shows braces has `is:raw`; without it the build fails or the braces vanish.
 
 ## Missing addresses
 
 GitHub Pages answers every address without a file with `404.html`. `site/src/pages/404.astro` makes it: a full screen in the dark purple of the logo with the docs search and a few links.
 
-- motivated_by:: [[website-constraints#Only static files are served]] {weight: secondary}
+- motivated_by:: [[website-build#One frame for every page]] {weight: secondary}
 
 The website is drawn as a small graph whose nodes are links, and the missing page as a dashed node, as Obsidian shows a link without a note. A script writes the address into the text. The search field is `DocsSearch.astro`, which the documentation pages have too.
 
@@ -116,7 +126,7 @@ Each argument and option of a usage line is a link to its row; `site/src/docs-pa
 
 Shiki, which Astro ships with, colors the code blocks of Markdown pages while the site is built, so readers load no script for it.
 
-`site/highlight.mjs` adds a grammar for what tg writes into Markdown and code comments: edge lines, `[[links]]`, embeds and `graph-query` blocks. It also extends Cypher with note variables, parameters and a few keywords, and colors the query in a `tg cypher "…"` command. Its theme names variables of the style sheet instead of colors, so a block follows the light and the dark theme. The text of a block has the size set on `pre`; the `code` inside inherits it. A fence with `title="People/Alice.md"` shows that example file name on top; in the documentation every block that shows a file has one. Pages written in HTML keep their plain blocks.
+`site/highlight.mjs` adds a grammar for what tg writes into Markdown and code comments: edge lines, `[[links]]`, embeds and `graph-query` blocks. It also extends Cypher with note variables, parameters and a few keywords, and colors the query in a `tg cypher "…"` command. Its theme names variables of the style sheet instead of colors, so a block follows the light and the dark theme. The text of a block has the size set on `pre`; the `code` inside inherits it. A fence with `title="People/Alice.md"` shows that example file name on top; in the documentation every block that shows a file has one. Pages in `site/src/pages/` keep their plain blocks.
 
 `site/public/assets/site.js` adds the button that copies a block, because it does nothing without a script. A block that starts with a `$` prompt is a terminal session: only its commands are copied. Blocks without a language, such as menu paths and the usage of commands, have no button.
 

@@ -32,6 +32,26 @@ beforeAll(() => {
 }, 180_000);
 
 describe('website', () => {
+  // @tg: verifies:: [[openspec:website#One frame for every page#Same frame on every page]]
+  // @lat: [[tests/website#Same frame on every page]]
+  it('has the same navigation and footer on every page, with its own entry marked', () => {
+    const framed = pages.filter((page) => !/^(?:spec|ns|trace)\/|^(?:docs\/index|404)\.html$/.test(page));
+    expect(framed.length).toBeGreaterThan(60);
+    const links = (page: string, part: RegExp) => attributes(part.exec(readPage(page))![0], 'href', 'a').map((href) => target(page, href)?.file ?? href);
+    const nav = /<nav class="nav">[^]*?<\/nav>/;
+    const footer = /<footer>[^]*?<\/footer>/;
+    for (const page of framed) {
+      expect(links(page, nav), page).toEqual(links('index.html', nav));
+      expect(links(page, footer), page).toEqual(links('index.html', footer));
+    }
+    const marked = (page: string) => [...nav.exec(readPage(page))![0].matchAll(/<a [^>]*class="active"[^>]*>/g)].map((m) => target(page, attributes(m[0], 'href', 'a')[0]!)!.file);
+    for (const page of links('index.html', nav).filter((href) => href.endsWith('.html'))) expect(marked(page)).toEqual([page]);
+
+    const sources = join(REPO, 'site/src/pages');
+    expect(filesBelow(sources, '.html')).toEqual([]);
+    for (const file of filesBelow(sources, '.astro')) expect(readFileSync(join(sources, file), 'utf8'), file).not.toMatch(/<head>|<footer>|site-header/);
+  });
+
   // @tg: verifies:: [[openspec:website#Page for missing addresses#Missing address in a folder]]
   // @lat: [[tests/website#Missing address in a folder]]
   it('has a page for missing addresses that works in every folder', async () => {
