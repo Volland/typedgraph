@@ -36,11 +36,15 @@ The system SHALL export a vault subset to a lat-conformant folder, flattening ty
 - **THEN** `lat check` and `tg check` both pass on the output
 
 ### Requirement: Loss report
-The system SHALL report every construct dropped or flattened by export as a count per kind with examples, and SHALL state that round trip is not guaranteed.
+The system SHALL report every construct dropped or flattened by export as a count per kind with examples, and SHALL state that round trip is not guaranteed. `.adoc` notes are not exported, and the report SHALL count them as left out.
 
 #### Scenario: Report shown
 - **WHEN** a subset containing property blocks and embeds is exported
 - **THEN** the report counts each dropped construct by kind
+
+#### Scenario: AsciiDoc notes left out
+- **WHEN** a vault with `a.md` and `book/ch03.adoc` is exported
+- **THEN** only `a.md` is exported and the report lists `book/ch03.adoc` as left out
 
 ### Requirement: Safe export target
 The system SHALL refuse to overwrite a non-empty export target unless `--force` is given. An export target or import destination that is an existing file SHALL be refused with a message that says so, also with `--force`.

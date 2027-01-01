@@ -1,6 +1,6 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@typedgraph/core';
+import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, noteFormat, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@typedgraph/core';
 import { existingDocsDir, isDocsFolder } from '../root.mjs';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, SETUP_GROUP, jsonFlag } from '../cli.mjs';
 import { formatFinding } from '../colors.mjs';
@@ -38,12 +38,13 @@ function verify(out: string): Finding[] {
 
 
 /** Write an OKF v0.2 bundle into `out`, copy embedded attachments, then verify it with the OKF check. */
-// @tg: implements:: [[okf#Export]] {since: "2026-10-06", reviewed: "fp:82cd03d89003"}
+// @tg: implements:: [[okf#Export]] {since: "2026-10-06", reviewed: "fp:d209de3cba1d"}
 // @lat: [[okf#Export]]
-// @tg: implements:: [[openspec:okf-compat#OKF change report]] {reviewed: "fp:82cd03d89003"}
+// @tg: implements:: [[openspec:okf-compat#OKF change report]] {reviewed: "fp:d209de3cba1d"}
 function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
-  const { notes, others } = readOkfNotes(base);
-  if (!notes.length) {
+  const { notes, others } = readOkfNotes(base, { asciidoc: true });
+  const exported = notes.filter((n) => noteFormat(n.path) !== 'adoc').length;
+  if (!exported) {
     ctx.err(`no markdown notes found under ${base}\n`);
     return EXIT_ERROR;
   }
@@ -62,7 +63,7 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
     ctx.out(`${toJson({ out, format: 'okf', files: files.length, attachments: attachments.length, report, errors }, ctx.jsonFormat)}\n`);
     return errors.length ? EXIT_FINDINGS : EXIT_OK;
   }
-  const lines = [`Exported ${notes.length} notes to ${relative(ctx.cwd, out) || '.'} as an OKF v0.2 bundle (${files.length} files${attachments.length ? `, ${attachments.length} attachments` : ''}).`, ''];
+  const lines = [`Exported ${exported} notes to ${relative(ctx.cwd, out) || '.'} as an OKF v0.2 bundle (${files.length} files${attachments.length ? `, ${attachments.length} attachments` : ''}).`, ''];
   lines.push(report.length ? 'Change report:' : 'Change report: nothing was added or changed.');
   for (const e of report) lines.push(`  ${String(e.count).padStart(4)}  ${OKF_CHANGE_DESCRIPTIONS[e.kind]}${e.examples.length ? ` (e.g. ${e.examples.join(', ')})` : ''}`);
   if (errors.length) {
@@ -86,8 +87,8 @@ const EXPORT_FLAGS = flags({
   title: { kind: 'string', placeholder: 'title', description: st`${st.value('okf')}: title of the bundle` },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:0c5eb9a933da"}
-// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:baf9ae8ee56d"}
+// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:10c86af6178c"}
+// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:10c86af6178c"}
 export const exportCmd = command({
   name: 'export',
   group: SETUP_GROUP,
@@ -130,9 +131,10 @@ export const exportCmd = command({
     }
     if (format === 'okf') return exportOkfBundle(ctx, base, out, flags);
     const notes = walkProject(base)
-      .filter((p) => p.endsWith('.md'))
+      .filter((p) => p.endsWith('.md') || noteFormat(p) === 'adoc')
       .map((p) => ({ path: p, text: readFileSync(join(base, p), 'utf8') }));
-    if (!notes.length) {
+    const exported = notes.filter((n) => noteFormat(n.path) !== 'adoc').length;
+    if (!exported) {
       ctx.err(`no markdown notes found under ${base}\n`);
       return EXIT_ERROR;
     }
@@ -147,7 +149,7 @@ export const exportCmd = command({
       ctx.out(`${toJson({ out, files: files.length, report, findings }, ctx.jsonFormat)}\n`);
       return findings.length ? EXIT_FINDINGS : EXIT_OK;
     }
-    const lines = [`Exported ${notes.length} notes to ${relative(ctx.cwd, join(out, 'lat.md')) || 'lat.md'} (${files.length} files).`, ''];
+    const lines = [`Exported ${exported} notes to ${relative(ctx.cwd, join(out, 'lat.md')) || 'lat.md'} (${files.length} files).`, ''];
     lines.push(report.length ? 'Loss report (export is a lossy projection; a round trip is not guaranteed):' : 'Loss report: nothing was dropped or changed.');
     for (const e of report) lines.push(`  ${String(e.count).padStart(4)}  ${LOSS_DESCRIPTIONS[e.kind]}${e.examples.length ? ` (e.g. ${e.examples.join(', ')})` : ''}`);
     if (findings.length) {
