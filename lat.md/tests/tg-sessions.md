@@ -56,6 +56,10 @@ The cache is written only under `.tg/sessions/`, which the generated `.tg/.gitig
 
 An index with `--sessions-dir` adds `sessions/` to `.tg/.gitignore` before it writes the cache, also to an existing file, so `git status` lists no transcript.
 
+## Pruned sessions stay out
+
+A pruned session is left out of later indexes and of the count of transcripts not indexed, its session end hook starts nothing, and only `--session` or `--source` brings it back. The manifest keeps only its key.
+
 ## Capture hooks
 
 At session end the hook starts a detached index of that session and returns at once, printing nothing.
