@@ -510,6 +510,7 @@ h2 {
 .docs-results [role='listbox']:empty + p { padding-bottom: 14px; }
 .docs-nav-toggle { display: none; }
 .docs-pages {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -545,17 +546,22 @@ h2 {
   border-radius: 0;
 }
 .docs-contents { display: none; }
-/* The section being read: a bar on the line that joins the sections. */
-.docs-pages a.section[aria-current] { position: relative; }
-.docs-pages a.section[aria-current]::before {
+/* The section being read: one bar on the line that joins the sections. It slides to the place docs-page.ts gives it. */
+.docs-pages::after {
   content: '';
   position: absolute;
-  left: -3px;
-  top: 6px;
-  bottom: 6px;
+  left: 10px;
+  top: var(--section-top);
+  height: var(--section-height);
   width: 5px;
   border-radius: 2px;
   background: var(--border);
+  opacity: 0;
+  transition: top 0.25s ease, height 0.25s ease, opacity 0.25s ease;
+}
+.docs-pages.in-section::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .docs-pages::after { transition: none; }
 }
 .docs-path {
   font-size: 14px;
