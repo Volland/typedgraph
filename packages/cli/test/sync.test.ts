@@ -113,3 +113,13 @@ it('reads the schema folder the vault config names, unless --schema-folder is gi
   expect((await tg(dir, 'sync', '--schema-folder', 'Types')).out).not.toContain('Acme.md');
   expect(await tg(dir, 'sync', '--schema-folder', '../up')).toMatchObject({ code: 2, out: '', err: expect.stringContaining('--schema-folder must stay inside the project') as string });
 });
+
+// @lat: [[tests/inverse-edges#tg sync with nothing it can apply]]
+// @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Frontmatter end shared with other links]] {level: integration}
+it('does not suggest --write when every pair is skipped', async () => {
+  const dir = folder({ ...VAULT, 'Bo.md': '- worksAt:: [[Acme]] {role: cto}\n', 'Acme.md': '---\nhasEmployee:\n  hasEmployee: ["[[Ada]]", "[[Bo]]"]\n  role: cto\n---\n' });
+  const r = await tg(dir, 'sync', '--frontmatter-edges');
+  expect(r.code).toBe(0);
+  expect(r.out).toMatch(/^skip /);
+  expect(r.out).toContain('\n0 changes in 0 notes.\n');
+});
