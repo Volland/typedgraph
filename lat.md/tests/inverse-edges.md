@@ -101,6 +101,10 @@ With `deletionWinner` set to `declared` or `last-edited`, a lone end that source
 
 `tg inverses`, the command's former name, runs `tg sync` with the same output and exit code, and `tg sync --help` and `tg help inverses` list it on an `Aliases:` line.
 
+## tg sync reads the config's schema folder
+
+`tg sync` finds the inverse names in the `schemaFolder` of the vault's `.tg/config.json`, `--schema-folder` wins over it, and a folder outside the vault is a usage error, exit 2.
+
 ## tg inverses options from the config
 
 `tg inverses` reads frontmatter links as edges when the vault's `.tg/config.json` sets `parser.frontmatterEdges`, and not with `--no-frontmatter-edges`.
