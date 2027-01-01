@@ -108,6 +108,15 @@ describe('update check', () => {
     expect(existsSync(join(dir, 'CLAUDE.md'))).toBe(false);
   });
 
+  // @lat: [[tests/tg-upgrade#Update check#Same options again]]
+  // @tg: verifies:: [[openspec:tg-upgrade#Install with consent#Same options again]] {level: integration}
+  it('passes the newer version negated and list options as they were given', async () => {
+    const dir = project();
+    const update = { latest: '0.26.0', pick: 'update' } as const;
+    expect((await tg(dir, ['upgrade', '--no-color'], update)).execs[1]).toEqual(['tg', 'upgrade', '--no-color', '--no-update-check']);
+    expect((await tg(dir, ['init', '--agent', 'claude,cursor', '--yes=false', '--color'], update)).execs[1]).toEqual(['tg', 'init', '--agent', 'claude,cursor', '--color', '--no-update-check']);
+  });
+
   // @lat: [[tests/tg-upgrade#Update check#Under npx]]
   it('runs the newer version through npx when tg was started by npx', async () => {
     const dir = project();

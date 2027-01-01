@@ -33,13 +33,13 @@ export function isNewer(latest: string, current: string): boolean {
   return false;
 }
 
-/** The command line that runs `name` again with the same arguments and flags. */
-export function argvOf(name: string, args: readonly string[], flags: Map<string, string | true>, extra: string[] = []): string[] {
+/** The command line that runs `name` again with the same arguments and flags, from their parsed values: `--no-color` is a false `color`, and a comma-separated list an array. */
+export function argvOf(name: string, args: readonly string[], flags: ReadonlyMap<string, unknown>, extra: string[] = []): string[] {
   const out = [name, ...args];
   for (const [k, v] of flags) {
     if (k === 'no-update-check') continue;
-    out.push(k.length === 1 ? `-${k}` : `--${k}`);
-    if (v !== true) out.push(v);
+    out.push(v === false ? `--no-${k}` : k.length === 1 ? `-${k}` : `--${k}`);
+    if (typeof v !== 'boolean') out.push(Array.isArray(v) ? v.join(',') : String(v));
   }
   return [...out, ...extra];
 }
@@ -84,7 +84,7 @@ export async function offerUpdate(ctx: Ctx, name: string, args: readonly string[
     const code = await ctx.exec(install, ctx.cwd);
     if (code !== 0) return { latest, relaunched: null, notes: [`${install.join(' ')} exited with ${code}; continuing with tg ${current}.`] };
   }
-  const again = viaNpx ? ['npx', '-y', `${PACKAGE}@${latest}`, ...argvOf(name, args, flags as Map<string, any>, ['--no-update-check'])] : ['tg', ...argvOf(name, args, flags as Map<string, any>, ['--no-update-check'])];
+  const again = viaNpx ? ['npx', '-y', `${PACKAGE}@${latest}`, ...argvOf(name, args, flags as unknown as ReadonlyMap<string, unknown>, ['--no-update-check'])] : ['tg', ...argvOf(name, args, flags as unknown as ReadonlyMap<string, unknown>, ['--no-update-check'])];
   ctx.err(`$ ${again.join(' ')}\n`);
   return { latest, relaunched: await ctx.exec(again, ctx.cwd), notes: [] };
 }
