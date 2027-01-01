@@ -4,11 +4,11 @@ title: "Nutzungsbedingungen"
 description: "Allgemeine Nutzungsbedingungen (AGB) für die Website und die Software Typed Graph."
 lang: de
 noindex: true
-meta: "Stand: 4. Oktober 2026"
-metaBelowTitle: true
 next: "[Impressum](impressum.html) · [Datenschutzerklärung](datenschutz.html)"
 ---
 # Allgemeine Nutzungsbedingungen (AGB)
+
+<p class="meta">Stand: 4. Oktober 2026</p>
 
 <div class="callout" lang="en">
 

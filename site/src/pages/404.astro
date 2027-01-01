@@ -1,6 +1,7 @@
 ---
 // GitHub Pages shows this page at every address without a file.
 // @tg: implements:: [[openspec:website#Page for missing addresses]]
+import Site from '../layouts/Site.astro';
 
 /** The website as a graph; `label` is the distance from the node to its name. */
 const home = { x: 170, y: 156 };
@@ -12,18 +13,7 @@ const pages = [
 ];
 const missing = { x: 306, y: 200 };
 ---
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Page not found — Typed Graph</title>
-  <meta name="description" content="There is no page at this address.">
-  <meta name="robots" content="noindex">
-  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/style.css">
-</head>
-<body>
+<Site title="Page not found — Typed Graph" description="There is no page at this address." noindex bare>
   <main class="missing">
     <div class="wrap">
       <div>
@@ -47,7 +37,7 @@ const missing = { x: 306, y: 200 };
       </svg>
     </div>
   </main>
-  <script is:inline>
+  <script is:inline slot="scripts">
     // Name the address that was asked for.
     (() => {
       let path = location.pathname;
@@ -62,5 +52,4 @@ const missing = { x: 306, y: 200 };
       document.getElementById('address').replaceChildren(code);
     })();
   </script>
-</body>
-</html>
+</Site>

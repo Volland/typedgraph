@@ -4,12 +4,11 @@ title: "Impressum"
 description: "Impressum der Website von Typed Graph."
 lang: de
 noindex: true
-meta: "Legal notice required by German law (§ 5 DDG)."
-metaBelowTitle: true
-metaLang: en
 next: "[Datenschutzerklärung](datenschutz.html) · [Nutzungsbedingungen (AGB)](agb.html)"
 ---
 # Impressum
+
+<p class="meta" lang="en">Legal notice required by German law (§ 5 DDG).</p>
 
 ## Angaben gemäß § 5 DDG
 

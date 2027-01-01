@@ -16,6 +16,16 @@ How typedgraph.org is built from `site/`. What its pages say and where their exa
 
 The alternatives were to extend the script that rendered articles, which would have become a small site generator without layouts or a development server, and Starlight, which brings its own look, addresses and search field.
 
+## Text lives in Markdown
+
+Articles, guides, legal pages and the documentation are Markdown; pages that are mostly layout, such as the home page, stay HTML in `site/src/pages/`.
+
+- motivated_by:: [[website-build#Astro keeps every address]] {weight: secondary}
+
+`articles/*.md` name their page in frontmatter (`page`, `pageTitle`, `description`, `date`, `guide`, and `related` or `next` for the last line); without `page` an article is not published. They stay in `articles/` so they can be read on GitHub, where they link to each other by file name; `site/markdown.mjs` turns those links into page links and fails the build on one to an unpublished article. Other text pages are in `site/src/content/`. `site/src/content.config.ts` checks the frontmatter, `site/src/pages/[page].astro` makes the pages, and `site/src/layouts/Site.astro` holds the one header and footer they share.
+
+Smart punctuation is off, so quotes stay as typed. A heading gets a fixed anchor with `{#anchor}`; otherwise the anchor comes from its text.
+
 ## Missing addresses
 
 GitHub Pages answers every address without a file with `404.html`. `site/src/pages/404.astro` makes it: a full screen in the dark purple of the logo with a few links.
@@ -24,7 +34,7 @@ GitHub Pages answers every address without a file with `404.html`. `site/src/pag
 
 The website is drawn as a small graph whose nodes are links, and the missing page as a dashed node, as Obsidian shows a link without a note. A script writes the address into the text.
 
-The page has neither navigation nor footer, and the same colors in light and dark. The address can be in a folder, such as `docs/edgs.html`, where relative links would lead nowhere, so its links start at `/`. This page alone needs the website to be at the root of its domain.
+The page has neither navigation nor footer, and the same colors in light and dark. The address can be in a folder, such as `docs/edgs.html`, where relative links would lead nowhere. `Site.astro` has the `bare` option for it: only the head and the content, with links that start at `/`. So this page alone needs the website to be at the root of its domain.
 
 ## The website is a workspace package
 

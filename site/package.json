@@ -12,6 +12,7 @@
     "ontologies": "node ../scripts/build-ontologies.mjs"
   },
   "devDependencies": {
+    "@astrojs/markdown-satteri": "^0.5.1",
     "@typedgraph/core": "*",
     "astro": "^7.5.8",
     "cytoscape": "^3.34.3",
