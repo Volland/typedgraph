@@ -266,6 +266,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     const before = await top();
     const lacking = main.getByRole('button', { name: '1 lacking both' });
     await lacking.click();
+    await main.getByText('Click to set filter').waitFor({ state: 'hidden' });
     await page.mouse.move(700, 880);
     await page.waitForTimeout(200);
     expect(await lacking.getAttribute('aria-pressed')).toBe('true');
@@ -386,7 +387,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await page.getByRole('heading', { name: 'Scenarios and their tests' }).waitFor();
   });
 
-  // @tg: verifies:: [[openspec:explorer#Typed parts of a section#Link to an element]]
+  // @tg: verifies:: [[openspec:explorer#Links to elements#Link to an element]]
   // @lat: [[tests/tg-explorer#Pages#Link to an element]]
   it('opens a section at the element a link leads to', async () => {
     const filler = 'Some words.\n\n'.repeat(80);
@@ -397,6 +398,24 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     expect(await rule.getAttribute('class')).toContain('target');
     await rule.and(page.locator(':visible')).waitFor();
     expect(await rule.evaluate((e) => Math.round(e.getBoundingClientRect().top - document.querySelector('main')!.getBoundingClientRect().top))).toBe(16);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Links to elements#Element's own link]]
+  // @lat: [[tests/tg-explorer#Pages#Own link of an element]]
+  it('offers the address of an element', async () => {
+    const page = await openPage(`${await site(makeProject({ 'lat.md/rules.md': '# Rules\n\nRules.\n\n<rule id="lockout">Five tries.</rule>\n' }))}/docs?id=lat.md/rules%23Rules`);
+    const rule = page.getByRole('region', { name: 'Rule lockout' });
+    const own = rule.getByRole('link', { name: /^Link to / });
+    const seen = (): Promise<string> => own.evaluate((e) => getComputedStyle(e).opacity);
+    await page.mouse.move(0, 0);
+    expect(await seen()).toBe('0');
+    await rule.hover();
+    await expect.poll(seen).toBe('1');
+    await own.click();
+    await page.waitForFunction(() => document.querySelector('.target'));
+    expect(new URL(page.url()).href).toContain('lockout');
+    const copy = await openPage(page.url());
+    expect(await copy.getByRole('region', { name: 'Rule lockout' }).getAttribute('class')).toContain('target');
   });
 
   // @lat: [[tests/tg-explorer#Pages#Back in the moment of drawing]]
@@ -452,6 +471,23 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     const title = await second.locator('.hit').innerText();
     await page.keyboard.press('Enter');
     await page.waitForFunction((t) => document.querySelector('main h1')?.textContent === t || document.querySelector('.target h3 a')?.textContent === t, title);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Explorer search#Kind of a hit]]
+  // @lat: [[tests/tg-explorer#Pages#Kind of a hit]]
+  it('names the kind of each hit and hides the key in use', async () => {
+    const page = await openPage(`${await site(makeProject({ 'lat.md/picks.md': '---\ntype: Decision\n---\n# Picks\n\nPicks.\n\n## Log twice\n\nTwice.\n' }))}/docs`);
+    const key = page.locator('.search > kbd');
+    expect(await key.isVisible()).toBe(true);
+    await page.keyboard.press('/');
+    expect(await key.isVisible()).toBe(false);
+    await page.keyboard.type('log');
+    const kinds = page.getByRole('option').locator('.kind');
+    await kinds.first().waitFor();
+    const words = (await kinds.allInnerTexts()).map((w) => w.trim().toLowerCase());
+    expect(words).toEqual(expect.arrayContaining(['decision', 'function']));
+    expect(words).not.toContain('symbol');
+    expect(words).not.toContain('section');
   });
 
   // @tg: verifies:: [[openspec:explorer#Explorer search#Search cleared]]
@@ -518,6 +554,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await heading(copy, 'Check token');
     await copy.getByRole('complementary').getByText('Verifies the scenario Valid token').waitFor();
     expect(await copy.title()).toMatch(/^Check token · tg-/);
+    expect(await (await fetch(base)).text()).toContain('<title>Typed Graph Explorer</title>');
     await page.goBack();
     await side.getByText('Implements this requirement').waitFor();
   });

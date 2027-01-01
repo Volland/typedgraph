@@ -339,6 +339,10 @@ The switch shows the file in a box that starts at the marked requirement while t
 
 A link to an element opens its section at that element, which is marked.
 
+### Own link of an element
+
+Pointing at an element with an `id` shows a link to itself, which puts its address in the browser and opens it again in a new tab.
+
 ### Back in the moment of drawing
 
 Going back while a page is being drawn leaves the view switch acting on the page that is shown, not on the one that was left.
@@ -350,6 +354,10 @@ Choosing a linked word shows its section and uses beside the page, and going bac
 ### Find by name
 
 Slash, a few letters and Enter open a requirement, and the arrow keys choose another hit.
+
+### Kind of a hit
+
+Hits for a function and a decision carry these words, and the key `/` is hidden while the search field has the focus.
 
 ### Search cleared
 

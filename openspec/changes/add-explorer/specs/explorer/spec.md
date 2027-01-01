@@ -94,7 +94,7 @@ The overview SHALL show how many active requirements have linked code and a test
 - **THEN** the totals and the figures per capability equal those computed from `tg trace --json` for active OpenSpec requirements
 
 ### Requirement: Requirements behind a figure
-Resting on a figure of the overview that counts requirements by what they have or lack, or on its part of the bar, SHALL list the requirements behind it until the pointer leaves, with the hint "Click to set filter"; choosing it SHALL keep the list until "Clear filter" or another figure is chosen.
+Resting on a figure of the overview that counts requirements by what they have or lack, or on its part of the bar, SHALL list the requirements behind it until the pointer leaves, with the hint "Click to set filter" while no filter is set; choosing it SHALL keep the list until "Clear filter" or another figure is chosen.
 
 #### Scenario: Part of the bar
 - **WHEN** the reader chooses "58 lacking both", or the part of the bar that stands for it
@@ -113,7 +113,7 @@ The requirements view SHALL list OpenSpec requirements by capability, each marke
 
 #### Scenario: Meaning of a count
 - **WHEN** the reader points at the count of a capability, or moves to its name with the keyboard
-- **THEN** a hint says how many of its requirements are complete and what complete means
+- **THEN** a hint says "7 of 11 requirements are complete (i.e. code is linked, and every scenario has a test)", with the numbers of that capability
 
 #### Scenario: Meaning of a filter
 - **WHEN** the reader rests on the gaps filter, or moves to it with the keyboard
@@ -227,25 +227,32 @@ The explorer SHALL show each section of the project's docs folder, rendered with
 - **THEN** the sentence that holds the link is shown, or for an edge the section's first sentence and the edge in words, with the link's name marked
 
 ### Requirement: Icons by kind
-The explorer SHALL show an icon for the type of a docs section, requirement, capability or change and for the kind of a code symbol, test or file wherever it lists or titles one. The name of the type or kind SHALL stand beside the icon or be its label. All kinds of code symbols SHALL share one icon, and so SHALL the types that the project adds.
+The explorer SHALL show an icon for the type of a docs section, requirement, capability or change and for the kind of a code symbol, test or file wherever it lists or titles one, except for a capability in the list of requirements and above the title on a narrow screen. The name of the type or kind SHALL stand beside the icon or be its label. All kinds of code symbols SHALL share one icon, and so SHALL the types that the project adds.
 
 #### Scenario: Kinds apart
 - **WHEN** a function, a decision and a section of a type of the project's own are listed
 - **THEN** each has another icon, labelled with "Function", "Decision" and the name of the own type
 
 ### Requirement: Typed parts of a section
-The explorer SHALL show an edge line as a row with its relation in words, its target as a link and its properties, and an element that the project's types declare, or that has an `id`, as a part of its own with its name in words. Options of a decision that were not chosen SHALL stand below the heading "Alternatives". Any other HTML SHALL stay text. A link to an element SHALL lead to it, and an element with an `id` SHALL offer a link to itself.
+The explorer SHALL show an edge line as a row with its relation in words, its target as a link and its properties, and an element that the project's types declare, or that has an `id`, as a part of its own with its name in words. Options of a decision that were not chosen SHALL stand below the heading "Alternatives". "Chosen" and "Rejected" SHALL each have an icon beside the word. Any other HTML SHALL stay text.
 
 #### Scenario: Edges and options
 - **WHEN** a decision has two `motivated_by` edges and an `<option id="redis" outcome="rejected">`
 - **THEN** the page lists both reasons as links with their properties, shows the option's text below "Alternatives", "Rejected" and `redis`, and shows no edge syntax or tags
 
+### Requirement: Links to elements
+A link to an element of a section SHALL lead to it. An element with an `id` SHALL offer a link to itself after the `id`, shown while the pointer is on the element or the keyboard on the link, and always on a touch screen. Choosing it SHALL put the element's address in the browser.
+
 #### Scenario: Link to an element
 - **WHEN** a reader follows `[[auth#^lockout]]`
 - **THEN** the page of its section opens at that element, which is marked
 
+#### Scenario: Element's own link
+- **WHEN** the reader points at the option `redis` and chooses the link after its `id`
+- **THEN** the browser's address is that of the option, and opening it elsewhere leads to the option again
+
 ### Requirement: Explorer search
-The explorer SHALL find requirements, scenarios, docs sections, files, symbols and tests by the words in their names, from every page and with the keyboard alone. Hits SHALL stand in the parts Design docs, Requirements, Code and Tests, each with the number found; a part without hits SHALL be left out. The empty field SHALL show the key that leads to it, and a button that clears it in its place once something is typed.
+The explorer SHALL find requirements, scenarios, docs sections, files, symbols and tests by the words in their names, from every page and with the keyboard alone. Hits SHALL stand in the parts Design docs, Requirements, Code and Tests, each with the number found, without empty parts. Each hit SHALL name its own kind. The empty field SHALL show the key that leads to it until it has the focus, and a button that clears it in its place once something is typed.
 
 #### Scenario: Find by name
 - **WHEN** the reader presses `/`, types `trace comm` and presses Enter
@@ -254,6 +261,10 @@ The explorer SHALL find requirements, scenarios, docs sections, files, symbols a
 #### Scenario: Parts of the project
 - **WHEN** a word is in the names of 16 files and symbols and of one test
 - **THEN** Code says that 16 were found and shows the first 10, and the test is in Tests
+
+#### Scenario: Kind of a hit
+- **WHEN** a search finds a function and a decision
+- **THEN** they are marked as "Function" and "Decision", not as a symbol and a section
 
 #### Scenario: Search cleared
 - **WHEN** the reader chooses "Clear search"
@@ -267,7 +278,7 @@ A kind and a colon before the words SHALL limit the search to that kind, in full
 - **THEN** the first two find only functions, and the third also classes, constants and code files
 
 ### Requirement: Link previews
-Resting on a link in the text, lists and panes of a page, or moving to it with the keyboard, SHALL show what it leads to beside it: its type and where it is, the start of its text, and its figures where it has some. It SHALL open and close after a brief wait for the pointer and at once for the keyboard. The preview SHALL NOT cover the link, SHALL open toward the middle of the page from a side pane that leaves room for it, SHALL stay while the pointer is on it, and SHALL close with Esc.
+Resting on a link of a page, or moving to it with the keyboard, SHALL show what it leads to beside it: its type and where it is, the start of its text, and its figures. It SHALL open and close after a brief wait for the pointer and at once for the keyboard. The preview SHALL point at its link without covering it, SHALL open toward the middle of the page from a side pane that leaves room for it, SHALL stay while the pointer is on it, and SHALL close with Esc.
 
 #### Scenario: Resting on a link
 - **WHEN** the reader rests on a link to a requirement without code
@@ -318,7 +329,7 @@ Open pages SHALL show changes to the project's docs, specs and code without a re
 - **THEN** the page's status says "Updating…" until the new content is shown, and then that it is up to date
 
 ### Requirement: Addressable pages
-Every requirement, scenario, section and source location shown SHALL have its own address, built from its `tg` id, that opens the same view again and works with the browser's back button.
+Every requirement, scenario, section and source location shown SHALL have its own address, built from its `tg` id, that opens the same view again and works with the browser's back button. The browser's title SHALL name the shown page and the project, and SHALL be "Typed Graph Explorer" until both are known.
 
 #### Scenario: Shared address
 - **WHEN** the address of a requirement with an open source view is opened in a new tab

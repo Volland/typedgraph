@@ -71,6 +71,7 @@ const anchor = (href: string, inner: string, external = false): string => `<a hr
 // @tg: implements:: [[explorer#Project text never runs]]
 // @lat: [[explorer#Project text never runs]]
 // @tg: implements:: [[openspec:explorer#Typed parts of a section]]
+// @tg: implements:: [[openspec:explorer#Links to elements]] {confidence: partial}
 // @tg: implements:: [[explorer#Typed parts follow the ontology]]
 export function renderMarkdown(text: string, targets: LinkTargets): string {
   const link = (href: string, inner: string): string => {
