@@ -122,7 +122,7 @@ A candidate marked `possible-duplicate` SHALL instead carry a suggested `tg link
 - **THEN** `tg harvest` does not list that candidate
 
 ### Requirement: Harvest never writes docs
-`tg harvest` and `tg_harvest` SHALL NOT modify any file other than `.tg/sessions/harvest.json`. Turning a candidate into intent SHALL go through `tg record` or `tg link`, with their validation, dry run and provenance.
+`tg harvest` and `tg_harvest` SHALL NOT modify any file other than `.tg/sessions/harvest.json`, and `.tg/.gitignore` when it does not ignore that folder yet. Turning a candidate into intent SHALL go through `tg record` or `tg link`, with their validation, dry run and provenance.
 
 #### Scenario: Read-only on docs
 - **WHEN** `tg harvest` runs with candidates

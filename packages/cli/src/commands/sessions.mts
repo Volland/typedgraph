@@ -3,9 +3,9 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { AGENT_IDS, deserializeConfig, serializeConfig, TG_CONFIG_PATH, withConfig, type AgentId } from '@typedgraph/core';
 import { AGENT_GROUP, command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, type Ctx, jsonFlag } from '../cli.mjs';
 import { st } from '../cli/styling.mjs';
-import { resolveSchemaFolder, TG_GITIGNORE } from '../config.mjs';
+import { resolveSchemaFolder } from '../config.mjs';
 import { unifiedDiff } from '../diff.mjs';
-import { indexSessions, mayRead, NOT_ENABLED, pruneSessions, sessionsSettings, type SessionsSettings } from '../sessions-cache.mjs';
+import { indexSessions, mayRead, NOT_ENABLED, pruneSessions, sessionsSettings, withCacheIgnored, type SessionsSettings } from '../sessions-cache.mjs';
 import { listMarkdown, listSessions, searchMarkdown, searchSessions, SessionInputError, sessionsStatus, showAnchor, showMarkdown, statusMarkdown } from '../sessions-view.mjs';
 import sessionSchema from '../../templates/ontology/session-types.md';
 import { withSessionHooks, type Change } from './init.mjs';
@@ -80,11 +80,7 @@ export function planEnable(root: string, opts: { agents?: AgentId[]; ontology?: 
   const current = (raw.sessions && typeof raw.sessions === 'object' ? raw.sessions : {}) as { agents?: AgentId[] };
   const agents = opts.agents ?? current.agents ?? [...AGENT_IDS];
   add(TG_CONFIG_PATH, serializeConfig(withConfig(raw, { sessions: on ? { enabled: true, ...(opts.agents ? { agents } : {}) } : { enabled: false } })));
-  if (on) {
-    const ignore = read(join(root, '.tg/.gitignore'));
-    if (ignore === null) add('.tg/.gitignore', TG_GITIGNORE);
-    else if (!ignore.split('\n').some((l) => l.trim() === 'sessions/' || l.trim() === 'sessions' || l.trim() === '*')) add('.tg/.gitignore', `${ignore.replace(/\n?$/, '\n')}sessions/\n`);
-  }
+  if (on) add('.tg/.gitignore', withCacheIgnored(read(join(root, '.tg/.gitignore'))));
   const claudeSetUp = existsSync(join(root, '.claude')) || existsSync(join(root, 'CLAUDE.md'));
   if (claudeSetUp && (agents.includes('claude') || !on)) {
     add('.claude/settings.json', `${JSON.stringify(withSessionHooks(readJson(join(root, '.claude/settings.json')), 'claude', on && agents.includes('claude')), null, 2)}\n`);
