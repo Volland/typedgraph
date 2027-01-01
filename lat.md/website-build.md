@@ -28,11 +28,11 @@ Smart punctuation is off, so quotes stay as typed. A heading gets a fixed anchor
 
 ## Missing addresses
 
-GitHub Pages answers every address without a file with `404.html`. `site/src/pages/404.astro` makes it: a full screen in the dark purple of the logo with a few links.
+GitHub Pages answers every address without a file with `404.html`. `site/src/pages/404.astro` makes it: a full screen in the dark purple of the logo with the docs search and a few links.
 
 - motivated_by:: [[website-constraints#Only static files are served]] {weight: secondary}
 
-The website is drawn as a small graph whose nodes are links, and the missing page as a dashed node, as Obsidian shows a link without a note. A script writes the address into the text.
+The website is drawn as a small graph whose nodes are links, and the missing page as a dashed node, as Obsidian shows a link without a note. A script writes the address into the text. The search field is `DocsSearch.astro`, which the documentation pages have too.
 
 The page has neither navigation nor footer, and the same colors in light and dark. The address can be in a folder, such as `docs/edgs.html`, where relative links would lead nowhere. `Site.astro` has the `bare` option for it: only the head and the content, with links that start at `/`. So this page alone needs the website to be at the root of its domain.
 
@@ -54,6 +54,17 @@ Links such as `docs.html#roles` are in published READMEs and articles, so the ov
 - motivated_by:: [[website-build#One documentation page per topic]] {weight: secondary}
 
 A server never sees the part after `#`, so only a script can do this. `site/src/former-docs-anchors.json` lists the former anchors. [[site/src/docs.ts#movedSections]] finds the page of each one during the build and fails when a section is gone. Links in this repository point to the new pages directly.
+
+## Search runs in the browser
+
+The docs have their own small search: the build writes the text of every section to `assets/docs-search.json`, and the browser loads it when the field is first used.
+
+- motivated_by:: [[website-constraints#Nothing leaves the reader's browser]] {weight: primary}
+- motivated_by:: [[website-constraints#Only static files are served]] {weight: secondary}
+
+[[site/src/docs-search.ts#search]] keeps the sections that hold every word of the query, in the title, the page or the text. Sections with all words in the title come first, and equal ones keep the order of the docs. `site/src/docs-page.ts` handles the field and the keys.
+
+A hosted service would receive what readers type. Pagefind ranks pages rather than sections and brings a WebAssembly bundle for an amount of text that fits in one file of about 60 KB.
 
 ## The website is a workspace package
 

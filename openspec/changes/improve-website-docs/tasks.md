@@ -26,7 +26,7 @@
 
 ## 6. Search
 
-- [ ] 6.1 Section index, ranking and the search field with keyboard control; `@tg: implements:: [[openspec:website#Documentation search]]`
+- [x] 6.1 Section index, ranking and the search field with keyboard control; `@tg: implements:: [[openspec:website#Documentation search]]`
 
 ## 7. Page contents on phones
 
@@ -34,7 +34,7 @@
 
 ## 8. Missing addresses
 
-- [x] 8.1 Add `404.html`, a page that fills the screen with the colors of the logo, with the website as a small graph; `@tg: implements:: [[openspec:website#Page for missing addresses]]`
+- [x] 8.1 Add `404.html`, a page that fills the screen with the colors of the logo, with the search and the website as a small graph; `@tg: implements:: [[openspec:website#Page for missing addresses]]`
 
 ## 9. Tests and records
 

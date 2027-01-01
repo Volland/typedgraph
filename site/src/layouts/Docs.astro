@@ -2,6 +2,7 @@
 /** A documentation page: the list of pages beside the content. */
 // @tg: implements:: [[openspec:website#Documentation navigation]]
 import { docsGroups, type DocsPage } from '../docs';
+import DocsSearch from './DocsSearch.astro';
 import Site from './Site.astro';
 
 interface Props {
@@ -19,6 +20,7 @@ const current = (here: boolean) => (here ? ({ class: 'current', 'aria-current': 
   <slot name="head" slot="head" />
   <div class="wrap docs">
     <nav class="docs-nav" aria-label="Documentation">
+      <DocsSearch up={up} />
       <button class="docs-nav-toggle" type="button" aria-expanded="false" aria-controls="docs-pages">All pages</button>
       <div id="docs-pages" class="docs-pages">
         {groups.map((group, i) => (

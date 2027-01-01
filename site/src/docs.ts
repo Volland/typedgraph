@@ -28,7 +28,7 @@ async function load() {
           const { Content, headings } = await render(entry);
           const title = headings.find((h) => h.depth === 1)?.text;
           if (!title) throw new Error(`docs/user-guide/${slug}.md has no title`);
-          return { slug, group, title, href: `docs/${slug}.html`, description: entry.data.description, sections: headings.filter((h) => h.depth === 2), anchors: headings.map((h) => h.slug), Content };
+          return { slug, group, title, href: `docs/${slug}.html`, description: entry.data.description, sections: headings.filter((h) => h.depth === 2), anchors: headings.map((h) => h.slug), html: entry.rendered?.html ?? '', Content };
         }),
       ),
     })),

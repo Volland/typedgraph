@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { expect, vi } from 'vitest';
 
 export const REPO = join(__dirname, '../..');
 export const DIST = join(REPO, 'site/dist');
@@ -41,3 +43,31 @@ export function target(from: string, href: string): { file: string; anchor: stri
 }
 
 export const exists = (path: string): boolean => existsSync(join(DIST, path)) && statSync(join(DIST, path)).isFile();
+
+/** A built page with its script running, as in a browser. Records what it requests and which links it opens. `address` is where the page is shown. */
+export function openPage(path: string, address = path) {
+  const { window } = new JSDOM(readPage(path), { url: `https://typedgraph.org/${address}`, runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
+  const requests: string[] = [];
+  const opened: string[] = [];
+  window.fetch = ((url: string) => {
+    requests.push(url);
+    return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(readPage(target(address, url)!.file))) });
+  }) as never;
+  const document = window.document as unknown as Document;
+  document.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest('a');
+    if (!link) return;
+    event.preventDefault();
+    opened.push(link.href);
+  });
+  window.eval(readPage('assets/docs.js'));
+  const press = (key: string, on: Element = document.activeElement ?? document.body) => on.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }) as unknown as Event);
+  const input = document.querySelector<HTMLInputElement>('.docs-search input')!;
+  const results = document.querySelector<HTMLElement>('.docs-results')!;
+  const type = async (query: string) => {
+    input.value = query;
+    input.dispatchEvent(new window.Event('input', { bubbles: true }) as unknown as Event);
+    await vi.waitFor(() => expect(results.hidden).toBe(false));
+  };
+  return { window, document, requests, opened, press, input, results, type, options: () => [...results.querySelectorAll<HTMLAnchorElement>('[role="option"]')] };
+}

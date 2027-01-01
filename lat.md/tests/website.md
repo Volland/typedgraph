@@ -17,7 +17,7 @@ No page loads a script, style sheet, icon, image or video from another origin.
 
 ## Missing address in a folder
 
-Opened as `docs/cli/edgs.html`, `404.html` names that address, and its style, logo and links are files of the website. It has no navigation or footer, and search engines are asked not to list it.
+Opened as `docs/cli/edgs.html`, `404.html` names that address, and its style, logo, links and search results are files of the website. It has no navigation or footer, and search engines are asked not to list it.
 
 ## Article from Markdown
 
@@ -54,3 +54,15 @@ Every link between built pages leads to a file in the build and, with an anchor,
 ## Links from the repository
 
 READMEs, articles, templates and the demo vault name no anchor on `docs.html`, and every anchor they name on a page below `docs/` exists.
+
+## Find a section
+
+A search for `edge` lists the sections with that word in the title first and marks it in every excerpt. In a built page, `/` focuses the field, the arrow keys move, Enter opens the selected section and Esc closes the list.
+
+## No match
+
+A query without results says so and suggests trying a command or a type name.
+
+## Query stays in the browser
+
+Focusing the field and typing two queries makes one request, for the index, which holds neither query.

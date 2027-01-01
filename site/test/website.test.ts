@@ -4,9 +4,10 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { parse } from 'yaml';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { type Hit, search, type Section } from '../src/docs-search';
 import formerAnchors from '../src/former-docs-anchors.json';
 import formerPages from './former-pages.json';
-import { attributes, buildSite, DIST, exists, filesBelow, readPage, REPO, target, textOf } from './built-site';
+import { attributes, buildSite, DIST, exists, filesBelow, openPage, readPage, REPO, target, textOf } from './built-site';
 
 const ARTICLES = join(REPO, 'articles');
 const articles = readdirSync(ARTICLES)
@@ -17,27 +18,30 @@ const articles = readdirSync(ARTICLES)
   });
 
 let pages: string[] = [];
+let sections: Section[] = [];
 
 beforeAll(() => {
   buildSite();
   pages = filesBelow(DIST, '.html');
+  sections = JSON.parse(readPage('assets/docs-search.json')) as Section[];
 }, 180_000);
 
 describe('website', () => {
   // @tg: verifies:: [[openspec:website#Page for missing addresses#Missing address in a folder]]
   // @lat: [[tests/website#Missing address in a folder]]
-  it('has a page for missing addresses that works in every folder', () => {
+  it('has a page for missing addresses that works in every folder', async () => {
     const address = 'docs/cli/edgs.html';
     const html = readPage('404.html');
-    let shown = '';
-    const element = { replaceChildren: (code: { textContent: string }) => (shown = code.textContent) };
-    const script = /<script>([^]*?)<\/script>/.exec(html)![1]!;
-    runInNewContext(script, { location: { pathname: `/${address}` }, document: { createElement: () => ({}), getElementById: () => element } });
-    expect(shown).toBe(`/${address}`);
+    const { window, document, type, options } = openPage('404.html', address);
+    window.eval([...document.querySelectorAll('script:not([src])')].map((script) => script.textContent).join('\n'));
+    expect(textOf(document.querySelector('.missing p')!.innerHTML)).toContain(`no page at /${address}.`);
 
-    const used = [...attributes(html, 'href'), ...attributes(html, 'src')].map((href) => target(address, href)?.file ?? href);
-    expect(used).toEqual(expect.arrayContaining(['index.html', 'docs.html', 'assets/style.css', 'assets/logo.svg']));
+    const used = [...attributes(html, 'href'), ...attributes(html, 'src'), ...attributes(html, 'data-index')].map((href) => target(address, href)?.file ?? href);
+    expect(used).toEqual(expect.arrayContaining(['index.html', 'docs.html', 'assets/style.css', 'assets/logo.svg', 'assets/docs-search.json']));
     expect(used.filter((file) => !exists(file))).toEqual([]);
+    await type('schema');
+    expect(options().length).toBeGreaterThan(0);
+    for (const option of options()) expect(exists(target(address, option.href)!.file), option.href).toBe(true);
 
     expect(html).not.toMatch(/<nav|<footer/);
     expect(html).toContain('<meta name="robots" content="noindex">');
@@ -168,5 +172,67 @@ describe('website', () => {
     expect(files).toContain('README.md');
     const links = files.flatMap((file) => [...readFileSync(join(REPO, file), 'utf8').matchAll(/\b(docs(?:\/[a-z-]+)?\.html)#([\w-]+)/g)].map((m) => ({ file, page: m[1]!, anchor: m[2]! })));
     expect(links.filter(({ page, anchor }) => page === 'docs.html' || !exists(page) || !attributes(readPage(page), 'id').includes(anchor))).toEqual([]);
+  });
+});
+
+const marked = (hit: Hit) => hit.excerpt.filter((piece) => piece.match).map((piece) => piece.text.toLowerCase());
+
+describe('documentation search', () => {
+  // @tg: verifies:: [[openspec:website#Documentation search#Find a section]]
+  // @lat: [[tests/website#Find a section]]
+  it('lists sections with the word in the title first and opens them from the keyboard', async () => {
+    const hits = search(sections, 'edge');
+    const inTitle = hits.map((hit) => hit.title.toLowerCase().includes('edge'));
+    expect(inTitle.slice(0, 3)).toEqual([true, true, true]);
+    expect(inTitle.indexOf(false)).toBeGreaterThan(inTitle.lastIndexOf(true));
+    for (const hit of hits) expect(marked(hit)).toContain('edge');
+
+    const page = openPage('docs/roles.html');
+    page.press('/');
+    expect(page.document.activeElement).toBe(page.input);
+    await page.type('edge');
+    expect(page.options().map((option) => option.querySelector('strong')!.textContent)).toEqual(hits.map((hit) => hit.title));
+    expect(page.options()[0]!.querySelector('mark')!.textContent!.toLowerCase()).toBe('edge');
+    page.press('ArrowDown');
+    page.press('ArrowDown');
+    page.press('ArrowUp');
+    expect(page.options().map((option) => option.getAttribute('aria-selected')).indexOf('true')).toBe(1);
+    page.press('Enter');
+    expect(page.opened).toEqual([`https://typedgraph.org/${hits[1]!.href}`]);
+
+    await page.type('roles');
+    page.press('Escape');
+    expect(page.results.hidden).toBe(true);
+  });
+
+  it('leads to sections that exist and knows every one', () => {
+    for (const { href } of sections) {
+      const to = target('docs.html', href)!;
+      expect(exists(to.file), href).toBe(true);
+      if (to.anchor) expect(attributes(readPage(to.file), 'id')).toContain(to.anchor);
+    }
+    expect(search(sections, 'agents  ROLE')[0]!.title).toBe('Agents behind a role');
+    expect(search(sections, '$activeFile {{').length).toBeGreaterThan(0);
+    expect(search(sections, 'ltrim')[0]!.href).toBe('docs/queries.html#cypher');
+  });
+
+  // @tg: verifies:: [[openspec:website#Documentation search#No match]]
+  // @lat: [[tests/website#No match]]
+  it('says when nothing matches', async () => {
+    const page = openPage('docs.html');
+    await page.type('no such thing anywhere');
+    expect(page.options()).toEqual([]);
+    expect(page.results.textContent!.trim()).toBe('No section matches. Try a command or a type name.');
+  });
+
+  // @tg: verifies:: [[openspec:website#Documentation search#Query stays in the browser]]
+  // @lat: [[tests/website#Query stays in the browser]]
+  it('requests only the index', async () => {
+    const page = openPage('docs/edges.html');
+    expect(page.requests).toEqual([]);
+    page.input.focus();
+    await page.type('secret');
+    await page.type('another');
+    expect(page.requests).toEqual(['https://typedgraph.org/assets/docs-search.json']);
   });
 });
