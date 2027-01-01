@@ -54,10 +54,12 @@ function preview(lens: RoleLens | null, m: FindMatch, label?: string): string {
 
 const quoteBody = (lines: string[]): string => lines.map((l) => (l ? `> ${l}` : '>')).join('\n');
 
-function sectionBody({ project, lens }: Reader, s: Section): string {
-  if (lens) return quoteBody((lens.text(s.id) ?? '(the text of AsciiDoc notes is not shown to roles)').split('\n'));
-  return quoteBody((project.text(s.filePath) ?? '').split('\n').slice(s.startLine - 1, s.endLine));
+/** A section's text as the reader may see it; null for the text of an AsciiDoc note, which roles are not shown. */
+function sectionText({ project, lens }: Reader, s: Section): string | null {
+  return lens ? lens.text(s.id) : (project.text(s.filePath) ?? '').split('\n').slice(s.startLine - 1, s.endLine).join('\n');
 }
+
+const sectionBody = (reader: Reader, s: Section): string => quoteBody((sectionText(reader, s) ?? '(the text of AsciiDoc notes is not shown to roles)').split('\n'));
 
 /** Source lines as the reader may see them: a comment can link to hidden content. */
 const redacted = (lens: RoleLens | null, lines: string[], file: string): string[] => (lens && lines.length ? lens.redact(lines.join('\n'), file).split('\n') : lines);
@@ -198,7 +200,7 @@ function refsOfSection(index: LatIndex, s: Section) {
   return index.refs().filter((r) => r.fromSection === s.id);
 }
 
-// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:d51c1b9a331c"}
+// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:9ab5a22325ad"}
 export const section = command({
   name: 'section',
   summary: 'Show a section with its content, outgoing references and incoming references',
@@ -250,7 +252,7 @@ export const section = command({
       .annotations.flatMap((a) => a.edges.filter((e) => index.resolveRef(e.target).resolved.toLowerCase() === s.id.toLowerCase()).map(() => a));
     const codeLines = codeRefs.flatMap((a) => [`* ${a.file}:${a.line}`, ...around(reader, a.file, a.line)]);
     if (ctx.json) {
-      ctx.out(`${toJson({ id: s.id, file: s.filePath, startLine: s.startLine, endLine: s.endLine, outgoing, referencedBy: mdLines, referencedByCode: codeRefs.map((a) => ({ file: a.file, line: a.line, kind: a.kind })) }, ctx.jsonFormat)}\n`);
+      ctx.out(`${toJson({ id: s.id, file: s.filePath, startLine: s.startLine, endLine: s.endLine, text: sectionText(reader, s)?.trim() ?? null, outgoing, referencedBy: mdLines, referencedByCode: codeRefs.map((a) => ({ file: a.file, line: a.line, kind: a.kind })) }, ctx.jsonFormat)}\n`);
       return EXIT_OK;
     }
     const parts = [`[[${s.id}]] (${loc(s)})`, '', sectionBody(reader, s), ''];
