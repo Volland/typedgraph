@@ -160,6 +160,7 @@ export function readClaudeTranscript(text: string, ctx: ReadContext): ReadResult
   };
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
+    ctx.tick?.();
     const line = lines[i]!;
     if (!line.trim()) continue;
     let r: Record<string, unknown>;

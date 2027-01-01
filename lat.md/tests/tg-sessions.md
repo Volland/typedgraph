@@ -104,6 +104,10 @@ A pruned session is left out of later indexes and of the count of transcripts no
 
 At session end the hook starts a detached index of that session and returns at once, printing nothing.
 
+## Index gives up
+
+`tg sessions index --give-up` stops in the middle of a long transcript: it prints nothing, keeps the shorter sessions, caches nothing of the long one and releases the lock.
+
 ## Gated MCP tools
 
 The session MCP tools are listed only when sessions are enabled, read-only and with output schemas.

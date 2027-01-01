@@ -802,6 +802,8 @@ The graph holds `SessionRef` placeholders unless `--sessions` asks for the cache
 
 The session end hook starts a detached index of that one session and returns at once; session start catches up when the cache is over a day old.
 
+The hooks pass `--give-up 30`. Indexing is synchronous, so no timer can stop it: the readers and the redaction call a `tick` per record, which throws once the deadline has passed.
+
 - motivated_by:: [[session-constraints#Claude Code deletes transcripts after 30 days]] {weight: primary, since: "0.39"}
 
 ## Harvest
