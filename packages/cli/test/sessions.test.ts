@@ -200,6 +200,21 @@ describe('tg sessions', () => {
     expect(found[0].snippet).toContain("don't store tokens on disk");
   });
 
+  // @tg: verifies:: [[openspec:tg-sessions#Sessions commands#Sessions since a date]]
+  // @lat: [[tests/tg-sessions#Sessions since a date]]
+  it('reads --since of list as a date, and refuses one that is not', async () => {
+    const { root, env } = setup({ enabled: true });
+    await tg(root, env, 'sessions', 'index');
+    const since = async (date: string) => JSON.parse((await tg(root, env, '--json', 'sessions', 'list', '--since', date)).out).sessions.map((s: { agent: string }) => s.agent);
+    expect(await since('2026-12-11')).toEqual(['codex']);
+    expect(await since('Dec 11 2026 UTC')).toEqual(['codex']);
+    for (const sub of ['list', 'index']) {
+      const r = await tg(root, env, 'sessions', sub, '--since', 'nonsense');
+      expect(r).toMatchObject({ code: 2, out: '' });
+      expect(r.err).toBe('--since: "nonsense" is not a date; write it as YYYY-MM-DD\n');
+    }
+  });
+
   // @lat: [[tests/cli-core#Output and exit codes#JSON formats]]
   // @tg: verifies:: [[openspec:tg-cli#Output and exit codes#JSON formats]] {level: integration}
   it('lays out the JSON of every sessions command as --json=<format> says', async () => {

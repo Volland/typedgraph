@@ -167,7 +167,7 @@ export interface ListEntry {
 
 export interface ListOptions {
   agent?: AgentId;
-  since?: string;
+  since?: Date;
   file?: string;
 }
 
@@ -175,7 +175,7 @@ export interface ListOptions {
 export function listSessions(root: string, opts: ListOptions = {}): ListEntry[] {
   return anchorSessions(readManifest(root))
     .filter((s) => !opts.agent || s.agent === opts.agent)
-    .filter((s) => !opts.since || s.started >= opts.since)
+    .filter((s) => !opts.since || new Date(s.started) >= opts.since)
     .filter((s) => !opts.file || s.episodes.some((e: Episode) => e.files.includes(opts.file!.replace(/^\.\//, ''))))
     .map((s: ManifestEntry) => ({
       agent: s.agent,
