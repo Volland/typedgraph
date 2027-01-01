@@ -1,8 +1,9 @@
-import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, NodeRef, PathRef, RelRef, resultToJson, type CodeMode, type GraphSession, type GraphView, type QueryResult, type Value } from '@typedgraph/core';
+import { BuiltinEngine, buildLatGraph, CypherError, NodeRef, PathRef, RelRef, resultToJson, type CodeMode, type GraphSession, type GraphView, type QueryResult, type Value } from '@typedgraph/core';
 import { anchorSessions, mayRead, NOT_ENABLED, readManifest, sessionsSettings } from '../sessions-cache.mjs';
 import { parseYaml } from '@typedgraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
+import { resolveAnnotationTarget } from '../intent.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
@@ -144,13 +145,6 @@ export const edges = command({
       }
       throw e;
     }
-    const index = project.index();
-    const specs = project.specIndex();
-    const resolveTarget = (t: string): string => {
-      if (!isSpecTarget(t)) return index.resolveRef(t).resolved;
-      const r = specs?.resolve(t);
-      return r?.kind === 'requirement' ? r.requirement.id : r?.kind === 'scenario' ? r.scenario.id : t;
-    };
     const type = flags.get('type');
     const to = flags.get('to');
     const file = flags.get('file');
@@ -160,7 +154,7 @@ export const edges = command({
         sign: e.sign,
         source: `${a.file}${a.source.kind === 'symbol' ? `#${a.source.symbolPath}` : ''}`,
         line: a.line,
-        target: resolveTarget(e.target),
+        target: resolveAnnotationTarget(project, e.target),
         props: e.props,
         kind: a.kind,
       })),
