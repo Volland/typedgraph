@@ -1,6 +1,7 @@
 import { glob } from 'astro/loaders';
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
+import { ontologyDownloads } from './ontology-downloads';
 
 /** One line of Markdown at the end of the page, for more than a single related page. */
 const closing = { next: z.string().optional() };
@@ -78,4 +79,7 @@ const cheatsheet = defineCollection({
   schema: z.object({ title: z.string(), ...preview }),
 });
 
-export const collections = { articles, pages, docs, cheatsheet };
+/** The downloads on `ontologies.html`. */
+const ontologies = defineCollection({ loader: ontologyDownloads() });
+
+export const collections = { articles, pages, docs, cheatsheet, ontologies };

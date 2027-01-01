@@ -31,6 +31,14 @@ Every article that names a `page` in its frontmatter has that page, with its tit
 
 `blog.html` has one card for each published article that is no guide, with its heading, date, tags and summary, newest first. Every card leads to an existing page.
 
+## Ontology downloads
+
+The build has a zip for each ontology with the shared core and what it builds on, `all.zip` with the examples of every ontology, and each schema note as a file with the bytes of its source.
+
+## Unchanged downloads are kept
+
+After an edit to one ontology, only its zip and those that hold its files are packed again. The download of a removed ontology goes away.
+
 ## Unpublished article
 
 An article without a `page`, such as `articles/intent-graph-not-generated.md`, appears on no page.

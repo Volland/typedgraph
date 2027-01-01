@@ -1,6 +1,6 @@
 // Generate what the website copies as it is from site/public/: the demo bundles and the TGS spec pages. And the help of the tg commands.
 // Astro builds the pages themselves (site/astro.config.mjs); the `build` script runs both, and `dev` runs this before the dev server.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -8,6 +8,9 @@ import { build } from 'esbuild';
 // Paths are relative to the repository root, wherever this is started (npm runs it in site/).
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const absWorkingDir = process.cwd();
+
+// The ontology downloads were generated here before Astro made them (site/src/ontology-downloads.ts); old ones would hide the new ones.
+rmSync('site/public/ontologies', { recursive: true, force: true });
 
 await build({
   absWorkingDir,
