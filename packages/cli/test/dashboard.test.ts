@@ -47,6 +47,18 @@ describe('tg dashboard', () => {
     expect((await tg(dir, 'check')).code).toBe(0);
   });
 
+  // @tg: verifies:: [[openspec:tg-dashboard#Dashboard command#Title of an existing dashboard]]
+  it('says that --title does not rename an existing dashboard', async () => {
+    const dir = project();
+    const file = join(dir, 'lat.md/why.excalidraw.md');
+    await tg(dir, 'dashboard', file, '--query', QUERY, '--title', 'Why', '--write');
+    const other = await tg(dir, 'dashboard', file, '--title', 'Other');
+    expect(other.code).toBe(0);
+    expect(other.out).toContain('up to date');
+    expect(other.err).toContain('this one keeps the heading "Why"');
+    expect((await tg(dir, 'dashboard', file, '--title', 'Why')).err).toBe('');
+  });
+
   // @tg: verifies:: [[openspec:tg-dashboard#Refresh keeps what the user did#A new node appears]]
   it('refreshes with the stored query', async () => {
     const dir = project();

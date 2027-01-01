@@ -682,6 +682,8 @@ Printing the comment for a person to paste, which leaves editors such as Vaultdr
 
 `tg dashboard <file>` draws a query as a drawing, or refreshes one from the query it stores, with no editor involved. It previews first and writes with `--write --base <hash>`.
 
+`--title` is the heading of a new dashboard; on an existing one, whose heading the user may have changed, it only prints a note that the heading stays.
+
 The command leaves alone a file outside the project, a note and a drawing that is not a dashboard. The drawing code is a copy of Vaultdraw's, held to it by a shared fixture, because the editor must still refresh unsaved drawings itself.
 
 - motivated_by:: [[cli#Agent writes]] {weight: secondary, since: "0.47"}
