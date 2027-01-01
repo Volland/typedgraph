@@ -212,6 +212,21 @@ The cache SHALL live in `.tg/sessions/`. It SHALL hold one file of normalized, r
 - **WHEN** `tg sessions index --sessions-dir claude=<dir>` runs in a git repository where sessions are not enabled and no `.tg/.gitignore` exists
 - **THEN** `.tg/.gitignore` lists `sessions/`, and `git status --porcelain -uall` lists no file of `.tg/sessions/`
 
+### Requirement: Pruned sessions stay out
+`tg sessions prune` SHALL record the agent and id of each session it removes in the manifest, and nothing else of them. `tg sessions index` SHALL NOT cache a recorded session again, also when its transcript changed, and SHALL report how many it left out. Only an index that names the session, with `--session <id>` or `--source <path>`, SHALL cache it again and drop the record. The session hooks SHALL NOT bring a recorded session back. `tg sessions status` and `tg check` SHALL NOT report its transcript as not indexed; `tg sessions status` SHALL count the recorded sessions.
+
+#### Scenario: Index after prune
+- **WHEN** a session was pruned, its agent still has the transcript, and `tg sessions index` runs
+- **THEN** the session is not cached, the output counts it as pruned, and `tg sessions status` counts no transcript as not indexed and exits 0
+
+#### Scenario: Hook after prune
+- **WHEN** a pruned session is resumed and ends, and the `SessionEnd` hook runs with its `transcript_path`
+- **THEN** no index is started and the session stays out of the cache
+
+#### Scenario: Asked for by name
+- **WHEN** `tg sessions index --session <id>` or `tg sessions index --source <path>` names a pruned session
+- **THEN** the session is cached again, and later indexes update it like any other
+
 ### Requirement: Incremental index
 `tg sessions index [--agent <id>] [--since <date>] [--session <id>]` SHALL read only transcripts whose size or mtime differs from the manifest, or that are new. It SHALL rewrite a session's cache file only when its turns changed, and it SHALL report the sessions added, updated, unchanged and skipped. A cache written by an older reader version SHALL be rebuilt from its source when the source still exists, and kept as is otherwise. Until then, `tg sessions status` SHALL count it as found but not indexed.
 
@@ -264,7 +279,7 @@ The system SHALL provide these `tg sessions` commands:
 - `show <anchor> [--context <n>] [--json]`: the turns of the anchor, with `n` turns around a single turn (default 2).
 - `search <query> [--limit <n>] [--json]`: a deterministic lexical search over cached turn text. Results give the anchor and a snippet, ranked by term frequency, then recency, then anchor.
 - `status [--json]`: per agent, the sessions, turns, episodes, oldest and newest session, cache size on disk, skipped records by kind, redactions by kind, and transcripts found but not yet indexed.
-- `prune --older-than <days> [--dry-run]`: deletes cached sessions that ended earlier, and lists them.
+- `prune --older-than <days> [--dry-run]`: deletes cached sessions that ended earlier, and lists them. A later index leaves them out.
 
 Each SHALL exit 2 when sessions are not enabled.
 
@@ -378,7 +393,7 @@ Transcript text and cached turns SHALL NOT be sent over the network or written o
 - **THEN** no cached turn is sent to the provider
 
 ### Requirement: Session capture hook
-`tg hook claude SessionEnd` and `tg hook codex SessionEnd` SHALL index the ending session from the hook input's `transcript_path` when sessions are enabled and that path is a transcript of the project. They SHALL otherwise do nothing. Claude Code gives `SessionEnd` hooks 1.5 seconds by default, and the transcript may lag the conversation, so the hook SHALL start a detached `tg sessions index --session <id>` and return within 200 ms, without waiting for it. The detached index SHALL give up silently after 30 seconds. The hook SHALL make no network call, print nothing to the agent and exit 0.
+`tg hook claude SessionEnd` and `tg hook codex SessionEnd` SHALL index the ending session from the hook input's `transcript_path` when sessions are enabled and that path is a transcript of the project whose session was not pruned. They SHALL otherwise do nothing. Claude Code gives `SessionEnd` hooks 1.5 seconds by default, and the transcript may lag the conversation, so the hook SHALL start a detached `tg sessions index --session <id>` and return within 200 ms, without waiting for it. The detached index SHALL give up silently after 30 seconds. The hook SHALL make no network call, print nothing to the agent and exit 0.
 
 #### Scenario: Captured at session end
 - **WHEN** a Claude Code session in a project with sessions enabled ends and the hook runs with its `transcript_path`

@@ -164,6 +164,7 @@ const index = command({
     else {
       ctx.out(`Indexed ${r.added.length} new and ${r.updated.length} changed session${r.added.length + r.updated.length === 1 ? '' : 's'}; ${r.unchanged.length} unchanged.\n`);
       if (r.excluded.length) ctx.out(`Kept out by tg:no-index: ${r.excluded.length}\n`);
+      if (r.pruned.length) ctx.out(`Left out because pruned: ${r.pruned.length} (--session <id> indexes one again)\n`);
       for (const k of r.skipped) ctx.out(`Skipped ${basename(k.source)}: ${k.reason}\n`);
     }
     return EXIT_OK;
