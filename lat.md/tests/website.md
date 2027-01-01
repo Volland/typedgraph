@@ -27,6 +27,10 @@ Opened as `docs/cli/edgs.html`, `404.html` names that address, and its style, lo
 
 Every article that names a `page` in its frontmatter has that page, with its title, description and heading, and its links to other articles lead to pages instead of `.md` files.
 
+## Blog lists every article
+
+`blog.html` has one card for each published article that is no guide, with its heading, date, tags and summary, newest first. Every card leads to an existing page.
+
 ## Unpublished article
 
 An article without a `page`, such as `articles/intent-graph-not-generated.md`, appears on no page.

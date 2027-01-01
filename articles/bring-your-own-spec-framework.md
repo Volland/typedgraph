@@ -3,6 +3,8 @@ page: blog-spec-frameworks
 pageTitle: "Bring Your Own Spec Framework"
 description: "tg now traces Spec Kit, Kiro-style specs, BMAD, Get Shit Done and architecture decision records to code, tests and docs, next to OpenSpec, and tg init picks and installs the framework for you."
 date: "27 October 2026"
+summary: "tg now traces Spec Kit, Kiro-style specs, BMAD, Get Shit Done and ADRs to code and tests, next to OpenSpec. tg init asks which one you use and installs it if you have none."
+tags: [Developers]
 related: {page: spec-frameworks.html, title: "Supported spec frameworks, and how to add yours"}
 ---
 # Bring your own spec framework

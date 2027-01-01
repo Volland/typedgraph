@@ -3,6 +3,9 @@ page: blog-code-ontology
 pageTitle: "Using the Code Ontology"
 description: "One small ontology that tg init installs: how developers, architects, product people and coding agents use it, and how it exports to SHACL."
 date: "6 October 2026"
+summary: "Six intent types and eleven edge types that tg init installs as a note and a TGS schema, and how developers, architects, product people and agents use them."
+tags: [Developers]
+order: 2
 related: {page: blog-typed-graph-for-coders.html, title: "Your codebase has two graphs. You only maintain one."}
 ---
 # One vocabulary for the whole team: using the code ontology

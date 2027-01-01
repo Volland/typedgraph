@@ -3,6 +3,9 @@ page: blog-tg-cli
 pageTitle: "tg: Docs and Code as One Graph"
 description: "tg is a command line for developers: check, search and query a lat.md documentation folder, link code to docs with typed annotations, and give coding agents the result over MCP."
 date: "4 October 2026"
+summary: "A CLI that checks design docs against code, links functions to docs with typed edges, queries both with Cypher and sets up coding agents safely."
+tags: [Developers]
+order: 3
 next: "Next: [tg and lat.md: what is the same, what differs →](blog-tg-vs-lat-md.html)"
 ---
 # tg: your docs and your code as one typed graph

@@ -3,6 +3,9 @@ page: blog-typed-graph-schema
 pageTitle: "Typed Graph Schema"
 description: "Typed Graph Schema (TGS) is an open, hand-editable YAML format for the types of a markdown knowledge graph. It maps to and from W3C SHACL, so an ontology kept in your notes can be exchanged with RDF tools."
 date: "6 October 2026"
+summary: "Typed Graph Schema: types, edge types and templates in plain YAML notes, exported to and imported from W3C SHACL, and published as an open specification with a JSON Schema and conformance examples."
+tags: [Schemas]
+order: 4
 ogDescription: "Typed Graph Schema: schema notes in plain YAML that export to and import from W3C SHACL, published as an open specification with a JSON Schema and conformance examples."
 ---
 # An ontology you can edit by hand, and hand to an RDF tool

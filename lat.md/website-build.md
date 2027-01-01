@@ -12,7 +12,7 @@ How typedgraph.org is built from `site/`. What its pages say and where their exa
 
 - motivated_by:: [[website-constraints#Published links cannot change]] {weight: primary}
 
-`build.format: 'preserve'` in `site/astro.config.mjs` turns `src/pages/install.html` into `install.html`, and lets `docs.html` and `docs/index.html` exist side by side. `site/test/former-pages.json` lists the addresses from before the move.
+`build.format: 'preserve'` in `site/astro.config.mjs` turns `src/pages/install.astro` into `install.html`, and lets `docs.html` and `docs/index.html` exist side by side. `site/test/former-pages.json` lists the addresses from before the move.
 
 The alternatives were to extend the script that rendered articles, which would have become a small site generator without layouts or a development server, and Starlight, which brings its own look, addresses and search field.
 
@@ -22,7 +22,9 @@ Articles, guides, legal pages, the documentation and the query cheat sheet are M
 
 - motivated_by:: [[website-build#Astro keeps every address]] {weight: secondary}
 
-`articles/*.md` name their page in frontmatter (`page`, `pageTitle`, `description`, `date`, `guide`, and `related` or `next` for the last line); without `page` an article is not published. They stay in `articles/` so they can be read on GitHub, where they link to each other by file name; `site/markdown.mjs` turns those links into page links and fails the build on one to an unpublished article. The documentation does the same, and links to pages without a Markdown file by their full address, which the build makes relative. Other text pages are in `site/src/content/`. `site/src/content.config.ts` checks the frontmatter, `site/src/pages/[page].astro` makes the pages.
+`articles/*.md` name their page in frontmatter (`page`, `pageTitle`, `description`, `date`, `guide`, `summary` and `tags` for the blog's list, and `related` or `next` for the last line); without `page` an article is not published. They stay in `articles/` so they can be read on GitHub, where they link to each other by file name; `site/markdown.mjs` turns those links into page links and fails the build on one to an unpublished article. The documentation does the same, and links to pages without a Markdown file by their full address, which the build makes relative. Other text pages are in `site/src/content/`. `site/src/content.config.ts` checks the frontmatter, `site/src/pages/[page].astro` makes the pages.
+
+`site/src/pages/blog.astro` lists the articles newest first, each with its heading, `date`, `tags` and `summary`; `order` sorts those of one day. An article without `summary` or `tags` fails the build, so none is missing from the list. Articles with `guide: true` are on `guides.html` instead and share one entry, which is written in `blog.astro`. A page in `site/src/content/pages/` with a `summary`, such as the example vault, comes last. The shorter cards on the home page and the audience pages are written by hand.
 
 Smart punctuation is off, so quotes stay as typed. A heading gets a fixed anchor with `{#anchor}`; otherwise the anchor comes from its text, as on GitHub. GitHub does not know `{#anchor}` and shows it, so only headings whose published anchor differs from their text have one.
 

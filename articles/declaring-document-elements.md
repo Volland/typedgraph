@@ -3,6 +3,9 @@ page: blog-declaring-elements
 pageTitle: "Declaring Document Elements"
 description: "TGS 0.5 fixes how a type declares the XML blocks inside its documents: YAML declares, XML occurs, attributes have four keys and a reserved id, nested tags have a scope, and every shorthand has one normal form."
 date: "11 November 2026"
+summary: "TGS 0.5 settles how a type declares the blocks inside its documents. YAML declares and XML occurs. Attributes have four keys and a reserved id, nested tags have a scope, counts are per container, and every shorthand has one normal form. With a checklist."
+tags: [Developers, Guide]
+order: 1
 related: {page: blog-explainable-blocks.html, title: "Explainable blocks: an ontology for the inside of your documents"}
 ---
 # Declaring document elements: one shape, one reading

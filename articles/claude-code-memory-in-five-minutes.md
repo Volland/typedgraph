@@ -3,6 +3,9 @@ page: blog-claude-code-memory
 pageTitle: "Give Claude Code a Memory in Five Minutes"
 description: "Install the tg CLI, let tg init wire up Claude Code, write a first typed link, and see what the agent gets: search first, a graph to query and a check it cannot skip."
 date: "7 October 2026"
+summary: "Install the tg CLI, let tg init wire up Claude Code, write a first typed link and see what the agent gets."
+tags: [Tutorial]
+order: 2
 related: {page: agents.html, title: "Typed Graph for agents"}
 ---
 # Give Claude Code a memory in five minutes

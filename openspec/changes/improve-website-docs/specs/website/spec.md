@@ -43,6 +43,13 @@ Articles, guides, legal pages and documentation pages SHALL be written in Markdo
 - **WHEN** an article in `articles/` names no page
 - **THEN** the site has no page for it
 
+### Requirement: Blog list from the articles
+The list on `blog.html` SHALL be made from the articles: each published article that is not a practical guide SHALL have a card with its title, date, tags and summary, newest first. The build SHALL fail when such an article has no summary or no tags.
+
+#### Scenario: Blog lists every article
+- **WHEN** an article in `articles/` names a page and is not a guide
+- **THEN** `blog.html` has a card for it, placed by its date
+
 ### Requirement: Documentation split into pages
 The documentation SHALL consist of an overview at `docs.html` and one page per topic under `docs/`. A large topic MAY have sub-pages in a folder with its name, such as `docs/cli/check.html`. Each section SHALL be on exactly one page and SHALL keep the anchor it had on the single page. `docs/` SHALL lead to the overview.
 
