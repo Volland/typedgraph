@@ -7,7 +7,7 @@ Maps a code or docs change to everything in the typed graph that depends on it, 
 ## Requirements
 
 ### Requirement: Impact command
-The system SHALL provide `tg impact [target ...] [--since <ref>] [--staged] [--tests] [--json]`, where a target is a file path, a folder or `path#symbol`. A folder SHALL mean the annotated code files, lat.md sections and spec requirements below it. It SHALL NOT modify any file, and SHALL exit 0 on success and 2 on a bad target or ref.
+The system SHALL provide `tg impact [target ...] [--since <ref>] [--staged] [--tests] [--json]`, where a target is a file path, a folder, `path#symbol`, a lat.md section (by id, short id or `lat.md/file.md#Heading`) or a spec requirement. A folder SHALL mean the annotated code files, lat.md sections and spec requirements below it. It SHALL NOT modify any file, and SHALL exit 0 on success and 2 on a bad target or ref.
 
 #### Scenario: Unknown ref
 - **WHEN** `tg impact --since no-such-ref` runs
@@ -44,11 +44,15 @@ For each changed or named code symbol the system SHALL report the requirements a
 - **THEN** the impact of `refresh` lists the constraint with `strength: must`
 
 ### Requirement: Intent to code
-For each changed lat.md section or spec requirement the system SHALL report the code that `implements` it and the tests that `verifies` it or its scenarios.
+For each changed or named lat.md section or spec requirement the system SHALL report the code that `implements` it and the tests that `verifies` it or its scenarios.
 
 #### Scenario: Changed docs section
 - **WHEN** `tg impact --since main` runs after the leading paragraph of `lat.md/auth.md#Tokens` changed and two functions carry `@tg: implements:: [[auth#Tokens]]`
 - **THEN** the output lists `auth#Tokens` as changed with both functions as its dependents
+
+#### Scenario: Named section or requirement
+- **WHEN** `tg impact 'lat.md/auth.md#Tokens'` or `tg impact 'auth#Tokens'` runs and two functions implement that section
+- **THEN** the output lists the section with both functions, and a heading that does not exist exits 2
 
 ### Requirement: Changed symbols from a diff
 With `--since <ref>` the system SHALL diff the merge base of `<ref>` and `HEAD` against the working tree, and with `--staged` the index against `HEAD`. It SHALL map each changed hunk to the innermost declaration containing a changed line, follow a renamed file to its new path and report a declaration the change removed as removed. When the project is a subfolder of the git repository, paths SHALL be read relative to the project and changes outside it SHALL be left out.

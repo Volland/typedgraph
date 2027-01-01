@@ -50,13 +50,13 @@ export function impactText(fmt: Formatter<StyleOptions>, r: Impact): string {
   return `${lines.join('\n')}\n`;
 }
 
-// @tg: implements:: [[openspec:tg-impact#Impact command]] {reviewed: "fp:1ccf55c8d381"}
-// @tg: implements:: [[openspec:tg-impact#Stable JSON output]] {reviewed: "fp:1ccf55c8d381"}
+// @tg: implements:: [[openspec:tg-impact#Impact command]] {reviewed: "fp:209dea5d07da"}
+// @tg: implements:: [[openspec:tg-impact#Stable JSON output]] {reviewed: "fp:209dea5d07da"}
 export const impact = command({
   name: 'impact',
   group: TRACEABILITY_GROUP,
   summary: 'Show the requirements, decisions, constraints, tests and docs that code or a diff touches, and the coverage a diff removes',
-  args: [{ name: 'target', kind: 'string', variadic: true, complete: 'file', description: 'a file or path#symbol (a lat.md or spec file means its sections or requirements)' }],
+  args: [{ name: 'target', kind: 'string', variadic: true, complete: ['file', 'section'], description: 'a file or path#symbol (a lat.md or spec file means its sections or requirements)' }],
   flags: {
     json: jsonFlag('pretty'),
     since: { kind: 'string', placeholder: 'ref', description: st`diff the merge base of ${st.placeholder('<ref>')} and HEAD against the working tree` },

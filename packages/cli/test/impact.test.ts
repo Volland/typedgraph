@@ -210,7 +210,8 @@ describe('tg impact', () => {
       for (const t of ['token.ts', './token.ts', '../auth/token.ts', 'src/auth/token.ts']) expect(await impactJson(join(dir, 'src/auth'), t)).toEqual(plain);
       expect((await impactJson(dir, './src/auth/token.ts#Session#refresh')).units.map((u) => u.id)).toEqual(['src/auth/token.ts#Session#refresh']);
       const outside = await tg(join(dir, 'src'), 'impact', '../..');
-      expect([outside.code, outside.err]).toEqual([2, 'file "../.." not found\n']);
+      expect(outside.code).toBe(2);
+      expect(outside.err).toContain('"../.." not found');
     });
   });
 
@@ -248,6 +249,28 @@ describe('tg impact', () => {
       const c = r.changedIntent.find((x) => x.id === 'lat.md/auth#Auth#Tokens')!;
       expect(c.kind).toBe('section');
       expect(c.implementedBy.map((x) => x.symbol)).toEqual(['tokenTtl', 'tokenAge']);
+    });
+  });
+
+  describe('Named section or requirement', () => {
+    // @tg: verifies:: [[openspec:tg-impact#Intent to code#Named section or requirement]]
+    // @lat: [[tests/tg-impact#Intent to code#Named section or requirement]]
+    it('lists the code that points at it, and refuses an unknown one', async () => {
+      const dir = repo();
+      for (const t of ['lat.md/auth.md#Tokens', './lat.md/auth.md#Tokens', 'lat.md/auth#Auth#Tokens', 'auth#Tokens']) {
+        const r = await impactJson(dir, t);
+        expect(r.units).toEqual([]);
+        expect(r.changedIntent.map((c) => [c.id, c.implementedBy.map((x) => x.symbol)])).toEqual([['lat.md/auth#Auth#Tokens', ['tokenTtl', 'tokenAge']]]);
+      }
+      const req = await impactJson(dir, 'openspec:auth#Token expiry');
+      expect(req.changedIntent.map((c) => [c.id, c.kind])).toEqual([['openspec:auth#Token expiry', 'requirement']]);
+      expect(req.tests).toEqual(['test/session.test.ts', 'test/token.test.ts']);
+      expect((await impactJson(dir, 'openspec:auth#Token expiry#Expired token')).tests).toEqual(['test/token.test.ts']);
+      for (const [t, message] of [['lat.md/auth.md#Nope', 'section "Nope" not found in "lat.md/auth.md"'], ['auth#Nope', '"auth#Nope" not found'], ['openspec:auth#Nope', '"openspec:auth#Nope" not found']] as const) {
+        const r = await tg(dir, 'impact', t);
+        expect(r.code).toBe(2);
+        expect(r.err).toContain(message);
+      }
     });
   });
 

@@ -10,7 +10,7 @@ Test specifications for `tg context`, the `tg_context` MCP tool, the Claude Code
 
 ## Context command
 
-A method implementing only a requirement starts with it, an unknown target exits 2, and a file nothing binds prints that no intent binds it.
+A method implementing only a requirement starts with it, a section is found with or without `.md` in its path, an unknown target exits 2, and a file nothing binds prints that no intent binds it.
 
 ## Target paths
 
