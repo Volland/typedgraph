@@ -712,6 +712,14 @@ Neither is a `parser` with an unknown key or a `frontmatterEdges` that is not a 
 
 The `pattern` of `schemaFolder` and `templatesFolder` is `CONFIG_FOLDER_PATTERN` and accepts exactly the values [[packages/core/src/schema/schema.ts#schemaFolderProblem]] accepts, over relative, absolute, root, `..` and padded values.
 
+## Edge listing
+
+What `tg edges` prints and filters, on a project with sections, an element and annotated code.
+
+### Targets by their ids
+
+A short link to a section or a document element is listed with the full id in its written case, as `tg locate` and `tg cypher` name it.
+
 ## Cypher table
 
 `tg cypher` without `--json` prints a node as its id, an edge as its type, sign and properties, a path in arrow form, and the same inside lists and maps.
