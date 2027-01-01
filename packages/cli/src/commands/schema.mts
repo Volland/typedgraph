@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { dirname, join, relative, resolve } from 'node:path';
 import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@typedgraph/core';
 import { exportOwl, importOwl, type OwlImport } from '@typedgraph/core/src/owl.js';
-import { exportShacl, importShacl, planImport, type ExistingNote, type ShaclImport } from '@typedgraph/core/src/shacl.js';
+import { exportShacl, importShacl, planImport, schemaFormats, type ExistingNote, type ShaclImport } from '@typedgraph/core/src/shacl.js';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, type Command, type Ctx, type FlagInfo, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { IMPORT_EXPORT_GROUP } from '../cli/groups.mjs';
@@ -58,10 +58,10 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
 
 // @tg: implements:: [[rdf#Commands]] {since: "2026-10-06", reviewed: "fp:bcb09985668d"}
 // @lat: [[rdf#Commands]]
-// @tg: implements:: [[openspec:shacl-interop#Drop report]] {reviewed: "fp:bcb09985668d"}
-// @tg: implements:: [[owl#Import]] {since: "2026-12-11", reviewed: "fp:bcb09985668d"}
-// @tg: implements:: [[openspec:owl-import#Import OWL into schema notes]] {reviewed: "fp:bcb09985668d"}
-// @tg: implements:: [[openspec:owl-import#Import loss report]] {reviewed: "fp:bcb09985668d"}
+// @tg: implements:: [[openspec:shacl-interop#Drop report]] {reviewed: "fp:0173f52e5a53"}
+// @tg: implements:: [[owl#Import]] {since: "2026-12-11", reviewed: "fp:0173f52e5a53"}
+// @tg: implements:: [[openspec:owl-import#Import OWL into schema notes]] {reviewed: "fp:0173f52e5a53"}
+// @tg: implements:: [[openspec:owl-import#Import loss report]] {reviewed: "fp:0173f52e5a53"}
 function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, flags: ParsedFlags<typeof IMPORT_FLAGS>): number {
   const file = resolve(ctx.cwd, fileArg);
   if (!existsSync(file)) {
@@ -73,13 +73,22 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
     ctx.err(`unknown layout "${layout}"; expected auto, per-type or single\n`);
     return EXIT_ERROR;
   }
-  const format = flags.get('format');
+  const format = flags.get('format') ?? 'shacl';
   let imp: ShaclImport | OwlImport;
+  let found: ReturnType<typeof schemaFormats>;
   try {
     const text = readFileSync(file, 'utf8');
+    found = schemaFormats(text);
     imp = format === 'owl' ? importOwl(text, { base: flags.get('base') }) : importShacl(text, { base: flags.get('base') });
   } catch (e) {
     ctx.err(`cannot read ${relative(ctx.cwd, file)} as Turtle: ${(e as Error).message}\n`);
+    return EXIT_ERROR;
+  }
+  // Each import skips what the other one reads, so a file in the other format would pass as imported with nothing in it.
+  if (!found[format]) {
+    const names = { shacl: 'SHACL shapes', owl: 'OWL ontology' };
+    const other = format === 'owl' ? 'shacl' : 'owl';
+    ctx.err(`${relative(ctx.cwd, file)} has no ${names[format]}${found[other] ? ` but ${other === 'owl' ? 'an ' : ''}${names[other]}; import it with --format ${other}` : '; nothing was imported'}\n`);
     return EXIT_ERROR;
   }
   const plan = planImport(imp, readSchemaNotes(vault, folder), { folder, layout, into: flags.get('into') ?? (format === 'owl' ? 'Ontology' : undefined), force: !!flags.get('force') });
