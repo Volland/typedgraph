@@ -69,6 +69,10 @@ Export, import into an empty vault and export again gives byte-identical Turtle,
 
 With no schema notes export writes nothing and exits 2, also when `--ignore missing-ontology` is given, which export does not accept.
 
+## Import format must match the file
+
+An OWL export without `--format owl`, a SHACL export with it, and Turtle with neither exit 2, name the right format if there is one, and write no note, while a file with both is read in either format.
+
 ## Aliases preserved
 
 A type's aliases are exported as one `tgs:alias` literal each in declaration order, and import writes them back as `aliases`, so the round trip keeps them.

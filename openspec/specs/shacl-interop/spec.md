@@ -83,6 +83,17 @@ The system SHALL import a SHACL Turtle file into the schema folder from the CLI 
 - **WHEN** a file exported from a vault where `Person` and `Company` were declared in `Types/Org.md` is imported into an empty vault with the default layout
 - **THEN** both types are written under `schemas:` in `Types/Org.md`
 
+### Requirement: Import format must match the file
+`tg ontology import` SHALL refuse a Turtle file that holds nothing in the format it was told to read, `shacl` by default, with exit code 2 and no note written. A file holds SHACL when it has a node shape, and OWL when it declares an OWL or RDFS class or property. When the file holds the other format, the message SHALL name the `--format` that reads it. A file that holds both SHALL be read in the chosen format.
+
+#### Scenario: OWL file without the format option
+- **WHEN** the user exports with `--format owl` and runs `tg ontology import ontology.ttl`
+- **THEN** it says that the file has an OWL ontology and to import it with `--format owl`, exits 2 and writes nothing
+
+#### Scenario: SHACL file read as OWL
+- **WHEN** the user imports a SHACL export with `--format owl`
+- **THEN** it says to import it with `--format shacl`, exits 2 and writes nothing
+
 ### Requirement: Reverse mapping
 The system SHALL read a node shape with `sh:targetClass` as a type named by `sh:name` or the class IRI's local name, a property shape with `sh:datatype` or `sh:nodeKind sh:IRI` as a property, a property shape with `sh:class` or `sh:node` as an edge, and a shape constraining `rdf:predicate` with `sh:hasValue` as an edge type, writing a `uri` whenever the IRI differs from the base IRI plus the name.
 
