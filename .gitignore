@@ -4,10 +4,12 @@ dist/
 .omc/
 **/lat.md/.cache/
 .DS_Store
-site/assets/demo.js
-site/spec/
-site/ontologies/
-site/ns/
+site/public/assets/demo.js
+site/public/assets/ontology-map.js
+site/public/spec/
+site/public/ontologies/
+site/public/ns/
+site/.astro/
 example/.obsidian/*
 !example/.obsidian/community-plugins.json
 packages/vscode/dist/
@@ -16,7 +18,6 @@ packages/vscode/*.vsix
 # Rendered articles (quarto); their code samples contain @tg: examples that are not real annotations
 articles/*.html
 articles/*_files/
-site/assets/ontology-map.js
 .gstack/
 
 # Bundled search evaluation

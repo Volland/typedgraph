@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="site/assets/logo.svg" width="128" height="128" alt="Typed Graph logo">
+  <img src="site/public/assets/logo.svg" width="128" height="128" alt="Typed Graph logo">
 </p>
 
 <h1 align="center">Typed Graph</h1>
@@ -22,7 +22,7 @@
   <img alt="Obsidian 1.5+" src="https://img.shields.io/badge/Obsidian-1.5%2B-7c5cff">
 </p>
 
-![Typed Graph rendering a typed, signed graph](site/assets/screenshots/graph.png)
+![Typed Graph rendering a typed, signed graph](site/public/assets/screenshots/graph.png)
 
 ## Why
 
@@ -62,8 +62,8 @@ ORDER BY hours DESC
 
 | | |
 |---|---|
-| ![Table result](site/assets/screenshots/table.png) | ![Variable-length paths](site/assets/screenshots/paths.png) |
-| ![Per-block styling](site/assets/screenshots/styled.png) | ![Dark theme](site/assets/screenshots/graph-dark.png) |
+| ![Table result](site/public/assets/screenshots/table.png) | ![Variable-length paths](site/public/assets/screenshots/paths.png) |
+| ![Per-block styling](site/public/assets/screenshots/styled.png) | ![Dark theme](site/public/assets/screenshots/graph-dark.png) |
 
 *The screenshots come from the [live demo](https://typedgraph.org/demo.html), which runs the plugin's own query engine, schema styling and renderer in your browser.*
 
@@ -190,7 +190,7 @@ The MCP tools are `cypher_query`, `vector_search` and `graphrag_retrieve`, all r
 packages/core     edge parser, graph model, schemas, styles, openCypher engine, embeddings (no Obsidian APIs)
 packages/plugin   the Obsidian plugin
 packages/sidecar  headless REST + MCP service, LadybugDB mirror, vector index, conformance suite
-site/             the website and live demo (GitHub Pages)
+site/             the website and live demo (Astro, GitHub Pages)
 lat.md/           architecture and test specs (lat.md)
 action/check/     the GitHub Action
 openspec/         specs and archived changes (OpenSpec)
@@ -200,7 +200,7 @@ openspec/         specs and archived changes (OpenSpec)
 npm install
 npm run verify                      # typecheck + tests + lat check
 OBSIGRAPH_OUT="<vault>/.obsidian/plugins/typed-graph" npm run build   # build the plugin into a vault
-npm run site:build && npx serve site                                 # preview the website
+npm run site:build && npm run site:preview                             # preview the website
 ```
 
 How to propose a change, what every pull request must pass and how to release: [CONTRIBUTING.md](CONTRIBUTING.md).

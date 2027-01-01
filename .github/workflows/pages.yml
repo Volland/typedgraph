@@ -1,10 +1,11 @@
 name: Website
 
-# Builds the static site in site/ (with the live demo bundle) and publishes it to GitHub Pages.
+# Builds the website in site/ with Astro and publishes it to GitHub Pages.
+# @tg: implements:: [[openspec:website#One build for the website]]
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'spec/**', 'ontologies/**', 'scripts/build-ontologies.mjs', 'packages/**', 'openspec/**', 'docs/adr/**', 'lat.md/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'spec/**', 'articles/**', 'ontologies/**', 'scripts/build-ontologies.mjs', 'package-lock.json', 'packages/**', 'openspec/**', 'docs/adr/**', 'lat.md/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,23 +28,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run site:build
-      - run: node scripts/build-ontologies.mjs
-      - name: Collect the publishable files
-        run: |
-          mkdir _site
-          cp site/*.html _site/
-          cp -r site/assets _site/assets
-          cp -r site/spec _site/spec
-          cp -r site/ns _site/ns
-          cp -r site/ontologies _site/ontologies
-          touch _site/.nojekyll
+        env:
+          ASTRO_TELEMETRY_DISABLED: 1
       - name: Publish the requirement trace under /trace/
         run: |
           npm run build:cli
-          node packages/cli/dist/tg.mjs trace --html _site/trace --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --ref "$GITHUB_SHA" --title "Typed Graph requirement trace"
+          node packages/cli/dist/tg.mjs trace --html site/dist/trace --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --ref "$GITHUB_SHA" --title "Typed Graph requirement trace"
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: site/dist
   deploy:
     needs: build
     runs-on: ubuntu-latest
