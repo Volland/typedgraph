@@ -270,6 +270,10 @@ The topics `tg help <topic>` prints, beyond the help of single commands, as [[cl
 
 `tg help config-file`, `tg help .tg/config.json` and `tg help config.json` describe the config file and list each of its keys with what it means.
 
+### Embeddings topic
+
+`tg help embeddings` and `tg help environment` name each environment variable that sets up embeddings for `tg search`, and `--lexical`, which leaves them out.
+
 ## Option parsing
 
 `parseArgs` and `run()` read options from the declarations of the command that runs, as [[cli#Typed options]] describes; a rejected option stops the run with exit 2.
