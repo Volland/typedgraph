@@ -254,6 +254,37 @@ describe('query cheat sheet', () => {
     await expect(render('Functions {.full-width .half-width}')).rejects.toThrow('"Functions" needs the class');
     await expect(render('Functions {.half-width}')).resolves.toBeDefined();
   });
+
+  // @tg: verifies:: [[openspec:website#Query cheat sheet from Markdown#Colors in running text]]
+  // @lat: [[tests/website#Colors in running text]]
+  it('colors parts of queries in text and tables like in blocks, and leaves paths and names alone', () => {
+    const page = readPage('query-cheatsheet.html');
+    const colors = (html: string) => [...html.matchAll(/<span style="color:var\(--([\w-]+)\)">([^<]*)<\/span>/g)].map((m) => `${textOf(m[2]!).trim()} ${m[1]}`);
+    const blocks = [...page.matchAll(/<pre[^]*?<\/pre>/g)].map((m) => m[0]);
+    const text = page.replace(/<pre[^]*?<\/pre>/g, '');
+    expect(colors(text)).toEqual(expect.arrayContaining(['{{path}} code-name', '{{fm.*}} code-name', '$activeFile code-name', '"Plan.md" code-string', '1200 code-number', 'keys code-link', '-distrusts code-negative', 'WHERE accent']));
+    expect(blocks.flatMap(colors)).toEqual(expect.arrayContaining(['{{path}} code-name', '{{folder}} code-name', '$activeFile code-name']));
+    expect(colors(blocks.find((block) => textOf(block).includes('tg cypher "MATCH (q'))!)).toEqual(expect.arrayContaining(['OPTIONAL accent', 'count code-link']));
+    for (const plain of ['src/auth/token.ts#refresh', 'graph-query', 'adr:0003', 'UserStory']) expect(text).toContain(`<code>${plain}</code>`);
+  });
+
+  // @tg: verifies:: [[openspec:website#Query cheat sheet from Markdown#Columns of code]]
+  // @lat: [[tests/website#Columns of code]]
+  it('marks the table columns that hold only code', () => {
+    const { document } = openPage('query-cheatsheet.html');
+    const marked = [...document.querySelectorAll<HTMLTableElement>('.cheat-card table')].map((table) => {
+      const rows = [...table.tBodies[0]!.rows].map((row) => [...row.cells].map((cell) => cell.className === 'code-only'));
+      expect(new Set(rows.map(String)).size).toBe(1);
+      return [...table.tHead!.rows[0]!.cells].map((cell) => cell.textContent).filter((_, column) => rows[0]![column]);
+    });
+    expect(marked.slice(0, 2)).toEqual([['Variable', 'Becomes'], ['Parameter']]);
+    expect(marked.at(-1)).toEqual(['Label', 'Id looks like']);
+    const names = [...document.querySelectorAll('td.code-only:first-child span[style="color:var(--code-name)"]')].map((span) => span.textContent);
+    expect(names).toEqual(expect.arrayContaining(['{{path}}', '$activeFile', '$<name>', 'Section', 'Requirement', 'Decision', 'CodeSymbol']));
+    const properties = [...document.querySelectorAll('#tg ~ .table-scroll td:nth-child(2) code')].filter((code) => /^\w+$/.test(code.textContent));
+    expect(properties.map((code) => code.textContent)).toEqual(expect.arrayContaining(['section', 'removedBy', 'signature']));
+    for (const code of properties) expect(code.innerHTML).toBe(`<span style="color:var(--code-name)">${code.textContent}</span>`);
+  });
 });
 
 const marked = (hit: Hit) => hit.excerpt.filter((piece) => piece.match).map((piece) => piece.text.toLowerCase());

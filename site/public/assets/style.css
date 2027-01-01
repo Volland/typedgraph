@@ -1133,8 +1133,8 @@ footer .wrap {
 .cheat-card th, .cheat-card td { border: 1px solid var(--border); padding: 6px 9px; text-align: left; vertical-align: top; }
 .cheat-card th { background: var(--bg-soft); }
 .cheat-card td:first-child { white-space: nowrap; }
-.cheat-card h2#tg ~ .table-scroll td:first-child { white-space: normal; width: 28%; }
-.cheat-card h2#tg ~ .table-scroll td:nth-child(2) { width: 44%; }
+.cheat-card td.code-only { background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+.cheat-card td.code-only code { padding: 0; background: none; }
 .cheat-card blockquote { margin: 0; }
 .cheat-card blockquote p { color: var(--muted); font-size: 14px; }
 .cheat-card ul { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }

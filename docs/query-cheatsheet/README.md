@@ -18,6 +18,7 @@ Every `##` section becomes a box. A class on its heading sets the width, next to
 A section without one of the two stops the build. Within a box:
 
 - `###` sections stand side by side, such as the recipes.
+- Code in the text and the tables is colored like a query. Paths and plain names stay as they are.
 - A quote (`>`) is a note in smaller, gray text.
 
 The links at the top of the page are made from the headings of the boxes. Everything after the last `---` stands below the boxes.

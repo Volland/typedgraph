@@ -89,7 +89,7 @@ Every link between pages of the built website SHALL lead to an existing page and
 - **THEN** none of them links to an anchor on `docs.html`
 
 ### Requirement: Query cheat sheet from Markdown
-The query cheat sheet SHALL be made from `docs/query-cheatsheet/cheatsheet.md`. Each second-level section SHALL be a box, and the class `.full-width` or `.half-width` on its heading SHALL decide whether it takes the whole row or half of it. Links at the top SHALL lead to every box.
+The query cheat sheet SHALL be made from `docs/query-cheatsheet/cheatsheet.md`. Each second-level section SHALL be a box, and the class `.full-width` or `.half-width` on its heading SHALL decide whether it takes the whole row or half of it. Links at the top SHALL lead to every box. Parts of queries in its text and tables SHALL have the colors they have in code blocks. A table column that holds only code, or the word "any" before it, SHALL have a background of its own, and plain names in such a first column and in a column headed "Properties" SHALL have the color of names.
 
 #### Scenario: Width from the heading
 - **WHEN** the heading of a section has the class `.half-width`
@@ -98,6 +98,14 @@ The query cheat sheet SHALL be made from `docs/query-cheatsheet/cheatsheet.md`. 
 #### Scenario: Section without a width
 - **WHEN** the heading of a section has neither class, or both
 - **THEN** the build fails and names the section
+
+#### Scenario: Colors in running text
+- **WHEN** the text or a table of the cheat sheet shows a part of a query, such as `{{path}}` or `"Plan.md"`
+- **THEN** it has the same colors as in a `graph-query` block, while paths and names stay plain
+
+#### Scenario: Columns of code
+- **WHEN** every cell of a table column holds only code, such as the variables and what they become, or "any" and code, such as any `$<name>`
+- **THEN** the whole column has a background, and columns with other text have none
 
 ### Requirement: Documentation search
 Every documentation page SHALL offer a search field that lists matching sections while the reader types, each with its title, its page and an excerpt with the match highlighted. Matches in titles SHALL come before matches in the text. The field SHALL be usable with the keyboard alone: `/` focuses it, the arrow keys move, Enter opens and Esc closes. Searching SHALL send nothing the reader types to any server.

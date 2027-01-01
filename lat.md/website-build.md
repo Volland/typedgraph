@@ -58,7 +58,7 @@ Each topic names its overview icon in its frontmatter (`icon: download`). The ic
 
 - motivated_by:: [[website-build#Text lives in Markdown]] {weight: primary}
 
-`cheatSheet` in `site/markdown.mjs` builds the boxes, puts `###` sections side by side, and makes the links at the top from the headings. What follows the last `---` stands below the boxes, and a quote is a note. The build fails on a section without a width, so a new one is not placed by accident. `site/src/pages/query-cheatsheet.astro` is the page around it. The `README.md` beside the text explains this to writers on GitHub, where the classes show as text.
+`cheatSheet` in `site/markdown.mjs` builds the boxes, puts `###` sections side by side, and makes the links at the top from the headings. What follows the last `---` stands below the boxes, and a quote is a note. The build fails on a section without a width, so a new one is not placed by accident. `site/src/pages/query-cheatsheet.astro` is the page around it. Code in its text and tables is colored too, by `inlineCode` in `site/highlight.mjs`, because there it is mostly parts of queries; paths, flags and plain names stay uncolored. A table column with nothing but code, or "any" before it, gets the class `code-only`, and with it a background; plain names in such a first column, like the labels, and under "Properties" have the color of YAML keys. The `README.md` beside the text explains this to writers on GitHub, where the classes show as text.
 
 ## The overview forwards old anchors
 
@@ -116,7 +116,7 @@ Each argument and option of a usage line is a link to its row; `site/src/docs-pa
 
 Shiki, which Astro ships with, colors the code blocks of Markdown pages while the site is built, so readers load no script for it.
 
-`site/highlight.mjs` adds a grammar for what tg writes into Markdown and code comments: edge lines, `[[links]]`, embeds and `graph-query` blocks. Its theme names variables of the style sheet instead of colors, so a block follows the light and the dark theme. The text of a block has the size set on `pre`; the `code` inside inherits it. A fence with `title="People/Alice.md"` shows that example file name on top; in the documentation every block that shows a file has one. Pages written in HTML keep their plain blocks.
+`site/highlight.mjs` adds a grammar for what tg writes into Markdown and code comments: edge lines, `[[links]]`, embeds and `graph-query` blocks. It also extends Cypher with note variables, parameters and a few keywords, and colors the query in a `tg cypher "…"` command. Its theme names variables of the style sheet instead of colors, so a block follows the light and the dark theme. The text of a block has the size set on `pre`; the `code` inside inherits it. A fence with `title="People/Alice.md"` shows that example file name on top; in the documentation every block that shows a file has one. Pages written in HTML keep their plain blocks.
 
 `site/public/assets/site.js` adds the button that copies a block, because it does nothing without a script. A block that starts with a `$` prompt is a terminal session: only its commands are copied. Blocks without a language, such as menu paths and the usage of commands, have no button.
 
