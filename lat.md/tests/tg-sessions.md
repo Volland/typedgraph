@@ -28,6 +28,10 @@ An unknown record type is skipped and counted, never an error.
 
 An episode starts at each user prompt and runs to the turn before the next one.
 
+## Long sessions
+
+Cutting episodes reads each turn a fixed number of times, so the time to index a session grows with its length and not with the square of it.
+
 ## Redaction
 
 A GitHub token in a prompt is replaced by a typed marker before anything is cached.
