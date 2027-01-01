@@ -94,6 +94,13 @@ The system SHALL import a SHACL Turtle file into the schema folder from the CLI 
 - **WHEN** the user imports a SHACL export with `--format owl`
 - **THEN** it says to import it with `--format shacl`, exits 2 and writes nothing
 
+### Requirement: IRI options are absolute IRIs
+`tg ontology export` and `tg ontology import` SHALL refuse a `--base` that is not an absolute IRI, and `tg ontology export --format owl` also such an `--ontology-iri` or `--ontology-version-iri`, with exit code 2, naming the option and writing nothing.
+
+#### Scenario: Invalid base IRI
+- **WHEN** the user runs `tg ontology export shapes.ttl --base "not an iri"`
+- **THEN** it says that `--base` must be an absolute IRI, exits 2 and does not write `shapes.ttl`
+
 ### Requirement: Reverse mapping
 The system SHALL read a node shape with `sh:targetClass` as a type named by `sh:name` or the class IRI's local name, a property shape with `sh:datatype` or `sh:nodeKind sh:IRI` as a property, a property shape with `sh:class` or `sh:node` as an edge, and a shape constraining `rdf:predicate` with `sh:hasValue` as an edge type, writing a `uri` whenever the IRI differs from the base IRI plus the name.
 

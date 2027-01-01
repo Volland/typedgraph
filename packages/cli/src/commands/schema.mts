@@ -12,15 +12,27 @@ import { missingOntology, readSchemaNotes } from '../schema-folder.mjs';
 
 export { readSchemaNotes };
 
+/** An absolute IRI that Turtle can write between angle brackets: a scheme, then none of the characters IRIREF excludes. */
+const ABSOLUTE_IRI = /^[a-z][a-z0-9+.-]*:[^\x00-\x20<>"{}|\\^`]*$/i;
+
+/** Report the first of the given option values that is no absolute IRI; an export with one is a file no parser reads. */
+// @tg: implements:: [[openspec:shacl-interop#IRI options are absolute IRIs]]
+function badIri(ctx: Ctx, options: Record<string, string | undefined>): boolean {
+  const bad = Object.entries(options).find(([, iri]) => iri !== undefined && !ABSOLUTE_IRI.test(iri));
+  if (bad) ctx.err(`--${bad[0]} must be an absolute IRI such as https://example.org/schema#, not "${bad[1]}"\n`);
+  return bad !== undefined;
+}
 
 // @tg: implements:: [[rdf#Commands]] {since: "2026-10-06", reviewed: "fp:d3228066fe49"}
 // @lat: [[rdf#Commands]]
-// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]] {reviewed: "fp:d3228066fe49"}
-// @tg: implements:: [[openspec:owl-export#Export schemas as OWL]] {reviewed: "fp:d3228066fe49"}
-// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:d3228066fe49"}
-// @tg: implements:: [[openspec:tg-cli#Schema folder required]] {reviewed: "fp:d3228066fe49"}
+// @tg: implements:: [[openspec:shacl-interop#Export schemas as SHACL]] {reviewed: "fp:a6156124f027"}
+// @tg: implements:: [[openspec:owl-export#Export schemas as OWL]] {reviewed: "fp:a6156124f027"}
+// @tg: implements:: [[openspec:owl-export#Loss report]] {reviewed: "fp:a6156124f027"}
+// @tg: implements:: [[openspec:tg-cli#Schema folder required]] {reviewed: "fp:a6156124f027"}
 function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
   const format = flags.get('format') ?? 'shacl';
+  const owlIris = format === 'owl' ? { 'ontology-iri': flags.get('ontology-iri'), 'ontology-version-iri': flags.get('ontology-version-iri') } : {};
+  if (badIri(ctx, { base: flags.get('base'), ...owlIris })) return EXIT_ERROR;
   const noOntology = missingOntology(vault, folder);
   if (noOntology) {
     ctx.err(`${noOntology}\n`);
@@ -58,10 +70,10 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
 
 // @tg: implements:: [[rdf#Commands]] {since: "2026-10-06", reviewed: "fp:bcb09985668d"}
 // @lat: [[rdf#Commands]]
-// @tg: implements:: [[openspec:shacl-interop#Drop report]] {reviewed: "fp:2b8a51a5bf07"}
-// @tg: implements:: [[owl#Import]] {since: "2026-12-11", reviewed: "fp:2b8a51a5bf07"}
-// @tg: implements:: [[openspec:owl-import#Import OWL into schema notes]] {reviewed: "fp:2b8a51a5bf07"}
-// @tg: implements:: [[openspec:owl-import#Import loss report]] {reviewed: "fp:2b8a51a5bf07"}
+// @tg: implements:: [[openspec:shacl-interop#Drop report]] {reviewed: "fp:9ada29c503b5"}
+// @tg: implements:: [[owl#Import]] {since: "2026-12-11", reviewed: "fp:9ada29c503b5"}
+// @tg: implements:: [[openspec:owl-import#Import OWL into schema notes]] {reviewed: "fp:9ada29c503b5"}
+// @tg: implements:: [[openspec:owl-import#Import loss report]] {reviewed: "fp:9ada29c503b5"}
 function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, flags: ParsedFlags<typeof IMPORT_FLAGS>): number {
   const file = resolve(ctx.cwd, fileArg);
   if (!existsSync(file)) {
@@ -74,6 +86,7 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
     return EXIT_ERROR;
   }
   const format = flags.get('format') ?? 'shacl';
+  if (badIri(ctx, { base: flags.get('base') })) return EXIT_ERROR;
   // Schema notes lie directly in the schema folder, so the option is a note name, with or without `.md`.
   const into = flags.get('into')?.replace(/\.md$/i, '');
   if (into !== undefined && (!into.trim() || /[\\/]/.test(into))) {
