@@ -31,7 +31,7 @@ jobs:
         run: npm install -g lat.md@0.12.2
       - run: npm run typecheck
       - run: npx vitest run --reporter=dot
-      - run: npm run build
+      - run: npm run build:plugin
       - run: npm run build:cli
       - name: Package the demo vault with the plugin installed
         run: |

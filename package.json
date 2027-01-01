@@ -6,11 +6,11 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build -w @typedgraph/plugin",
     "build:cli": "npm run build -w @typedgraph/cli",
     "build:cli:color-preview": "npm run build:cli && scripts/color-preview/make-fixtures.sh . .color-preview/fixtures && node scripts/color-preview/render.mjs . .color-preview/fixtures .color-preview/tg-colors.html",
     "build:cli:color-schemes": "npm run build:cli && node scripts/color-schemes/generate.mjs . .color-preview/tg-color-schemes.html",
     "build:config-schema": "node scripts/build-config-schema.mjs",
+    "build:build": "npm run build -w @typedgraph/plugin",
     "build:sidecar": "npm run build -w @typedgraph/sidecar",
     "build:site": "node site/build.mjs",
     "build:site:ontologies": "node scripts/build-ontologies.mjs",

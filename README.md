@@ -198,9 +198,9 @@ openspec/         specs and archived changes (OpenSpec)
 
 ```bash
 npm install
-npm run verify                      # typecheck + tests + lat check
-OBSIGRAPH_OUT="<vault>/.obsidian/plugins/typed-graph" npm run build   # build the plugin into a vault
-npm run build:site && npx serve site                                 # preview the website
+npm run verify  # typecheck + tests + lat check
+OBSIGRAPH_OUT="<vault>/.obsidian/plugins/typed-graph" npm run build:plugin  # build the plugin into a vault
+npm run build:site && npx serve site  # preview the website
 ```
 
 How to propose a change, what every pull request must pass and how to release: [CONTRIBUTING.md](CONTRIBUTING.md).
