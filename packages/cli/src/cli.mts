@@ -50,11 +50,11 @@ export const GLOBAL_FLAGS = flags({
 });
 
 /** Run the CLI; returns the exit code and never throws. */
-// @tg: implements:: [[openspec:tg-cli#Output and exit codes]] {reviewed: "fp:91de7c9bab8b"}
+// @tg: implements:: [[openspec:tg-cli#Output and exit codes]] {reviewed: "fp:fb355137880a"}
 export async function run(argv: string[], io: Io): Promise<number> {
   try {
     argv = expandGlobalAlias(argv);
-    const first = argv.findIndex((a) => !a.startsWith('-') && !isFlagValue(argv, a));
+    const first = argv.findIndex((a, i) => !a.startsWith('-') && !isFlagValue(argv, i));
     const top = first === -1 ? undefined : globalRegistry.find(argv[first]);
     const path = top ? selectSubCommands(argv, top) : [];
     // The command that runs, and the depth on the path whose words it takes; its options are the ones parsed.
@@ -261,7 +261,7 @@ function topLevelWords(): Candidate[] {
  */
 // @tg: implements:: [[openspec:tg-cli#Sub-command dispatch]]
 export function expandGlobalAlias(argv: string[]): string[] {
-  const first = argv.findIndex((a) => !a.startsWith('-') && !isFlagValue(argv, a));
+  const first = argv.findIndex((a, i) => !a.startsWith('-') && !isFlagValue(argv, i));
   const path = first === -1 ? undefined : globalRegistry.globalAlias(argv[first]);
   return path ? [...argv.slice(0, first), ...path, ...argv.slice(first + 1)] : argv;
 }
@@ -326,7 +326,6 @@ function treeFlags(cmd: Command): Record<string, FlagInfo> {
 }
 
 // `--dir x check`, `--theme x check`: x is a flag value, not the command.
-function isFlagValue(argv: string[], a: string): boolean {
-  const i = argv.indexOf(a);
+function isFlagValue(argv: string[], i: number): boolean {
   return i > 0 && (argv[i - 1] === '--dir' || argv[i - 1] === '--theme');
 }

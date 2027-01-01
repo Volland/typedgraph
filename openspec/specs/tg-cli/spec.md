@@ -428,6 +428,10 @@ The CLI SHALL select a command's sub-commands from the words that follow it, nes
 - **WHEN** a user runs `tg okf frobnicate`, and `okf` does not run on its own
 - **THEN** the CLI prints the usage line of `okf check` and exits 2
 
+#### Scenario: Option value that repeats a command name
+- **WHEN** `tg --dir check check` runs beside a project folder named `check`
+- **THEN** the first `check` is the value of `--dir`, and `tg check` runs on that folder
+
 #### Scenario: Main command
 - **WHEN** a command declares a main command with an option and another sub-command, and a user runs it without a sub-command, or with an empty word, or asks for its help
 - **THEN** the main command runs, taking the empty word as an argument; its help lists the main command first under the command's own path, then the other sub-command, and shows the main command's option under `Options:`; and declaring a command with both a `run` and sub-commands fails
