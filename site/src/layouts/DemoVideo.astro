@@ -1,0 +1,16 @@
+---
+/** A short clip that plays on its own; site.js shows its poster instead to readers who prefer reduced motion. The caption goes inside. */
+interface Props {
+  /** The file name in site/public/assets/demos/, without its ending. */
+  name: keyof typeof LABELS;
+  style?: string;
+}
+/** What each clip shows, for readers who cannot see it. */
+const LABELS = {
+  'code-annotations': 'Terminal: tg check passes, a Cypher query finds a requirement with no implementation, a typed comment fixes it, and a typo fails the check',
+  zettelkasten: 'A Zettelkasten queried with openCypher: a highlight traced to the literature note and permanent note built from it, then a table of notes, books and writers',
+};
+const { name, style } = Astro.props;
+const file = `assets/demos/${name}`;
+---
+<figure class="demo-video" style={style}><video autoplay loop muted playsinline preload="metadata" poster={`${file}.jpg`} aria-label={LABELS[name]}><source src={`${file}.webm`} type="video/webm"><source src={`${file}.mp4`} type="video/mp4"></video><figcaption><slot /></figcaption></figure>

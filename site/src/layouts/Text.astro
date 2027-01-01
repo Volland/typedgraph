@@ -18,4 +18,5 @@ const inline = (markdown: string) => marked.parseInline(markdown) as string;
     <slot />
     {next && <div class="next" set:html={inline(next)} />}
   </main>
+  <slot name="scripts" slot="scripts" />
 </Site>

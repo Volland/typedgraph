@@ -6,10 +6,11 @@
 
 ## 2. Markdown sources
 
-- [x] 2.1 Shared layout with header, navigation and footer; `@tg: implements:: [[openspec:website#Text pages written in Markdown]]`
+- [x] 2.1 Shared layout with header, navigation and footer; `@tg: implements:: [[openspec:website#One frame for every page]]`
 - [x] 2.2 Articles and guides rendered by Astro from frontmatter; remove `site/build-articles.mjs` and its output
 - [x] 2.3 Convert the blog posts, legal pages and other text pages that exist only as HTML, and `docs.html`, to Markdown with unchanged text
 - [x] 2.4 Fix mistakes in the content found on the way, in separate commits
+- [x] 2.5 Turn the remaining HTML pages into Astro pages in the shared layout, with a layout for pages with a hero
 
 ## 3. Documentation pages
 
