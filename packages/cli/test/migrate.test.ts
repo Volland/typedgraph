@@ -81,6 +81,21 @@ it('changes nothing on a second run, and the migrated project checks clean', asy
   expect((await tg(dir, ['migrate'])).out).toContain('Nothing to migrate');
 });
 
+// @tg: verifies:: [[tests/tg-migrate#Migrate command#Project named with --dir]] {level: unit}
+// @lat: [[tests/tg-migrate#Migrate command#Project named with --dir]]
+// @tg: verifies:: [[openspec:tg-migrate#Migrate command#Project named with --dir]]
+it('migrates the project --dir names, not the one in the current directory', async () => {
+  const here = latProject(BASE);
+  const other = latProject(BASE);
+  const third = latProject(BASE);
+  expect((await tg(here, ['migrate', '--no-setup', '--dir', other])).code).toBe(0);
+  expect(read(other, 'lat.md/glossary.md')).toContain('type: Concept');
+  expect(read(here, 'lat.md/glossary.md')).toBe(BASE['lat.md/glossary.md']);
+  expect((await tg(here, ['migrate', third, '--no-setup', '--dir', here])).code).toBe(0);
+  expect(read(third, 'lat.md/glossary.md')).toContain('type: Concept');
+  expect(read(here, 'lat.md/glossary.md')).toBe(BASE['lat.md/glossary.md']);
+});
+
 // @tg: verifies:: [[tests/tg-migrate#File typing#Decisions typed by name]] {since: "2026-10-14", level: unit}
 // @lat: [[tests/tg-migrate#File typing#Decisions typed by name]]
 // @tg: verifies:: [[openspec:tg-migrate#File typing#Decisions typed by name]]

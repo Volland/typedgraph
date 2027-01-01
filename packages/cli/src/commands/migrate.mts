@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { DEFAULT_SCHEMA_FOLDER, isSpecTarget, LatIndex, parseMarkdown, readSchemaNote, schemaSetFromNotes, splitFrontmatter, type EdgeTypeSchema, type SchemaSet, type Section, type SpecIndex } from '@typedgraph/core';
 import { parse as parseYaml } from 'yaml';
 import { command, EXIT_ERROR, EXIT_OK, register, SETUP_GROUP, type Ctx, toJson, jsonFlag } from '../cli.mjs';
 import { unifiedDiff } from '../diff.mjs';
 import { NoLatDir, Project } from '../project.mjs';
-import { existingDocsDir, type DocsDir } from '../root.mjs';
+import { existingDocsDir, targetFolder, type DocsDir } from '../root.mjs';
 import { AGENTS, detectAgents } from './agents.mjs';
 import { forTemplates, TEMPLATES } from './gen.mjs';
 import { planInit, type Change } from './init.mjs';
@@ -464,16 +464,16 @@ function summary(plan: MigrationPlan): string[] {
   ];
 }
 
-// @tg: implements:: [[openspec:tg-migrate#Migrate command]] {reviewed: "fp:925671e3fb3b"}
-// @tg: implements:: [[openspec:tg-migrate#Migration safety]] {reviewed: "fp:925671e3fb3b"}
-// @tg: implements:: [[openspec:tg-migrate#Migration report]] {reviewed: "fp:925671e3fb3b"}
-// @tg: implements:: [[openspec:tg-migrate#Setup swap]] {reviewed: "fp:925671e3fb3b"}
+// @tg: implements:: [[openspec:tg-migrate#Migrate command]] {reviewed: "fp:a1784c5dba55"}
+// @tg: implements:: [[openspec:tg-migrate#Migration safety]] {reviewed: "fp:fd9b70d0366d"}
+// @tg: implements:: [[openspec:tg-migrate#Migration report]] {reviewed: "fp:fd9b70d0366d"}
+// @tg: implements:: [[openspec:tg-migrate#Setup swap]] {reviewed: "fp:fd9b70d0366d"}
 export const migrate = command({
   name: 'migrate',
   group: SETUP_GROUP,
   summary: 'Migrate a lat.md project to an ontology-aware tg project: type files, turn links into typed edges with metadata, upgrade @lat comments, swap the agent setup',
   seeAlso: [{ type: 'command', target: ['init'] }],
-  args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'project to migrate' }],
+  args: [{ name: 'dir', kind: 'string', complete: 'dir', description: st`project to migrate (default: ${st.flag('--dir')}, else the current directory)` }],
   flags: {
     json: jsonFlag('pretty'),
     'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
@@ -491,7 +491,7 @@ export const migrate = command({
     [EXIT_ERROR]: 'usage error, no docs folder, uncommitted changes, or symlinks that lead outside the project',
   },
   run(ctx: Ctx, args, flags) {
-    const root = resolve(ctx.cwd, args[0] ?? '.');
+    const root = targetFolder(ctx, args[0]);
     if (!existingDocsDir(root)) {
       ctx.err(`${root} has no lat.md/ or tg.md/ docs folder; nothing to migrate. Run tg init to start one.\n`);
       return EXIT_ERROR;
