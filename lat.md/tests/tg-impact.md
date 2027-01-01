@@ -29,6 +29,10 @@ A named method lists the requirement it implements, the scenario with its test, 
 
 Editing a lat.md section's paragraph lists the two functions that implement that section.
 
+### Removed section
+
+Deleting the docs file, only its section or a requirement in a spec lists it as removed with the code still pointing at it; once the annotations are gone too nothing is listed as removed.
+
 ### Named section or requirement
 
 A section named by short id, full id or `lat.md/auth.md#Tokens`, and a requirement or scenario by its spec id, lists the code and tests pointing at it; an unknown heading or id exits 2.

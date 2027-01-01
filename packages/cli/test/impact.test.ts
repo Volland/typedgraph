@@ -252,6 +252,30 @@ describe('tg impact', () => {
     });
   });
 
+  describe('Removed section', () => {
+    // @tg: verifies:: [[openspec:tg-impact#Intent to code#Removed docs section]]
+    // @lat: [[tests/tg-impact#Intent to code#Removed section]]
+    it('lists removed intent that code still points at', async () => {
+      const removed = async (dir: string, ...args: string[]) => (await impactJson(dir, ...args)).changedIntent.filter((c) => c.removed).map((c) => [c.id, c.implementedBy.map((x) => x.symbol)]);
+      const tokens = [['lat.md/auth#Auth#Tokens', ['tokenTtl', 'tokenAge']]];
+      const file = repo();
+      rmSync(join(file, 'lat.md/auth.md'));
+      expect(await removed(file, '--since', 'main')).toEqual(tokens);
+      expect((await tg(file, 'impact', '--since', 'main')).out).toContain('lat.md/auth#Auth#Tokens  removed section');
+      expect(await removed(file, '--staged')).toEqual([]);
+      git(file, 'add', '-A');
+      expect(await removed(file, '--staged')).toEqual(tokens);
+      edit(file, 'src/docs.ts', `// ${TG} implements:: [[auth#Tokens]]\n`, '');
+      edit(file, 'src/docs.ts', `// ${TG} implements:: [[auth#Tokens]]\n`, '');
+      expect(await removed(file, '--since', 'main')).toEqual([]);
+
+      const section = repo();
+      writeFileSync(join(section, 'lat.md/auth.md'), '# Auth\n\nHow sign-in works.\n');
+      edit(section, 'openspec/specs/auth/spec.md', 'Requirement: Token expiry', 'Requirement: Token lifetime');
+      expect(await removed(section, '--since', 'main')).toEqual([...tokens, ['openspec:auth#Token expiry', ['Session#refresh', 'legacyRefresh']]]);
+    });
+  });
+
   describe('Named section or requirement', () => {
     // @tg: verifies:: [[openspec:tg-impact#Intent to code#Named section or requirement]]
     // @lat: [[tests/tg-impact#Intent to code#Named section or requirement]]
