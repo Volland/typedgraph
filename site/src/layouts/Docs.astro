@@ -1,0 +1,43 @@
+---
+/** A documentation page: the list of pages beside the content. */
+// @tg: implements:: [[openspec:website#Documentation navigation]]
+import { docsGroups, type DocsPage } from '../docs';
+import Site from './Site.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  /** The topic page shown; the overview without one. */
+  page?: DocsPage;
+}
+const { title, description, page } = Astro.props;
+const up = page ? '../' : '';
+const groups = await docsGroups;
+const current = (here: boolean) => (here ? ({ class: 'current', 'aria-current': 'page' } as const) : {});
+---
+<Site title={title} description={description} active="docs">
+  <div class="wrap docs">
+    <nav class="docs-nav" aria-label="Documentation">
+      <button class="docs-nav-toggle" type="button" aria-expanded="false" aria-controls="docs-pages">All pages</button>
+      <div id="docs-pages" class="docs-pages">
+        {groups.map((group, i) => (
+          <>
+            <div class="group">{group.title}</div>
+            {i === 0 && <a href={`${up}docs.html`} {...current(!page)}>Overview</a>}
+            {group.pages.map((p) => (
+              <>
+                <a href={up + p.href} {...current(p.slug === page?.slug)}>{p.title}</a>
+                {p.slug === page?.slug && p.sections.map((s) => <a class="section" href={`#${s.slug}`}>{s.text}</a>)}
+              </>
+            ))}
+            {group.links.map((link) => <a href={up + link.href}>{link.title} ↗</a>)}
+          </>
+        ))}
+      </div>
+    </nav>
+    <main class="doc">
+      <slot />
+    </main>
+  </div>
+  <script is:inline src={`${up}assets/docs.js`} slot="scripts"></script>
+</Site>

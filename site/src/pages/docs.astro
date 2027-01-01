@@ -1,53 +1,23 @@
 ---
-import { getEntry, render } from 'astro:content';
-import Site from '../layouts/Site.astro';
+import { docsGroups } from '../docs';
+import Docs from '../layouts/Docs.astro';
 
-const entry = (await getEntry('docs', 'docs'))!;
-const { Content } = await render(entry);
+const groups = await docsGroups;
 ---
-<Site title={entry.data.title} description={entry.data.description} active="docs">
-  <main class="wrap docs">
-    <nav class="toc" aria-label="Contents">
-      <div class="group">Start</div>
-      <a href="#install">Install</a>
-      <a href="#install-vscode">VS Code</a>
-      <a href="#quickstart">Quick start</a>
-      <div class="group">Modelling</div>
-      <a href="#edges">Edges</a>
-      <a href="#nodes">Typed nodes</a>
-      <a href="#schemas">Schema notes</a>
-      <a href="#embeds">Edge embeds</a>
-      <div class="group">Querying</div>
-      <a href="#blocks">Query blocks</a>
-      <a href="#variables">Variables and metadata</a>
-      <a href="#cypher">openCypher subset</a>
-      <a href="#styling">Styling</a>
-      <a href="#graph-view">Graph view</a>
-      <a href="query-cheatsheet.html">Query cheat sheet ↗</a>
-      <div class="group">Sidecar</div>
-      <a href="#sidecar">Running it</a>
-      <a href="#ladybug">Ladybug backend</a>
-      <a href="#vectors">Vector search</a>
-      <a href="#graphrag">GraphRAG</a>
-      <a href="#mcp">MCP for agents</a>
-      <a href="#security">Security</a>
-      <div class="group">CLI (tg)</div>
-      <a href="#cli">Commands</a>
-      <a href="#github-action">GitHub Action</a>
-      <a href="#changes">Changes and review</a>
-      <a href="#roles">Roles</a>
-      <a href="#writes">Agent writes</a>
-      <a href="#dashboards">Dashboards</a>
-      <a href="#annotations">Annotations</a>
-      <a href="#code-layer">Code in the graph</a>
-      <a href="#cli-agents">Agents and hooks</a>
-      <a href="#export">Export and import</a>
-      <div class="group">More</div>
-      <a href="#settings">Settings</a>
-      <a href="#faq">FAQ</a>
-    </nav>
-    <article class="doc">
-      <Content />
-    </article>
-  </main>
-</Site>
+<Docs title="Typed Graph Docs" description="Typed Graph documentation: edge syntax, typed nodes, schema notes, styling, openCypher query blocks, graph view, embeds, the sidecar, LadybugDB backend, vector search, GraphRAG and MCP.">
+  <h1>Documentation</h1>
+  <p class="standfirst">Typed links in plain notes, queries over them, and the tg command line for code and agents.</p>
+  {groups.map((group) => (
+    <>
+      <h2>{group.title}</h2>
+      <div class="docs-topics">
+        {group.pages.map((page) => (
+          <div>
+            <h3><a href={page.href}>{page.title}</a></h3>
+            <p>{page.description}</p>
+          </div>
+        ))}
+      </div>
+    </>
+  ))}
+</Docs>

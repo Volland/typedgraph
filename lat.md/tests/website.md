@@ -26,3 +26,15 @@ Every article that names a `page` in its frontmatter has that page, with its tit
 ## Unpublished article
 
 An article without a `page`, such as `articles/intent-graph-not-generated.md`, appears on no page.
+
+## No section lost
+
+Every anchor in `site/test/former-docs-anchors.json`, the headings of the former single `docs.html`, is on exactly one page below `docs/`.
+
+## Overview lists every page
+
+`docs.html` links every topic page with a description, in the groups of the sidebar, and `docs/` leads to it.
+
+## Current page marked
+
+On `docs/edges.html` the sidebar marks that page alone and lists its sections; the breadcrumb names its group, and the links lead to the pages before and after it.

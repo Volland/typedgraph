@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { parse } from 'yaml';
 import { beforeAll, describe, expect, it } from 'vitest';
+import formerAnchors from './former-docs-anchors.json';
 import formerPages from './former-pages.json';
 import { attributes, buildSite, DIST, exists, filesBelow, readPage, REPO, target, textOf } from './built-site';
 
@@ -81,5 +82,38 @@ describe('website', () => {
     expect(unpublished.map((article) => article.file)).toContain('intent-graph-not-generated.md');
     const headings = pages.flatMap((page) => [...readPage(page).matchAll(/<h1[^>]*>([^]*?)<\/h1>/g)].map((m) => textOf(m[1]!)));
     expect(unpublished.filter((article) => headings.includes(article.heading.replaceAll('`', '')))).toEqual([]);
+  });
+
+  const topics = () => pages.filter((page) => page.startsWith('docs/') && page !== 'docs/index.html');
+
+  // @tg: verifies:: [[openspec:website#Documentation split into pages#No section lost]]
+  // @lat: [[tests/website#No section lost]]
+  it('keeps every section of the former single page on exactly one topic page', () => {
+    const ids = topics().flatMap((page) => attributes(readPage(page), 'id', 'h[1-6]'));
+    expect(formerAnchors.length).toBeGreaterThan(30);
+    expect(formerAnchors.filter((anchor) => ids.filter((id) => id === anchor).length !== 1)).toEqual([]);
+  });
+
+  // @tg: verifies:: [[openspec:website#Documentation split into pages#Overview lists every page]]
+  // @lat: [[tests/website#Overview lists every page]]
+  it('lists every topic page on the overview in the groups of the sidebar', () => {
+    const [sidebar, main] = readPage('docs.html').split('<main') as [string, string];
+    const grouped = (html: string, title: RegExp) => html.split(title).slice(1).map((group) => attributes(group, 'href', 'a').filter((href) => href.startsWith('docs/')));
+    expect(grouped(main, /<h2/)).toEqual(grouped(sidebar, /<div class="group"/));
+    expect(grouped(main, /<h2/).flat().sort()).toEqual(topics().sort());
+    for (const card of main.split('<h3').slice(1)) expect(textOf(/<p>([^]*?)<\/p>/.exec(card)![1]!)).not.toBe('');
+    expect(attributes(readPage('docs/index.html'), 'content', 'meta')).toContain('0; url=../docs.html');
+  });
+
+  // @tg: verifies:: [[openspec:website#Documentation navigation#Current page marked]]
+  // @lat: [[tests/website#Current page marked]]
+  it('marks the current page, lists its sections and links its neighbors', () => {
+    const html = readPage('docs/edges.html');
+    const sidebar = html.slice(html.indexOf('<nav class="docs-nav"'), html.indexOf('<main'));
+    expect([...sidebar.matchAll(/<a [^>]*aria-current="page"[^>]*>([^]*?)<\/a>/g)].map((m) => textOf(m[1]!))).toEqual(['Edges and nodes']);
+    expect(attributes(sidebar, 'href', 'a').filter((href) => href.startsWith('#'))).toEqual(['#edges', '#nodes', '#embeds']);
+    expect(textOf(/<div class="docs-path">([^]*?)<\/div>/.exec(html)![1]!)).toBe('Docs › Modelling');
+    const neighbors = html.slice(html.indexOf('<nav class="docs-neighbors"'));
+    expect(attributes(neighbors, 'href', 'a').slice(0, 2)).toEqual(['../docs/install.html', '../docs/schemas.html']);
   });
 });

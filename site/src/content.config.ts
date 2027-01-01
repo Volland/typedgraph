@@ -47,10 +47,11 @@ const pages = defineCollection({
   }),
 });
 
-/** The documentation. */
+/** The documentation, one file per topic. Order and groups are in docs.ts. The README is for readers on GitHub. */
 const docs = defineCollection({
-  loader: glob({ base: '../docs/user-guide', pattern: 'docs.md' }),
-  schema: z.object({ title: z.string(), description: z.string() }),
+  loader: glob({ base: '../docs/user-guide', pattern: ['*.md', '!README.md'] }),
+  /** Shown on the overview and by search engines. */
+  schema: z.object({ description: z.string() }),
 });
 
 export const collections = { articles, pages, docs };

@@ -349,39 +349,120 @@ h2 {
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr);
   gap: 40px;
-  padding: 36px 0 70px;
+  padding-top: 36px;
+  padding-bottom: 70px;
 }
-.toc {
+.docs-nav {
   position: sticky;
-  top: 80px;
+  top: 61px;
   align-self: start;
+  max-height: calc(100vh - 61px);
+  overflow-y: auto;
+  margin: -12px -8px 0;
+  padding: 12px 8px 24px;
   font-size: 14px;
 }
-.toc a {
-  display: block;
-  color: var(--muted);
-  padding: 4px 0;
-}
-.toc a:hover {
-  color: var(--text);
-}
-.toc .group {
+.docs-nav-toggle { display: none; }
+.docs-pages .group {
+  margin: 16px 0 4px;
+  font-size: 13px;
   font-weight: 700;
+}
+.docs-pages .group:first-child { margin-top: 0; }
+.docs-pages a {
+  display: block;
+  padding: 5px 10px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.docs-pages a:hover {
   color: var(--text);
-  margin: 14px 0 4px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  text-decoration: none;
+}
+.docs-pages a.current {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.docs-pages a.section {
+  margin-left: 12px;
+  padding: 3px 10px;
+  font-size: 13px;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+}
+.docs-path {
+  font-size: 14px;
+  color: var(--muted);
+}
+.doc h1 {
+  font-size: 38px;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  margin: 4px 0 12px;
+}
+.doc .standfirst {
+  font-size: 18px;
+  color: var(--muted);
+  margin: 0 0 24px;
+  max-width: 44em;
 }
 .doc h2 {
-  margin-top: 48px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
+  font-size: 26px;
+  margin: 36px 0 8px;
 }
-.doc h2:first-child {
-  margin-top: 0;
-  border-top: none;
+.doc h1, .doc h2, .doc h3 { scroll-margin-top: 80px; }
+.docs-topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 32px 48px;
+  margin: 20px 0 52px;
 }
+.doc .docs-topics h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.docs-topics h3 a {
+  color: var(--text);
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 1px;
+}
+.docs-topics h3 a:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+.docs-topics p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  max-width: 22em;
+}
+.docs-neighbors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 44px;
+}
+.docs-neighbors a {
+  flex: 1 1 220px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 14px;
+  padding: 12px 18px;
+  font-weight: 600;
+}
+.docs-neighbors a:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.docs-neighbors small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.docs-neighbors .next-page { text-align: right; }
 .doc h3 {
   margin-top: 28px;
 }
@@ -631,9 +712,33 @@ footer .wrap {
     max-width: 200px;
     order: -1;
   }
-  .toc {
-    position: static;
+  .docs {
+    gap: 20px;
+    padding-top: 16px;
   }
+  .docs-nav {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+  .docs-nav-toggle {
+    display: block;
+    width: 100%;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
+    font: 600 16px/44px var(--sans);
+    text-align: left;
+    cursor: pointer;
+  }
+  .docs-nav-toggle::before { content: '▸ '; }
+  .docs-nav-toggle[aria-expanded='true']::before { content: '▾ '; }
+  .docs-pages { padding: 12px 4px 0; }
+  .docs-nav-toggle[aria-expanded='false'] + .docs-pages { display: none; }
   .site-header .wrap {
     height: auto;
     flex-wrap: wrap;
@@ -796,6 +901,12 @@ footer .wrap {
 }
 @media (max-width: 620px) {
   .clusters { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Without scripts nothing can unfold the list of pages, so it stays open. */
+@media (max-width: 860px) and (scripting: none) {
+  .docs-nav-toggle { display: none; }
+  .docs-nav-toggle[aria-expanded='false'] + .docs-pages { display: block; }
 }
 
 /* The page for missing addresses fills the screen with the colors of the logo, the same in light and dark. */
