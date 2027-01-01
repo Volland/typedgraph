@@ -1,12 +1,14 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 import { expect, it } from 'vitest';
 import { command, flags, formatFlag, jsonFlag, outputFormat, register, run, toJson, type Command, type Io } from '../src/cli.mjs';
 import { parseArgs, type ArgInfo, type ParsedFlags } from '../src/cli/args.mjs';
 import { findRoot } from '../src/root.mjs';
 import { globalRegistry } from '../src/cli/registry.mjs';
 import { help } from '../src/commands/help.mjs';
+import { allowClosedPipe } from '../src/closed-pipe.mjs';
 import '../src/commands/index.mjs';
 
 function project(): string {
@@ -598,6 +600,16 @@ const parsing = command({
 });
 const bare = command({ name: 'bare', summary: 'declares no arguments or options', noProject: true, run: () => 0 });
 register(parsing, bare);
+
+// @lat: [[tests/cli-core#Output and exit codes#Reader that stops early]]
+// @tg: verifies:: [[openspec:tg-cli#Output and exit codes#Reader that stops early]] {level: unit}
+it('ignores a closed pipe on an output stream, and throws any other write error', () => {
+  const stream = new PassThrough();
+  allowClosedPipe(stream);
+  const failure = (code: string) => Object.assign(new Error(`write ${code}`), { code });
+  expect(() => stream.emit('error', failure('EPIPE'))).not.toThrow();
+  expect(() => stream.emit('error', failure('ENOSPC'))).toThrow('write ENOSPC');
+});
 
 async function parse(...argv: string[]): Promise<{ code: number; got?: { args: string[]; flags: Record<string, unknown> }; err: string }> {
   const h = io(project());
