@@ -137,6 +137,18 @@ describe('tg record and tg link', () => {
       await clean(dir);
     });
 
+    // @tg: verifies:: [[openspec:tg-write#Section placement#File given by its absolute path]]
+    it('takes --file as an absolute path', async () => {
+      const dir = project();
+      const { code, r } = await json(dir, ...RECORD, '--file', join(dir, 'lat.md/decisions.md'), '--write');
+      expect(code).toBe(0);
+      expect(r.files.map((f) => [f.path, f.created])).toEqual([['lat.md/decisions.md', false]]);
+      expect(read(dir, 'lat.md/decisions.md')).toContain('## Cache tokens in memory');
+      const outside = await tg(dir, ...RECORD, '--file', join(dir, '../decisions.md'));
+      expect(outside.code).toBe(2);
+      expect(outside.err).toContain('writes are limited to the docs folder');
+    });
+
     it('names the plural file of a type', async () => {
       const { pluralFileStem } = await import('@typedgraph/core');
       expect(['Decision', 'Policy', 'Day', 'Process', 'Box', 'Batch'].map(pluralFileStem)).toEqual(['decisions', 'policies', 'days', 'processes', 'boxes', 'batches']);

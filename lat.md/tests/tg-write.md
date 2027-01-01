@@ -16,6 +16,8 @@ A recorded decision ends its file with the summary, the edge and the template's 
 
 Two files of the type need `--file`; a type without a file gets `<docs>/<plural>.md` with its frontmatter and title; plurals follow the y, s, x, ch and sh rules.
 
+An absolute `--file` names the same file as its path from the project root, and one outside the docs folder exits 2.
+
 ## Link command
 
 An edge goes after the leading paragraph, a second one after the first, a negative edge stays outside an element, and the same edge again is a no-op that writes nothing.
