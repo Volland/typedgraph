@@ -49,6 +49,13 @@ it('lists incoming references and the referencing code under a section', async (
   expect(r.out).toContain('src/auth.ts:1');
 });
 
+// @lat: [[tests/tg-check#Locate and section#Text in the JSON]]
+// @tg: verifies:: [[openspec:tg-check#Locate and section#Text in the JSON]] {level: integration}
+it('section --json holds the text of the section, as it does for a requirement', async () => {
+  const r = JSON.parse((await tg(SEEDED, 'section', '--json', 'login#Checks token')).out) as { text: string };
+  expect(r.text).toBe('## Checks token\n\nCovered by a code reference.');
+});
+
 // @lat: [[tests/tg-check#Locate and section#Word inside a name]]
 // @tg: verifies:: [[openspec:tg-check#Locate and section#Word inside a name]] {level: integration}
 it('locate does not claim to have searched inside names and points to tg search', async () => {
