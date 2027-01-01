@@ -116,11 +116,19 @@ The system SHALL reproduce, for schemas written in the Typed Graph Schema format
 - **THEN** both Turtle files are byte-identical
 
 ### Requirement: Imports never clobber silently
-The system SHALL refuse to change a schema note that declares types not present in the import, unless `--force` is given, and SHALL never delete schema notes.
+The system SHALL refuse to change a schema note that declares types not present in the import, unless `--force` is given, and SHALL never delete schema notes. The CLI SHALL write only notes directly in the schema folder: `--into` SHALL be a note name, with or without `.md`, and a path in `--into` or a type name that leads elsewhere SHALL be refused with exit code 2 and no note written.
 
 #### Scenario: Mixed note protected
 - **WHEN** `Types/Org.md` declares `Person` and `Team` and the import contains only `Person`
 - **THEN** the import reports the conflict and leaves `Types/Org.md` unchanged
+
+#### Scenario: Path outside the schema folder
+- **WHEN** the user runs `tg ontology import shapes.ttl --layout single --into ../../Org`, or the file names a type `../../Org`
+- **THEN** the command exits 2 and writes nothing
+
+#### Scenario: Note name with extension
+- **WHEN** the user runs `tg ontology import shapes.ttl --layout single --into Org.md`
+- **THEN** the types are written to `Types/Org.md`
 
 ### Requirement: Layouts that cannot keep a template are reported
 The system SHALL report each template body that the chosen layout cannot keep, because a note declaring several types has no template body, and SHALL name the per-type layout as the way to keep it.

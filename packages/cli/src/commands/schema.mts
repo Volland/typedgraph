@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@typedgraph/core';
+import { isSchemaPath, readSchemaNote, schemaSetFromNotes, splitFrontmatter } from '@typedgraph/core';
 import { exportOwl, importOwl, type OwlImport } from '@typedgraph/core/src/owl.js';
 import { exportShacl, importShacl, planImport, schemaFormats, type ExistingNote, type ShaclImport } from '@typedgraph/core/src/shacl.js';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, type Command, type Ctx, type FlagInfo, toJson, jsonFlag } from '../cli.mjs';
@@ -58,10 +58,10 @@ function runExport(ctx: Ctx, outArg: string, vault: string, folder: string, flag
 
 // @tg: implements:: [[rdf#Commands]] {since: "2026-10-06", reviewed: "fp:bcb09985668d"}
 // @lat: [[rdf#Commands]]
-// @tg: implements:: [[openspec:shacl-interop#Drop report]] {reviewed: "fp:0173f52e5a53"}
-// @tg: implements:: [[owl#Import]] {since: "2026-12-11", reviewed: "fp:0173f52e5a53"}
-// @tg: implements:: [[openspec:owl-import#Import OWL into schema notes]] {reviewed: "fp:0173f52e5a53"}
-// @tg: implements:: [[openspec:owl-import#Import loss report]] {reviewed: "fp:0173f52e5a53"}
+// @tg: implements:: [[openspec:shacl-interop#Drop report]] {reviewed: "fp:2b8a51a5bf07"}
+// @tg: implements:: [[owl#Import]] {since: "2026-12-11", reviewed: "fp:2b8a51a5bf07"}
+// @tg: implements:: [[openspec:owl-import#Import OWL into schema notes]] {reviewed: "fp:2b8a51a5bf07"}
+// @tg: implements:: [[openspec:owl-import#Import loss report]] {reviewed: "fp:2b8a51a5bf07"}
 function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, flags: ParsedFlags<typeof IMPORT_FLAGS>): number {
   const file = resolve(ctx.cwd, fileArg);
   if (!existsSync(file)) {
@@ -74,6 +74,12 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
     return EXIT_ERROR;
   }
   const format = flags.get('format') ?? 'shacl';
+  // Schema notes lie directly in the schema folder, so the option is a note name, with or without `.md`.
+  const into = flags.get('into')?.replace(/\.md$/i, '');
+  if (into !== undefined && (!into.trim() || /[\\/]/.test(into))) {
+    ctx.err(`--into must be the name of a note in ${folder}, such as Shapes, not a path\n`);
+    return EXIT_ERROR;
+  }
   let imp: ShaclImport | OwlImport;
   let found: ReturnType<typeof schemaFormats>;
   try {
@@ -91,7 +97,13 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
     ctx.err(`${relative(ctx.cwd, file)} has no ${names[format]}${found[other] ? ` but ${other === 'owl' ? 'an ' : ''}${names[other]}; import it with --format ${other}` : '; nothing was imported'}\n`);
     return EXIT_ERROR;
   }
-  const plan = planImport(imp, readSchemaNotes(vault, folder), { folder, layout, into: flags.get('into') ?? (format === 'owl' ? 'Ontology' : undefined), force: !!flags.get('force') });
+  const plan = planImport(imp, readSchemaNotes(vault, folder), { folder, layout, into: into ?? (format === 'owl' ? 'Ontology' : undefined), force: !!flags.get('force') });
+  // A name or `tgs:note` in the file can hold a slash; such a note would land elsewhere, even outside the vault.
+  const stray = plan.writes.find((w) => !isSchemaPath(w.path, folder));
+  if (stray) {
+    ctx.err(`${[...stray.types, ...stray.edgeTypes].join(', ')} would be written to ${stray.path}, which is not a note in ${folder}; import with --layout single\n`);
+    return EXIT_ERROR;
+  }
   for (const w of plan.writes) {
     const full = join(vault, w.path);
     mkdirSync(dirname(full), { recursive: true });
