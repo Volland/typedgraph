@@ -123,3 +123,18 @@ it('does not suggest --write when every pair is skipped', async () => {
   expect(r.out).toMatch(/^skip /);
   expect(r.out).toContain('\n0 changes in 0 notes.\n');
 });
+
+// @lat: [[tests/inverse-edges#Config errors are reported]]
+// @tg: verifies:: [[openspec:tg-cli#Sync options from the project config#Broken value in the config]] {level: integration}
+it('reports a broken config on stderr and goes on with the defaults', async () => {
+  const configs = { '{"sync": {"inverseEdges": {"deletionWinner": "bogus"}}}': '"sync.inverseEdges.deletionWinner" must be one of', '{"parser": {"frontmatterEdges": "yes"}}': '"parser.frontmatterEdges" must be true or false', '{bad': '.tg/config.json: ' };
+  const plain = folder(VAULT);
+  const without = await tg(plain, 'sync', '--json');
+  expect(without.err).toBe('');
+  for (const [text, problem] of Object.entries(configs)) {
+    const broken = await tg(folder({ ...VAULT, '.tg/config.json': text }), 'sync', '--json');
+    expect(broken).toMatchObject({ code: without.code, out: without.out });
+    expect(broken.err).toContain(problem);
+    expect(broken.err).toContain('the default is used instead');
+  }
+});

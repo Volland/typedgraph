@@ -733,11 +733,15 @@ Every command that builds the graph from the ontology or exports it (`tg cypher`
 - **THEN** `tg validate` reports the link, `tg validate --no-frontmatter-edges` does not, and in a vault without the key only `--frontmatter-edges` reports it
 
 ### Requirement: Sync options from the project config
-The `parser` object of `.tg/config.json` SHALL hold only options for how notes are read into the graph, and the `sync` object options for the commands that rewrite notes to keep them consistent with each other. `tg sync` SHALL take `--placement`, `--heading`, `--property-winner` and `--deletion-winner`, when not given, from `placement`, `heading`, `propertyWinner` and `deletionWinner` in `sync.inverseEdges`, else use `heading`, `Relations`, `declared` and `keep`. A key with a value the option would refuse, a blank heading, or a `sync` or `inverseEdges` that is not an object SHALL be reported as a config error and fall back to the default. Writing on save is an editor setting and SHALL NOT be read from the config.
+The `parser` object of `.tg/config.json` SHALL hold only options for how notes are read into the graph, and the `sync` object options for the commands that rewrite notes to keep them consistent with each other. `tg sync` SHALL take `--placement`, `--heading`, `--property-winner` and `--deletion-winner`, when not given, from `placement`, `heading`, `propertyWinner` and `deletionWinner` in `sync.inverseEdges`, else use `heading`, `Relations`, `declared` and `keep`. A key with a value the option would refuse, a blank heading, or a `sync` or `inverseEdges` that is not an object SHALL be reported as a config error and fall back to the default; `tg sync` SHALL name it on stderr. Writing on save is an editor setting and SHALL NOT be read from the config.
 
 #### Scenario: Inverse edge options from the config
 - **WHEN** the vault's config holds `{"sync": {"inverseEdges": {"heading": "Links", "deletionWinner": "declared"}}}`
 - **THEN** `tg sync --write` writes missing ends under `## Links` and removes lone ends written with the inverse name, while `--deletion-winner keep` completes them instead
+
+#### Scenario: Broken value in the config
+- **WHEN** the vault's config holds `{"sync": {"inverseEdges": {"deletionWinner": "bogus"}}}`, or is not valid JSON
+- **THEN** `tg sync` names `.tg/config.json` and the problem on stderr, goes on with the defaults, and prints the same output and exit code as without the broken value
 
 ### Requirement: Markdown notes outside the docs folder
 The CLI SHALL read the Markdown files matched by the `notes` entries of `.tg/config.json` as notes: one node per file, with its frontmatter as labels and properties and its typed edge lines and links as edges. An entry SHALL be a glob or a folder, an entry starting with `!` SHALL take files back out, and the last match SHALL win. Files in the docs, schema and templates folders SHALL NOT be notes.
