@@ -8,7 +8,7 @@ Defines the `tg` executable: how it finds a project, how it reports results, and
 ### Requirement: Project root discovery
 The system SHALL locate the project root by walking upward from the working directory to the nearest directory containing `lat.md/`, `tg.md/` or `.tg/`, unless `--dir` is given. A `lat.md/` or `tg.md/` directory that is itself a git repository (it holds `.git`) SHALL NOT count, so a clone of another project named `lat.md` does not make its parent a project.
 
-A command that needs no project and works on a folder (`validate`, `sync`, `export`, `ontology export`, `ontology import` and `okf check`) SHALL use the folder given as its argument or with `--vault`, else the folder of `--dir`, else the working directory, and SHALL NOT search upward. Every path given as an argument or option SHALL be relative to the working directory, with or without `--dir`.
+A command that needs no project and works on a folder (`validate`, `sync`, `export`, `ontology export`, `ontology import`, `okf check` and `migrate`) SHALL use the folder given as its argument or with `--vault`, else the folder of `--dir`, else the working directory, and SHALL NOT search upward. Every path given as an argument or option SHALL be relative to the working directory, with or without `--dir`.
 
 #### Scenario: Run from a subdirectory
 - **WHEN** `tg check` runs in `src/auth/` of a project whose root holds `lat.md/`
