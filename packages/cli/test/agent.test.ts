@@ -234,6 +234,32 @@ it('the stop hook counts only the project folder of a monorepo, docs as docs', a
   expect((await tg(dir, ['hook', 'claude', 'Stop'], '{}')).out).toBe('');
 });
 
+// @tg: verifies:: [[tests/tg-agent#Agent hooks#Project named with --dir]] {level: unit}
+// @lat: [[tests/tg-agent#Agent hooks#Project named with --dir]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Project named with --dir]]
+it('a hook works on the project --dir names', async () => {
+  const empty = mkdtempSync(join(tmpdir(), 'tg-nohook-'));
+  const broken = project();
+  writeFileSync(join(broken, 'lat.md', 'auth.md'), '# Auth\n\nSee [[nowhere]].\n');
+  const asked = JSON.parse((await tg(empty, ['hook', 'claude', 'Stop', '--dir', broken], '{}')).out) as { decision: string; reason: string };
+  expect(asked.decision).toBe('block');
+  expect(asked.reason).toContain('tg check');
+  // --dir also wins over the project of the working folder.
+  expect((await tg(broken, ['hook', 'claude', 'Stop', '--dir', project()], '{}')).out).toBe('');
+
+  const noProject = await tg(broken, ['hook', 'claude', 'Stop', '--dir', empty], '{}');
+  expect(noProject).toMatchObject({ code: 0, out: '' });
+  expect(noProject.err).toContain(`${empty} has no lat.md/`);
+
+  writeFileSync(join(broken, 'lat.md', 'auth.md'), '# Auth\n\nHow login works.\n');
+  mkdirSync(join(broken, '.tg'));
+  writeFileSync(join(broken, '.tg', 'config.json'), JSON.stringify({ roles: { reviewer: { purpose: 'Reviews' } } }));
+  const call = JSON.stringify({ tool_name: 'Read', tool_input: { file_path: join(broken, 'lat.md/auth.md') }, cwd: empty });
+  const guarded = (dir: string) => tg(empty, ['hook', 'claude', 'PreToolUse', '--role', 'reviewer', '--dir', dir], call);
+  expect((await guarded(broken)).err).toContain('tg_section');
+  expect(await guarded(empty)).toMatchObject({ code: 2, err: expect.stringContaining('has no lat.md/') as string });
+});
+
 // @tg: verifies:: [[tests/tg-agent#Agent hooks#Cursor init]] {since: "2026-10-08", level: unit}
 // @lat: [[tests/tg-agent#Agent hooks#Cursor init]]
 // @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Cursor init]]
