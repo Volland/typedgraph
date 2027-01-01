@@ -140,4 +140,4 @@ The spec text is CC BY 4.0, and the JSON Schema and examples are MIT. It is vers
 2. Add a few `type: Person` notes and a `worksAt::` line or two, then open *Show diagnostics*.
 3. Run `tg schema export shapes.ttl` and open the result, or load it into any SHACL-aware tool.
 
-The [docs](docs.html#schemas) cover every key, and the [specification](spec/tgs/v0.1/) is the reference. Questions and corrections are welcome in the [issue tracker](https://github.com/Volland/typedgraph/issues).
+The [docs](docs/schemas.html#schemas) cover every key, and the [specification](spec/tgs/v0.1/) is the reference. Questions and corrections are welcome in the [issue tracker](https://github.com/Volland/typedgraph/issues).

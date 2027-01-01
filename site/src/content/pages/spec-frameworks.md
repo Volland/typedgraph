@@ -6,7 +6,7 @@ ogTitle: "Spec frameworks with Typed Graph"
 ogDescription: "OpenSpec, Spec Kit, Kiro-style specs, BMAD, Get Shit Done, OpenFlow and ADRs: traced to code, tests and docs by tg. Choose, install, or add your own."
 ogImage: "https://typedgraph.org/assets/og.png"
 twitterCard: summary_large_image
-meta: "[Docs](docs.html#cli-agents) · CLI · Spec frameworks"
+meta: "[Docs](docs/agents.html#cli-agents) · CLI · Spec frameworks"
 next: "Read next: [Bring your own spec framework →](blog-spec-frameworks.html)"
 ---
 # Spec frameworks

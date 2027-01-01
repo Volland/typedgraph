@@ -239,4 +239,4 @@ tg role show security
 tg role agent security --write
 ```
 
-People can use the same roles: Obsidian's Typed Graph view offers them as filters, which is the subject of [One graph, several readers](roles-in-the-graph-view.md). Every key and command is in the [roles reference](docs.html#roles).
+People can use the same roles: Obsidian's Typed Graph view offers them as filters, which is the subject of [One graph, several readers](roles-in-the-graph-view.md). Every key and command is in the [roles reference](docs/roles.html#roles).

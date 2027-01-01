@@ -100,4 +100,4 @@ claude mcp add typed-graph \
 
 Then ask questions such as "Which projects does Acme fund, and who contributes to them?". The agent can answer with Cypher, vector search or GraphRAG.
 
-See the [full documentation](https://typedgraph.org/docs.html#sidecar) for every option.
+See the [full documentation](https://typedgraph.org/docs/sidecar.html#sidecar) for every option.

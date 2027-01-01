@@ -122,4 +122,4 @@ If you use a filter once, set it by hand. If you set the same filter a third tim
 
 ## Try it
 
-Update the Typed Graph plugin to 0.43 or later, or open the [demo vault](example.html), add the file above and follow Alice. The details are in the docs under [Graph view](docs.html#graph-view) and [Roles](docs.html#roles).
+Update the Typed Graph plugin to 0.43 or later, or open the [demo vault](example.html), add the file above and follow Alice. The details are in the docs under [Graph view](docs/graph-view.html#graph-view) and [Roles](docs/roles.html#roles).

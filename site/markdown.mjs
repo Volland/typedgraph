@@ -17,6 +17,7 @@ function articlePages() {
 }
 
 /** Links between articles name the Markdown file, so they work on GitHub too; on the website they lead to the page. */
+// @tg: implements:: [[openspec:website#Links reach their target]] {confidence: partial, note: "links between articles; the tests in site/test check all others"}
 const articleLinks = () => {
   const pages = articlePages();
   return {

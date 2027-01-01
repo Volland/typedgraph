@@ -22,7 +22,7 @@
 
 ## 5. Links in the repository
 
-- [ ] 5.1 Point links in the site, READMEs, articles, demo vault, CLI templates and lat.md to the new pages; `@tg: implements:: [[openspec:website#Links reach their target]]`
+- [x] 5.1 Point links in the site, READMEs, articles, demo vault, CLI templates and lat.md to the new pages; `@tg: implements:: [[openspec:website#Links reach their target]]`
 
 ## 6. Search
 
