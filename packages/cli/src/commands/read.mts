@@ -138,7 +138,7 @@ function specSection(ctx: Ctx, reader: Reader, e: SpecEntry): number {
   return EXIT_OK;
 }
 
-// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:a8b3622ce616"}
+// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:518f3b2c03f4"}
 export const locate = command({
   name: 'locate',
   summary: 'Find sections by id, short id or fuzzy name',
@@ -181,7 +181,7 @@ export const locate = command({
     }
     const about = [...named.map((h) => (h.title === undefined ? `${h.id} (${h.type})` : `${h.type}: ${h.title}`)), ...hiddenLines(hidden)];
     if (!any) {
-      const none = isSpecTarget(query) ? unknownSpec(project, lens, query) : `No sections matching "${query}" (no exact, substring, or fuzzy matches)`;
+      const none = isSpecTarget(query) ? unknownSpec(project, lens, query) : `No sections matching "${query}" (no exact or fuzzy matches; to find a word inside names and text, use tg search)`;
       ctx.out(named.length ? `${about.join('\n')}\nHidden from the role "${lens!.name}".\n` : `${[none, ...about].join('\n')}\n`);
       return EXIT_FINDINGS;
     }
@@ -327,7 +327,7 @@ export const refs = command({
   },
 });
 
-// @tg: implements:: [[openspec:tg-check#Refs and expand]] {reviewed: "fp:cf5c5b1cafdb"}
+// @tg: implements:: [[openspec:tg-check#Refs and expand]] {reviewed: "fp:ec18de933b16"}
 export const expand = command({
   name: 'expand',
   summary: st`Expand ${st.link('[[refs]]')} in text to section locations`,
@@ -355,7 +355,7 @@ export const expand = command({
       const target = raw.trim();
       const pick = isSpecTarget(target) ? pickSpec(reader, target) : pickSection(project, lens, target);
       if ('none' in pick || 'unknown' in pick) {
-        failed.push({ raw, why: 'unknown' in pick ? pick.unknown : `No section found for [[${raw}]] (no exact, substring, or fuzzy matches).` });
+        failed.push({ raw, why: 'unknown' in pick ? pick.unknown : `No section found for [[${raw}]] (no exact or fuzzy matches).` });
         return whole;
       }
       if ('hidden' in pick) {
