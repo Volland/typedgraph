@@ -41,6 +41,10 @@ Warnings exit 0, `--strict` makes them exit 1, and a missing vault or an unknown
 
 `--ignore` and `--only` filter findings and counts by code, and `--schema-only` reports a duplicate type but not a malformed edge in a data note.
 
+## Only hides a missing ontology
+
+With no schema notes, `--only edge-syntax` exits 0 but warns on stderr as `tg ontology check` does; `--ignore missing-ontology` silences the warning.
+
 ## Unknown finding code
 
 A misspelled code in `--only` or `--ignore` is named on stderr with the code it resembles and exits 2, instead of hiding every finding.
