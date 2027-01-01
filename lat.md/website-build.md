@@ -44,6 +44,8 @@ The page has neither navigation nor footer, and the same colors in light and dar
 
 The texts are in `docs/user-guide/`, next to the other documents of the repository rather than inside `site/`. Their `README.md` leads readers on GitHub to the website and to `site/`, and is not a page; `site/src/docs.ts` holds their order and groups, and the build fails when it and the folder disagree. Titles and section lists come from the rendered headings, so a page is described in one place. A page that was a single section carries that section's anchor on its title.
 
+A topic that grows too long gets sub-pages in a folder with its name: `cli/check.md` becomes `docs/cli/check.html` and belongs to `cli.md`. They fold beneath it in the sidebar, are linked from its card on the overview, and follow it in reading order. *Commands* has them, with a section for each `tg` command.
+
 `site/src/layouts/Docs.astro` shows the list of pages with the sections of the current one beneath it. A bar on the line beside them marks the section being read; it is one element that slides from section to section, and jumps when the reader asks for reduced motion. On phones the list is folded behind *All pages*; without scripts it stays open. `site/src/docs-page.ts` holds what the pages do in the browser. `site/build.mjs` bundles it rather than Astro, because Astro would load it from an absolute address and the site's links are relative.
 
 ## The overview forwards old anchors

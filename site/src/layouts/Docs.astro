@@ -1,8 +1,9 @@
 ---
 /** A documentation page: the list of pages beside the content. */
 // @tg: implements:: [[openspec:website#Documentation navigation]]
-// @tg: implements:: [[openspec:website#Page contents on phones]]
+// @tg: implements:: [[openspec:website#Page contents on phones]] {reviewed: "fp:8b08c2d237de"}
 import { docsGroups, type DocsPage } from '../docs';
+import DocsNavItem from './DocsNavItem.astro';
 import DocsSearch from './DocsSearch.astro';
 import Site from './Site.astro';
 
@@ -13,7 +14,7 @@ interface Props {
   page?: DocsPage;
 }
 const { title, description, page } = Astro.props;
-const up = page ? '../' : '';
+const up = page ? '../'.repeat(page.href.split('/').length - 1) : '';
 const groups = await docsGroups;
 const current = (here: boolean) => (here ? ({ class: 'current', 'aria-current': 'page' } as const) : {});
 ---
@@ -28,12 +29,21 @@ const current = (here: boolean) => (here ? ({ class: 'current', 'aria-current': 
           <>
             <div class="group">{group.title}</div>
             {i === 0 && <a href={`${up}docs.html`} {...current(!page)}>Overview</a>}
-            {group.pages.map((p) => (
-              <>
-                <a href={up + p.href} {...current(p.slug === page?.slug)}>{p.title}</a>
-                {p.slug === page?.slug && p.sections.map((s) => <a class="section" href={`#${s.slug}`}>{s.text}</a>)}
-              </>
-            ))}
+            {group.pages.filter((p) => !p.parent).map((p) => {
+              const children = group.pages.filter((child) => child.parent === p.slug);
+              const open = [page?.slug, page?.parent].includes(p.slug);
+              const id = `docs-pages-${p.slug}`;
+              return (
+                <>
+                  <DocsNavItem item={p} page={page} up={up}>
+                    {children.length > 0 && (
+                      <button type="button" aria-label={`Sub-pages of ${p.title}`} aria-expanded={String(open)} aria-controls={id}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5-5 5"></path></svg></button>
+                    )}
+                  </DocsNavItem>
+                  {children.length > 0 && <div id={id} class="children" hidden={!open}>{children.map((child) => <DocsNavItem item={child} page={page} up={up} />)}</div>}
+                </>
+              );
+            })}
             {group.links.map((link) => <a href={up + link.href}>{link.title} ↗</a>)}
           </>
         ))}

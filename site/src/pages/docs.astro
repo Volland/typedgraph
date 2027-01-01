@@ -1,5 +1,5 @@
 ---
-// @tg: implements:: [[openspec:website#Old documentation links forward]]
+// @tg: implements:: [[openspec:website#Old documentation links forward]] {reviewed: "fp:77c164fcdbbe"}
 import { docsGroups, movedSections } from '../docs';
 import Docs from '../layouts/Docs.astro';
 
@@ -22,10 +22,13 @@ const moved = await movedSections();
     <>
       <h2>{group.title}</h2>
       <div class="docs-topics">
-        {group.pages.map((page) => (
+        {group.pages.filter((page) => !page.parent).map((page) => (
           <div>
             <h3><a href={page.href}>{page.title}</a></h3>
             <p>{page.description}</p>
+            {group.pages.some((p) => p.parent === page.slug) && (
+              <ul>{group.pages.filter((p) => p.parent === page.slug).map((p) => <li><a href={p.href}>{p.title}</a></li>)}</ul>
+            )}
           </div>
         ))}
       </div>

@@ -1,0 +1,19 @@
+---
+import { docsGroups } from '../../docs';
+import Docs from '../../layouts/Docs.astro';
+
+export async function getStaticPaths() {
+  const pages = (await docsGroups).flatMap((group) => group.pages);
+  return pages.map((page, i) => ({ params: { page: page.slug }, props: { page, parent: pages.find((p) => p.slug === page.parent), previous: pages[i - 1], next: pages[i + 1] } }));
+}
+const { page, parent, previous, next } = Astro.props;
+const up = '../'.repeat(page.href.split('/').length - 1);
+---
+<Docs title={`${page.title} — Typed Graph Docs`} description={page.description} page={page}>
+  <div class="docs-path"><a href={`${up}docs.html`}>Docs</a> › {page.group}{parent && <> › <a href={up + parent.href}>{parent.title}</a></>}</div>
+  <page.Content />
+  <nav class="docs-neighbors" aria-label="Previous and next page">
+    {previous && <a href={up + previous.href} rel="prev"><small>Previous</small>← {previous.title}</a>}
+    {next && <a class="next-page" href={up + next.href} rel="next"><small>Next</small>{next.title} →</a>}
+  </nav>
+</Docs>

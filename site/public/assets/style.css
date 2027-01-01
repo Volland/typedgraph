@@ -545,12 +545,38 @@ h2 {
   border-left: 1px solid var(--border);
   border-radius: 0;
 }
+/* A page with sub-pages: an arrow folds them. They are indented and, unlike sections, as large as other pages. */
+.docs-pages .page {
+  display: flex;
+  align-items: center;
+}
+.docs-pages .page a { flex: 1; }
+.docs-pages .page button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.docs-pages .page button:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.docs-pages .page button[aria-expanded='true'] svg { transform: rotate(90deg); }
+.docs-pages .children { padding-left: 14px; }
+.docs-pages .children[hidden] { display: none; }
 .docs-contents { display: none; }
 /* The section being read: one bar on the line that joins the sections. It slides to the place docs-page.ts gives it. */
 .docs-pages::after {
   content: '';
   position: absolute;
-  left: 10px;
+  left: var(--section-left);
   top: var(--section-top);
   height: var(--section-height);
   width: 5px;
@@ -610,6 +636,15 @@ h2 {
   color: var(--muted);
   font-size: 15px;
   max-width: 22em;
+}
+.docs-topics ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
 }
 .docs-neighbors {
   display: flex;
@@ -1209,7 +1244,8 @@ footer .wrap {
 }
 
 @media (scripting: none) {
-  .docs-search, .docs-contents { display: none; }
+  .docs-search, .docs-contents, .docs-pages .page button { display: none; }
+  .docs-pages .children[hidden] { display: block; }
 }
 /* Without scripts nothing can unfold the list of pages, so it stays open. */
 @media (max-width: 860px) and (scripting: none) {

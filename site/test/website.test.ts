@@ -122,6 +122,23 @@ describe('website', () => {
     expect(attributes(neighbors, 'href', 'a').slice(0, 2)).toEqual(['../docs/install.html', '../docs/schemas.html']);
   });
 
+  // @tg: verifies:: [[openspec:website#Documentation navigation#Sub-pages]]
+  // @lat: [[tests/website#Sub-pages]]
+  it('lists sub-pages beneath their page, unfolded while one of them is open', () => {
+    const page = openPage('docs/cli/check.html');
+    const children = page.document.querySelector<HTMLElement>('.docs-pages .children')!;
+    expect([...children.querySelectorAll('a:not(.section)')].map((a) => a.getAttribute('href'))).toEqual(['search', 'check', 'query', 'setup'].map((name) => `../../docs/cli/${name}.html`));
+    expect([children.hidden, children.querySelector('[aria-current="page"]')!.textContent]).toEqual([false, 'Check']);
+    expect([...page.document.querySelectorAll('.docs-path a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Docs', '../../docs.html'], ['Commands', '../../docs/cli.html']]);
+
+    const other = openPage('docs/edges.html');
+    const folded = other.document.querySelector<HTMLElement>('.docs-pages .children')!;
+    const button = other.document.querySelector<HTMLButtonElement>('.docs-pages .page button')!;
+    expect([folded.hidden, button.getAttribute('aria-expanded'), button.getAttribute('aria-controls')]).toEqual([true, 'false', folded.id]);
+    button.click();
+    expect([folded.hidden, button.getAttribute('aria-expanded')]).toEqual([false, 'true']);
+  });
+
   /** Where the overview sends a reader who opens it with this anchor, or null when it stays open. */
   const forwarded = (hash: string): string | null => {
     const script = [...readPage('docs.html').matchAll(/<script>([^]*?)<\/script>/g)].map((m) => m[1]!).find((code) => code.includes('location.replace'))!;
@@ -168,9 +185,9 @@ describe('website', () => {
   // @tg: verifies:: [[openspec:website#Links reach their target#Links from the repository]]
   // @lat: [[tests/website#Links from the repository]]
   it('has no link in the repository that needs forwarding, and none to a missing section', () => {
-    const files = execFileSync('git', ['grep', '-lE', 'docs(/[a-z-]+)?\\.html#', '--', '*.md', '*.html', '*.ts', '*.mts', '*.mjs', '*.yml', ':!openspec', ':!site/test', ':!lat.md', ':!**/CHANGELOG.md'], { cwd: REPO, encoding: 'utf8' }).trim().split('\n');
+    const files = execFileSync('git', ['grep', '-lE', 'docs(/[a-z-]+)*\\.html#', '--', '*.md', '*.html', '*.ts', '*.mts', '*.mjs', '*.yml', ':!openspec', ':!site/test', ':!lat.md', ':!**/CHANGELOG.md'], { cwd: REPO, encoding: 'utf8' }).trim().split('\n');
     expect(files).toContain('README.md');
-    const links = files.flatMap((file) => [...readFileSync(join(REPO, file), 'utf8').matchAll(/\b(docs(?:\/[a-z-]+)?\.html)#([\w-]+)/g)].map((m) => ({ file, page: m[1]!, anchor: m[2]! })));
+    const links = files.flatMap((file) => [...readFileSync(join(REPO, file), 'utf8').matchAll(/\b(docs(?:\/[a-z-]+)*\.html)#([\w-]+)/g)].map((m) => ({ file, page: m[1]!, anchor: m[2]! })));
     expect(links.filter(({ page, anchor }) => page === 'docs.html' || !exists(page) || !attributes(readPage(page), 'id').includes(anchor))).toEqual([]);
   });
 });

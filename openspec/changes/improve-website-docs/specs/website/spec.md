@@ -37,7 +37,7 @@ Articles, guides, legal pages and documentation pages SHALL be written in Markdo
 - **THEN** the site has no page for it
 
 ### Requirement: Documentation split into pages
-The documentation SHALL consist of an overview at `docs.html` and one page per topic under `docs/`. Each section SHALL be on exactly one page and SHALL keep the anchor it had on the single page. `docs/` SHALL lead to the overview.
+The documentation SHALL consist of an overview at `docs.html` and one page per topic under `docs/`. A large topic MAY have sub-pages in a folder with its name, such as `docs/cli/check.html`. Each section SHALL be on exactly one page and SHALL keep the anchor it had on the single page. `docs/` SHALL lead to the overview.
 
 #### Scenario: No section lost
 - **WHEN** the anchors of the former single page are looked up in the topic pages
@@ -48,11 +48,15 @@ The documentation SHALL consist of an overview at `docs.html` and one page per t
 - **THEN** every topic page is linked with a short description, grouped as in the sidebar
 
 ### Requirement: Documentation navigation
-Every documentation page SHALL show a sidebar with all pages in their groups, with the current page marked and its sections listed beneath it, the one being read marked as the reader scrolls, and every topic page SHALL show a breadcrumb and links to the previous and the next page. On a narrow screen the page list SHALL be folded.
+Every documentation page SHALL show a sidebar with all pages in their groups, with the current page marked and its sections listed beneath it, the one being read marked as the reader scrolls, and every topic page SHALL show a breadcrumb and links to the previous and the next page. On a narrow screen the page list SHALL be folded. Sub-pages SHALL be listed beneath the page they belong to, unfolded while that page or one of them is open, and a button SHALL fold and unfold them; without JavaScript they SHALL stay visible.
 
 #### Scenario: Current page marked
 - **WHEN** a reader opens `docs/edges.html`
 - **THEN** the sidebar marks that page, lists its sections, and the page links to the one before and the one after it
+
+#### Scenario: Sub-pages
+- **WHEN** a reader opens `docs/cli/check.html`
+- **THEN** the sidebar shows the sub-pages of *Commands* with that one marked, and the breadcrumb links to *Commands*; on `docs/edges.html` they are folded until the reader presses the button
 
 ### Requirement: Old documentation links forward
 Opening `docs.html` with an anchor of the former single page SHALL lead to the page that now holds that section, at that anchor. An unknown anchor SHALL leave the reader on the overview.

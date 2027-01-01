@@ -3,12 +3,13 @@
 import { getCollection, render } from 'astro:content';
 import formerAnchors from './former-docs-anchors.json';
 
+/** A sub-page, such as `cli/check`, follows the page it belongs to. */
 const GROUPS: { title: string; pages: string[]; links?: { href: string; title: string }[] }[] = [
   { title: 'Start', pages: ['install'] },
   { title: 'Modelling', pages: ['edges', 'schemas', 'asciidoc'] },
   { title: 'Querying', pages: ['queries', 'graph-view'], links: [{ href: 'query-cheatsheet.html', title: 'Query cheat sheet' }] },
   { title: 'Sidecar', pages: ['sidecar'] },
-  { title: 'CLI (tg)', pages: ['cli', 'ci', 'changes', 'roles', 'writes', 'code', 'agents', 'export'] },
+  { title: 'CLI (tg)', pages: ['cli', 'cli/search', 'cli/check', 'cli/query', 'cli/setup', 'ci', 'changes', 'roles', 'writes', 'code', 'agents', 'export'] },
   { title: 'More', pages: ['settings', 'faq'] },
 ];
 
@@ -22,13 +23,15 @@ async function load() {
       links,
       pages: await Promise.all(
         pages.map(async (slug) => {
+          const parent = slug.includes('/') ? slug.slice(0, slug.lastIndexOf('/')) : undefined;
+          if (parent && !pages.includes(parent)) throw new Error(`site/src/docs.ts lists ${slug} without the page ${parent}`);
           const entry = entries.get(slug);
           if (!entry) throw new Error(`site/src/docs.ts lists ${slug}, which is not in docs/user-guide/`);
           entries.delete(slug);
           const { Content, headings } = await render(entry);
           const title = headings.find((h) => h.depth === 1)?.text;
           if (!title) throw new Error(`docs/user-guide/${slug}.md has no title`);
-          return { slug, group, title, href: `docs/${slug}.html`, description: entry.data.description, sections: headings.filter((h) => h.depth === 2), anchors: headings.map((h) => h.slug), html: entry.rendered?.html ?? '', Content };
+          return { slug, parent, group, title, href: `docs/${slug}.html`, description: entry.data.description, sections: headings.filter((h) => h.depth === 2), anchors: headings.map((h) => h.slug), html: entry.rendered?.html ?? '', Content };
         }),
       ),
     })),
