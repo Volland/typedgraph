@@ -143,7 +143,7 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 - **THEN** the error gives the line and column and the exit code is 2
 
 ### Requirement: List annotation edges
-`tg edges [--type t] [--to section] [--file path]` SHALL list the `@lat` and `@tg` annotation edges from code with their source, type, sign, target and properties, a target that resolves by its full id with the case it is written in, filtered by edge type, a target substring and a source path prefix, and SHALL exit 1 when no edge matches.
+`tg edges [--type t] [--to section] [--file path]` SHALL list the `@lat` and `@tg` annotation edges from code with their source, type, sign, target and properties, a target that resolves by its full id with the case it is written in, filtered by edge type, a target substring and the file or folder they are written in, a path from the project root or an absolute one that matches whole names, and SHALL exit 1 when no edge matches.
 
 #### Scenario: Filter by type
 - **WHEN** a project has `implements` and `verifies` annotations and `tg edges --type verifies` runs
@@ -152,6 +152,10 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 #### Scenario: Target ids as written
 - **WHEN** a comment links `[[notes#Retry]]`, a section of `# My Notes`, and `tg edges` runs
 - **THEN** the target is `lat.md/notes#My Notes#Retry`, the id `tg locate` and `tg cypher` give
+
+#### Scenario: Files under a path
+- **WHEN** `src/auth/a.ts` and `src/authority.ts` hold annotations and `tg edges --file ./src/auth` runs
+- **THEN** only the edges of `src/auth/a.ts` are listed, as with `src/auth`, `src/auth/` and the absolute path
 
 #### Scenario: Nothing matches
 - **WHEN** `tg edges --type no_such_type` runs

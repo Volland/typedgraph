@@ -712,6 +712,10 @@ What `tg edges` prints and filters, on a project with sections, an element and a
 
 A short link to a section or a document element is listed with the full id in its written case, as `tg locate` and `tg cypher` name it.
 
+### Files under a path
+
+`--file` takes a file, a folder with or without a trailing slash, a leading `./` or an absolute path, and `file#symbol`; `src/auth` does not match `src/authority.ts`.
+
 ## Cypher table
 
 `tg cypher` without `--json` prints a node as its id, an edge as its type, sign and properties, a path in arrow form, and the same inside lists and maps.
