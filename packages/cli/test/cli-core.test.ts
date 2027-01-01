@@ -399,6 +399,28 @@ it('refuses arguments a command does not declare with its usage and exits 2', as
   }
 });
 
+// @lat: [[tests/cli-core#Help#Missing argument]]
+// @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Missing argument]] {level: unit}
+it('names a required argument that is missing or blank, with its description and the usage, and exits 2', async () => {
+  const dir = project();
+  const missing: [argv: string[], err: string][] = [
+    [['refs'], 'missing argument <query...>: '],
+    [['refs', ''], 'missing argument <query...>: '],
+    [['section', ' '], 'missing argument <query...>: '],
+    [['harvest', 'dismiss'], 'missing argument <id...>: '],
+    [['sessions', 'show'], 'missing argument <anchor>: '],
+    [['sessions', 'search'], 'missing argument <query...>: '],
+    [['link', 'a', 'refines'], 'missing argument <target>: '],
+  ];
+  for (const [argv, err] of missing) {
+    const h = io(dir);
+    expect(await run(argv, h), argv.join(' ')).toBe(2);
+    expect(h.outs).toEqual([]);
+    expect(h.errs.join('').startsWith(err), h.errs.join('')).toBe(true);
+    expect(h.errs.join('')).toContain(`\nusage: tg ${argv[0]} `);
+  }
+});
+
 // @lat: [[tests/cli-core#Help#Similar commands]]
 // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Similar commands]] {level: unit}
 it('lists the most similar commands and sub-commands after an unknown one', async () => {

@@ -564,10 +564,6 @@ export const ontology = command({
       supportsRole: true,
       run(ctx, args, flags) {
         const query = args.join(' ').trim();
-        if (!query) {
-          ctx.err(`usage: ${usageText(ontology.subCommands!.cypher!, ['ontology', 'cypher'])}\n`);
-          return EXIT_ERROR;
-        }
         return withOntology(runCypher(query))(ctx, args, flags);
       },
     }),
