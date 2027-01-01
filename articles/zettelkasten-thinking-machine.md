@@ -1,3 +1,10 @@
+---
+page: blog-zettelkasten-thinking-machine
+pageTitle: "A Slip Box That Answers Back"
+description: "Build a Zettelkasten as a typed graph, connect it to the books and articles you read, compose it with a library ontology, and ask it questions a folder of notes cannot answer."
+date: "8 October 2026"
+related: {page: blog-composable-ontologies.html, title: "Ontologies you can download, and combine"}
+---
 # A slip box that answers back
 
 *How to build a Zettelkasten as a typed graph, connect it to the books and articles you read, compose it with a library ontology, and ask it questions you could not ask a folder of notes.*

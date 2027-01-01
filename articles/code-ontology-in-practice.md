@@ -1,3 +1,10 @@
+---
+page: blog-code-ontology
+pageTitle: "Using the Code Ontology"
+description: "One small ontology that tg init installs: how developers, architects, product people and coding agents use it, and how it exports to SHACL."
+date: "6 October 2026"
+related: {page: blog-typed-graph-for-coders.html, title: "Your codebase has two graphs. You only maintain one."}
+---
 # One vocabulary for the whole team: using the code ontology
 
 *How developers, architects, product people and coding agents share one small ontology that `tg init` installs, that lives in plain files, and that exports to any tool that reads SHACL.*

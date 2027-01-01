@@ -1,3 +1,11 @@
+---
+page: guide-co-create
+pageTitle: "Build the Graph with Your Agent"
+description: "A practical guide to writing project memory together with a coding agent: the agent proposes with a diff first, three checks catch its mistakes, and a person decides in the pull request."
+date: "26 December 2026"
+guide: true
+related: {page: guide-coding.html, title: "A coding loop with tg"}
+---
 # Build the graph with your agent
 
 *A practical guide to writing your project's memory together with a coding agent: who writes what, how an agent adds a decision without owning it, and the three checks that catch its mistakes. The output is from tg 0.45.0 on a small shop project, shortened where you see `…`.*

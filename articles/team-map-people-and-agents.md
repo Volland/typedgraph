@@ -1,3 +1,10 @@
+---
+page: blog-team-map
+pageTitle: "A Team Map in tg"
+description: "Write your team's transactive memory down as a typed graph next to the code: who owns, who knows, who decided, which agent acts for whom, and the skills that teach agents to route people to each other."
+date: "18 November 2026"
+related: {page: blog-shared-space.html, title: "A shared space for agents and humans"}
+---
 # Who knows, who decides, what the agent may do: a team map in tg
 
 *A practical companion to "From Islands to Archipelago". How to write your team's transactive memory down as a typed graph next to the code: who owns what, who decided what, which agent acts for whom. Then how to teach your agents to route people to each other instead of around each other. Every file and query here was run with tg 0.28.1. Since tg 0.29.0, the team ontology is one command away (`tg gen team-types.md`) and `tg init` installs the `tg-team` skill; since 0.30.0 its types are `Member`, `Team` and `TeamAgent`, so it composes with every ontology in the gallery.*

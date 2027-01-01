@@ -1,3 +1,10 @@
+---
+page: blog-change-loop
+pageTitle: "The Change Loop"
+description: "Before an edit, after it, over time and in the pull request: tg context, impact, drift, record, link and review, and a GitHub Action that keeps one comment per pull request. What each does, why a team with coding agents needs it, and how to use it."
+date: "10 December 2026"
+related: {page: blog-specs-that-know-their-code.html, title: "Specs that know where their code is"}
+---
 # The change loop: what binds this code, what did my change touch, did the intent keep up
 
 *Six new commands and a GitHub Action that read your typed graph from the side of a change: before an edit, after it, over time and in the pull request. What each one does, why a team that works with coding agents needs it, and how to use it. Every output below is a real run of tg 0.37.1 on a small shop project with one branch.*

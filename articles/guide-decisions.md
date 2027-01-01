@@ -1,3 +1,11 @@
+---
+page: guide-decisions
+pageTitle: "Decisions That Stay Decided"
+description: "A practical guide to decisions in Typed Graph: write one in five minutes, keep the options that lost, supersede without losing history, name accepted conflicts with a deadline, and let only people decide."
+date: "26 December 2026"
+guide: true
+related: {page: guide-product.html, title: "Product decisions next to the code"}
+---
 # Decisions that stay decided
 
 *A practical guide to keeping decisions in Typed Graph: how to write one in five minutes, how to record the options that lost, how to replace one without losing history, and how to name a conflict you accept for now. The output is from tg 0.45.0 on a small shop project.*

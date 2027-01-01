@@ -1,3 +1,10 @@
+---
+page: blog-declaring-elements
+pageTitle: "Declaring Document Elements"
+description: "TGS 0.5 fixes how a type declares the XML blocks inside its documents: YAML declares, XML occurs, attributes have four keys and a reserved id, nested tags have a scope, and every shorthand has one normal form."
+date: "11 November 2026"
+related: {page: blog-explainable-blocks.html, title: "Explainable blocks: an ontology for the inside of your documents"}
+---
 # Declaring document elements: one shape, one reading
 
 *Typed Graph 0.26 let a type describe the XML blocks inside its documents. It also left the same declaration readable three ways and some of its rules unwritten. TGS 0.5 adds no key. It fixes how elements are declared, nested, counted and shown, so that a person and an agent read the same thing. This is the guide to writing them.*
