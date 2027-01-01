@@ -45,14 +45,18 @@
 - [x] 9.1 Make the help of each command on the pages below *Commands* from the command line's own declarations, with a section for every command and sub-command; `@tg: implements:: [[openspec:website#Command help from the command line]]`
 - [x] 9.2 Lay the help out with the usage first, one list of arguments and options, folded exit codes with their names, the colors of the command line, and links from the usage to each description
 
-## 10. Missing addresses
+## 10. Query cheat sheet
 
-- [x] 10.1 Add `404.html`, a page that fills the screen with the colors of the logo, with the search and the website as a small graph; `@tg: implements:: [[openspec:website#Page for missing addresses]]`
+- [x] 10.1 Make the query cheat sheet from `docs/query-cheatsheet/cheatsheet.md`, with the width of each box from its heading; `@tg: implements:: [[openspec:website#Query cheat sheet from Markdown]]`
 
-## 11. Tests and records
+## 11. Missing addresses
+
+- [x] 11.1 Add `404.html`, a page that fills the screen with the colors of the logo, with the search and the website as a small graph; `@tg: implements:: [[openspec:website#Page for missing addresses]]`
+
+## 12. Tests and records
 
 Written along with each step above.
 
-- [x] 11.1 A test for every scenario in `site/test/`, each with `@tg: verifies::` and an `@lat:` reference to a section in `lat.md/tests/website.md`
-- [x] 11.2 Record the decisions and the constraints of the design in `lat.md/` as typed sections, and update [[publishing#Website]] with `website` in its `openspec:` frontmatter
-- [x] 11.3 Run `tg check`, `lat check`, `tg ontology check` and `tg trace website --gaps`, and close every gap
+- [x] 12.1 A test for every scenario in `site/test/`, each with `@tg: verifies::` and an `@lat:` reference to a section in `lat.md/tests/website.md`
+- [x] 12.2 Record the decisions and the constraints of the design in `lat.md/` as typed sections, and update [[publishing#Website]] with `website` in its `openspec:` frontmatter
+- [x] 12.3 Run `tg check`, `lat check`, `tg ontology check` and `tg trace website --gaps`, and close every gap

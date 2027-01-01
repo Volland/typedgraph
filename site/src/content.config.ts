@@ -58,4 +58,10 @@ const docs = defineCollection({
   }),
 });
 
-export const collections = { articles, pages, docs };
+/** The query cheat sheet, a single page. */
+const cheatsheet = defineCollection({
+  loader: glob({ base: '../docs/query-cheatsheet', pattern: 'cheatsheet.md' }),
+  schema: z.object({ title: z.string(), ...preview }),
+});
+
+export const collections = { articles, pages, docs, cheatsheet };

@@ -18,7 +18,7 @@ The whole documentation is one page, `docs.html`, with 29 sections and no search
 ## Capabilities
 
 ### New Capabilities
-- `website`: how the website is built and published, its Markdown sources, the documentation pages and their navigation, forwarding of old links, documentation search, command help and the phone contents button.
+- `website`: how the website is built and published, its Markdown sources, the documentation pages and their navigation, forwarding of old links, documentation search, the query cheat sheet, command help and the phone contents button.
 
 ### Modified Capabilities
 
@@ -27,10 +27,11 @@ None. `tgs-spec` and `ontology-gallery` keep publishing at the same addresses.
 ## Impact
 
 - `docs/user-guide/`: the documentation, one Markdown file per page.
+- `docs/query-cheatsheet/`: the query cheat sheet, one Markdown file.
 - `site/`: an Astro project (`astro.config.mjs`, `src/pages/`, `src/layouts/`, `src/content/`, `public/`). `site/build-articles.mjs` and the HTML it generated go away; `site/build.mjs` and `site/build-spec.mjs` write into `site/public/`.
 - `articles/`: page details move from `site/build-articles.mjs` into each article's frontmatter, and the blog posts that existed only as HTML join them as Markdown.
 - `astro` is a new development dependency. Nothing in the published packages changes, except links in the CLI's README and its GitHub Action template.
 - `.github/workflows/pages.yml` and the tests (`site/test/`, run by `npm test`).
 - lat.md sections this touches: [[publishing#Website]], [[publishing#Roles guides]], [[publishing#Practical guides]], [[publishing#Query cheat sheet]], [[publishing#Ontology gallery]], [[rdf#Typed Graph Schema]].
 - What binds the area: the privacy policy says the site loads nothing from third parties, sets no cookies and stores only the theme choice ([[publishing#Website]]). Search has to respect that.
-- Requirements added: [[openspec:website#Addresses stay]], [[openspec:website#One build for the website]], [[openspec:website#Page for missing addresses]], [[openspec:website#Text pages written in Markdown]], [[openspec:website#Documentation split into pages]], [[openspec:website#Documentation navigation]], [[openspec:website#Old documentation links forward]], [[openspec:website#Links reach their target]], [[openspec:website#Documentation search]], [[openspec:website#Page contents on phones]], [[openspec:website#Command help from the command line]].
+- Requirements added: [[openspec:website#Addresses stay]], [[openspec:website#One build for the website]], [[openspec:website#Page for missing addresses]], [[openspec:website#Text pages written in Markdown]], [[openspec:website#Documentation split into pages]], [[openspec:website#Documentation navigation]], [[openspec:website#Old documentation links forward]], [[openspec:website#Links reach their target]], [[openspec:website#Documentation search]], [[openspec:website#Page contents on phones]], [[openspec:website#Command help from the command line]], [[openspec:website#Query cheat sheet from Markdown]].

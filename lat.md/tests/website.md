@@ -61,11 +61,19 @@ Every link between built pages leads to a file in the build and, with an anchor,
 
 ## Documentation read on GitHub
 
-Links between files in `docs/user-guide/` and to articles name Markdown files that exist, and the built pages link to the matching pages instead.
+Links in `docs/user-guide/` and the query cheat sheet to each other and to articles name Markdown files that exist, and the built pages link to the matching pages instead.
 
 ## Links from the repository
 
 READMEs, articles, templates and the demo vault name no anchor on `docs.html`, and every anchor they name on a page below `docs/` exists.
+
+## Width from the heading
+
+Each `##` section of `cheatsheet.md` is a box on the page, in the same order and with the width its heading's class says, and the links at the top lead to the boxes.
+
+## Section without a width
+
+A section of the cheat sheet with neither `.full-width` nor `.half-width`, or with both, makes the build fail with its title.
 
 ## Find a section
 
