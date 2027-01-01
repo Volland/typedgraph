@@ -68,7 +68,7 @@ const emptyTableHeads = {
   },
 };
 
-// @tg: implements:: [[openspec:website#Text pages written in Markdown]] {confidence: partial, note: "rendering; the layout and the routes are in site/src"}
+// @tg: implements:: [[openspec:website#Text pages written in Markdown]] {confidence: partial, note: "rendering; the layout and the routes are in site/src", reviewed: "fp:277ac30a16ac"}
 export const markdown = {
   syntaxHighlight: 'shiki',
   shikiConfig,
