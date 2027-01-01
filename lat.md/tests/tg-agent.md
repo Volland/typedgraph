@@ -65,6 +65,10 @@ With an embedding provider configured, the prompt hook still answers from the le
 
 Outside a project, or with unreadable input, a hook exits 0 and never blocks the agent.
 
+### Stop hook in a monorepo
+
+In a project that is a subfolder of a git repository the stop hook counts docs changes as docs and ignores code changed in a sibling folder, but still asks for docs when only the project's code changed.
+
 ### Cursor init
 
 `tg init --agent cursor --write` writes `.cursor/rules/tg.mdc` and the tg skills under `.cursor/skills/`, and no Cursor hook configuration; `tg hook cursor stop` is for manual hook setup.

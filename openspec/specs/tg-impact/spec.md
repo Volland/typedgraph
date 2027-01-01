@@ -36,7 +36,7 @@ For each changed lat.md section or spec requirement the system SHALL report the 
 - **THEN** the output lists `auth#Tokens` as changed with both functions as its dependents
 
 ### Requirement: Changed symbols from a diff
-With `--since <ref>` the system SHALL diff the merge base of `<ref>` and `HEAD` against the working tree, and with `--staged` the index against `HEAD`. It SHALL map each changed hunk to the innermost declaration containing a changed line, follow a renamed file to its new path and report a declaration the change removed as removed.
+With `--since <ref>` the system SHALL diff the merge base of `<ref>` and `HEAD` against the working tree, and with `--staged` the index against `HEAD`. It SHALL map each changed hunk to the innermost declaration containing a changed line, follow a renamed file to its new path and report a declaration the change removed as removed. When the project is a subfolder of the git repository, paths SHALL be read relative to the project and changes outside it SHALL be left out.
 
 #### Scenario: Hunk inside a method
 - **WHEN** the diff changes a line inside `Session#refresh`
@@ -53,6 +53,10 @@ With `--since <ref>` the system SHALL diff the merge base of `<ref>` and `HEAD` 
 #### Scenario: Branch diff
 - **WHEN** a branch was cut from `main`, `main` has since gained a commit changing `src/billing.ts`, and the branch changed only `src/auth/token.ts`
 - **THEN** `tg impact --since main` reports `src/auth/token.ts` and not `src/billing.ts`
+
+#### Scenario: Project in a subfolder
+- **WHEN** the project is the folder `pkg` of a git repository and the working tree changes a line of `pkg/src/auth/token.ts` and of `other/a.ts`
+- **THEN** `tg impact --since main` reports the changed declaration of `src/auth/token.ts`, no lost coverage and nothing about `other/a.ts`
 
 ### Requirement: Files without reliable symbols
 A hunk in a file whose language the symbol provider does not read, or whose scan is reported as not reliable, SHALL count for the whole file, so that every annotation in it is used.

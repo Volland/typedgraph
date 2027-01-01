@@ -26,6 +26,10 @@ Editing a lat.md section's paragraph lists the two functions that implement that
 A change inside a method names the method, an import change names the file, a deleted function is reported as removed with its old annotations, and a branch diff ignores commits made on `main` after the branch point.
 
 
+## Project in a subfolder
+
+With the project in a subfolder of the repository, `--since`, `--staged` and `tg review` name the changed method with project paths, report no lost coverage and leave a changed sibling folder out.
+
 ## Files without reliable symbols
 
 A Ruby file and a TypeScript file whose scan does not balance count whole, with every annotation's target listed.
