@@ -217,6 +217,19 @@ describe('commands behind a role', () => {
     expect(hidden).not.toContain('spec.md');
   });
 
+  // @lat: [[tests/tg-roles#Role results#Link in a hidden element]]
+  // @tg: verifies:: [[openspec:tg-agent-integration#Role results#Link in a hidden element]] {level: integration}
+  it('does not count a link in a hidden element as a reference', async () => {
+    const files = { 'lat.md/constraints.md': FILES['lat.md/constraints.md']!.replace('Quaggatext was chosen.', 'Quaggatext was chosen, as [[constraints#Session limit]] allows.') };
+    const from = '[[lat.md/constraints#Constraints#Rate limit]]';
+    const text = async (reviewer: object, name: string, query: string) => (await (await connect(project(reviewer, files))).call(name, { query })).text;
+    const hiding = role({ exclude: { types: ['Decision'] } });
+    for (const query of ['openspec:auth#Login', LIMIT]) for (const name of ['tg_refs', 'tg_section']) expect(await text(hiding, name, query), `${name} ${query}`).not.toContain(from);
+    expect(await text(hiding, 'tg_section', 'constraints#Rate limit')).not.toContain('This section references');
+    const showing = role({ select: [...SELECT, 'MATCH (e:Element) RETURN e'] });
+    expect(await text(showing, 'tg_refs', LIMIT)).toContain(from);
+  });
+
   // @lat: [[tests/tg-roles#Role results#Markdown notes]]
   it.each(['marker', 'silent'] as const)('shows visible Markdown notes and hides the others, with outside %s', async (outside) => {
     const select = ["MATCH (c:Chapter) RETURN c", 'MATCH (c:Constraint) RETURN c'];
