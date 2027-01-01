@@ -1,3 +1,11 @@
+---
+page: guide-coding
+pageTitle: "A Coding Loop with tg"
+description: "A practical guide for developers who code with an agent: context before the edit, impact and tests after it, drift, a recorded decision, a reviewer with a role and a pull request that knows who must agree."
+date: "26 December 2026"
+guide: true
+related: {page: guide-decisions.html, title: "Decisions that stay decided"}
+---
 # A coding loop with tg
 
 *A practical guide for developers who code with an agent: six steps around one change, from "what binds this function" to a pull request that knows which tests to run and who must agree. The output is from tg 0.45.0 on a small shop project, shortened where you see `…` and without the code fences `tg context` puts around quoted text.*

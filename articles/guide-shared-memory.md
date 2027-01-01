@@ -1,3 +1,11 @@
+---
+page: guide-shared-memory
+pageTitle: "One Memory for Your Agents and Your Team"
+description: "A practical guide to Typed Graph as the memory people and coding agents share: what goes in it, how each side reads it, the three kinds of memory and the weekly routine that keeps it true."
+date: "26 December 2026"
+guide: true
+related: {page: guide-co-create.html, title: "Build the graph with your agent"}
+---
 # One memory for your agents and your team
 
 *A practical guide to using Typed Graph as the memory that people and coding agents share: what goes in it, how each side reads it, and the weekly routine that keeps it true. The output is from tg 0.45.0 on a small shop project, shortened where you see `…` and without the code fences `tg context` puts around quoted text. You can build the same project with one script.*

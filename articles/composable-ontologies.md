@@ -1,3 +1,10 @@
+---
+page: blog-composable-ontologies
+pageTitle: "Composable Ontology Graphs"
+description: "A gallery of downloadable ontologies as plain Markdown (Zettelkasten, books, requirements, prompts and agents) and the rules for combining them: a shared core, multi-label notes and mixins."
+date: "6 October 2026"
+related: {page: ontologies.html, title: "The ontology gallery: download and use"}
+---
 # Ontologies you can download, and combine
 
 *A gallery of five ready-made ontologies as plain Markdown, how to use each, and the rules that let you put several into one graph without them stepping on each other.*

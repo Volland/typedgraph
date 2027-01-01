@@ -1,3 +1,10 @@
+---
+page: blog-specs-that-know-their-code
+pageTitle: "Specs That Know Where Their Code Is"
+description: "Tracing OpenSpec requirements to the code that implements them, the tests that prove them and the docs that explain them, and what an honest audit of 212 requirements found on the way."
+date: "8 October 2026"
+related: {page: blog-typed-graph-for-coders.html, title: "Two graphs in your codebase"}
+---
 # Specs that know where their code is
 
 *How we connected 239 OpenSpec requirements to the code that implements them, the tests that prove them and the docs that explain them, what an honest audit found on the way, and the small command that now keeps the three from drifting apart.*

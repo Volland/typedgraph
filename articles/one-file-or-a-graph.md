@@ -1,3 +1,10 @@
+---
+page: blog-one-file-or-a-graph
+pageTitle: "One Big File or a Graph?"
+description: "What about sixty papers, benchmarks and vendor reports say about agent context: one monolithic Markdown or XML file, or small typed files fetched on demand, and the layered design the evidence points to."
+date: "9 November 2026"
+related: {page: blog-shared-space.html, title: "A shared space for agents and humans"}
+---
 # One big file or a graph of small ones?
 
 *What about sixty papers, benchmarks and vendor reports say about feeding context to agents: one monolithic Markdown or XML file, or many small typed files fetched on demand. Where each one wins, and the layered design the evidence points to.*
