@@ -159,6 +159,10 @@ Choosing the code shows it beside the requirement, colored and marked, and leads
 
 The switch shows the file with the requirement marked, survives a reload, and its links open pages.
 
+### Back in the moment of drawing
+
+Going back while a page is being drawn leaves the view switch acting on the page that is shown, not on the one that was left.
+
 ### Word chosen
 
 Choosing a linked word shows its section and uses beside the page, and going back closes it.

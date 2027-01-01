@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 
 const PAGES = ['/', '/requirements', '/docs', '/source'];
 
@@ -54,7 +54,8 @@ document.addEventListener('click', (e) => {
 
 export function usePlace(): Place {
   const [place, set] = useState(read);
-  useEffect(() => {
+  // Listens from the moment the page is drawn: a later effect would miss going back in between and keep the old address.
+  useLayoutEffect(() => {
     const l = (): void => set(read());
     listeners.add(l);
     return () => void listeners.delete(l);

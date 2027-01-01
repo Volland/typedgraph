@@ -136,6 +136,26 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await page.getByRole('heading', { name: 'Scenarios and their tests' }).waitFor();
   });
 
+  // @lat: [[tests/tg-explorer#Pages#Back in the moment of drawing]]
+  it('switches the page that is shown after going back at once', async () => {
+    const page = await openPage(base + CHECK);
+    // Going back in the moment the other page is drawn, before its effects have run.
+    await page.evaluate((back) => {
+      const seen = new MutationObserver(() => {
+        if (document.querySelector('main h1')?.textContent !== 'Sessions') return;
+        seen.disconnect();
+        history.replaceState(null, '', back);
+        dispatchEvent(new PopStateEvent('popstate'));
+      });
+      seen.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }, CHECK);
+    await page.getByRole('main').getByRole('link', { name: /^Sessions/ }).first().click();
+    await heading(page, 'Check token');
+    await page.getByRole('group', { name: 'View as' }).getByRole('button', { name: 'Markdown' }).click();
+    await page.waitForURL(/view=markdown/);
+    expect(new URL(page.url()).searchParams.get('id')).toBe('openspec:auth#Check token');
+  });
+
   // @tg: verifies:: [[openspec:explorer#Linked words#Word chosen]]
   // @lat: [[tests/tg-explorer#Pages#Word chosen]]
   it('shows a word beside the page that uses it', async () => {
