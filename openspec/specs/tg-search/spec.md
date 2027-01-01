@@ -43,11 +43,15 @@ The system SHALL read `LAT_LLM_KEY`, `LAT_LLM_KEY_FILE` and `LAT_LLM_KEY_HELPER`
 - **THEN** no file in `.tg/` contains the key
 
 ### Requirement: Derived cache
-The system SHALL keep search state only in a rebuildable cache under `.tg/` and SHALL rebuild it with `tg reindex`.
+The system SHALL keep search state only in a rebuildable cache under `.tg/` and SHALL rebuild it with `tg reindex`. A cache whose vector file does not have the length its index records SHALL NOT be reused.
 
 #### Scenario: Cache deleted
 - **WHEN** `.tg/` is removed
 - **THEN** the next search works and recreates it
+
+#### Scenario: Cache damaged
+- **WHEN** `.tg/vectors.f32` was cut off by an interrupted write and `tg reindex` or a search runs
+- **THEN** every chunk is embedded again and the file is whole
 
 ### Requirement: Provider selection
 The system SHALL select the embedding provider for `tg search` from `TG_EMBED_PROVIDER` (`ollama`, `openai` or `none`), with `TG_EMBED_URL` and `TG_EMBED_MODEL` overrides; with no provider set and a key present it SHALL use an OpenAI-compatible provider, choosing the Vercel AI Gateway defaults for a `vck_` key; with neither set it SHALL search lexically and touch no network.
