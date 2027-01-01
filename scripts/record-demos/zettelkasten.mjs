@@ -1,5 +1,5 @@
 // Records the Zettelkasten clip: the site's live demo page over ontologies/zettelkasten.
-// Usage (from the repo root, with `npm run site:build` done and site/ served on :8765): node scripts/record-demos/zettelkasten.mjs <outDir>
+// Usage (from the repo root, with `npm run site:build` done and site/dist/ served on :8765): node scripts/record-demos/zettelkasten.mjs <outDir>
 import { chromium } from 'playwright-core';
 import { readFileSync, readdirSync } from 'node:fs';
 const ROOT = 'ontologies/zettelkasten';

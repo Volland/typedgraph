@@ -1,15 +1,19 @@
-// Package the ontology gallery for the website: site/ontologies/<id>.zip for each ontology
+// Package the ontology gallery for the website: site/public/ontologies/<id>.zip for each ontology
 // (its Types/, Templates/, Examples/, README, the shared core and the ontologies it builds on, from
 // ontologies/requires.json), all.zip with every ontology composed into one vault, and the schema notes as
 // single downloadable files. Needs the `zip` command.
-// @tg: implements:: [[openspec:ontology-gallery#Gallery downloads]]
+// @tg: implements:: [[openspec:ontology-gallery#Gallery downloads]] {reviewed: "fp:b7bf1f7190e5"}
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+// Paths are relative to the repository root, wherever this is started (npm runs it in site/).
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 
 const SRC = 'ontologies';
-const OUT = 'site/ontologies';
+const OUT = 'site/public/ontologies';
 const ids = readdirSync(SRC).filter((f) => !f.startsWith('.') && statSync(join(SRC, f)).isDirectory()).sort();
 const requires = JSON.parse(readFileSync(join(SRC, 'requires.json'), 'utf8'));
 const CORE = 'core/Types/core-types.md';

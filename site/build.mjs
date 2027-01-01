@@ -1,16 +1,23 @@
-// Bundle the live demo into site/assets/demo.js and publish the TGS spec pages. The rest of the site is static.
+// Generate what the website copies as it is from site/public/: the demo bundles and the TGS spec pages.
+// Astro builds the pages themselves (site/astro.config.mjs); the `build` script runs both, and `dev` runs this before the dev server.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
+// Paths are relative to the repository root, wherever this is started (npm runs it in site/).
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+const absWorkingDir = process.cwd();
+
 await build({
+  absWorkingDir,
   entryPoints: ['site/src/demo.ts'],
   bundle: true,
   format: 'esm',
   platform: 'browser',
   target: 'es2020',
   minify: true,
-  outfile: 'site/assets/demo.js',
+  outfile: 'site/public/assets/demo.js',
   logLevel: 'info',
 });
 
@@ -26,6 +33,7 @@ for (const id of readdirSync('ontologies').filter((f) => !f.startsWith('.') && s
   });
 }
 await build({
+  absWorkingDir,
   entryPoints: ['site/src/ontology-map.ts'],
   bundle: true,
   format: 'esm',
@@ -33,7 +41,7 @@ await build({
   target: 'es2020',
   minify: true,
   define: { __ONTOLOGIES__: JSON.stringify(ontologies), __REQUIRES__: readFileSync('ontologies/requires.json', 'utf8') },
-  outfile: 'site/assets/ontology-map.js',
+  outfile: 'site/public/assets/ontology-map.js',
   logLevel: 'info',
 });
 

@@ -7,21 +7,21 @@ import { marked } from 'marked';
 const POSTS = [
   {
     src: 'articles/typed-graph-for-coders.md',
-    out: 'site/blog-typed-graph-for-coders.html',
+    out: 'site/src/pages/blog-typed-graph-for-coders.html',
     title: 'Two Graphs in Your Codebase',
     description: 'A deep dive into typed graphs for developers: what to model, what to leave to the machine, why specs are code now, and a small ontology for intent and code.',
     related: ['blog-code-ontology.html', 'One vocabulary for the whole team: using the code ontology'],
   },
   {
     src: 'articles/code-ontology-in-practice.md',
-    out: 'site/blog-code-ontology.html',
+    out: 'site/src/pages/blog-code-ontology.html',
     title: 'Using the Code Ontology',
     description: 'One small ontology that tg init installs: how developers, architects, product people and coding agents use it, and how it exports to SHACL.',
     related: ['blog-typed-graph-for-coders.html', 'Your codebase has two graphs. You only maintain one.'],
   },
   {
     src: 'articles/composable-ontologies.md',
-    out: 'site/blog-composable-ontologies.html',
+    out: 'site/src/pages/blog-composable-ontologies.html',
     title: 'Composable Ontology Graphs',
     description: 'A gallery of downloadable ontologies as plain Markdown (Zettelkasten, books, requirements, prompts and agents) and the rules for combining them: a shared core, multi-label notes and mixins.',
     related: ['ontologies.html', 'The ontology gallery: download and use'],
@@ -30,7 +30,7 @@ const POSTS = [
 POSTS.push(
   {
     src: 'articles/shared-space-for-agents-and-humans.md',
-    out: 'site/blog-shared-space.html',
+    out: 'site/src/pages/blog-shared-space.html',
     title: 'A Shared Space for Agents and Humans',
     description: 'Why coding agents need the same documented, checked knowledge as the people they work with, and how Typed Graph keeps it in plain Markdown with typed links, a check and agent hooks.',
     date: '7 October 2026',
@@ -38,7 +38,7 @@ POSTS.push(
   },
   {
     src: 'articles/claude-code-memory-in-five-minutes.md',
-    out: 'site/blog-claude-code-memory.html',
+    out: 'site/src/pages/blog-claude-code-memory.html',
     title: 'Give Claude Code a Memory in Five Minutes',
     description: 'Install the tg CLI, let tg init wire up Claude Code, write a first typed link, and see what the agent gets: search first, a graph to query and a check it cannot skip.',
     date: '7 October 2026',
@@ -46,7 +46,7 @@ POSTS.push(
   },
   {
     src: 'articles/zettelkasten-thinking-machine.md',
-    out: 'site/blog-zettelkasten-thinking-machine.html',
+    out: 'site/src/pages/blog-zettelkasten-thinking-machine.html',
     title: 'A Slip Box That Answers Back',
     description: 'Build a Zettelkasten as a typed graph, connect it to the books and articles you read, compose it with a library ontology, and ask it questions a folder of notes cannot answer.',
     date: '8 October 2026',
@@ -54,7 +54,7 @@ POSTS.push(
   },
   {
     src: 'articles/specs-that-know-their-code.md',
-    out: 'site/blog-specs-that-know-their-code.html',
+    out: 'site/src/pages/blog-specs-that-know-their-code.html',
     title: 'Specs That Know Where Their Code Is',
     description: 'Tracing OpenSpec requirements to the code that implements them, the tests that prove them and the docs that explain them, and what an honest audit of 212 requirements found on the way.',
     date: '8 October 2026',
@@ -62,7 +62,7 @@ POSTS.push(
   },
   {
     src: 'articles/bring-your-own-spec-framework.md',
-    out: 'site/blog-spec-frameworks.html',
+    out: 'site/src/pages/blog-spec-frameworks.html',
     title: 'Bring Your Own Spec Framework',
     description: 'tg now traces Spec Kit, Kiro-style specs, BMAD, Get Shit Done and architecture decision records to code, tests and docs, next to OpenSpec, and tg init picks and installs the framework for you.',
     date: '27 October 2026',
@@ -70,7 +70,7 @@ POSTS.push(
   },
   {
     src: 'articles/one-file-or-a-graph.md',
-    out: 'site/blog-one-file-or-a-graph.html',
+    out: 'site/src/pages/blog-one-file-or-a-graph.html',
     title: 'One Big File or a Graph?',
     description: 'What about sixty papers, benchmarks and vendor reports say about agent context: one monolithic Markdown or XML file, or small typed files fetched on demand, and the layered design the evidence points to.',
     date: '9 November 2026',
@@ -78,7 +78,7 @@ POSTS.push(
   },
   {
     src: 'articles/explainable-blocks.md',
-    out: 'site/blog-explainable-blocks.html',
+    out: 'site/src/pages/blog-explainable-blocks.html',
     title: 'Explainable Blocks',
     description: 'Typed Graph 0.26 lets a type declare and explain the XML blocks inside its sections. Blocks with an id become graph nodes that code can point at, the rest stays prose, and tg checks both.',
     date: '11 November 2026',
@@ -86,7 +86,7 @@ POSTS.push(
   },
   {
     src: 'articles/declaring-document-elements.md',
-    out: 'site/blog-declaring-elements.html',
+    out: 'site/src/pages/blog-declaring-elements.html',
     title: 'Declaring Document Elements',
     description: 'TGS 0.5 fixes how a type declares the XML blocks inside its documents: YAML declares, XML occurs, attributes have four keys and a reserved id, nested tags have a scope, and every shorthand has one normal form.',
     date: '11 November 2026',
@@ -94,7 +94,7 @@ POSTS.push(
   },
   {
     src: 'articles/team-map-people-and-agents.md',
-    out: 'site/blog-team-map.html',
+    out: 'site/src/pages/blog-team-map.html',
     title: 'A Team Map in tg',
     description: 'Write your team\'s transactive memory down as a typed graph next to the code: who owns, who knows, who decided, which agent acts for whom, and the skills that teach agents to route people to each other.',
     date: '18 November 2026',
@@ -102,7 +102,7 @@ POSTS.push(
   },
   {
     src: 'articles/the-change-loop.md',
-    out: 'site/blog-change-loop.html',
+    out: 'site/src/pages/blog-change-loop.html',
     title: 'The Change Loop',
     description: 'Before an edit, after it, over time and in the pull request: tg context, impact, drift, record, link and review, and a GitHub Action that keeps one comment per pull request. What each does, why a team with coding agents needs it, and how to use it.',
     date: '10 December 2026',
@@ -110,7 +110,7 @@ POSTS.push(
   },
   {
     src: 'articles/sessions-are-evidence.md',
-    out: 'site/blog-session-harvest.html',
+    out: 'site/src/pages/blog-session-harvest.html',
     title: 'Sessions Are Evidence',
     description: 'tg sessions reads the transcripts Claude Code and Codex already write into a local, redacted cache, and tg harvest turns the decisions made in them into quoted, checked proposals that your team reviews in a pull request.',
     date: '12 December 2026',
@@ -118,7 +118,7 @@ POSTS.push(
   },
   {
     src: 'articles/roles-for-agents.md',
-    out: 'site/blog-agent-roles.html',
+    out: 'site/src/pages/blog-agent-roles.html',
     title: 'Roles for Agents',
     description: 'A role in .tg/config.json says which part of your docs one kind of agent works from. How to declare one, how to put a Claude Code agent behind it, and what 27 test reviews did and did not show.',
     date: '26 December 2026',
@@ -126,7 +126,7 @@ POSTS.push(
   },
   {
     src: 'articles/roles-in-the-graph-view.md',
-    out: 'site/blog-graph-view-roles.html',
+    out: 'site/src/pages/blog-graph-view-roles.html',
     title: 'Roles in the Graph View',
     description: 'Name the questions you ask your Obsidian vault as roles and switch between them in the Typed Graph view: three roles for the demo vault, how they work with filters and queries, and what happens when one breaks.',
     date: '26 December 2026',
@@ -136,7 +136,7 @@ POSTS.push(
 POSTS.push(
   {
     src: 'articles/guide-shared-memory.md',
-    out: 'site/guide-shared-memory.html',
+    out: 'site/src/pages/guide-shared-memory.html',
     guide: true,
     title: 'One Memory for Your Agents and Your Team',
     description: 'A practical guide to Typed Graph as the memory people and coding agents share: what goes in it, how each side reads it, the three kinds of memory and the weekly routine that keeps it true.',
@@ -145,7 +145,7 @@ POSTS.push(
   },
   {
     src: 'articles/guide-co-create.md',
-    out: 'site/guide-co-create.html',
+    out: 'site/src/pages/guide-co-create.html',
     guide: true,
     title: 'Build the Graph with Your Agent',
     description: 'A practical guide to writing project memory together with a coding agent: the agent proposes with a diff first, three checks catch its mistakes, and a person decides in the pull request.',
@@ -154,7 +154,7 @@ POSTS.push(
   },
   {
     src: 'articles/guide-coding.md',
-    out: 'site/guide-coding.html',
+    out: 'site/src/pages/guide-coding.html',
     guide: true,
     title: 'A Coding Loop with tg',
     description: 'A practical guide for developers who code with an agent: context before the edit, impact and tests after it, drift, a recorded decision, a reviewer with a role and a pull request that knows who must agree.',
@@ -163,7 +163,7 @@ POSTS.push(
   },
   {
     src: 'articles/guide-decisions.md',
-    out: 'site/guide-decisions.html',
+    out: 'site/src/pages/guide-decisions.html',
     guide: true,
     title: 'Decisions That Stay Decided',
     description: 'A practical guide to decisions in Typed Graph: write one in five minutes, keep the options that lost, supersede without losing history, name accepted conflicts with a deadline, and let only people decide.',
@@ -172,7 +172,7 @@ POSTS.push(
   },
   {
     src: 'articles/guide-product-decisions.md',
-    out: 'site/guide-product.html',
+    out: 'site/src/pages/guide-product.html',
     guide: true,
     title: 'Product Decisions Next to the Code',
     description: 'A practical guide for product managers: where a product decision lives so code and agents follow it, how to see what is built and tested, a role for product, and how to stay the one who decides.',

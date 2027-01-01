@@ -1,7 +1,8 @@
 ## 1. Astro
 
-- [ ] 1.1 Move the pages to `site/src/pages/` and the assets to `site/public/`, add `site/astro.config.mjs`, and let `npm run site:build` produce `site/dist/`; compare the output with the former site
-- [ ] 1.2 Publish `site/dist/` in `.github/workflows/pages.yml`; `@tg: implements:: [[openspec:website#One build for the website]]` and `[[openspec:website#Addresses stay]]`
+- [x] 1.1 Move the pages to `site/src/pages/` and the assets to `site/public/`, add `site/astro.config.mjs`, and let `npm run site:build` produce `site/dist/`; compare the output with the former site
+- [x] 1.2 Publish `site/dist/` in `.github/workflows/pages.yml`; `@tg: implements:: [[openspec:website#One build for the website]]` and `[[openspec:website#Addresses stay]]`
+- [x] 1.3 Make `site/` the workspace package `@typedgraph/site` with its own scripts and dependencies; the root `package.json` keeps `site` wrapper scripts
 
 ## 2. Markdown sources
 
