@@ -66,3 +66,7 @@ Adopting an existing folder.
 ### Not a docs folder
 
 A project without `lat.md/` or `tg.md/`, a clone named `lat.md/`, a file and a missing path all exit 2 and create nothing, while a `tg.md/` folder is imported.
+
+### Project with tg.md
+
+Without `--into`, a project whose docs are in `tg.md/` refuses the import and gets no `lat.md/`, while an empty `tg.md/` is filled.

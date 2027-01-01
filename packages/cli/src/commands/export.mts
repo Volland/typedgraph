@@ -183,7 +183,8 @@ export const importCmd = command({
       ctx.err(`${src} is not a docs folder and holds none; give a folder named lat.md/ or tg.md/ that is not a git repository of its own, or a project that has one\n`);
       return EXIT_ERROR;
     }
-    const dest = join(ctx.root, flags.get('into') ?? 'lat.md');
+    // A project that keeps its docs in `tg.md/` must not get a `lat.md/` beside it, which would win over its own docs.
+    const dest = join(ctx.root, flags.get('into') ?? existingDocsDir(ctx.root) ?? 'lat.md');
     if (inside(dest, src) || inside(src, dest)) {
       ctx.err('source and destination overlap\n');
       return EXIT_ERROR;
