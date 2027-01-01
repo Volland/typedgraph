@@ -21,7 +21,7 @@ document.addEventListener('click', (e) => {
     const show = (icon: string, word: string): void => {
       button.querySelector('use')?.setAttribute('href', `#i-${icon}`);
       button.querySelector('span')!.textContent = word;
-      button.setAttribute('title', word);
+      button.setAttribute('aria-label', word);
     };
     show('check', 'Copied');
     setTimeout(() => show('copy', 'Copy'), SHOWN_MS);

@@ -5,7 +5,7 @@
   // @lat: [[explorer#Previews from the answers]]
   import { tick } from 'svelte';
   import type { Index } from '../types.js';
-  import { previewOf, type Preview } from './preview.js';
+  import { PREVIEWED, previewOf, type Preview } from './preview.js';
 
   const { index }: { index: Index } = $props();
   const SHOW_MS = 500;
@@ -24,7 +24,7 @@
   let hiding: ReturnType<typeof setTimeout> | undefined;
 
   const linkAt = (target: EventTarget | null): HTMLAnchorElement | null =>
-    target instanceof Element ? target.closest<HTMLAnchorElement>('.panes a[href]:not([target], .hash)') : null;
+    target instanceof Element ? target.closest<HTMLAnchorElement>(PREVIEWED) : null;
 
   /** Below the link or above it; beside the pane for a link in the lists on the left and right, so that it hides no other. */
   function place(link: HTMLAnchorElement, y: number | null): Box {

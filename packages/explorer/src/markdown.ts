@@ -93,7 +93,7 @@ export function renderMarkdown(text: string, targets: LinkTargets): string {
       },
       image: ({ href, text: alt }: Tokens.Image) => link(href, `[image${alt ? `: ${escapeHtml(alt)}` : ''}]`),
       // `web/copy.ts` copies the text of the block around a button.
-      code: ({ text: code, lang }: Tokens.Code) => `<div class="block"><button type="button" class="copy" title="Copy">${iconHtml('copy')}<span class="unseen" aria-live="polite">Copy</span></button><pre tabindex="0"><code>${highlightLines(code, `.${/^[\w+#-]*/.exec(lang ?? '')![0]}`).join('\n')}</code></pre></div>\n`,
+      code: ({ text: code, lang }: Tokens.Code) => `<div class="block"><button type="button" class="copy" aria-label="Copy">${iconHtml('copy')}<span class="unseen" aria-live="polite">Copy</span></button><pre tabindex="0"><code>${highlightLines(code, `.${/^[\w+#-]*/.exec(lang ?? '')![0]}`).join('\n')}</code></pre></div>\n`,
     },
     extensions: [
       {
@@ -109,7 +109,7 @@ export function renderMarkdown(text: string, targets: LinkTargets): string {
         },
         renderer(token) {
           const { tag, label, icon, tone, id, facts, row } = token as unknown as ReturnType<typeof describeElement> & { tag: string; row: boolean };
-          const head = `<span class="out">${icon ? iconHtml(icon) : ''}${escapeHtml(label)}${id ? ` <code>${escapeHtml(id)}</code>` : ''}</span>${id && targets.element ? `<a class="hash" href="${escapeHtml(targets.element(id))}" aria-label="Link to ${escapeHtml(`${tag} ${id}`)}" title="Link to this ${escapeHtml(tag)}">${iconHtml('hash')}</a>` : ''}${facts ? ` <span class="props">${escapeHtml(facts)}</span>` : ''}`;
+          const head = `<span class="out">${icon ? iconHtml(icon) : ''}${escapeHtml(label)}${id ? ` <code>${escapeHtml(id)}</code>` : ''}</span>${id && targets.element ? `<a class="hash" href="${escapeHtml(targets.element(id))}" aria-label="Link to ${escapeHtml(`${tag} ${id}`)}">${iconHtml('hash')}</a>` : ''}${facts ? ` <span class="props">${escapeHtml(facts)}</span>` : ''}`;
           const body = this.parser.parse(token.tokens ?? []);
           return `<section${id ? ` id="^${escapeHtml(id)}"` : ''} class="el${row ? ' row' : ''}${tone ? ` ${tone}` : ''}" aria-label="${escapeHtml(id ? `${label} ${id}` : label)}">${row ? `<div>${head}</div><div>${body}</div>` : `<p>${head}</p>${body}`}</section>\n`;
         },
@@ -161,7 +161,8 @@ export function renderMarkdown(text: string, targets: LinkTargets): string {
           const to = targets.wiki(target);
           // A session lives on its author's machine, so no page is missing.
           if (!to && target.startsWith('session:')) return `<code>${escapeHtml(alias ?? target)}</code>`;
-          if (!to) return `<span class="dead" title="No page for this link">${escapeHtml(alias ?? target)}</span>`;
+          // A link that leads nowhere: the role allows the description, which the page also shows as a tooltip.
+          if (!to) return `<span class="dead" role="link" aria-disabled="true" aria-description="No page for this link">${escapeHtml(alias ?? target)}</span>`;
           const title = escapeHtml(alias ?? to.title);
           return anchor(to.href, to.code && !alias ? `<code>${title}</code>` : title);
         },

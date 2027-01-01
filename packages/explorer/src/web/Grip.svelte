@@ -39,10 +39,10 @@
   }
 </script>
 
-<!-- A separator that takes the focus is a control, which the check does not know. -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<!-- A separator that takes the focus is a control, which the check does not know, nor that every role takes a description. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions, a11y_role_supports_aria_props -->
 <div
-  class={['grip', `of-${of}`, { dragged: drag }]} role="separator" aria-orientation="vertical" aria-label={label} title="Drag to resize, double-click to reset" tabindex="0"
+  class={['grip', `of-${of}`, { dragged: drag }]} role="separator" aria-orientation="vertical" aria-label={label} aria-description="Drag to resize, double-click to reset" tabindex="0"
   aria-valuenow={width} aria-valuemin={LEAST[of]} aria-valuemax={max}
   onpointerdown={down} onpointermove={move} onlostpointercapture={up} onmousedown={(e) => e.preventDefault()} ondblclick={reset} onkeydown={key}
 ></div>

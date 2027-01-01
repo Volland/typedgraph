@@ -333,7 +333,7 @@ describe('what the pages show', () => {
     expect(symbolIcon('constructor').icon).toBe('code');
     const hits = (await s.get<SearchGroup[]>('/api/search?q=token')).flatMap((g) => g.hits);
     expect(new Set(hits.map((h) => `${h.kind} ${hitIcon(h).label}`))).toEqual(new Set(hits.map((h) => `${h.kind} ${{ section: 'Decision', symbol: 'Function', file: 'File', scenario: 'Scenario', requirement: 'Requirement', test: 'Test' }[h.kind]}`)));
-    expect((await ask(s.port, '/api/doc?id=lat.md/auth%23Auth%23Sessions')).text).toContain('<title>Decision</title>');
+    expect((await ask(s.port, '/api/doc?id=lat.md/auth%23Auth%23Sessions')).text).toContain('aria-label=\\"Decision\\"');
   });
 
   // @lat: [[tests/tg-explorer#Content#Search ranking]]
@@ -455,7 +455,7 @@ describe('text of the project', () => {
     expect(lines[5]).toBe('<span class="md-mark">&lt;option id=</span><span class="md-code">&quot;x&quot;</span><span class="md-mark">&gt;</span>');
   });
 
-  const words = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const words = (html: string): string => html.replace(/<svg[^>]*aria-label="([^"]*)"[^>]*>/g, ' $1 ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const typed: LinkTargets = { ...targets, elements: new Set(['option', 'consequence', 'non-goal', 'example', 'input']) };
 
   // @tg: verifies:: [[openspec:explorer#Typed parts of a section#Edges and options]]

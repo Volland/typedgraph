@@ -17,4 +17,4 @@
   }
 </script>
 
-<button type="button" class={corner ? 'copy' : 'copy-after'} title={done ? 'Copied' : label} onclick={copy}><Icon of={{ icon: done ? 'check' : 'copy', label: '' }} quiet /><span class="unseen" aria-live="polite">{done ? 'Copied' : label}</span></button>
+<button type="button" class={corner ? 'copy' : 'copy-after'} aria-label={done ? 'Copied' : label} onclick={copy}><Icon of={{ icon: done ? 'check' : 'copy', label: '' }} quiet /><span class="unseen" aria-live="polite">{done ? 'Copied' : label}</span></button>

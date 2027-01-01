@@ -270,6 +270,21 @@ Resting on a link in the text, lists and panes of a page, or moving to it with t
 - **WHEN** the reader rests on a link to a function that has a comment above it
 - **THEN** the kind of the declaration, its file and the start of the comment are shown
 
+### Requirement: Tooltips
+A button, icon or handle that shows no text SHALL say what it is or does in a tooltip that points at it, when the pointer rests on it and at once when the keyboard reaches it. A link that leads to no page SHALL say so the same way. The words SHALL be those that screen readers get. A tooltip SHALL stay inside the window, take no clicks, and close with Esc, a press or scrolling. There SHALL be none on touch, for labels of whole areas, or where a link preview is shown.
+
+#### Scenario: Icon button
+- **WHEN** the reader rests on a button that shows only an icon, or moves to it with the keyboard
+- **THEN** its name is shown beside it, and is gone after Esc or when the reader leaves it
+
+#### Scenario: Handle of a pane
+- **WHEN** the reader rests on the drag handle of a side pane
+- **THEN** the tooltip says how to use it, at the height of the pointer and within the window
+
+#### Scenario: Link without a page
+- **WHEN** the reader rests on a link in the text whose target does not exist
+- **THEN** the tooltip says that there is no page for it
+
 ### Requirement: Copy text
 A block of code in rendered text, and the path of the shown source, SHALL have a button that copies it and says that it did.
 

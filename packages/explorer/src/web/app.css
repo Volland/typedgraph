@@ -23,6 +23,7 @@
   --gap: light-dark(#a33c0a, #ff9d6b);
   --faint: light-dark(#b9b0de, #5d5488);
   --thumb: light-dark(#8d86ad, #6f669c);
+  --tip: light-dark(#2a2440, #453d6b);
   --todo: light-dark(#c98a63, #9a5f3e);
   --kw: light-dark(#7a2fb5, #cf9bff);
   --name: light-dark(#1f5fae, #86b8ff);
@@ -161,9 +162,20 @@ aside { background: var(--pane); border-left: 1px solid var(--border); padding-b
 .group:focus-visible { outline: 0; }
 .group:focus-visible::after { outline: 2px solid var(--accent); }
 .cap .count { position: relative; z-index: 1; cursor: pointer; }
-.tree .tip, .switch .tip { position: absolute; right: 0; top: calc(100% + 4px); z-index: 6; width: 210px; padding: 8px 10px; border-radius: 6px; background: light-dark(#2a2440, #453d6b); color: #fff; font-size: 13px; line-height: 1.4; }
-.tree .tip { display: none; }
-.switch .tip { left: 0; width: auto; visibility: hidden; }
+.tip, .bubble { padding: 8px 10px; border-radius: 6px; background: var(--tip); color: #fff; font-size: 13px; line-height: 1.4; }
+/* The corner that points at what the words are about, `--tip-at` from the start of its side. */
+.tip::before, .bubble::before { content: ''; position: absolute; width: 10px; height: 10px; border-radius: 2px 0 0; background: inherit; transform: rotate(45deg); }
+.tip::before, .bubble.goes-below::before { top: -4px; left: calc(var(--tip-at) - 5px); }
+.bubble.goes-above::before { bottom: -4px; left: calc(var(--tip-at) - 5px); transform: rotate(225deg); }
+.bubble.goes-right::before { left: -4px; top: calc(var(--tip-at) - 5px); transform: rotate(-45deg); }
+.bubble.goes-left::before { right: -4px; top: calc(var(--tip-at) - 5px); transform: rotate(135deg); }
+/* Never under the pointer, so it takes no click and cannot hold itself open. */
+.bubble { position: fixed; z-index: 30; width: max-content; max-width: min(260px, 100% - 12px); overflow-wrap: anywhere; pointer-events: none; }
+.tree .tip, .switch .tip { position: absolute; right: 0; top: calc(100% + 8px); z-index: 6; width: 210px; }
+.tree .tip { --tip-at: calc(100% - 48px); display: none; }
+.switch .tip { --tip-at: 50%; left: 0; width: auto; visibility: hidden; }
+.switch .tip:first-of-type { --tip-at: 16.7%; }
+.switch .tip:last-of-type { --tip-at: 83.3%; }
 .switch button:hover + .tip { visibility: visible; transition: visibility 0s .5s; }
 .switch button:focus-visible + .tip { visibility: visible; transition: none; }
 .count:hover + .tip, .group:focus-visible ~ .tip { display: block; }

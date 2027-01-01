@@ -117,6 +117,14 @@ Resting on a link shows what it leads to. The preview is made in the browser fro
 
 [[packages/explorer/src/web/preview.ts#previewOf]] tells from the address what a link leads to. One box in `LinkPop.svelte` serves every link of the page. The pointer has to rest for half a second, so that moving over a list shows nothing; the keyboard shows it at once. A link in the left list has its box to the right and one in the right pane to the left, so that no other link is covered. The preview of a pending change names its requirements, as `tg` does not read `proposal.md`, see [[explorer#Only files tg reads]].
 
+## Tooltips from labels
+
+A control without text has one set of words: its `aria-label` names it to screen readers and is shown as its tooltip. `title` is not used, as browsers show it late, never for the keyboard, and in their own style.
+
+- motivated_by:: [[explorer#Previews from the answers]] {weight: secondary, note: "a link with a preview has no second box"}
+
+One bubble in `Tooltip.svelte` serves the whole page. Where the use is not plain from the name, as on a drag handle, `aria-description` holds the hint and is shown instead. Only buttons, links and icons show their label; on regions, lists, groups, fields and the overview's bar it is for screen readers alone. A dead link is a disabled link with a description, because a plain `span` may not have a label.
+
 ## Kinds in search
 
 `kind:` before the words searches one kind, as it is named in the hits. `code:`, `symbol:` and `design:` stand for several kinds, because nobody wants to name every kind of declaration.

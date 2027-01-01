@@ -90,7 +90,7 @@
   <Icon of={{ icon: 'search', label: '' }} quiet />
   <input bind:this={input} bind:value={query} type="text" role="combobox" aria-label="Search" aria-expanded={showing} aria-controls="hits" aria-autocomplete="list" aria-activedescendant={showing && hits.length ? `hit-${at}` : undefined} placeholder={`Find a ${kinds.slice(0, -1).join(', ')} or ${kinds.at(-1)}`} autocomplete="off" spellcheck={false} oninput={() => (open = true)} onfocus={() => (open = true)} onkeydown={key} />
   {#if query}
-    <button type="button" class="wipe" aria-label="Clear search" title="Clear search" onmousedown={(e) => e.preventDefault()} onclick={() => { query = ''; input.focus(); }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" /><path d="m8 8 8 8M16 8l-8 8" /></svg></button>
+    <button type="button" class="wipe" aria-label="Clear search" onmousedown={(e) => e.preventDefault()} onclick={() => { query = ''; input.focus(); }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" /><path d="m8 8 8 8M16 8l-8 8" /></svg></button>
   {:else}<kbd aria-hidden="true">/</kbd>{/if}
   <div class="hits" hidden={!showing} bind:this={list}>
     <div id="hits" role="listbox" aria-label="Search results">

@@ -4,6 +4,9 @@ import { get } from './api.svelte.js';
 import { viewAt } from './site.js';
 import { linkedFacts, plural } from './text.js';
 
+/** The links that have a preview. */
+export const PREVIEWED = '.panes a[href]:not([target], .hash)';
+
 /** What a link leads to, in a few words. */
 export interface Preview {
   /** What it is and where, such as `Decision in lat.md/cli.md`; null when the text says enough. */

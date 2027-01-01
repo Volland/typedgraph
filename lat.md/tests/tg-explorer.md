@@ -379,6 +379,18 @@ At 360 pixels the header is one row, whose magnifier opens a field over it until
 
 A section's requirements and code are listed before the sections that link to it, and its code opens beside it.
 
+### Icon button named
+
+Resting on a button without text, or reaching it by keyboard, shows its name in a bubble inside the window; Esc, a press and leaving close it, and nothing on the page has a `title`.
+
+### Handle explained
+
+The drag handle shows how to use it beside the pointer, and keeps its name for screen readers.
+
+### Link without a page
+
+A wiki link to nothing says that there is no page for it, and a link with a preview gets no second bubble.
+
 ### Dragged width
 
 Dragging the edge of the list or the details resizes that pane alone, down to its least width, and the middle never gets below 360 pixels.

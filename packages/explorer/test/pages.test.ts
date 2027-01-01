@@ -561,6 +561,71 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await side.locator('.lines').waitFor();
   });
 
+  // @tg: verifies:: [[openspec:explorer#Tooltips#Icon button]]
+  // @lat: [[tests/tg-explorer#Pages#Icon button named]]
+  it('names a button without text in a tooltip, and nothing uses title', async () => {
+    for (const width of [390, 1400]) {
+      const page = await openPage(base + CHECK, { viewport: { width, height: 800 } });
+      await heading(page, 'Check token');
+      const bubble = page.locator('.bubble');
+      const button = page.getByRole('button', { name: 'Markdown' });
+      await button.hover();
+      expect(await bubble.count()).toBe(0);
+      await bubble.waitFor();
+      expect(await bubble.innerText()).toBe('Markdown');
+      const [b, r] = [(await button.boundingBox())!, (await bubble.boundingBox())!];
+      expect(Math.round(r.y - b.y - b.height)).toBe(8);
+      expect(r.x).toBeGreaterThanOrEqual(0);
+      expect(r.x + r.width).toBeLessThanOrEqual(width);
+      await page.keyboard.press('Escape');
+      await bubble.waitFor({ state: 'hidden' });
+      await page.mouse.move(150, 790);
+      await page.keyboard.press('Tab');
+      await button.focus();
+      await bubble.waitFor();
+      await page.getByRole('button', { name: 'Rendered' }).focus();
+      await bubble.filter({ hasText: 'Rendered' }).waitFor();
+      await page.mouse.down();
+      await bubble.waitFor({ state: 'hidden' });
+      await page.mouse.up();
+      expect(await page.locator('[title], svg title').count()).toBe(0);
+    }
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Tooltips#Handle of a pane]]
+  // @lat: [[tests/tg-explorer#Pages#Handle explained]]
+  it('explains the handle of a pane beside the pointer', async () => {
+    const page = await openPage(base + CHECK);
+    await heading(page, 'Check token');
+    for (const name of ['Width of the list', 'Width of the details']) {
+      const grip = (await page.getByRole('separator', { name }).boundingBox())!;
+      await page.mouse.move(grip.x + 4, 500);
+      const bubble = page.locator('.bubble');
+      await bubble.waitFor();
+      expect(await bubble.innerText()).toBe('Drag to resize, double-click to reset');
+      const r = (await bubble.boundingBox())!;
+      expect(Math.abs(r.y + r.height / 2 - 500)).toBeLessThan(2);
+      expect(r.x).toBeGreaterThan(grip.x);
+      expect(r.x + r.width).toBeLessThanOrEqual(1400);
+      await page.mouse.move(600, 850);
+      await bubble.waitFor({ state: 'hidden' });
+    }
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Tooltips#Link without a page]]
+  // @lat: [[tests/tg-explorer#Pages#Link without a page]]
+  it('says that a link has no page, and shows no second box for a link with a preview', async () => {
+    const at = await site(makeProject({ 'lat.md/gone.md': '# Gone\n\nSee [[nowhere#Nothing]] and [[auth#Sessions]].\n' }));
+    const page = await openPage(`${at}/docs?id=${encodeURIComponent('lat.md/gone#Gone')}`);
+    await heading(page, 'Gone');
+    await page.locator('.dead').hover();
+    await page.locator('.bubble').waitFor();
+    expect(await page.locator('.bubble').innerText()).toBe('No page for this link');
+    await page.getByRole('main').getByRole('link', { name: 'Sessions' }).hover();
+    await page.locator('#link-pop').waitFor();
+    expect(await page.locator('.bubble').count()).toBe(0);
+  });
+
   const widthOf = async (page: Page, pane: string): Promise<number> => Math.round((await page.locator(pane).boundingBox())!.width);
   const dragBy = async (page: Page, grip: string, by: number): Promise<void> => {
     const box = (await page.getByRole('separator', { name: grip }).boundingBox())!;

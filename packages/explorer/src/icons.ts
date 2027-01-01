@@ -62,7 +62,7 @@ export const placeIcon = (p: Place): Meaning => (p.test ? TEST_ICON : p.kind ? s
 /** An icon as HTML. It refers to the page's one copy of the drawing. Without a label it is decoration. */
 export function iconHtml(icon: IconName, label = ''): string {
   const name = escapeHtml(label);
-  return `<svg class="icon" ${label ? `role="img" aria-label="${name}"` : 'aria-hidden="true"'}>${label ? `<title>${name}</title>` : ''}<use href="#i-${icon}"/></svg>`;
+  return `<svg class="icon" ${label ? `role="img" aria-label="${name}"` : 'aria-hidden="true"'}><use href="#i-${icon}"/></svg>`;
 }
 
 /** Every drawing once, for the page to hold. */

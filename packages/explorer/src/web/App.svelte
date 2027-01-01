@@ -17,6 +17,7 @@
   import Search from './Search.svelte';
   import { built, own } from './site.js';
   import SourceView from './SourceView.svelte';
+  import Tooltip from './Tooltip.svelte';
   import WordView from './WordView.svelte';
 
   const place = $derived(here());
@@ -51,6 +52,7 @@
 {#snippet wordBeside()}<WordView word={word!} />{/snippet}
 
 {@html SPRITE}
+<Tooltip />
 {#if index}<LinkPop {index} />{/if}
 <div class="app">
   <header>
