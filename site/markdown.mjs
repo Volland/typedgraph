@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { satteri } from '@astrojs/markdown-satteri';
 import { parse } from 'yaml';
-import { helpMarkdown } from './.generated/cli-help.mjs'; // made by build.mjs
+import { helpHtml } from './.generated/cli-help.mjs'; // made by build.mjs
 import { shikiConfig } from './highlight.mjs';
 
 const ARTICLES = new URL('../articles/', import.meta.url);
@@ -33,11 +33,19 @@ const articleLinks = () => {
   };
 };
 
-/** A ```` ```tg-help ```` block names a command, and the page shows its help there. */
+/** A ```` ```tg-help ```` block names a command, and the page shows its help there: usage and summary in place of the block, the tables after the text that follows it. */
 const commandHelp = {
   name: 'command-help',
-  code(node) {
-    if (node.lang === 'tg-help') return { raw: helpMarkdown(node.value) };
+  code(node, ctx) {
+    if (node.lang !== 'tg-help') return;
+    const { intro, tables } = helpHtml(node.value);
+    const { children } = ctx.parent(node);
+    const from = ctx.indexOf(node);
+    const heading = children.findIndex((child, i) => i > from && child.type === 'heading');
+    const last = children[(heading < 0 ? children.length : heading) - 1];
+    if (last === children[from]) return { raw: `${intro}\n\n${tables}` };
+    ctx.insertAfter(last, { raw: tables });
+    return { raw: intro };
   },
 };
 

@@ -11,8 +11,6 @@ description: "Add sections and edges, draw dashboards and keep inverse edges in 
 tg record
 ```
 
-**Details**
-
 [Agent writes](../writes.html#writes) says where the section goes and what is checked before anything is written. Also the MCP tool `tg_record`.
 
 ## tg link {#tg-link}
@@ -20,8 +18,6 @@ tg record
 ```tg-help
 tg link
 ```
-
-**Details**
 
 See [Agent writes](../writes.html#writes). Also the MCP tool `tg_link`.
 
@@ -31,8 +27,6 @@ See [Agent writes](../writes.html#writes). Also the MCP tool `tg_link`.
 tg unlink
 ```
 
-**Details**
-
 See [Agent writes](../writes.html#writes).
 
 ## tg dashboard {#tg-dashboard}
@@ -40,8 +34,6 @@ See [Agent writes](../writes.html#writes).
 ```tg-help
 tg dashboard
 ```
-
-**Details**
 
 See [Dashboards](../writes.html#dashboards) for an example and what a refresh keeps.
 

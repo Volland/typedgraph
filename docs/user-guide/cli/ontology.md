@@ -11,8 +11,6 @@ description: "List and check the types of a project, and exchange them with RDF 
 tg ontology
 ```
 
-**Details**
-
 Types come with their properties and allowed edges, and edge types with their endpoints and properties. Agents get the same from the MCP tool `tg_ontology`. To exchange an ontology with RDF tools, see [Export and import](../export.html#export).
 
 ### tg ontology check {#tg-ontology-check}
@@ -20,8 +18,6 @@ Types come with their properties and allowed edges, and edge types with their en
 ```tg-help
 tg ontology check
 ```
-
-**Details**
 
 It reports typed edges whose name is not declared (with a suggestion), whose source or target type is not allowed, or whose properties are undeclared or out of range.
 
@@ -49,8 +45,6 @@ tg ontology edgeTypes
 tg ontology export
 ```
 
-**Details**
-
 The mapping to SHACL and OWL, and what each of them cannot express, is on [Export and import](../export.html#export).
 
 ### tg ontology import {#tg-ontology-import}
@@ -58,7 +52,5 @@ The mapping to SHACL and OWL, and what each of them cannot express, is on [Expor
 ```tg-help
 tg ontology import
 ```
-
-**Details**
 
 Notes that are already there keep everything but their schema keys. See [Export and import](../export.html#export) for what is read from files of other tools.

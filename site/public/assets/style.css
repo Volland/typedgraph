@@ -713,9 +713,59 @@ h2 {
 }
 .command-help table { table-layout: fixed; margin: 0 0 18px; }
 .command-help th, .command-help td { border-width: 1px 0; }
-.command-help td:first-child { width: 36%; padding-left: 0; overflow-wrap: anywhere; }
+.command-help td { transition: background-color 0.6s; }
+.command-help td:first-child { width: 36%; background: var(--code-bg); overflow-wrap: anywhere; }
+.command-help td:first-child code { padding: 0; background: none; }
+.command-help td + td { padding-left: 16px; }
+/* The row that a click in the usage line leads to. */
+.command-help tr:focus { outline: none; }
+.command-help tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.command-help tr.hit td { background: var(--accent-soft); transition-duration: 0.15s; }
 .command-help p:has(> strong:only-child) { margin: 0 0 6px; font-size: 14px; }
-.command-help pre code { white-space: pre-wrap; }
+.command-help details { margin: 0 0 18px; }
+.command-help summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.command-help summary::-webkit-details-marker { display: none; }
+.command-help summary svg { flex: none; color: var(--muted); }
+.command-help summary:hover, .command-help summary:hover svg { color: var(--accent); }
+.command-help summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.command-help [open] > summary { margin-bottom: 6px; }
+.command-help [open] > summary svg { transform: rotate(90deg); }
+/* Usage wraps like in a terminal: between options, and later lines start below the first argument. */
+.command-help pre { white-space: pre-wrap; }
+.command-help .usage {
+  display: block;
+  padding-left: calc(var(--path) * 1ch);
+  text-indent: calc(var(--path) * -1ch);
+  overflow-wrap: break-word;
+}
+.command-help .part {
+  display: inline-block;
+  max-width: 100%;
+  padding-left: 2ch;
+  text-indent: -2ch;
+  vertical-align: top;
+}
+.command-help pre a { border-radius: 4px; color: inherit; }
+.command-help pre a:hover { background: var(--accent-soft); }
+/* The colors of the command line's help, by the names of its styles (packages/core/src/styling.ts). */
+.cli-command { color: var(--code-name); font-weight: 600; }
+.cli-flag { color: var(--code-link); font-weight: 600; white-space: nowrap; }
+.cli-enum, .cli-topic { color: var(--code-number); }
+.cli-placeholder { color: var(--code-string); font-style: italic; }
+.cli-default { color: var(--code-string); }
+.cli-modifier { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  .command-help td, .command-help tr.hit td { transition: none; }
+}
 .callout {
   border-left: 4px solid var(--accent);
   background: var(--accent-soft);
