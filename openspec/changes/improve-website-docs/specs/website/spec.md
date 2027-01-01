@@ -48,7 +48,7 @@ The documentation SHALL consist of an overview at `docs.html` and one page per t
 - **THEN** every topic page is linked with a short description, grouped as in the sidebar
 
 ### Requirement: Documentation navigation
-Every documentation page SHALL show a sidebar with all pages in their groups, with the current page marked and its sections listed beneath it, and every topic page SHALL show a breadcrumb and links to the previous and the next page. On a narrow screen the page list SHALL be folded.
+Every documentation page SHALL show a sidebar with all pages in their groups, with the current page marked and its sections listed beneath it, the one being read marked as the reader scrolls, and every topic page SHALL show a breadcrumb and links to the previous and the next page. On a narrow screen the page list SHALL be folded.
 
 #### Scenario: Current page marked
 - **WHEN** a reader opens `docs/edges.html`
@@ -92,7 +92,7 @@ Every documentation page SHALL offer a search field that lists matching sections
 - **THEN** no request contains it
 
 ### Requirement: Page contents on phones
-On a narrow screen every topic page SHALL show a floating button that stays visible at the top while scrolling and opens a list of the page's sections, with the section being read marked. Choosing a section, pressing Esc or tapping outside SHALL close the list.
+On a narrow screen every topic page with sections SHALL show a floating button that stays visible at the top while scrolling and opens a list with the page and its sections, with the section being read marked. The button SHALL show its label in its place on the page and only its icon once it sticks to the top; a browser without scroll-driven animations SHALL show only the icon. Choosing a section, pressing Esc or tapping outside SHALL close the list.
 
 #### Scenario: Jump to a section
 - **WHEN** a reader on a phone opens the list and chooses a section

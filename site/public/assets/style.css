@@ -406,7 +406,7 @@ h2 {
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 176px);
-  padding: 8px;
+  padding: 10px 8px 8px;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--card);
@@ -435,7 +435,7 @@ h2 {
 }
 .docs-results p {
   margin: 0;
-  padding: 14px 12px 0;
+  padding: 10px 12px 0;
   color: var(--muted);
   font-size: 12px;
   text-align: center;
@@ -476,6 +476,19 @@ h2 {
   font-size: 13px;
   border-left: 1px solid var(--border);
   border-radius: 0;
+}
+.docs-contents { display: none; }
+/* The section being read: a bar on the line that joins the sections. */
+.docs-pages a.section[aria-current] { position: relative; }
+.docs-pages a.section[aria-current]::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: 6px;
+  bottom: 6px;
+  width: 5px;
+  border-radius: 2px;
+  background: var(--border);
 }
 .docs-path {
   font-size: 14px;
@@ -995,8 +1008,132 @@ footer .wrap {
   .clusters { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* The button that lists a page's sections on phones. It is a pill in its place beside the breadcrumb and only the
+   icon once it sticks to the top. Browsers without scroll-driven animations always show only the icon. */
+@keyframes docs-contents-tuck {
+  from {
+    max-width: 100px;
+    padding: 0 6px 0 4px;
+    opacity: 1;
+  }
+  to {
+    max-width: 0;
+    padding: 0;
+    opacity: 0;
+  }
+}
+@media (max-width: 860px) {
+  .docs-contents {
+    position: sticky;
+    top: 108px; /* below the page header, which also stays; the view timeline uses the same */
+    z-index: 4;
+    display: flex;
+    justify-content: flex-end;
+    height: 0;
+  }
+  .doc h1, .doc h2, .doc h3 { scroll-margin-top: 112px; }
+  .docs-contents > div {
+    position: relative;
+    height: 32px;
+    margin-top: -5px;
+  }
+  .docs-contents button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+    color: var(--accent);
+    font: 600 13px var(--sans);
+    white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(30, 20, 70, 0.14);
+    cursor: pointer;
+  }
+  /* A larger area to tap than the button shows. */
+  .docs-contents button::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+  }
+  .docs-contents button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .docs-contents button[aria-expanded='true'] { background: var(--accent-soft); }
+  .docs-contents svg { flex: none; }
+  .docs-contents .label {
+    overflow: hidden;
+    max-width: 0;
+    opacity: 0;
+  }
+  @supports (animation-timeline: view()) {
+    .doc { timeline-scope: --docs-path; }
+    .docs-path {
+      view-timeline: --docs-path;
+      view-timeline-inset: 108px 0px;
+    }
+    .docs-contents .label {
+      animation: docs-contents-tuck linear both;
+      animation-timeline: --docs-path;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+  .docs-contents nav {
+    position: absolute;
+    top: 40px;
+    right: 0;
+    width: 250px;
+    max-height: calc(100vh - 160px);
+    overflow-y: auto;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: 0 12px 40px rgba(30, 20, 70, 0.2);
+  }
+  .docs-contents nav[hidden] { display: none; }
+  .docs-contents b {
+    display: block;
+    padding: 6px 12px 4px;
+    font-size: 13px;
+  }
+  .docs-contents a {
+    display: block;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 15px;
+    line-height: 24px;
+  }
+  .docs-contents a:hover { text-decoration: none; }
+  .docs-contents a.section {
+    position: relative;
+    margin-left: 20px;
+  }
+  /* The line that joins the sections, a little apart from the marked one. */
+  .docs-contents a.section::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+  .docs-contents a[aria-current] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+}
+
 @media (scripting: none) {
-  .docs-search { display: none; }
+  .docs-search, .docs-contents { display: none; }
 }
 /* Without scripts nothing can unfold the list of pages, so it stays open. */
 @media (max-width: 860px) and (scripting: none) {

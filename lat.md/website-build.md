@@ -44,7 +44,7 @@ The page has neither navigation nor footer, and the same colors in light and dar
 
 The texts are in `docs/user-guide/`, next to the other documents of the repository rather than inside `site/`. Their `README.md` leads readers on GitHub to the website and to `site/`, and is not a page; `site/src/docs.ts` holds their order and groups, and the build fails when it and the folder disagree. Titles and section lists come from the rendered headings, so a page is described in one place. A page that was a single section carries that section's anchor on its title.
 
-`site/src/layouts/Docs.astro` shows the list of pages with the sections of the current one beneath it. On phones the list is folded behind *All pages*; without scripts it stays open. `site/src/docs-page.ts` holds what the pages do in the browser. `site/build.mjs` bundles it rather than Astro, because Astro would load it from an absolute address and the site's links are relative.
+`site/src/layouts/Docs.astro` shows the list of pages with the sections of the current one beneath it. A bar on the line beside them marks the section being read. On phones the list is folded behind *All pages*; without scripts it stays open. `site/src/docs-page.ts` holds what the pages do in the browser. `site/build.mjs` bundles it rather than Astro, because Astro would load it from an absolute address and the site's links are relative.
 
 ## The overview forwards old anchors
 
@@ -65,6 +65,14 @@ The docs have their own small search: the build writes the text of every section
 [[site/src/docs-search.ts#search]] keeps the sections that hold every word of the query, in the title, the page or the text. Sections with all words in the title come first, and equal ones keep the order of the docs. `site/src/docs-page.ts` handles the field and the keys.
 
 A hosted service would receive what readers type. Pagefind ranks pages rather than sections and brings a WebAssembly bundle for an amount of text that fits in one file of about 60 KB.
+
+## Phones get a contents button
+
+On narrow screens the list of pages is folded and far above the text, so a small button beside the breadcrumb stays in view and lists the page's sections.
+
+- motivated_by:: [[website-build#One documentation page per topic]] {weight: primary}
+
+In its place the button is a pill labelled *On this page*; once it sticks below the header it shrinks to the icon. The style sheet does this with a scroll-driven animation: the breadcrumb is the view timeline, and its inset equals the sticky position, so the label starts to shrink exactly when the button sticks. Browsers without scroll-driven animations always show only the icon, whose accessible name stays the label. Pages without sections have no button.
 
 ## The website is a workspace package
 

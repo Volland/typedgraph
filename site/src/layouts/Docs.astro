@@ -1,6 +1,7 @@
 ---
 /** A documentation page: the list of pages beside the content. */
 // @tg: implements:: [[openspec:website#Documentation navigation]]
+// @tg: implements:: [[openspec:website#Page contents on phones]]
 import { docsGroups, type DocsPage } from '../docs';
 import DocsSearch from './DocsSearch.astro';
 import Site from './Site.astro';
@@ -39,6 +40,18 @@ const current = (here: boolean) => (here ? ({ class: 'current', 'aria-current': 
       </div>
     </nav>
     <main class="doc">
+      {page && page.sections.length > 0 && (
+        <div class="docs-contents">
+          <div>
+            <button type="button" aria-expanded="false" aria-controls="docs-contents"><span class="label">On this page</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h14M6 9h10M6 14h10"></path></svg></button>
+            <nav id="docs-contents" aria-label="On this page" hidden>
+              <b>On this page</b>
+              <a href="#">{page.title}</a>
+              {page.sections.map((s) => <a class="section" href={`#${s.slug}`}>{s.text}</a>)}
+            </nav>
+          </div>
+        </div>
+      )}
       <slot />
     </main>
   </div>
