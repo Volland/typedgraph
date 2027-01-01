@@ -117,7 +117,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     expect(await groups()).toEqual(['audit 1 of 1', 'auth 0 of 2']);
     await list.getByRole('button', { name: 'Gaps' }).click();
     expect(await groups()).toEqual(['auth 2']);
-    expect(await list.locator('.tree ul a').evaluateAll((a) => a.map((x) => x.textContent))).toEqual([expect.stringContaining('Check token'), expect.stringContaining('Log out')]);
+    expect(await list.locator('.tree ul a').evaluateAll((a) => a.map((x) => x.textContent))).toEqual(['Overview', 'Check token', 'Log out'].map((name) => expect.stringContaining(name) as unknown));
     await list.getByRole('button', { name: 'Pending' }).click();
     expect(await groups()).toEqual(['add-x 2']);
   });
@@ -216,7 +216,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     const shows = async (link: Locator, text: RegExp): Promise<void> => {
       await link.hover();
       await pop.filter({ hasText: text }).waitFor();
-      expect(await link.getAttribute('aria-describedby')).toBe('link-pop');
+      expect((await link.getAttribute('aria-describedby'))!.split(' ')).toContain('link-pop');
       const [a, b] = [(await link.boundingBox())!, (await pop.boundingBox())!];
       expect(a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height).toBe(false);
       expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= 1400 && b.y + b.height <= 900).toBe(true);
@@ -225,18 +225,101 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await shows(main.locator('.statement a.word').first(), /A word this project uses\s*A session is a token[\s\S]*Used in \d requirements/);
     await shows(main.locator('.crumb a, .crumbs a').first(), /Capability\s*Sign-in\.\s*0 of 2 requirements are complete/);
     await shows(page.getByRole('navigation', { name: 'Requirements' }).getByRole('link', { name: /Log out/ }), /Requirement in auth\s*The system SHALL end the session\.\s*No code linked, its scenario has no test/);
+    // The name of a capability in the list keeps the explanation of its count.
+    const list = page.getByRole('navigation', { name: 'Requirements' });
+    const name = list.getByRole('button', { name: 'auth', exact: true });
+    await shows(name, /^\s*Capability\s*Sign-in\.\s*0 of 2 requirements are complete/);
+    await page.mouse.move(700, 880);
+    await pop.waitFor({ state: 'detached' });
+    expect(await name.getAttribute('aria-describedby')).toMatch(/^\S+-\d+$/);
+    await shows(list.getByRole('link', { name: 'Overview of auth' }), /^\s*Capability\s*Sign-in\./);
     // The pointer can go to the preview, and Esc closes it.
     await pop.hover();
     await page.waitForTimeout(400);
     expect(await pop.count()).toBe(1);
     await page.keyboard.press('Escape');
     expect(await pop.count()).toBe(0);
-    await page.getByRole('link', { name: 'Overview' }).hover();
+    await page.getByRole('link', { name: 'Overview', exact: true }).hover();
     await page.waitForTimeout(700);
     expect(await pop.count()).toBe(0);
     const overview = await openPage(base);
     await overview.getByRole('link', { name: 'add-x' }).hover();
     await overview.locator('#link-pop').filter({ hasText: /Pending change\s*Adds Remember me\. Changes Check token\.\s*2 requirements/ }).waitFor();
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Capability page#From the list]]
+  // @lat: [[tests/tg-explorer#Pages#Capability page]]
+  it('shows a capability as a whole, from its entry in the list', async () => {
+    const page = await openPage(base + LOG_OUT);
+    const list = page.getByRole('navigation', { name: 'Requirements' });
+    const main = page.getByRole('main');
+    const entry = list.getByRole('link', { name: 'Overview of auth' });
+    expect(await list.locator('.tree ul a').first().innerText()).toBe('Overview');
+    await entry.click();
+    await heading(page, 'auth');
+    expect(new URL(page.url()).searchParams.get('id')).toBe('openspec:auth');
+    expect(await entry.getAttribute('aria-current')).toBe('page');
+    expect(await main.locator('.crumbs').innerText()).toBe('openspec/specs/auth/spec.md');
+    expect(await main.locator('.state li').allInnerTexts()).toEqual(['Code linked for 1 of 2 requirements', '1 of 4 scenarios have a test', 'Explained in 1 section']);
+    await main.getByText('Sign-in.').waitFor();
+    expect(await main.locator('h2').allInnerTexts()).toEqual(['Requirements', 'Pending requirements', 'Design intent']);
+    expect(await main.locator('.requirements h3').allInnerTexts()).toEqual(['Check token', 'Log out', expect.stringMatching(/^Remember me\s*added by add-x$/)]);
+    expect(await main.locator('.requirements li').nth(1).innerText()).toMatch(/Log out\s*The system SHALL end the session\.\s*No code linked\s*Its scenario has no test/);
+    await main.getByText('Names this capability in its frontmatter').waitFor();
+    // All of an entry is its link.
+    const box = (await main.locator('.requirements li').nth(1).boundingBox())!;
+    await page.mouse.click(box.x + box.width - 5, box.y + box.height - 5);
+    await heading(page, 'Log out');
+    await main.locator('.crumbs').getByRole('link', { name: 'auth' }).click();
+    await heading(page, 'auth');
+    await page.goBack();
+    await heading(page, 'Log out');
+    const overview = await openPage(base);
+    await overview.getByRole('main').getByRole('link', { name: 'auth', exact: true }).click();
+    await heading(overview, 'auth');
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Capability page#Whole spec as Markdown]]
+  // @lat: [[tests/tg-explorer#Pages#Whole spec as Markdown]]
+  it('shows the whole spec of a capability as Markdown, with nothing marked', async () => {
+    const page = await openPage(`${base}/requirements?id=openspec:auth&view=markdown`);
+    const main = page.getByRole('main');
+    await main.getByText('# auth Specification').waitFor();
+    await main.getByText('### Requirement: Log out').waitFor();
+    expect(await main.locator('.marked, .hl, .target').count()).toBe(0);
+    expect(await main.locator('.requirements').count()).toBe(0);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Capability page#Only in a change]]
+  // @lat: [[tests/tg-explorer#Pages#Capability only in a change]]
+  it('shows a capability that only a change has, among the pending ones', async () => {
+    const url = await site(makeProject({ 'openspec/changes/add-y/specs/mail/spec.md': '## Purpose\nLetters.\n\n## ADDED Requirements\n\n### Requirement: Send\nThe system SHALL send a letter.\n\n#### Scenario: Sent\n- **WHEN** it is sent\n- **THEN** it arrives\n' }));
+    const page = await openPage(`${url}/requirements?id=openspec:mail`);
+    await heading(page, 'mail');
+    const main = page.getByRole('main');
+    await main.getByText('Pending in the change add-y.').waitFor();
+    await main.getByText('Letters.').waitFor();
+    expect(await main.locator('.state li').allInnerTexts()).toEqual(['Code linked for 0 of 1 requirement', '0 of 1 scenario has a test', 'No design intent linked']);
+    await main.getByText('No design doc lists this spec or links to one of its requirements.').waitFor();
+    const list = page.getByRole('navigation', { name: 'Requirements' });
+    const entry = list.getByRole('link', { name: 'Overview of mail' });
+    expect(await entry.getAttribute('aria-current')).toBe('page');
+    await entry.hover();
+    await page.locator('#link-pop').filter({ hasText: /Capability\s*Letters\.\s*1 pending requirement$/ }).waitFor();
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Requirement list#Far down the list]]
+  // @lat: [[tests/tg-explorer#Pages#Far down the list]]
+  it('brings the entry of the shown page into view', async () => {
+    const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`openspec/specs/a${i}/spec.md`, `# a${i} Specification\n\n## Purpose\nOne.\n\n## Requirements\n\n### Requirement: One\nIt SHALL be.\n\n#### Scenario: Is\n- **WHEN** seen\n- **THEN** it is\n`]));
+    const url = await site(makeProject(many));
+    for (const id of ['openspec:auth', 'openspec:auth%23Log+out']) {
+      const page = await openPage(`${url}/requirements?id=${id}`);
+      await page.waitForFunction(() => {
+        const box = document.querySelector('.tree [aria-current]')?.getBoundingClientRect();
+        return !!box && box.top >= 0 && box.bottom <= innerHeight;
+      });
+    }
   });
 
   // @tg: verifies:: [[openspec:explorer#Requirement page#Only untested scenarios]]
@@ -566,6 +649,10 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await heading(page, 'Not found');
     await page.getByRole('main').getByRole('link', { name: 'Check token' }).click();
     await heading(page, 'Check token');
+    const spec = await openPage(`${base}/requirements?id=openspec:aut`);
+    await heading(spec, 'Not found');
+    await spec.getByRole('main').getByRole('link', { name: 'auth' }).click();
+    await heading(spec, 'auth');
   });
 
   // @tg: verifies:: [[openspec:explorer#Start command#No OpenSpec requirements]]
@@ -598,7 +685,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       await list.getByRole('link', { name: /Log out/ }).click();
       await heading(page, 'Log out');
       expect(await list.isVisible()).toBe(false);
-      await page.getByRole('link', { name: 'Overview' }).click();
+      await page.getByRole('link', { name: 'Overview', exact: true }).click();
       await page.getByRole('heading', { name: /requirements (is|are) linked to code and tests/ }).waitFor();
       await fits();
     }
@@ -905,7 +992,10 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await heading(off, 'Check token');
     expect(await state(off)).toEqual([]);
     expect(await off.getByRole('main').innerText()).not.toMatch(/linked|test|explained/i);
-    await off.getByRole('link', { name: 'Overview' }).click();
+    await off.getByRole('link', { name: 'Overview of auth' }).click();
+    await heading(off, 'auth');
+    expect(await off.getByRole('main').innerText()).not.toMatch(/linked|test|explained|design intent/i);
+    await off.getByRole('link', { name: 'Overview', exact: true }).click();
     await off.getByRole('heading', { level: 1, name: /^3 requirements$/ }).waitFor();
 
     const code = await openPage(await site(makeProject(), [], '', { code: 'full', test: 'off', docs: 'full' }));

@@ -95,6 +95,7 @@ describe('a static build', () => {
     const items = index.capabilities.flatMap((c) => c.items);
     expect(items.filter((i) => i.change)).toHaveLength(2);
     for (const i of items) urls.push(`/api/requirement?id=${encodeURIComponent(i.id)}`, ...(i.change ? [`/api/requirement?id=${encodeURIComponent(i.id)}&change=${i.change}`] : []));
+    for (const c of [...index.capabilities.map((c) => c.name), 'AUTH', 'aut', '']) urls.push(`/api/capability?id=openspec:${c}`);
     for (const d of index.docs) for (const id of [d.id, ...d.sections.map((s) => s.id)]) urls.push(`/api/doc?id=${encodeURIComponent(id)}`);
     for (const f of [...live.model.files(), '.env', '../x']) {
       if (f === 'src/a.bin.ts') continue;

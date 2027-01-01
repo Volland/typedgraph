@@ -5,18 +5,18 @@ import {
   type Annotation, type ElementSchema, type LinkResult, type ParsedEdge, type RequirementIntent, type RequirementTrace, type Section, type SpecRequirement, type SpecScenario, type TraceLink,
 } from '@typedgraph/core';
 import { Project } from '../../cli/src/project.mjs';
-import { docHref, requirementHref, sourceHref } from './links.js';
+import { capabilityId, capabilityOf, docHref, requirementHref, sourceHref } from './links.js';
 import { edgeLabel, linkedBy } from './edges.js';
 import { highlightLines, markdownLines } from './highlight.mjs';
 import { sectionIcon, symbolIcon, typeIcon } from './icons.js';
 import { renderMarkdown, type LinkTargets } from './markdown.js';
 import { quoteAt } from './quote.js';
 import { NameSearch } from './search.js';
-import { closest, docsNotShown, excerpt, markdownAt, noMarkdown, noRequirement, noSection, notShown, noWord } from './source.js';
+import { closest, docsNotShown, excerpt, markdownAt, noCapability, noMarkdown, noRequirement, noSection, notShown, noWord } from './source.js';
 import { MARKER } from './folder.js';
 import { areasOf, limited, SHOW_ALL } from './show.js';
 import { linkWords, mentions, type Word } from './words.js';
-import type { Answer, Area, Capability, Change, Doc, Declared, DocFile, FileView, Index, IntentLink, MarkdownFile, Place, QuotePart, Requirement, RequirementItem, Scenario, SearchGroup, SearchHit, SearchPart, SectionLink, Show, Source, Totals, WordUse } from './types.js';
+import type { Answer, Area, Capability, CapabilityView, Change, Doc, Declared, DocFile, FileView, Index, IntentLink, MarkdownFile, Place, QuotePart, Requirement, RequirementItem, Scenario, SearchGroup, SearchHit, SearchPart, SectionLink, Show, Source, Totals, WordUse } from './types.js';
 
 const MAX_SOURCE_BYTES = 1_500_000;
 /** The opening line of a test or a suite, with its name. */
@@ -201,7 +201,7 @@ export class Model {
   private purpose(capability: string): string {
     for (const file of new Set([...this.rows.values()].filter((r) => r.requirement.capability === capability).map((r) => r.requirement.file))) {
       const text = /^##\s+Purpose\s*\n+((?:(?!#).+\n?)+)/im.exec((this.project.text(file) ?? '').replace(/\r\n/g, '\n'))?.[1];
-      if (text) return unlinked(text.trim().replace(/\s+/g, ' ')).replace(/\*\*/g, '');
+      if (text) return inline(text);
     }
     return '';
   }
@@ -312,6 +312,46 @@ export class Model {
         changedBy: shown.status === 'active' ? this.changes.flatMap((c) => [...(c.modified.some((m) => m.id === active.id) ? [{ change: c.name, kind: 'modifies' as const }] : []), ...(c.removed.some((m) => m.id === active.id) ? [{ change: c.name, kind: 'removes' as const }] : [])]) : [],
         // Split so that tg does not read this line as an annotation.
         annotation: this.show.code === 'full' ? `// ${'@'}tg: implements:: [[${active.id}]]` : null,
+      },
+    };
+  }
+
+  /** A capability as a whole: its purpose, its requirements in short, and the docs on it. */
+  // @tg: implements:: [[openspec:explorer#Capability page]] {confidence: partial}
+  capability(id: string): Answer<CapabilityView> {
+    const name = capabilityOf(id) ?? id;
+    const c = this.capabilities.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (!c) {
+      const near = closest(this.capabilities.map((x) => ({ id: capabilityId(x.name), name: x.name })), id);
+      return noCapability(name, near && { id: near.id, title: near.name });
+    }
+    // The new version of an active requirement belongs to the page of that requirement.
+    const own = c.items.filter((i) => !i.change || this.rows.get(i.id)!.requirement.status === 'pending');
+    const file = this.rows.get(own[0]!.id)!.requirement.file;
+    const purpose = /^##\s+Purpose\s*\n([\s\S]*?)(?=^#{1,2}\s|$(?![\s\S]))/im.exec((this.project.text(file) ?? '').replace(/\r\n/g, '\n'))?.[1]?.trim() ?? '';
+    const index = this.project.index();
+    const how = new Map<string, Set<string>>();
+    const found = (section: string, text: string): void => void how.set(section, (how.get(section) ?? new Set()).add(text));
+    const first = (f: string): string[] => index.files.get(f)?.flat.slice(0, 1).map((s) => s.id) ?? [];
+    for (const i of own) for (const f of this.intent.get(i.id)?.groupFiles ?? []) for (const s of first(f)) found(s, 'Names this capability in its frontmatter');
+    for (const i of own) {
+      const intent = this.intent.get(i.id);
+      for (const f of intent?.files ?? []) for (const s of first(f)) found(s, `Names ${i.name} in its frontmatter`);
+      for (const s of intent?.sections ?? []) if (s.direct) found(s.id, `Links to ${i.name}`);
+    }
+    const intent = [...how].flatMap(([s, texts]) => {
+      const section = index.section(s);
+      return section ? [{ ...this.sectionLink(section), how: [...texts] }] : [];
+    });
+    return {
+      ok: {
+        id: capabilityId(c.name),
+        name: c.name,
+        file,
+        html: this.render(purpose, this.targets(file)),
+        requirements: own.map((i) => ({ ...i, about: inline(body(this.specs, i.id).trim().split(/\n\s*\n/)[0]!) })),
+        intent: this.docsShown ? intent : [],
+        explained: this.show.docs === 'off' ? null : intent.length,
       },
     };
   }
@@ -717,6 +757,8 @@ function steps(text: string, render: (text: string) => string): Scenario['steps'
 
 /** Text with its links by their name. */
 const unlinked = (s: string): string => s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, t: string, alias?: string) => alias ?? t.split('#').pop()!);
+/** A paragraph on one line: links by their name, and no markup but its `code`. */
+const inline = (s: string): string => unlinked(s.trim().replace(/\s+/g, ' ')).replace(/\*\*/g, '');
 /** A summary as plain text: links by their name, no markup. */
 const plain = (s: string): string => unlinked(s).replace(/[`*]/g, '');
 

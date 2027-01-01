@@ -1,11 +1,11 @@
-import { kindOfPath, parseAt } from '../links.js';
+import { capabilityOf, kindOfPath, parseAt } from '../links.js';
 import type { Doc, Index, QuotePart, Requirement, RequirementItem, Source, WordUse } from '../types.js';
 import { get } from './api.svelte.js';
 import { viewAt } from './site.js';
-import { linkedFacts, plural } from './text.js';
+import { codeParts, linkedFacts, plural } from './text.js';
 
-/** The links that have a preview. */
-export const PREVIEWED = '.panes a[href]:not([target], .hash)';
+/** The links that have a preview, and the names of capabilities in the list. Not those of an entry that says as much. */
+export const PREVIEWED = '.panes a[href]:not([target], .hash, .told), .group[data-capability]';
 
 /** What a link leads to, in a few words. */
 export interface Preview {
@@ -36,7 +36,7 @@ function cut(parts: QuotePart[]): QuotePart[] {
   return out;
 }
 /** Text with `code` in backticks. */
-const plain = (text: string): QuotePart[] => cut(text.split(/`([^`]+)`/).map((t, i): QuotePart => ({ text: t, as: i % 2 ? 'code' : 'text' })).filter((p) => p.text));
+const plain = (text: string): QuotePart[] => cut(codeParts(text));
 
 /** The words of rendered text, with its code marked; of a whole text only the first paragraph. */
 function words(html: string, whole = false): QuotePart[] {
@@ -100,10 +100,13 @@ async function word(name: string): Promise<Preview | null> {
 }
 
 function capability(name: string, index: Index): Preview | null {
-  const c = index.capabilities.find((x) => x.name === name);
+  const c = index.capabilities.find((x) => x.name.toLowerCase() === name.toLowerCase());
   if (!c) return null;
   const known = index.show.code !== 'off' || index.show.test !== 'off';
-  return { kind: 'Capability', text: plain(c.purpose), facts: known ? `${c.totals.complete} of ${plural(c.totals.requirements, 'requirement')} ${c.totals.complete === 1 ? 'is' : 'are'} complete` : plural(c.totals.requirements, 'requirement') };
+  const { requirements: n } = c.totals;
+  const text = plain(c.purpose);
+  if (!n) return { kind: 'Capability', text, facts: plural(c.items.length, 'pending requirement') };
+  return { kind: 'Capability', text, facts: known ? `${c.totals.complete} of ${plural(n, 'requirement')} ${c.totals.complete === 1 ? 'is' : 'are'} complete` : plural(n, 'requirement') };
 }
 
 function change(name: string, index: Index): Preview | null {
@@ -115,7 +118,7 @@ function change(name: string, index: Index): Preview | null {
 }
 
 /** What to show for a link of the page; null for one that needs no more words, such as the way back. */
-export async function previewOf(link: HTMLAnchorElement, index: Index): Promise<Preview | null> {
+export async function previewOf(link: HTMLElement, index: Index): Promise<Preview | null> {
   const row = link.closest('li');
   const quote = row && quotes.get(row);
   if (quote) return { kind: null, text: quote, facts: '' };
@@ -123,7 +126,7 @@ export async function previewOf(link: HTMLAnchorElement, index: Index): Promise<
   if (of) return capability(of, index);
   if (pending) return change(pending, index);
   if (link.closest('.back, .back-links')) return null;
-  const to = new URL(link.href);
+  const to = new URL((link as HTMLAnchorElement).href);
   const view = to.origin === location.origin ? viewAt(to.pathname) : null;
   const p = to.searchParams;
   const beside = { word: p.get('word'), src: p.get('src') };
@@ -131,7 +134,8 @@ export async function previewOf(link: HTMLAnchorElement, index: Index): Promise<
   if (beside.word) return word(beside.word);
   if (beside.src) return source(beside.src, index);
   const id = p.get('id');
-  if (view === '/requirements') return id ? requirement(id, p.get('change')) : null;
+  const whole = capabilityOf(id ?? '');
+  if (view === '/requirements') return whole ? capability(whole, index) : id ? requirement(id, p.get('change')) : null;
   if (view === '/docs') return id ? section(id, index) : null;
   return view === '/source' && p.get('at') ? source(p.get('at')!, index) : null;
 }

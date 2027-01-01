@@ -11,7 +11,7 @@ import { highlightLines, markdownLines } from '../src/highlight.mjs';
 import { LiveProject } from '../src/live.mjs';
 import { renderMarkdown, type LinkTargets } from '../src/markdown.js';
 import { kindWord, NameSearch } from '../src/search.js';
-import type { Doc, Index, MarkdownFile, Requirement, SearchGroup, SearchHit, Source, WordUse } from '../src/types.js';
+import type { CapabilityView, Doc, Index, MarkdownFile, Requirement, SearchGroup, SearchHit, Source, WordUse } from '../src/types.js';
 import { linkWords } from '../src/words.js';
 import { ask, makeProject, portOf, PROJECT, removeProjects, TG, write } from './support/project.js';
 
@@ -296,6 +296,25 @@ describe('what the pages show', () => {
     expect(d.backlinks.map((b) => b.title)).toEqual(expect.arrayContaining(['Auth', 'Audit']));
     expect(d.html).toContain('href="/source?at=src/auth.ts:');
     expect(d.html).toContain('href="/docs?id=lat.md/auth%23Auth%23Audit"');
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Capability page#Design docs of a capability]]
+  // @lat: [[tests/tg-explorer#Content#Design docs of a capability]]
+  it('lists the docs on a capability with how each was found', async () => {
+    const s = await serve(makeProject({
+      'lat.md/why.md': '# Why\n\nReasons.\n\n## Typed\n\nFor [[openspec:auth#Log out]] and [[openspec:auth#Check token]].\n',
+      'lat.md/one.md': '---\nopenspec: ["auth#Log out"]\n---\n# One\n\nOne of them.\n',
+    }));
+    const c = await s.get<CapabilityView>('/api/capability?id=openspec:auth');
+    expect(Object.fromEntries(c.intent.map((i) => [i.title, i.how]))).toEqual({
+      Auth: ['Names this capability in its frontmatter'],
+      One: ['Names Log out in its frontmatter'],
+      Typed: ['Links to Check token', 'Links to Log out'],
+    });
+    expect(c.explained).toBe(3);
+    // Links stand as their name, and the version that a change makes of an active requirement is not listed twice.
+    expect(c.requirements.map((r) => [r.name, r.change])).toEqual([['Check token', null], ['Log out', null], ['Remember me', 'add-x']]);
+    expect(c.requirements[0]!.about).toBe('The system SHALL refuse a token that has expired, as Sessions explains, and note it in the audit log.');
   });
 
   // @tg: verifies:: [[openspec:explorer#Design doc pages#Meaning of a link here]]

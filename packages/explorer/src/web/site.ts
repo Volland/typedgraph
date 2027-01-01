@@ -22,6 +22,7 @@ export function viewAt(pathname: string): string | null {
 }
 
 export const requirementHref = (id: string, change?: string | null): string => own(links.requirementHref(id, change));
+export const capabilityHref = (name: string): string => requirementHref(links.capabilityId(name));
 export const docHref = (id: string): string => own(links.docHref(id));
 
 /** Rendered text with its links to the explorer's views turned into addresses of this site. */

@@ -12,6 +12,10 @@ const page = (path: string, params: Record<string, string | null | undefined>): 
 };
 
 export const requirementHref = (id: string, change: string | null = null): string => page('/requirements', { id, change });
+/** A capability has the address of its requirements, without one of them. */
+export const capabilityId = (name: string): string => `openspec:${name}`;
+/** The capability that an id names; null for the id of a requirement or scenario. */
+export const capabilityOf = (id: string): string | null => (id && !id.includes('#') ? id.replace(/^openspec:/i, '') : null);
 /** `at` is the id of an element in the section. */
 export const docHref = (id: string, at: string | null = null): string => page('/docs', { id, at });
 export const sourceHref = (file: string, line?: number | null): string => page('/source', { at: line ? `${file}:${line}` : file });

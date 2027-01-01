@@ -11,7 +11,7 @@
 
   $effect(() => {
     void current;
-    nav.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+    nav.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   });
 </script>
 

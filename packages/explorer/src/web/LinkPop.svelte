@@ -17,18 +17,18 @@
   const MARGIN = 8;
 
   interface Box { left: number; top: number | null; bottom: number | null; tip: number; side: 'below' | 'left' | 'right'; up: boolean }
-  let shown = $state.raw<{ link: HTMLAnchorElement; preview: Preview; box: Box } | null>(null);
+  let shown = $state.raw<{ link: HTMLElement; preview: Preview; box: Box } | null>(null);
   let pop = $state<HTMLElement>();
   /** The link the pointer or the focus is on, whether or not its preview is there yet. */
-  let over: HTMLAnchorElement | null = null;
+  let over: HTMLElement | null = null;
   let showing: ReturnType<typeof setTimeout> | undefined;
   let hiding: ReturnType<typeof setTimeout> | undefined;
 
-  const linkAt = (target: EventTarget | null): HTMLAnchorElement | null =>
-    target instanceof Element ? target.closest<HTMLAnchorElement>(PREVIEWED) : null;
+  const linkAt = (target: EventTarget | null): HTMLElement | null =>
+    target instanceof Element ? target.closest<HTMLElement>(PREVIEWED) : null;
 
   /** Below the link or above it; beside the pane for a link in the lists on the left and right, so that it hides no other. */
-  function place(link: HTMLAnchorElement, y: number | null): Box {
+  function place(link: HTMLElement, y: number | null): Box {
     const pane = link.closest('.panes > nav, .panes > aside');
     const rects = [...link.getClientRects()];
     // A link over two lines has a box for each: take the one under the pointer.
@@ -50,7 +50,7 @@
     return { left, top: up ? null : row.bottom + GAP, bottom: up ? innerHeight - row.top + GAP : null, tip: Math.max(10, r.left + Math.min(r.width / 2, 24) - left - 5), side: 'below', up };
   }
 
-  async function show(link: HTMLAnchorElement, y: number | null): Promise<void> {
+  async function show(link: HTMLElement, y: number | null): Promise<void> {
     const preview = await previewOf(link, index);
     if (over !== link || !link.isConnected) return;
     describe(null);
@@ -59,9 +59,14 @@
     if (shown) describe(shown.link);
   }
   /** Screen readers read the preview after the link it belongs to. */
-  function describe(link: HTMLAnchorElement | null): void {
-    if (link) link.setAttribute('aria-describedby', 'link-pop');
-    else shown?.link.removeAttribute('aria-describedby');
+  function describe(link: HTMLElement | null): void {
+    const of = link ?? shown?.link;
+    if (!of) return;
+    // The name of a capability has a description of its own.
+    const others = (of.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id && id !== 'link-pop');
+    const ids = [...others, ...(link ? ['link-pop'] : [])].join(' ');
+    if (ids) of.setAttribute('aria-describedby', ids);
+    else of.removeAttribute('aria-describedby');
   }
   function close(): void {
     describe(null);

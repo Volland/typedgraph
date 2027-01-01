@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { dataPath, MARKER } from './folder.js';
+import { capabilityId } from './links.js';
 import type { Model } from './model.mjs';
 import { PAGES, pageHtml } from './page.js';
 import type { Assets } from './server.mjs';
@@ -41,6 +42,7 @@ export function buildSite(model: Model, assets: Assets, version: string): Build 
       if (change && !of.some((v) => v.change === change)) of.push(...ok(model.requirement(id, change)));
     }
     put(dataPath('requirements', c.name), versions);
+    for (const view of ok(model.capability(capabilityId(c.name)))) put(dataPath('capabilities', c.name), view);
   }
   let sections = 0;
   for (const d of index.docs) {

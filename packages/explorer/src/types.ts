@@ -57,6 +57,28 @@ export interface Capability {
   items: RequirementItem[];
 }
 
+/** A requirement in the list of its capability's page. */
+export interface ListedRequirement extends RequirementItem {
+  /** The first paragraph of its text, plain but for its `code`. */
+  about: string;
+}
+
+/** What the page of a capability shows: its spec as a whole. */
+export interface CapabilityView {
+  id: string;
+  name: string;
+  /** Its spec, or that of a change while it has none of its own. */
+  file: string;
+  /** Its purpose. */
+  html: string;
+  /** Active requirements, then those that changes add. */
+  requirements: ListedRequirement[];
+  /** Docs files that name it and sections that link to one of its requirements, each with how it was found. */
+  intent: (SectionLink & { how: string[] })[];
+  /** How many `intent` holds, or would hold; null when the docs are left out. */
+  explained: number | null;
+}
+
 export interface Change {
   name: string;
   added: RequirementItem[];

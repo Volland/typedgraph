@@ -7,7 +7,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 ### Added
 
 - **`@typedgraph/explorer`**, a web page for exploring OpenSpec requirements. Run `npx @typedgraph/explorer` in a project with a `lat.md/` or `tg.md/` folder and open the link it prints.
-  - Each requirement shows its scenarios with their tests, the code that implements it and the design docs that explain it, with the source beside it. Docs sections show the same links from their side.
+  - Each requirement shows its scenarios with their tests, the code that implements it and the design docs that explain it, with the source beside it. Each capability has a page with its purpose and requirements. Docs sections show the same links from their side.
   - An overview with the gaps by capability and the pending changes, search from every page with `/`, and a switch from each page to its Markdown file.
   - Resting on a link shows what it leads to. Search takes a kind first, such as `function: login` or `design: token`, and the bar of the overview lists the requirements behind each figure.
   - Pages follow the files as they change. The explorer only reads, and listens on this machine only unless `--host` is given.

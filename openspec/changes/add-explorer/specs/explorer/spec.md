@@ -105,7 +105,7 @@ Resting on a figure of the overview that counts requirements by what they have o
 - **THEN** the 58 requirements are listed with a hint that a click keeps them, and afterwards the capabilities are back
 
 ### Requirement: Requirement list
-The requirements view SHALL list OpenSpec requirements by capability, each marked by shape as well as color as complete or with a gap, with filters for all, gaps and pending. Each capability SHALL open and close, with an arrow that shows its state, and the one of the shown requirement SHALL be open. Each capability SHALL show a count and say on demand what it counts, and each filter SHALL say on demand what it shows. Requirements of other spec frameworks SHALL be left out.
+The requirements view SHALL list OpenSpec requirements, and none of other frameworks, by capability, each marked by shape and color as complete or with a gap, with filters for all, gaps and pending. Each capability SHALL open and close, with an arrow that shows its state. The one of the shown page SHALL be open, with its entry in view. An open one SHALL start with an "Overview" entry for its page. Each SHALL say on demand what its count means, and each filter what it shows.
 
 #### Scenario: Gaps filter
 - **WHEN** the reader chooses the gaps filter
@@ -118,6 +118,10 @@ The requirements view SHALL list OpenSpec requirements by capability, each marke
 #### Scenario: Meaning of a filter
 - **WHEN** the reader rests on the gaps filter, or moves to it with the keyboard
 - **THEN** a hint says that it shows only requirements with no code linked, or with a scenario that has no test
+
+#### Scenario: Far down the list
+- **WHEN** the address of a requirement is opened whose entry is below the visible part of the list
+- **THEN** the list shows that entry
 
 #### Scenario: Other framework
 - **WHEN** the project also has ADRs
@@ -141,6 +145,25 @@ A requirement's page SHALL show its rendered text, file and line, each scenario 
 #### Scenario: Only untested scenarios
 - **WHEN** a requirement has one scenario with a test and two without, and the reader chooses "Untested"
 - **THEN** only the two are shown, until the filter is cleared
+
+### Requirement: Capability page
+Each capability SHALL have a page with the path of its spec, its purpose, how many of its requirements have code and of its scenarios a test, its requirements with the first paragraph and figures of each, and the design docs that name it or link to one of its requirements. Requirements that a change adds SHALL stand apart. The name of a capability above a requirement and in the overview SHALL lead to it.
+
+#### Scenario: From the list
+- **WHEN** the reader chooses "Overview" below a capability in the list
+- **THEN** its page is shown with its requirements, and choosing one leads to that requirement
+
+#### Scenario: Design docs of a capability
+- **WHEN** one doc names a capability in its frontmatter and a section links to one of its requirements
+- **THEN** both are listed, each with how it was found
+
+#### Scenario: Whole spec as Markdown
+- **WHEN** the reader chooses Markdown on the page of a capability
+- **THEN** its whole spec is shown, without a marked part
+
+#### Scenario: Only in a change
+- **WHEN** only a change has requirements for a capability
+- **THEN** its page names the change and shows these requirements, and the list shows it among the pending ones
 
 ### Requirement: Links are not results
 The explorer SHALL describe an annotation as a link (code linked, has a test) and SHALL NOT state that a test passes or that a requirement is fulfilled.
@@ -278,7 +301,7 @@ A kind and a colon before the words SHALL limit the search to that kind, in full
 - **THEN** the first two find only functions, and the third also classes, constants and code files
 
 ### Requirement: Link previews
-Resting on a link of a page, or moving to it with the keyboard, SHALL show what it leads to beside it: its type and where it is, the start of its text, and its figures. It SHALL open and close after a brief wait for the pointer and at once for the keyboard. The preview SHALL point at its link without covering it, SHALL open toward the middle of the page from a side pane that leaves room for it, SHALL stay while the pointer is on it, and SHALL close with Esc.
+Resting on a link of a page or a capability in the list, or moving to it with the keyboard, SHALL show what it leads to beside it: its type and where it is, the start of its text, and its figures. It SHALL open and close after a brief wait for the pointer and at once for the keyboard. The preview SHALL point at its link without covering it, SHALL open toward the middle of the page from a side pane that leaves room for it, SHALL stay while the pointer is on it, and SHALL close with Esc.
 
 #### Scenario: Resting on a link
 - **WHEN** the reader rests on a link to a requirement without code
@@ -329,7 +352,7 @@ Open pages SHALL show changes to the project's docs, specs and code without a re
 - **THEN** the page's status says "Updating…" until the new content is shown, and then that it is up to date
 
 ### Requirement: Addressable pages
-Every requirement, scenario, section and source location shown SHALL have its own address, built from its `tg` id, that opens the same view again and works with the browser's back button. The browser's title SHALL name the shown page and the project, and SHALL be "Typed Graph Explorer" until both are known.
+Every capability, requirement, scenario, section and source location shown SHALL have its own address, built from its `tg` id, that opens the same view again and works with the browser's back button. The browser's title SHALL name the shown page and the project, and SHALL be "Typed Graph Explorer" until both are known.
 
 #### Scenario: Shared address
 - **WHEN** the address of a requirement with an open source view is opened in a new tab

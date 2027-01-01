@@ -89,6 +89,7 @@ describe('areas left out', () => {
     const urls = [
       '/api/index', '/api/word?word=token',
       ...items.flatMap((i) => [`/api/requirement?id=${encodeURIComponent(i.id)}`, `/api/requirement?id=${encodeURIComponent(i.id)}&change=${i.change ?? ''}`]),
+      ...index.capabilities.map((c) => `/api/capability?id=openspec:${c.name}`),
       ...index.docs.flatMap((d) => [d.id, ...d.sections.map((s) => s.id)]).map((id) => `/api/doc?id=${encodeURIComponent(id)}`),
       ...full.files().flatMap((f) => [`/api/source?at=${encodeURIComponent(f)}&whole=1`, `/api/source?at=${encodeURIComponent(f)}:4`, `/api/markdown?at=${encodeURIComponent(f)}:5`]),
       ...['secret', 'secretCode', 'has a secret', 'docs section', 'rs'].map((q) => `/api/search?q=${encodeURIComponent(q)}`),

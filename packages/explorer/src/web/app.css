@@ -157,6 +157,7 @@ aside > .part { padding-right: calc(24px - var(--bar)); }
 .list .switch { margin-bottom: 14px; }
 .list .top { margin-bottom: 8px; padding: 0 8px; font-size: 13px; }
 .tree a, .cap { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 6px; color: var(--text); font-size: 14px; text-align: left; }
+.tree a > .icon { flex: none; width: 14px; height: 14px; margin: 0 -1px; color: var(--link); }
 .tree a:hover, .cap:hover { background: var(--soft); text-decoration: none; }
 .tree a[aria-current], .tree a[aria-current]:hover { background: var(--on); font-weight: 600; }
 .tree a.on { font-weight: 600; }
@@ -279,6 +280,18 @@ article > .text > .edges + :not(.edges) { margin-top: 20px; }
 .el.row, .el .el.row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 2px 12px; padding: 0; border: 0; background: none; }
 .el.row > * { margin: 0; }
 .dead { border-bottom: 1px dashed var(--gap); }
+/* The requirements of a capability in short. The link of each covers all of it. */
+.requirements li { position: relative; display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 0 10px; padding: 14px 8px; border-top: 1px solid var(--border); }
+.requirements li:hover { background: var(--list); }
+.requirements li:hover a { text-decoration: underline; }
+.requirements .mark { margin-top: 5px; }
+.requirements div { max-width: 78ch; font-size: 14px; overflow-wrap: anywhere; }
+.requirements h3 { font-size: 15px; }
+.requirements h3 a::after { content: ''; position: absolute; inset: 0; }
+.requirements h3 a:focus-visible { outline: 0; }
+.requirements h3 a:focus-visible::after { outline: 2px solid var(--accent); border-radius: 6px; }
+.requirements p { margin: 2px 0 6px; }
+.requirements .figures { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; font-size: 13px; }
 /* A linked word keeps the color of its text, so that a sentence still reads as one. */
 a.word { color: inherit; text-decoration: underline dotted var(--faint) 1px; text-underline-offset: 3px; border-radius: 3px; }
 a.word:hover { color: var(--link); text-decoration-color: var(--link); }

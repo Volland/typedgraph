@@ -1,6 +1,9 @@
-import type { RequirementItem, Show } from '../types.js';
+import type { QuotePart, RequirementItem, Show } from '../types.js';
 
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+/** Text with `code` in backticks as its parts. */
+export const codeParts = (text: string): QuotePart[] => text.split(/`([^`]+)`/).map((t, i): QuotePart => ({ text: t, as: i % 2 ? 'code' : 'text' })).filter((p) => p.text);
 
 /** Nothing that is shown is missing: an area that is left out is no gap. */
 export const complete = (r: RequirementItem): boolean => r.code !== false && r.tested !== false;

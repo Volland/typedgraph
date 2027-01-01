@@ -4,8 +4,10 @@
   // @tg: implements:: [[openspec:explorer#Links are not results]]
   import type { Snippet } from 'svelte';
   import { typeIcon } from '../icons.js';
-  import type { Index, Requirement } from '../types.js';
+  import type { CapabilityView, Index, Requirement } from '../types.js';
   import { answerOf } from './api.svelte.js';
+  import { capabilityOf } from '../links.js';
+  import CapabilityPage from './CapabilityPage.svelte';
   import Copy from './Copy.svelte';
   import Icon from './Icon.svelte';
   import Html from './Html.svelte';
@@ -16,7 +18,7 @@
   import PlaceCard from './PlaceCard.svelte';
   import Places from './Places.svelte';
   import { here, withParams } from './router.svelte.js';
-  import { docHref, requirementHref } from './site.js';
+  import { capabilityHref, docHref, requirementHref } from './site.js';
   import SourceView from './SourceView.svelte';
   import { plural } from './text.js';
   import Trouble from './Trouble.svelte';
@@ -27,12 +29,15 @@
   const params = $derived(here().params);
   const id = $derived(params.get('id'));
   const change = $derived(params.get('change'));
-  const r = answerOf<Requirement>(() => (id ? `/api/requirement?id=${encodeURIComponent(id)}${change ? `&change=${encodeURIComponent(change)}` : ''}` : null));
+  /** An id without a requirement names a capability, shown as a whole. */
+  const whole = $derived(capabilityOf(id ?? ''));
+  const c = answerOf<CapabilityView>(() => (whole ? `/api/capability?id=${encodeURIComponent(id!)}` : null));
+  const spec = $derived(c.current && 'data' in c.current ? c.current.data : null);
+  const r = answerOf<Requirement>(() => (id && !whole ? `/api/requirement?id=${encodeURIComponent(id)}${change ? `&change=${encodeURIComponent(change)}` : ''}` : null));
   const q = $derived(r.current && 'data' in r.current ? r.current.data : null);
-  /** A capability has no page of its own: its name leads to its first requirement. */
-  const home = $derived(index.capabilities.find((c) => c.name === q?.capability)?.items[0]);
-  const problem = $derived(r.current && 'problem' in r.current ? r.current.problem : null);
-  const name = $derived(!id ? 'Requirements' : q ? q.name : problem ? 'Not found' : '');
+  const answer = $derived(whole ? c.current : r.current);
+  const problem = $derived(answer && 'problem' in answer ? answer.problem : null);
+  const name = $derived(!id ? 'Requirements' : q ? q.name : spec ? spec.name : problem ? 'Not found' : '');
 
   const markdown = $derived(params.get('view') === 'markdown');
   /** The same requirement as another change has it, read the same way: rendered or as Markdown. */
@@ -95,9 +100,11 @@
     {#if index.capabilities.length === 0}<NoSpecs {index} />{:else}<div class="empty"><h1 tabindex="-1">Requirements</h1><p>Choose a requirement from the list, or press <kbd>/</kbd> to search.</p></div>{/if}
   {:else if problem}
     <Trouble {problem} href={(x) => requirementHref(x)} />
+  {:else if spec}
+    <CapabilityPage {spec} {markdown} docs={index.show.docs === 'full'} />
   {:else if q}
     <article class={{ filled: markdown }}>
-      <p class="crumbs"><Icon of={typeIcon('Capability')} />{#if home}<a data-capability={q.capability} href={requirementHref(home.id, home.change)}>{q.capability}</a>{:else}{q.capability}{/if} &nbsp;/&nbsp; <code>{q.file}:{q.line}</code></p>
+      <p class="crumbs"><Icon of={typeIcon('Capability')} /><a href={capabilityHref(q.capability)}>{q.capability}</a> &nbsp;/&nbsp; <code>{q.file}:{q.line}</code></p>
       <div class="heading"><h1 tabindex="-1">{q.name}</h1><ViewSwitch /></div>
       <ul class="types"><li><Icon of={typeIcon('Requirement')} quiet />Requirement</li></ul>
       <ul class="state">
@@ -151,4 +158,4 @@
   {/if}
 {/snippet}
 
-<Panes title={name} key={q ? `${q.id} ${q.change ?? ''}` : (id ?? '')} ready={!id || !!r.current} open={!!q && !!(chosen || word)} {wide} {drawer} {list} listLabel="Requirements" {main} side={q && (readable || src || word) ? side : undefined} />
+<Panes title={name} key={q ? `${q.id} ${q.change ?? ''}` : (id ?? '')} ready={!id || !!answer} open={(!!q && !!(chosen || word)) || (!!spec && !!word)} {wide} {drawer} {list} listLabel="Requirements" {main} side={(q && (readable || src || word)) || (spec && word) ? side : undefined} />

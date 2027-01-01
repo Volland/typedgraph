@@ -6,7 +6,7 @@
   import type { Index, RequirementItem } from '../types.js';
   import Icon from './Icon.svelte';
   import NoSpecs from './NoSpecs.svelte';
-  import { requirementHref } from './site.js';
+  import { capabilityHref, requirementHref } from './site.js';
   import { complete, linkedAreas, plural } from './text.js';
 
   const { index }: { index: Index } = $props();
@@ -107,7 +107,7 @@
                 {#each all ? capabilities : capabilities.slice(0, FIRST) as c (c.name)}
                   {const gaps = $derived(c.totals.requirements - c.totals.complete)}
                   <tr>
-                    <th scope="row" class="entry"><Icon of={typeIcon('Capability')} /><a data-capability={c.name} href={requirementHref(c.items[0]!.id, c.items[0]!.change)}>{c.name}</a></th>
+                    <th scope="row" class="entry"><Icon of={typeIcon('Capability')} /><a href={capabilityHref(c.name)}>{c.name}</a></th>
                     {#if areas}<td class={{ lacks: gaps }}>{gaps}</td>{:else}<td>{c.totals.requirements}</td>{/if}
                     {#if index.show.code !== 'off'}<td>{of(active(c.items).filter((i) => i.code).length, c.totals.requirements)}</td>{/if}
                     {#if c.totals.testedScenarios !== null}<td>{of(active(c.items).filter((i) => i.tested).length, c.totals.requirements)}</td><td>{of(c.totals.testedScenarios, c.totals.scenarios)}</td>{/if}

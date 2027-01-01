@@ -6,7 +6,7 @@ export const MARKER = 'explorer-build.json';
  * letters, digits, `.`, `_`, `-` and the slashes of the name are kept, and no part starts with a dot, which some hosts
  * leave out.
  */
-export function dataPath(kind: 'requirements' | 'docs' | 'source', name: string): string {
+export function dataPath(kind: 'requirements' | 'capabilities' | 'docs' | 'source', name: string): string {
   const safe = name.split('/').map((part) => part.replace(/^\.|[^\p{L}\p{N}._-]/gu, (c) => `~${c.codePointAt(0)!.toString(16)}~`));
   return `${kind}/${safe.join('/')}.json`;
 }

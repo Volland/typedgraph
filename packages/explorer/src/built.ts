@@ -1,8 +1,8 @@
 import { dataPath } from './folder.js';
-import { parseAt } from './links.js';
+import { capabilityId, capabilityOf, parseAt } from './links.js';
 import { NameSearch } from './search.js';
-import { closest, docsNotShown, excerpt, markdownAt, noMarkdown, noRequirement, noSection, notShown, noWord, requirementPart } from './source.js';
-import type { Answer, Doc, FileView, Index, Requirement, SearchHit, WordUse } from './types.js';
+import { closest, docsNotShown, excerpt, markdownAt, noCapability, noMarkdown, noRequirement, noSection, notShown, noWord, requirementPart } from './source.js';
+import type { Answer, CapabilityView, Doc, FileView, Index, Requirement, SearchHit, WordUse } from './types.js';
 
 const same = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').toLowerCase() === b.replace(/\s+/g, ' ').toLowerCase();
 
@@ -43,6 +43,16 @@ export function builtAnswers(load: (path: string) => Promise<unknown>): (url: st
     return noRequirement(id, item ? change : null, near && { id: near.id, title: near.name });
   }
 
+  async function capability(id: string): Promise<Answer<CapabilityView>> {
+    const all = (await index()).capabilities.map((c) => ({ id: capabilityId(c.name), name: c.name }));
+    const name = capabilityOf(id) ?? id;
+    const c = all.find((x) => same(x.name, name));
+    const found = c && (await read<CapabilityView>(dataPath('capabilities', c.name)));
+    if (found) return { ok: found };
+    const near = closest(all, id);
+    return noCapability(name, near && { id: near.id, title: near.name });
+  }
+
   async function doc(id: string): Promise<Answer<Doc>> {
     const { docs, show } = await index();
     if (show.docs !== 'full') return docsNotShown();
@@ -63,6 +73,8 @@ export function builtAnswers(load: (path: string) => Promise<unknown>): (url: st
         return { ok: await index() };
       case '/api/requirement':
         return requirement(p('id'), p('change') || null);
+      case '/api/capability':
+        return capability(p('id'));
       case '/api/doc':
         return doc(p('id'));
       case '/api/source': {

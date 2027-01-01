@@ -18,7 +18,7 @@ Existing tools cover parts of this, checked on 2026-12-31:
 
 - New package `@typedgraph/explorer`: `npx @typedgraph/explorer [dev] [--host [<address>]] [--port <port>] [--dir <path>]` starts a read-only web server for the project and prints its link. `dev` is the default command; the change `add-explorer-build` adds `build` and `preview`.
 - **Overview**: how many requirements are linked to code and tests, the capabilities with the most gaps, and the pending changes.
-- **Requirements**: a list by capability with filters for gaps and pending changes; each requirement shows its text, each scenario with its tests, the implementing code and the design intent, with the source beside it.
+- **Requirements**: a list by capability with filters for gaps and pending changes; each requirement shows its text, each scenario with its tests, the implementing code and the design intent, with the source beside it. Each capability has a page with its purpose, its requirements in short and its design docs.
 - **Design docs**: each lat.md or tg.md section, rendered, with the requirements it explains, the code that implements it and the sections that link to it.
 - **Reading**: source with colored syntax, a switch from each page to its Markdown file, and links on the project's own words, given a list of them.
 - **Search** over requirements, sections, files and symbols.

@@ -103,6 +103,8 @@ export function explorerServer(live: LiveProject, assets: Assets, host: string |
         return json(res, 200, live.model.index(live.stamp, live.error));
       case '/api/requirement':
         return reply(res, live.model.requirement(p('id'), p('change') || null));
+      case '/api/capability':
+        return reply(res, live.model.capability(p('id')));
       case '/api/doc':
         return reply(res, live.model.doc(p('id')));
       case '/api/source': {

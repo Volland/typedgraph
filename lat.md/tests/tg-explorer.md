@@ -95,6 +95,10 @@ A file that names the capability is listed apart from one that names the require
 
 A section shows the requirements its code implements, that code, the sections that link to it, and working links in its text.
 
+### Design docs of a capability
+
+Docs that name a capability or one of its requirements and sections that link to one are listed once, each with how it was found; a changed version of a requirement is not listed twice.
+
 ### Meaning of a link here
 
 A section with an edge to the shown one is listed with the edge in words, and one that only names it as mentioning it.
@@ -297,7 +301,23 @@ Resting on the link of a section that links here shows the text around that link
 
 ### Resting on a link
 
-Links to a section, a word, a capability, a requirement and a change show what they lead to without covering the link; the preview can be pointed at, Esc closes it, and the top bar has none.
+Links to a section, a word, a capability, a requirement and a change, and the name of a capability in the list, show what they lead to without covering the link; the preview can be pointed at, Esc closes it, and the top bar has none.
+
+### Capability page
+
+It opens from the list, the title line and the table, has figures, requirements and docs, and each entry acts as its link.
+
+### Whole spec as Markdown
+
+In the Markdown view the page of a capability shows its spec from the first line, with no part marked.
+
+### Capability only in a change
+
+A capability without active requirements names its change, counts its pending requirements, and has its entry in the list of that change.
+
+### Far down the list
+
+With 60 other capabilities in the list, the entry of an opened capability or requirement is in view.
 
 ### Entry of the right pane
 
@@ -377,7 +397,7 @@ A copied address opens the same requirement with the same source, and the back b
 
 ### Unknown id
 
-An id that does not exist leads to a page with a link to the closest one.
+An id that does not exist leads to a page with a link to the closest one, for a requirement as for a capability.
 
 ### No OpenSpec requirements
 
