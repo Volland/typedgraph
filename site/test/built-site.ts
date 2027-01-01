@@ -23,6 +23,9 @@ export const readPage = (path: string): string => readFileSync(join(DIST, path),
 
 const unescape = (s: string): string => s.replace(/&#(\d+);|&#x([\da-f]+);/gi, (_, d, h) => String.fromCodePoint(d ? Number(d) : parseInt(h, 16))).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
+/** The text a reader sees in a piece of HTML. */
+export const textOf = (html: string): string => unescape(html.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim();
+
 /** Values of an attribute on every tag of the page whose name matches `tag`. */
 export function attributes(html: string, name: string, tag = '[a-z][\\w-]*'): string[] {
   return [...html.matchAll(new RegExp(`<${tag}\\s(?:[^>"]|"[^"]*")*?\\b${name}="([^"]*)"`, 'gi'))].map((m) => unescape(m[1]!));

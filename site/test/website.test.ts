@@ -1,7 +1,18 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
+import { parse } from 'yaml';
 import { beforeAll, describe, expect, it } from 'vitest';
 import formerPages from './former-pages.json';
-import { attributes, buildSite, DIST, exists, filesBelow, readPage, target } from './built-site';
+import { attributes, buildSite, DIST, exists, filesBelow, readPage, REPO, target, textOf } from './built-site';
+
+const ARTICLES = join(REPO, 'articles');
+const articles = readdirSync(ARTICLES)
+  .filter((file) => file.endsWith('.md'))
+  .map((file) => {
+    const [, frontmatter = '', body = ''] = /^(?:---\n([^]*?)\n---\n)?([^]*)$/.exec(readFileSync(join(ARTICLES, file), 'utf8'))!;
+    return { file, details: (parse(frontmatter) ?? {}) as { page?: string; pageTitle?: string; description?: string }, heading: /^# (.+)$/m.exec(body)![1]! };
+  });
 
 let pages: string[] = [];
 
@@ -46,5 +57,29 @@ describe('website', () => {
     });
     expect(loaded.length).toBeGreaterThan(pages.length);
     expect(loaded.filter((entry) => /: (https?:)?\/\//.test(entry))).toEqual([]);
+  });
+
+  // @tg: verifies:: [[openspec:website#Text pages written in Markdown#Article from Markdown]]
+  // @lat: [[tests/website#Article from Markdown]]
+  it('renders each article that names a page', () => {
+    const published = articles.filter((article) => article.details.page);
+    expect(published.length).toBeGreaterThan(20);
+    for (const { details, heading } of published) {
+      const html = readPage(`${details.page}.html`);
+      expect(textOf(/<title>([^]*?)<\/title>/.exec(html)![1]!)).toBe(details.pageTitle);
+      expect(attributes(html, 'content', 'meta')).toContain(details.description);
+      expect(textOf(/<h1[^>]*>([^]*?)<\/h1>/.exec(html)![1]!)).toBe(heading.replaceAll('`', ''));
+      expect(html).toContain('<h2');
+      expect(attributes(html, 'href', 'a').filter((href) => /^[^/:]+\.md\b/.test(href))).toEqual([]);
+    }
+  });
+
+  // @tg: verifies:: [[openspec:website#Text pages written in Markdown#Unpublished article]]
+  // @lat: [[tests/website#Unpublished article]]
+  it('leaves out an article that names no page', () => {
+    const unpublished = articles.filter((article) => !article.details.page);
+    expect(unpublished.map((article) => article.file)).toContain('intent-graph-not-generated.md');
+    const headings = pages.flatMap((page) => [...readPage(page).matchAll(/<h1[^>]*>([^]*?)<\/h1>/g)].map((m) => textOf(m[1]!)));
+    expect(unpublished.filter((article) => headings.includes(article.heading.replaceAll('`', '')))).toEqual([]);
   });
 });

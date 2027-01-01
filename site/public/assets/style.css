@@ -411,6 +411,8 @@ h2 {
   border-radius: 8px;
   margin: 16px 0;
 }
+.callout > p:first-child, li > p:first-child { margin-top: 0; }
+.callout > p:last-child, li > p:last-child { margin-bottom: 0; }
 
 /* ---- blog and long-form pages ---- */
 .post {

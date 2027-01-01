@@ -4,11 +4,11 @@ title: "Datenschutzerklärung"
 description: "Datenschutzerklärung der Website von Typed Graph."
 lang: de
 noindex: true
-meta: "Stand: 4. Oktober 2026"
-metaBelowTitle: true
 next: "[Impressum](impressum.html) · [Nutzungsbedingungen (AGB)](agb.html)"
 ---
 # Datenschutzerklärung
+
+<p class="meta">Stand: 4. Oktober 2026</p>
 
 <div class="callout" lang="en">
 

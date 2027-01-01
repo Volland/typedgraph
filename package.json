@@ -21,7 +21,6 @@
     "site:build": "npm run build -w @typedgraph/site --",
     "site:preview": "npm run preview -w @typedgraph/site --",
     "site:ontologies": "npm run ontologies -w @typedgraph/site --",
-    "site:articles": "node site/build-articles.mjs",
     "example:install": "node scripts/install-example.mjs",
     "build:vscode": "npm run build -w typegraph-vscode",
     "package:vscode": "npm run package -w typegraph-vscode",

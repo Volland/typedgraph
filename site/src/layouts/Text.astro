@@ -1,0 +1,21 @@
+---
+/** A single column of text, with a line above the title and one at the end. */
+import { marked } from 'marked';
+import type { ComponentProps } from 'astro/types';
+import Site from './Site.astro';
+
+interface Props extends ComponentProps<typeof Site> {
+  /** Markdown, without paragraphs. */
+  meta?: string;
+  next?: string;
+}
+const { meta, next, ...site } = Astro.props;
+const inline = (markdown: string) => marked.parseInline(markdown) as string;
+---
+<Site {...site}>
+  <main class="wrap post">
+    {meta && <div class="meta" set:html={inline(meta)} />}
+    <slot />
+    {next && <div class="next" set:html={inline(next)} />}
+  </main>
+</Site>

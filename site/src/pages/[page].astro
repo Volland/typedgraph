@@ -1,0 +1,34 @@
+---
+// The pages written in Markdown: articles/ and site/src/content/pages/.
+// @tg: implements:: [[openspec:website#Text pages written in Markdown]]
+import { getCollection, render } from 'astro:content';
+import Text from '../layouts/Text.astro';
+
+export async function getStaticPaths() {
+  const articles = await getCollection('articles', ({ data }) => Boolean(data.page));
+  const pages = await getCollection('pages');
+  return [...articles, ...pages].map((entry) => ({ params: { page: entry.data.page }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const heading = headings.find((h) => h.depth === 1)?.text ?? '';
+
+function frame() {
+  if (entry.collection === 'pages') {
+    const { title, description, lang, noindex, meta, next, ogTitle, ogDescription, ogImage, twitterCard } = entry.data;
+    const social = ogTitle ? { title: ogTitle, description: ogDescription ?? description, image: ogImage, card: twitterCard } : undefined;
+    return { title, description, lang, noindex, meta, next, social };
+  }
+  const { pageTitle, description = '', date, guide, related, next, ogTitle, ogDescription, ogImage } = entry.data;
+  const [active, list] = guide ? ['guides', 'Guides'] : ['blog', 'Blog'];
+  return {
+    title: pageTitle ?? heading,
+    description,
+    active,
+    meta: `[${list}](${active}.html) · ${date} · Volodymyr Pavlyshyn`,
+    next: next ?? (related && `Related: [${related.title} →](${related.page})`),
+    social: { title: ogTitle ?? heading, description: ogDescription ?? description, image: ogImage, type: 'article' },
+  };
+}
+---
+<Text {...frame()}><Content /></Text>
