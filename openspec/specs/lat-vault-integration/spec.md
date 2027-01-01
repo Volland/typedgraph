@@ -50,7 +50,7 @@ The system SHALL refuse to overwrite a non-empty export target unless `--force` 
 - **THEN** export exits with code 2 and changes nothing
 
 ### Requirement: Import
-The system SHALL adopt an existing `lat.md/` into a vault by copy, or by mount when requested, and SHALL never move or delete the source. The path SHALL be a docs folder or a project that holds one, by the names and rules of project root discovery: a folder named `lat.md` or `tg.md` that is not itself a git repository. Any other path SHALL be refused with exit code 2 and nothing copied.
+The system SHALL adopt an existing `lat.md/` into a vault by copy, or by mount when requested, and SHALL never move or delete the source. The path SHALL be a docs folder or a project that holds one, by the names and rules of project root discovery: a folder named `lat.md` or `tg.md` that is not itself a git repository. Any other path SHALL be refused with exit code 2 and nothing copied. Without `--into`, the destination SHALL be the docs folder the project uses, or `lat.md/` when it has none, and a destination that is not empty SHALL be refused.
 
 #### Scenario: Copy
 - **WHEN** `tg import ../project/lat.md` runs
@@ -59,6 +59,10 @@ The system SHALL adopt an existing `lat.md/` into a vault by copy, or by mount w
 #### Scenario: Not a docs folder
 - **WHEN** `tg import ../app` runs and `../app` has no `lat.md/` and no `tg.md/`, or does not exist
 - **THEN** it says that the path is not a docs folder and holds none, exits 2 and creates nothing
+
+#### Scenario: Project with tg.md
+- **WHEN** `tg import ../project` runs without `--into` in a project whose docs are in `tg.md/`
+- **THEN** it refuses because `tg.md/` is not empty, exits 2 and creates no `lat.md/`
 
 ### Requirement: Ambiguous lat links
 When a lat link's short id matches several sections, the plugin SHALL list the candidates to the user and SHALL NOT open any of them.
