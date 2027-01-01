@@ -44,11 +44,15 @@ For each changed or named code symbol the system SHALL report the requirements a
 - **THEN** the impact of `refresh` lists the constraint with `strength: must`
 
 ### Requirement: Intent to code
-For each changed or named lat.md section or spec requirement the system SHALL report the code that `implements` it and the tests that `verifies` it or its scenarios.
+For each changed or named lat.md section or spec requirement the system SHALL report the code that `implements` it and the tests that `verifies` it or its scenarios. A lat.md section or spec requirement the change removed SHALL be reported as removed when code still points at it.
 
 #### Scenario: Changed docs section
 - **WHEN** `tg impact --since main` runs after the leading paragraph of `lat.md/auth.md#Tokens` changed and two functions carry `@tg: implements:: [[auth#Tokens]]`
 - **THEN** the output lists `auth#Tokens` as changed with both functions as its dependents
+
+#### Scenario: Removed docs section
+- **WHEN** the change deletes `lat.md/auth.md`, or only its section `Tokens`, and two functions still carry `@tg: implements:: [[auth#Tokens]]`
+- **THEN** `tg impact --since main` lists `auth#Tokens` as removed with both functions
 
 #### Scenario: Named section or requirement
 - **WHEN** `tg impact 'lat.md/auth.md#Tokens'` or `tg impact 'auth#Tokens'` runs and two functions implement that section
