@@ -112,6 +112,10 @@ Aliases share a line, and a string or choice option shows its raw placeholder, e
 
 `tg <unknown>` prints `tg: unknown command "<unknown>"; run tg --help` on stderr and exits 2.
 
+### Unexpected argument
+
+Arguments beyond the declared ones are named on stderr with the command's usage and exit 2, for a plain command, a sub-command, words after `--`, and every command that used to drop them.
+
 ### Similar commands
 
 An unknown command is followed by the most similar commands, by prefix or by git's weighted edit distance, each indented on its own line by its path; nothing is listed when none is similar.

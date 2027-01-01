@@ -1,6 +1,5 @@
 import { schemaGraph, buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, isSchemaNote, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, st, styledMessage, type StyledPart, type StyledText } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag, PLAIN_FLAG } from '../cli.mjs';
-import { usageText } from '../cli/help.mjs';
 import { parseYaml } from '@typedgraph/node-vault';
 import { ONTOLOGY_GROUP } from '../cli/groups.mjs';
 import { NoLatDir, Project } from '../project.mjs';
@@ -534,14 +533,7 @@ export const ontology = command({
         [EXIT_ERROR]: 'usage error, the schema folder cannot be loaded or no ontology declared',
       },
       supportsRole: true,
-      run(ctx, args, flags) {
-        // Words that name no sub-command end up here.
-        if (args.length) {
-          ctx.err(`usage: ${usageText(ontology)}\n`);
-          return EXIT_ERROR;
-        }
-        return withOntology(runList)(ctx, args, flags);
-      },
+      run: withOntology(runList),
     }),
     check: command({
       name: 'check',

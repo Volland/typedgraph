@@ -58,11 +58,17 @@ export interface FlagInfo {
 /** A kind of value shell completion computes rather than lists: `section` asks the project at completion time. */
 export type ValueCompletion = 'file' | 'dir' | 'section' | 'command';
 
-/** A positional argument of a command, in the order the command reads it; for help only, the parser does not read it. */
+/** A positional argument of a command, in the order the command reads it: help shows it, and `run` refuses arguments beyond the declared ones (`extraArgs`). */
 export interface ArgInfo extends FlagInfo {
   name: string;
   /** Takes all remaining positionals (`<query...>`, `[<capability...>]`). */
   variadic?: boolean;
+}
+
+/** The positional arguments given beyond the declared ones; a variadic argument takes all that remain. */
+// @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
+export function extraArgs(given: readonly string[], declared: readonly ArgInfo[] = []): string[] {
+  return declared.some((a) => a.variadic) ? [] : given.slice(declared.length);
 }
 
 export function flag<const T extends FlagInfo>(spec: T): T {
