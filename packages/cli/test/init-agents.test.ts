@@ -159,6 +159,22 @@ it('skips instruction files with --skip instructions', async () => {
   expect((await tg(dir, ['init', '--skip', 'nope'])).code).toBe(2);
 });
 
+// @tg: verifies:: [[tests/tg-agent#Setup parts#Nothing for the agent]] {level: unit}
+// @lat: [[tests/tg-agent#Setup parts#Nothing for the agent]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Setup parts#Nothing for the agent]]
+it('says that the chosen parts write nothing for the agent instead of "already set up"', async () => {
+  const dir = project();
+  for (const [args, text] of [
+    [['--agent', 'cursor', '--only', 'hooks'], 'The chosen parts (hooks) write nothing for Cursor in this project.'],
+    [['--only', 'specs'], 'The chosen parts (specs) write nothing for Claude Code in this project.'],
+  ] as const) {
+    const r = await tg(dir, ['init', ...args]);
+    expect([r.code, r.out]).toEqual([0, `Note: ${text}\nNo files to change.\n`]);
+  }
+  for (const part of ['hooks', 'ontology,roles']) await tg(dir, ['init', '--only', part]);
+  for (const part of ['hooks', 'roles']) expect((await tg(dir, ['init', '--only', part])).out).toContain('already set up');
+});
+
 // @tg: verifies:: [[tests/tg-agent#Setup parts#Parts checklist]] {since: "2026-10-14", level: unit}
 // @lat: [[tests/tg-agent#Setup parts#Parts checklist]]
 // @tg: verifies:: [[openspec:tg-agent-integration#Setup parts#Parts checklist]]
