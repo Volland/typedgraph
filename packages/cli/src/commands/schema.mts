@@ -7,6 +7,7 @@ import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flag, flags, ParsedFlags, 
 import { usageText } from '../cli/help.mjs';
 import { IMPORT_EXPORT_GROUP } from '../cli/groups.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
+import { targetFolder } from '../root.mjs';
 import { st } from '../cli/styling.mjs';
 import { missingOntology, readSchemaNotes } from '../schema-folder.mjs';
 
@@ -198,7 +199,7 @@ function inSchemaFolder<F extends Record<string, FlagInfo> & typeof BASE_FLAGS>(
         ctx.err(`usage: ${usageText(cmd(), ['ontology', cmd().name])}\n`);
         return EXIT_ERROR;
       }
-      const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
+      const vault = targetFolder(ctx, flags.get('vault'));
       if (!existsSync(vault) || !statSync(vault).isDirectory()) {
         ctx.err(`${vault} is not a directory\n`);
         return EXIT_ERROR;

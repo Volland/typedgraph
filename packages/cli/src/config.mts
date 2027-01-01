@@ -10,7 +10,7 @@ export { configFolder, schemaFolderProblem };
 export const VAULT_FLAG = flag({
   kind: 'string',
   placeholder: 'dir',
-  description: st`vault folder to read (default: the current directory)`,
+  description: st`vault folder to read (default: ${st.flag('--dir')}, else the current directory)`,
 });
 
 /** `--schema-folder`, shared by every command that reads or writes the ontology. */

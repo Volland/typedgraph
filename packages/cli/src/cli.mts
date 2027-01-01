@@ -50,7 +50,7 @@ export const GLOBAL_FLAGS = flags({
 });
 
 /** Run the CLI; returns the exit code and never throws. */
-// @tg: implements:: [[openspec:tg-cli#Output and exit codes]] {reviewed: "fp:22f79f2d6cac"}
+// @tg: implements:: [[openspec:tg-cli#Output and exit codes]] {reviewed: "fp:a2bd71ab436c"}
 export async function run(argv: string[], io: Io): Promise<number> {
   try {
     argv = expandGlobalAlias(argv);
@@ -121,6 +121,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
       ...rest,
       interactive,
       root: root ?? resolve(io.cwd),
+      dir: typeof dirFlag === 'string' ? root : null,
       json: parsed.flags.get('json') !== undefined,
       // Not given, the format is what `--json` alone would mean for this command (`--format json` uses it).
       jsonFormat: parsed.flags.get('json') ?? jsonDefault(spec),
