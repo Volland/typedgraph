@@ -234,6 +234,26 @@ describe('commands behind a role', () => {
     expect(await text(showing, 'tg_refs', LIMIT)).toContain(from);
   });
 
+  // @lat: [[tests/tg-roles#Role results#Hidden element by id]]
+  it('answers the id of a hidden element like that of a hidden section, and does not count links to it', async () => {
+    const files = { 'lat.md/notes.md': `${FILES['lat.md/notes.md']}\nSee [[constraints#^quagga]].\n`, 'src/b.ts': `// ${TG} implements:: [[constraints#^quagga]]\nexport function b() {}\n` };
+    const id = 'lat.md/constraints#^quagga';
+    for (const outside of ['marker', 'silent']) {
+      const { call } = await connect(project(role({ outside, exclude: { types: ['Element'] } }), files));
+      for (const name of ['tg_locate', 'tg_section', 'tg_refs']) {
+        const { text } = await call(name, { query: id });
+        if (outside === 'marker') expect(text, name).toMatch(/^\[?hidden:.*\nHidden from the role "reviewer"\.\n$/);
+        else expect(text.replaceAll(id, 'X'), name).toBe((await call(name, { query: 'lat.md/constraints#^nope' })).text.replaceAll('lat.md/constraints#^nope', 'X'));
+      }
+      const refs = (await call('tg_refs', { query: 'constraints#Rate limit' })).text;
+      expect(refs).toContain('No references found.');
+    }
+    const open = await connect(project(role({ select: [...SELECT, 'MATCH (e:Element) RETURN e'] }), files));
+    const refs = (await open.call('tg_refs', { query: 'constraints#Rate limit' })).text;
+    expect(refs).toContain(`[[${CHILD}]]`);
+    expect(refs).toContain('* src/b.ts:1');
+  });
+
   // @lat: [[tests/tg-roles#Role results#Markdown notes]]
   it.each(['marker', 'silent'] as const)('shows visible Markdown notes and hides the others, with outside %s', async (outside) => {
     const select = ["MATCH (c:Chapter) RETURN c", 'MATCH (c:Constraint) RETURN c'];

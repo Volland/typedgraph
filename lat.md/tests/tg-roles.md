@@ -254,6 +254,10 @@ Behind a silent role a hidden section or requirement gets the same answer from e
 
 A link written inside an element the role hides is in neither section's references from `tg_refs` or `tg_section`; a role that sees the element gets it.
 
+### Hidden element by id
+
+The id of a hidden element gets its marker, or behind a silent role the answer of an unknown id, and links to it do not count as references of its section.
+
 ### Markdown notes
 
 A visible Markdown note is found, read and used as a target; a hidden one gives no title, heading, alias or text, also through a link whose name a docs file shares.
