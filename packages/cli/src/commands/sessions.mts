@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { AGENT_IDS, deserializeConfig, serializeConfig, TG_CONFIG_PATH, withConfig, type AgentId } from '@typedgraph/core';
 import { AGENT_GROUP, command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, type Ctx, jsonFlag } from '../cli.mjs';
@@ -162,8 +162,13 @@ const index = command({
     if (!s) return EXIT_ERROR;
     const since = sinceDate(ctx, flags.get('since'));
     if (since === null) return EXIT_ERROR;
+    const sourcePath = flags.get('source') ? resolve(ctx.cwd, flags.get('source')!) : undefined;
+    if (sourcePath && !statSync(sourcePath, { throwIfNoEntry: false })?.isFile()) {
+      ctx.err(`--source: there is no file ${sourcePath}; give the path of a transcript\n`);
+      return EXIT_ERROR;
+    }
     const agents = flags.get('agent') as AgentId[] | undefined;
-    const r = indexSessions(s, { agents: agents?.length ? agents : undefined, since, session: flags.get('session'), sourcePath: flags.get('source') ? resolve(ctx.cwd, flags.get('source')!) : undefined, deadline });
+    const r = indexSessions(s, { agents: agents?.length ? agents : undefined, since, session: flags.get('session'), sourcePath, deadline });
     if (r.gaveUp) return EXIT_OK;
     if (ctx.json) ctx.out(`${toJson(r, ctx.jsonFormat)}\n`);
     else if (r.busy) ctx.out('Another tg sessions index is running; nothing done.\n');

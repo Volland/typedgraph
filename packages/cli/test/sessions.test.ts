@@ -158,6 +158,15 @@ describe('tg sessions', () => {
     expect(readManifest(root).sessions['claude/5f1c2a9e-0000-4000-8000-000000000001']).toBeTruthy();
   });
 
+  // @tg: verifies:: [[openspec:tg-sessions#Incremental index#Source missing]]
+  // @lat: [[tests/tg-sessions#Missing source]]
+  it.each(['nope.jsonl', 'lat.md'])('refuses a --source that is no file (%s)', async (path) => {
+    const { root, env } = setup({ enabled: true });
+    const r = await tg(root, env, 'sessions', 'index', '--source', path);
+    expect(r).toMatchObject({ code: 2, out: '' });
+    expect(r.err).toContain(join(root, path));
+  });
+
   // @tg: verifies:: [[openspec:tg-sessions#Session anchors#Short id]]
   // @tg: verifies:: [[openspec:tg-sessions#Session anchors#Out of range]]
   // @lat: [[tests/tg-sessions#Anchors]]
