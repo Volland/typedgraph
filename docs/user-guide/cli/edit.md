@@ -42,3 +42,5 @@ See [Dashboards](../writes.md#dashboards) for an example and what a refresh keep
 ```tg-help
 tg sync
 ```
+
+With `worksAt: {inverseEdge: hasEmployee}` in a schema note and `- worksAt:: [[Acme]]` in `Ada.md`, `tg sync --write` adds `- hasEmployee:: [[Ada]]` under `## Relations` in `Acme.md`. [`tg validate`](check.md#tg-validate) reports the same gaps as `missing-inverse`.

@@ -19,7 +19,7 @@ tg mcp
 tg hook
 ```
 
-`tg init` sets these up; see [Agents and hooks](../agents.md).
+`tg init` registers the Claude Code prompt, edit and stop hooks, and `tg sessions enable` the session hooks of Claude Code and Codex. Add `tg hook cursor stop` to your Cursor hook configuration yourself. See [Agents and hooks](../agents.md).
 
 ### tg hook claude
 
@@ -125,7 +125,7 @@ tg role agent
 tg sessions
 ```
 
-Reading sessions is off until you run `tg sessions enable` in a project.
+Reading sessions is off until you run `tg sessions enable` in a project. tg then reads only the transcripts whose working folder is this project, and stores a redacted copy in `.tg/sessions/`, which git ignores. Put `tg:no-index` in a prompt to keep that session out, or `tg:private` to keep only that episode's tool names and files. To remove the copy, run `tg sessions enable --off` and delete `.tg/sessions/`.
 
 ### tg sessions enable
 
@@ -174,6 +174,16 @@ tg sessions prune
 ```tg-help
 tg harvest
 ```
+
+Harvest finds candidates with fixed rules, without a model, so expect some that are not real decisions. Enable and index sessions first:
+
+```bash
+tg sessions enable
+tg sessions index
+tg harvest
+```
+
+Each candidate has a quote, the turns it cites and a suggested `tg record`, or `tg link` when a similar section exists (`possible-duplicate`). `binds` lists the intent that already applies to its files, and `outcome` says whether the code was `kept`, `changed` or is `gone`. Read the turns with `tg sessions show <anchor>`, replace the `TODO` summary, and run the command; it writes nothing without `--write`. Dismiss the rest with `tg harvest dismiss`. The `tg-harvest` skill has an agent do these steps.
 
 ### tg harvest dismiss
 

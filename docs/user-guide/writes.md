@@ -29,10 +29,10 @@ tg.md/why.excalidraw.md: 43 elements to add, 0 to change.
 Dry run: nothing written. Apply with --write --base e3b0c442…
 ```
 
-Add `--write` to apply it. The drawing remembers its query, so a later `tg dashboard tg.md/why.excalidraw.md --write` refreshes it: your box positions and hand-drawn additions stay, new nodes appear below, vanished ones turn dashed, and what you deleted stays deleted.
+Add `--write` to apply it. The drawing remembers its query, so a later `tg dashboard tg.md/why.excalidraw.md --write` refreshes it: your box positions and hand-drawn additions stay, new nodes appear below, vanished ones turn dashed, and what you deleted stays deleted. Keep the heading: it holds the query, and without it the drawing can no longer be refreshed.
 
 |  |  |
 | --- | --- |
-| `tg dashboard <file> [--query cypher] [--title text] [--write] [--base hash] [--json]` | `--query` is needed for a new drawing, and `--title` heads it (default: the file name). A query returning more than 50 nodes is refused, as is a file outside the project, a note, or a drawing that is not a dashboard. Exit codes: 0 written, previewed or up to date; 1 not written because the file changed since the dry run; 2 bad input. |
+| `tg dashboard <file> [--query cypher] [--title text] [--write] [--base hash] [--json]` | `--query` is needed for a new drawing, and `--title` heads it (default: the file name). A query returning more than 50 nodes is refused (narrow it with `WHERE` or `LIMIT`), as is a file outside the project, a note, or a drawing that is not a dashboard. Exit codes: 0 written, previewed or up to date; 1 not written because the file changed since the dry run; 2 bad input. |
 
 The [Vaultdraw](https://volland.github.io/vaultdraw/) extension for VS Code creates and refreshes the same drawings, and lets you edit them.

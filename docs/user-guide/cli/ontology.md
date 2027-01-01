@@ -19,7 +19,7 @@ Types come with their properties and allowed edges, and edge types with their en
 tg ontology check
 ```
 
-It reports typed edges whose name is not declared (with a suggestion), whose source or target type is not allowed, or whose properties are undeclared or out of range.
+It reports typed edges whose name is not declared (with a suggestion), whose source or target type is not allowed, or whose properties are undeclared or out of range. It also reports documents with an unknown or abstract type, required sections and elements that are missing, and broken roles.
 
 ### tg ontology files
 

@@ -177,7 +177,7 @@ A framework with its own files and its own ids deserves its own reader. A reader
 
 5. **Specify and test it.** Add a requirement for the reader to the `spec-frameworks` capability in an OpenSpec change, with scenarios taken from a real file of that framework. Put `verifies` on each test, and add a section per test to `lat.md/tests/spec-frameworks.md`.
 
-6. **Check.** `npm test`, `tg check`, `tg ontology check` and `tg trace spec-frameworks --gaps` must all pass.
+6. **Check.** `npm test`, `tg check`, `tg ontology check` and `tg trace spec-frameworks --gaps --strict` must all pass.
 
 A reader for a hypothetical `rfcs/0012-title.md` format, with `REQ-1:` lines, looks like this:
 
