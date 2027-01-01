@@ -13,6 +13,10 @@ Test specifications for `tg impact` and the `tg_impact` MCP tool, run on tempora
 A ref git cannot resolve, a missing symbol and a ref holding shell syntax all exit 2, and the shell syntax reaches git as one argument.
 
 
+## Folder target
+
+A folder lists its annotated files and only those, a docs folder its sections and requirements, and a folder without either says that it has no typed intent.
+
 ## Target paths
 
 A bound file gives the same JSON as `./` path, with `..`, as an absolute path and from a subfolder; a path outside the project exits 2.
