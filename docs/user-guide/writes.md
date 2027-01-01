@@ -8,7 +8,7 @@ icon: pencil-line
 
 `tg record` adds a typed section and `tg link` one typed edge line to the lat.md docs; `tg unlink` removes one. All three print a diff and a SHA-256 base per file and write nothing; `--write --base <hash>` writes, and refuses a file that changed since the dry run. Before anything is written the project is checked with the edit in place, like `tg check` and `tg ontology check`, and a finding the original did not have aborts the write. `record` and `link` only add lines; `unlink` removes only the edge it names. Docs writes stay inside the docs folder, never in `Types/` or `Templates/`, through a temporary file renamed into place.
 
-Every option is listed in [Edit](cli/edit.html).
+Every option is listed in [Edit](cli/edit.md).
 
 |  |  |
 | --- | --- |
@@ -18,7 +18,7 @@ Every option is listed in [Edit](cli/edit.html).
 
 **Agents propose, people decide.** Through MCP every write refuses `decided_by`. `tg mcp --proposed-by "[[agents#Claude]]"` names the agent's `TeamAgent` section, and every `tg_record` then adds `proposed_by` to it; `tg init` sets this up when the project has the team ontology and one agent section. A person may still write `decided_by` on the command line, and `tg review --approvers` checks that the person named approved the pull request.
 
-## Dashboards {#dashboards}
+## Dashboards
 
 `tg dashboard <file>` draws the answer to a query as an Obsidian Excalidraw drawing: a linked box for each node and a labelled arrow for each relation, with negated ones red and dashed. It needs tg 0.47.0 or later and no editor. Like the other writes, it previews first:
 

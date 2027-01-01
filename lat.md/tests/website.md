@@ -39,6 +39,10 @@ Every anchor in `site/src/former-docs-anchors.json`, the headings of the former 
 
 On `docs/edges.html` the sidebar marks that page alone and lists its sections; the breadcrumb names its group, and the links lead to the pages before and after it.
 
+## Edit link
+
+Every topic page and sub-page links to its own Markdown file in GitHub's editor, right above the previous and next links, and that file exists in the repository.
+
 ## Sub-pages
 
 On `docs/cli/check.html` the sidebar shows the sub-pages of *Commands* and marks that one, and the breadcrumb leads to *Commands*. On `docs/edges.html` they are folded until the button is pressed.
@@ -54,6 +58,10 @@ Without an anchor, or with one the former page never had, `docs.html` stays open
 ## Links inside the site
 
 Every link between built pages leads to a file in the build and, with an anchor, to an element with that id. Links to `trace/` are left out, because the workflow adds it later.
+
+## Documentation read on GitHub
+
+Links between files in `docs/user-guide/` and to articles name Markdown files that exist, and the built pages link to the matching pages instead.
 
 ## Links from the repository
 

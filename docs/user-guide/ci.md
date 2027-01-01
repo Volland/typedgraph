@@ -19,7 +19,7 @@ A GitHub Actions job that fails on schema errors and shows every finding as a co
 
 For a pre-commit hook, `tg validate --schema-only` checks only the schema notes and is fast on any vault size.
 
-## GitHub Action {#github-action}
+## GitHub Action
 
 For a code project, the action runs `tg check`, `tg validate`, `tg drift` and `tg review` on every pull request. It keeps one comment with the review, sends findings to code scanning, and fails only on what blocks: expired debt, a `decided_by` the named person has not approved, a requirement left without code, or `tg check` and `tg validate` errors. `tg init --integrations github-action` writes this workflow, and `tg upgrade` keeps its version current:
 

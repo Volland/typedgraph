@@ -61,7 +61,7 @@ RETURN me, r, x
 
 Unknown names and values that are not literals become `null`. Nothing is evaluated: write `{{fm.budget}} * 2`, not `{{fm.budget * 2}}`. Variables work on both backends.
 
-Every query can also use metadata that Typed Graph adds on its own, with no schema: `n.path`, `n.title`, `n.stub` and every frontmatter key on nodes; `type(r)`, `r.sign`, `r.id` and every `{property}` on edges. The Graph view also binds the parameter `$activeFile`. The [query cheat sheet](../query-cheatsheet.html) lists all of it on one page, including the `Section`, `Requirement` and code nodes of `tg cypher`.
+Every query can also use metadata that Typed Graph adds on its own, with no schema: `n.path`, `n.title`, `n.stub` and every frontmatter key on nodes; `type(r)`, `r.sign`, `r.id` and every `{property}` on edges. The Graph view also binds the parameter `$activeFile`. The [query cheat sheet](https://typedgraph.org/query-cheatsheet.html) lists all of it on one page, including the `Section`, `Requirement` and code nodes of `tg cypher`.
 
 ## openCypher subset {#cypher}
 

@@ -67,7 +67,7 @@ POST /search
  "then": "MATCH (p)-[:works_at]->(c) WHERE id(p) IN $hits RETURN c.title"}
 ```
 
-## GraphRAG {#graphrag}
+## GraphRAG
 
 ```http
 POST /retrieve
@@ -86,7 +86,7 @@ claude mcp add typed-graph \
 
 Tools: `cypher_query`, `vector_search`, `graphrag_retrieve` — all read-only. Over HTTP use `POST /mcp` with the bearer token.
 
-## Security {#security}
+## Security
 
 - The vault is never written: mounted read-only, with every write confined to the data directory.
 - Bearer token on everything but `/health`; loopback bind by default; body and time limits.
