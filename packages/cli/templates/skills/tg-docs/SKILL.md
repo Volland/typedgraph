@@ -55,6 +55,7 @@ Access tokens expire after 15 minutes and refresh tokens rotate on every use.
 - **Facts about the relation go in `{...}`**: dates and versions (`since`, `until`), tickets, `confidence`, `strength`, `weight`, `reason`. Use the properties the edge type declares; a sentence may explain more, but only a property can be queried.
 - A leading `-` (`-contradicts::`) means a known conflict, and nothing else.
 - **A relation with no name in the ontology** is a schema change: add an edge type to the schema note in `{{schema-folder}}` (`from`, `to`, `properties`) and use it. Do not invent a one-off synonym.
+- **An edge readers do not see** goes in a comment on a line of its own, one edge per line: `<!-- @tg: motivated_by:: [[constraints#Session limit]] {since: "2.3"} -->`. Prefer visible edge lines; hide one where the page is written for people who do not know the graph.
 
 ## Parts inside a section: elements
 

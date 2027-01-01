@@ -57,6 +57,22 @@ The rules are in [[edge-syntax#Edge type names]].
 
 `[[X],]`, `[ [X] ]`, `[[X] ]`, `[[[X],]]` and `[[1, 2], [3]]` stay nested lists, because Obsidian does not highlight them as links either.
 
+## Edges in tg comments
+
+Edge lines in a comment that opens with `@tg:` are edges with their own lines; those in other comments and in fenced code are not (see [[edge-syntax#Edges in comments]]).
+
+## Hidden edge in an element
+
+A hidden edge inside an element with an `id` starts at that element, in docs and in spec files.
+
+## Hidden link to nothing
+
+`tg check` reports a hidden edge to a missing section at its line, though nobody sees it in the rendered page.
+
+## Comment in a requirement
+
+A requirement's text and an element's text are the same with and without a comment that holds an edge, and text after the comment stays.
+
 ## Core has no host imports
 
 The core package source never imports `obsidian` and never touches DOM globals, so the sidecar can reuse it unchanged.

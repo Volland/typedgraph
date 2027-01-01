@@ -82,6 +82,7 @@ Edges can point at sections (`[[file#Section]]`), at spec requirements and scena
 - **Section ids**: `lat.md/path/to/file#Heading#SubHeading` — full form uses the project-root-relative path. Short form uses the bare file name when unique (e.g. `search#RAG Replay Tests`).
 - **Wiki links**: `[[target]]` or `[[target|alias]]` — cross-references between sections. Can also reference source code: `[[src/foo.ts#myFunction]]`, `[[src/server.ts#App#listen]]` (class method).
 - **Typed doc edges**: `- type:: [[target]] {key: value}` on its own line in a section — a named edge from that section; `-type::` makes it negative.
+- **Hidden edges**: `<!-- @tg: type:: [[target]] {key: value} -->` on its own line in Markdown is a typed edge that the rendered page does not show; it starts where a visible edge line would.
 - **Element ids**: `[[decisions#^redis]]` reaches the element with `id="redis"` in that file; in spec files `[[adr:0003#^redis]]` or `[[openspec:auth#^lockout]]`.
 - **Typed code edges**: `// @tg: implements:: [[decisions#Short-lived access tokens]] {since: "2.3"}` — a named edge from the next declaration; a bare `// @tg: [[x]]` or `// @lat: [[x]]` is a plain link.
 - **Spec requirements** — `tg trace --gaps` shows what is unimplemented or unverified across every spec framework the project uses:

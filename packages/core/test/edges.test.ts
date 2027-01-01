@@ -158,4 +158,20 @@ describe('edge parsing', () => {
     expect(diagnostics).toEqual([]);
     expect(edges[0]!.props).toEqual({ b: [['X']], c: [['X']], d: [[1, 2], [3]], e: [['X']], f: [[['X']]] });
   });
+
+  // @lat: [[tests/edge-parsing#Edges in tg comments]]
+  // @tg: verifies:: [[openspec:edge-parsing#Edges in tg comments#Hidden edge]]
+  // @tg: verifies:: [[openspec:edge-parsing#Edges in tg comments#Several hidden edges]]
+  // @tg: verifies:: [[openspec:edge-parsing#Edges in tg comments#Comments without edges]]
+  it('reads edges in tg comments, and in no other comment', () => {
+    const TG = '@' + 'tg:';
+    const text = [`# A`, `<!-- ${TG} see [[Ann]] -->`, '', `<!-- ${TG} knows:: [[Bob]] {since: 2020} -->`, `<!-- ${TG}`, 'knows:: [[Carol]]', '- -trusts:: [[Eve]]', '-->', '<!-- knows:: [[Dan]] -->', '<!--', 'knows:: [[Fay]]', '-->', '```', `<!-- ${TG} knows:: [[Gus]] -->`, '```'].join('\n');
+    const { edges, diagnostics } = parseEdges(text, 'Alice.md');
+    expect(diagnostics).toEqual([]);
+    expect(edges.map((e) => [e.type, e.sign, e.target, e.line, e.heading, e.props])).toEqual([
+      ['knows', 1, 'Bob', 3, 'A', { since: 2020 }],
+      ['knows', 1, 'Carol', 5, 'A', {}],
+      ['trusts', -1, 'Eve', 6, 'A', {}],
+    ]);
+  });
 });
