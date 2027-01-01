@@ -28,6 +28,10 @@ Nothing is written without consent.
 
 Running `tg init` twice changes nothing the second time, and the hook entries are not duplicated.
 
+### Unreadable settings files kept
+
+A `.claude/settings.json`, `.mcp.json` or `.codex/hooks.json` that is not a JSON object stays byte-identical with a note naming it, in `tg init`, `tg upgrade`, `tg migrate` and `tg sessions enable`, while a blank file is filled in.
+
 ## Migration from lat
 
 Moving an existing lat.md setup.
