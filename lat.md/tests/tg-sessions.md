@@ -20,6 +20,10 @@ Nothing is read until a project enables sessions; `tg sessions index` exits 2 an
 
 Indexing reads the project's Claude Code and Codex transcripts and skips other projects and subagent folders.
 
+## Missing source
+
+`tg sessions index --source` with a path that is no file is a usage error naming the path, not an index of nothing.
+
 ## Tolerant readers
 
 An unknown record type is skipped and counted, never an error.
