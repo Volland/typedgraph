@@ -24,6 +24,10 @@ In a terminal a newer version is offered; picking the running one installs nothi
 
 Picking the newer version installs it with npm, runs the same command with `--no-update-check`, returns its exit code and writes nothing itself.
 
+### Same options again
+
+The command run again with the newer version keeps `--no-color` as one option and a list such as `--agent claude,cursor` as one word, so nothing is read as the project folder.
+
 ### Under npx
 
 When tg was started by `npx`, the newer version runs through `npx -y @typedgraph/cli@<version>` instead of being installed.

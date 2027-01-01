@@ -28,6 +28,10 @@ When a newer version exists, the command SHALL offer to install it (`npm install
 - **WHEN** the person picks the newer version of `tg init --agent claude`
 - **THEN** it is installed, `tg init --agent claude --no-update-check` runs, its exit code is returned and the older version writes nothing
 
+#### Scenario: Same options again
+- **WHEN** the person picks the newer version of `tg upgrade --no-color` or `tg init --agent claude,cursor`
+- **THEN** `tg upgrade --no-color --no-update-check` or `tg init --agent claude,cursor --no-update-check` runs, with no word added that could be read as the project folder
+
 ### Requirement: Project refresh
 `tg upgrade` SHALL detect what an earlier `tg init` set up (agents whose instruction file holds the tg block or whose skills folder holds tg skills, hooks and MCP entry, spec frameworks, ontology) and plan with init's planner, keeping changes to existing files, the tg skills of those agents (also skills added since) and the spec ontology, and nothing else.
 
