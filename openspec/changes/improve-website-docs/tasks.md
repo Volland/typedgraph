@@ -40,7 +40,7 @@
 
 ## 9. Command help
 
-- [x] 9.1 Make the help of each command on the pages below *Commands* from the command line's own declarations; `@tg: implements:: [[openspec:website#Command help from the command line]]`
+- [x] 9.1 Make the help of each command on the pages below *Commands* from the command line's own declarations, with a section for every command and sub-command; `@tg: implements:: [[openspec:website#Command help from the command line]]`
 
 ## 10. Missing addresses
 

@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { parse } from 'yaml';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { printHelp } from '../../packages/cli/src/cli.mjs';
+import { commands, printHelp } from '../../packages/cli/src/cli.mjs';
+import { commandPaths } from '../../packages/cli/src/commands/help-topics/commands.mjs';
 import { helpMarkdown } from '../src/cli-help';
 import { type Hit, search, type Section } from '../src/docs-search';
 import formerAnchors from '../src/former-docs-anchors.json';
@@ -130,7 +131,7 @@ describe('website', () => {
   it('lists sub-pages beneath their page, unfolded while one of them is open', () => {
     const page = openPage('docs/cli/check.html');
     const children = page.document.querySelector<HTMLElement>('.docs-pages .children')!;
-    expect([...children.querySelectorAll('a:not(.section)')].map((a) => a.getAttribute('href'))).toEqual(['search', 'check', 'query', 'setup'].map((name) => `../../docs/cli/${name}.html`));
+    expect([...children.querySelectorAll('a:not(.section)')].map((a) => a.getAttribute('href'))).toEqual(['search', 'check', 'query', 'ontology', 'trace', 'edit', 'agents', 'setup'].map((name) => `../../docs/cli/${name}.html`));
     expect([children.hidden, children.querySelector('[aria-current="page"]')!.textContent]).toEqual([false, 'Check']);
     expect([...page.document.querySelectorAll('.docs-path a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Docs', '../../docs.html'], ['Commands', '../../docs/cli.html']]);
 
@@ -406,17 +407,25 @@ describe('code blocks', () => {
 });
 
 describe('command help', () => {
-  // @tg: verifies:: [[openspec:website#Command help from the command line#Same text as tg help]]
-  // @lat: [[tests/website#Same text as tg help]]
-  it('shows for each command what tg help prints, with its arguments', () => {
-    const shown = pages.filter((page) => page.startsWith('docs/cli/')).flatMap((page) => {
+  const shownCommands = () =>
+    pages.filter((page) => /^docs\/cli[./]/.test(page)).flatMap((page) => {
       const source = readFileSync(join(REPO, page.replace(/^docs\/(.+)html$/, 'docs/user-guide/$1md')), 'utf8');
       return [...source.matchAll(/^#+ (tg .+?) \{#([\w-]+)\}\n\n```tg-help\n(.+)\n```$/gm)].map(([, title, anchor, line]) => ({ page, title, anchor, line: line! }));
     });
-    expect(shown.length).toBeGreaterThan(15);
+
+  // @tg: verifies:: [[openspec:website#Command help from the command line#Every command documented]]
+  // @lat: [[tests/website#Every command documented]]
+  it('has one section for every command and sub-command', () => {
+    expect(shownCommands().map((section) => section.line).sort()).toEqual(commandPaths(commands()).map(([path]) => `tg ${path}`).sort());
+  });
+
+  // @tg: verifies:: [[openspec:website#Command help from the command line#Same text as tg help]]
+  // @lat: [[tests/website#Same text as tg help]]
+  it('shows for each command what tg help prints, with its arguments', () => {
+    const shown = shownCommands();
     for (const { page, title, anchor, line } of shown) {
       expect(line).toBe(title);
-      const text = textOf(readPage(page).split(`id="${anchor}"`)[1]!.split(/<h[23]/)[0]!);
+      const text = textOf(readPage(page).split(`id="${anchor}"`)[1]!.split(/<h[2-4]/)[0]!);
       const printed: string[] = [];
       expect(printHelp(line.split(' ').slice(1), { out: (s) => void printed.push(s), err: (s) => void printed.push(s) })).toBe(0);
       const help = printed.join('');

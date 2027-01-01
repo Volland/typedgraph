@@ -8,6 +8,8 @@ icon: pencil-line
 
 `tg record` adds a typed section and `tg link` one typed edge line to the lat.md docs; `tg unlink` removes one. All three print a diff and a SHA-256 base per file and write nothing; `--write --base <hash>` writes, and refuses a file that changed since the dry run. Before anything is written the project is checked with the edit in place, like `tg check` and `tg ontology check`, and a finding the original did not have aborts the write. `record` and `link` only add lines; `unlink` removes only the edge it names. Docs writes stay inside the docs folder, never in `Types/` or `Templates/`, through a temporary file renamed into place.
 
+Every option is listed in [Edit](cli/edit.html).
+
 |  |  |
 | --- | --- |
 | `tg record <Type> --title t --summary s [--body md] [--edge "type:: [[target]] {props}"]... [--file path] [--proposed-by target] [--write] [--base hash]` | A new section at the end of the one file typed `<Type>` (or a new `decisions.md`, `constraints.md`, … with its index line), shaped from the type's template in `Templates/`, with the summary as its leading paragraph and the edges after it. MCP: `tg_record`. |

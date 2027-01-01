@@ -86,7 +86,9 @@ A `tg-help` block on a documentation page names a command, and the build puts th
 
 - motivated_by:: [[website-build#One documentation page per topic]] {weight: primary}
 
-The hand-written text had fallen behind: options were missing and no argument was described. `commandHelp` in `packages/cli/src/cli/help.mts` gathers what the help says, `tg help` lays it out for a terminal, and [[site/src/cli-help.ts#helpMarkdown]] as Markdown with tables. `site/build.mjs` bundles the latter to `site/.generated/`, because Astro's configuration cannot load the CLI's sources; restart `npm run site` after changing a command. The build fails on a command `tg` does not have.
+The hand-written text had fallen behind: options were missing and no argument was described. `commandHelp` in `packages/cli/src/cli/help.mts` gathers what the help says, `tg help` lays it out for a terminal, and [[site/src/cli-help.ts#helpMarkdown]] as Markdown with tables. `site/build.mjs` bundles the latter to `site/.generated/`, because Astro's configuration cannot load the CLI's sources; restart `npm run site` after changing a command. The build fails on a command `tg` does not have, and a test fails when one has no section.
+
+The sub-pages follow the groups of `tg --help`. A sub-command's section stands below its parent's, with a smaller heading, and is not in the sidebar. They are a reference; topic pages such as `docs/changes.html` explain when to use a command.
 
 Options every command takes are listed once, on *Commands*. What `tg help` has no room for, such as the nodes a query can use, stays hand-written under *Details* below the block. Astro runs with `--force`, as it would otherwise reuse pages rendered before a command changed.
 

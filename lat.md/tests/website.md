@@ -105,6 +105,10 @@ Of a terminal session it copies the commands, also those that go on over several
 
 The section of each command holds the arguments, options, exit codes and related commands that `tg help` prints for it, with their descriptions.
 
+## Every command documented
+
+The commands the CLI declares and the `tg-help` blocks on *Commands* and its sub-pages are the same list, without repeats.
+
 ## Unknown command
 
 A `tg-help` block with a command or sub-command that `tg` does not have makes the build fail with its name.

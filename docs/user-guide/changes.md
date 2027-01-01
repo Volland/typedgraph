@@ -8,6 +8,8 @@ icon: git-compare
 
 These commands read the typed graph from the side of a change. They read git and files and never write. Each has a `--json` output, and all but `tg role` have `version: 1` in it and an MCP tool that returns the same JSON as structured content. With `--since <ref>` they compare the working tree, uncommitted and untracked files included, with the merge base of `<ref>` and `HEAD`, as a pull request does.
 
+Every option is listed in [Trace and review](cli/trace.html).
+
 |  |  |
 | --- | --- |
 | `tg context [<target...>] [--since ref] [--budget n] [--format md\|json]` | **Before an edit.** The intent that binds a file, `path#symbol`, section or requirement: constraints first, then decisions with their reasons, requirements, known debt with tickets and deadlines, owners, scenarios and tests. Ranked, each item cited with file and line, and cut to a token budget (default 1500). Quoted doc text is marked as documentation, not instructions. MCP: `tg_context`. |

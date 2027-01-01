@@ -6,6 +6,8 @@ icon: arrow-left-right
 
 *Take your graph to other tools, and bring their schemas into your vault.*
 
+Every option is listed in [Set up and migrate](cli/setup.html#tg-export) and [Ontology](cli/ontology.html#tg-ontology-export).
+
 - `tg export <out> [--vault dir] [--folder sub] [--force]` writes vault notes under `<out>/lat.md/`. Typed edges become `type: [[link]]`, property blocks are dropped, `{{edge: …}}` embeds become their value, notes get a level-1 heading and directory index files if missing, and links to notes outside the export become plain text. It then runs the normal check and prints a loss report. Round trips are not guaranteed. It refuses a non-empty target without `--force`.
 - `tg export <out> --format okf [--default-type T] [--title T]` writes an [Open Knowledge Format](../blog-okf-ready.html) bundle at `<out>/` instead. Wikilinks become bundle-absolute markdown links, and typed edge lines keep their type, sign and properties (`knows:: [Bob](/People/Bob.md) {since: 2020}`), so Typed Graph reads the bundle back into the same graph. Every concept gets a string `type` (default `Note`), plus a `title` and `description` if missing. Notes named `index.md` or `log.md` are renamed, embedded attachments are copied, and every folder gets an `index.md`. The command prints a change report and verifies the result with `tg okf check`.
 - `tg import <path> [--mount] [--into name]` copies a `lat.md/` folder (or the one inside a project) into the current vault or project, or symlinks it with `--mount`. It refuses a non-empty destination and never changes the source.
