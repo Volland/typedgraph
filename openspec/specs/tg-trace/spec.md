@@ -68,11 +68,15 @@ The system SHALL add `Requirement` and `Scenario` nodes with `contains` edges be
 - **THEN** the requirement's name is returned
 
 ### Requirement: HTML report
-`tg trace --html <dir> [--repo-url <url>] [--ref <sha>] [--title <text>]` SHALL write an index page with coverage per capability, a gaps page, one page per capability listing each requirement with its status, scenarios with verifying tests, implementing code and explaining docs, and `trace.json` holding the `--json` data. The same input SHALL give the same bytes.
+`tg trace --html <dir> [--repo-url <url>] [--ref <sha>] [--title <text>]` SHALL write an index page with coverage per capability, a gaps page, one page per capability listing each requirement with its status, scenarios with verifying tests, implementing code and explaining docs, and `trace.json` holding the `--json` data. The same input SHALL give the same bytes. `--ref` without `--repo-url` SHALL be a usage error, as no page would link to it.
 
 #### Scenario: Site written
 - **WHEN** `tg trace --html out --repo-url https://github.com/o/r --ref abc123` runs
 - **THEN** `out/index.html`, `out/gaps.html`, a page per capability and `out/trace.json` exist, and code locations link to `https://github.com/o/r/blob/abc123/<path>#L<line>`
+
+#### Scenario: Ref without a repository
+- **WHEN** `tg trace --html out --ref abc123` runs
+- **THEN** it exits 2, names `--repo-url` and writes nothing
 
 #### Scenario: Same bytes
 - **WHEN** the command runs twice on the same project and arguments
