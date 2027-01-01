@@ -1,5 +1,5 @@
 // The documentation's pages in reading order, grouped as the sidebar and the overview show them.
-// @tg: implements:: [[openspec:website#Documentation split into pages]]
+// @tg: implements:: [[openspec:website#Documentation split into pages]] {reviewed: "fp:27eab3a709cf"}
 import { getCollection, render } from 'astro:content';
 import formerAnchors from './former-docs-anchors.json';
 
