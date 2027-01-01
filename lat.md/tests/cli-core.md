@@ -688,7 +688,7 @@ The JSON Schema of `.tg/config.json` in `spec/tg-config.schema.json`, described 
 
 ### Generated from TgConfigFile
 
-The committed schema is exactly what `npm run config-schema` generates from `TgConfigFile`, so a change to the type without regenerating fails.
+The committed schema is exactly what `npm run build:config-schema` generates from `TgConfigFile`, so a change to the type without regenerating fails.
 
 ### Keys and types
 

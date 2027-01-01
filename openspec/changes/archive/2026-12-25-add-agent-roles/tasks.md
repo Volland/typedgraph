@@ -3,7 +3,7 @@
 ## 1. Role config (core)
 
 - [x] 1.1 Add `RoleConfig` and `checkRole` in `packages/core/src/roles/role.ts`, and `roles` to `TgConfig`, `checkConfig` and `TgConfigPatch`, with `roleErrors` beside `error`. An unknown or invalid key drops the whole role. Annotate `@tg: implements:: [[openspec:tg-roles#Role declaration]]` and `[[openspec:tg-roles#Broken role is unusable]]`. Verify with the tests in 1.3.
-- [x] 1.2 Regenerate `spec/tg-config.schema.json` with `npm run config-schema`, and add `roles` to `CONFIG_KEYS` in `packages/cli/src/config.mts`, saying that a role is not access control. Verify that `tg help config-file` lists `roles`.
+- [x] 1.2 Regenerate `spec/tg-config.schema.json` with `npm run build:config-schema`, and add `roles` to `CONFIG_KEYS` in `packages/cli/src/config.mts`, saying that a role is not access control. Verify that `tg help config-file` lists `roles`.
 - [x] 1.3 Write tests in `packages/core/test/roles-config.test.ts` with `@tg: verifies::` directly above each `it(` for `[[openspec:tg-roles#Role declaration#Minimal role]]` and `#Config schema describes roles`, and test in core that a misspelt key drops the role and keeps the others, and that a `roles` value that is not an object is an error. Verify with `npx vitest run packages/core/test/roles-config.test.ts`.
 
 ## 2. Visibility and redaction (core)
