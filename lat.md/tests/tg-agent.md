@@ -89,6 +89,10 @@ The stdio server wraps the CLI.
 
 The server lists its ten tools, `tg_ontology` and `tg_trace` among them, and `tg_cypher` returns the same `_type`-tagged result contract as the sidecar for a query over `Section` nodes.
 
+### Input from a file
+
+`tg mcp` exits 0 when its input ends without the stream being closed, as a file or `/dev/null` does, instead of leaving an unsettled promise.
+
 ## Bundled skills
 
 Skills shipped with the package.
