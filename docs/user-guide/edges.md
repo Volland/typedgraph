@@ -20,7 +20,7 @@ knows:: [[Carol]] {since: 2018, label: "met at conf"}
 | Part | Meaning |
 | --- | --- |
 | `type::` | Edge type. Graph Link Types lines work unchanged. <p>**Examples:**</p><ul><li>`knows:: [[Bob]]`</li><li>`- works_at:: [[Acme]], [[Initech]]`</li></ul> |
-| `-` / `+` prefix | Sign: −1 or +1 (default +1). Each edge has it as the built-in property `sign`, so `WHERE r.sign = -1` finds negative edges; the type stays `distrusts`. `weight` is an ordinary property. <p>**Examples:**</p><ul><li>`-distrusts:: [[Eve]]`</li><li>`+trusts:: [[Bob]]`</li></ul> |
+| `-` / `+` prefix | Sign: −1 or +1 (default +1). Each edge has it as the built-in property `sign`, so `WHERE r.sign = -1` finds negative edges; the type stays `distrusts`. `weight` is an ordinary property. <p>**Examples:**</p><ul><li>`-distrusts:: [[Eve]]`</li><li>`+trusts:: [[Bob]]`</li></ul><p>A `-` right before the type is the sign. A `-` followed by a space only starts a list item:</p><ul><li>`-distrusts:: [[Eve]]` is a negative `distrusts` edge</li><li>`- works_at:: [[Acme]]` is a positive `works_at` edge in a list</li><li>`- -distrusts:: [[Eve]]` is a negative edge in a list</li></ul> |
 | `{…}` | Properties: numbers, booleans, quoted or bare strings, lists. <p>**Examples:**</p><ul><li>`knows:: [[Carol]] {since: 2018, close: true}`</li><li>`works_at:: [[Acme]] {role: engineer, skills: [python, sql]}`</li><li>`knows:: [[Dan]] {label: "met at conf"}`</li></ul> |
 | `{id: "…"}` | Pins the edge id; otherwise it is `source#type#target#n`. <p>**Examples:**</p><ul><li>`knows:: [[Bob]] {id: "met-2020", since: 2020}`</li></ul> |
 | heading | The nearest heading above is recorded with the edge. <p>**Examples:**</p><ul><li>`knows:: [[Bob]]` below `## Friends` is recorded with *Friends*</li></ul> |
