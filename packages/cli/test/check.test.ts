@@ -270,6 +270,33 @@ it('prints nodes by id and edges by type and properties in the cypher table', as
   rmSync(dir, { recursive: true });
 });
 
+describe('tg edges', () => {
+  const TG = '@' + 'tg:';
+  const dirs: string[] = [];
+  afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
+  const project = (files: Record<string, string>): string => {
+    const root = mkdtempSync(join(tmpdir(), 'tg-edges-'));
+    dirs.push(root);
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    return root;
+  };
+  const NOTES = '# My Notes\n\nNotes.\n\n## Retry\n\nAgain.\n\n<option id="redis">\n\nRedis.\n\n</option>\n';
+
+  // @lat: [[tests/cli-core#Edge listing#Targets by their ids]]
+  // @tg: verifies:: [[openspec:tg-cli#List annotation edges#Target ids as written]] {level: integration}
+  it('prints targets by the ids the other commands use', async () => {
+    const dir = project({
+      'lat.md/notes.md': NOTES,
+      'src/a.ts': `// ${TG} implements:: [[notes#Retry]]\nexport function f() {}\n// ${TG} implements:: [[notes#^redis]]\nexport function g() {}\n`,
+    });
+    const r = await tg(dir, 'edges', '--json');
+    expect((JSON.parse(r.out) as { target: string }[]).map((e) => e.target)).toEqual(['lat.md/notes#My Notes#Retry', 'lat.md/notes#^redis']);
+  });
+});
+
 describe('spec ids in the reading commands', () => {
   const TG = '@' + 'tg:';
   const FILES: Record<string, string> = {

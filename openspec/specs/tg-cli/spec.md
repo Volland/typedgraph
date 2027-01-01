@@ -143,11 +143,15 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 - **THEN** the error gives the line and column and the exit code is 2
 
 ### Requirement: List annotation edges
-`tg edges [--type t] [--to section] [--file path]` SHALL list the `@lat` and `@tg` annotation edges from code with their source, type, sign, target and properties, filtered by edge type, a target substring and a source path prefix, and SHALL exit 1 when no edge matches.
+`tg edges [--type t] [--to section] [--file path]` SHALL list the `@lat` and `@tg` annotation edges from code with their source, type, sign, target and properties, a target that resolves by its full id with the case it is written in, filtered by edge type, a target substring and a source path prefix, and SHALL exit 1 when no edge matches.
 
 #### Scenario: Filter by type
 - **WHEN** a project has `implements` and `verifies` annotations and `tg edges --type verifies` runs
 - **THEN** only `verifies` edges are listed
+
+#### Scenario: Target ids as written
+- **WHEN** a comment links `[[notes#Retry]]`, a section of `# My Notes`, and `tg edges` runs
+- **THEN** the target is `lat.md/notes#My Notes#Retry`, the id `tg locate` and `tg cypher` give
 
 #### Scenario: Nothing matches
 - **WHEN** `tg edges --type no_such_type` runs
