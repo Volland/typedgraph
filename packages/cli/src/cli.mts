@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { flag, flags, parseArgs, type FlagInfo } from './cli/args.mjs';
+import { extraArgs, flag, flags, parseArgs, type FlagInfo } from './cli/args.mjs';
 import { commandHelpText, helpText, topicHelpText, usageText, type HelpLinkResolver } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
 import { createFormatter, isThemePath, loadThemeFile, resolveTheme, shouldColorize, THEME_NAMES, type Formatter, type StyleOptions } from './colors.mjs';
@@ -50,7 +50,7 @@ export const GLOBAL_FLAGS = flags({
 });
 
 /** Run the CLI; returns the exit code and never throws. */
-// @tg: implements:: [[openspec:tg-cli#Output and exit codes]] {reviewed: "fp:a2bd71ab436c"}
+// @tg: implements:: [[openspec:tg-cli#Output and exit codes]] {reviewed: "fp:b1faea6f3cb4"}
 export async function run(argv: string[], io: Io): Promise<number> {
   try {
     argv = expandGlobalAlias(argv);
@@ -90,6 +90,12 @@ export async function run(argv: string[], io: Io): Promise<number> {
     if (!command?.run) {
       const leaf = path[path.length - 1]!;
       io.err(`usage: ${usageText(leaf, commandNames(path, parsed.positionals))}\n`);
+      return EXIT_ERROR;
+    }
+    const args = parsed.positionals.slice(runs + 1);
+    const extra = path.some((c) => c.ignoresExtraArgs) ? [] : extraArgs(args, command.args);
+    if (extra.length) {
+      io.err(`unexpected argument${extra.length === 1 ? '' : 's'} ${extra.map((a) => `"${a}"`).join(', ')}\nusage: ${usageText(path[runs]!, commandNames(path.slice(0, runs + 1), parsed.positionals))}\n`);
       return EXIT_ERROR;
     }
     const noProject = [...path, command].some((c) => c.noProject);
@@ -134,7 +140,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
       ...(interactive && choose ? { choose: (title, items) => choose(title, items, { color }) } : {}),
       ...(interactive && select ? { select: (title, items) => select(title, items, { color }) } : {}),
     };
-    return await command.run(ctx, parsed.positionals.slice(runs + 1), parsed.flags);
+    return await command.run(ctx, args, parsed.flags);
   } catch (e) {
     io.err(e instanceof UsageError ? `${e.message}\n` : `tg: ${e instanceof Error ? e.message : String(e)}\n`);
     return EXIT_ERROR;

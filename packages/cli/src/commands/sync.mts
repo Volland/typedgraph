@@ -12,7 +12,6 @@ import {
 } from '@typedgraph/core';
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
 import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, jsonFlag } from '../cli.mjs';
-import { usageText } from '../cli/help.mjs';
 import { FRONTMATTER_EDGES_FLAG, reportConfigError, resolveFrontmatterEdges, resolveInverseOptions, resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 import { targetFolder } from '../root.mjs';
 import { st } from '../cli/styling.mjs';
@@ -106,11 +105,7 @@ export const sync = command({
     [EXIT_FINDINGS]: st`inverse edges are missing; run with ${st.flag('--write')} to add them`,
     [EXIT_ERROR]: 'usage error or the vault is not a directory',
   },
-  run(ctx, args, flags): Promise<number> | number {
-    if (args.length) {
-      ctx.err(`usage: ${usageText(sync)}\n`);
-      return EXIT_ERROR;
-    }
+  run(ctx, _args, flags): Promise<number> | number {
     return runSync(ctx, flags);
   },
 });

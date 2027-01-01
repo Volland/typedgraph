@@ -4,7 +4,6 @@ import { validateVault, type VaultFinding, type NoteInput } from '@typedgraph/co
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, formatFlag, register, type Ctx, type ParsedFlags, outputFormat, toJson, VALIDATION_GROUP, jsonFlag } from '../cli.mjs';
 import { formatLocation, type Formatter, type StyleOptions, formatMessage } from '../colors.mjs';
-import { usageText } from '../cli/help.mjs';
 import { sarifLog } from '../sarif.mjs';
 import { FRONTMATTER_EDGES_FLAG, resolveFrontmatterEdges, resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 import { VALIDATE_DIAGNOSTICS } from '../diagnostics.mjs';
@@ -102,11 +101,7 @@ export const validate = command({
     [EXIT_FINDINGS]: st`errors found, or warnings with ${st.flag('--strict')}`,
     [EXIT_ERROR]: 'usage error, the vault is not a directory or the schema folder is bad',
   },
-  run(ctx, args, flags) {
-    if (args.length) {
-      ctx.err(`usage: ${usageText(validate)}\n`);
-      return EXIT_ERROR;
-    }
+  run(ctx, _args, flags) {
     return runValidate(ctx, flags);
   },
 });

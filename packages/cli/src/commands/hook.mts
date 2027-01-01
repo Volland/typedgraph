@@ -323,6 +323,7 @@ export const hook = command({
     }),
   },
   noProject: true,
+  ignoresExtraArgs: true,
 });
 
 /** The read guard of a role: exit 2 is how a Claude Code hook blocks a call, and the message goes to the agent. */

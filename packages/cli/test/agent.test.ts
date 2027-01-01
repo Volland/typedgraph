@@ -261,6 +261,17 @@ it('a hook works on the project --dir names', async () => {
   expect(await guarded(empty)).toMatchObject({ code: 2, err: expect.stringContaining('has no lat.md/') as string });
 });
 
+// @lat: [[tests/tg-agent#Agent hooks#Unexpected argument]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Unexpected argument]] {level: unit}
+it('a hook given an argument it does not declare still runs and exits 0', async () => {
+  const dir = project();
+  for (const args of [['claude', 'Stop', 'x'], ['claude', 'PreToolUse', 'x'], ['cursor', 'stop', 'x'], ['codex', 'SessionEnd', 'x'], ['claude', 'NoSuchEvent', 'x']]) {
+    expect((await tg(dir, ['hook', ...args], '{}')).code, args.join(' ')).toBe(0);
+  }
+  const prompt = await tg(dir, ['hook', 'claude', 'UserPromptSubmit', 'x'], JSON.stringify({ prompt: 'fix [[auth#Login]]' }));
+  expect(prompt).toMatchObject({ code: 0, out: expect.stringContaining('Expanded user prompt') });
+});
+
 // @tg: verifies:: [[tests/tg-agent#Agent hooks#Cursor init]] {since: "2026-10-08", level: unit}
 // @lat: [[tests/tg-agent#Agent hooks#Cursor init]]
 // @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Cursor init]]
