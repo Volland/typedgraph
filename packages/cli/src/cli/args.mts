@@ -34,7 +34,7 @@ export interface FlagInfo {
    * Shown as is in help (`--schema-folder Types`) when there is no placeholder or choices.
    */
   default?: string;
-  /** Whether the option or argument must be given (default `false`). Documentation only: the parser does not enforce it. */
+  /** Whether the option or argument must be given (default `false`). `run` enforces it for an argument (`missingArg`); for an option it is documentation only, the parser does not enforce it. */
   required?: boolean;
   /** Still accepted, but superseded: help lists it under `Deprecated options` and usage lines leave it out. */
   deprecated?: boolean;
@@ -58,7 +58,7 @@ export interface FlagInfo {
 /** A kind of value shell completion computes rather than lists: `section` asks the project at completion time. */
 export type ValueCompletion = 'file' | 'dir' | 'section' | 'command';
 
-/** A positional argument of a command, in the order the command reads it: help shows it, and `run` refuses arguments beyond the declared ones (`extraArgs`). */
+/** A positional argument of a command, in the order the command reads it: help shows it, and `run` refuses arguments beyond the declared ones (`extraArgs`) and a required one left out (`missingArg`). */
 export interface ArgInfo extends FlagInfo {
   name: string;
   /** Takes all remaining positionals (`<query...>`, `[<capability...>]`). */
@@ -69,6 +69,12 @@ export interface ArgInfo extends FlagInfo {
 // @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
 export function extraArgs(given: readonly string[], declared: readonly ArgInfo[] = []): string[] {
   return declared.some((a) => a.variadic) ? [] : given.slice(declared.length);
+}
+
+/** The first required argument left out, or given only as blank words, as an unset shell variable leaves it. */
+// @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]]
+export function missingArg(given: readonly string[], declared: readonly ArgInfo[] = []): ArgInfo | undefined {
+  return declared.find((a, i) => a.required && !given.slice(i, a.variadic ? undefined : i + 1).some((w) => w.trim()));
 }
 
 export function flag<const T extends FlagInfo>(spec: T): T {

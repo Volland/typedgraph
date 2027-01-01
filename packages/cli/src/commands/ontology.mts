@@ -1,6 +1,5 @@
 import { schemaGraph, buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, isSchemaNote, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, st, styledMessage, type StyledPart, type StyledText } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag, PLAIN_FLAG } from '../cli.mjs';
-import { usageText } from '../cli/help.mjs';
 import { parseYaml } from '@typedgraph/node-vault';
 import { ONTOLOGY_GROUP } from '../cli/groups.mjs';
 import { NoLatDir, Project } from '../project.mjs';
@@ -565,10 +564,6 @@ export const ontology = command({
       supportsRole: true,
       run(ctx, args, flags) {
         const query = args.join(' ').trim();
-        if (!query) {
-          ctx.err(`usage: ${usageText(ontology.subCommands!.cypher!, ['ontology', 'cypher'])}\n`);
-          return EXIT_ERROR;
-        }
         return withOntology(runCypher(query))(ctx, args, flags);
       },
     }),

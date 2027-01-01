@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
-import { extraArgs, flag, flags, parseArgs, type FlagInfo } from './cli/args.mjs';
-import { commandHelpText, helpText, topicHelpText, usageText, type HelpLinkResolver } from './cli/help.mjs';
+import { extraArgs, flag, flags, missingArg, parseArgs, type ArgInfo, type FlagInfo } from './cli/args.mjs';
+import { argRows, commandHelpText, helpText, topicHelpText, usageText, type HelpLinkResolver } from './cli/help.mjs';
 import { findRoot, hasProject } from './root.mjs';
 import { createFormatter, isThemePath, loadThemeFile, resolveTheme, shouldColorize, THEME_NAMES, type Formatter, type StyleOptions } from './colors.mjs';
 import { globalRegistry } from './cli/registry.mjs';
@@ -9,7 +9,7 @@ import { Ctx, Io } from './cli/context.mjs';
 import { UsageError } from './cli/usage-error.mjs';
 import { Command, isHelpTopic } from './cli/command.mjs';
 import type { JsonFormat } from './cli/json.mjs';
-import { st } from './cli/styling.mjs';
+import { plain, st } from './cli/styling.mjs';
 
 export { flag, flags, type ArgInfo, type FlagInfo, type ParsedFlags, type ParsedArgs } from './cli/args.mjs';
 export { command, isHelpTopic, type Command, type HelpTopicKind, type HelpTopicLink } from './cli/command.mjs';
@@ -50,7 +50,7 @@ export const GLOBAL_FLAGS = flags({
 });
 
 /** Run the CLI; returns the exit code and never throws. */
-// @tg: implements:: [[openspec:tg-cli#Output and exit codes]] {reviewed: "fp:b1faea6f3cb4"}
+// @tg: implements:: [[openspec:tg-cli#Output and exit codes]] {reviewed: "fp:91de7c9bab8b"}
 export async function run(argv: string[], io: Io): Promise<number> {
   try {
     argv = expandGlobalAlias(argv);
@@ -93,9 +93,9 @@ export async function run(argv: string[], io: Io): Promise<number> {
       return EXIT_ERROR;
     }
     const args = parsed.positionals.slice(runs + 1);
-    const extra = path.some((c) => c.ignoresExtraArgs) ? [] : extraArgs(args, command.args);
-    if (extra.length) {
-      io.err(`unexpected argument${extra.length === 1 ? '' : 's'} ${extra.map((a) => `"${a}"`).join(', ')}\nusage: ${usageText(path[runs]!, commandNames(path.slice(0, runs + 1), parsed.positionals))}\n`);
+    const problem = argsProblem(args, command.args, path.some((c) => c.ignoresExtraArgs));
+    if (problem) {
+      io.err(`${problem}\nusage: ${usageText(path[runs]!, commandNames(path.slice(0, runs + 1), parsed.positionals))}\n`);
       return EXIT_ERROR;
     }
     const noProject = [...path, command].some((c) => c.noProject);
@@ -150,6 +150,17 @@ export async function run(argv: string[], io: Io): Promise<number> {
 /** What `--json` alone means for a command: the `defaultChoice` of its `json` option, `pretty` when it has none. */
 function jsonDefault(spec: Record<string, FlagInfo>): JsonFormat {
   return (spec.json?.defaultChoice as JsonFormat | undefined) ?? 'pretty';
+}
+
+/** What is wrong with the arguments given to a command, judged by the ones it declares; undefined when nothing is. */
+function argsProblem(given: readonly string[], declared: readonly ArgInfo[] = [], ignoreExtra: boolean): string | undefined {
+  const missing = missingArg(given, declared);
+  if (missing) {
+    const [row] = argRows([missing]);
+    return `missing argument ${row!.label}${row!.description.length ? `: ${plain(row!.description)}` : ''}`;
+  }
+  const extra = ignoreExtra ? [] : extraArgs(given, declared);
+  return extra.length ? `unexpected argument${extra.length === 1 ? '' : 's'} ${extra.map((a) => `"${a}"`).join(', ')}` : undefined;
 }
 
 /**

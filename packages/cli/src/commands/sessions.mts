@@ -197,18 +197,13 @@ const list = command({
 const show = command({
   name: 'show',
   summary: 'Show the turns a session anchor names, quoted as data',
-  args: [{ name: 'anchor', kind: 'string', description: 'session:<agent>/<id>[#e<n>|#t<n>|#t<n>-t<m>]' }],
+  args: [{ name: 'anchor', kind: 'string', required: true, description: 'session:<agent>/<id>[#e<n>|#t<n>|#t<n>-t<m>]' }],
   flags: { json: jsonFlag('pretty'), context: { kind: 'int', placeholder: 'n', description: st`turns around a single turn (default: ${st.default('2')})` } },
   exitCodes: { [EXIT_OK]: 'shown', [EXIT_ERROR]: 'usage error, sessions not enabled, or an anchor that is unknown, ambiguous or out of range' },
   run(ctx, args, flags) {
     if (!settingsOr(ctx)) return EXIT_ERROR;
-    const anchor = args[0];
-    if (!anchor) {
-      ctx.err('tg sessions show needs an anchor, such as session:claude/5f1c2a9e#t42\n');
-      return EXIT_ERROR;
-    }
     try {
-      const r = showAnchor(ctx.root, anchor, flags.get('context') ?? 2);
+      const r = showAnchor(ctx.root, args[0]!, flags.get('context') ?? 2);
       ctx.out(ctx.json ? `${toJson(r, ctx.jsonFormat)}\n` : showMarkdown(r, ctx.root));
       return EXIT_OK;
     } catch (e) {
@@ -222,7 +217,7 @@ const show = command({
 const search = command({
   name: 'search',
   summary: 'Search cached turn text, deterministically',
-  args: [{ name: 'query', kind: 'string', variadic: true, description: 'words that must all occur in a turn' }],
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'words that must all occur in a turn' }],
   flags: { json: jsonFlag('pretty'), limit: { kind: 'int', placeholder: 'n', description: st`results to show (default: ${st.default('10')})` } },
   exitCodes: { [EXIT_OK]: 'searched', ...NOT_ENABLED_EXIT },
   run(ctx, args, flags) {

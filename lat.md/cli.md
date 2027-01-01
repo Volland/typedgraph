@@ -110,9 +110,9 @@ Options are declared once, as data, and that one declaration drives parsing, val
 - `errorMessage(value, flag)` replaces the default message for a rejected value.
 - `default`: written as on the command line and parsed like a given value (`default: '3'` on an `int` option reads as `3`). `flags.get(name)` returns it when the option was not given; `flags.has(name)` stays false, so a command can still tell a given value from the default. A bool option without a `default` reads as `false`, as if declared with `default: 'false'`. A bool given as `false` overrides a `default` of `true`. An invalid default throws when the options are parsed. The parsed options are a `FlagValues` map: as a `Map` it holds only the options given.
 
-An unknown option, a missing value or a rejected value is a usage error: `run()` prints every message and exits 2 before the command runs, so a command only ever sees valid values. `required` is not applied by the parser, and positional arguments are not parsed yet: `run` still gets them as strings, and the command checks them.
+An unknown option, a missing value or a rejected value is a usage error: `run()` prints every message and exits 2 before the command runs, so a command only ever sees valid values. `required` of an option is not applied by the parser, and the values of positional arguments are not parsed yet: `run` still gets them as strings, and the command checks them.
 
-`run()` refuses arguments a command does not declare (`extraArgs` in `args.mts`), naming them above the usage lines, so a forgotten `--type` or a misspelled sub-command never passes for success. `Command.ignoresExtraArgs` turns this off for `tg hook` and its sub-commands: Claude Code reads exit 2 from a hook as a block.
+`run()` refuses arguments a command does not declare (`extraArgs` in `args.mts`), naming them above the usage lines, so a forgotten `--type` or a misspelled sub-command never passes for success. A `required` argument left out is refused the same way (`missingArg`), and a blank word counts as left out, so `tg refs "$UNSET"` does not look for a section named nothing. `Command.ignoresExtraArgs` turns this off for `tg hook` and its sub-commands: Claude Code reads exit 2 from a hook as a block.
 
 How to declare options so that the types follow:
 
