@@ -112,7 +112,7 @@ The hand-written text had fallen behind: options were missing and no argument wa
 
 The sub-pages follow the groups of `tg --help`. A sub-command's section stands below its parent's, with a smaller heading, and is not in the sidebar. They are a reference; topic pages such as `docs/changes.html` explain when to use a command.
 
-Options every command takes are listed once, on *Commands*. What `tg help` has no room for, such as the nodes a query can use, stays hand-written below the block. On the page that text ends up between the summary and the tables, as `site/markdown.mjs` puts the tables after it. Astro runs with `--force`, as it would otherwise reuse pages rendered before a command changed.
+Options every command takes are listed once, on *Commands*. What `tg help` has no room for, such as the nodes a query can use, stays hand-written below the block. On the page that text ends up between the summary and the tables, as `site/markdown.mjs` puts the tables after it. A changed command makes Astro render the pages again, see [[website-build#Build cache]].
 
 ## Layout of the command help
 
@@ -140,14 +140,24 @@ Astro pages use `site/src/layouts/Code.astro`, for example `<Code lang="bash">tg
 
 - motivated_by:: [[website-build#Astro keeps every address]] {weight: secondary}
 
-In `site/` the scripts are `dev`, `generate`, `build`, `preview` and `ontologies`. From the root they are `site`, `site:generate`, `site:build`, `site:preview` and `site:ontologies`, which pass options on: `npm run site -- --port 3000`. npm runs package scripts in `site/`, so `site/build.mjs` and `scripts/build-ontologies.mjs` switch to the repository root first. Everything is a dev dependency, because nobody installs the package.
+In `site/` the scripts are `dev`, `generate`, `build` and `preview`. From the root they are `site`, `site:generate`, `site:build` and `site:preview`, which pass options on: `npm run site -- --port 3000`. npm runs package scripts in `site/`, so `site/build.mjs` switches to the repository root first. Everything is a dev dependency, because nobody installs the package.
 
 ## Generated files stay out of Git
 
-`site/public/` holds what Astro copies unchanged. Images and styles are committed there; the demo bundles, the specification, the namespace page and the ontology downloads are generated into it and ignored.
+`site/public/` holds what Astro copies unchanged. Images and styles are committed there; the demo bundles, the specification and the namespace page are generated into it and ignored.
 
 `npm run site` and `npm run site:build` both start with `npm run site:generate`, which makes these files, so the pages have their scripts in a fresh checkout too. The dev server does not scan for packages to pre-bundle: Vite would look for the scripts next to the page sources and report them as missing.
 
 - motivated_by:: [[website-build#Astro keeps every address]] {weight: secondary}
 
-`site/build.mjs` bundles the demo and calls `site/build-spec.mjs`, `scripts/build-ontologies.mjs` packs the downloads, and then Astro builds the pages. The Pages workflow adds the requirement trace to `site/dist/trace/` afterwards, so a local build has no `/trace/`.
+`site/build.mjs` bundles the demo and calls `site/build-spec.mjs`, and then Astro builds the pages and the ontology downloads. The Pages workflow adds the requirement trace to `site/dist/trace/` afterwards, so a local build has no `/trace/`.
+
+## Build cache
+
+Rendered Markdown and the ontology downloads are Astro content collections, which Astro caches and makes again only when their sources change.
+
+- motivated_by:: [[website-build#Astro keeps every address]] {weight: secondary}
+
+[[site/src/ontology-downloads.ts#ontologyDownloads]] is a content loader that reads `ontologies/` and packs each zip with `fflate`, so no `zip` command is needed. Each download has a digest of its files and is packed again only when that changes. The dev server watches the folder, and the next download has an edit. `site/src/pages/ontologies/[...file].ts` serves the files, and the build writes them to `site/dist/ontologies/`.
+
+Astro renders a Markdown file again when it or the configuration changes, but a page also depends on the commands' help, the Markdown plugins and which pages exist, for its links. `cacheKey` in `site/markdown.mjs` puts a hash of those into the configuration. Before, builds ran with `--force`, which empties the whole cache. `npx astro build --force` in `site/` still does. The Pages workflow starts from a fresh checkout and builds everything.

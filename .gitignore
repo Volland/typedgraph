@@ -8,7 +8,6 @@ site/public/assets/demo.js
 site/public/assets/docs.js
 site/public/assets/ontology-map.js
 site/public/spec/
-site/public/ontologies/
 site/public/ns/
 site/.astro/
 site/.generated/

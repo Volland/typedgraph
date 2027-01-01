@@ -1,4 +1,5 @@
 // How the website renders Markdown: articles/, docs/user-guide/, docs/query-cheatsheet/ and site/src/content/.
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { satteri } from '@astrojs/markdown-satteri';
@@ -173,7 +174,18 @@ const emptyTableHeads = {
   },
 };
 
-// @tg: implements:: [[openspec:website#Text pages written in Markdown]] {confidence: partial, note: "rendering; the layout and the routes are in site/src", reviewed: "fp:26a273c3cb93"}
+// @tg: implements:: [[openspec:website#Text pages written in Markdown]] {confidence: partial, note: "rendering; the layout and the routes are in site/src", reviewed: "fp:f63a037f6c40"}
+/**
+ * Astro keeps rendered Markdown between builds and renders a file again when it or the configuration changes.
+ * This makes what else decides how a file looks part of the configuration: these modules, the commands' help and which pages exist.
+ */
+function cacheKey() {
+  const hash = createHash('sha256');
+  for (const file of ['site/markdown.mjs', 'site/highlight.mjs', 'site/.generated/cli-help.mjs']) hash.update(readFileSync(new URL(file, ROOT)));
+  const guide = readdirSync(new URL(GUIDE, ROOT), { recursive: true }).sort();
+  return hash.update(JSON.stringify([...publishedPages(), ...guide])).digest('hex');
+}
+
 export const markdown = {
   syntaxHighlight: 'shiki',
   shikiConfig,
@@ -184,3 +196,4 @@ export const markdown = {
     features: { smartPunctuation: false, headingAttributes: true },
   }),
 };
+markdown.processor.options.cacheKey = cacheKey();

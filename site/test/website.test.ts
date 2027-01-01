@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
+import { unzipSync } from 'fflate';
 import { markdownToHtml } from 'satteri';
 import { parse } from 'yaml';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -10,6 +12,7 @@ import { commands, printHelp } from '../../packages/cli/src/cli.mjs';
 import { commandPaths } from '../../packages/cli/src/commands/help-topics/commands.mjs';
 import { helpHtml } from '../src/cli-help';
 import { type Hit, search, type Section } from '../src/docs-search';
+import { ontologyDownloads } from '../src/ontology-downloads';
 import formerAnchors from '../src/former-docs-anchors.json';
 import formerPages from './former-pages.json';
 import { attributes, buildSite, DIST, exists, filesBelow, openPage, readPage, REPO, target, textOf } from './built-site';
@@ -120,6 +123,51 @@ describe('website', () => {
     expect(cards.filter((card) => !pages.includes(card.href))).toEqual([]);
     const dates = cards.map((card) => Date.parse(card.text[0]!.split(' · ')[0]!)).filter((date) => !Number.isNaN(date));
     expect(dates).toEqual(dates.toSorted((a, b) => b - a));
+  });
+
+  // @tg: verifies:: [[openspec:ontology-gallery#Gallery downloads#Per-ontology zip]]
+  // @lat: [[tests/website#Ontology downloads]]
+  it('offers each ontology with what it builds on, all of them together, and the schema notes', () => {
+    const unzip = (name: string) => unzipSync(readFileSync(join(DIST, `ontologies/${name}.zip`)));
+    expect(Object.keys(unzip('zettelkasten'))).toContain('Types/core-types.md');
+    expect(Object.keys(unzip('requirements'))).toEqual(expect.arrayContaining(['Types/core-types.md', 'Types/code-types.md', 'Types/Requirements.md', 'README.md']));
+    const all = Object.keys(unzip('all'));
+    // tg's own node types are not part of the gallery.
+    expect(all.filter((path) => path.includes('builtin'))).toEqual([]);
+    expect(existsSync(join(DIST, 'ontologies/builtin.zip'))).toBe(false);
+    const ids = readdirSync(join(REPO, 'ontologies'), { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== 'builtin').map((entry) => entry.name);
+    for (const id of ids) {
+      if (id !== 'core') expect(all).toContain(`Examples/${id}/README.md`);
+      for (const note of readdirSync(join(REPO, 'ontologies', id, 'Types'))) {
+        expect(all).toContain(`Types/${note}`);
+        expect(readFileSync(join(DIST, 'ontologies', id, note)).equals(readFileSync(join(REPO, 'ontologies', id, 'Types', note)))).toBe(true);
+      }
+    }
+  });
+
+  // @lat: [[tests/website#Unchanged downloads are kept]]
+  it('packs only the downloads again whose files changed', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-'));
+    try {
+      cpSync(join(REPO, 'ontologies'), join(root, 'ontologies'), { recursive: true });
+      const entries = new Map<string, { id: string; digest: string }>();
+      let made: string[] = [];
+      const store = { get: (id: string) => entries.get(id), keys: () => [...entries.keys()], delete: (id: string) => entries.delete(id), set: (entry: { id: string; digest: string }) => (made.push(entry.id), entries.set(entry.id, entry)) };
+      const load = async () => {
+        made = [];
+        await ontologyDownloads().load({ store, config: { root: pathToFileURL(join(root, 'site/')) }, generateDigest: (data: string) => data, logger: { info() {} } } as never);
+        return made.sort();
+      };
+      expect((await load()).length).toBeGreaterThan(10);
+      expect(await load()).toEqual([]);
+      appendFileSync(join(root, 'ontologies/okf/README.md'), 'More.');
+      expect(await load()).toEqual(['all.zip', 'okf.zip']);
+      rmSync(join(root, 'ontologies/okf'), { recursive: true });
+      expect(await load()).toEqual(['all.zip']);
+      expect([...entries.keys()].filter((id) => id.startsWith('okf'))).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   // @tg: verifies:: [[openspec:website#Text pages written in Markdown#Unpublished article]]

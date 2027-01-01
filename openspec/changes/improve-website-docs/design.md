@@ -35,7 +35,7 @@ Constraints that bind the design:
 
 **6. Search is a small index built with the site.** The build writes one JSON file with the title, page and text of every section. The browser loads it when the field is first used and searches it locally. Rejected: a hosted search service, which the privacy policy rules out; Pagefind, which ranks pages rather than the sections readers look for and adds a WebAssembly bundle for an amount of text that fits in one small file. `motivated_by` the privacy policy.
 
-**7. `site/public/` holds what is copied as it is.** Images and styles move from `site/assets/` to `site/public/assets/`. The specification, the namespace page, the ontology downloads and the demo bundles are generated there and not committed.
+**7. `site/public/` holds what is copied as it is.** Images and styles move from `site/assets/` to `site/public/assets/`. The specification, the namespace page and the demo bundles are generated there and not committed. The ontology downloads are an Astro content collection, so Astro keeps them between builds.
 
 ## Risks / Trade-offs
 
