@@ -406,6 +406,14 @@ A path with `..` or a URL scheme stays plain text. `@` is escaped as well, in th
 
 - motivated_by:: [[cli#Change impact]] {weight: primary, since: "0.36", note: "the Phase B Action must not comment on commits merged to main after the branch point"}
 
+### Staged means the index
+
+`--staged` reads every file whose working text differs from the index as the index has it, so unstaged edits and untracked files never change what a commit is said to touch.
+
+`stagedProject` in `packages/cli/src/impact.mts` lays the index text over a second `Project` and builds its own graph. A code file staged and then deleted from the working tree is not listed by the walk, so its annotations are still missed.
+
+- motivated_by:: [[cli#Change impact]] {weight: primary, since: "0.48", note: "a pre-commit hook must judge the commit, not the working tree"}
+
 ### Annotations carry the edges
 
 A unit's outgoing edges are read from its `@tg:` annotations, not from code nodes, so files in languages the symbol provider does not read, files whose scan is unreliable and removed declarations still report their intent.

@@ -318,6 +318,23 @@ describe('tg impact', () => {
     });
   });
 
+  describe('Staged changes', () => {
+    // @tg: verifies:: [[openspec:tg-impact#Changed symbols from a diff#Unstaged edits beside staged ones]]
+    // @lat: [[tests/tg-impact#Staged changes]]
+    it('reads the index, not the working tree', async () => {
+      const dir = repo();
+      edit(dir, 'src/auth/token.ts', 'return 1;', 'return 3;');
+      git(dir, 'add', '-A');
+      const clean = await impactJson(dir, '--staged');
+      expect(clean.units.map((u) => [u.id, u.intents.map((i) => i.id)])).toEqual([['src/auth/token.ts#Session#refresh', ['openspec:auth#Token expiry']]]);
+      edit(dir, 'src/auth/token.ts', `  // ${TG} implements:: [[openspec:auth#Token expiry]]\n`, '');
+      edit(dir, 'src/auth/token.ts', 'import', '// a\n// b\n// c\n// d\n// e\n// f\nimport');
+      edit(dir, 'lat.md/constraints.md', '- constrains::', '- refines::');
+      write(dir, { 'test/new.test.ts': `// ${TG} verifies:: [[openspec:auth#Token expiry]]\nexport const t = 1;\n` });
+      expect(await impactJson(dir, '--staged')).toEqual(clean);
+    });
+  });
+
   describe('Project in a subfolder', () => {
     // @tg: verifies:: [[openspec:tg-impact#Changed symbols from a diff#Project in a subfolder]]
     // @lat: [[tests/tg-impact#Project in a subfolder]]

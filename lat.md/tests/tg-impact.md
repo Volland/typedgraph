@@ -38,6 +38,10 @@ A section named by short id, full id or `lat.md/auth.md#Tokens`, and a requireme
 A change inside a method names the method, an import change names the file, a deleted function is reported as removed with its old annotations, and a branch diff ignores commits made on `main` after the branch point.
 
 
+## Staged changes
+
+With an `implements` line deleted, lines added above and a new implementer written but not staged, `--staged` still names the staged method with its requirement and reports no lost coverage.
+
 ## Project in a subfolder
 
 With the project in a subfolder of the repository, `--since`, `--staged` and `tg review` name the changed method with project paths, report no lost coverage and leave a changed sibling folder out.
