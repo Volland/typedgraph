@@ -9,7 +9,7 @@ description: "Link source code to your specifications with short comments."
 
 Two comment forms link code to docs, in `//`, `#` and block comments:
 
-```
+```ts title="src/auth.ts"
 // @lat: [[auth#Token expiry]]                       a plain reference
 // @tg: implements:: [[auth#Token expiry]] {since: 2}   a typed edge
 // @tg: -contradicts:: [[design#Stateless sessions]]    a negative edge

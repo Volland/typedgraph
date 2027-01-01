@@ -9,7 +9,7 @@ description: "Check your docs and review every pull request automatically."
 
 A GitHub Actions job that fails on schema errors and shows every finding as a code scanning annotation:
 
-```yaml
+```yaml title=".github/workflows/validate.yml"
 - run: npx -y @typedgraph/cli validate --format sarif > tg.sarif || true
 - uses: github/codeql-action/upload-sarif@v4
   with: { sarif_file: tg.sarif }
@@ -22,7 +22,7 @@ For a pre-commit hook, `tg validate --schema-only` checks only the schema notes 
 
 For a code project, the action runs `tg check`, `tg validate`, `tg drift` and `tg review` on every pull request. It keeps one comment with the review, sends findings to code scanning, and fails only on what blocks: expired debt, a `decided_by` the named person has not approved, a requirement left without code, or `tg check` and `tg validate` errors. `tg init --integrations github-action` writes this workflow, and `tg upgrade` keeps its version current:
 
-```yaml
+```yaml title=".github/workflows/typed-graph.yml"
 on:
   pull_request:
   pull_request_review:

@@ -11,7 +11,7 @@ Since 0.45, `tg init` offers the roles `reviewer`, `security` and `qa` to a proj
 
 Declare your own in `.tg/config.json`, which is committed with the project:
 
-```json
+```json title=".tg/config.json"
 {
   "roles": {
     "security": {

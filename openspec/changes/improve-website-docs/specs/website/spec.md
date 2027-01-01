@@ -101,3 +101,18 @@ On a narrow screen every topic page with sections SHALL show a floating button t
 #### Scenario: Wide screen
 - **WHEN** the same page is open on a wide screen
 - **THEN** the button is hidden, because the sidebar lists the sections
+
+### Requirement: Readable code blocks
+Code blocks of pages written in Markdown SHALL have syntax highlighting, including edge lines, links, embeds and query blocks, with colors for the light and the dark theme and without a script on the page. In the documentation a block that shows the content of a file SHALL have the name of an example file on top; commands and requests SHALL have none. Each highlighted block SHALL have a button in its upper right corner that copies its code.
+
+#### Scenario: Edge lines in color
+- **WHEN** a reader opens `docs/edges.html`
+- **THEN** edge types, negative edges, links, property names and values have different colors, and the text of the block is unchanged
+
+#### Scenario: File name on top
+- **WHEN** a code block names a file
+- **THEN** the page shows that name above the code
+
+#### Scenario: Copy a code block
+- **WHEN** a reader presses the button in the corner of a code block
+- **THEN** the code is on the clipboard without the file name and the button confirms it, and of a terminal session only the commands are copied, without prompts and output

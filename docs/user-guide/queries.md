@@ -9,7 +9,7 @@ description: "Query blocks, variables and the openCypher subset."
 
 A `graph-query` block is an optional header, a blank line, then the query.
 
-````
+````markdown title="Queries/Who knows whom.md"
 ```graph-query
 view: table
 columns: who, since
@@ -41,7 +41,7 @@ Results refresh live. Graphs larger than the element limit fall back to a table.
 
 A block can refer to the note it sits in with `{{…}}` variables. Each one is replaced by a Cypher literal before the query is parsed, so this block always shows its own note's neighbourhood, wherever you paste it:
 
-````
+````markdown title="Projects/Atlas/Plan.md"
 ```graph-query
 MATCH (me {path: {{path}}})-[r]-(x)
 WHERE x.status = {{fm.status}}

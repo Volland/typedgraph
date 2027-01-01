@@ -5,7 +5,7 @@ import type { Section } from '../../docs-search';
 const ENTITIES: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", nbsp: ' ' };
 const plain = (html: string) =>
   html
-    .replace(/<\/(?:p|li|t[dhr]|pre|div|h\d)>|<br[^>]*>/g, ' ')
+    .replace(/<\/(?:p|li|t[dhr]|pre|figcaption|div|h\d)>|<br[^>]*>/g, ' ')
     .replace(/<[^>]*>/g, '')
     .replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (all, hex, dec, name) => (hex || dec ? String.fromCodePoint(hex ? parseInt(hex, 16) : Number(dec)) : (ENTITIES[name] ?? all)))
     .replace(/\s+/g, ' ')

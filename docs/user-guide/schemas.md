@@ -7,7 +7,7 @@ description: "Declare types, properties and allowed edges."
 
 Notes directly in `Types/` (configurable) declare types. `schema:` describes the type named by the note's title, and its body is that type's template:
 
-```markdown
+```markdown title="Types/Person.md"
 ---
 schema:
   properties:
@@ -28,7 +28,7 @@ schema:
 
 One note can also describe a whole subsystem: several types under `schemas:` and edge types with their own properties under `edgeTypes:`.
 
-```yaml
+```markdown title="Types/Work.md"
 ---
 schemas:
   Person: {properties: {email: {required: true}}, edges: {worksAt: Company}}

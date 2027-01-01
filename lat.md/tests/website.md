@@ -74,3 +74,17 @@ On `docs/edges.html` the button opens a list with the page and its sections, and
 ## Wide screen
 
 Without the rules for narrow screens the button is not displayed. A page without sections has none.
+
+## Edge lines in color
+
+On `docs/edges.html` the edge type, a negative edge, a link, a property name, a number and a text each have their color, the code's text is unchanged, and the style sheet defines every color for light and dark.
+
+## File name on top
+
+The blocks of `docs/edges.html` have their file names above the code, and the shell commands of `docs/sidecar.html` have none.
+
+## Copy a code block
+
+The button of a block with a file name copies the code alone and then says "Copied".
+
+Of a terminal session it copies the commands, also those that go on over several lines, but no prompts and no output. Without access to the clipboard there are no buttons.

@@ -74,6 +74,14 @@ On narrow screens the list of pages is folded and far above the text, so a small
 
 In its place the button is a pill labelled *On this page*; once it sticks below the header it shrinks to the icon. The style sheet does this with a scroll-driven animation: the breadcrumb is the view timeline, and its inset equals the sticky position, so the label starts to shrink exactly when the button sticks. Browsers without scroll-driven animations always show only the icon, whose accessible name stays the label. Pages without sections have no button.
 
+## Code blocks are highlighted in the build
+
+Shiki, which Astro ships with, colors the code blocks of Markdown pages while the site is built, so readers load no script for it.
+
+`site/highlight.mjs` adds a grammar for what tg writes into Markdown and code comments: edge lines, `[[links]]`, embeds and `graph-query` blocks. Its theme names variables of the style sheet instead of colors, so a block follows the light and the dark theme. The text of a block has the size set on `pre`; the `code` inside inherits it. A fence with `title="People/Alice.md"` shows that example file name on top; in the documentation every block that shows a file has one. Pages written in HTML keep their plain blocks.
+
+`site/public/assets/site.js` adds the button that copies a block, because it does nothing without a script. A block that starts with a `$` prompt is a terminal session: only its commands are copied. Blocks without a language, such as menu paths and the usage of commands, have no button.
+
 ## The website is a workspace package
 
 `site/` is the private package `@typedgraph/site`. Its `package.json` holds the scripts and the dependencies only the website needs; the `site` scripts in the root `package.json` call them.

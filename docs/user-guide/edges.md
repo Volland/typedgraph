@@ -9,7 +9,7 @@ description: "Edge lines, signs, properties, note types and embeds."
 
 An edge is one line in a note; the note is the source.
 
-```
+```markdown title="People/Alice.md"
 knows:: [[Bob]]
 knows:: [[Carol]] {since: 2018, label: "met at conf"}
 -distrusts:: [[Eve]]
@@ -31,7 +31,7 @@ Lines in code blocks and frontmatter are ignored. Malformed property blocks keep
 
 Every note is a node. Frontmatter `type` becomes its labels; a list gives several:
 
-```yaml
+```markdown title="People/Alice.md"
 ---
 type: [Person, Employee]
 age: 40
@@ -42,7 +42,7 @@ Frontmatter fields, `title` and `path` are node properties.
 
 ## Edge property embeds {#embeds}
 
-```
+```markdown title="People/Bob.md"
 We met in {{edge: Alice -knows-> Bob . since}}.
 {{edge: met-2020 . since}}
 {{edge: met-2020}}
