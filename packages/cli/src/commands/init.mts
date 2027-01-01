@@ -262,7 +262,7 @@ function read(path: string): string | null {
 // @tg: implements:: [[openspec:tg-agent-integration#Skills per agent]]
 // @tg: implements:: [[openspec:tg-agent-integration#OpenSpec skill patching]]
 // @tg: implements:: [[openspec:tg-agent-integration#Setup parts]]
-export function planInit(root: string, agents: readonly Agent[], migrate: boolean, options: InitOptions = {}): { changes: Change[]; notes: string[] } {
+export function planInit(root: string, agents: readonly Agent[], migrate: boolean, options: InitOptions = {}): { changes: Change[]; notes: string[]; empty: boolean } {
   const parts = new Set<Part>(options.parts ?? PART_IDS);
   const docs = existingDocsDir(root) ?? options.docs ?? 'lat.md';
   const specs = options.specs ?? detectSpecs(root);
@@ -272,7 +272,10 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   const text = (t: string) => forTemplates(forSchema(forIntegrations(forDocs(forSpecs(t, specs), docs), integrations), schemaFolder), templatesFolder);
   const changes: Change[] = [];
   const notes: string[] = [];
+  // Whether the chosen parts have no file for the chosen agents at all, rather than files that are up to date.
+  let empty = true;
   const add = (rel: string, after: string) => {
+    empty = false;
     const before = read(join(root, rel));
     if (before !== after) changes.push({ path: rel, before, after });
   };
@@ -334,7 +337,7 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   if (integrations.includes('github-action')) add(WORKFLOW_PATH, workflowText(read(join(root, WORKFLOW_PATH))));
   const roles = parts.has('roles') ? planRoles(root, options.roles ?? [], ids.has('claude'), add, notes) : {};
   planConfig(root, { schemaFolder: options.schemaFolder, templatesFolder: options.templatesFolder, roles }, add, notes);
-  return { changes, notes };
+  return { changes, notes, empty: empty && !notes.length };
 }
 
 /**
@@ -698,10 +701,10 @@ const INIT_FLAGS = flags({
   'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
 });
 
-// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:149bb4554083"}
-// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:149bb4554083"}
-// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:149bb4554083"}
-// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:149bb4554083"}
+// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:1419770fc0fd"}
+// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:1419770fc0fd"}
+// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:1419770fc0fd"}
+// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:1419770fc0fd"}
 export const init = command({
   name: 'init',
   group: SETUP_GROUP,
@@ -751,9 +754,11 @@ export const init = command({
     const roles = parts.includes('roles') && (roleTypes || flags.has('roles')) ? await chooseRoles(ctx, root, flags.get('roles'), interactive) : [];
     if (!roles) return EXIT_ERROR;
     const install = parts.includes('specs') ? await installSpecs(ctx, root, specs, agents, { interactive, run: flags.get('install-spec'), dryRun: flags.get('dry-run') }) : { notes: [], installed: [] };
-    const { changes, notes } = planInit(root, agents, flags.get('migrate'), { parts, integrations, docs: docs.dir, specs, roles: roleTypes ? roles : [], schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
+    const { changes, notes, empty } = planInit(root, agents, flags.get('migrate'), { parts, integrations, docs: docs.dir, specs, roles: roleTypes ? roles : [], schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
     notes.unshift(...update.notes, ...docs.notes, ...install.notes);
     if (roles.length && !roleTypes) notes.push(`The default roles need the types Constraint, Requirement and Scenario and the edge constrains of the code ontology, so none was added; run tg init --only ontology,roles.`);
+    // Roles the project already declares are set up, though they plan no file.
+    if (empty && !(parts.includes('roles') && rolesInConfig(root)?.length)) notes.push(`The chosen parts (${parts.join(', ')}) write nothing for ${agents.map((a) => a.name).join(', ')} in this project.`);
     // Writing is the default; `--dry-run` only prints the diff. `--write` is accepted for older scripts and changes nothing.
     const write = !flags.get('dry-run');
     const files = `${changes.length} file${changes.length === 1 ? '' : 's'}`;

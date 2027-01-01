@@ -219,6 +219,10 @@ Choosing which parts `tg init` sets up or updates.
 
 `--skip instructions` installs skills without `CLAUDE.md`; an unknown part name exits 2.
 
+### Nothing for the agent
+
+`--agent cursor --only hooks` and `--only specs` in an empty folder say that the chosen parts write nothing, while a second run of a part that is set up, declared roles included, says "already set up".
+
 ### Parts checklist
 
 In a terminal the parts checklist lists all six parts (the spec frameworks part named `specs`) with every part ticked, and only the ticked parts are written.
