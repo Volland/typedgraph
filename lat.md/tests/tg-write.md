@@ -20,6 +20,8 @@ Two files of the type need `--file`; a type without a file gets `<docs>/<plural>
 
 An edge goes after the leading paragraph, a second one after the first, a negative edge stays outside an element, and the same edge again is a no-op that writes nothing.
 
+It is also one with the target spelled as a full id or in another case; code symbols that differ in case stay two targets.
+
 ## Hardened inputs
 
 An edge line in the summary, nested props, and titles with link brackets, a leading `#`, a line break or over 120 characters exit 2 with nothing written.

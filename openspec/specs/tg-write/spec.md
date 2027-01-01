@@ -25,7 +25,7 @@ A new section SHALL go at the end of the one lat.md file typed with `<Type>`, at
 - **THEN** `lat.md/concepts.md` is created with `type: Concept`, a title heading and the new section
 
 ### Requirement: Link command
-The system SHALL provide `tg link <section> <edge-type> <target> [--props <yaml>] [--negative] [--write] [--base <hash>] [--json]`, which adds one line `- <edge-type>:: [[<target>]] {<props>}`, or `-<edge-type>::` with `--negative`, after the section's last edge line or, with none, after its leading paragraph. An identical edge already present SHALL be reported as a no-op.
+The system SHALL provide `tg link <section> <edge-type> <target> [--props <yaml>] [--negative] [--write] [--base <hash>] [--json]`, which adds one line `- <edge-type>:: [[<target>]] {<props>}`, or `-<edge-type>::` with `--negative`, after the section's last edge line or, with none, after its leading paragraph. An identical edge already present, its target compared by what it resolves to and not by its spelling, SHALL be reported as a no-op.
 
 #### Scenario: Add an edge
 - **WHEN** `tg link "decisions#Cache tokens in memory" supersedes "decisions#Long-lived sessions" --write` runs
@@ -33,6 +33,10 @@ The system SHALL provide `tg link <section> <edge-type> <target> [--props <yaml>
 
 #### Scenario: Edge already there
 - **WHEN** the same command runs again
+- **THEN** it reports that the edge exists, writes nothing and exits 0
+
+#### Scenario: Edge already there under another spelling
+- **WHEN** the section has `- supersedes:: [[decisions#Long-lived sessions]]` and `tg link` is given the target `lat.md/decisions#Decisions#Long-lived sessions`
 - **THEN** it reports that the edge exists, writes nothing and exits 0
 
 ### Requirement: Code comments
