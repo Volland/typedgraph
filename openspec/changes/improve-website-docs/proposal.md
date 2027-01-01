@@ -24,7 +24,8 @@ None. `tgs-spec` and `ontology-gallery` keep publishing at the same addresses.
 
 ## Impact
 
-- `site/`: an Astro project (`astro.config.mjs`, `src/pages/`, `src/layouts/`, `src/content/docs/`, `public/`). `site/build-articles.mjs` and the HTML it generated go away; `site/build.mjs` and `site/build-spec.mjs` write into `site/public/`.
+- `docs/user-guide/`: the documentation, one Markdown file per page.
+- `site/`: an Astro project (`astro.config.mjs`, `src/pages/`, `src/layouts/`, `src/content/`, `public/`). `site/build-articles.mjs` and the HTML it generated go away; `site/build.mjs` and `site/build-spec.mjs` write into `site/public/`.
 - `articles/`: page details move from `site/build-articles.mjs` into each article's frontmatter, and the blog posts that existed only as HTML join them as Markdown.
 - `astro` is a new development dependency. Nothing in the published packages changes, except links in the CLI's README and its GitHub Action template.
 - `.github/workflows/pages.yml` and the tests (`site/test/`, run by `npm test`).
