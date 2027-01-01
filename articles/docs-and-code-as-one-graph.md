@@ -121,4 +121,4 @@ tg check
 tg search "how are tokens validated"
 ```
 
-The full command reference is in the [docs](docs.html#cli). If you already use lat.md, read [how `tg` compares](tg-and-lat-md-compared.md) first.
+The full command reference is in the [docs](docs/cli.html#cli). If you already use lat.md, read [how `tg` compares](tg-and-lat-md-compared.md) first.

@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import { markdown } from './markdown.mjs';
 
 // @tg: implements:: [[openspec:website#Addresses stay]]
+// @tg: implements:: [[openspec:website#One build for the website]] {confidence: partial, note: "the pages; site/build.mjs makes the bundles, .github/workflows/pages.yml publishes"}
 export default defineConfig({
   site: 'https://typedgraph.org',
   // Pages keep the addresses they had as plain files: install.astro -> install.html, docs/index.astro -> docs/index.html.

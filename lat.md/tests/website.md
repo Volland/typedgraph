@@ -46,3 +46,11 @@ The script in `docs.html` sends every former anchor to the page that has it, for
 ## Unknown anchor
 
 Without an anchor, or with one the former page never had, `docs.html` stays open.
+
+## Links inside the site
+
+Every link between built pages leads to a file in the build and, with an anchor, to an element with that id. Links to `trace/` are left out, because the workflow adds it later.
+
+## Links from the repository
+
+READMEs, articles, templates and the demo vault name no anchor on `docs.html`, and every anchor they name on a page below `docs/` exists.

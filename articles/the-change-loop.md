@@ -231,4 +231,4 @@ tg drift --since main               # on a schedule, or in CI
 tg review --since main --format markdown
 ```
 
-Every command takes `--json` and has an MCP tool: `tg_context`, `tg_impact`, `tg_drift`, `tg_review`, `tg_record` and `tg_link`. The reference is in the [CLI docs](docs.html#changes), the agent view is on the [Agents page](agents.html#change-loop), and the action's inputs are in [its README](https://github.com/Volland/typedgraph/tree/main/action/check).
+Every command takes `--json` and has an MCP tool: `tg_context`, `tg_impact`, `tg_drift`, `tg_review`, `tg_record` and `tg_link`. The reference is in the [CLI docs](docs/changes.html#changes), the agent view is on the [Agents page](agents.html#change-loop), and the action's inputs are in [its README](https://github.com/Volland/typedgraph/tree/main/action/check).

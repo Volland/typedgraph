@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
@@ -140,5 +141,32 @@ describe('website', () => {
   // @lat: [[tests/website#Unknown anchor]]
   it('stays on the overview for an unknown anchor', () => {
     for (const hash of ['', '#no-such-section', '#toString']) expect(forwarded(hash)).toBeNull();
+  });
+
+  // @tg: verifies:: [[openspec:website#Links reach their target#Links inside the site]]
+  // @lat: [[tests/website#Links inside the site]]
+  it('links only to pages and anchors that exist', () => {
+    const anchors = new Map(pages.map((page) => [page, new Set(attributes(readPage(page), 'id'))]));
+    const broken = pages.flatMap((page) =>
+      attributes(readPage(page), 'href')
+        .filter((href) => {
+          if (/^(?!https?:)[a-z-]+:/i.test(href)) return false;
+          const to = target(page, href);
+          // The Pages workflow adds the requirement trace after the build.
+          if (!to || to.file.startsWith('trace/')) return false;
+          return !exists(to.file) || (to.anchor !== '' && !anchors.get(to.file)?.has(to.anchor));
+        })
+        .map((href) => `${page}: ${href}`),
+    );
+    expect(broken).toEqual([]);
+  });
+
+  // @tg: verifies:: [[openspec:website#Links reach their target#Links from the repository]]
+  // @lat: [[tests/website#Links from the repository]]
+  it('has no link in the repository that needs forwarding, and none to a missing section', () => {
+    const files = execFileSync('git', ['grep', '-lE', 'docs(/[a-z-]+)?\\.html#', '--', '*.md', '*.html', '*.ts', '*.mts', '*.mjs', '*.yml', ':!openspec', ':!site/test', ':!lat.md', ':!**/CHANGELOG.md'], { cwd: REPO, encoding: 'utf8' }).trim().split('\n');
+    expect(files).toContain('README.md');
+    const links = files.flatMap((file) => [...readFileSync(join(REPO, file), 'utf8').matchAll(/\b(docs(?:\/[a-z-]+)?\.html)#([\w-]+)/g)].map((m) => ({ file, page: m[1]!, anchor: m[2]! })));
+    expect(links.filter(({ page, anchor }) => page === 'docs.html' || !exists(page) || !attributes(readPage(page), 'id').includes(anchor))).toEqual([]);
   });
 });

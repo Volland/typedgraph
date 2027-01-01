@@ -220,4 +220,4 @@ Network safety by default:
 
 ## Try it on the demo vault
 
-The [demo vault](example.html) includes a *Sidecar and agents* note with ready-made commands: start the sidecar on the vault, call the REST API with `curl`, run LadybugDB-only Cypher, and connect Claude. Full reference: [sidecar docs](docs.html#sidecar).
+The [demo vault](example.html) includes a *Sidecar and agents* note with ready-made commands: start the sidecar on the vault, call the REST API with `curl`, run LadybugDB-only Cypher, and connect Claude. Full reference: [sidecar docs](docs/sidecar.html#sidecar).

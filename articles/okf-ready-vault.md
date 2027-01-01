@@ -208,6 +208,6 @@ The export keeps these fields when you write them and never makes them up. A vau
 - Run `tg okf check ./bundle` in CI.
 - Add `verified` by hand where trust matters.
 
-The commands are in the [CLI reference](docs.html#cli), and the details of the format are in the [OKF specification](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md).
+The commands are in the [CLI reference](docs/cli.html#cli), and the details of the format are in the [OKF specification](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md).
 
 Want a starting point? The [OKF ontology](ontologies.html#okf) in the gallery is a data catalog (tables, metrics, dashboards, glossary terms, runbooks and owners) whose types already carry the keys OKF recommends, and its example notes export as a conformant bundle.
