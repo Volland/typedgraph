@@ -253,6 +253,23 @@ it('tg cypher --code all reads the project without creating or changing any file
   expect(snapshot(dir)).toEqual(before);
 });
 
+// @lat: [[tests/cli-core#Cypher table]]
+// @tg: verifies:: [[openspec:tg-cli#Cypher over the section graph#Nodes, edges and paths in the table]] {level: integration}
+it('prints nodes by id and edges by type and properties in the cypher table', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tg-cypher-table-'));
+  mkdirSync(join(dir, 'lat.md'));
+  mkdirSync(join(dir, 'Types'));
+  writeFileSync(join(dir, 'Types', 'types.md'), '---\nschemas:\n  Decision: {}\n---\n# Types\n');
+  writeFileSync(join(dir, 'lat.md', 'lat.md'), '# Docs\n\nAll.\n\n- [[dec]]\n');
+  writeFileSync(join(dir, 'lat.md', 'dec.md'), '---\ntype: Decision\n---\n# Dec\n\nDecisions.\n\n## New\n\nNew.\n\n- -contradicts:: [[dec#Old]] {ticket: "T-1"}\n\n## Old\n\nOld.\n');
+  const row = async (query: string) => (await tg(dir, 'cypher', query)).out.split('\n')[2];
+  const edge = '-contradicts {"ticket":"T-1"}';
+  expect(await row('MATCH (a)-[r:contradicts]->(b) RETURN a, r, b')).toBe(`lat.md/dec#Dec#New | ${edge} | lat.md/dec#Dec#Old`);
+  expect(await row('MATCH p = (b)<-[:contradicts]-(a) RETURN p')).toBe(`lat.md/dec#Dec#Old <-[${edge}]- lat.md/dec#Dec#New`);
+  expect(await row('MATCH (a)-[r:contradicts]->(b) RETURN collect(a), {to: b}, [1, null]')).toBe('["lat.md/dec#Dec#New"] | {"to":"lat.md/dec#Dec#Old"} | [1,null]');
+  rmSync(dir, { recursive: true });
+});
+
 describe('spec ids in the reading commands', () => {
   const TG = '@' + 'tg:';
   const FILES: Record<string, string> = {

@@ -128,11 +128,15 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 - **THEN** it prints `cli` and `cli#Help`, one per line, and a section of a file whose name is not unique by its full id
 
 ### Requirement: Cypher over the section graph
-`tg cypher [--code off|annotated|all] "<query>"` SHALL run a read-only openCypher query over the project's section graph with a 10 second timeout, using code mode `annotated` unless `--code` or the `TG_CODE` environment variable sets another, SHALL print a table or, with `--json`, the `_type`-tagged result contract, and SHALL exit 2 with line and column on a syntax error and on an unknown code mode.
+`tg cypher [--code off|annotated|all] "<query>"` SHALL run a read-only openCypher query over the project's section graph with a 10 second timeout, using code mode `annotated` unless `--code` or the `TG_CODE` environment variable sets another, SHALL print a table, a node in it by its id, an edge by its type with the minus sign of a negative one and its properties and a path by both, or, with `--json`, the `_type`-tagged result contract, and SHALL exit 2 with line and column on a syntax error and on an unknown code mode.
 
 #### Scenario: Sections queried
 - **WHEN** `tg cypher --json "MATCH (s:Section) RETURN s.id LIMIT 1"` runs in a project with sections
 - **THEN** stdout is one JSON document with one row and the exit code is 0
+
+#### Scenario: Nodes, edges and paths in the table
+- **WHEN** `tg cypher` returns a node, an edge, a path, or a list or map that holds them, without `--json`
+- **THEN** each cell shows the node's id, the edge's type and properties, or the path as `a -[type]-> b`, and not their JSON
 
 #### Scenario: Syntax error
 - **WHEN** `tg cypher "MATCH (s RETURN s"` runs
