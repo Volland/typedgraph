@@ -658,6 +658,8 @@ A review is recorded as the declaration's fingerprint, not a date, so it needs n
 
 In a shallow clone an edge whose newest line comes from the cut commit is skipped and counted in one `fetch-depth: 0` hint; outside git only the checks without history run.
 
+The text summary then says how many of the edges were checked (`0 of 4 edges`) instead of the full counts, so a skipped edge never reads as a clean one; `checked` in the JSON still counts every edge, beside `skipped`.
+
 - motivated_by:: [[cli#Change drift]] {weight: primary, since: "0.36", note: "CI checkouts are shallow by default"}
 
 ### Warnings scoped, errors always
