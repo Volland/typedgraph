@@ -57,7 +57,7 @@ export function helpHtml(line: string): { intro: string; tables: string } {
   const command = find(path);
   if (tg !== 'tg' || (path.length && !command)) throw new Error(`"${line}" is not a tg command`);
   if (!command) return { intro: '', tables: block(table(optionRows(GLOBAL_FLAGS), path)) };
-  const { usageTokens, aliases, summary, sections } = commandHelp(command, {}, path, resolveHelpLink);
+  const { usageTokens, aliases, summary, description, sections } = commandHelp(command, {}, path, resolveHelpLink);
   const rows = new Map(sections);
   const exitCodes = (rows.get('Exit codes') ?? []).map((row): Row => (EXIT_NAMES[row.label] ? { ...row, pieces: [...(row.pieces ?? [row.label]), ' ', ['cliModifier', `(${EXIT_NAMES[row.label]})`]] } : row));
   // Arguments and options are one list; what the command exits with is looked up rarely.
@@ -67,6 +67,7 @@ export function helpHtml(line: string): { intro: string; tables: string } {
     intro: block(
       `<pre>${usageTokens.map(usageLine).join('')}</pre>`,
       `<p>${text(summary)}.</p>`,
+      ...(description === undefined ? [] : [`<p>${text(description)}</p>`]),
       ...(aliases.length ? [`<p>Also: ${aliases.map((alias) => code([['cliCommand', alias]])).join(', ')}</p>`] : []),
     ),
     tables: block(

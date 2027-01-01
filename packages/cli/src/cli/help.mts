@@ -62,7 +62,7 @@ function placeholder(name: string, marks: readonly StyledPart[] = []): StyledPar
 }
 
 /**
- * A string or choice option's value in help and usage: `placeholderRaw` as is, else `<placeholder>`, else `choice|choice`, else its default as is,
+ * A string, int or choice option's value in help and usage: `placeholderRaw` as is, else `<placeholder>`, else `choice|choice`, else its default as is,
  * else `<value>`, followed by `[,...]` when it has a separator; nothing for a bool. The value of an option is
  * always required once the option is given, so choices are never bracketed, except for a choice-bool, whose value
  * is optional and follows an `=` in brackets (`--json[=pretty|compact|minify]`).
@@ -75,7 +75,7 @@ function optionValue(info: FlagInfo): StyledPart[] {
           : choicePieces(info.choices!);
     return [['cliModifier', '[='], ...choice, ['cliModifier', ']']];
   }
-  if (info.kind !== 'string' && info.kind !== 'choice') return [];
+  if (info.kind !== 'string' && info.kind !== 'int' && info.kind !== 'choice') return [];
   const value: readonly StyledPart[] =
     info.placeholderRaw !== undefined ? parts(info.placeholderRaw)
       : info.placeholder !== undefined ? placeholder(info.placeholder)
@@ -87,7 +87,7 @@ function optionValue(info: FlagInfo): StyledPart[] {
 
 /**
  * Help rows for an option table: aliases sharing one `FlagInfo` share a row
- * (short names first), and a string or choice option shows its `placeholderRaw` as is, else `<placeholder>`, else its
+ * (short names first), and a string, int or choice option shows its `placeholderRaw` as is, else `<placeholder>`, else its
  * choices as `a|b`, else its default as is, else `<value>`.
  */
 export function optionRows(flags: Record<string, FlagInfo>): Row[] {
@@ -202,7 +202,7 @@ export function optionLines(rows: readonly Row[], width = labelWidth(rows), fmt?
 }
 
 /**
- * A summary below the usage lines, wrapped at `LINE_WIDTH` at word boundaries, its plain text in the description
+ * A summary or description below the usage lines, wrapped at `LINE_WIDTH` at word boundaries, its plain text in the description
  * style and its styled pieces in their own styles.
  */
 function summaryLines(summary: StyledText, fmt?: Formatter<StyleOptions>): string[] {
@@ -500,22 +500,24 @@ export interface CommandHelp {
   /** Aliases by their full path (`tg ontology c`). */
   aliases: string[];
   summary: StyledText;
+  /** The paragraph below the summary, when the command has one. */
+  description?: StyledText;
   /** Every section with rows, in the order help shows them. */
   sections: [title: string, rows: Row[]][];
 }
 
 /**
- * Help for one command or sub-command: usage, its aliases by their full path (`tg ontology c`), summary, its sub-commands (those without a group under
+ * Help for one command or sub-command: usage, its aliases by their full path (`tg ontology c`), summary, description, its sub-commands (those without a group under
  * `Subcommands`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order),
  * the help topics among them under `Additional help topics`, arguments,
  * options (those without a group, then a section per option group, sorted by name, then the deprecated ones), then
  * the global options it does not override, then its exit codes, then its `See also:` entries (`seeAlsoRows`, described
  * by what `resolve` finds). `path` is how it is called (`['ontology', 'export']`).
- * The arguments, options, exit codes and `See also:` entries of a command with a main command (`subCommands['']`) are
- * those of the main command; a command declares exit codes or `See also:` entries on itself when its main command does not.
+ * The description, arguments, options, exit codes and `See also:` entries of a command with a main command (`subCommands['']`) are
+ * those of the main command; a command declares a description, exit codes or `See also:` entries on itself when its main command does not.
  */
 // @tg: implements:: [[cli#Help]] {reviewed: "fp:2d5b37beabdd"}
-// @tg: implements:: [[openspec:tg-cli#See also]] {reviewed: "fp:2d5b37beabdd"}
+// @tg: implements:: [[openspec:tg-cli#See also]] {reviewed: "fp:c6ee147b2491"}
 export function commandHelp(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name], resolve?: HelpLinkResolver): CommandHelp {
   const self = cmd.subCommands?.[''] ?? cmd;
   const [own, ownDeprecated] = byDeprecation(self.flags ?? {});
@@ -542,15 +544,16 @@ export function commandHelp(cmd: Command, globalFlags: Record<string, FlagInfo>,
       ...[cmd, cmd.subCommands?.['']].flatMap((c) => c?.globalAliases ?? []).map((a) => [a]),
     ].map((words) => ['tg', ...words].join(' ')),
     summary: cmd.summary,
+    description: self.description ?? cmd.description,
     sections: sections.filter(([, rows]) => rows.length),
   };
 }
 
-/** `commandHelp` as `tg help <command>` prints it: usage, aliases, summary, then the sections, all in one aligned column. */
+/** `commandHelp` as `tg help <command>` prints it: usage, aliases, summary, description, then the sections, all in one aligned column. */
 // @tg: implements:: [[cli#Help]]
 // @tg: implements:: [[openspec:tg-cli#Colored help]]
 export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>, resolve?: HelpLinkResolver): string {
-  const { usage, aliases, summary, sections } = commandHelp(cmd, globalFlags, path, resolve);
+  const { usage, aliases, summary, description, sections } = commandHelp(cmd, globalFlags, path, resolve);
   // One column for every section, so the descriptions line up.
   const width = labelWidth(sections.flatMap(([, rows]) => rows));
   return [
@@ -559,6 +562,7 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
     '',
     ...summaryLines(summary, fmt),
     '',
+    ...(description === undefined ? [] : [...summaryLines(description, fmt), '']),
     ...sectionLines(sections, width, fmt),
   ].join('\n');
 }
