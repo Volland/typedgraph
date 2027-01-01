@@ -103,3 +103,13 @@ it('takes placement, heading and both sources of truth from the config unless a 
   await tg(dir, 'inverses', '--write');
   expect(readFileSync(join(dir, 'Acme.md'), 'utf8')).toMatch(/^---\nhasEmployee: "\[\[Cy\]\]"\n---\n/);
 });
+
+// @lat: [[tests/inverse-edges#tg sync reads the config's schema folder]]
+// @tg: verifies:: [[openspec:tg-cli#Schema folder#Every reading command]] {level: integration}
+it('reads the schema folder the vault config names, unless --schema-folder is given', async () => {
+  const dir = folder({ 'Ontology/Edges.md': VAULT['Types/Edges.md'], 'Ada.md': VAULT['Ada.md'], 'Acme.md': '# Acme\n', '.tg/config.json': '{"schemaFolder": "Ontology"}' });
+  const fromConfig = await tg(dir, 'sync');
+  expect(fromConfig).toMatchObject({ code: 1, out: expect.stringContaining('add    Acme.md') as string });
+  expect((await tg(dir, 'sync', '--schema-folder', 'Types')).out).not.toContain('Acme.md');
+  expect(await tg(dir, 'sync', '--schema-folder', '../up')).toMatchObject({ code: 2, out: '', err: expect.stringContaining('--schema-folder must stay inside the project') as string });
+});
