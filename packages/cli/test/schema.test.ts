@@ -190,3 +190,25 @@ it('refuses an import in a format that the file does not use', async () => {
   writeFileSync(join(target, 'both.ttl'), `${readFileSync(join(v, 'shapes.ttl'), 'utf8')}\n${readFileSync(join(v, 'ontology.ttl'), 'utf8')}`);
   for (const format of ['shacl', 'owl']) expect((await tg(target, 'ontology', 'import', 'both.ttl', '--format', format)).code).toBe(0);
 });
+
+// @tg: verifies:: [[tests/shacl-interop#Imports stay in the schema folder]] {level: unit}
+// @lat: [[tests/shacl-interop#Imports stay in the schema folder]]
+// @tg: verifies:: [[openspec:shacl-interop#Imports never clobber silently#Path outside the schema folder]]
+// @tg: verifies:: [[openspec:shacl-interop#Imports never clobber silently#Note name with extension]]
+it('writes imported types only to notes in the schema folder', async () => {
+  const shape = (name: string) => `@prefix sh: <http://www.w3.org/ns/shacl#> .\n<urn:x:S> a sh:NodeShape ; sh:targetClass <urn:tgs:Org> ; sh:name "${name}" .\n`;
+  const root = folder({ 'vault/org.ttl': shape('Org'), 'vault/odd.ttl': shape('../../Org') });
+  const vault = join(root, 'vault');
+  for (const into of ['../../Org', 'sub/Org', join(root, 'Org'), '..\\Org', '', '.md']) {
+    const r = await tg(vault, 'ontology', 'import', 'org.ttl', '--layout', 'single', `--into=${into}`);
+    expect([into, r.code, r.out]).toEqual([into, 2, '']);
+    expect(r.err).toContain('--into must be the name of a note in Types/');
+  }
+  const odd = await tg(vault, 'ontology', 'import', 'odd.ttl');
+  expect([odd.code, odd.out]).toEqual([2, '']);
+  expect(odd.err).toContain('is not a note in Types/; import with --layout single');
+  expect([existsSync(join(vault, 'Types')), existsSync(join(root, 'Org.md'))]).toEqual([false, false]);
+  expect((await tg(vault, 'ontology', 'import', 'odd.ttl', '--layout', 'single', '--into', 'Odd')).code).toBe(0);
+  const named = await tg(vault, 'ontology', 'import', 'org.ttl', '--layout', 'single', '--into', 'Org.md');
+  expect(named.out).toContain('created Types/Org.md (Org)');
+});

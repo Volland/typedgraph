@@ -73,6 +73,10 @@ With no schema notes export writes nothing and exits 2, also when `--ignore miss
 
 An OWL export without `--format owl`, a SHACL export with it, and Turtle with neither exit 2, name the right format if there is one, and write no note, while a file with both is read in either format.
 
+## Imports stay in the schema folder
+
+`--into` with a path, and a type named `../../Org` in the file, exit 2 and write nothing, while `--into Org.md` writes `Types/Org.md`; the type with the odd name still imports with `--layout single`.
+
 ## Aliases preserved
 
 A type's aliases are exported as one `tgs:alias` literal each in declaration order, and import writes them back as `aliases`, so the round trip keeps them.
