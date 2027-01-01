@@ -22,7 +22,7 @@ A project keeps its docs in `lat.md/` or, for teams not using lat.md, in `tg.md/
 
 A command works on the nearest project above the current directory or the folder of `--dir`; one that needs no project works on the folder it is given, else `--dir`, else the current directory.
 
-`run` in `packages/cli/src/cli.mts` puts the root in `Ctx.root` and the folder of `--dir` in `Ctx.dir`, null when the option is not given. `validate`, `sync`, `export`, `ontology export`, `ontology import` and `okf check` read any folder, so they call `targetFolder` in `packages/cli/src/root.mts`: their folder argument or `--vault` wins, and without it and `--dir` they stay in the current directory and never search upward. Paths typed as arguments, such as the output folder of `tg export`, are relative to the current directory whatever `--dir` says. The requirement is "Project root discovery" in the `tg-cli` spec; see [[tests/cli-core#Project root discovery#Folder of a command without a project]].
+`run` in `packages/cli/src/cli.mts` puts the root in `Ctx.root` and the folder of `--dir` in `Ctx.dir`, null when the option is not given. `validate`, `sync`, `export`, `ontology export`, `ontology import`, `okf check` and `migrate` work on any folder, so they call `targetFolder` in `packages/cli/src/root.mts`: their folder argument or `--vault` wins, and without it and `--dir` they stay in the current directory and never search upward. Paths typed as arguments, such as the output folder of `tg export`, are relative to the current directory whatever `--dir` says. The requirement is "Project root discovery" in the `tg-cli` spec; see [[tests/cli-core#Project root discovery#Folder of a command without a project]].
 
 ## Own implementation
 
