@@ -16,7 +16,7 @@
 </script>
 
 <div bind:this={nav}>
-  <p class="muted">{index.docsDir}</p>
+  <p class="top muted">{index.docsDir}</p>
   <ul class="tree docs">
     {#each index.docs as d (d.file)}
       <li>

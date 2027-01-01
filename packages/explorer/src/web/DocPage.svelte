@@ -61,7 +61,7 @@
       <div class="pad part">
         <h2>Requirements it explains</h2>
         {#if d.capabilities.length}<p>The file names {d.capabilities.length === 1 ? 'the capability' : 'the capabilities'} {d.capabilities.join(', ')}.</p>{/if}
-        {#if d.requirements.length === 0}<p class="muted">None linked to this section.</p>{/if}
+        {#if d.requirements.length === 0}<p class="none muted">None linked to this section.</p>{/if}
         <ul class="links">
           {#each d.requirements as q (q.id)}
             <RequirementItem {q}>{#if q.direct}, linked directly{:else if q.through.length}, through <code>{q.through.join(', ')}</code>{:else}, through shared code{/if}</RequirementItem>
@@ -71,7 +71,7 @@
       {@render places('Code linked to it', d.code, d.codeCount)}
       {@render places('Tests linked to it', d.tests, d.testCount)}
     {:else}
-      <div class="pad part"><h2>{d.codeCount === null ? 'Requirements' : 'Requirements and code'}</h2><p class="muted">None linked to this section.</p></div>
+      <div class="pad part"><h2>{d.codeCount === null ? 'Requirements' : 'Requirements and code'}</h2><p class="none muted">None linked to this section.</p></div>
     {/if}
   {/if}
 {/snippet}

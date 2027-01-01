@@ -120,6 +120,8 @@ main { padding: 24px 32px 48px; }
 aside { background: var(--pane); border-left: 1px solid var(--border); padding-bottom: 24px; }
 .pad { padding: 16px 20px; }
 .part + .part { border-top: 1px solid var(--border); }
+.part { padding: 24px; }
+.part > h2 { margin-bottom: 8px; }
 .back + *, .back-links + * { padding-top: 0; }
 
 .switch { position: relative; flex: none; display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--track); }
@@ -130,13 +132,14 @@ aside { background: var(--pane); border-left: 1px solid var(--border); padding-b
 .switch.icons button[aria-pressed=true] { color: var(--text); }
 .switch svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .list .switch { margin-bottom: 14px; }
+.list .top { margin-bottom: 8px; padding: 0 8px; font-size: 13px; }
 .tree a, .cap { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 6px; color: var(--text); font-size: 14px; text-align: left; }
 .tree a:hover, .cap:hover { background: var(--soft); text-decoration: none; }
 .tree a[aria-current], .tree a[aria-current]:hover { background: var(--on); font-weight: 600; }
 .tree a.on { font-weight: 600; }
 .tree span { min-width: 0; overflow-wrap: anywhere; }
 .tree > li > ul { margin-left: 8px; }
-.tree .d3 { padding-left: 22px; } .tree .d4 { padding-left: 36px; } .tree .d5 { padding-left: 50px; }
+.tree .d2 { padding-left: 14px; } .tree .d3 { padding-left: 28px; } .tree .d4 { padding-left: 42px; } .tree .d5 { padding-left: 56px; }
 .cap { position: relative; padding-block: 6px; font-size: 15px; }
 .group { flex: 1; min-width: 0; border: 0; padding: 0; background: transparent; text-align: left; overflow-wrap: anywhere; }
 /* The whole row opens the group. */
@@ -212,6 +215,7 @@ article > .text > h2 + * { margin-top: 0; }
 .text .edges { padding: 0; list-style: none; border-top: 1px solid var(--border); line-height: 1.45; }
 .edges li { display: flex; flex-wrap: wrap; gap: 2px 21px; padding: 9px 0; border-bottom: 1px solid var(--border); }
 .text .edges + .edges { margin-top: 0; border-top: 0; }
+article > .text > .edges + :not(.edges) { margin-top: 20px; }
 .text .edges li + li { margin: 0; }
 .edges .edge { flex: none; width: 104px; font-size: 14px; padding-top: 1px; overflow-wrap: anywhere; }
 .edges .against { color: var(--gap); }
@@ -234,7 +238,7 @@ article > .text > h2 + * { margin-top: 0; }
 .el .out { font-size: 13px; font-weight: 600; color: var(--link); }
 .el.good > p > .out { color: var(--ok); }
 .el.bad > p > .out { color: var(--gap); }
-.out code { margin-left: 2px; font-weight: 400; color: var(--muted); }
+.out code { margin-left: 2px; font-size: 14.7px; font-weight: 400; color: var(--muted); }
 .el.target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--mark); scroll-margin: 16px; }
 .el .el { background: var(--bg); }
 .el.row, .el .el.row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 2px 12px; padding: 0; border: 0; background: none; }
@@ -325,6 +329,7 @@ aside .about-source { padding: 20px 20px 14px; }
 .lp b { margin-bottom: 2px; }
 .lp i { margin-top: 6px; }
 .lp mark { background: var(--mark); color: inherit; font-weight: 600; border-radius: 3px; padding: 0 2px; }
+.pad .none { padding-left: 21px; font-size: 14px; }
 .pad h3 { margin-bottom: 6px; font-size: 14px; }
 .typed { margin-top: 8px; font-size: 14px; }
 .typed .card { margin-top: 2px; }
