@@ -522,7 +522,7 @@ How `--[no-]color` overrides the environment and the terminal check, described i
 
 ### Color flag beats the environment
 
-`--color` colors even with `NO_COLOR` set, empty or not, or `FORCE_COLOR` set to `0` or `false`.
+`--color` colors even with `NO_COLOR` set, empty or not, or `FORCE_COLOR` set to `0` or `false`, in the decision and in the text that is written.
 
 ### Last color option wins
 
