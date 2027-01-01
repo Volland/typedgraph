@@ -6,9 +6,11 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ### Added
 
-- **The ontology as a graph.** Every type, edge type, property, element, section and edge rule a schema note declares is now a node, typed by the new `schema` ontology in `ontologies/schema/` (`SchemaType`, `SchemaEdgeType`, `SchemaProperty`, ... with edges such as `subtype_of`, `has_property`, `allows_edge`, `edge_from`, `edge_to` and `inverse_of`). Each type and edge type points with `declared_by` (`rdfs:isDefinedBy`) at the `SchemaFile` that declares it.
-  - `tg ontology cypher "<query>"` queries the ontology alone; `tg cypher --ontology` joins it to docs and code with an `instance_of` edge from each typed node to its type (`inferred: true` for supertypes).
-  - MCP: `tg_cypher` takes `ontology: "only" | "join"`; the sidecar's `cypher_query` and `POST /query` take `ontology: "off" | "join" | "only"`.
+- **The ontology as a graph.** Every type, edge type, property, element, section and edge rule a schema note declares is now a node, typed by the new `schema` ontology in `ontologies/schema/` (`tgs:SchemaType`, `tgs:SchemaEdgeType`, `tgs:SchemaProperty`, ... with edges such as `tgs:subtype_of`, `tgs:has_property`, `tgs:allows_edge`, `tgs:edge_from`, `tgs:edge_to` and `tgs:inverse_of`). Each type and edge type points with `tgs:declared_by` (`rdfs:isDefinedBy`) at the `tgs:SchemaFile` that declares it.
+  - The names start with `tgs:`, so your ontology can have its own `subtype_of` or `has_property`. Cypher writes them in backticks: `` MATCH (t:`tgs:SchemaType`)-[:`tgs:has_property`]->(p) RETURN t.name, p.name ``. The TGS 0.8 draft reserves `tgs:` names, and declaring one is not reported as `invalid-name`.
+  - `tg ontology cypher '<query>'` queries the ontology alone; `tg cypher --ontology` joins it to docs and code with a `tgs:instance_of` edge from each typed node to its type (`inferred: true` for supertypes).
+  - Both work behind a role, which gets the ontology `tg ontology` lists to it joined to the docs and code it may see.
+  - MCP: `tg_cypher` takes `ontology: "only" | "join"`, also with `--role`; the sidecar's `cypher_query` and `POST /query` take `ontology: "off" | "join" | "only"`.
   - Obsidian: `graph-query` blocks take `ontology: off | join | only`, and the graph view has an Ontology selector.
   - VS Code: the graph panel has an Ontology scope and the command "Typed Graph: Open Ontology Graph".
 

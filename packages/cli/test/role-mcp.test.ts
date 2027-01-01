@@ -554,7 +554,7 @@ describe('leaks', () => {
 });
 
 describe('the ontology behind a role', () => {
-  // Decision is a kind of Record, so a join has an inferred instance_of to check.
+  // Decision is a kind of Record, so a join has an inferred tgs:instance_of to check.
   const types = TYPES.replace('  Decision:\n', '  Record: {}\n  Decision:\n    is: Record\n');
   const DUMP = ['MATCH (n) RETURN n', 'MATCH (a)-[r]->(b) RETURN a, r, b', 'MATCH (n) RETURN properties(n)'];
   const joined = async (root: string, scope: RoleScope | undefined, query: string) => {
@@ -562,7 +562,7 @@ describe('the ontology behind a role', () => {
     expect([r.code, r.err], query).toEqual([0, '']);
     return { text: r.out, rows: (JSON.parse(r.out) as { rows: unknown[][] }).rows };
   };
-  const INSTANCES = "MATCH (n)-[i:instance_of]->(t:SchemaType) WHERE t.name IN ['Decision', 'Record'] RETURN t.name, i.inferred, n.title, n.hidden ORDER BY t.name";
+  const INSTANCES = "MATCH (n)-[i:`tgs:instance_of`]->(t:`tgs:SchemaType`) WHERE t.name IN ['Decision', 'Record'] RETURN t.name, i.inferred, n.title, n.hidden ORDER BY t.name";
 
   // @lat: [[tests/tg-roles#Role results#Ontology join behind a role]]
   // @tg: verifies:: [[openspec:schema-graph#Joined behind a role#Hidden nodes stay hidden]] {level: integration}
@@ -575,31 +575,50 @@ describe('the ontology behind a role', () => {
     const instances = (await joined(root, scope, INSTANCES)).rows;
     if (outside === 'silent') expect(instances).toEqual([]);
     else {
-      // A marker keeps its labels, so its instance_of says no more than they do.
+      // A marker keeps its labels, so its tgs:instance_of says no more than they do.
       expect(instances.length).toBeGreaterThan(0);
       for (const [name, inferred, title, hidden] of instances) expect([name, inferred, title, hidden]).toEqual([name, name === 'Record', null, true]);
     }
     // The schema half is what `tg ontology` lists to a role: redacted texts and no template link.
-    const decision = (await joined(root, scope, "MATCH (t:SchemaType {name: 'Decision'}) RETURN t.description, t.template")).rows;
+    const decision = (await joined(root, scope, "MATCH (t:`tgs:SchemaType` {name: 'Decision'}) RETURN t.description, t.template")).rows;
     expect(decision[0]![1]).toBeNull();
     expect(decision[0]![0]).toContain('A choice, as in');
     expect(decision[0]![0]).not.toMatch(/zebra/i);
   });
 
-  // @lat: [[tests/tg-roles#Role results#No ontology query behind a role]]
-  // @tg: verifies:: [[openspec:schema-graph#Joined behind a role#No way around the role]] {level: integration}
-  it('refuses tg ontology cypher and gives the role server no ontology argument', async () => {
-    const root = project();
+  // @lat: [[tests/tg-roles#Role results#Ontology query behind a role]]
+  // @tg: verifies:: [[openspec:schema-graph#Ontology behind a role#Ontology alone behind a role]] {level: integration}
+  it('queries the whole ontology tg ontology lists, redacted the same way', async () => {
+    const root = project(role({ outside: 'marker', exclude: { types: ['Decision'] } }), { 'Types/types.md': types });
     const scope = servedRole(root, 'reviewer');
-    for (const args of [['ontology', 'cypher', 'MATCH (n) RETURN n'], ['schema', 'cypher', 'MATCH (n) RETURN n']]) {
-      const r = await tg(root, args, { role: scope });
-      expect([r.code, r.out], args.join(' ')).toEqual([2, '']);
-      expect(r.err).toContain('cannot run behind the role "reviewer"');
-    }
     const { client, call } = await connect(root, scope);
+    const rows = (text: string) => (JSON.parse(text) as { rows: unknown[][] }).rows;
+    const listed = JSON.parse((await call('tg_ontology')).text) as { types: { type: string; description: string | null }[]; edgeTypes: { type: string }[] };
+    const names = (label: string) => `MATCH (n:\`tgs:${label}\`) WHERE n.declared AND NOT coalesce(n.inverse, false) RETURN n.name, n.description, n.template ORDER BY n.name`;
+    const DECISION = "MATCH (t:`tgs:SchemaType` {name: 'Decision'}) RETURN t.description";
+
+    const only = async (query: string) => {
+      const r = await tg(root, ['ontology', 'cypher', '--json', query], { role: scope });
+      expect([r.code, r.err], query).toEqual([0, '']);
+      // The role server runs the same query.
+      expect(rows((await call('tg_cypher', { query, ontology: 'only' })).text), query).toEqual(rows(r.out));
+      return rows(r.out);
+    };
+    const found = await only(names('SchemaType'));
+    expect(found.map((r) => r[0])).toEqual(listed.types.map((t) => t.type).sort());
+    expect(found.map((r) => r[0])).toContain('Decision');
+    expect(found.map((r) => r[1])).toEqual([...listed.types].sort((a, b) => (a.type < b.type ? -1 : 1)).map((t) => t.description ?? null));
+    expect(found.every((r) => r[2] === null)).toBe(true);
+    expect((await only(names('SchemaEdgeType'))).map((r) => r[0])).toEqual(listed.edgeTypes.map((t) => t.type).sort());
+    expect(await only('MATCH (s:Section) RETURN count(s)')).toEqual([[0]]);
+    // Without the role the description does name the hidden section, so its absence means something.
+    expect((await tg(root, ['ontology', 'cypher', '--json', DECISION])).out).toMatch(/zebra/i);
+    for (const query of DUMP) expect(JSON.stringify(await only(query)), query).not.toMatch(/zebra|quagga/i);
+
+    // `join` is `tg cypher --ontology`, and without the argument there are no schema nodes.
+    expect(rows((await call('tg_cypher', { query: INSTANCES, ontology: 'join' })).text)).toEqual((await joined(root, scope, INSTANCES)).rows);
+    expect(rows((await call('tg_cypher', { query: 'MATCH (t:`tgs:SchemaType`) RETURN count(t)' })).text)).toEqual([[0]]);
     const cypher = (await client.listTools()).tools.find((t) => t.name === 'tg_cypher')!;
-    expect(Object.keys(cypher.inputSchema.properties ?? {})).toEqual(['query']);
-    const r = await call('tg_cypher', { query: 'MATCH (t:SchemaType) RETURN count(t)', ontology: 'only' });
-    expect((JSON.parse(r.text) as { rows: unknown[][] }).rows).toEqual([[0]]);
+    expect(Object.keys(cypher.inputSchema.properties ?? {})).toEqual(['query', 'ontology']);
   });
 });

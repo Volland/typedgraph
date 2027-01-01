@@ -5,7 +5,7 @@ import { parseYaml } from '@typedgraph/node-vault';
 import { ONTOLOGY_GROUP } from '../cli/groups.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { exportCommand, importCommand, readSchemaNotes } from './schema.mjs';
-import { runQuery } from './graph.mjs';
+import { runQuery, schemaGraphForRole } from './graph.mjs';
 import { CONFIG_FILE, resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { codeFilter, IGNORE_FLAG, IGNORE_MISSING_ONTOLOGY_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
 import { MISSING_ONTOLOGY } from '../schema-folder.mjs';
@@ -517,7 +517,7 @@ function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded,
 }
 
 // "Ontology" and "schema" mean the same thing here, so `tg schema` is an alias of `tg ontology`.
-// @tg: implements:: [[openspec:tg-cli#Schema is an alias of ontology]] {since: "2026-12-11", reviewed: "fp:7d8d0848d97f"}
+// @tg: implements:: [[openspec:tg-cli#Schema is an alias of ontology]] {since: "2026-12-11", reviewed: "fp:d7a4680245ca"}
 // @lat: [[cli#Code ontology#Ontology command#Schema is ontology]]
 export const ontology = command({
   name: 'ontology',
@@ -562,13 +562,14 @@ export const ontology = command({
     import: importCommand,
     cypher: command({
       name: 'cypher',
-      summary: 'Run a read-only openCypher query over the ontology as a graph (SchemaType, SchemaEdgeType, SchemaProperty, ...)',
+      summary: 'Run a read-only openCypher query over the ontology as a graph (tgs:SchemaType, tgs:SchemaEdgeType, tgs:SchemaProperty, ...)',
       args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query (words are joined)' }],
       flags: { json: jsonFlag('minify'), 'schema-folder': SCHEMA_FOLDER_FLAG, ignore: IGNORE_MISSING_ONTOLOGY_FLAG },
       exitCodes: {
         [EXIT_OK]: 'query ran',
         [EXIT_ERROR]: 'usage error, query syntax error or a query the engine cannot run',
       },
+      supportsRole: true,
       run(ctx, args, flags) {
         const query = args.join(' ').trim();
         if (!query) {
@@ -591,7 +592,7 @@ function runCypher(query: string): (ctx: Ctx, loaded: Loaded, flags: TypedMap<{ 
       ctx.err(`${noOntology}\n`);
       return EXIT_ERROR;
     }
-    return runQuery(ctx, schemaGraph(set), query, undefined);
+    return runQuery(ctx, ctx.role ? schemaGraphForRole(ctx.role.current().lens, set) : schemaGraph(set), query, undefined);
   };
 }
 

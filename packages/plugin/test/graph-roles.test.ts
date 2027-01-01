@@ -339,7 +339,7 @@ describe('a role over the ontology graph', () => {
     roles.chosen = 'security';
     const kept = roles.apply(elements, null).elements;
     expect(kept.nodes.map((n) => n.id).sort()).toEqual(['Limit.md', 'Login.md']);
-    expect(kept.edges.map((e) => e.type)).not.toContain('instance_of');
+    expect(kept.edges.map((e) => e.type)).not.toContain('tgs:instance_of');
     expect(roles.sees('type:Decision')).toBe(false);
   });
 });

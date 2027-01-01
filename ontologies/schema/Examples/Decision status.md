@@ -1,5 +1,5 @@
 ---
-type: SchemaProperty
+type: "tgs:SchemaProperty"
 name: status
 description: Where the decision is in its life.
 note: Types/code-types.md

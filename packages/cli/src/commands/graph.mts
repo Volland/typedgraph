@@ -35,7 +35,7 @@ export const cypher = command({
   flags: {
     json: jsonFlag('minify'),
     code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: st`code nodes to add to the graph (default: ${st.value('TG_CODE')}, else ${st.default('annotated')})` },
-    ontology: { kind: 'bool', description: st`join the ontology as a graph (${st.value('SchemaType')}, ${st.value('SchemaEdgeType')}, ...) with an ${st.value('instance_of')} edge from each typed node to its type` },
+    ontology: { kind: 'bool', description: st`join the ontology as a graph (${st.value('tgs:SchemaType')}, ${st.value('tgs:SchemaEdgeType')}, ...) with a ${st.value('tgs:instance_of')} edge from each typed node to its type` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     ignore: IGNORE_MISSING_ONTOLOGY_FLAG,
     sessions: { kind: 'bool', description: st`add the cached agent sessions as ${st.value('Session')} and ${st.value('Episode')} nodes (needs ${st.cmd('tg sessions enable')})` },
@@ -89,10 +89,10 @@ export const cypher = command({
       const files = mode === 'off' ? [] : project.codeSources();
       return buildLatGraph(project.index(), { code: { mode, files }, specs: project.specIndex(), schemas, notes: project.noteInputs(), parseYaml, sessions }).graph;
     };
-    // With --ontology the schema graph joins in, with an instance_of edge from each typed node to its type.
+    // With --ontology the schema graph joins in, with a tgs:instance_of edge from each typed node to its type.
     const ontology = flags.get('ontology') === true;
     // Behind a role the graph itself is limited, so counts and conditions do not read hidden values either.
-    // @tg: implements:: [[openspec:tg-agent-integration#Role graph queries]] {reviewed: "fp:f590c74031b8"}
+    // @tg: implements:: [[openspec:tg-agent-integration#Role graph queries]] {reviewed: "fp:636f8467f408"}
     if (ctx.role) {
       const { lens } = ctx.role.current();
       return runQuery(ctx, ontology ? joinForRole(lens, schemas) : lens.limited(), query, schemas);
@@ -103,27 +103,32 @@ export const cypher = command({
   },
 });
 
-/**
- * The role's limited graph joined with the ontology. The data half is the limited graph and nothing else, so a join
- * reaches no node the role does not; the ontology half holds what `tg ontology` lists to a role: links in its texts
- * redacted and no template links.
- */
-// @tg: implements:: [[openspec:schema-graph#Joined behind a role]]
-function joinForRole(lens: RoleLens, schemas: SchemaSet): GraphView {
-  const data = lens.limited();
+/** The ontology as a graph for a role: what `tg ontology` lists to it, so links in texts are redacted and there are no template links. */
+// @tg: implements:: [[openspec:schema-graph#Ontology behind a role]]
+export function schemaGraphForRole(lens: RoleLens, schemas: SchemaSet): Graph {
   const schema = schemaGraph(schemas);
   const redact = (v: unknown): unknown => (typeof v === 'string' ? lens.redact(v, null) : Array.isArray(v) ? v.map(redact) : v);
   for (const n of schema.nodes()) {
     delete n.props.template;
     for (const [k, v] of Object.entries(n.props)) n.props[k] = redact(v);
   }
+  return schema;
+}
+
+/**
+ * The role's limited graph joined with the ontology. The data half is the limited graph and nothing else, so a join
+ * reaches no node the role does not.
+ */
+// @tg: implements:: [[openspec:schema-graph#Joined behind a role]]
+function joinForRole(lens: RoleLens, schemas: SchemaSet): GraphView {
+  const data = lens.limited();
   // A hidden node has a marker for an id, so what it was written with is read off its labels: those no other implies.
   const written = (id: string): string[] => {
     if (lens.graph.node(id)) return lens.graph.writtenLabels(id);
     const labels = data.node(id)?.labels ?? [];
     return labels.filter((l) => !labels.some((o) => schemas.supertypes.get(o)?.includes(l)));
   };
-  return joinSchemaGraph(data, schema, { writtenLabels: written });
+  return joinSchemaGraph(data, schemaGraphForRole(lens, schemas), { writtenLabels: written });
 }
 
 /** Run a read-only query over `view` and print the result as a table, or as JSON with `--json`. */

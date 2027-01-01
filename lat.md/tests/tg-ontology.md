@@ -133,7 +133,7 @@ The ontology is queried as a graph, alone or joined with the docs, as [[schema-g
 
 ### Joined with the docs
 
-`tg cypher --ontology` takes each typed section to its declared `SchemaType` through `instance_of` and checks a written edge against the edge type's `edge_from`; without the flag there are no schema nodes.
+`tg cypher --ontology` takes each typed section to its declared `tgs:SchemaType` through `tgs:instance_of` and checks a written edge against the edge type's `tgs:edge_from`; without the flag there are no schema nodes.
 
 ### Query without schema notes
 
@@ -147,9 +147,13 @@ A type with no `edges` list of its own whose supertype has one reports `openEdge
 
 An ontology that declares schema graph names as inverse or symmetric names leaves the schema edges as written, alone and joined, while its data edges keep their declared meaning.
 
+### Plain names stay free
+
+An ontology with its own `subtype_of` and `has_section` gets no edges mixed with the schema graph's `tgs:subtype_of` and `tgs:has_section`.
+
 ### Undeclared type has no instance_of
 
-A note typed with a name no declaration has or uses keeps its label and gets no `instance_of` edge.
+A note typed with a name no declaration has or uses keeps its label and gets no `tgs:instance_of` edge.
 
 ### Opening a schema node
 

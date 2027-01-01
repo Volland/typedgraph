@@ -1,5 +1,5 @@
 ---
-type: SchemaProperty
+type: "tgs:SchemaProperty"
 name: outcome
 description: What happened to this option.
 note: Types/code-types.md

@@ -32,7 +32,7 @@ The project SHALL publish a JSON Schema (draft 2020-12) for the TGS frontmatter 
 - **THEN** it fails validation against the JSON Schema
 
 ### Requirement: Namespace IRI
-The project SHALL define the `tgs:` namespace IRI used for annotations in SHACL exports as `https://typedgraph.org/ns/tgs#`, and that IRI SHALL resolve to a page documenting each term listed in `spec/tgs/namespace.json` and naming the former namespace. A SHACL import SHALL read terms in the former namespace `https://volland.github.io/obsigraph/ns/tgs#` as the same terms.
+The project SHALL define the `tgs:` namespace IRI used for annotations in SHACL exports and for the schema ontology's own terms as `https://typedgraph.org/ns/tgs#`, and that IRI SHALL resolve to a page documenting each term listed in `spec/tgs/namespace.json` and naming the former namespace. A SHACL import SHALL read terms in the former namespace `https://volland.github.io/obsigraph/ns/tgs#` as the same terms.
 
 #### Scenario: Namespace documented
 - **WHEN** a user opens the `tgs:` namespace IRI in a browser
@@ -92,7 +92,7 @@ The specification SHALL have been published as TGS 0.7, with 0.6 archived unchan
 - **THEN** it reads the same declarations with no new diagnostics
 
 ### Requirement: TGS 0.8 draft
-The specification SHALL be kept as a draft of TGS 0.8, with 0.7 archived unchanged and still the latest published version; the reader implements the draft. 0.8 adds the `aliases` key of a type declaration (section 4.11), the shared namespace of type names and aliases, the `type-alias` diagnostic, the `unknown-type` diagnostic (section 9), the kinds of names with the `invalid-name` report for a type name that is not a plain name (section 2.2), and includes a conformance example of them. It SHALL also add the normative OWL mapping (section 14) with its import (section 14.8) and round trip (section 14.9), OWL exporter and OWL importer conformance levels, the annotation term `tgs:edgeType` in `namespace.json`, the built-in prefix `owl`, and an expected `ontology.ttl` for the conformance examples an OWL exporter must reproduce. The JSON Schema SHALL accept the new key, and every 0.7 note SHALL be a valid 0.8 note.
+The specification SHALL be kept as a draft of TGS 0.8, with 0.7 archived unchanged and still the latest published version; the reader implements the draft. 0.8 adds the `aliases` key of a type declaration (section 4.11), the shared namespace of type names and aliases, the `type-alias` diagnostic, the `unknown-type` diagnostic (section 9), the kinds of names with the `invalid-name` report for a type name that is not a plain name (section 2.2), the reserved names that start with `tgs:` (section 2.2), and includes a conformance example of them. It SHALL also add the normative OWL mapping (section 14) with its import (section 14.8) and round trip (section 14.9), OWL exporter and OWL importer conformance levels, the annotation term `tgs:edgeType` in `namespace.json`, the built-in prefix `owl`, and an expected `ontology.ttl` for the conformance examples an OWL exporter must reproduce. The JSON Schema SHALL accept the new key, and every 0.7 note SHALL be a valid 0.8 note.
 
 #### Scenario: Draft 0.8 with type aliases
 - **WHEN** the spec folder is read
@@ -111,6 +111,7 @@ The specification SHALL be kept as a draft of TGS 0.8, with 0.7 archived unchang
 #### Scenario: Draft 0.8 with names
 - **WHEN** the spec folder is read
 - **THEN** `SPEC.md` is the 0.8 draft with section "2.2 Names", which defines plain, edge line and quoted names and their backtick form in openCypher, and lists `invalid-name` for type names that are not plain names
+- **AND** section 2.2 reserves `tgs:` names, which its JSON Schema accepts as edge type and inverse names, unlike `schema:worksFor`
 - **AND** its JSON Schema rejects a type name that is empty or starts or ends with whitespace, and example `13-names` reports such names
 - **AND** `archive/v0.7/SPEC.md` has no section 2.2
 

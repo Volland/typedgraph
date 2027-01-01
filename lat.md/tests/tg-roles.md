@@ -270,9 +270,9 @@ A search behind a role embeds nothing but the query and leaves every section in 
 
 `tg cypher --ontology` behind a role returns no hidden text in any row, has no instances of an excluded type behind a silent role and marker-only ones behind a marker role, and gives redacted type descriptions without template links.
 
-### No ontology query behind a role
+### Ontology query behind a role
 
-`tg ontology cypher` and `tg schema cypher` are refused behind a role, and the role server's `tg_cypher` takes only a query.
+`tg ontology cypher`, and `tg_cypher` with `ontology: "only"`, return every type and edge type `tg ontology` lists to the role, with redacted descriptions, no template links and no sections.
 
 ## Role context
 

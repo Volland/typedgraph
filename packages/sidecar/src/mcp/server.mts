@@ -25,13 +25,13 @@ async function answer(fn: () => Promise<unknown>) {
  * MCP server exposing the vault as three read-only tools. A fresh server is
  * built per HTTP request (stateless) or once for stdio.
  */
-// @tg: implements:: [[sidecar#Interfaces]] {since: "2026-10-03"}
+// @tg: implements:: [[sidecar#Interfaces]] {since: "2026-10-03", reviewed: "fp:1dbcafa1b0b3"}
 // @lat: [[sidecar#Interfaces]]
-// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Cypher query tool]] {reviewed: "fp:6232c9a4bd52"}
-// @tg: implements:: [[openspec:sidecar-mcp-graphrag#MCP server with three tools]] {reviewed: "fp:6232c9a4bd52"}
-// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Read-only tools]] {reviewed: "fp:6232c9a4bd52"}
-// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Server identity]] {reviewed: "fp:6232c9a4bd52"}
-// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Vector search tool]] {reviewed: "fp:6232c9a4bd52"}
+// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Cypher query tool]] {reviewed: "fp:1dbcafa1b0b3"}
+// @tg: implements:: [[openspec:sidecar-mcp-graphrag#MCP server with three tools]] {reviewed: "fp:1dbcafa1b0b3"}
+// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Read-only tools]] {reviewed: "fp:1dbcafa1b0b3"}
+// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Server identity]] {reviewed: "fp:1dbcafa1b0b3"}
+// @tg: implements:: [[openspec:sidecar-mcp-graphrag#Vector search tool]] {reviewed: "fp:1dbcafa1b0b3"}
 export function createMcpServer(ops: Ops): McpServer {
   const server = new McpServer({ name: 'typed-graph', version: VERSION });
 
@@ -43,8 +43,8 @@ export function createMcpServer(ops: Ops): McpServer {
         'Run a read-only openCypher query over the Obsidian vault graph. Notes are nodes labeled by their frontmatter `type`; ' +
         'edges come from `type:: [[Target]] {props}` lines and carry `r.sign` (+1/-1) and `r.id`. Write clauses are rejected. ' +
         'backend "ladybug" runs full read Cypher on the LadybugDB mirror. ' +
-        'ontology "only" queries the ontology as a graph (SchemaType, SchemaEdgeType, SchemaProperty, SchemaElement, SchemaSection, SchemaEdgeRule); ' +
-        '"join" adds it to the vault graph with an instance_of edge from each typed note to its SchemaType.',
+        'ontology "only" queries the ontology as a graph (`tgs:SchemaType`, `tgs:SchemaEdgeType`, `tgs:SchemaProperty`, `tgs:SchemaElement`, `tgs:SchemaSection`, `tgs:SchemaEdgeRule`; write these names in backticks); ' +
+        '"join" adds it to the vault graph with a `tgs:instance_of` edge from each typed note to its `tgs:SchemaType`.',
       inputSchema: {
         query: z.string().describe('openCypher read query'),
         params: z.record(z.string(), z.unknown()).optional().describe('Query parameters referenced as $name'),

@@ -21,7 +21,7 @@ export interface BlockOptions {
   pin: string[];
   /** Graph controls button: `show`, `open` (panel expanded) or `hide`. */
   controls: ControlsMode;
-  /** `join` adds the ontology as a graph with `instance_of` edges, `only` queries the ontology graph alone. */
+  /** `join` adds the ontology as a graph with `tgs:instance_of` edges, `only` queries the ontology graph alone. */
   ontology: OntologyMode;
 }
 
@@ -75,7 +75,7 @@ export function parseBlock(source: string): ParsedBlock {
     const value = m[2]!;
     const scoped = /^(node|edge)\.(.+)$/i.exec(m[1]!);
     if (scoped) {
-      // @tg: implements:: [[visualization#Styling]] {since: "2026-10-03", reviewed: "fp:2e688a9a6024"}
+      // @tg: implements:: [[visualization#Styling]] {since: "2026-10-03", reviewed: "fp:afaf4839a26a"}
       // @lat: [[visualization#Styling]]
       const pairs = parseStylePairs(value);
       if (typeof pairs === 'string') errors.push({ line: i, message: pairs });
@@ -95,7 +95,7 @@ export function parseBlock(source: string): ParsedBlock {
       if (cols.length === 0) errors.push({ line: i, message: 'columns needs at least one column name' });
       else options.columns = cols;
     } else if (key === 'backend') {
-      // @tg: implements:: [[ladybug-mirror#Hosted by the sidecar]] {since: "2026-10-03", reviewed: "fp:2e688a9a6024"}
+      // @tg: implements:: [[ladybug-mirror#Hosted by the sidecar]] {since: "2026-10-03", reviewed: "fp:afaf4839a26a"}
       // @lat: [[ladybug-mirror#Hosted by the sidecar]]
       const b = value.toLowerCase();
       if (b === 'builtin' || b === 'ladybug') options.backend = b;
@@ -105,7 +105,7 @@ export function parseBlock(source: string): ParsedBlock {
       if (c === 'show' || c === 'hide') options.code = c;
       else errors.push({ line: i, message: `Invalid code '${value}' (expected show or hide)` });
     } else if (key === 'forces' || key === 'display') {
-      // @tg: implements:: [[visualization#Forces and pinning]] {since: "2026-10-12", reviewed: "fp:2e688a9a6024"}
+      // @tg: implements:: [[visualization#Forces and pinning]] {since: "2026-10-12", reviewed: "fp:afaf4839a26a"}
       // @lat: [[visualization#Forces and pinning]]
       const r = key === 'forces' ? parseForces(value) : parseDisplay(value);
       for (const message of r.errors) errors.push({ line: i, message });

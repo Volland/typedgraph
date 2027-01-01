@@ -4,13 +4,13 @@ import { Graph, type GraphEdge, type GraphNode, type GraphView } from '../graph/
 import { BUILTIN_TYPES, DEFAULT_BASE_IRI, iriOf, type ElementSchema, type PropertySchema, type SchemaSet } from './schema.js';
 
 /** The abstract supertype of every declaration in the schema graph (`ontologies/schema`). */
-export const SCHEMA_DECLARATION = 'SchemaDeclaration';
+export const SCHEMA_DECLARATION = 'tgs:SchemaDeclaration';
 /** Labels of the schema graph's declaration nodes, as the schema ontology declares them. */
-export const SCHEMA_LABELS = ['SchemaType', 'SchemaEdgeType', 'SchemaProperty', 'SchemaElement', 'SchemaSection', 'SchemaEdgeRule'] as const;
-/** Label of a schema note's node, which the types and edge types it declares point at with `declared_by`. */
-export const SCHEMA_FILE = 'SchemaFile';
+export const SCHEMA_LABELS = ['tgs:SchemaType', 'tgs:SchemaEdgeType', 'tgs:SchemaProperty', 'tgs:SchemaElement', 'tgs:SchemaSection', 'tgs:SchemaEdgeRule'] as const;
+/** Label of a schema note's node, which the types and edge types it declares point at with `tgs:declared_by`. */
+export const SCHEMA_FILE = 'tgs:SchemaFile';
 /** The edge from a data node to the schema node of a type it carries, in a joined graph. */
-export const INSTANCE_OF = 'instance_of';
+export const INSTANCE_OF = 'tgs:instance_of';
 
 export interface SchemaGraphOptions {
   /** Base IRI for declarations without a `uri`; default `urn:tgs:`, as SHACL export uses. */
@@ -35,13 +35,13 @@ interface Pending {
 
 /**
  * The ontology as a graph, typed by the schema ontology (`ontologies/schema`): a
- * `SchemaType` node per declared type and per type name used without a declaration
- * (built-in or unknown), a `SchemaEdgeType` node per edge type and inverse name, and
- * `SchemaProperty`, `SchemaElement`, `SchemaSection` and `SchemaEdgeRule` nodes for
+ * `tgs:SchemaType` node per declared type and per type name used without a declaration
+ * (built-in or unknown), a `tgs:SchemaEdgeType` node per edge type and inverse name, and
+ * `tgs:SchemaProperty`, `tgs:SchemaElement`, `tgs:SchemaSection` and `tgs:SchemaEdgeRule` nodes for
  * what they declare. Each node holds only its own declaration (`SchemaSet.declared`);
- * inherited parts are reached through `subtype_of`. A `SchemaFile` node stands for
+ * inherited parts are reached through `tgs:subtype_of`. A `tgs:SchemaFile` node stands for
  * each schema note that declares a type or edge type, and those declarations point
- * at it with `declared_by`. Node ids are `type:Name`, `edge:name`, `file:path` and,
+ * at it with `tgs:declared_by`. Node ids are `type:Name`, `edge:name`, `file:path` and,
  * below types and edge types, `/property:p`, `/rule:e`, `/element:tag`,
  * `/attribute:a` and `/section:heading`.
  *
@@ -67,12 +67,12 @@ export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Grap
   /** A type name used in a declaration: its node, made undeclared when no schema note declares it. */
   const typeRef = (name: string): string => {
     const id = schemaTypeId(name);
-    if (!nodes.has(id)) add(id, 'SchemaType', { name, declared: false, builtin: BUILTIN_TYPES.has(name), abstract: false, openEdges: true });
+    if (!nodes.has(id)) add(id, 'tgs:SchemaType', { name, declared: false, builtin: BUILTIN_TYPES.has(name), abstract: false, openEdges: true });
     return id;
   };
   const edgeRef = (name: string): string => {
     const id = schemaEdgeTypeId(name);
-    if (!nodes.has(id)) add(id, 'SchemaEdgeType', { name, declared: false, inverse: false, symmetric: false });
+    if (!nodes.has(id)) add(id, 'tgs:SchemaEdgeType', { name, declared: false, inverse: false, symmetric: false });
     return id;
   };
   /** The node of the schema note at `path`, made on first use. */
@@ -81,9 +81,9 @@ export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Grap
     if (!nodes.has(id)) add(id, SCHEMA_FILE, { name: (path.split('/').pop() ?? path).replace(/\.(md|adoc)$/i, ''), file: path });
     return id;
   };
-  const property = (owner: Pending, edge: 'has_property' | 'has_attribute', p: PropertySchema, i: number, note: string) => {
-    const id = `${owner.id}/${edge === 'has_property' ? 'property' : 'attribute'}:${p.name}`;
-    add(id, 'SchemaProperty', {
+  const property = (owner: Pending, edge: 'tgs:has_property' | 'tgs:has_attribute', p: PropertySchema, i: number, note: string) => {
+    const id = `${owner.id}/${edge === 'tgs:has_property' ? 'property' : 'attribute'}:${p.name}`;
+    add(id, 'tgs:SchemaProperty', {
       name: p.name,
       description: p.description,
       iri: iriOf(p, p.name, base, prefixes),
@@ -98,16 +98,16 @@ export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Grap
   };
   const element = (owner: Pending, e: ElementSchema, i: number, note: string) => {
     const id = `${owner.id}/element:${e.tag}`;
-    const n = add(id, 'SchemaElement', { name: e.tag, description: e.description, note, required: e.required, many: e.many, node: e.node === true ? 'always' : e.node === false ? 'with-id' : 'auto' });
-    link(owner, 'has_element', id, { order: i + 1 });
-    e.types.forEach((t) => link(n, 'element_type', typeRef(t)));
-    e.attributes.forEach((a, j) => property(n, 'has_attribute', a, j, note));
+    const n = add(id, 'tgs:SchemaElement', { name: e.tag, description: e.description, note, required: e.required, many: e.many, node: e.node === true ? 'always' : e.node === false ? 'with-id' : 'auto' });
+    link(owner, 'tgs:has_element', id, { order: i + 1 });
+    e.types.forEach((t) => link(n, 'tgs:element_type', typeRef(t)));
+    e.attributes.forEach((a, j) => property(n, 'tgs:has_attribute', a, j, note));
     e.elements.forEach((c, j) => element(n, c, j, note));
   };
 
   // Declared types first, so a name used before its declaration still gets the declared node.
   for (const t of set.declared.values()) {
-    add(schemaTypeId(t.type), 'SchemaType', {
+    add(schemaTypeId(t.type), 'tgs:SchemaType', {
       name: t.type,
       description: t.description,
       iri: iriOf(t, t.type, base, prefixes),
@@ -123,7 +123,7 @@ export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Grap
     });
   }
   for (const e of set.edgeTypes.values()) {
-    add(schemaEdgeTypeId(e.type), 'SchemaEdgeType', {
+    add(schemaEdgeTypeId(e.type), 'tgs:SchemaEdgeType', {
       name: e.type,
       description: e.description,
       iri: iriOf(e, e.type, base, prefixes),
@@ -139,42 +139,42 @@ export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Grap
 
   for (const t of set.declared.values()) {
     const n = nodes.get(schemaTypeId(t.type))!;
-    link(n, 'declared_by', noteRef(t.path));
-    (t.is ?? []).forEach((s, i) => link(n, 'subtype_of', typeRef(s), { order: i + 1 }));
-    t.properties.forEach((p, i) => property(n, 'has_property', p, i, t.path));
+    link(n, 'tgs:declared_by', noteRef(t.path));
+    (t.is ?? []).forEach((s, i) => link(n, 'tgs:subtype_of', typeRef(s), { order: i + 1 }));
+    t.properties.forEach((p, i) => property(n, 'tgs:has_property', p, i, t.path));
     const seen = new Map<string, number>();
     (t.edges ?? []).forEach((r, i) => {
       // The list form may name an edge type twice; the later ones get their position as a suffix.
       const k = seen.get(r.type) ?? 0;
       seen.set(r.type, k + 1);
       const id = `${n.id}/rule:${r.type}${k ? `@${i + 1}` : ''}`;
-      const rule = add(id, 'SchemaEdgeRule', { name: r.type, description: r.description, note: t.path, many: r.many, required: r.required });
-      link(n, 'allows_edge', id, { order: i + 1 });
-      link(rule, 'rule_edge_type', edgeRef(r.type));
-      for (const target of r.targets ?? []) link(rule, 'rule_target', typeRef(target));
+      const rule = add(id, 'tgs:SchemaEdgeRule', { name: r.type, description: r.description, note: t.path, many: r.many, required: r.required });
+      link(n, 'tgs:allows_edge', id, { order: i + 1 });
+      link(rule, 'tgs:rule_edge_type', edgeRef(r.type));
+      for (const target of r.targets ?? []) link(rule, 'tgs:rule_target', typeRef(target));
     });
     (t.elements ?? []).forEach((e, i) => element(n, e, i, t.path));
     (t.sections ?? []).forEach((h, i) => {
       const id = `${n.id}/section:${h.heading}`;
-      add(id, 'SchemaSection', { name: h.heading, description: h.description, note: t.path, required: h.required });
-      link(n, 'has_section', id, { order: i + 1 });
+      add(id, 'tgs:SchemaSection', { name: h.heading, description: h.description, note: t.path, required: h.required });
+      link(n, 'tgs:has_section', id, { order: i + 1 });
     });
   }
 
   for (const e of set.edgeTypes.values()) {
     const n = nodes.get(schemaEdgeTypeId(e.type))!;
-    link(n, 'declared_by', noteRef(e.path));
-    for (const f of e.from ?? []) link(n, 'edge_from', typeRef(f));
-    for (const t of e.to ?? []) link(n, 'edge_to', typeRef(t));
-    e.properties.forEach((p, i) => property(n, 'has_property', p, i, e.path));
+    link(n, 'tgs:declared_by', noteRef(e.path));
+    for (const f of e.from ?? []) link(n, 'tgs:edge_from', typeRef(f));
+    for (const t of e.to ?? []) link(n, 'tgs:edge_to', typeRef(t));
+    e.properties.forEach((p, i) => property(n, 'tgs:has_property', p, i, e.path));
     const inv = e.inverseEdge;
     if (!inv) continue;
     if (inv.name === e.type) {
-      link(n, 'inverse_of', n.id);
+      link(n, 'tgs:inverse_of', n.id);
       continue;
     }
     // The inverse name is an edge name of its own, with the ends swapped.
-    const i = add(schemaEdgeTypeId(inv.name), 'SchemaEdgeType', {
+    const i = add(schemaEdgeTypeId(inv.name), 'tgs:SchemaEdgeType', {
       name: inv.name,
       description: inv.description,
       iri: iriOf(inv, inv.name, base, prefixes),
@@ -184,13 +184,13 @@ export function schemaGraph(set: SchemaSet, opts: SchemaGraphOptions = {}): Grap
       symmetric: false,
       visualization: inv.style ? JSON.stringify(inv.style) : null,
     });
-    link(i, 'inverse_of', n.id);
-    link(i, 'declared_by', noteRef(e.path));
-    for (const t of e.to ?? []) link(i, 'edge_from', typeRef(t));
-    for (const f of e.from ?? []) link(i, 'edge_to', typeRef(f));
+    link(i, 'tgs:inverse_of', n.id);
+    link(i, 'tgs:declared_by', noteRef(e.path));
+    for (const t of e.to ?? []) link(i, 'tgs:edge_from', typeRef(t));
+    for (const f of e.from ?? []) link(i, 'tgs:edge_to', typeRef(f));
   }
   // Edge rules may name edge types nobody declares.
-  for (const n of [...nodes.values()]) for (const e of n.edges) if (e.type === 'rule_edge_type') edgeRef(e.target);
+  for (const n of [...nodes.values()]) for (const e of n.edges) if (e.type === 'tgs:rule_edge_type') edgeRef(e.target);
 
   const graph = new Graph((l) => (nodes.has(l) ? l : null));
   graph.setTypeHierarchy(new Map(SCHEMA_LABELS.map((l) => [l, [SCHEMA_DECLARATION]])));
@@ -213,13 +213,13 @@ export function notePathOf(n: GraphNode): string | null {
 }
 
 export interface JoinOptions {
-  /** The labels a node was written with (`Graph.writtenLabels`); other labels of a node are supertypes, and their `instance_of` edges are `inferred`. */
+  /** The labels a node was written with (`Graph.writtenLabels`); other labels of a node are supertypes, and their `tgs:instance_of` edges are `inferred`. */
   writtenLabels?: (id: string) => string[];
 }
 
 /**
  * A view of a data graph joined with its schema graph: every node and edge of
- * both, plus an `instance_of` edge from each data node to the `SchemaType` of
+ * both, plus a `tgs:instance_of` edge from each data node to the `tgs:SchemaType` of
  * every label it carries that the schema graph has (a declared type, a name a
  * declaration uses, `Section`, `CodeFile` or `CodeSymbol`), with `inferred: true`
  * when the label comes from a supertype. A label the ontology never names gets none. The data graph wins a

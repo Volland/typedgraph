@@ -44,16 +44,16 @@ it('queries the vault ontology as a graph, alone or joined with the notes', asyn
   const index = new VaultIndex(app(), () => 0, () => 'Types/', () => ({ nodes: {}, edges: {} }), () => true);
   await index.build();
   const rows = (q: string, mode: 'off' | 'join' | 'only') => index.run(q, {}, mode).rows;
-  expect(rows("MATCH (:SchemaType {name: 'Engineer'})-[:subtype_of]->(s) RETURN s.name", 'only')).toEqual([['Person']]);
+  expect(rows("MATCH (:`tgs:SchemaType` {name: 'Engineer'})-[:`tgs:subtype_of`]->(s) RETURN s.name", 'only')).toEqual([['Person']]);
   // Notes reach their type, and the supertypes of it as inferred.
-  const papers = rows('MATCH (n:Paper)-[i:instance_of]->(t:SchemaType) RETURN t.name, i.inferred, count(n) ORDER BY t.name', 'join');
+  const papers = rows('MATCH (n:Paper)-[i:`tgs:instance_of`]->(t:`tgs:SchemaType`) RETURN t.name, i.inferred, count(n) ORDER BY t.name', 'join');
   expect(papers).toEqual([
     ['Paper', false, 2],
     ['Work', true, 2],
   ]);
   // Without the ontology, the schema graph is not there.
-  expect(rows('MATCH (t:SchemaType) RETURN count(t)', 'off')).toEqual([[0]]);
-  expect(index.queryGraph('join').node('type:Engineer')?.labels).toContain('SchemaDeclaration');
+  expect(rows('MATCH (t:`tgs:SchemaType`) RETURN count(t)', 'off')).toEqual([[0]]);
+  expect(index.queryGraph('join').node('type:Engineer')?.labels).toContain('tgs:SchemaDeclaration');
   // A double-click opens the schema note; a built-in type has none, so nothing is opened or created.
   const element = (id: string) => nodeElement(index.queryGraph('only').node(id)!);
   expect(element('type:Engineer').path).toMatch(/^Types\/.+\.md$/);

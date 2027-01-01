@@ -85,17 +85,18 @@ MATCH (r:Requirement {status: "pending"}) RETURN r.change, r.requirement
 
 ## The ontology as a graph
 
-The ontology is a graph too. `tg ontology cypher "<query>"` (MCP: `tg_cypher` with `ontology: "only"`) queries it alone; `tg cypher --ontology` (MCP: `ontology: "join"`) adds it to the docs and code with an `instance_of` edge from each typed node to its type (`inferred: true` for a supertype).
+The ontology is a graph too. `tg ontology cypher "<query>"` (MCP: `tg_cypher` with `ontology: "only"`) queries it alone; `tg cypher --ontology` (MCP: `ontology: "join"`) adds it to the docs and code with a `tgs:instance_of` edge from each typed node to its type (`inferred: true` for a supertype).
 
-- Nodes, all `SchemaDeclaration` with `name`, `description`, `iri` and `note` (the schema note): `SchemaType` (`declared`, `builtin`, `abstract`, `openEdges`, `aliases`), `SchemaEdgeType` (`inverse`, `symmetric`), `SchemaProperty` (`kind`, `many`, `required`, `values`, `default`), `SchemaElement`, `SchemaSection` and `SchemaEdgeRule` (one entry of a type's `edges` list: `many`, `required`). `SchemaFile` (`name`, `file`) is a schema note itself, not a declaration.
-- Edges: `subtype_of`, `has_property`, `has_attribute`, `has_element`, `has_section`, `element_type`, `allows_edge`, `rule_edge_type`, `rule_target`, `edge_from`, `edge_to`, `inverse_of`, `declared_by` (type or edge type to its `SchemaFile`), `instance_of`. A type holds only what it declares: reach inherited parts with `(t)-[:subtype_of*0..]->()-[:has_property]->(p)`.
+- Every name starts with `tgs:` and goes in backticks; put such a query in single quotes in the shell, where backticks inside double quotes run a command.
+- Nodes, all `tgs:SchemaDeclaration` with `name`, `description`, `iri` and `note` (the schema note): `tgs:SchemaType` (`declared`, `builtin`, `abstract`, `openEdges`, `aliases`), `tgs:SchemaEdgeType` (`inverse`, `symmetric`), `tgs:SchemaProperty` (`kind`, `many`, `required`, `values`, `default`), `tgs:SchemaElement`, `tgs:SchemaSection` and `tgs:SchemaEdgeRule` (one entry of a type's `edges` list: `many`, `required`). `tgs:SchemaFile` (`name`, `file`) is a schema note itself, not a declaration.
+- Edges: `tgs:subtype_of`, `tgs:has_property`, `tgs:has_attribute`, `tgs:has_element`, `tgs:has_section`, `tgs:element_type`, `tgs:allows_edge`, `tgs:rule_edge_type`, `tgs:rule_target`, `tgs:edge_from`, `tgs:edge_to`, `tgs:inverse_of`, `tgs:declared_by` (type or edge type to its `tgs:SchemaFile`), `tgs:instance_of`. A type holds only what it declares: reach inherited parts with `` (t)-[:`tgs:subtype_of`*0..]->()-[:`tgs:has_property`]->(p) ``.
 
 ```cypher
 // Edge types that may start at a Decision, with where they may end
-MATCH (e:SchemaEdgeType)-[:edge_from]->(:SchemaType {name: "Decision"}) OPTIONAL MATCH (e)-[:edge_to]->(t) RETURN e.name, collect(t.name)
+MATCH (e:`tgs:SchemaEdgeType`)-[:`tgs:edge_from`]->(:`tgs:SchemaType` {name: "Decision"}) OPTIONAL MATCH (e)-[:`tgs:edge_to`]->(t) RETURN e.name, collect(t.name)
 
 // With --ontology: sections whose type requires an edge they lack
-MATCH (s)-[:instance_of]->(:SchemaType)-[:allows_edge]->(r:SchemaEdgeRule {required: true}) OPTIONAL MATCH (s)-[e]->() WITH s, r, collect(type(e)) AS have WHERE NOT r.name IN have RETURN s.section, r.name
+MATCH (s)-[:`tgs:instance_of`]->(:`tgs:SchemaType`)-[:`tgs:allows_edge`]->(r:`tgs:SchemaEdgeRule` {required: true}) OPTIONAL MATCH (s)-[e]->() WITH s, r, collect(type(e)) AS have WHERE NOT r.name IN have RETURN s.section, r.name
 ```
 
 ## Checking edges against the ontology
