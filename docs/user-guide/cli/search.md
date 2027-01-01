@@ -54,3 +54,13 @@ tg expand
 **Details**
 
 Spec ids in `[[refs]]` are expanded too.
+
+## tg reindex {#tg-reindex}
+
+```tg-help
+tg reindex
+```
+
+**Details**
+
+It needs the embedding settings described under [tg search](search.html#tg-search).

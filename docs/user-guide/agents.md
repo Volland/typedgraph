@@ -6,6 +6,8 @@ icon: bot
 
 *Set a project up for your coding agents with one command, and choose what it writes.*
 
+Every option is listed in [Set up and migrate](cli/setup.html) and [Agent integration](cli/agents.html).
+
 - `tg init [--agent claude,codex,cursor,github-copilot,opencode,kilocode,pi,oh-my-pi,agents] [--only|--skip instructions,hooks,skills,specs,ontology,roles] [--spec openspec,speckit,kiro,bmad,gsd,openflow,adr|none] [--install-spec] [--docs lat.md|tg.md] [--dry-run] [--yes] [--migrate]` sets a project up for your coding agents and writes the files, listing each one it created or updated. In a terminal it is a short setup first: tick the agents (the ones it detects, including those OpenSpec set up, come ticked), what to set up or update, and your [spec frameworks](../spec-frameworks.html); for a framework you tick that is not set up yet it offers to run the framework's own installer. In scripts and CI it asks nothing and uses the detected agents and every part; `--yes` skips the questions in a terminal too. `--dry-run` only prints the diff of what it would change. `--write` is still accepted for older scripts and changes nothing.
   - **instructions**: a block between `%% tg:begin %%` markers in `CLAUDE.md` (Claude Code) or `AGENTS.md` (Codex, GitHub Copilot, OpenCode, Kilo Code, Pi, Oh My Pi, other agents), or `.cursor/rules/tg.mdc`.
   - **hooks**: Claude Code hooks in `.claude/settings.json` and the `tg` MCP server in `.mcp.json`.

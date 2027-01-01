@@ -1,5 +1,5 @@
 // The documentation's pages in reading order, grouped as the sidebar and the overview show them.
-// @tg: implements:: [[openspec:website#Documentation split into pages]] {reviewed: "fp:27eab3a709cf"}
+// @tg: implements:: [[openspec:website#Documentation split into pages]] {reviewed: "fp:d385ac5de7a7"}
 import { getCollection, render } from 'astro:content';
 import formerAnchors from './former-docs-anchors.json';
 
@@ -9,7 +9,7 @@ const GROUPS: { title: string; pages: string[]; links?: { href: string; title: s
   { title: 'Modelling', pages: ['edges', 'schemas', 'asciidoc'] },
   { title: 'Querying', pages: ['queries', 'graph-view'], links: [{ href: 'query-cheatsheet.html', title: 'Query cheat sheet' }] },
   { title: 'Sidecar', pages: ['sidecar'] },
-  { title: 'CLI (tg)', pages: ['cli', 'cli/search', 'cli/check', 'cli/query', 'cli/setup', 'ci', 'changes', 'roles', 'writes', 'code', 'agents', 'export'] },
+  { title: 'CLI (tg)', pages: ['cli', 'cli/search', 'cli/check', 'cli/query', 'cli/ontology', 'cli/trace', 'cli/edit', 'cli/agents', 'cli/setup', 'ci', 'changes', 'roles', 'writes', 'code', 'agents', 'export'] },
   { title: 'More', pages: ['settings', 'faq'] },
 ];
 

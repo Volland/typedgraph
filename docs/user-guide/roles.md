@@ -45,6 +45,8 @@ Code is always visible, since a role chooses intent and not code. Two things to 
 
 ## Commands {#roles-commands}
 
+Every option is listed in [Agent integration](cli/agents.html#tg-role).
+
 |  |  |
 | --- | --- |
 | `tg role list` | Each role with its purpose, what it sees and its size against its budget. |

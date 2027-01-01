@@ -1,5 +1,5 @@
 ---
-description: "Ask the graph questions, and list its types and edges."
+description: "Ask the graph questions, and list the edges written in code."
 ---
 # Query
 
@@ -19,42 +19,4 @@ The graph has `Section` nodes (`section`, `title`, `file`, `depth`, `summary`), 
 
 ```tg-help
 tg edges
-```
-
-## tg ontology {#tg-ontology}
-
-```tg-help
-tg ontology
-```
-
-**Details**
-
-Types come with their properties and allowed edges, and edge types with their endpoints and properties. Agents get the same from the MCP tool `tg_ontology`. To exchange an ontology with RDF tools, see [Export and import](../export.html#export).
-
-### tg ontology check {#tg-ontology-check}
-
-```tg-help
-tg ontology check
-```
-
-**Details**
-
-It reports typed edges whose name is not declared (with a suggestion), whose source or target type is not allowed, or whose properties are undeclared or out of range.
-
-### tg ontology files {#tg-ontology-files}
-
-```tg-help
-tg ontology files
-```
-
-### tg ontology types {#tg-ontology-types}
-
-```tg-help
-tg ontology types
-```
-
-### tg ontology edgeTypes {#tg-ontology-edgetypes}
-
-```tg-help
-tg ontology edgeTypes
 ```

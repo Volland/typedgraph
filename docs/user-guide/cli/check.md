@@ -25,7 +25,13 @@ tg validate
 
 This works without Obsidian and reports the same findings as the plugin's diagnostics list, each with a stable code: the [TGS diagnostic names](../../spec/tgs/v0.2/#9-validation), `edge-syntax`, `style` and `embed`. Problems in declarations are errors and everything else is a warning. `--format sarif` writes SARIF 2.1.0 for GitHub code scanning. See [CI](../ci.html#ci).
 
-## tg okf check {#tg-okf-check}
+## tg okf {#tg-okf}
+
+```tg-help
+tg okf
+```
+
+### tg okf check {#tg-okf-check}
 
 ```tg-help
 tg okf check

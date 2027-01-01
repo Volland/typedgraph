@@ -115,11 +115,15 @@ On a narrow screen every topic page with sections SHALL show a button that stays
 - **THEN** the button is hidden, because the sidebar lists the sections
 
 ### Requirement: Command help from the command line
-The documentation of a command SHALL be made from the same declarations as `tg help <command>`: its summary, usage, aliases, arguments, options, exit codes and related commands. Options that every command takes SHALL be listed once.
+Every command and sub-command of `tg` SHALL have a section in the documentation, made from the same declarations as `tg help <command>`: its summary, usage, aliases, arguments, options, exit codes and related commands. Options that every command takes SHALL be listed once.
 
 #### Scenario: Same text as tg help
 - **WHEN** a reader opens the section of a command
 - **THEN** it shows the arguments, options and exit codes that `tg help` prints for it, each with its description
+
+#### Scenario: Every command documented
+- **WHEN** the commands `tg` declares are compared with the sections below *Commands*
+- **THEN** each command and sub-command has exactly one section
 
 #### Scenario: Unknown command
 - **WHEN** a documentation page names a command that `tg` does not have
