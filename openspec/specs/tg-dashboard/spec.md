@@ -7,11 +7,15 @@ Creates and refreshes a dashboard drawing from a query without an editor, so a s
 ## Requirements
 
 ### Requirement: Dashboard command
-The system SHALL provide `tg dashboard <file> [--query <cypher>] [--title <text>] [--write] [--base <hash>] [--json]`, which previews the change to a dashboard drawing and writes it only with `--write`. It SHALL refuse a file outside the project, a file that is not an empty, new or dashboard drawing, and a query other than the one the dashboard stores.
+The system SHALL provide `tg dashboard <file> [--query <cypher>] [--title <text>] [--write] [--base <hash>] [--json]`, which previews the change to a dashboard drawing and writes it only with `--write`. It SHALL refuse a file outside the project, a file that is not an empty, new or dashboard drawing, and a query other than the one the dashboard stores. `--title` SHALL be the heading of a new dashboard; given another title for an existing one, it SHALL keep the heading and say so on stderr.
 
 #### Scenario: Preview writes nothing
 - **WHEN** `tg dashboard lat.md/why.excalidraw.md --query <q>` runs without `--write`
 - **THEN** it reports what would be added and no file is created
+
+#### Scenario: Title of an existing dashboard
+- **WHEN** `tg dashboard <file> --title Other` runs on a dashboard whose heading is `Why`
+- **THEN** stderr says that it keeps the heading `Why`, the heading is unchanged and the exit code is 0
 
 #### Scenario: Other files are left alone
 - **WHEN** the target is an ordinary note
