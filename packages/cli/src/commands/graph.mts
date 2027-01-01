@@ -1,4 +1,4 @@
-import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, resultToJson, type CodeMode, type GraphSession, type GraphView, type QueryResult, type Value } from '@typedgraph/core';
+import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, NodeRef, PathRef, RelRef, resultToJson, type CodeMode, type GraphSession, type GraphView, type QueryResult, type Value } from '@typedgraph/core';
 import { anchorSessions, mayRead, NOT_ENABLED, readManifest, sessionsSettings } from '../sessions-cache.mjs';
 import { parseYaml } from '@typedgraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register, toJson, jsonFlag } from '../cli.mjs';
@@ -17,13 +17,19 @@ function codeMode(flag: string | true | undefined, env: string | undefined): Cod
   return 'annotated';
 }
 
+/** A value in the table: a node by its id, an edge as `tg edges` prints one, a path by both; the whole objects are in `--json`. */
 function cell(v: Value): string {
   if (v === null || v === undefined) return 'null';
-  if (typeof v === 'object' && 'props' in (v as object)) {
-    const n = v as { id?: string; props?: Record<string, unknown> };
-    return String(n.props?.section ?? n.props?.requirement ?? n.props?.scenario ?? n.props?.element ?? n.props?.title ?? n.id ?? '?');
+  if (v instanceof NodeRef) return v.id;
+  if (v instanceof RelRef) return `${v.edge.sign < 0 ? '-' : ''}${v.edge.type}${Object.keys(v.edge.props).length ? ` ${JSON.stringify(v.edge.props)}` : ''}`;
+  if (v instanceof PathRef) {
+    return v.nodes.map((n, i) => {
+      const r = v.rels[i];
+      return r ? `${cell(n)} ${r.edge.source === n.id ? `-[${cell(r)}]->` : `<-[${cell(r)}]-`} ` : cell(n);
+    }).join('');
   }
-  return typeof v === 'string' ? v : JSON.stringify(v);
+  // Nodes and edges inside a list or map print the same way.
+  return typeof v === 'string' ? v : JSON.stringify(v, (_key, x: Value) => (x instanceof NodeRef || x instanceof RelRef || x instanceof PathRef ? cell(x) : x));
 }
 
 export const cypher = command({
