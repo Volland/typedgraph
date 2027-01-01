@@ -261,6 +261,18 @@ it('a hook works on the project --dir names', async () => {
   expect(await guarded(empty)).toMatchObject({ code: 2, err: expect.stringContaining('has no lat.md/') as string });
 });
 
+// @lat: [[tests/tg-agent#Agent hooks#Prompt that starts with a dash]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Prompt that starts with a dash]] {level: unit}
+it('the prompt hook expands a prompt that starts with a dash', async () => {
+  const dir = project();
+  for (const prompt of ['- fix [[auth#Login]]', '--watch is broken, see [[auth#Login]]', '--help with [[auth#Login]]']) {
+    const r = await tg(dir, ['hook', 'claude', 'UserPromptSubmit'], JSON.stringify({ prompt }));
+    expect(r.out, prompt).toContain('Expanded user prompt');
+    expect(r.out, prompt).toContain(prompt.slice(0, 7));
+    expect(r.out, prompt).not.toContain('could not be resolved');
+  }
+});
+
 // @lat: [[tests/tg-agent#Agent hooks#Unexpected argument]]
 // @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Unexpected argument]] {level: unit}
 it('a hook given an argument it does not declare still runs and exits 0', async () => {
@@ -332,6 +344,37 @@ it('ends tg mcp with exit code 0 when its input ends without a close, as a file 
   } finally {
     Object.defineProperty(process, 'stdin', stdin);
   }
+});
+
+// @lat: [[tests/tg-agent#MCP server#Text that starts with a dash]]
+// @tg: verifies:: [[openspec:tg-agent-integration#MCP server#Text that starts with a dash]] {level: unit}
+it('reads text that starts with a dash as text in every MCP tool, never as an option', async () => {
+  const dir = project();
+  const server = createTgMcpServer(dir, { cwd: dir, out: () => undefined, err: () => undefined, env: {}, interactive: false });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 't', version: '0' });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const calls: Record<string, Record<string, unknown>> = {
+    tg_locate: { query: '--nope' },
+    tg_section: { query: '--nope' },
+    tg_refs: { query: '--nope' },
+    tg_search: { query: '--nope token expiry' },
+    tg_expand: { text: '--nope [[auth#Login]]' },
+    tg_cypher: { query: '--nope' },
+    tg_trace: { capabilities: ['--nope'] },
+    tg_impact: { targets: ['--nope'] },
+    tg_context: { targets: ['--nope'] },
+    tg_record: { type: '--nope', title: 'T', summary: 'S.' },
+    tg_link: { section: '--nope', edgeType: 'refines', target: 'auth#Login' },
+  };
+  const texts: Record<string, string> = {};
+  for (const [name, args] of Object.entries(calls)) {
+    const r = (await client.callTool({ name, arguments: args })) as { content: { text: string }[] };
+    texts[name] = r.content[0]!.text;
+    expect(texts[name], name).not.toMatch(/unknown option/i);
+  }
+  expect(texts.tg_search).toContain('Tokens');
+  expect(texts.tg_expand).toContain('--nope [[');
 });
 
 // @tg: verifies:: [[tests/tg-agent#Bundled skills#Skills installed]] {since: "2026-10-04", level: unit}

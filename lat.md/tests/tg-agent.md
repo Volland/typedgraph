@@ -77,6 +77,10 @@ In a project that is a subfolder of a git repository the stop hook counts docs c
 
 With `--dir` a hook and the read guard work on that project, whatever the working folder is; a `--dir` without a project is a note for a hook and a block for the guard.
 
+### Prompt that starts with a dash
+
+A prompt that starts with `-`, `--watch` or `--help` has its `[[refs]]` expanded; no word of it is read as an option of `tg expand`.
+
 ### Unexpected argument
 
 A hook event followed by a word it does not declare is handled as without it and exits 0, where other commands exit 2.
@@ -96,6 +100,10 @@ The server lists its ten tools, `tg_ontology` and `tg_trace` among them, and `tg
 ### Input from a file
 
 `tg mcp` exits 0 when its input ends without the stream being closed, as a file or `/dev/null` does, instead of leaving an unsettled promise.
+
+### Text that starts with a dash
+
+Every tool that takes free text, a target, a type or a capability reads `--nope` as that text, so no tool answers with an unknown option.
 
 ## Bundled skills
 
