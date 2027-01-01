@@ -1,6 +1,7 @@
 ---
 // GitHub Pages shows this page at every address without a file.
 // @tg: implements:: [[openspec:website#Page for missing addresses]]
+import DocsSearch from '../layouts/DocsSearch.astro';
 import Site from '../layouts/Site.astro';
 
 /** The website as a graph; `label` is the distance from the node to its name. */
@@ -20,6 +21,7 @@ const missing = { x: 306, y: 200 };
         <img class="logo" src="/assets/logo.svg" alt="">
         <h1>This page is an <span>unresolved link</span>.</h1>
         <p>Error 404: there is no page at <span id="address">this address</span>. It may have moved, or the link has a typo.</p>
+        <DocsSearch up="/" />
         <div class="buttons">
           <a class="btn primary" href="/docs.html">Read the docs →</a>
           <a class="btn" href="/">Home page</a>
@@ -52,4 +54,5 @@ const missing = { x: 306, y: 200 };
       document.getElementById('address').replaceChildren(code);
     })();
   </script>
+  <script is:inline src="/assets/docs.js" slot="scripts"></script>
 </Site>
