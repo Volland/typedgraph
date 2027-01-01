@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { isSpecTarget, lookupSymbol, type Annotation, type FindMatch, type LatIndex, type Section } from '@typedgraph/core';
+import { isSessionTarget, isSpecTarget, lookupSymbol, type Annotation, type FindMatch, type LatIndex, type Section } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveAnnotationTarget } from '../intent.mjs';
@@ -86,6 +86,21 @@ function mention(lens: RoleLens | null, s: Section): string[] {
   const label = lens.label(s.id);
   return label === null ? [] : [`* ${label}`];
 }
+
+/** The id of the requirement, scenario or element of a spec file a link names, or null. */
+const specNodeId = (project: Project, target: string): string | null => specById(project, target)?.id ?? project.specIndex()?.element(target)?.id ?? null;
+
+/** As {@link mention}, for a requirement or scenario, or an element, which is given by its tag. */
+function mentionNode({ project, lens }: Reader, id: string): string[] {
+  if (lens && !lens.sees(id)) return lens.label(id) === null ? [] : [`* ${lens.label(id)}`];
+  const spec = specById(project, id);
+  const r = spec ? null : project.index().resolve(id);
+  const element = r?.kind === 'element' ? r.element : project.specIndex()?.element(id)?.element;
+  return [`* [[${id}]] — ${spec ? trunc(describeSpec(project, lens, spec).summary.replace(/\s+/g, ' ')) : `<${element?.tag}>`}`];
+}
+
+/** Whether `tg check` wants this link to lead somewhere: it reads the docs folder only, other notes may link attachments. */
+const mustResolve = (project: Project, file: string, target: string): boolean => file.startsWith(`${project.latDirName}/`) && !isSessionTarget(target);
 
 /** Sections other than `except` with a wiki link that `hit` accepts, in reading order; links in an element a role hides do not count. */
 function linkingSections({ project, lens }: Reader, hit: (target: string) => boolean, except?: string): Section[] {
@@ -200,7 +215,7 @@ function refsOfSection(index: LatIndex, s: Section) {
   return index.refs().filter((r) => r.fromSection === s.id);
 }
 
-// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:c20ff224ba28"}
+// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:19db6b754e2e"}
 export const section = command({
   name: 'section',
   summary: 'Show a section with its content, outgoing references and incoming references',
@@ -228,19 +243,21 @@ export const section = command({
     if ('hidden' in pick) return hiddenMatch(ctx, lens!, query, pick.hidden);
     if ('none' in pick) return noMatch(ctx, query, `No sections matching "${query}"`, pick.none);
     const s = pick.match.section;
-    const out: Section[] = [];
+    const out = new Set<string>();
     const outgoing: string[] = [];
     for (const r of refsOfSection(index, s)) {
       if (lens?.isCut(s.filePath, r.line)) continue;
       const res = index.resolve(r.target);
-      if (res.kind === 'section') {
-        if (!out.includes(res.section)) {
-          out.push(res.section);
-          outgoing.push(...mention(lens, res.section));
-        }
-      } else if (res.kind === 'code') {
+      const id = res.kind === 'section' || res.kind === 'element' ? res.id : isSpecTarget(r.target) ? specNodeId(project, r.target) : null;
+      if (out.has(id ?? r.target)) continue;
+      out.add(id ?? r.target);
+      if (id !== null) {
+        outgoing.push(...(res.kind === 'section' ? mention(lens, res.section) : mentionNode(reader, id)));
+      } else if (res.kind === 'code' && !project.checkSourceLink(res.file, res.symbol)) {
         const snip = snippetOf(project, res.file, res.symbol);
         outgoing.push(`* [[${r.target}]] (${snip?.range ?? res.file})`, ...redacted(lens, snip?.lines ?? [], res.file).map((l) => `  | ${l}`));
+      } else if (mustResolve(project, s.filePath, r.target)) {
+        outgoing.push(...redacted(lens, [`* [[${r.target}]] (${res.kind === 'ambiguous' ? 'ambiguous' : 'not found'})`], s.filePath));
       }
     }
     const mdLines = linkingSections(reader, (target) => {

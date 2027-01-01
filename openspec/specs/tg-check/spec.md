@@ -6,7 +6,7 @@ Defines the read and validate commands and the rule that `tg check` agrees with 
 ## Requirements
 
 ### Requirement: Locate and section
-The system SHALL find sections by id or fuzzy name with `tg locate` and print a section with its content, outgoing and incoming references with `tg section`, whose `--json` SHALL hold the section's text as `text`.
+The system SHALL find sections by id or fuzzy name with `tg locate` and print a section with its content, outgoing and incoming references with `tg section`, whose `--json` SHALL hold the section's text as `text`. The outgoing references SHALL cover links to sections, requirements, scenarios, elements and code, and links that lead nowhere, marked as such.
 
 #### Scenario: Fuzzy locate
 - **WHEN** `tg locate "Edge Syntax"` runs and a section has that title
@@ -19,6 +19,10 @@ The system SHALL find sections by id or fuzzy name with `tg locate` and print a 
 #### Scenario: Incoming references
 - **WHEN** `tg section "graph-model#Nodes"` runs and another section links to it
 - **THEN** the output lists that section under incoming references
+
+#### Scenario: Outgoing references
+- **WHEN** `tg section` prints a section that links to `[[openspec:auth#Login]]` and to `[[notes#Gone]]`, which does not exist
+- **THEN** the section's references list the requirement by its id, and `[[notes#Gone]]` as not found
 
 #### Scenario: Text in the JSON
 - **WHEN** `tg section "login#Checks token" --json` runs

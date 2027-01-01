@@ -215,6 +215,10 @@ describe('commands behind a role', () => {
     const hidden = (await closed.call('tg_expand', { text: `see [[${login}]]` })).text;
     expect(hidden).toContain(`see ${marker}`);
     expect(hidden).not.toContain('spec.md');
+    // The section that links to it lists the marker.
+    const linking = (await closed.call('tg_section', { query: LIMIT })).text;
+    expect(linking.slice(linking.indexOf('## This section references:'))).toContain(`* ${marker}\n`);
+    expect(linking).not.toContain(login);
   });
 
   // @lat: [[tests/tg-roles#Role results#Link in a hidden element]]
