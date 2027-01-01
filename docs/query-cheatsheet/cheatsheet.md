@@ -112,7 +112,7 @@ Written as `-distrusts:: [[Mallory]] {since: 2021, id: d-1}`:
 
 ## `tg cypher` graph (code projects) {#tg .full-width}
 
-`tg cypher` and the `tg_cypher` MCP tool query a graph of `lat.md/` sections, spec requirements and, with `--code annotated|all`, source code. Every node also has `path` (its id) and `title`, plus `type`.
+`tg cypher` and the `tg_cypher` MCP tool query a graph of `lat.md/` sections, spec requirements and, with `--code annotated|all`, source code. Every node also has `path` (its id; for a `CodeSymbol`, its file) and `title`, plus `type`.
 
 | Label | Properties | Id looks like | Notes |
 | --- | --- | --- | --- |

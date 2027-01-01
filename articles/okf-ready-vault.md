@@ -207,7 +207,7 @@ The export keeps these fields when you write them and never makes them up. A vau
 - Notes an agent will read have a one-sentence `description`.
 - No note is called `index.md` or `log.md`.
 - Typed edges stay typed. Write them with wikilinks or markdown links.
-- Run `tg export ./bundle --format okf` and read the change report.
+- Run `tg export ../bundle --format okf` and read the change report.
 - Run `tg okf check ./bundle` in CI.
 - Add `verified` by hand where trust matters.
 

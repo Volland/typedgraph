@@ -207,7 +207,7 @@ If you build one for the gallery or for your team, these are the habits that kep
 The fifth ontology exists because of a format, not a domain. The Open Knowledge Format is a folder of Markdown concepts that an agent can read without an SDK, and a conformant bundle needs a `type` on every concept and benefits from a `title`, `description`, `resource` and `tags`. The OKF ontology bakes those keys into every type and makes `description` required, so a vault that follows it exports cleanly:
 
 ```
-tg export bundle --format okf
+tg export ../bundle --format okf
 tg okf check bundle
 ```
 

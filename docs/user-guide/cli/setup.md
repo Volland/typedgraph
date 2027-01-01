@@ -25,9 +25,9 @@ tg upgrade
 tg migrate
 ```
 
-Without `--dry-run` it writes at once. The agent setup changes as with `tg init --migrate`. Docs files get a type by their path or SHALL content. A plain link becomes a typed edge line when its sentence names a relation; the candidates come from the ontology in `Types/`. Edges get the properties their type declares: `since` from git, `strength` from MUST or should, `level` from test paths. `@lat:` comments become `@tg: implements::` or `verifies::`.
+Without `--dry-run` it writes at once. The agent setup changes as with `tg init --migrate`, for the agents it detects, or Claude Code when it finds none. Docs files get a type by their path or SHALL content. A plain link becomes a typed edge line when its sentence names a relation; the candidates come from the ontology in the schema folder (`Types/`), or from the bundled code ontology when the project has none. Edges get the properties their type declares: `since` from git, `strength` from MUST or should, `level` from test paths. `@lat:` comments become `@tg: implements::` or `verifies::`.
 
-It lists every link left plain with its sentence and candidates; the `tg-migrate` skill resolves those.
+It lists the first 20 links it left plain, with the reason and the candidates; `tg migrate --dry-run --json` lists all of them with their sentences. The `tg-migrate` skill resolves those.
 
 ## tg export
 
@@ -43,12 +43,21 @@ tg export
 tg import
 ```
 
-It never changes the source.
+Importing never changes the source. With `--mount` the folder is a symlink, so later edits do change it.
 
 ## tg completion
 
 ```tg-help
 tg completion
+```
+
+Load the script your shell needs, and save a saved one again after upgrading tg:
+
+```bash
+eval "$(tg completion bash)"                                     # in ~/.bashrc
+source <(tg completion zsh)                                      # in ~/.zshrc, after compinit
+tg completion fish > ~/.config/fish/completions/tg.fish          # once
+tg completion powershell | Out-String | Invoke-Expression        # in $PROFILE
 ```
 
 ### tg completion bash
@@ -87,5 +96,12 @@ tg completion sections
 tg gen
 ```
 
-Some targets are `agents.md`, `claude.md`, `cursor-rules.md`, `skill.md` and `graph-skill.md`.
+Use it to see what `tg init` would write, to compare your copy after an update, or to add a file that `tg init` leaves out, such as the team ontology. Run `tg gen` alone for the list of targets.
+
+```bash
+tg gen ontology.md | diff lat.md/code-ontology.md -
+tg gen team-types.md > Types/team-types.md
+```
+
+For the agent instructions use `tg init`: `tg gen claude.md` prints them without the markers that later runs look for.
 

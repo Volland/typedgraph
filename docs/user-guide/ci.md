@@ -17,7 +17,7 @@ A GitHub Actions job that fails on schema errors and shows every finding as a co
 - run: npx -y @typedgraph/cli validate --strict   # or drop --strict to fail on errors only
 ```
 
-For a pre-commit hook, `tg validate --schema-only` checks only the schema notes and is fast on any vault size.
+For a pre-commit hook, `tg validate --schema-only` checks only the schema notes; it still reads every note, so it takes longer on a large vault.
 
 ## GitHub Action
 
