@@ -49,3 +49,4 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 - [x] 8.2 Search in parts, by kind and by words for several kinds, and a button that empties it; tests for Explorer search
 - [x] 8.3 Overview figures, filters and their hints, and scenarios by test; browser tests for Overview page, Requirement list and Requirement page
 - [x] 8.4 Buttons that copy code and paths, and the explanation of live files; browser tests for Copy text and Live files
+- [x] 8.5 Sizes, colors and spacing of the pages as in the mockup, and an icon that shows the whole file; browser test for Source view

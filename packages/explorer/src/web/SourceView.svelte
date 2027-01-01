@@ -23,18 +23,17 @@
   {const s = $derived(r.current.data)}
   {const path = $derived(`${s.file}:${s.line}`)}
   {const links = $derived(s.links.filter((l) => !from || (l.id !== from && !l.id.startsWith(`${from}#`))))}
-  <div class="pad">
+  <div class="pad about-source">
     {#if relation}<p class="muted">{relation}</p>{/if}
     <svelte:element this={page ? 'h1' : 'h2'} tabindex={page ? -1 : undefined}>{s.title}</svelte:element>
-    <p class="path"><code class="muted">{path}</code><Copy text={path} label="Copy path" /></p>
-    {#if s.more || whole}<div class="buttons"><button type="button" class="button" onclick={() => (wholeOf = whole ? null : place)}>{whole ? 'Show less' : 'Show whole file'}</button></div>{/if}
+    <p class="path"><code class="muted">{path}</code><Copy text={path} label="Copy path" />{#if s.more || whole}{const turn = $derived(whole ? 'Show only this part' : 'Show whole file')}<button type="button" class="copy-after" title={turn} aria-label={turn} onclick={() => (wholeOf = whole ? null : place)}><Icon of={{ icon: whole ? 'eye-off' : 'eye', label: '' }} quiet /></button>{/if}</p>
   </div>
   <Lines lines={s.lines} marked={(l) => s.marked.includes(l)} label={`Source of ${s.file}`} prose={s.prose} scrollTo={`${place} ${whole}`} />
   {#if links.length}
     <div class="pad">
       <h3>{whole ? 'Linked from this file' : 'Also linked from here'}</h3>
-      <ul class="links">
-        {#each links as l (l.id)}<li class="entry"><span class="muted relation">{l.type}</span><Icon of={l.kind === 'section' ? sectionIcon(l.types) : typeIcon(l.kind === 'scenario' ? 'Scenario' : 'Requirement')} /><a href={HREF[l.kind](l.id)}>{l.title}</a><span class="muted">{l.context}</span></li>{/each}
+      <ul class="pairs">
+        {#each links as l (l.id)}<li><span class="muted">{l.type}</span><div><Icon of={l.kind === 'section' ? sectionIcon(l.types) : typeIcon(l.kind === 'scenario' ? 'Scenario' : 'Requirement')} /><a href={HREF[l.kind](l.id)}>{l.title}</a><span class="muted">{l.context}</span></div></li>{/each}
       </ul>
     </div>
   {/if}

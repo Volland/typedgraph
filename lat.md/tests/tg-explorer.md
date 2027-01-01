@@ -315,6 +315,10 @@ The buttons of a code block and of a source path copy the text and say so.
 
 Choosing the code shows it beside the requirement, colored and marked, and leads to the other requirement it implements.
 
+### Whole file
+
+The eye after the path shows every line of a long file, and then only the part again.
+
 ### Switch to Markdown
 
 The switch shows the file in a box that starts at the marked requirement while the page stays, survives a reload, and its links open pages.

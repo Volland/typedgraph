@@ -263,7 +263,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await page.locator('.block').getByText('Copied').waitFor({ state: 'attached' });
     expect((await clipboard()).trim()).toBe('npx tg check\nnpx tg trace');
     await page.goto(new URL(`${CHECK}&src=src/auth.ts:3`, page.url()).href);
-    await page.locator('aside .path button').click();
+    await page.getByRole('button', { name: 'Copy path' }).click();
     await expect.poll(clipboard).toMatch(/^src\/auth\.ts/);
   });
 
@@ -278,10 +278,23 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     expect(await side.locator('.marked .no').allInnerTexts()).toContain('3');
     expect(await side.locator('.lines').innerText()).toContain('// <b>minutes</b>');
     expect(await side.locator('.hljs-keyword').count()).toBeGreaterThan(0);
-    expect(await side.locator('.links a').allInnerTexts()).toEqual(expect.arrayContaining(['Refusals logged', 'Sessions']));
+    expect(await side.locator('.pairs a').allInnerTexts()).toEqual(expect.arrayContaining(['Refusals logged', 'Sessions']));
     await heading(page, 'Check token');
     await side.getByRole('link', { name: 'Refusals logged' }).click();
     await heading(page, 'Refusals logged');
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Source view#Whole file]]
+  // @lat: [[tests/tg-explorer#Pages#Whole file]]
+  it('shows the whole file and only the part again', async () => {
+    const url = await site(makeProject({ 'src/long.ts': `${'// filler\n'.repeat(200)}// ${TG} implements:: [[openspec:auth#Log out]]\nexport function out() {}\n` }));
+    const page = await openPage(`${url}${LOG_OUT}&src=src/long.ts:201`);
+    const side = page.getByRole('complementary');
+    await side.getByRole('button', { name: 'Show whole file' }).click();
+    await expect.poll(() => side.locator('.line').count()).toBeGreaterThan(200);
+    await side.getByRole('button', { name: 'Show only this part' }).click();
+    await expect.poll(() => side.locator('.line').count()).toBeLessThan(60);
+    await side.getByRole('button', { name: 'Show whole file' }).waitFor();
   });
 
   // @tg: verifies:: [[openspec:explorer#Markdown view#Switch to Markdown]]

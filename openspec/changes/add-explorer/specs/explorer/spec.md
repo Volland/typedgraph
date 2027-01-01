@@ -161,11 +161,15 @@ A requirement's page SHALL list the docs sections that link to it, sections impl
 - **THEN** the page lists the file as explaining the whole capability
 
 ### Requirement: Source view
-Choosing a code, test or docs link on a requirement's page SHALL show the source beside the requirement, at the linked line and with it marked, together with the other requirements and sections linked from the same place.
+Choosing a code, test or docs link on a requirement's page SHALL show the source beside the requirement, at the linked line and with it marked, together with the other requirements and sections linked from the same place. Where only a part of the file is shown, a button SHALL show the whole file and lead back to the part.
 
 #### Scenario: Code beside the requirement
 - **WHEN** the reader chooses an implementing function that also implements a second requirement
 - **THEN** its source is shown with the annotation's line marked, and the second requirement is a link
+
+#### Scenario: Whole file
+- **WHEN** the reader chooses "Show whole file" beside the path of a source shown in part
+- **THEN** all lines of the file are shown, and the same button shows only the part again
 
 ### Requirement: Colored code
 Source SHALL be shown with its syntax colored for the languages `tg` scans, and as plain text when the language is not known.

@@ -10,5 +10,5 @@
 </script>
 
 <li class="entry" {@attach (li) => quoted(li, quote.length ? quote : undefined)}>
-  <Icon of={sectionIcon(s.types)} /><a href={docHref(s.id)}>{s.title}</a><span class="muted">{s.file}</span>{#each how as h}<span class="how">{h}</span>{/each}
+  <Icon of={sectionIcon(s.types)} /><a href={docHref(s.id)}>{s.title}</a><code class="muted">{s.file}</code>{#each how as h}<span class="how">{h}</span>{/each}
 </li>
