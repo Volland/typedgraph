@@ -136,13 +136,17 @@ A command summary that would run past 80 columns in the main help wraps at word 
 
 The summary below the usage lines of `tg help <command>` wraps at `LINE_WIDTH` at word boundaries, each line starting in the first column.
 
+### Command description
+
+A command's description prints as a wrapped paragraph between its summary and the first section, a main command's wins over its parent's, and command lists leave it out.
+
 ### Command help layout
 
 `commandHelpText` aligns the command's options and the global options in one column, and leaves out the `Options:` section for a command without options.
 
 ### Option labels
 
-Aliases share a label with short names first; a string or choice option shows its `placeholderRaw` bare, else `<placeholder>`, else `choice|choice` bare, else its default bare, else `<value>`, plus `[,...]` with a separator; a bool shows none.
+Aliases share a label with short names first; a string, int or choice option shows its `placeholderRaw` bare, else `<placeholder>`, else `choice|choice` bare, else its default bare, else `<value>`, plus `[,...]` with a separator; a bool shows none.
 
 An option without a description is printed as its label alone.
 
