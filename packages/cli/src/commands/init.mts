@@ -223,12 +223,29 @@ const INDEX_ONTOLOGY = `
 - [[code-ontology]] — shared vocabulary of intent types and typed edges between intent and code
 `;
 
-function readJson(path: string): Record<string, unknown> {
+/** A JSON object from a file that other tools write too: empty for a missing or blank file, null for one that cannot be read as an object. */
+function readJson(path: string): Record<string, unknown> | null {
+  if (!existsSync(path)) return {};
+  const text = read(path);
+  if (text?.trim() === '') return {};
   try {
-    return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+    const v = JSON.parse(text ?? '') as unknown;
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
   } catch {
-    return {};
+    return null;
   }
+}
+
+/**
+ * Plan an edit of a JSON file the user and other tools share with tg, such as `.claude/settings.json`. A file that is
+ * not a JSON object (a comment or a trailing comma is enough) is left alone with a note: writing it back would lose
+ * everything in it.
+ */
+// @tg: implements:: [[openspec:tg-agent-integration#Unreadable settings files kept]]
+export function planJson(root: string, rel: string, edit: (json: Record<string, unknown>) => Record<string, unknown>, add: (rel: string, after: string) => void, notes: string[]): void {
+  const json = readJson(join(root, rel));
+  if (json === null) notes.push(`${rel} is not a JSON object (comments and trailing commas are not valid JSON); it was not changed. Fix it, then run this command again.`);
+  else add(rel, `${JSON.stringify(edit(json), null, 2)}\n`);
 }
 
 function read(path: string): string | null {
@@ -283,12 +300,14 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   }
   const sessionsOn = readConfig(root).config.sessions?.enabled === true;
   if (parts.has('hooks') && ids.has('claude')) {
-    const settings = withHooks(readJson(join(root, '.claude/settings.json')), migrate);
-    add('.claude/settings.json', `${JSON.stringify(sessionsOn ? withSessionHooks(settings, 'claude', true) : settings, null, 2)}\n`);
-    add('.mcp.json', `${JSON.stringify(withMcp(readJson(join(root, '.mcp.json')), migrate, teamAgent(root, docs, schemaFolder)), null, 2)}\n`);
+    planJson(root, '.claude/settings.json', (json) => {
+      const settings = withHooks(json, migrate);
+      return sessionsOn ? withSessionHooks(settings, 'claude', true) : settings;
+    }, add, notes);
+    planJson(root, '.mcp.json', (json) => withMcp(json, migrate, teamAgent(root, docs, schemaFolder)), add, notes);
   }
   if (parts.has('hooks') && ids.has('codex') && sessionsOn) {
-    add('.codex/hooks.json', `${JSON.stringify(withSessionHooks(readJson(join(root, '.codex/hooks.json')), 'codex', true), null, 2)}\n`);
+    planJson(root, '.codex/hooks.json', (json) => withSessionHooks(json, 'codex', true), add, notes);
   }
   if (parts.has('skills')) {
     for (const dir of skillDirs) for (const [name, skill] of Object.entries(SKILLS)) add(`${dir}/${name}/SKILL.md`, text(skill));
