@@ -69,6 +69,10 @@ Outside a project, or with unreadable input, a hook exits 0 and never blocks the
 
 With `--dir` a hook and the read guard work on that project, whatever the working folder is; a `--dir` without a project is a note for a hook and a block for the guard.
 
+### Prompt that starts with a dash
+
+A prompt that starts with `-`, `--watch` or `--help` has its `[[refs]]` expanded; no word of it is read as an option of `tg expand`.
+
 ### Unexpected argument
 
 A hook event followed by a word it does not declare is handled as without it and exits 0, where other commands exit 2.
@@ -84,6 +88,10 @@ The stdio server wraps the CLI.
 ### Cypher over docs and code
 
 The server lists its ten tools, `tg_ontology` and `tg_trace` among them, and `tg_cypher` returns the same `_type`-tagged result contract as the sidecar for a query over `Section` nodes.
+
+### Text that starts with a dash
+
+Every tool that takes free text, a target, a type or a capability reads `--nope` as that text, so no tool answers with an unknown option.
 
 ## Bundled skills
 

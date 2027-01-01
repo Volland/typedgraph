@@ -57,6 +57,10 @@ The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 eve
 - **WHEN** `tg hook claude Stop --dir ../app` runs outside `../app`, whose `tg check` fails
 - **THEN** the hook asks to fix the errors of `../app`; when `../app` holds no project, it prints a note and exits 0
 
+#### Scenario: Prompt that starts with a dash
+- **WHEN** a prompt such as `--watch is broken, see [[auth#Login]]` arrives
+- **THEN** its `[[refs]]` are expanded like those of any other prompt, and no word of it is read as an option
+
 #### Scenario: Unexpected argument
 - **WHEN** a hook command line carries an extra word, such as `tg hook claude Stop x`
 - **THEN** the hook handles the event as without it and exits 0
@@ -66,11 +70,15 @@ The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 eve
 - **THEN** `.cursor/rules/tg.mdc` and the tg skills under `.cursor/skills/` are written and no Cursor hook configuration is created
 
 ### Requirement: MCP server
-The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges` over stdio MCP with `tg mcp`. Each SHALL share its implementation with the CLI command of the same name and be marked read-only unless it writes files. The server SHALL report the server name `tg` and the installed CLI version. Tools added by other capabilities, such as `tg_trace`, SHALL follow the same `tg_` naming. Tools that read the session cache (`tg_sessions_search`, `tg_sessions_show` and `tg_harvest`) SHALL be listed only when sessions are enabled.
+The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges` over stdio MCP with `tg mcp`. Each SHALL share its implementation with the CLI command of the same name and be marked read-only unless it writes files. Text an agent passes to a tool SHALL never be read as an option of that command. The server SHALL report the server name `tg` and the installed CLI version. Tools added by other capabilities, such as `tg_trace`, SHALL follow the same `tg_` naming. Tools that read the session cache (`tg_sessions_search`, `tg_sessions_show` and `tg_harvest`) SHALL be listed only when sessions are enabled.
 
 #### Scenario: Cypher over docs and code
 - **WHEN** an agent calls `tg_cypher` with a query over `Section` and `CodeSymbol` nodes
 - **THEN** it receives the same `_type`-tagged result contract as the sidecar
+
+#### Scenario: Text that starts with a dash
+- **WHEN** an agent calls `tg_search` with the query `--json output` or `tg_expand` with `--force and [[auth#Login]]`
+- **THEN** the words are searched for and the reference is expanded, as for any other text
 
 #### Scenario: Tool names
 - **WHEN** an MCP client lists the tools of `tg mcp`
