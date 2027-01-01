@@ -129,10 +129,12 @@ describe('HTML report', () => {
 
   // @tg: verifies:: [[tests/tg-trace#HTML report#Refused options]] {level: unit}
   // @lat: [[tests/tg-trace#HTML report#Refused options]]
+  // @tg: verifies:: [[openspec:tg-trace#HTML report#Ref without a repository]]
   it.each([
     [['--html', 'out', '--repo-url', 'javascript:alert(1)'], '--repo-url must be'],
     [['--html', 'out', '--repo-url', 'https://user:pw@github.com/o/r'], '--repo-url must be'],
     [['--html', 'out', '--repo-url', 'https://github.com/o/r', '--ref', '../../x'], '--ref must be'],
+    [['--html', 'out', '--ref', 'abc123'], '--ref needs --repo-url'],
     [['--html', 'out', '--json'], 'leave out --json'],
     [['--html', 'out', '--gaps'], 'leave out --gaps'],
     [['--title', 'x'], '--title needs --html'],

@@ -18,11 +18,11 @@ function gaps(r: RequirementTrace): string[] {
   return out;
 }
 
-// @tg: implements:: [[cli#Requirement trace]] {since: "2026-10-08", reviewed: "fp:ebc5f9d43cd1"}
+// @tg: implements:: [[cli#Requirement trace]] {since: "2026-10-08", reviewed: "fp:3359e5179b53"}
 // @lat: [[cli#Requirement trace]]
-// @tg: implements:: [[openspec:tg-trace#Trace command]] {reviewed: "fp:ebc5f9d43cd1"}
-// @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]] {reviewed: "fp:ebc5f9d43cd1"}
-// @tg: implements:: [[openspec:tg-trace#Colored trace output]] {reviewed: "fp:ebc5f9d43cd1"}
+// @tg: implements:: [[openspec:tg-trace#Trace command]] {reviewed: "fp:3359e5179b53"}
+// @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]] {reviewed: "fp:3359e5179b53"}
+// @tg: implements:: [[openspec:tg-trace#Colored trace output]] {reviewed: "fp:3359e5179b53"}
 export const trace = command({
   name: 'trace',
   group: TRACEABILITY_GROUP,
@@ -47,6 +47,10 @@ export const trace = command({
     const forHtml = (['repo-url', 'ref', 'title'] as const).filter((f) => flags.get(f) !== undefined);
     if (html === undefined && forHtml.length) {
       ctx.err(`--${forHtml[0]} needs --html <dir>\n`);
+      return EXIT_ERROR;
+    }
+    if (flags.get('ref') !== undefined && flags.get('repo-url') === undefined) {
+      ctx.err('--ref needs --repo-url <url>: it names the commit in the links to that repository\n');
       return EXIT_ERROR;
     }
     if (html !== undefined && (ctx.json || flags.get('gaps'))) {
