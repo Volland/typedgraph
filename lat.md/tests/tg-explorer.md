@@ -299,17 +299,25 @@ Resting on the link of a section that links here shows the text around that link
 
 Links to a section, a word, a capability, a requirement and a change show what they lead to without covering the link; the preview can be pointed at, Esc closes it, and the top bar has none.
 
+### Entry of the right pane
+
+Resting beside the link of an entry underlines the link and shows its preview without covering the entry, and a click there opens the link's target; the same holds for the links below a source.
+
 ### Only untested scenarios
 
 The two counts beside the scenarios show only those with or without a test until the filter is cleared, and say so when there are none.
 
 ### Part of the bar
 
-Resting on a figure lists its requirements without moving the page, choosing it keeps the list, and clearing it brings the capabilities back.
+Choosing a figure keeps its requirements listed without moving the page, and clearing it brings the capabilities back.
+
+### Only rested on
+
+Resting on a figure lists its requirements with a hint that a click keeps them; leaving it brings the capabilities back.
 
 ### Copied from the page
 
-The buttons of a code block and of a source path copy the text and say so.
+The buttons of a code block and of a source path copy the text and say so; the one of a block appears with the pointer on the block and changes its look under it.
 
 ### Code beside the requirement
 

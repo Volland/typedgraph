@@ -93,7 +93,7 @@ An element gets a box when the project's types declare its tag or it has an `id`
 
 ## Icons by type
 
-Each type of section and kind of symbol has one icon, before its name in lists and under page titles. The icon carries the name as its label unless that stands beside it, so color and shape are never the only sign.
+Each type of section has one icon, and all kinds of code symbols share one, before the name in lists and under page titles. The icon carries the name as its label unless that stands beside it, so color and shape are never the only sign.
 
 - motivated_by:: [[explorer#Project text never runs]] {weight: secondary, note: "the policy forbids inline styles, so a page holds each drawing once and refers to it"}
 
@@ -115,7 +115,7 @@ Resting on a link shows what it leads to. The preview is made in the browser fro
 - motivated_by:: [[explorer#One set of answers]] {weight: primary, note: "one more kind of answer would have to be written and compared twice"}
 - motivated_by:: [[explorer#Project text never runs]] {weight: secondary, note: "only the words of rendered text are taken, never its HTML"}
 
-[[packages/explorer/src/web/preview.ts#previewOf]] tells from the address what a link leads to. One box in `LinkPop.svelte` serves every link of the page. The pointer has to rest for half a second, so that moving over a list shows nothing; the keyboard shows it at once. A link in the left list has its box to the right and one in the right pane to the left, so that no other link is covered. The preview of a pending change names its requirements, as `tg` does not read `proposal.md`, see [[explorer#Only files tg reads]].
+[[packages/explorer/src/web/preview.ts#previewOf]] tells from the address what a link leads to. One box in `LinkPop.svelte` serves every link of the page. The pointer has to rest for half a second, so that moving over a list shows nothing; the keyboard shows it at once. A link in the left list has its box to the right and one in the right pane to the left, so that no other link is covered. An entry of the right pane counts as its link over its whole area: the link's `::after` is stretched over the entry, so the browser itself treats hovering, clicking and opening in a new tab as on the link, at the price that the entry's text cannot be selected. The preview of a pending change names its requirements, as `tg` does not read `proposal.md`, see [[explorer#Only files tg reads]].
 
 ## Tooltips from labels
 

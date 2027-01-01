@@ -182,6 +182,31 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await quote.waitFor();
   });
 
+  // @tg: verifies:: [[openspec:explorer#Entries of the right pane#Beside the link]]
+  // @lat: [[tests/tg-explorer#Pages#Entry of the right pane]]
+  it('treats a whole entry of the right pane as its link', async () => {
+    const page = await openPage(`${base}/docs?id=lat.md/auth%23Auth%23Audit`);
+    const side = page.getByRole('complementary');
+    const pop = page.locator('#link-pop');
+    const beside = async (entry: Locator): Promise<void> => {
+      const link = entry.getByRole('link');
+      const box = (await entry.boundingBox())!;
+      const [x, y] = [box.x + box.width - 4, box.y + box.height - 4];
+      await page.mouse.move(x, y);
+      await pop.waitFor();
+      expect(await link.evaluate((a) => getComputedStyle(a).textDecorationLine)).toBe('underline');
+      const p = (await pop.boundingBox())!;
+      expect(p.x + p.width <= box.x || p.y >= box.y + box.height || p.y + p.height <= box.y).toBe(true);
+      const to = new URL((await link.getAttribute('href'))!, page.url()).href;
+      await page.mouse.click(x, y);
+      await page.waitForURL(to);
+    };
+    await beside(side.locator('.entry').filter({ hasText: 'Motivated by this section' }));
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await page.goto(`${base}${CHECK}&src=src/auth.ts:3`);
+    await beside(side.locator('.pairs li').first());
+  });
+
   // @tg: verifies:: [[openspec:explorer#Link previews#Resting on a link]]
   // @lat: [[tests/tg-explorer#Pages#Resting on a link]]
   it('shows what a link leads to, beside it', async () => {
@@ -232,7 +257,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await none.getByText('No scenario has a test yet.').waitFor();
   });
 
-  // @tg: verifies:: [[openspec:explorer#Overview page#Part of the bar]]
+  // @tg: verifies:: [[openspec:explorer#Requirements behind a figure#Part of the bar]]
   // @lat: [[tests/tg-explorer#Pages#Part of the bar]]
   it('lists the requirements behind a part of the bar', async () => {
     const page = await openPage(base);
@@ -240,11 +265,6 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     const top = async (): Promise<number> => (await main.getByRole('heading', { name: 'Pending changes' }).boundingBox())!.y;
     const before = await top();
     const lacking = main.getByRole('button', { name: '1 lacking both' });
-    await lacking.hover();
-    await main.getByRole('heading', { name: 'Requirements lacking both' }).waitFor();
-    expect(await top()).toBe(before);
-    await page.mouse.move(700, 880);
-    await main.getByRole('heading', { name: 'Capabilities with the most gaps' }).waitFor();
     await lacking.click();
     await page.mouse.move(700, 880);
     await page.waitForTimeout(200);
@@ -255,13 +275,36 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await main.getByRole('heading', { name: 'Capabilities with the most gaps' }).waitFor();
   });
 
+  // @tg: verifies:: [[openspec:explorer#Requirements behind a figure#Only rested on]]
+  // @lat: [[tests/tg-explorer#Pages#Only rested on]]
+  it('lists the requirements behind a figure while the pointer is on it', async () => {
+    const page = await openPage(base);
+    const main = page.getByRole('main');
+    const top = async (): Promise<number> => (await main.getByRole('heading', { name: 'Pending changes' }).boundingBox())!.y;
+    const before = await top();
+    await main.getByRole('button', { name: '1 lacking both' }).hover();
+    await main.getByRole('heading', { name: 'Requirements lacking both' }).waitFor();
+    await main.getByText('Click to set filter').waitFor();
+    expect(await top()).toBe(before);
+    await page.mouse.move(700, 880);
+    await main.getByRole('heading', { name: 'Capabilities with the most gaps' }).waitFor();
+  });
+
   // @tg: verifies:: [[openspec:explorer#Copy text#Copied from the page]]
   // @lat: [[tests/tg-explorer#Pages#Copied from the page]]
   it('copies a code block and a path', async () => {
     const root = makeProject({ 'lat.md/how.md': '# How\n\nRun this.\n\n```bash\nnpx tg check\nnpx tg trace\n```\n' });
     const page = await openPage(`${await site(root)}/docs?id=lat.md/how%23How`, { permissions: ['clipboard-read', 'clipboard-write'] });
     const clipboard = (): Promise<string> => page.evaluate(() => navigator.clipboard.readText());
-    await page.locator('.block button').click();
+    const button = page.locator('.block button');
+    const look = (): Promise<string> => button.evaluate((b) => getComputedStyle(b).backgroundColor);
+    expect(await button.evaluate((b) => getComputedStyle(b).opacity)).toBe('0');
+    await page.locator('.block pre').hover({ position: { x: 5, y: 5 } });
+    await expect.poll(() => button.evaluate((b) => getComputedStyle(b).opacity)).toBe('1');
+    const before = await look();
+    await button.hover();
+    expect(await look()).not.toBe(before);
+    await button.click();
     await page.locator('.block').getByText('Copied').waitFor({ state: 'attached' });
     expect((await clipboard()).trim()).toBe('npx tg check\nnpx tg trace');
     await page.goto(new URL(`${CHECK}&src=src/auth.ts:3`, page.url()).href);

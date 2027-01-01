@@ -87,18 +87,25 @@ Pages SHALL show HTML in specs, docs and code as text, SHALL NOT run script from
 - **THEN** the page shows the element as text and the link leads nowhere
 
 ### Requirement: Overview page
-The overview SHALL show how many active requirements have linked code and a test for every scenario, those that lack one or both, the capabilities ordered by gaps, and each pending change with its requirement count. Pending requirements SHALL NOT count in the totals. The requirements behind each of these figures SHALL be listed on demand.
+The overview SHALL show how many active requirements have linked code and a test for every scenario, those that lack one or both, the capabilities ordered by gaps, and each pending change with its requirement count. Pending requirements SHALL NOT count in the totals.
 
 #### Scenario: Same figures as tg trace
 - **WHEN** the project has active and pending requirements, some with gaps
 - **THEN** the totals and the figures per capability equal those computed from `tg trace --json` for active OpenSpec requirements
 
+### Requirement: Requirements behind a figure
+Resting on a figure of the overview that counts requirements by what they have or lack, or on its part of the bar, SHALL list the requirements behind it until the pointer leaves, with the hint "Click to set filter"; choosing it SHALL keep the list until "Clear filter" or another figure is chosen.
+
 #### Scenario: Part of the bar
 - **WHEN** the reader chooses "58 lacking both", or the part of the bar that stands for it
 - **THEN** the page lists these 58 requirements with their capability, code and tests in place of the capabilities, until the filter is cleared
 
+#### Scenario: Only rested on
+- **WHEN** the reader rests on "58 lacking both" and moves on without choosing it
+- **THEN** the 58 requirements are listed with a hint that a click keeps them, and afterwards the capabilities are back
+
 ### Requirement: Requirement list
-The requirements view SHALL list OpenSpec requirements by capability, each marked by shape as well as color as complete or with a gap, with filters for all, gaps and pending. Each capability SHALL show a count and say on demand what it counts, and each filter SHALL say on demand what it shows. Requirements of other spec frameworks SHALL be left out.
+The requirements view SHALL list OpenSpec requirements by capability, each marked by shape as well as color as complete or with a gap, with filters for all, gaps and pending. Each capability SHALL open and close, with an arrow that shows its state, and the one of the shown requirement SHALL be open. Each capability SHALL show a count and say on demand what it counts, and each filter SHALL say on demand what it shows. Requirements of other spec frameworks SHALL be left out.
 
 #### Scenario: Gaps filter
 - **WHEN** the reader chooses the gaps filter
@@ -117,7 +124,7 @@ The requirements view SHALL list OpenSpec requirements by capability, each marke
 - **THEN** the list holds no ADR
 
 ### Requirement: Requirement page
-A requirement's page SHALL show its rendered text, file and line, each scenario with the tests that verify it, tests that verify the requirement as a whole, the code that implements it, and its design intent. Its counts of code, tests and sections SHALL lead to these parts of the page, where the page has them. The reader SHALL be able to show only the scenarios with or without a test.
+A requirement's page SHALL show its rendered text, file and line, each scenario with the tests that verify it, tests that verify the requirement as a whole, the code that implements it, and its design intent. Its counts of code, tests and sections SHALL lead to these parts of the page, where the page has them. The reader SHALL be able to show only the scenarios with or without a test, and to show all again with "Clear filter".
 
 #### Scenario: Linked requirement
 - **WHEN** a requirement has an implementing function and one of its two scenarios has a test
@@ -176,14 +183,14 @@ Choosing a code, test or docs link on a requirement's page SHALL show the source
 - **THEN** all lines of the file are shown, and the same button shows only the part again
 
 ### Requirement: Colored code
-Source SHALL be shown with its syntax colored for the languages `tg` scans, and as plain text when the language is not known.
+Source SHALL be shown with its syntax colored for the languages `tg` scans, and as plain text when the language is not known. The annotation that a page offers to copy SHALL be colored too.
 
 #### Scenario: Comment across lines
 - **WHEN** a TypeScript file with a comment that spans three lines is shown
 - **THEN** each of the three lines is colored as a comment and the code around it is not
 
 ### Requirement: Markdown view
-The page of a requirement or section SHALL have a switch between the rendered page and the Markdown file it comes from. The file SHALL be lightly colored and numbered, and scroll in a box below the page's heading, starting at the shown part, which is marked. Links in it SHALL lead to the same pages as in the rendered page, and the address SHALL keep the choice.
+The page of a requirement or section SHALL have a switch between the rendered page and the Markdown file it comes from, with an icon for each that is named "Rendered" or "Markdown". The file SHALL be lightly colored and numbered, and scroll in a box below the page's heading, starting at the shown part, which is marked. Links in it SHALL lead to the same pages as in the rendered page, and the address SHALL keep the choice.
 
 #### Scenario: Switch to Markdown
 - **WHEN** the reader chooses Markdown on a requirement's page
@@ -216,18 +223,18 @@ The explorer SHALL show each section of the project's docs folder, rendered with
 - **THEN** the first is listed as motivated by it, with the properties of the edge, and the second as mentioning it
 
 #### Scenario: Text around a link
-- **WHEN** the reader rests the pointer on a section that links here, or moves to it with the keyboard
+- **WHEN** the reader rests the pointer anywhere on the entry of a section that links here, or moves to its link with the keyboard
 - **THEN** the sentence that holds the link is shown, or for an edge the section's first sentence and the edge in words, with the link's name marked
 
 ### Requirement: Icons by kind
-The explorer SHALL show an icon for the type of a docs section, requirement, capability or change and for the kind of a code symbol, test or file wherever it lists or titles one. The name of the type or kind SHALL stand beside the icon or be its label. Types that the project adds SHALL share one general icon.
+The explorer SHALL show an icon for the type of a docs section, requirement, capability or change and for the kind of a code symbol, test or file wherever it lists or titles one. The name of the type or kind SHALL stand beside the icon or be its label. All kinds of code symbols SHALL share one icon, and so SHALL the types that the project adds.
 
 #### Scenario: Kinds apart
 - **WHEN** a function, a decision and a section of a type of the project's own are listed
 - **THEN** each has another icon, labelled with "Function", "Decision" and the name of the own type
 
 ### Requirement: Typed parts of a section
-The explorer SHALL show an edge line as a row with its relation in words, its target as a link and its properties, and an element that the project's types declare, or that has an `id`, as a part of its own with its name in words. Options of a decision that were not chosen SHALL stand below the heading "Alternatives". Any other HTML SHALL stay text. A link to an element SHALL lead to it.
+The explorer SHALL show an edge line as a row with its relation in words, its target as a link and its properties, and an element that the project's types declare, or that has an `id`, as a part of its own with its name in words. Options of a decision that were not chosen SHALL stand below the heading "Alternatives". Any other HTML SHALL stay text. A link to an element SHALL lead to it, and an element with an `id` SHALL offer a link to itself.
 
 #### Scenario: Edges and options
 - **WHEN** a decision has two `motivated_by` edges and an `<option id="redis" outcome="rejected">`
@@ -238,7 +245,7 @@ The explorer SHALL show an edge line as a row with its relation in words, its ta
 - **THEN** the page of its section opens at that element, which is marked
 
 ### Requirement: Explorer search
-The explorer SHALL find requirements, scenarios, docs sections, files, symbols and tests by the words in their names, from every page and with the keyboard alone. Hits SHALL stand in the parts Design docs, Requirements, Code and Tests, each with the number found.
+The explorer SHALL find requirements, scenarios, docs sections, files, symbols and tests by the words in their names, from every page and with the keyboard alone. Hits SHALL stand in the parts Design docs, Requirements, Code and Tests, each with the number found; a part without hits SHALL be left out. The empty field SHALL show the key that leads to it, and a button that clears it in its place once something is typed.
 
 #### Scenario: Find by name
 - **WHEN** the reader presses `/`, types `trace comm` and presses Enter
@@ -253,14 +260,14 @@ The explorer SHALL find requirements, scenarios, docs sections, files, symbols a
 - **THEN** the field is empty and the keyboard is still in it
 
 ### Requirement: Search by kind
-A kind and a colon before the words SHALL limit the search to that kind, in full or shortened; `code:` SHALL stand for code files and symbols, `symbol:` for all symbols, `design:` for everything in Design docs and `file:` for every file, docs included.
+A kind and a colon before the words SHALL limit the search to that kind, in full or shortened; `code:` SHALL stand for code files and symbols, `symbol:` for all symbols, `design:` for everything in Design docs and `file:` for every file, docs included. A kind of exactly the given name SHALL win over these words, and these over kinds that only start with it.
 
 #### Scenario: Only one kind
 - **WHEN** the reader types `function: trace`, `func: trace` or `code: trace`
 - **THEN** the first two find only functions, and the third also classes, constants and code files
 
 ### Requirement: Link previews
-Resting on a link in the text, lists and panes of a page, or moving to it with the keyboard, SHALL show what it leads to beside it: its type and where it is, the start of its text, and its figures where it has some. The preview SHALL NOT cover the link, SHALL stay while the pointer is on it, and SHALL close with Esc.
+Resting on a link in the text, lists and panes of a page, or moving to it with the keyboard, SHALL show what it leads to beside it: its type and where it is, the start of its text, and its figures where it has some. It SHALL open and close after a brief wait for the pointer and at once for the keyboard. The preview SHALL NOT cover the link, SHALL open toward the middle of the page from a side pane that leaves room for it, SHALL stay while the pointer is on it, and SHALL close with Esc.
 
 #### Scenario: Resting on a link
 - **WHEN** the reader rests on a link to a requirement without code
@@ -269,6 +276,13 @@ Resting on a link in the text, lists and panes of a page, or moving to it with t
 #### Scenario: Code described
 - **WHEN** the reader rests on a link to a function that has a comment above it
 - **THEN** the kind of the declaration, its file and the start of the comment are shown
+
+### Requirement: Entries of the right pane
+Each entry in the lists of the right pane SHALL act as its link over its whole area: resting anywhere on it SHALL show the link as under the pointer together with its preview, and choosing it anywhere SHALL lead where the link leads.
+
+#### Scenario: Beside the link
+- **WHEN** the reader rests on the file name or the relation in an entry, and then clicks there
+- **THEN** the link is shown as under the pointer with its preview beside the entry, and its page opens
 
 ### Requirement: Tooltips
 A button, icon or handle that shows no text SHALL say what it is or does in a tooltip that points at it, when the pointer rests on it and at once when the keyboard reaches it. A link that leads to no page SHALL say so the same way. The words SHALL be those that screen readers get. A tooltip SHALL stay inside the window, take no clicks, and close with Esc, a press or scrolling. There SHALL be none on touch, for labels of whole areas, or where a link preview is shown.
@@ -286,14 +300,14 @@ A button, icon or handle that shows no text SHALL say what it is or does in a to
 - **THEN** the tooltip says that there is no page for it
 
 ### Requirement: Copy text
-A block of code in rendered text, and the path of the shown source, SHALL have a button that copies it and says that it did.
+A block of code in rendered text, and the path of the shown source, SHALL have a button that copies it and says that it did. The button of a block SHALL appear while the pointer is on the block or the keyboard is on the button, always on touch, and SHALL change its look under the pointer.
 
 #### Scenario: Copied from the page
 - **WHEN** the reader chooses the button of a code block
 - **THEN** the clipboard holds the block's text as written
 
 ### Requirement: Live files
-Open pages SHALL show changes to the project's docs, specs and code without a restart or a manual reload, SHALL say while they read changed files, SHALL explain on demand that no reload is needed and when something last changed, and SHALL keep the last good content and say so when the files cannot be read.
+Open pages SHALL show changes to the project's docs, specs and code without a restart or a manual reload, SHALL say with words and an icon whether they are up to date, reading changed files or not connected, SHALL explain on demand that no reload is needed and when something last changed, and SHALL keep the last good content and say so when the files cannot be read.
 
 #### Scenario: Annotation added
 - **WHEN** an `implements` annotation for a requirement without code is saved while its page is open
@@ -334,7 +348,7 @@ Where the panes stand side by side, the list and the right pane SHALL each have 
 - **THEN** it moves that way, and Enter brings back the default width
 
 ### Requirement: Small screens and assistive use
-The pages SHALL work from a width of 360 pixels, with the keyboard alone, and in light and dark color schemes. A scrollbar SHALL show the background of its area behind its thumb. On a phone, the links to the other pages SHALL stay in sight, and the search SHALL be a button that opens the field over the header.
+The pages SHALL work from a width of 360 pixels, with the keyboard alone, and in light and dark color schemes. Whatever can be chosen SHALL change its look under the pointer. A scrollbar SHALL show the background of its area behind its thumb. On a phone, the links to the other pages SHALL stay in sight, and the search SHALL be a button that opens the field over the header.
 
 #### Scenario: Phone width
 - **WHEN** a requirement with an open source view is shown at 390 pixels wide

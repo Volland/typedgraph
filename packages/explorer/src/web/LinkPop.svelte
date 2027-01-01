@@ -1,6 +1,7 @@
 <!-- What a link leads to, shown beside it after resting on it, and at once for the keyboard. One for all links of a page. -->
 <script lang="ts">
   // @tg: implements:: [[openspec:explorer#Link previews]]
+  // @tg: implements:: [[openspec:explorer#Entries of the right pane]]
   // @tg: implements:: [[explorer#Previews from the answers]]
   // @lat: [[explorer#Previews from the answers]]
   import { tick } from 'svelte';
@@ -32,18 +33,21 @@
     const rects = [...link.getClientRects()];
     // A link over two lines has a box for each: take the one under the pointer.
     const r = rects.find((b) => y !== null && y >= b.top && y <= b.bottom) ?? rects[0] ?? link.getBoundingClientRect();
+    // An entry of the right pane is all link, so the box must leave all of it free.
+    const entry = link.closest('.links .entry, .pairs li');
+    const row = entry?.getBoundingClientRect() ?? r;
     const middle = (r.top + r.bottom) / 2;
     const edge = pane?.getBoundingClientRect();
     const right = pane?.tagName === 'NAV';
     const before = link.previousElementSibling;
-    const start = (before?.matches('svg') ? before : link).getBoundingClientRect().left;
+    const start = (entry ?? (before?.matches('svg') ? before : link)).getBoundingClientRect().left;
     if (edge && (right ? innerWidth - edge.right > WIDTH + 30 : start > WIDTH + 30)) {
       const up = innerHeight - middle < 170;
       return { left: right ? edge.right + GAP : start - WIDTH - GAP - 4, top: up ? null : Math.max(MARGIN, middle - 22), bottom: up ? Math.max(MARGIN, innerHeight - middle - 22) : null, tip: 0, side: right ? 'right' : 'left', up };
     }
-    const up = innerHeight - r.bottom < 180 && r.top > 200;
+    const up = innerHeight - row.bottom < 180 && row.top > 200;
     const left = Math.max(MARGIN, Math.min(r.left - 12, innerWidth - Math.min(WIDTH, innerWidth - 2 * MARGIN) - MARGIN));
-    return { left, top: up ? null : r.bottom + GAP, bottom: up ? innerHeight - r.top + GAP : null, tip: Math.max(10, r.left + Math.min(r.width / 2, 24) - left - 5), side: 'below', up };
+    return { left, top: up ? null : row.bottom + GAP, bottom: up ? innerHeight - row.top + GAP : null, tip: Math.max(10, r.left + Math.min(r.width / 2, 24) - left - 5), side: 'below', up };
   }
 
   async function show(link: HTMLAnchorElement, y: number | null): Promise<void> {

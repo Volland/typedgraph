@@ -59,6 +59,8 @@ h3 { font-size: 15px; overflow-wrap: anywhere; }
 /* A row whose icon hangs left of its text, so that all lines of the text start at one edge. */
 .entry { position: relative; padding-left: 21px !important; }
 .entry > .icon { margin-left: -21px; color: var(--link); }
+/* The link of an entry in the right pane covers the whole entry, so that resting and clicking anywhere on it count as on the link. */
+.links .entry > a::after, .pairs a::after { content: ''; position: absolute; inset: 0; }
 .muted { color: var(--muted); font-weight: 400; }
 .ok { color: var(--ok); }
 .gap-text { color: var(--gap); }
@@ -323,6 +325,7 @@ aside .about-source { padding: 20px 20px 14px; }
 .copy::after { content: ''; position: absolute; inset: -8px; }
 .copy .icon { margin: 0; }
 .block:hover .copy, .copy:focus-visible { opacity: 1; }
+.copy:hover { border-color: var(--accent); background: var(--soft); }
 @media (hover: none) { .copy { opacity: 1; } }
 .children li { padding: 8px 0; border-top: 1px solid var(--border); max-width: 72ch; }
 .children a { font-weight: 600; }
@@ -338,7 +341,7 @@ aside .about-source { padding: 20px 20px 14px; }
 .links .how { display: block; margin-top: 2px; color: var(--second); }
 .links li > .relation { display: block; }
 .links .relation + .icon { margin-left: -21px; }
-.pairs li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; padding: 6px 0; font-size: 14px; }
+.pairs li { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; padding: 6px 0; font-size: 14px; }
 .pairs div { padding-left: 21px; overflow-wrap: anywhere; }
 .pairs .icon { margin-left: -21px; color: var(--link); }
 .pairs div > .muted { display: block; font-size: 13px; }

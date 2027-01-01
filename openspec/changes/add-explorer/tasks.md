@@ -52,3 +52,8 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 - [x] 8.3 Overview figures, filters and their hints, and scenarios by test; browser tests for Overview page, Requirement list and Requirement page
 - [x] 8.4 Buttons that copy code and paths, and the explanation of live files; browser tests for Copy text and Live files
 - [x] 8.5 Sizes, colors and spacing of the pages as in the mockup, and an icon that shows the whole file; browser test for Source view
+
+## 9. Requirements matched to the comments on the mockup
+
+- [x] 9.1 Requirements say what the comments asked for and the pages do
+- [x] 9.2 Entries of the right pane act as their link, and the copy button of a block changes under the pointer; browser tests for Entries of the right pane and Copy text
