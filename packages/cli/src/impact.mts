@@ -1,7 +1,7 @@
 import { lookupSymbol, scanAnnotations, type Annotation, type Graph, type GraphEdge } from '@typedgraph/core';
 import { z } from 'zod';
 import { diffChanges, isWorkTree, mergeBase, showFile, type FileChange, type LineRange } from './git.mjs';
-import { annotationSymbol, byId, codeLoc, intentGraph, isCode, isSection, locOf, parseTarget, resolveAnnotationTarget, symbolRanges, uniqBy } from './intent.mjs';
+import { annotationSymbol, byId, codeLoc, inFolder, intentGraph, isCode, isSection, locOf, parseTarget, resolveAnnotationTarget, symbolRanges, uniqBy } from './intent.mjs';
 import type { Project } from './project.mjs';
 
 // ---- output schema ------------------------------------------------------------------------------------------------
@@ -294,13 +294,19 @@ export function computeImpact(project: Project, opts: ImpactOptions, graph: Grap
   }
 
   for (const t of opts.targets) {
-    const { file, fragment: symbol } = parseTarget(project, t, opts.cwd);
+    const { file, fragment: symbol, folder } = parseTarget(project, t, opts.cwd);
     if (file === null) throw new ImpactInputError(`file "${t.split('#')[0]}" not found`);
-    const docSections = project.index().sections().filter((s) => s.filePath === file);
-    const reqs = (project.specIndex()?.requirements() ?? []).filter((r) => r.file === file);
+    const named = (f: string) => (folder ? inFolder(file, f) : f === file);
+    const docSections = project.index().sections().filter((s) => named(s.filePath));
+    const reqs = (project.specIndex()?.requirements() ?? []).filter((r) => named(r.file));
     if (!symbol && (docSections.length || reqs.length)) {
       for (const s of docSections) intentIds.add(s.id);
       for (const r of reqs) intentIds.add(r.id);
+      if (!folder) continue;
+    }
+    if (folder) {
+      // The annotated files of a folder; the others have no typed intent to list.
+      for (const f of new Set(project.annotations().annotations.map((a) => a.file).filter(named))) seeds.push({ file: f, symbol: null, status: 'changed', wholeFile: true });
       continue;
     }
     if (symbol) {

@@ -46,7 +46,7 @@ export function impactText(fmt: Formatter<StyleOptions>, r: Impact): string {
   if (r.tests.length) lines.push(fmt.heading('Tests to run'), ...r.tests.map((t) => `  ${t}`));
   const hidden = r.units.length - shown.length;
   if (hidden) lines.push(fmt.muted(`${hidden} changed declaration${hidden === 1 ? '' : 's'} and file${hidden === 1 ? '' : 's'} with no typed intent (--json lists them)`));
-  if (!lines.length) lines.push('No changes with typed intent.');
+  if (!lines.length) lines.push(r.mode === 'targets' ? 'No typed intent in the targets.' : 'No changes with typed intent.');
   return `${lines.join('\n')}\n`;
 }
 

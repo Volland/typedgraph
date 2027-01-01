@@ -7,7 +7,7 @@ Maps a code or docs change to everything in the typed graph that depends on it, 
 ## Requirements
 
 ### Requirement: Impact command
-The system SHALL provide `tg impact [target ...] [--since <ref>] [--staged] [--tests] [--json]`, where a target is a file path or `path#symbol`. It SHALL NOT modify any file, and SHALL exit 0 on success and 2 on a bad target or ref.
+The system SHALL provide `tg impact [target ...] [--since <ref>] [--staged] [--tests] [--json]`, where a target is a file path, a folder or `path#symbol`. A folder SHALL mean the annotated code files, lat.md sections and spec requirements below it. It SHALL NOT modify any file, and SHALL exit 0 on success and 2 on a bad target or ref.
 
 #### Scenario: Unknown ref
 - **WHEN** `tg impact --since no-such-ref` runs
@@ -16,6 +16,10 @@ The system SHALL provide `tg impact [target ...] [--since <ref>] [--staged] [--t
 #### Scenario: Unknown symbol
 - **WHEN** `tg impact src/auth/token.ts#nope` runs and the file declares no `nope`
 - **THEN** it reports the missing symbol and exits 2
+
+#### Scenario: Folder
+- **WHEN** `tg impact src` runs and two files below `src` carry `implements` annotations
+- **THEN** it reports both files with their requirements, and files without annotations are not listed
 
 ### Requirement: Target paths
 A target path SHALL mean the same file or folder however it is written: with `./` or `..`, absolute inside the project, or relative to the current folder when that lies inside the project. A plain path that exists both below the project root and below the current folder SHALL mean the one below the root; a path starting with `./` or `../` SHALL be read from the current folder first. A path that names nothing in the project SHALL exit 2, never report that nothing binds it.

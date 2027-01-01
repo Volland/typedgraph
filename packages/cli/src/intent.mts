@@ -40,6 +40,8 @@ export interface Target {
   file: string | null;
   /** What follows the first `#`: a symbol or a heading. */
   fragment: string | null;
+  /** Whether `file` is a folder; it then has no fragment. */
+  folder: boolean;
 }
 
 /**
@@ -47,15 +49,19 @@ export interface Target {
  * meaning when only a path below `cwd` is spelled the same, and a folder has no fragment.
  */
 export function parseTarget(project: Project, given: string, cwd?: string): Target {
-  if (isSpecTarget(given)) return { given, text: given, file: null, fragment: null };
+  if (isSpecTarget(given)) return { given, text: given, file: null, fragment: null, folder: false };
   const hash = given.indexOf('#');
   const fragment = hash === -1 ? null : given.slice(hash + 1);
   const path = hash === -1 ? given : given.slice(0, hash);
   let file = project.relativePath(path, cwd);
   if (file !== null && project.relativePath(path) === null && project.index().resolve(given).kind === 'section') file = null;
-  if (file !== null && fragment !== null && statSync(join(project.root, file)).isDirectory()) file = null;
-  return { given, text: file === null ? given : hash === -1 ? file : `${file}#${fragment}`, file, fragment };
+  const folder = file !== null && statSync(join(project.root, file)).isDirectory();
+  if (folder && fragment !== null) file = null;
+  return { given, text: file === null ? given : hash === -1 ? file : `${file}#${fragment}`, file, fragment, folder: folder && file !== null };
 }
+
+/** Whether a project file lies in a target folder, `.` being the whole project. */
+export const inFolder = (folder: string, file: string): boolean => folder === '.' || file.startsWith(`${folder}/`);
 
 /** Symbol path of an annotation's source (`Class#method`), or null for a file-level annotation. */
 export const annotationSymbol = (a: Annotation): string | null => (a.source.kind === 'symbol' ? a.source.symbolPath : null);
