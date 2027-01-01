@@ -91,7 +91,7 @@ it('runs tg schema and its sub-commands as tg ontology', async () => {
   expect(readFileSync(join(v, 'a.ttl'), 'utf8')).toBe(readFileSync(join(v, 'b.ttl'), 'utf8'));
   const usage = await tg(v, 'schema', 'export');
   expect(usage.code).toBe(2);
-  expect(usage.err).toMatch(/^usage: tg ontology export <out\.ttl>/);
+  expect(usage.err).toMatch(/^missing argument <out\.ttl>: .*\nusage: tg ontology export <out\.ttl>/);
   const help = await tg(v, 'help', 'schema', '--no-color');
   expect(help.out).toMatch(/\nSubcommands:\n {3}ontology +.*\n(?: .*\n)* {3}ontology check +.*\n(?: .*\n)*\nImport and export:\n {3}ontology export +.*\n(?: .*\n)* {3}ontology import +/);
   const aliases = await tg(v, 'help', 'aliases', '--no-color');

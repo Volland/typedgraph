@@ -116,6 +116,10 @@ Aliases share a line, and a string or choice option shows its raw placeholder, e
 
 Arguments beyond the declared ones are named on stderr with the command's usage and exit 2, for a plain command, a sub-command, words after `--`, and every command that used to drop them.
 
+### Missing argument
+
+A required argument left out or given as a blank word is named on stderr with its description and the usage, and exits 2, before the command reads anything.
+
 ### Similar commands
 
 An unknown command is followed by the most similar commands, by prefix or by git's weighted edit distance, each indented on its own line by its path; nothing is listed when none is similar.
