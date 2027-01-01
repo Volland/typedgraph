@@ -54,8 +54,8 @@ A `$name` is a real Cypher parameter, bound by the host at run time.
 
 | Parameter | Where | Value |
 | --- | --- | --- |
-| `$activeFile` | Graph view (full pane) | Vault-relative path of the last active Markdown note. It keeps that path when focus moves away from Markdown, and is `null` before any note has been active. |
-| any `$name` | Sidecar `POST /query` and the MCP tool `cypher_query` | Whatever you pass in `params`. |
+| `$activeFile` | Graph view | Path of the last active Markdown note, also while another pane has the focus. `null` before any note has been active. |
+| any `$<name>` | Sidecar, MCP | Any value you pass in `params` under that name, to `POST /query` or `cypher_query`. |
 
 > `graph-query` blocks and `tg cypher` bind no parameters. A block that uses `$x` fails with *Missing parameter $x*, so use a `{{…}}` variable there.
 
@@ -114,13 +114,13 @@ Written as `-distrusts:: [[Mallory]] {since: 2021, id: d-1}`:
 
 `tg cypher` and the `tg_cypher` MCP tool query a graph of `lat.md/` sections, spec requirements and, with `--code annotated|all`, source code. Every node also has `path` (its id) and `title`, plus `type`.
 
-| Label | Properties | Id looks like |
-| --- | --- | --- |
-| `Section`, plus the file's `type:` labels for sections below the title | `section`, `title` (the heading), `file`, `depth`, `startLine`, `endLine`, `summary` (first paragraph) | `lat.md/cli#CLI#Requirement trace` |
-| `Requirement`, or `Decision` for an ADR, plus the framework's own label (`UserStory`, `ADR`, …) | `requirement`, `framework`, `capability`, `name`, `text`, `file`, `line`, `status`, `change`, `removedBy` | `openspec:auth#Login`, `adr:0003` |
-| `Scenario` (spec) | `scenario`, `requirement`, `name`, `file`, `line` | `openspec:auth#Login#Valid password` |
-| `CodeFile` | `lang`, `lines` (line count) | `src/auth/token.ts` |
-| `CodeSymbol` | `name`, `kind`, `symbol`, `lang`, `lines` (`"12-40"`), `startLine`, `endLine`, `signature` | `src/auth/token.ts#refresh` |
+| Label | Properties | Id looks like | Notes |
+| --- | --- | --- | --- |
+| `Section` | `section`, `title` (the heading), `file`, `depth`, `startLine`, `endLine`, `summary` (first paragraph) | `lat.md/cli#CLI#Requirement trace` | Sections below the title also have the file's `type:` labels. |
+| `Requirement`, `Decision` | `requirement`, `framework`, `capability`, `name`, `text`, `file`, `line`, `status`, `change`, `removedBy` | `openspec:auth#Login`, `adr:0003` | `Decision` is for ADRs. Both also have the framework's own label, such as `UserStory` or `ADR`. |
+| `Scenario` | `scenario`, `requirement`, `name`, `file`, `line` | `openspec:auth#Login#Valid password` | Of a spec requirement. |
+| `CodeFile` | `lang`, `lines` (line count) | `src/auth/token.ts` | |
+| `CodeSymbol` | `name`, `kind`, `symbol`, `lang`, `lines` (`"12-40"`), `startLine`, `endLine`, `signature` | `src/auth/token.ts#refresh` | |
 
 - Edges: `contains` (parent section to child, requirement to scenario), `references` (plain wiki links and `openspec:`/`specs:` frontmatter), and every typed edge line with its `{properties}`.
 - `@tg:` edges from code carry what you wrote, such as `r.since`. When the comment sits above a test call they also carry `r.test`, the test's name.

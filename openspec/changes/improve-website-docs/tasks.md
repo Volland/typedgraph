@@ -48,6 +48,7 @@
 ## 10. Query cheat sheet
 
 - [x] 10.1 Make the query cheat sheet from `docs/query-cheatsheet/cheatsheet.md`, with the width of each box from its heading; `@tg: implements:: [[openspec:website#Query cheat sheet from Markdown]]`
+- [x] 10.2 Give table columns that hold only code a background
 
 ## 11. Missing addresses
 

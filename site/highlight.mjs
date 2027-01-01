@@ -1,4 +1,5 @@
-// Syntax highlighting and file names of the code blocks in Markdown pages.
+// Syntax highlighting of code in Markdown pages, and the file names of its blocks.
+import { createHighlighter } from 'shiki';
 
 // What tg adds to Markdown and to code comments: edge lines, links, embeds and query blocks.
 const typedGraph = {
@@ -7,7 +8,7 @@ const typedGraph = {
   patterns: [{ include: '#comment' }, { include: '#query' }, { include: '#embed' }, { include: '#edge' }, { include: '#marker' }, { include: '#link' }, { include: '#properties' }],
   repository: {
     comment: { begin: '^//(?=\\s@(?:tg|lat):)', end: '$', name: 'comment', patterns: [{ include: '#edge' }, { include: '#marker' }, { include: '#link' }, { include: '#properties' }] },
-    query: { begin: '^(\\s*)(```)(graph-query)\\s*$', end: '^\\s*(```)\\s*$', beginCaptures: { 2: { name: 'punctuation' }, 3: { name: 'keyword' } }, endCaptures: { 1: { name: 'punctuation' } }, patterns: [{ include: 'source.graph-query' }] },
+    query: { begin: '^(\\s*)(```)(graph-query)\\s*$', end: '^\\s*(```)\\s*$', beginCaptures: { 2: { name: 'punctuation' }, 3: { name: 'keyword' } }, endCaptures: { 1: { name: 'punctuation' } }, contentName: 'source.graph-query', patterns: [{ include: 'source.graph-query' }] },
     embed: {
       begin: '(\\{\\{)(edge)(:)',
       end: '\\}\\}',
@@ -50,7 +51,30 @@ const graphQuery = {
   name: 'graph-query',
   scopeName: 'source.graph-query',
   embeddedLangs: ['cypher'],
-  patterns: [{ match: '^\\s*((?:view|columns|backend|limit|title|layout|(?:node|edge)(?:\\.[\\w-]+)?))(:)\\s+(.*)$', captures: { 1: { name: 'tg.property' }, 2: { name: 'punctuation' }, 3: { name: 'string' } } }, { match: '\\{\\{[\\w.]+\\}\\}', name: 'tg.property' }, { include: 'source.cypher' }],
+  patterns: [{ match: '^\\s*((?:view|columns|backend|limit|title|layout|(?:node|edge)(?:\\.[\\w-]+)?))(:)\\s+(.*)$', captures: { 1: { name: 'tg.property' }, 2: { name: 'punctuation' }, 3: { name: 'string' } } }, { include: 'source.cypher' }],
+};
+
+/** What Cypher's own grammar lacks. Injected, because it reads the braces of `{path: {{path}}}` as maps. */
+const cypherExtras = {
+  name: 'cypher-extras',
+  scopeName: 'source.cypher.extras',
+  injectTo: ['source.cypher', 'source.graph-query', 'text.html.markdown', 'source.shell'],
+  injectionSelector: 'L:source.cypher - string - comment, L:source.graph-query - string - comment',
+  patterns: [
+    { match: '\\{\\{\\s*(?:[\\w.]+(?:\\.\\*)?|…)\\s*\\}\\}|\\$(?:\\w+|<\\w+>|…)', name: 'tg.property' },
+    { match: '\\b(?:keys|properties)(?=\\()', name: 'support.function' },
+    { match: '\\b(?:OPTIONAL|STARTS|ENDS)\\b', name: 'keyword' },
+  ],
+};
+
+/** The query in `tg cypher "…"` on a command line. */
+const tgCypher = {
+  name: 'tg-cypher',
+  scopeName: 'source.shell.tg-cypher',
+  embeddedLangs: ['cypher'],
+  injectTo: ['source.shell'],
+  injectionSelector: 'L:source.shell - string - comment',
+  patterns: [{ begin: '(?<=\\btg cypher )"', end: '"', beginCaptures: { 0: { name: 'string' } }, endCaptures: { 0: { name: 'string' } }, contentName: 'source.cypher', patterns: [{ include: 'source.cypher' }] }],
 };
 
 // Colors are the style sheet's, so blocks follow the light and the dark theme.
@@ -84,5 +108,16 @@ const fileName = {
   },
 };
 
-// @tg: implements:: [[openspec:website#Readable code blocks]]
-export const shikiConfig = { langs: ['yaml', 'cypher', graphQuery, typedGraph, 'markdown', 'typescript', 'asciidoc'], theme, transformers: [fileName] };
+// @tg: implements:: [[openspec:website#Readable code blocks]] {reviewed: "fp:3a3d84819be9"}
+export const shikiConfig = { langs: ['yaml', 'cypher', cypherExtras, graphQuery, typedGraph, tgCypher, 'shellscript', 'markdown', 'typescript', 'asciidoc'], theme, transformers: [fileName] };
+
+const highlighter = await createHighlighter({ langs: ['cypher', cypherExtras, graphQuery, typedGraph], themes: [theme] });
+/** Paths, ids, flags and names such as `graph-query`, which would be read as operators and numbers. */
+const isName = (code) => /^(?:[^"]*[/#]|--|\w+-\w|\w+:\w)/.test(code);
+
+/** The parts of a query or an edge line in running text, each with its color; ordinary text has none. */
+export function inlineCode(code) {
+  if (isName(code)) return [{ content: code }];
+  const { tokens } = highlighter.codeToTokens(code, { lang: code.includes(':: ') ? 'typed-graph' : 'graph-query', theme: 'site' });
+  return tokens[0].map(({ content, color }) => ({ content, color: color === theme.fg ? undefined : color }));
+}

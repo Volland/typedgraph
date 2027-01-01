@@ -75,6 +75,14 @@ Each `##` section of `cheatsheet.md` is a box on the page, in the same order and
 
 A section of the cheat sheet with neither `.full-width` nor `.half-width`, or with both, makes the build fail with its title.
 
+## Colors in running text
+
+On the cheat sheet, variables, parameters, strings and functions have the same color in a table as in a block, also inside `{path: {{path}}}` and `tg cypher "…"`. Paths and plain names have none.
+
+## Columns of code
+
+The cells of *Variable*, *Becomes* and *Label* are marked as code and those of *Notes* and *Properties* are not. *Parameter* is marked too, although one cell says "any `$<name>`"; the name there, the labels and the properties have the color of names.
+
 ## Find a section
 
 A search for `edge` lists the sections with that word in the title first and marks it in every excerpt. In a built page, `/` focuses the field, the arrow keys move, Enter opens the selected section and Esc closes the list.

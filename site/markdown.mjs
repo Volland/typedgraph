@@ -4,7 +4,7 @@ import { posix } from 'node:path';
 import { satteri } from '@astrojs/markdown-satteri';
 import { parse } from 'yaml';
 import { helpHtml } from './.generated/cli-help.mjs'; // made by build.mjs
-import { shikiConfig } from './highlight.mjs';
+import { inlineCode, shikiConfig } from './highlight.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const GUIDE = 'docs/user-guide/';
@@ -99,6 +99,42 @@ function sections(nodes, tagName) {
   return [nodes.slice(0, starts[0] ?? nodes.length), ...starts.map((start, i) => nodes.slice(start, starts[i + 1]))];
 }
 
+/** Colors the code in running text, which on the cheat sheet is mostly parts of queries. Blocks have their colors already. */
+function colored(node) {
+  if (node.type !== 'element' || node.tagName === 'pre') return node;
+  if (node.tagName !== 'code') return { ...node, children: node.children.map(colored) };
+  const code = node.children.map((child) => child.value).join('');
+  return { ...node, children: inlineCode(code).map(({ content, color }) => (color ? element('span', undefined, [{ type: 'text', value: content }], { style: `color:${color}` }) : { type: 'text', value: content })) };
+}
+
+/** Marks the cells of each table column that holds only code, or "any" before it, so the column gets the background of code. Plain names there, if it is the first column, and under "Properties" have the color of names, like the keys of YAML. */
+function markCodeColumns(table) {
+  const cells = (row) => row.children.filter((node) => node.tagName === 'td');
+  const rows = (node) => (node.tagName === 'tr' ? [node] : (node.children ?? []).flatMap(rows));
+  const withoutCode = (node) => (node.tagName === 'code' ? '' : (node.value ?? node.children?.map(withoutCode).join('') ?? ''));
+  const body = rows(table).map(cells).filter((row) => row.length);
+  const codeOnly = body[0].map((_, column) => body.every((row) => /^(?:[\s,]|any\s)*$/.test(withoutCode(row[column]))));
+  const text = (node) => node.value ?? node.children?.map(text).join('') ?? '';
+  const heads = rows(table)[0].children.filter((node) => node.tagName === 'th').map(text);
+  const named = (node) => (node.tagName === 'code' && /^\w+$/.test(node.children[0].value) ? { ...node, children: [element('span', undefined, node.children, { style: 'color:var(--code-name)' })] } : node);
+  const mark = (node) => {
+    if (node.tagName === 'tr') {
+      const row = cells(node);
+      return {
+        ...node,
+        children: node.children.map((cell) => {
+          const column = row.indexOf(cell);
+          const names = (codeOnly[column] && column === 0) || heads[column] === 'Properties';
+          const properties = codeOnly[column] ? { ...cell.properties, className: ['code-only'] } : cell.properties;
+          return { ...cell, properties, children: names ? cell.children.map(named) : cell.children };
+        }),
+      };
+    }
+    return node.children ? { ...node, children: node.children.map(mark) } : node;
+  };
+  return mark(table);
+}
+
 /** On the cheat sheet each `##` section is a box, as wide as the class on its heading says, and `###` sections stand side by side in it. */
 // @tg: implements:: [[openspec:website#Query cheat sheet from Markdown]] {confidence: partial, note: "the boxes; site/src/pages/query-cheatsheet.astro is the page"}
 export const cheatSheet = () => ({
@@ -108,11 +144,11 @@ export const cheatSheet = () => ({
     const nodes = root.children.filter((node) => !isBlank(node));
     const end = nodes.findLastIndex(isRule);
     const [intro, ...boxes] = sections(nodes.slice(0, end < 0 ? nodes.length : end), 'h2');
-    const scrolling = (node) => (isHeading(node, 'table') ? element('div', ['table-scroll'], [node]) : node);
+    const scrolling = (node) => (isHeading(node, 'table') ? element('div', ['table-scroll'], [markCodeColumns(node)]) : node);
     const cards = boxes.map(([heading, ...content]) => {
       const width = ['full-width', 'half-width'].filter((name) => [heading.properties.className ?? []].flat().includes(name));
       if (width.length !== 1) throw new Error(`${CHEAT_SHEET}: "${ctx.textContent(heading)}" needs the class .full-width or .half-width`);
-      const [text, ...parts] = sections(content.map(scrolling), 'h3');
+      const [text, ...parts] = sections(content.map(colored).map(scrolling), 'h3');
       const title = element('h2', undefined, heading.children, { id: heading.properties.id });
       return element('div', ['cheat-card', ...width], [title, ...text, ...(parts.length ? [element('div', ['recipe-grid'], parts.map((part) => element('div', undefined, part)))] : [])]);
     });
