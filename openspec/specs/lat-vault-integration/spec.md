@@ -50,11 +50,15 @@ The system SHALL refuse to overwrite a non-empty export target unless `--force` 
 - **THEN** export exits with code 2 and changes nothing
 
 ### Requirement: Import
-The system SHALL adopt an existing `lat.md/` into a vault by copy, or by mount when requested, and SHALL never move or delete the source.
+The system SHALL adopt an existing `lat.md/` into a vault by copy, or by mount when requested, and SHALL never move or delete the source. The path SHALL be a docs folder or a project that holds one, by the names and rules of project root discovery: a folder named `lat.md` or `tg.md` that is not itself a git repository. Any other path SHALL be refused with exit code 2 and nothing copied.
 
 #### Scenario: Copy
 - **WHEN** `tg import ../project/lat.md` runs
 - **THEN** the files are copied into the vault and the source is unchanged
+
+#### Scenario: Not a docs folder
+- **WHEN** `tg import ../app` runs and `../app` has no `lat.md/` and no `tg.md/`, or does not exist
+- **THEN** it says that the path is not a docs folder and holds none, exits 2 and creates nothing
 
 ### Requirement: Ambiguous lat links
 When a lat link's short id matches several sections, the plugin SHALL list the candidates to the user and SHALL NOT open any of them.

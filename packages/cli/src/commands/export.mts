@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@typedgraph/core';
-import { existingDocsDir } from '../root.mjs';
+import { existingDocsDir, isDocsFolder } from '../root.mjs';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, SETUP_GROUP, jsonFlag } from '../cli.mjs';
 import { formatFinding } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
@@ -179,8 +179,8 @@ export const importCmd = command({
     // A project directory stands for its docs folder: `lat.md/`, else `tg.md/`.
     const docs = existingDocsDir(src);
     if (docs) src = join(src, docs);
-    if (!existsSync(src) || !statSync(src).isDirectory()) {
-      ctx.err(`${src} is not a lat.md directory\n`);
+    else if (!isDocsFolder(src)) {
+      ctx.err(`${src} is not a docs folder and holds none; give a folder named lat.md/ or tg.md/ that is not a git repository of its own, or a project that has one\n`);
       return EXIT_ERROR;
     }
     const dest = join(ctx.root, flags.get('into') ?? 'lat.md');

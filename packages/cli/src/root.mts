@@ -1,5 +1,5 @@
 import { existsSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 /** Folders that hold a project's docs, in order of preference: an existing `lat.md/` always wins, for lat.md compatibility. */
 export const DOCS_DIRS = ['lat.md', 'tg.md'] as const;
@@ -14,6 +14,12 @@ const MARKERS = [...DOCS_DIRS, '.tg'];
  */
 function isDocsDir(p: string): boolean {
   return isDir(p) && !existsSync(join(p, '.git'));
+}
+
+/** True when `p` itself is a docs folder, by the same name and git rules that find one inside a project. */
+// @tg: implements:: [[openspec:lat-vault-integration#Import]]
+export function isDocsFolder(p: string): boolean {
+  return (DOCS_DIRS as readonly string[]).includes(basename(p)) && isDocsDir(p);
 }
 
 function isMarker(dir: string, m: string): boolean {
