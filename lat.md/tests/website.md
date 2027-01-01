@@ -33,7 +33,7 @@ Every anchor in `site/src/former-docs-anchors.json`, the headings of the former 
 
 ## Overview lists every page
 
-`docs.html` links every topic page with a description, in the groups of the sidebar, and `docs/` leads to it.
+`docs.html` links every topic page with a description, each topic with an icon, in the groups of the sidebar, and `docs/` leads to it.
 
 ## Current page marked
 

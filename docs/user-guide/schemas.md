@@ -1,5 +1,6 @@
 ---
 description: "Declare types, properties and allowed edges."
+icon: shapes
 ---
 # Schema notes {#schemas}
 

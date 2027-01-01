@@ -13,6 +13,9 @@ const GROUPS: { title: string; pages: string[]; links?: { href: string; title: s
   { title: 'More', pages: ['settings', 'faq'] },
 ];
 
+/** Copied from Lucide (https://lucide.dev), as its package is large. To add one, copy its file to src/icons/. */
+const ICONS = import.meta.glob<string>('./icons/*.svg', { query: '?raw', import: 'default', eager: true });
+
 export type DocsPage = Awaited<ReturnType<typeof load>>[number]['pages'][number];
 
 async function load() {
@@ -28,10 +31,12 @@ async function load() {
           const entry = entries.get(slug);
           if (!entry) throw new Error(`site/src/docs.ts lists ${slug}, which is not in docs/user-guide/`);
           entries.delete(slug);
+          const icon = ICONS[`./icons/${entry.data.icon}.svg`];
+          if (!parent && !icon) throw new Error(`docs/user-guide/${slug}.md needs an icon from site/src/icons/`);
           const { Content, headings } = await render(entry);
           const title = headings.find((h) => h.depth === 1)?.text;
           if (!title) throw new Error(`docs/user-guide/${slug}.md has no title`);
-          return { slug, parent, group, title, href: `docs/${slug}.html`, description: entry.data.description, sections: headings.filter((h) => h.depth === 2), anchors: headings.map((h) => h.slug), html: entry.rendered?.html ?? '', Content };
+          return { slug, parent, group, title, href: `docs/${slug}.html`, description: entry.data.description, icon, sections: headings.filter((h) => h.depth === 2), anchors: headings.map((h) => h.slug), html: entry.rendered?.html ?? '', Content };
         }),
       ),
     })),

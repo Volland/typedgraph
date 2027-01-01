@@ -1,5 +1,6 @@
 ---
 description: "Check your docs and review every pull request automatically."
+icon: circle-check-big
 ---
 # CI and GitHub Action
 

@@ -616,6 +616,21 @@ h2 {
   gap: 32px 48px;
   margin: 20px 0 52px;
 }
+.docs-topics > div {
+  position: relative;
+  padding-left: 32px;
+}
+.docs-topics .icon {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  color: var(--accent);
+}
+.docs-topics .icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
 .doc .docs-topics h3 {
   margin: 0 0 6px;
   font-size: 17px;

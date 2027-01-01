@@ -1,5 +1,6 @@
 ---
 description: "Get short answers about your notes, privacy and other plugins."
+icon: circle-question-mark
 ---
 # FAQ {#faq}
 

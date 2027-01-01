@@ -1,5 +1,6 @@
 ---
 description: "Typed notes in .adoc files."
+icon: file-text
 ---
 # AsciiDoc notes {#asciidoc}
 

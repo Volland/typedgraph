@@ -1,5 +1,6 @@
 ---
 description: "Query blocks, variables and the openCypher subset."
+icon: text-search
 ---
 # Queries
 

@@ -1,5 +1,6 @@
 ---
 description: "Ladybug, vector search, GraphRAG and MCP."
+icon: server
 ---
 # The sidecar {#sidecar}
 

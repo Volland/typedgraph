@@ -1,5 +1,6 @@
 ---
 description: "Edge lines, signs, properties, note types and embeds."
+icon: spline
 ---
 # Edges and nodes
 

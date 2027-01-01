@@ -50,8 +50,12 @@ const pages = defineCollection({
 /** The documentation, one file per topic, and a topic's sub-pages in a folder with its name. Order and groups are in docs.ts. The README is for readers on GitHub. */
 const docs = defineCollection({
   loader: glob({ base: '../docs/user-guide', pattern: ['**/*.md', '!README.md'] }),
-  /** Shown on the overview and by search engines. */
-  schema: z.object({ description: z.string() }),
+  schema: z.object({
+    /** Shown on the overview and by search engines. */
+    description: z.string(),
+    /** On the overview: a file in src/icons/, by its Lucide name. Sub-pages have none. */
+    icon: z.string().optional(),
+  }),
 });
 
 export const collections = { articles, pages, docs };
