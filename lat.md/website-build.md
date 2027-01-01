@@ -16,6 +16,16 @@ How typedgraph.org is built from `site/`. What its pages say and where their exa
 
 The alternatives were to extend the script that rendered articles, which would have become a small site generator without layouts or a development server, and Starlight, which brings its own look, addresses and search field.
 
+## Missing addresses
+
+GitHub Pages answers every address without a file with `404.html`. `site/src/pages/404.astro` makes it: a full screen in the dark purple of the logo with a few links.
+
+- motivated_by:: [[website-constraints#Only static files are served]] {weight: secondary}
+
+The website is drawn as a small graph whose nodes are links, and the missing page as a dashed node, as Obsidian shows a link without a note. A script writes the address into the text.
+
+The page has neither navigation nor footer, and the same colors in light and dark. The address can be in a folder, such as `docs/edgs.html`, where relative links would lead nowhere, so its links start at `/`. This page alone needs the website to be at the root of its domain.
+
 ## The website is a workspace package
 
 `site/` is the private package `@typedgraph/site`. Its `package.json` holds the scripts and the dependencies only the website needs; the `site` scripts in the root `package.json` call them.

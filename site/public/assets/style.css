@@ -795,3 +795,100 @@ footer .wrap {
 @media (max-width: 620px) {
   .clusters { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The page for missing addresses fills the screen with the colors of the logo, the same in light and dark. */
+.missing {
+  --card: #372578;
+  --text: #ffffff;
+  --muted: #d3cbf3;
+  --border: #6350ab;
+  --accent: #f5c542;
+  --accent-soft: #4b3796;
+  --code-bg: #3d2a84;
+  color-scheme: dark;
+  display: grid;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 48px 0;
+  background: #2a1a63;
+  color: var(--text);
+}
+.missing > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 48px;
+  align-items: center;
+  width: 100%;
+}
+.missing .logo {
+  display: block;
+  width: 88px;
+  height: 88px;
+  margin: 0 0 20px -7px; /* the crystal starts a little inside its file */
+}
+.missing h1 {
+  margin: 0 0 18px;
+  font-size: clamp(36px, 5vw, 58px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+.missing h1 span {
+  background: linear-gradient(90deg, #b7a3ff, #2ad3c1);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.missing p {
+  margin: 0 0 26px;
+  color: var(--muted);
+  font-size: 19px;
+}
+.missing p code {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.missing .btn { border-radius: 999px; }
+.missing .btn.primary { color: #24165a; }
+.missing .btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.site-graph {
+  width: 100%;
+  max-width: 400px;
+  justify-self: center;
+  overflow: visible;
+  font: 600 15px var(--sans);
+  text-anchor: middle;
+}
+.site-graph line {
+  stroke: #ece8ff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.site-graph circle { fill: #fff; }
+.site-graph text { fill: #fff; }
+.site-graph .home circle { fill: #f5c542; }
+.site-graph .unresolved :is(line, circle) {
+  stroke: #ff8585;
+  stroke-width: 2.5;
+  stroke-dasharray: 6 6;
+}
+.site-graph .unresolved circle { fill: none; }
+.site-graph .unresolved text { fill: var(--muted); }
+.site-graph a:hover { text-decoration: none; }
+.site-graph a:is(:hover, :focus-visible) :is(circle, text) { fill: #f5c542; }
+.site-graph a:focus-visible { outline: none; }
+.site-graph a:focus-visible circle {
+  stroke: #fff;
+  stroke-width: 4;
+}
+.site-graph a:focus-visible text { text-decoration: underline; }
+@media (max-width: 860px) {
+  .missing > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  .site-graph { max-width: 300px; }
+}

@@ -1,6 +1,7 @@
+import { runInNewContext } from 'node:vm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import formerPages from './former-pages.json';
-import { attributes, buildSite, DIST, exists, filesBelow, readPage } from './built-site';
+import { attributes, buildSite, DIST, exists, filesBelow, readPage, target } from './built-site';
 
 let pages: string[] = [];
 
@@ -10,6 +11,25 @@ beforeAll(() => {
 }, 180_000);
 
 describe('website', () => {
+  // @tg: verifies:: [[openspec:website#Page for missing addresses#Missing address in a folder]]
+  // @lat: [[tests/website#Missing address in a folder]]
+  it('has a page for missing addresses that works in every folder', () => {
+    const address = 'docs/cli/edgs.html';
+    const html = readPage('404.html');
+    let shown = '';
+    const element = { replaceChildren: (code: { textContent: string }) => (shown = code.textContent) };
+    const script = /<script>([^]*?)<\/script>/.exec(html)![1]!;
+    runInNewContext(script, { location: { pathname: `/${address}` }, document: { createElement: () => ({}), getElementById: () => element } });
+    expect(shown).toBe(`/${address}`);
+
+    const used = [...attributes(html, 'href'), ...attributes(html, 'src')].map((href) => target(address, href)?.file ?? href);
+    expect(used).toEqual(expect.arrayContaining(['index.html', 'docs.html', 'assets/style.css', 'assets/logo.svg']));
+    expect(used.filter((file) => !exists(file))).toEqual([]);
+
+    expect(html).not.toMatch(/<nav|<footer/);
+    expect(html).toContain('<meta name="robots" content="noindex">');
+  });
+
   // @tg: verifies:: [[openspec:website#Addresses stay#Former pages exist]]
   // @lat: [[tests/website#Former pages exist]]
   it('still has every page it had before Astro', () => {
