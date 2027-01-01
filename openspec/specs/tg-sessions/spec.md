@@ -7,7 +7,7 @@ Reads the session transcripts coding agents already write (Claude Code and Codex
 ## Requirements
 
 ### Requirement: Sessions opt-in
-The system SHALL NOT read any transcript unless sessions are enabled for the project, either by `sessions.enabled: true` in `.tg/config.json` or by an explicit `--sessions-dir` on a `tg sessions` command. `tg sessions enable [--agent claude,codex] [--ontology] [--dry-run]` SHALL set `sessions.enabled: true` and the chosen agents in `.tg/config.json` and add the cache folder to `.tg/.gitignore`. With `--ontology` it SHALL save the session ontology as `<schema folder>/session-types.md`, and it SHALL register the capture hook when Claude Code is set up. It SHALL print every file it creates or changes, and with `--dry-run` it SHALL print the diff and write nothing. `tg sessions enable --off` SHALL set `sessions.enabled: false` and remove the capture hook, and it SHALL leave the cache in place.
+The system SHALL NOT read any transcript unless sessions are enabled for the project, either by `sessions.enabled: true` in `.tg/config.json` or by an explicit `--sessions-dir` on a `tg sessions` command. `tg sessions enable [--agent claude,codex] [--ontology] [--dry-run]` SHALL set `sessions.enabled: true` and the chosen agents in `.tg/config.json` and add the cache folder to `.tg/.gitignore`. With `--ontology` it SHALL save the session ontology as `<schema folder>/session-types.md`, and it SHALL register the capture hook when Claude Code is set up. It SHALL print every file it creates or changes, and with `--dry-run` it SHALL print the diff and write nothing. `tg sessions enable --off` SHALL set `sessions.enabled: false` and remove the capture hook, and it SHALL leave the cache in place. When `.tg/config.json` is not a JSON object, the command SHALL change no file, say so and exit 2.
 
 #### Scenario: Disabled by default
 - **WHEN** a project has no `sessions` key in `.tg/config.json` and `tg sessions index` runs
@@ -24,6 +24,10 @@ The system SHALL NOT read any transcript unless sessions are enabled for the pro
 #### Scenario: Turn off
 - **WHEN** `tg sessions enable --off` runs in a project with sessions enabled
 - **THEN** `.tg/config.json` has `sessions.enabled: false`, the `SessionEnd` hook is removed, and `.tg/sessions/` is unchanged
+
+#### Scenario: Config not an object
+- **WHEN** `.tg/config.json` holds `[]` and `tg sessions enable` runs
+- **THEN** it reports that the file is not a JSON object, changes no file and exits 2
 
 ### Requirement: Transcript discovery
 With sessions enabled, the system SHALL find each agent's transcripts that belong to the project:

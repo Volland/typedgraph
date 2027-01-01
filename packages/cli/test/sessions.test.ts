@@ -87,6 +87,21 @@ describe('tg sessions', () => {
     expect(existsSync(join(root, '.tg/config.json'))).toBe(false);
   });
 
+  // @tg: verifies:: [[openspec:tg-sessions#Sessions opt-in#Config not an object]]
+  // @lat: [[tests/tg-sessions#Enable with an unusable config]]
+  it.each(['[]', '{"sessions":'])('fails to enable sessions when the config is %s', async (config) => {
+    const { root, env } = setup();
+    mkdirSync(join(root, '.tg'));
+    writeFileSync(join(root, '.tg/config.json'), config);
+    for (const args of [[], ['--off'], ['--json']]) {
+      const r = await tg(root, env, 'sessions', 'enable', ...args);
+      expect(r).toMatchObject({ code: 2, out: '' });
+      expect(r.err).toContain('.tg/config.json is not a JSON object');
+    }
+    expect(readFileSync(join(root, '.tg/config.json'), 'utf8')).toBe(config);
+    expect(readdirSync(join(root, '.tg'))).toEqual(['config.json']);
+  });
+
   // @tg: verifies:: [[openspec:tg-sessions#Sessions opt-in#Turn off]]
   it('turns sessions off, removing the hooks and keeping the cache', async () => {
     const { root, env } = setup();

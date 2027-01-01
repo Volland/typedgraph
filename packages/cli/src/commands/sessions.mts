@@ -73,7 +73,7 @@ const NOT_ENABLED_EXIT = { [EXIT_ERROR]: 'usage error, or sessions are not enabl
 
 /** What `tg sessions enable` changes: the config, `.tg/.gitignore`, the agents' hooks and, with `--ontology`, the schema note. */
 // @tg: implements:: [[openspec:tg-sessions#Sessions opt-in]]
-export function planEnable(root: string, opts: { agents?: AgentId[]; ontology?: boolean; off?: boolean }): { changes: Change[]; notes: string[] } {
+export function planEnable(root: string, opts: { agents?: AgentId[]; ontology?: boolean; off?: boolean }): { changes: Change[]; notes: string[]; error?: string } {
   const changes: Change[] = [];
   const notes: string[] = [];
   const add = (rel: string, after: string) => {
@@ -81,10 +81,7 @@ export function planEnable(root: string, opts: { agents?: AgentId[]; ontology?: 
     if (before !== after) changes.push({ path: rel, before, after });
   };
   const { raw } = deserializeConfig(read(join(root, TG_CONFIG_PATH)));
-  if (raw === null) {
-    notes.push(`${TG_CONFIG_PATH} is not a JSON object; it was not changed.`);
-    return { changes, notes };
-  }
+  if (raw === null) return { changes, notes, error: `${TG_CONFIG_PATH} is not a JSON object, so nothing was changed; correct it, then run the command again` };
   const on = !opts.off;
   const current = (raw.sessions && typeof raw.sessions === 'object' ? raw.sessions : {}) as { agents?: AgentId[] };
   const agents = opts.agents ?? current.agents ?? [...AGENT_IDS];
@@ -116,10 +113,14 @@ const enable = command({
     'dry-run': { kind: 'bool', description: 'print the diff of each file and write nothing' },
     off: { kind: 'bool', description: st`set ${st.value('sessions.enabled')} to false and remove the hooks; the cache is kept` },
   },
-  exitCodes: { [EXIT_OK]: 'enabled, disabled or already so', [EXIT_ERROR]: 'usage error' },
+  exitCodes: { [EXIT_OK]: 'enabled, disabled or already so', [EXIT_ERROR]: 'usage error, or .tg/config.json is not a JSON object' },
   run(ctx, _args, flags) {
     const agents = flags.get('agent') as AgentId[] | undefined;
-    const { changes, notes } = planEnable(ctx.root, { agents: agents?.length ? agents : undefined, ontology: flags.get('ontology'), off: flags.get('off') });
+    const { changes, notes, error } = planEnable(ctx.root, { agents: agents?.length ? agents : undefined, ontology: flags.get('ontology'), off: flags.get('off') });
+    if (error) {
+      ctx.err(`${error}\n`);
+      return EXIT_ERROR;
+    }
     const dry = flags.get('dry-run');
     if (ctx.json) ctx.out(`${toJson({ write: !dry, enabled: !flags.get('off'), changes: changes.map((c) => ({ path: c.path, created: c.before === null })), notes }, ctx.jsonFormat)}\n`);
     else if (!changes.length) ctx.out(`Sessions are already ${flags.get('off') ? 'off' : 'on'}; nothing to change.\n`);
