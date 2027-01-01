@@ -109,7 +109,7 @@ Each line of a long comment is colored by itself, no text changes, and every lan
 
 ### Markdown lines
 
-Markdown is colored line by line with working links, and neither code nor frontmatter gets links.
+Markdown is colored line by line with working links, edge properties and element attributes stand out, and neither code nor frontmatter gets links.
 
 ### Markdown range
 
@@ -249,7 +249,7 @@ Choosing the code shows it beside the requirement, colored and marked, and leads
 
 ### Switch to Markdown
 
-The switch shows the file with the requirement marked, survives a reload, and its links open pages.
+The switch shows the file in a box that starts at the marked requirement while the page stays, survives a reload, and its links open pages.
 
 ### Back in the moment of drawing
 

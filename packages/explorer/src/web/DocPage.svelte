@@ -72,9 +72,9 @@
   {:else if problem}
     <Trouble {problem} href={docHref} />
   {:else if d}
-    <article>
+    <article class={{ filled: markdown }}>
       <p class="crumbs">{#each d.parents as p (p.id)}<a href={docHref(p.id)}>{p.title}</a>{' / '}{/each}<code>{d.section.file}:{d.section.line}</code></p>
-      <div class={['heading', { stays: markdown }]}><h1 tabindex="-1">{d.section.title}</h1><ViewSwitch /></div>
+      <div class="heading"><h1 tabindex="-1">{d.section.title}</h1><ViewSwitch /></div>
       {#if d.section.types.length}<p class="types">{d.section.types.join(', ')}</p>{/if}
       {#if markdown}
         <MarkdownView file={d.section.file} line={d.section.line} />

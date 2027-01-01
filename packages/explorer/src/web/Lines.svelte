@@ -8,7 +8,11 @@
 
   // Only when another place is shown, not when the file changed while it is read.
   $effect(() => {
-    if (target) box.querySelector('.marked')?.scrollIntoView({ block: whole ? 'start' : 'center' });
+    const first = target && box.querySelector('.marked');
+    if (!first) return;
+    // A whole file scrolls in its box alone, so that the heading above it stays in view.
+    if (whole) box.scrollTop += first.getBoundingClientRect().top - box.getBoundingClientRect().top - 5;
+    else first.scrollIntoView({ block: 'center' });
   });
 </script>
 

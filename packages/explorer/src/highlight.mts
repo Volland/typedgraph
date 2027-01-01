@@ -67,6 +67,12 @@ export function markdownLines(text: string, targets: LinkTargets): string[] {
     }
     return out + escapeHtml(s.slice(at));
   };
+  /** The properties of an edge or the attributes of an element: the values stand out. */
+  const values = (s: string): string => s.split(/("[^"]*")/).map((t) => (t.startsWith('"') ? `<span class="md-code">${inline(t)}</span>` : t && span('mark', t))).join('');
+  const body = (s: string): string => {
+    const edge = /^([-+]?[\p{L}_][\p{L}\p{N}_-]*::\s*\[\[[^[\]]+\]\])(\s*\{.*\}\s*)$/u.exec(s);
+    return edge ? inline(edge[1]!) + values(edge[2]!) : inline(s);
+  };
   let fence: string | null = null;
   let frontmatter = false;
   return text.split(/\r?\n/).map((line, i) => {
@@ -88,7 +94,8 @@ export function markdownLines(text: string, targets: LinkTargets): string[] {
       return span('code', line);
     }
     if (/^#{1,6}\s/.test(line)) return `<span class="md-head">${inline(line)}</span>`;
+    if (/^\s*<\/?[a-z][\w-]*(?:\s+[\w-]+="[^"]*")*\s*\/?>\s*$/.test(line)) return values(line);
     const item = /^(\s*(?:[-*+]|\d+[.)]|>)\s+)(.*)$/.exec(line);
-    return item ? span('mark', item[1]!) + inline(item[2]!) : inline(line);
+    return item ? span('mark', item[1]!) + body(item[2]!) : body(line);
   });
 }

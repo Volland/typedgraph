@@ -79,6 +79,9 @@ aside { background: var(--pane); border-left: 1px solid var(--border); padding-b
 .switch { flex: none; display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--on); }
 .switch button { flex: 1; border: 0; border-radius: 6px; padding: 5px 12px; font-size: 13px; background: transparent; }
 .switch button[aria-pressed=true] { background: var(--pane); font-weight: 600; }
+.switch.icons button { display: flex; align-items: center; justify-content: center; min-width: 40px; height: 30px; padding: 0 9px; color: var(--muted); }
+.switch.icons button[aria-pressed=true] { color: var(--text); }
+.switch svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .list .switch { margin-bottom: 14px; }
 .tree a, .group { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 6px; color: var(--text); font-size: 14px; text-align: left; }
 .tree a:hover, .group:hover { background: var(--soft); text-decoration: none; }
@@ -162,11 +165,13 @@ a.word[aria-current] { background: var(--soft); text-decoration-color: var(--acc
 .lines.prose > div { width: auto; }
 .lines.prose .text { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .lines .marked { background: var(--mark); }
-/* The switch stays in reach above a long file. */
-.heading.stays { position: sticky; top: -24px; z-index: 1; margin: 0 -32px; padding: 8px 32px; background: var(--bg); }
-.heading.stays h1 { font-size: 20px; }
-article > .lines .line { scroll-margin-top: 64px; }
-article > .lines.whole .marked { background: none; box-shadow: inset 3px 0 var(--accent); }
+/* A whole file scrolls in its own box, which fills the pane below the heading. */
+.filled { display: flex; flex-direction: column; height: 100%; }
+.filled > * { flex: none; }
+.filled > .lines { flex: 1 1 0; min-height: 320px; }
+.lines.whole { background: var(--pane); font-size: 13px; }
+.lines.whole .no { width: 48px; }
+.lines.whole .marked { background: none; box-shadow: inset 3px 0 var(--accent); }
 .source-page > .lines { border-inline: 0; border-radius: 0; }
 article:not(.source-page) > .lines { border: 1px solid var(--border); border-radius: 8px; }
 .source-page { margin: -24px -32px; }
@@ -179,7 +184,8 @@ article:not(.source-page) > .lines { border: 1px solid var(--border); border-rad
 .hljs-subst { color: var(--text); }
 .md-head { color: var(--link); font-weight: 700; }
 .md-strong { font-weight: 700; }
-.md-mark, .md-edge { color: var(--muted); }
+.md-mark { color: var(--muted); }
+.md-edge { color: var(--kw); }
 
 .wide { max-width: 1160px; margin: 0 auto; }
 .bar { display: flex; gap: 2px; height: 14px; margin: 20px 0 12px; border-radius: 7px; overflow: hidden; }
@@ -220,8 +226,6 @@ tbody th { font-weight: 600; }
   .panes.drawer > :not(.list) { display: none; }
   main { padding: 16px 16px 40px; }
   .source-page { margin: -16px; }
-  .heading.stays { top: -16px; margin: 0 -16px; padding: 8px 16px; }
-  article > .lines .line { scroll-margin-top: 110px; }
   h1 { font-size: 24px; }
   .columns { grid-template-columns: minmax(0, 1fr); }
   .tree a, .group { min-height: 40px; }

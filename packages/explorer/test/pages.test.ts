@@ -133,11 +133,19 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     expect(await lines.locator('.marked').first().innerText()).toContain('### Requirement: Check token');
     expect(await lines.locator('.marked').last().innerText()).toContain('the caller is refused');
     expect(page.url()).toContain('view=markdown');
+    // The file scrolls in its box to the requirement, and the page around it stays.
+    const at = await lines.evaluate((box) => ({
+      gap: Math.round(box.querySelector('.marked')!.getBoundingClientRect().top - box.getBoundingClientRect().top),
+      left: box.scrollHeight - box.clientHeight - box.scrollTop,
+      pane: box.closest('main')!.scrollHeight - box.closest('main')!.clientHeight,
+    }));
+    expect(at.pane).toBe(0);
+    expect(at.gap === 5 || at.left < 2).toBe(true);
     await page.reload();
     await lines.getByRole('link', { name: 'auth#Sessions' }).click();
     await heading(page, 'Sessions');
     await page.goBack();
-    await view.getByRole('button', { name: 'Page' }).click();
+    await view.getByRole('button', { name: 'Rendered' }).click();
     await page.getByRole('heading', { name: 'Scenarios and their tests' }).waitFor();
   });
 

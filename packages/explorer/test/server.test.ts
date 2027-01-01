@@ -319,12 +319,15 @@ describe('text of the project', () => {
 
   // @lat: [[tests/tg-explorer#Text#Markdown lines]]
   it('colors Markdown line by line and keeps its links and text', () => {
-    const text = '---\ntype: X\n---\n# Title [[known]]\n- motivated_by:: [[known|alias]] {a: 1}\nSee `[[known]]`, [[gone]], [a](a.md), [b](b.md) and https://e.example/x.\n```ts\n# no [[known]]\n```\n**bold**';
+    const text = '---\ntype: X\n---\n# Title [[known]]\n- motivated_by:: [[known|alias]] {a: 1, b: "two"}\n<option id="x">\nSee `[[known]]`, [[gone]], [a](a.md), [b](b.md) and https://e.example/x.\n```ts\n# no [[known]]\n```\n**bold**';
     const lines = markdownLines(text, targets);
-    expect(lines.map((l) => l.replace(/<[^>]+>/g, '')).join('\n')).toBe(text);
-    expect(lines.map((l) => l.match(/href="[^"]*"/g) ?? [])).toEqual([[], [], [], ['href="/docs?id=known"'], ['href="/docs?id=known"'], ['href="/docs?id=a"', 'href="https://e.example/x."'], [], [], [], []]);
+    const written = (l: string): string => l.replace(/<[^>]+>/g, '').replace(/&(quot|lt|gt);/g, (_, c: string) => ({ quot: '"', lt: '<', gt: '>' })[c]!);
+    expect(lines.map(written).join('\n')).toBe(text);
+    expect(lines.map((l) => l.match(/href="[^"]*"/g) ?? [])).toEqual([[], [], [], ['href="/docs?id=known"'], ['href="/docs?id=known"'], [], ['href="/docs?id=a"', 'href="https://e.example/x."'], [], [], [], []]);
     expect(lines[3]).toMatch(/^<span class="md-head">/);
     expect(lines[4]).toContain('<span class="md-edge">motivated_by::</span>');
+    expect(lines[4]).toContain('<span class="md-code">&quot;two&quot;</span>');
+    expect(lines[5]).toBe('<span class="md-mark">&lt;option id=</span><span class="md-code">&quot;x&quot;</span><span class="md-mark">&gt;</span>');
   });
 
   // @lat: [[tests/tg-explorer#Text#Markdown range]]

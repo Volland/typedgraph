@@ -61,9 +61,9 @@
   {:else if problem}
     <Trouble {problem} href={(x) => requirementHref(x)} />
   {:else if q}
-    <article>
+    <article class={{ filled: markdown }}>
       <p class="crumbs">{q.capability} / <code>{q.file}:{q.line}</code></p>
-      <div class={['heading', { stays: markdown }]}><h1 tabindex="-1">{q.name}</h1><ViewSwitch /></div>
+      <div class="heading"><h1 tabindex="-1">{q.name}</h1><ViewSwitch /></div>
       <ul class="state">
         {#if q.codeCount !== null}<li class={q.codeCount ? 'ok' : 'gap-text'}>{q.codeCount ? `Code linked in ${plural(q.codeCount, 'place')}` : 'No code linked'}</li>{/if}
         {#if q.testCount !== null}<li class={tested === q.scenarios.length ? 'ok' : 'gap-text'}>{tested} of {plural(q.scenarios.length, 'scenario')} {q.scenarios.length === 1 ? 'has' : 'have'} a test</li>{/if}

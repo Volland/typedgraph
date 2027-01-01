@@ -144,7 +144,7 @@ Source SHALL be shown with its syntax colored for the languages `tg` scans, and 
 - **THEN** each of the three lines is colored as a comment and the code around it is not
 
 ### Requirement: Markdown view
-The page of a requirement or section SHALL have a switch between the rendered page and the Markdown file it comes from, lightly colored, scrolled to the shown part and with that part marked. Links in it SHALL lead to the same pages as in the rendered page, and the address SHALL keep the choice.
+The page of a requirement or section SHALL have a switch between the rendered page and the Markdown file it comes from. The file SHALL be lightly colored and numbered, and scroll in a box below the page's heading, starting at the shown part, which is marked. Links in it SHALL lead to the same pages as in the rendered page, and the address SHALL keep the choice.
 
 #### Scenario: Switch to Markdown
 - **WHEN** the reader chooses Markdown on a requirement's page

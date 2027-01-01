@@ -15,7 +15,7 @@ Run it in a project with a `lat.md/` or `tg.md/` folder ([`tg init`](https://www
 - **Design docs**: each section with the requirements it explains, the code and tests linked to it, and the sections that link to it.
 - **Search**: press `/` on any page to find requirements, scenarios, sections, files and symbols by name.
 
-A switch turns each page into the Markdown file it comes from. Pages follow the files as you edit them, and every address can be bookmarked or shared.
+The switch beside a page's title shows it rendered or as the Markdown file it comes from. Pages follow the files as you edit them, and every address can be bookmarked or shared.
 
 The links come from comments such as these:
 
