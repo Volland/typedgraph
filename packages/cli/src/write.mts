@@ -217,7 +217,7 @@ const indexPath = (project: Project) => `${project.latDirName}/${project.latDirN
 // @tg: implements:: [[openspec:tg-write#Section placement]]
 function placeRecord(project: Project, type: string, file: string | undefined): string {
   if (file !== undefined) {
-    const rel = file.replace(/^\.\//, '');
+    const rel = relative(project.root, resolve(project.root, file)).split(sep).join('/');
     const text = project.text(rel);
     if (text !== null && !typesOf(rel, text).includes(type)) throw new WriteInputError(`${rel} is not typed ${type}; its type list must include it`);
     return rel;

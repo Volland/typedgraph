@@ -14,7 +14,11 @@ The system SHALL provide `tg record <Type> --title <t> --summary <s> [--body <md
 - **THEN** the file typed `Decision` ends with a `## Cache tokens in memory` section holding the summary, the template's headings and the `motivated_by` line, and `tg check` and `tg ontology check` pass
 
 ### Requirement: Section placement
-A new section SHALL go at the end of the one lat.md file typed with `<Type>`, at the heading level of its other sections, shaped by the type's template with its title dropped and headings demoted. With several such files the command SHALL require `--file`; with none it SHALL create `<docs>/<plural>.md` typed `<Type>`, the plural being the type in lower case with `y` after a consonant turned into `ies`, `es` after `s`, `x`, `ch` or `sh`, and `s` otherwise.
+A new section SHALL go at the end of the one lat.md file typed with `<Type>`, at the heading level of its other sections, shaped by the type's template with its title dropped and headings demoted. With several such files the command SHALL require `--file`, a path from the project root or an absolute one; with none it SHALL create `<docs>/<plural>.md` typed `<Type>`, the plural being the type in lower case with `y` after a consonant turned into `ies`, `es` after `s`, `x`, `ch` or `sh`, and `s` otherwise.
+
+#### Scenario: File given by its absolute path
+- **WHEN** `tg record Decision` runs with `--file` and the absolute path of `lat.md/decisions.md`
+- **THEN** the section goes at the end of that file, as with the path from the project root
 
 #### Scenario: Several candidate files
 - **WHEN** two lat.md files are typed `Decision` and `tg record Decision` runs without `--file`
