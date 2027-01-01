@@ -1,8 +1,8 @@
 import { lookupSymbol, scanAnnotations, type Annotation, type Graph, type GraphEdge } from '@typedgraph/core';
 import { z } from 'zod';
-import { diffChanges, diffSince, isWorkTree, showFile, type Diff, type FileChange, type LineRange } from './git.mjs';
+import { diffChanges, diffSince, isWorkTree, showFile, unstagedFiles, type Diff, type FileChange, type LineRange } from './git.mjs';
 import { annotationSymbol, byId, codeLoc, inFolder, intentGraph, intentOfTarget, isCode, isSection, locOf, parseTarget, resolveAnnotationTarget, symbolRanges, uniqBy } from './intent.mjs';
-import type { Project } from './project.mjs';
+import { Project } from './project.mjs';
 
 // ---- output schema ------------------------------------------------------------------------------------------------
 
@@ -243,6 +243,14 @@ function lostCoverage(graph: Graph, project: Project, base: string, changes: Fil
   return uniqBy(out, (l) => `${l.type}|${l.target}|${l.file}|${l.symbol}|${l.test}`).sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line || (a.target < b.target ? -1 : 1)));
 }
 
+/** The project as staged: every file whose working text differs from the index reads as the index has it. */
+// @tg: implements:: [[openspec:tg-impact#Changed symbols from a diff]]
+function stagedProject(project: Project): Project {
+  const staged = new Project(project.root, { schemaFolder: project.schemaFolder() });
+  for (const f of unstagedFiles(project.root)) staged.overlay(f, showFile(project.root, '', f) ?? '');
+  return staged;
+}
+
 // ---- entry point ----------------------------------------------------------------------------------------------------
 
 export interface ImpactOptions {
@@ -255,19 +263,24 @@ export interface ImpactOptions {
   diff?: Diff;
 }
 
-/** Compute the impact of named targets or of a diff. Throws `ImpactInputError` for a bad target or ref. */
+/**
+ * Compute the impact of named targets or of a diff. Throws `ImpactInputError` for a bad target or ref. `workingGraph`
+ * is the graph of `working`, when the caller has it; `--staged` reads the index and builds its own.
+ */
 // @tg: implements:: [[openspec:tg-impact#Impact without git]] {reviewed: "fp:f3a9cf6d7018"}
 // @tg: implements:: [[openspec:tg-impact#Test selection]] {reviewed: "fp:f3a9cf6d7018"}
-export function computeImpact(project: Project, opts: ImpactOptions, graph: Graph = intentGraph(project)): Impact {
+export function computeImpact(working: Project, opts: ImpactOptions, workingGraph?: Graph): Impact {
   const seeds: UnitSeed[] = [];
   const intentIds = new Set<string>();
   let base: string | null = null;
   let changes: FileChange[] = [];
   const mode: Impact['mode'] = opts.since !== undefined ? 'since' : opts.staged ? 'staged' : 'targets';
 
+  if (mode !== 'targets' && !isWorkTree(working.root)) throw new ImpactInputError(`--${mode} needs git: ${working.root} is not inside a git work tree`);
+  const project = mode === 'staged' ? stagedProject(working) : working;
+  const graph = (mode === 'staged' ? undefined : workingGraph) ?? intentGraph(project);
+
   if (mode !== 'targets') {
-    const flag = mode === 'since' ? '--since' : '--staged';
-    if (!isWorkTree(project.root)) throw new ImpactInputError(`${flag} needs git: ${project.root} is not inside a git work tree`);
     try {
       if (mode === 'since') {
         ({ base, changes } = opts.diff ?? diffSince(project.root, opts.since!));
