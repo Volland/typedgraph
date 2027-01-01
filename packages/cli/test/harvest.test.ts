@@ -210,6 +210,22 @@ describe('tg harvest', () => {
     expect(bySession(await harvestJson(root, env), 'a1000000')).toEqual([]);
   }, 30_000);
 
+  // @tg: verifies:: [[openspec:tg-harvest#Dismiss and recorded state#Recorded revert]]
+  // @lat: [[tests/tg-harvest#Recorded revert]]
+  it('leaves out a reverted approach once its suggestion is recorded, but no dry run that shares its prompt', async () => {
+    const { root, env } = await setup();
+    const before = await harvestJson(root, env);
+    const path = join(root, 'lat.md/decisions.md');
+    for (const session of ['a3000000', 'a2000000']) {
+      const [c] = bySession(before, session);
+      const edge = /--edge '(evidenced_by:: \[\[.*?\}) *'/.exec(c!.suggestion)![1];
+      writeFileSync(path, `${readFileSync(path, 'utf8')}\n## Recorded from ${session}\n\nSaid in a past session.\n\n<!-- tg:evidence\n- ${edge}\n-->\n`);
+    }
+    const after = await harvestJson(root, env);
+    expect(bySession(after, 'a3000000')).toEqual([]);
+    expect(bySession(after, 'a2000000')).toHaveLength(1);
+  }, 30_000);
+
   // @tg: verifies:: [[openspec:tg-harvest#Harvest never writes docs#Read-only on docs]]
   // @lat: [[tests/tg-harvest#Read-only on docs]]
   it('changes no file outside the session cache', async () => {

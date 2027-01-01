@@ -48,6 +48,10 @@ A dismissed candidate is left out, and listed marked with `--include-dismissed`.
 
 A candidate whose turn a section already cites as evidence is left out.
 
+## Recorded revert
+
+Recording a reverted approach with the evidence its suggestion prints, the quoted prompt, leaves the candidate out; evidence on the prompt before an unapplied dry run does not hide that one.
+
 ## Read-only on docs
 
 Harvest changes no file outside the session cache.
