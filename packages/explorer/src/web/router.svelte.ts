@@ -1,6 +1,4 @@
-import { useLayoutEffect, useState } from 'preact/hooks';
 import { own, viewAt } from './site.js';
-
 
 export interface Place {
   /** The view, such as `/docs`, wherever the site lies. */
@@ -9,7 +7,9 @@ export interface Place {
 }
 
 const read = (): Place => ({ path: viewAt(location.pathname) ?? '/', params: new URLSearchParams(location.search) });
-const listeners = new Set<() => void>();
+/** One address for every part of the page, so that none of them can act on an earlier one. */
+let current = $state.raw(read());
+export const here = (): Place => current;
 /** Scroll position of the main pane by address, for the back button. */
 const scrolled = new Map<string, number>();
 let restore: number | null = null;
@@ -20,7 +20,7 @@ let shown = location.href;
 
 function changed(): void {
   shown = location.href;
-  for (const l of listeners) l();
+  current = read();
 }
 
 export function navigate(href: string): void {
@@ -53,24 +53,14 @@ document.addEventListener('click', (e) => {
   navigate(a.href);
 });
 
-export function usePlace(): Place {
-  const [place, set] = useState(read);
-  // Listens from the moment the page is drawn: a later effect would miss going back in between and keep the old address.
-  useLayoutEffect(() => {
-    const l = (): void => set(read());
-    listeners.add(l);
-    return () => void listeners.delete(l);
-  }, []);
-  return place;
-}
-
 /** The current address with some parameters changed; null removes one. */
-export function withParams(place: Place, change: Record<string, string | null>): string {
-  const params = new URLSearchParams(place.params);
+export function withParams(change: Record<string, string | null>): string {
+  const { path, params: now } = current;
+  const params = new URLSearchParams(now);
   for (const [k, v] of Object.entries(change)) {
     params.delete(k);
     if (v !== null) params.set(k, v);
   }
   const q = params.toString().replace(/%2F/g, '/').replace(/%3A/g, ':');
-  return own(q ? `${place.path}?${q}` : place.path);
+  return own(q ? `${path}?${q}` : path);
 }

@@ -49,7 +49,7 @@ npx @typedgraph/explorer preview
 
 The site is written to `.tg/dist/explorer`, which git ignores, or to the folder given with `--out` or in the [config file](#config-file). Any host that serves files can hold it, in any folder, so it needs no setting for `https://<user>.github.io/<repository>/`. An earlier build is replaced; a folder with other files is left alone.
 
-The site holds the full text of the docs, specs and source files that `tg` scans. **Everyone who can open it can read them**, also when the repository is private.
+By default the site holds the full text of the docs, specs and source files that `tg` scans. **Everyone who can open it can read them**, also when the repository is private. To publish less, see [Leave out code, tests or docs](#leave-out-code-tests-or-docs).
 
 A GitHub Actions workflow that publishes it to GitHub Pages (choose "GitHub Actions" as the source in the repository's Pages settings):
 
@@ -77,12 +77,34 @@ jobs:
       - uses: actions/deploy-pages@v4
 ```
 
+## Leave out code, tests or docs
+
+`--code`, `--test` and `--docs` each take one of three levels, for `dev` and for `build`:
+
+| Level | What the pages show |
+|---|---|
+| `full` | Everything, with the source. The default |
+| `stats` | Only counts, such as "Code linked in **2** places", "**3 of 3** scenarios have a test" or "Explained in **1** section" |
+| `off` | Nothing |
+
+This site shows the requirements, and how far they are implemented and tested, without any source:
+
+```bash
+npx @typedgraph/explorer build --code stats --test stats --docs off
+```
+
+At `stats` and `off`, no path, name or text from those files is in the site, and a live server does not hand them out either.
+
+- A file counts as a test by its path, such as `test/`, `login.test.ts` or `test_login.py`. Code files that also hold tests, as in Rust, are shown only when both `code` and `test` are `full`. `docs` covers `lat.md/`, decision records and other Markdown files.
+- The requirements are always shown, and text that is shown stays as written. A requirement that names a file, or a design doc that quotes code, still does so.
+
 ## Options
 
 | Option | Meaning |
 |---|---|
 | `--host [address]` | `dev`, `preview`: listen on the network: on every address, or on the given one |
 | `--port <port>` | `dev`, `preview`: use exactly this port. The default is 4830, or the next free one |
+| `--code`, `--test`, `--docs` `<level>` | `dev`, `build`: show this area in `full`, as `stats` or `off`. The default is the key of that name in the config file, else `full` |
 | `--dir <path>` | The project's folder. The default is this folder or the nearest one above it |
 | `--out <path>` | `build`, `preview`: the site's folder. The default is `out` in the config file, else `.tg/dist/explorer` in the project |
 
@@ -92,16 +114,20 @@ jobs:
 
 ```json
 {
-  "out": "public/requirements"
+  "out": "public/requirements",
+  "code": "stats",
+  "test": "stats",
+  "docs": "full"
 }
 ```
 
 | Key | Meaning |
 |---|---|
 | `out` | The folder `build` writes the site to and `preview` serves, inside the project and relative to its folder. `--out` overrides it. Add the folder to `.gitignore` if you don't want to commit the site |
+| `code`, `test`, `docs` | `full`, `stats` or `off`, see [Leave out code, tests or docs](#leave-out-code-tests-or-docs). The option of the same name overrides it |
 
 ## Safety
 
-The explorer changes nothing in the project except the folder `build` writes to, and shows only the docs, specs and source files that `tg` scans; ignored files are left out. It listens on your machine only. With `--host`, anyone who can reach the machine can read these files, without a password.
+The explorer changes nothing in the project except the folder `build` writes to, and shows only the docs, specs and source files that `tg` scans, as far as the [levels](#leave-out-code-tests-or-docs) allow; ignored files are left out. It listens on your machine only. With `--host`, anyone who can reach the machine can read these files, without a password.
 
 The page loads nothing from the internet.

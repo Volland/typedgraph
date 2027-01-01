@@ -1,7 +1,7 @@
 import { dataPath } from './folder.js';
 import { parseAt } from './links.js';
 import { NameSearch } from './search.js';
-import { closest, excerpt, markdownAt, noMarkdown, noRequirement, noSection, notShown, noWord, requirementPart } from './source.js';
+import { closest, docsNotShown, excerpt, markdownAt, noMarkdown, noRequirement, noSection, notShown, noWord, requirementPart } from './source.js';
 import type { Answer, Doc, FileView, Index, Requirement, SearchHit, WordUse } from './types.js';
 
 const same = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').toLowerCase() === b.replace(/\s+/g, ' ').toLowerCase();
@@ -44,7 +44,9 @@ export function builtAnswers(load: (path: string) => Promise<unknown>): (url: st
   }
 
   async function doc(id: string): Promise<Answer<Doc>> {
-    const all = (await index()).docs.flatMap((d) => [{ id: d.id, title: d.title, file: d.file }, ...d.sections.map((s) => ({ id: s.id, title: s.title, file: d.file }))]);
+    const { docs, show } = await index();
+    if (show.docs !== 'full') return docsNotShown();
+    const all = docs.flatMap((d) => [{ id: d.id, title: d.title, file: d.file }, ...d.sections.map((s) => ({ id: s.id, title: s.title, file: d.file }))]);
     const s = all.find((x) => same(x.id, id));
     const found = s && (await read<Record<string, Doc>>(dataPath('docs', s.file)))?.[s.id];
     if (found) return { ok: found };

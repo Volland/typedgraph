@@ -187,6 +187,42 @@ Without a build `preview` says to run `build` first and exits 2.
 
 Names become paths that every host and file system takes, and two names never share one.
 
+## Areas left out
+
+What is left out of a build and of the server at each level of code, tests and docs.
+
+### Absent from the site
+
+With an area at `off` or `stats`, no data file of a build holds the marked paths, names and texts of that area, while those of the other areas are there.
+
+### Absent from the server
+
+With an area at `off` or `stats`, every address of the full project is asked for; the server answers as for a missing file and never with a marked name or text.
+
+### As if it were not there
+
+With an area at `off`, a build has the same data as a build of the project without that area's files.
+
+### Only counted
+
+With an area at `stats`, a build stays the same when that area's files get other names and texts, and it holds the counts that `off` lacks.
+
+### Fuller build replaced
+
+A build with areas left out over a full one leaves nothing of them in the folder, and the command names what is counted and left out.
+
+### Switches set
+
+The levels come from the config file, then the command line, for `dev` and `build`. Wrong levels and options are named with exit code 2, and the network warning names what is readable.
+
+### Changed while running
+
+A running `dev` follows the levels in the config file, and keeps the last ones while the file is broken.
+
+### Area of a file
+
+Paths tell tests, docs and code apart, also for names such as `latest.ts`; a code file with tests in it belongs to both.
+
 ## Pages
 
 The pages in a real browser.
@@ -250,6 +286,10 @@ At 360 and 390 pixels nothing scrolls sideways, and list, requirement, source an
 ### Below a path
 
 A static build in a folder of a host opens there, and its links, search, a copied address and an unknown id work without a request that fails.
+
+### Counts on the page
+
+With everything at `stats` a requirement shows its three counts and no cards, and the design docs are gone; at `off` nothing speaks of links.
 
 ### No errors
 

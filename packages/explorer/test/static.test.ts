@@ -156,10 +156,10 @@ describe('a static build', () => {
   // @lat: [[tests/tg-explorer#Static build#Broken config file]]
   it('names what is wrong in the config file and writes nothing', async () => {
     const root = makeProject();
-    for (const [text, problem] of [['{', 'not valid JSON'], ['[]', 'JSON object'], ['{"outDir":"x"}', '"outDir"'], ['{"toString":1}', '"toString"'], ['{"out":1}', '"out" must be'], ['{"out":" "}', '"out" must be'], ['{"out":"."}', 'inside the project'], ['{"out":"../x"}', 'inside the project'], ['{"out":"a/../../x"}', 'inside the project'], [JSON.stringify({ out: join(root, 'x') }), 'inside the project']] as const) {
+    for (const [text, problem] of [['{', 'not valid JSON'], ['[]', 'JSON object'], ['{"outDir":"x"}', '"outDir"'], ['{"toString":1}', '"toString"'], ['{"out":1}', '"out" must be'], ['{"out":" "}', '"out" must be'], ['{"out":"."}', 'inside the project'], ['{"out":"../x"}', 'inside the project'], ['{"out":"a/../../x"}', 'inside the project'], [JSON.stringify({ out: join(root, 'x') }), 'inside the project'], ['{"docs":"none"}', '"docs" must be "off"']] as const) {
       write(root, '.tg/explorer.json', text);
       const before = contents(root);
-      for (const command of ['build', 'preview']) {
+      for (const command of ['dev', 'build', 'preview']) {
         const r = await explore(root, command);
         expect(r).toMatchObject({ exit: 2, out: '' });
         expect(r.err).toContain('.tg/explorer.json: ');
@@ -167,8 +167,6 @@ describe('a static build', () => {
       }
       expect(contents(root)).toEqual(before);
     }
-    // dev takes nothing from the file so far.
-    expect(await explore(root, 'dev')).toHaveProperty('server');
   });
 
   // @tg: verifies:: [[openspec:explorer-static-site#Output folder kept safe#Folder with other files]]

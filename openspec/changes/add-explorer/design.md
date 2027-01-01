@@ -56,7 +56,7 @@ Three views share a top bar with search. The requirement view is the main one:
 
 **4. Design intent found through shared code, labelled as such.** A section and a requirement implemented by one declaration are shown as connected, naming the declaration. Rejected: listing only frontmatter links, which would show `cli.md` for 22 capabilities. The derivation is a pure function in `core`, so `tg` commands can use it later. It adds no edge to the graph, because nobody wrote that edge.
 
-**5. Preact and a small client, built with esbuild.** Three panes that share a selection, live updates and search are awkward without a view library, and Preact adds about 4 KB. Both it and `marked` are bundled, so the published package has no dependencies. Rejected: server-rendered pages without script as in `tg trace --html`, which cannot keep the panes in place.
+**5. Svelte, built with esbuild.** Three panes that share a selection, live updates and search are awkward without a view library. Svelte components stay close to HTML, and state that several panes read is plain variables. The script is 127 KB (47 KB compressed), against 40 KB with Preact, which the first version used. Both Svelte and `marked` are bundled, so the published package has no dependencies. Rejected: server-rendered pages without script as in `tg trace --html`, which cannot keep the panes in place.
 
 **6. Markdown rendered without raw HTML.** `marked` runs with a renderer that escapes HTML and accepts only http, https and explorer links; a `Content-Security-Policy` allows script and style from the server itself only, so a mistake in the renderer still runs nothing.
 

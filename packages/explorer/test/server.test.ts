@@ -68,8 +68,8 @@ describe('the command', () => {
 
   // @lat: [[tests/tg-explorer#Command#Options]]
   it('reads its options and names a wrong one', async () => {
-    expect(parseOptions(['--host', '--port', '5000'])).toEqual({ command: 'dev', host: '', port: 5000, dir: null, out: null });
-    expect(parseOptions(['--host=0.0.0.0', '--dir', 'x'])).toEqual({ command: 'dev', host: '0.0.0.0', port: null, dir: 'x', out: null });
+    expect(parseOptions(['--host', '--port', '5000'])).toEqual({ command: 'dev', host: '', port: 5000, dir: null, out: null, show: {} });
+    expect(parseOptions(['--host=0.0.0.0', '--dir', 'x'])).toEqual({ command: 'dev', host: '0.0.0.0', port: null, dir: 'x', out: null, show: {} });
     expect(parseOptions(['--host', '10.0.0.5'])).toMatchObject({ host: '10.0.0.5' });
     for (const argv of [['--port', 'x'], ['--port', '70000'], ['--port'], ['--nope']]) expect(await explore(tmpdir(), ...argv)).toMatchObject({ exit: 2 });
     expect(await explore(tmpdir(), '--version')).toMatchObject({ exit: 0, out: '1.2.3\n' });

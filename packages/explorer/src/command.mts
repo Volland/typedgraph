@@ -7,10 +7,12 @@ import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { NoLatDir, Project } from '../../cli/src/project.mjs';
 import { findRoot, hasProject } from '../../cli/src/root.mjs';
 import { buildSite, isBuild, mayWrite, writeSite } from './build.mjs';
-import { CONFIG_PATH, ConfigError, readConfig } from './config.mjs';
+import { CONFIG_PATH, ConfigError, readConfig, type ExplorerConfig } from './config.mjs';
 import { LiveProject } from './live.mjs';
 import { Model } from './model.mjs';
 import { explorerServer, folderServer, type Assets } from './server.mjs';
+import { AREAS, LEVELS } from './show.js';
+import type { Area, Level, Show } from './types.js';
 
 export const DEFAULT_PORT = 4830;
 /** Ports tried after the default one. */
@@ -32,6 +34,10 @@ Options:
   --dir <path>      the project's folder (default: this folder or the nearest one above it)
   --out <path>      build, preview: the site's folder (default: "out" in ${CONFIG_PATH},
                     else ${DEFAULT_OUT} in the project)
+  --code <level>    dev, build: what to show of the code: full, stats (only how many places there
+                    are) or off (default: "code" in ${CONFIG_PATH}, else full)
+  --test <level>    dev, build: the same for the tests
+  --docs <level>    dev, build: the same for the design docs
   --host [address]  dev, preview: listen on the network: on every address, or on this one
   --port <port>     dev, preview: use exactly this port (default: ${DEFAULT_PORT}, or the next free one)
   --version         print the version
@@ -40,7 +46,7 @@ Options:
 
 const COMMANDS = ['dev', 'build', 'preview'] as const;
 type Command = (typeof COMMANDS)[number];
-const ONLY: Record<string, Command[]> = { '--host': ['dev', 'preview'], '--port': ['dev', 'preview'], '--out': ['build', 'preview'] };
+const ONLY: Record<string, Command[]> = { '--host': ['dev', 'preview'], '--port': ['dev', 'preview'], '--out': ['build', 'preview'], '--code': ['dev', 'build'], '--test': ['dev', 'build'], '--docs': ['dev', 'build'] };
 
 export interface Options {
   command: Command;
@@ -49,6 +55,8 @@ export interface Options {
   port: number | null;
   dir: string | null;
   out: string | null;
+  /** The levels given on the command line. */
+  show: Partial<Show>;
 }
 
 /** An error to print without a stack; the command exits 2. */
@@ -57,7 +65,7 @@ class UsageError extends Failure {}
 
 export function parseOptions(argv: string[]): Options | 'help' | 'version' {
   const args = [...argv];
-  const out: Options = { command: 'dev', host: null, port: null, dir: null, out: null };
+  const out: Options = { command: 'dev', host: null, port: null, dir: null, out: null, show: {} };
   if (args[0] !== undefined && !args[0].startsWith('-')) {
     const command = COMMANDS.find((c) => c === args[0]);
     if (!command) throw new UsageError(`unknown command ${args[0]}`);
@@ -77,7 +85,11 @@ export function parseOptions(argv: string[]): Options | 'help' | 'version' {
     if (name === '--host') out.host = inline ?? (args[0] !== undefined && !args[0].startsWith('-') ? args.shift()! : '');
     else if (name === '--dir') out.dir = value();
     else if (name === '--out') out.out = value();
-    else if (name === '--port') {
+    else if (AREAS.some((a) => name === `--${a}`)) {
+      const v = value();
+      if (!LEVELS.includes(v as Level)) throw new UsageError(`${name} needs off, stats or full, not ${v}`);
+      out.show[name.slice(2) as Area] = v as Level;
+    } else if (name === '--port') {
       const v = value();
       if (!/^\d+$/.test(v) || Number(v) < 1 || Number(v) > 65535) throw new UsageError(`--port needs a number from 1 to 65535, not ${v}`);
       out.port = Number(v);
@@ -177,6 +189,16 @@ function outOf(options: Options, io: Io): string {
   const root = rootOf(options, io);
   return resolve(root, reading(() => readConfig(root)).out ?? DEFAULT_OUT);
 }
+
+/** How much of each area to show: the command line wins over the config file. */
+// @tg: implements:: [[openspec:explorer-static-site#Areas left out]] {confidence: partial}
+const showOf = ({ show }: Options, config: ExplorerConfig): Show =>
+  ({ code: show.code ?? config.code ?? 'full', test: show.test ?? config.test ?? 'full', docs: show.docs ?? config.docs ?? 'full' });
+
+const NAMES: Record<Area, string> = { docs: 'docs', code: 'code', test: 'tests' };
+const list = (words: string[]): string => words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
+const named = (show: Show, level: Level): string[] => (Object.keys(NAMES) as Area[]).filter((a) => show[a] === level).map((a) => NAMES[a]);
+
 const shown = (path: string, io: Io): string => {
   const r = relative(io.cwd, path);
   return !r || r.startsWith('..') || isAbsolute(r) ? path : r;
@@ -188,8 +210,8 @@ const quoted = (s: string): string => (/^[\w./@:-]+$/.test(s) ? s : `'${s.replac
 // @tg: implements:: [[openspec:explorer-static-site#Commands]]
 async function dev(options: Options, io: Io): Promise<Outcome> {
   const root = rootOf(options, io);
-  const live = reading(() => new LiveProject(root));
-  return open(explorerServer(live, io.assets, options.host || null), `Exploring ${basename(root)}`, options, io);
+  const live = reading(() => new LiveProject(root, [], () => showOf(options, readConfig(root))));
+  return open(explorerServer(live, io.assets, options.host || null), `Exploring ${basename(root)}`, `the project's ${list(['specs', ...named(live.model.show, 'full')])}`, options, io);
 }
 
 // @tg: implements:: [[openspec:explorer-static-site#Build command]]
@@ -206,7 +228,8 @@ async function build(options: Options, io: Io): Promise<Outcome> {
   };
   // Asked before the work, which takes a while in a large project.
   if (!writing(() => mayWrite(out))) throw new Failure(`${shown(out, io)} holds other files. Choose a new or empty folder with --out or in ${CONFIG_PATH}.`);
-  const site = reading(() => buildSite(new Model(new Project(root)), io.assets, io.version));
+  const show = showOf(options, reading(() => readConfig(root)));
+  const site = reading(() => buildSite(new Model(new Project(root), [], show), io.assets, io.version));
   writing(() => {
     writeSite(out, site.files);
     // A project's `.tg/.gitignore` may be older than this folder, and is the project's own: the folder ignores itself instead.
@@ -214,11 +237,13 @@ async function build(options: Options, io: Io): Promise<Outcome> {
     if (out === join(root, DEFAULT_OUT) && !existsSync(ignore)) writeFileSync(ignore, '*\n');
   });
   const size = [...site.files.values()].reduce((n, t) => n + Buffer.byteLength(t), 0);
+  const [counted, off] = [named(show, 'stats'), named(show, 'off')];
+  const less = [...(counted.length ? [`Only counted: ${list(counted)}.`] : []), ...(off.length ? [`Left out: ${list(off)}.`] : [])];
   const again = [...(options.dir === null ? [] : ['--dir', options.dir]), ...(options.out === null ? [] : ['--out', options.out])].map((a) => ` ${quoted(a)}`).join('');
-  io.out(`Built ${basename(root)} into ${shown(out, io)} (${(size / 1e6).toFixed(1)} MB): ${many(site.requirements, 'requirement')}, ${many(site.sections, 'doc section')}, ${many(site.sources, 'file')}.
+  io.out(`Built ${basename(root)} into ${shown(out, io)} (${(size / 1e6).toFixed(1)} MB): ${many(site.requirements, 'requirement')}, ${show.docs === 'full' ? `${many(site.sections, 'doc section')}, ` : ''}${many(site.sources, 'file')}.
 
 The site holds the full text of these files. Everyone who can open the site can read them.
-
+${less.map((l) => `${l}\n`).join('')}
 Look at it with: npx @typedgraph/explorer preview${again}
 `);
   return { exit: 0 };
@@ -228,11 +253,11 @@ Look at it with: npx @typedgraph/explorer preview${again}
 async function preview(options: Options, io: Io): Promise<Outcome> {
   const out = outOf(options, io);
   if (!isBuild(out)) throw new Failure(`${shown(out, io)} holds no static build. Run the build command first, or name its folder with --out.`);
-  return open(folderServer(out, options.host || null), `Previewing ${shown(out, io)}`, options, io);
+  return open(folderServer(out, options.host || null), `Previewing ${shown(out, io)}`, 'the whole site', options, io);
 }
 
-/** Listen as the options say and print how to open the server. */
-async function open(server: Server, title: string, options: Options, io: Io): Promise<Outcome> {
+/** Listen as the options say and print how to open the server, and who can read `what` by it. */
+async function open(server: Server, title: string, what: string, options: Options, io: Io): Promise<Outcome> {
   try {
     await listenOn(server, options.port, options.host === null ? '127.0.0.1' : options.host || undefined, io.defaultPort ?? DEFAULT_PORT);
   } catch (e) {
@@ -245,7 +270,7 @@ async function open(server: Server, title: string, options: Options, io: Io): Pr
   const { port } = server.address() as AddressInfo;
   const { local, network } = links(options.host, port);
   const lines = [title, '', ...local.map((l) => `  Local:    ${l}`), ...network.map((l) => `  Network:  ${l}`), ''];
-  if (options.host !== null && !local.some((l) => l.includes(inUrl(options.host || '\0')))) lines.push('Warning: anyone who can reach this machine on the network can read the project\'s docs and source.', '');
+  if (options.host !== null && !local.some((l) => l.includes(inUrl(options.host || '\0')))) lines.push(`Warning: anyone who can reach this machine on the network can read ${what}.`, '');
   io.out(`${lines.join('\n')}Press Ctrl+C to stop.\n`);
   return { server, port };
 }

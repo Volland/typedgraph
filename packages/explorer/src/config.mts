@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
+import { LEVELS } from './show.js';
+import type { Level } from './types.js';
 
 /** The explorer's options for one project, committed with it. */
 export const CONFIG_PATH = '.tg/explorer.json';
@@ -8,6 +10,10 @@ export const CONFIG_PATH = '.tg/explorer.json';
 export interface ExplorerConfig {
   /** Where `build` writes and `preview` looks, relative to the project's folder. */
   out?: string;
+  /** What `dev` and `build` show of the code, the tests and the docs. */
+  code?: Level;
+  test?: Level;
+  docs?: Level;
 }
 
 /** A file that cannot be used, told with its path. */
@@ -17,6 +23,8 @@ export class ConfigError extends Error {
   }
 }
 
+const level = (value: unknown): string | null => (LEVELS.includes(value as Level) ? null : `must be ${LEVELS.map((l) => `"${l}"`).join(', ')}`);
+
 /** What is wrong with a key's value, or null. */
 const KEYS: Record<keyof ExplorerConfig, (value: unknown, root: string) => string | null> = {
   out: (value, root) => {
@@ -25,6 +33,9 @@ const KEYS: Record<keyof ExplorerConfig, (value: unknown, root: string) => strin
     const r = relative(root, resolve(root, value));
     return isAbsolute(value) || !r || isAbsolute(r) || r.split(/[\\/]/)[0] === '..' ? 'must be a folder inside the project, relative to it; use --out for another one' : null;
   },
+  code: level,
+  test: level,
+  docs: level,
 };
 
 /** Read and check the file; without one every option has its default. */

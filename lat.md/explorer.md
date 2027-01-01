@@ -6,7 +6,7 @@ openspec: [explorer, explorer-static-site]
 
 `@typedgraph/explorer` serves a local, read-only web page on which each OpenSpec requirement stands next to its scenarios, tests, code and design docs, with links both ways.
 
-`npx @typedgraph/explorer` runs `start` in `packages/explorer/src/command.mts`: `dev` serves the project and is the default, `build` writes a static site, and `preview` serves that site. The `Model` in `packages/explorer/src/model.mts` turns a project into plain data, the server hands it out as JSON, and a Preact app in `packages/explorer/src/web/` draws it. The figures are those of [[cli#Requirement trace]]. Ideas for later are in [[roadmap#Ideas]].
+`npx @typedgraph/explorer` runs `start` in `packages/explorer/src/command.mts`: `dev` serves the project and is the default, `build` writes a static site, and `preview` serves that site. The `Model` in `packages/explorer/src/model.mts` turns a project into plain data, the server hands it out as JSON, and a Svelte app in `packages/explorer/src/web/` draws it. The figures are those of [[cli#Requirement trace]]. Ideas for later are in [[roadmap#Ideas]].
 
 ## Separate npm package
 
@@ -46,7 +46,15 @@ Source is served only from the docs, specs and source files that `tg` scans. Eve
 
 - motivated_by:: [[explorer#Shared without a password]] {weight: primary}
 
-The request's path is compared with the list of files and never joined to the root first, so there is no path to escape with. A static build holds the text of exactly these files, and the command says that whoever opens the site can read them.
+The request's path is compared with the list of files and never joined to the root first, so there is no path to escape with. A static build holds the text of exactly these files, and the command says that whoever opens the site can read them. [[explorer#Left out in the model]] narrows the list further.
+
+## Left out in the model
+
+Code, tests and docs can each be shown in `full`, as `stats` or not at all (`off`). The model applies this before it names anything, so the server, the build and search never hold what is left out.
+
+- motivated_by:: [[explorer#Data files instead of pages]] {weight: primary, note: "data files would still hold what only the pages hide"}
+
+[[packages/explorer/src/show.ts#areasOf]] tells the area of a file by its path. A code file that also holds tests, as in Rust, belongs to both and is shown only when both are in full; when in doubt, a file is shown less. Spec files belong to no area. At `stats`, only numbers leave the model. Text that is shown stays as written, so a requirement that names a file still does. The tests search every file and answer for marked names, and compare builds with those of a project that lacks the files.
 
 ## Shared without a password
 
@@ -66,9 +74,11 @@ HTML in specs, docs and code is shown as text, links lead only to web pages and 
 
 [[packages/explorer/src/markdown.ts#renderMarkdown]] escapes everything it does not make itself. The policy is the second line of defense: text that slips through still runs nothing. It does not forbid framing, so that VS Code can show the pages later.
 
-## Preact in the browser
+## Svelte in the browser
 
-Three panes that share a selection, live updates and search are drawn with Preact, which adds a few kilobytes and is bundled, so the published package has no dependencies.
+Three panes that share a selection, live updates and search are drawn with Svelte 5, which is compiled and bundled with esbuild, so the published package has no dependencies.
+
+The script is 127 KB, 47 KB compressed; with Preact, which the first version used, it was 40 KB. All panes read one shared place from `packages/explorer/src/web/router.svelte.ts`, so none can act on a page that was left. `svelte-check` checks the types of the whole package, because `tsc` alone does not read components.
 
 Pages rendered by the server without script, as `tg trace --html` does, cannot keep the panes in place. The licenses of the bundled libraries are in `dist/THIRD-PARTY-LICENSES.txt`.
 
@@ -82,7 +92,7 @@ Shiki was rejected: its grammars and engine are many times larger. `highlightLin
 
 `build` writes the server's answers as JSON files next to the same browser app, so a static site needs no second renderer.
 
-- motivated_by:: [[explorer#Preact in the browser]] {weight: primary, note: "panes, filters and search need the app anyway"}
+- motivated_by:: [[explorer#Svelte in the browser]] {weight: primary, note: "panes, filters and search need the app anyway"}
 
 `buildSite` in `packages/explorer/src/build.mts` groups the answers by capability and docs file, which keeps the number of files near the number of source files. Each page carries the way to the top of the site, from which `own` in `packages/explorer/src/web/site.ts` builds every link, so one build works below any path and needs no option for it. A hash of the content is added to every request, or a browser could mix two builds. `tg trace --html` stays the small report of figures, see [[cli#Requirement trace#HTML report]].
 
@@ -102,11 +112,11 @@ The marker also keeps a build that lies in the project out of the explorer and o
 
 ## A config file of its own
 
-`.tg/explorer.json` holds the explorer's options for a project. So far that is `out`, the folder of the static site; each key is named like the command line option that overrides it.
+`.tg/explorer.json` holds the explorer's options for a project: `out`, the folder of the static site, and the levels `code`, `test` and `docs`. Each key is named like the command line option that overrides it.
 
 - motivated_by:: [[explorer#Separate npm package]] {weight: primary, note: "a package of its own keeps its options apart from those of tg"}
 
-`readConfig` in `packages/explorer/src/config.mts` checks the file. It is not part of [[architecture#Shared project config]], which the editors read and whose schema refuses unknown keys. An unknown key stops the command, as a typo would otherwise build into another folder unnoticed. `out` must lie inside the project, because the file comes with a cloned repository, and is then checked as in [[explorer#Only an own folder is replaced]]. `dev` uses no key yet and does not read it.
+`readConfig` in `packages/explorer/src/config.mts` checks the file. It is not part of [[architecture#Shared project config]], which the editors read and whose schema refuses unknown keys. An unknown key stops the command, as a typo would otherwise build into another folder unnoticed. `out` must lie inside the project, because the file comes with a cloned repository, and is then checked as in [[explorer#Only an own folder is replaced]]. `dev` reads the levels again when the file changes, see [[explorer#Left out in the model]].
 
 ## Words come from outside
 

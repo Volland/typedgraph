@@ -1,5 +1,11 @@
 /** What the server sends to the pages. Every `html` field is rendered by `markdown.mts`, which escapes raw HTML. */
 
+/** What can be left out besides the OpenSpec files. */
+export type Area = 'code' | 'test' | 'docs';
+/** `off` leaves everything out, `stats` keeps only counts, `full` shows names and text. */
+export type Level = 'off' | 'stats' | 'full';
+export type Show = Record<Area, Level>;
+
 /** A place in a source file that carries links: a comment run above a declaration, a test or nothing. */
 export interface Place {
   file: string;
@@ -16,21 +22,22 @@ export interface RequirementItem {
   name: string;
   /** Set for a requirement of an unarchived change, also for its new version of an active requirement. */
   change: string | null;
-  /** Has implementing code. */
-  code: boolean;
-  /** Every scenario has a test. */
-  tested: boolean;
+  /** Has implementing code; null when code is left out. */
+  code: boolean | null;
+  /** Every scenario has a test; null when tests are left out. */
+  tested: boolean | null;
 }
 
 export interface Totals {
   requirements: number;
-  /** Code linked and every scenario tested. */
+  /** Code linked and every scenario tested. An area that is left out is not asked for. */
   complete: number;
   codeOnly: number;
   testsOnly: number;
   neither: number;
   scenarios: number;
-  testedScenarios: number;
+  /** Null when tests are left out. */
+  testedScenarios: number | null;
 }
 
 export interface Capability {
@@ -59,6 +66,7 @@ export interface DocFile {
 
 export interface Index {
   project: string;
+  show: Show;
   docsDir: string;
   /** Changes whenever the files do. */
   stamp: number;
@@ -67,6 +75,7 @@ export interface Index {
   totals: Totals;
   capabilities: Capability[];
   changes: Change[];
+  /** Empty unless docs are shown in full. */
   docs: DocFile[];
 }
 
@@ -78,7 +87,10 @@ export interface Scenario {
   /** WHEN, THEN and AND steps in order; null when it is not written that way. */
   steps: { word: string; html: string }[] | null;
   html: string;
+  /** Tests that can be read. */
   tests: Place[];
+  /** All tests; null when tests are left out. */
+  testCount: number | null;
   /** The change that adds it to an active requirement. */
   change: string | null;
 }
@@ -96,7 +108,7 @@ export interface SectionLink {
 
 export interface IntentLink extends SectionLink {
   direct: boolean;
-  /** Declarations that implement both. */
+  /** Declarations that implement both, as far as they can be read. */
   through: string[];
 }
 
@@ -112,17 +124,23 @@ export interface Requirement {
   replacesActive: boolean;
   html: string;
   scenarios: Scenario[];
-  /** Tests that verify the requirement as a whole. */
+  /** Tests that verify the requirement as a whole, as far as they can be read. */
   tests: Place[];
+  testCount: number | null;
+  /** Code that can be read. */
   code: Place[];
+  /** All places in code; null when code is left out. */
+  codeCount: number | null;
   other: { type: string; place: Place }[];
   intent: IntentLink[];
   /** Docs files whose frontmatter names it, then those that name only the capability. */
   files: SectionLink[];
   capabilityFiles: SectionLink[];
+  /** Sections and files that explain it; null when docs are left out. */
+  explained: number | null;
   changedBy: { change: string; kind: 'modifies' | 'removes' }[];
-  /** The comment to put above code that implements it. */
-  annotation: string;
+  /** The comment to put above code that implements it; null unless code is shown in full. */
+  annotation: string | null;
 }
 
 export interface Doc {
@@ -135,6 +153,9 @@ export interface Doc {
   requirements: { id: string; name: string; capability: string; change: string | null; direct: boolean; through: string[] }[];
   code: { type: string; place: Place }[];
   tests: { type: string; place: Place }[];
+  /** All places, also those that cannot be read; null when the area is left out. */
+  codeCount: number | null;
+  testCount: number | null;
   backlinks: SectionLink[];
 }
 

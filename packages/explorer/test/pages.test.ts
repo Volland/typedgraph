@@ -8,6 +8,8 @@ import { buildWeb } from '../build.mjs';
 import { buildSite, writeSite } from '../src/build.mjs';
 import { LiveProject } from '../src/live.mjs';
 import { explorerServer, folderServer, type Assets } from '../src/server.mjs';
+import { SHOW_ALL } from '../src/show.js';
+import type { Show } from '../src/types.js';
 import type { Word } from '../src/words.js';
 import { makeProject, portOf, PROJECT, removeProjects, TG, write } from './support/project.js';
 
@@ -31,8 +33,8 @@ afterAll(async () => {
   removeProjects();
 });
 
-async function site(root: string, words?: Word[], css = ''): Promise<string> {
-  const server = explorerServer(new LiveProject(root, words), { ...assets, css: assets.css + css }, null);
+async function site(root: string, words?: Word[], css = '', show: Show = SHOW_ALL): Promise<string> {
+  const server = explorerServer(new LiveProject(root, words, () => show), { ...assets, css: assets.css + css }, null);
   servers.push(server);
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   return `http://localhost:${portOf(server)}`;
@@ -314,6 +316,33 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     } finally {
       rmSync(host, { recursive: true, force: true });
     }
+  });
+
+  // @tg: verifies:: [[openspec:explorer-static-site#Areas left out#Counts on the page]]
+  // @lat: [[tests/tg-explorer#Pages#Counts on the page]]
+  it('shows counts for what is only counted, and nothing for what is off', async () => {
+    const page = await openPage((await site(makeProject(), [], '', { code: 'stats', test: 'stats', docs: 'stats' })) + CHECK);
+    const main = page.getByRole('main');
+    const state = (p: Page): Promise<string[]> => p.locator('.state li').allInnerTexts();
+    expect(await state(page)).toEqual(['Code linked in 1 place', '1 of 3 scenarios have a test', 'Explained in 1 section']);
+    expect(await main.locator('.scenario').allInnerTexts()).toEqual([expect.stringMatching(/1 test$/), expect.stringMatching(/No test$/), expect.stringMatching(/No test$/)]);
+    expect(await main.locator('.card').count()).toBe(0);
+    for (const name of ['Implementing code', 'Design intent']) expect(await main.getByRole('heading', { name }).count()).toBe(0);
+    expect(await page.getByRole('complementary').count()).toBe(0);
+    expect(await page.getByRole('navigation', { name: 'Views' }).innerText()).not.toContain('Design docs');
+    const docs = await openPage(new URL('/docs', page.url()).href);
+    expect(await docs.getByRole('main').innerText()).toContain('The design docs are not shown here.');
+
+    const off = await openPage((await site(makeProject(), [], '', { code: 'off', test: 'off', docs: 'off' })) + CHECK);
+    await heading(off, 'Check token');
+    expect(await state(off)).toEqual([]);
+    expect(await off.getByRole('main').innerText()).not.toMatch(/linked|test|explained/i);
+    await off.getByRole('link', { name: 'Overview' }).click();
+    await off.getByRole('heading', { level: 1, name: /^3 requirements$/ }).waitFor();
+
+    const code = await openPage(await site(makeProject(), [], '', { code: 'full', test: 'off', docs: 'full' }));
+    await heading(code, '2 of 3 requirements linked to code');
+    expect(await code.getByRole('main').innerText()).not.toMatch(/scenario|test/i);
   });
 
   // @lat: [[tests/tg-explorer#Pages#No errors]]

@@ -8,7 +8,7 @@
   "scripts": {
     "test": "vitest run",
     "config-schema": "node scripts/build-config-schema.mjs",
-    "typecheck": "tsc -p packages/core && tsc -p packages/plugin && tsc -p packages/sidecar && tsc -p packages/cli && tsc -p packages/node-vault && tsc -p packages/graph-ui && tsc -p packages/explorer && tsc -p packages/vscode",
+    "typecheck": "tsc -p packages/core && tsc -p packages/plugin && tsc -p packages/sidecar && tsc -p packages/cli && tsc -p packages/node-vault && tsc -p packages/graph-ui && svelte-check --workspace packages/explorer --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p packages/vscode",
     "build": "npm run build -w @typedgraph/plugin",
     "build:sidecar": "npm run build -w @typedgraph/sidecar",
     "build:cli": "npm run build -w @typedgraph/cli",
@@ -39,7 +39,7 @@
     "lat.md": "0.12.2",
     "marked": "^16.4.2",
     "ts-json-schema-generator": "^2.10.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.0",
     "vitest": "^5.0.3"
   },
   "version": "0.47.0",

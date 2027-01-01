@@ -2,7 +2,10 @@ import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { Project } from '../../cli/src/project.mjs';
 import { walkProject } from '../../cli/src/walk.mjs';
+import { CONFIG_PATH } from './config.mjs';
 import { Model } from './model.mjs';
+import { limited, SHOW_ALL } from './show.js';
+import type { Show } from './types.js';
 import type { Word } from './words.js';
 
 /** How often the files are checked while a page is open. */
@@ -27,15 +30,15 @@ export class LiveProject {
   private timer: NodeJS.Timeout | null = null;
 
   /** Throws when the project cannot be read at first. */
-  constructor(readonly root: string, private readonly words: Word[] = []) {
+  constructor(readonly root: string, private readonly words: Word[] = [], /** Asked with every reading. */ private readonly show: () => Show = () => SHOW_ALL) {
     this.seen = this.signature();
-    this.model = new Model(new Project(root), words);
+    this.model = new Model(new Project(root), words, show());
   }
 
   /** Every file a model reads, with its time and size. */
   private signature(): string {
     const project = new Project(this.root);
-    const files = new Set([...walkProject(this.root), ...project.mdFiles(), ...project.specPaths(), '.tg/config.json', '.gitignore']);
+    const files = new Set([...walkProject(this.root), ...project.mdFiles(), ...project.specPaths(), '.tg/config.json', CONFIG_PATH, '.gitignore']);
     return [...files].map((f) => {
       try {
         const s = statSync(join(this.root, f));
@@ -46,6 +49,11 @@ export class LiveProject {
     }).join('\n');
   }
 
+  /** What to answer when something fails; the reason may name a file that is left out. */
+  problem(e: unknown): string {
+    return limited(this.model.show) ? 'This cannot be shown.' : e instanceof Error ? e.message : String(e);
+  }
+
   /** Look for changes now. */
   check(): void {
     let now: string;
@@ -54,7 +62,7 @@ export class LiveProject {
     try {
       now = this.signature();
       if (now === this.seen) return;
-      model = new Model(new Project(this.root), this.words);
+      model = new Model(new Project(this.root), this.words, this.show());
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
       now = `error: ${error}`;

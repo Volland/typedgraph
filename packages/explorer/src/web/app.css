@@ -94,6 +94,7 @@ aside { background: var(--pane); border-left: 1px solid var(--border); padding-b
 .tagged > .muted { display: block; font-size: 12px; margin: -5px 0 4px 28px; }
 .mark { flex: none; stroke-width: 2; }
 .mark.ok { fill: var(--ok); stroke: var(--ok); }
+.mark.plain { fill: none; stroke: var(--muted); }
 .mark.gap { fill: none; stroke: var(--gap); }
 
 .crumbs { font-size: 13px; color: var(--muted); margin-bottom: 4px; overflow-wrap: anywhere; }

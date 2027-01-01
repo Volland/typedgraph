@@ -10,7 +10,7 @@ mkdirSync('dist', { recursive: true });
 writeFileSync('dist/app.js', web.js);
 writeFileSync('dist/app.css', web.css);
 // The licenses of what the bundles hold, which their terms ask to keep.
-const bundled = ['highlight.js', 'marked', 'preact', 'yaml'];
+const bundled = ['highlight.js', 'marked', 'svelte', 'yaml'];
 const licenseOf = (name) => {
   const dir = fileURLToPath(new URL(`../../node_modules/${name}/`, import.meta.url));
   return `${name}\n\n${readFileSync(dir + readdirSync(dir).find((f) => /^licen[sc]e/i.test(f)), 'utf8').trim()}\n`;

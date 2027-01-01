@@ -33,7 +33,7 @@ The command SHALL use a fixed default port, take the next free one when it is in
 - **THEN** the command says so and exits 2
 
 ### Requirement: Network exposure
-The server SHALL accept connections from this machine only, unless `--host` is given. `--host` alone SHALL listen on every address and `--host <address>` on that one; the command SHALL then print a link for each reachable address and warn that anyone who can reach it can read the project's docs and source.
+The server SHALL accept connections from this machine only, unless `--host` is given. `--host` alone SHALL listen on every address and `--host <address>` on that one; the command SHALL then print a link for each reachable address and warn that anyone who can reach it can read the project's specs, docs, code and tests, as far as they are shown.
 
 #### Scenario: Local by default
 - **WHEN** the command runs without `--host`

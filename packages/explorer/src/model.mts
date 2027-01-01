@@ -9,10 +9,11 @@ import { docHref, requirementHref, sourceHref } from './links.js';
 import { highlightLines, markdownLines } from './highlight.mjs';
 import { renderMarkdown, type LinkTargets } from './markdown.js';
 import { NameSearch } from './search.js';
-import { closest, excerpt, markdownAt, noMarkdown, noRequirement, noSection, notShown, noWord } from './source.js';
+import { closest, docsNotShown, excerpt, markdownAt, noMarkdown, noRequirement, noSection, notShown, noWord } from './source.js';
 import { MARKER } from './folder.js';
+import { areasOf, limited, SHOW_ALL } from './show.js';
 import { linkWords, mentions, type Word } from './words.js';
-import type { Answer, Capability, Change, Doc, DocFile, FileView, Index, IntentLink, MarkdownFile, Place, Requirement, RequirementItem, Scenario, SearchHit, SectionLink, Source, Totals, WordUse } from './types.js';
+import type { Answer, Area, Capability, Change, Doc, DocFile, FileView, Index, IntentLink, MarkdownFile, Place, Requirement, RequirementItem, Scenario, SearchHit, SectionLink, Show, Source, Totals, WordUse } from './types.js';
 
 const MAX_SOURCE_BYTES = 1_500_000;
 const TEST_NAME = /^\s*(?:it|test|describe)(?:\.\w+)*\s*\(\s*(['"`])((?:\\.|(?!\1).)*)\1/;
@@ -35,7 +36,13 @@ const add = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
 
 const changeOf = (file: string): string | null => /^openspec\/changes\/([^/]+)\//.exec(file)?.[1] ?? null;
 
-/** One reading of a project's files, with everything the pages show. It never changes; a new reading replaces it. */
+/**
+ * One reading of a project's files, with everything the pages show. It never changes; a new reading replaces it.
+ * What `show` leaves out is left out here, so that neither the server nor a static build can give it away.
+ */
+// @tg: implements:: [[openspec:explorer-static-site#Areas left out]]
+// @tg: implements:: [[explorer#Left out in the model]]
+// @lat: [[explorer#Left out in the model]]
 export class Model {
   private readonly specs: SpecIndex;
   /** OpenSpec requirements only, by id. */
@@ -53,24 +60,27 @@ export class Model {
   private readonly resolved = new Map<string, LinkResult>();
   private searchCache: NameSearch | null = null;
 
-  constructor(private readonly project: Project, private readonly words: Word[] = []) {
+  constructor(private readonly project: Project, private readonly words: Word[] = [], readonly show: Show = SHOW_ALL) {
     this.specs = project.specIndex() ?? new SpecIndex();
     const index = project.index();
     // An unreadable docs or spec file would silently drop its requirements.
     for (const f of [...project.mdFiles(), ...project.specPaths().filter((p) => p.startsWith('openspec/'))]) {
       if (project.text(f) === null && isFile(join(project.root, f))) throw new Error(`cannot read ${f}`);
     }
-    const annotations = project.annotations().annotations;
+    const listed = [...new Set([...project.mdFiles(), ...project.specPaths(), ...project.sourceFiles()])];
+    // A static build in the project is a copy of it, not a part.
+    const copies = listed.flatMap((f) => (f.endsWith(`/${MARKER}`) ? [f.slice(0, -MARKER.length)] : []));
+    const isSpec = (f: string): boolean => f.startsWith('openspec/');
+    const known = { openspec: new Set(project.specPaths().filter(isSpec)), docs: new Set([...project.mdFiles(), ...project.specPaths().filter((f) => !isSpec(f))]) };
+    const areas = (f: string): Area[] => areasOf(f, known, () => project.text(f));
+    this.servable = new Set(listed.filter((f) => !copies.some((c) => f.startsWith(c)) && (!limited(show) || areas(f).every((a) => show[a] === 'full'))));
+    const annotations = limited(show) ? linksShown(project.annotations().annotations, areas, show) : project.annotations().annotations;
     const docs = [...index.files].flatMap(([file, p]) => {
       const openspec = specEntries(p.frontmatter).map((e) => e.entry);
       return openspec.length ? [{ file, openspec }] : [];
     });
     for (const r of traceRequirements(this.specs, annotations, docs)) if ((r.requirement.framework ?? 'openspec') === 'openspec') this.rows.set(r.requirement.id, r);
     this.intent = designIntent(this.specs, index, annotations, docs);
-    const listed = [...new Set([...project.mdFiles(), ...project.specPaths(), ...project.sourceFiles()])];
-    // A static build in the project is a copy of it, not a part.
-    const copies = listed.flatMap((f) => (f.endsWith(`/${MARKER}`) ? [f.slice(0, -MARKER.length)] : []));
-    this.servable = new Set(listed.filter((f) => !copies.some((c) => f.startsWith(c))));
 
     for (const path of project.specPaths()) {
       const change = changeOf(path);
@@ -86,7 +96,7 @@ export class Model {
     this.readRuns(annotations);
     for (const [id, i] of this.intent) {
       if (!this.rows.has(id)) continue;
-      for (const s of i.sections) add(this.explained, s.id, { id, direct: s.direct, through: s.code.map((c) => c.symbol) });
+      for (const s of i.sections) add(this.explained, s.id, { id, direct: s.direct, through: this.readable(s.code).map((c) => c.symbol) });
     }
     for (const ref of index.refs()) {
       if (isSpecTarget(ref.target)) continue;
@@ -153,20 +163,20 @@ export class Model {
     const by = new Map<string, Capability>();
     const of = (name: string): Capability => {
       let c = by.get(name);
-      if (!c) by.set(name, (c = { name, totals: emptyTotals(), items: [] }));
+      if (!c) by.set(name, (c = { name, totals: emptyTotals(this.show), items: [] }));
       return c;
     };
     const rows = [...this.rows.values()];
     for (const r of rows.filter((x) => x.requirement.status === 'active')) {
       const c = of(r.requirement.capability);
-      c.items.push(itemOf(r));
-      count(c.totals, r);
+      c.items.push(this.itemOf(r));
+      count(c.totals, r, this.show);
     }
-    for (const r of rows.filter((x) => x.requirement.status === 'pending')) of(r.requirement.capability).items.push(itemOf(r));
+    for (const r of rows.filter((x) => x.requirement.status === 'pending')) of(r.requirement.capability).items.push(this.itemOf(r));
     for (const [change, list] of this.deltas) {
       for (const id of list.keys()) {
         const r = this.rows.get(id);
-        if (r?.requirement.status === 'active') of(r.requirement.capability).items.push(itemOf(r, change));
+        if (r?.requirement.status === 'active') of(r.requirement.capability).items.push(this.itemOf(r, change));
       }
     }
     return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -178,18 +188,36 @@ export class Model {
       const out: Change = { name, added: [], modified: [], removed: [] };
       for (const id of this.deltas.get(name)?.keys() ?? []) {
         const r = this.rows.get(id);
-        if (r?.requirement.status === 'active') out.modified.push(itemOf(r, name));
-        else if (r) out.added.push(itemOf(r));
+        if (r?.requirement.status === 'active') out.modified.push(this.itemOf(r, name));
+        else if (r) out.added.push(this.itemOf(r));
       }
-      for (const r of this.rows.values()) if (r.requirement.removedBy.includes(name)) out.removed.push(itemOf(r));
+      for (const r of this.rows.values()) if (r.requirement.removedBy.includes(name)) out.removed.push(this.itemOf(r));
       return out;
     }).filter((c) => c.added.length + c.modified.length + c.removed.length > 0);
   }
 
   index(stamp: number, error: string | null): Index {
-    const totals = emptyTotals();
-    for (const c of this.capabilities) for (const k of Object.keys(totals) as (keyof Totals)[]) totals[k] += c.totals[k];
-    return { project: basename(this.project.root), docsDir: this.project.latDirName, stamp, error, totals, capabilities: this.capabilities, changes: this.changes, docs: this.docFiles() };
+    const totals = emptyTotals(this.show);
+    for (const c of this.capabilities) for (const k of Object.keys(totals) as (keyof Totals)[]) if (totals[k] !== null) totals[k] += c.totals[k] ?? 0;
+    return {
+      project: basename(this.project.root), show: this.show, docsDir: this.docsShown ? this.project.latDirName : '', stamp,
+      // The reason may name a file that is left out.
+      error: error && limited(this.show) ? 'some files cannot be read' : error,
+      totals, capabilities: this.capabilities, changes: this.changes, docs: this.docsShown ? this.docFiles() : [],
+    };
+  }
+
+  private get docsShown(): boolean {
+    return this.show.docs === 'full';
+  }
+
+  private readable<T extends { file: string }>(places: T[]): T[] {
+    return places.filter((p) => this.servable.has(p.file));
+  }
+
+  private itemOf(r: RequirementTrace, change: string | null = r.requirement.change): RequirementItem {
+    const { id, name } = r.requirement;
+    return { id, name, change, code: this.show.code === 'off' ? null : r.implemented, tested: this.show.test === 'off' ? null : r.verified };
   }
 
   private docFiles(): DocFile[] {
@@ -219,10 +247,17 @@ export class Model {
     const testsOf = (s: SpecScenario): TraceLink[] => row.scenarios.find((x) => sameName(x.scenario.name, s.name))?.verifiedBy ?? [];
     const intent = this.intent.get(active.id);
     const index = this.project.index();
+    const code = uniquePlaces(row.implementedBy.map((l) => this.place(l)));
+    const tests = (links: TraceLink[]): { tests: Place[]; testCount: number | null } => ({ tests: this.readable(links.map((l) => this.place(l))), testCount: this.show.test === 'off' ? null : links.length });
     const fileLinks = (files: string[]): SectionLink[] => files.flatMap((f) => {
       const first = index.files.get(f)?.flat[0];
       return first ? [this.sectionLink(first)] : [];
     });
+    const sections = (intent?.sections ?? []).flatMap((s): IntentLink[] => {
+      const section = index.section(s.id);
+      return section ? [{ ...this.sectionLink(section), direct: s.direct, through: [...new Set(this.readable(s.code).map((c) => c.symbol))] }] : [];
+    });
+    const files = fileLinks(intent?.files ?? []);
     return {
       ok: {
         id: active.id,
@@ -235,20 +270,19 @@ export class Model {
         html: this.render(body(specs, shown.id), targets),
         scenarios: shown.scenarios.map((s): Scenario => {
           const text = body(this.project.text(s.file) !== null && s.file !== shown.file ? this.deltaSpecs(s.file) ?? specs : specs, s.id, `${active.id}#${s.name}`);
-          return { id: `${active.id}#${s.name}`, name: s.name, file: s.file, line: s.line, steps: steps(text, (t) => this.render(t, targets)), html: this.render(text, targets), tests: testsOf(s).map((l) => this.place(l)), change: shown.status === 'active' ? changeOf(s.file) : null };
+          return { id: `${active.id}#${s.name}`, name: s.name, file: s.file, line: s.line, steps: steps(text, (t) => this.render(t, targets)), html: this.render(text, targets), ...tests(testsOf(s)), change: shown.status === 'active' ? changeOf(s.file) : null };
         }),
-        tests: row.verifiedBy.map((l) => this.place(l)),
-        code: uniquePlaces(row.implementedBy.map((l) => this.place(l))),
-        other: row.other.map((l) => ({ type: edgeLabel(1, l.type), place: this.place(l) })),
-        intent: (intent?.sections ?? []).flatMap((s): IntentLink[] => {
-          const section = index.section(s.id);
-          return section ? [{ ...this.sectionLink(section), direct: s.direct, through: [...new Set(s.code.map((c) => c.symbol))] }] : [];
-        }),
-        files: fileLinks(intent?.files ?? []),
-        capabilityFiles: fileLinks((intent?.groupFiles ?? []).filter((f) => !intent!.files.includes(f))),
+        ...tests(row.verifiedBy),
+        code: this.readable(code),
+        codeCount: this.show.code === 'off' ? null : code.length,
+        other: this.readable(row.other).map((l) => ({ type: edgeLabel(1, l.type), place: this.place(l) })),
+        intent: this.docsShown ? sections : [],
+        files: this.docsShown ? files : [],
+        explained: this.show.docs === 'off' ? null : sections.length + files.length,
+        capabilityFiles: !this.docsShown ? [] : fileLinks((intent?.groupFiles ?? []).filter((f) => !intent!.files.includes(f))),
         changedBy: shown.status === 'active' ? this.changes.flatMap((c) => [...(c.modified.some((m) => m.id === active.id) ? [{ change: c.name, kind: 'modifies' as const }] : []), ...(c.removed.some((m) => m.id === active.id) ? [{ change: c.name, kind: 'removes' as const }] : [])]) : [],
         // Split so that tg does not read this line as an annotation.
-        annotation: `// ${'@'}tg: implements:: [[${active.id}]]`,
+        annotation: this.show.code === 'full' ? `// ${'@'}tg: implements:: [[${active.id}]]` : null,
       },
     };
   }
@@ -260,6 +294,7 @@ export class Model {
 
   // @tg: implements:: [[openspec:explorer#Design doc pages]] {confidence: partial}
   doc(id: string): Answer<Doc> {
+    if (!this.docsShown) return docsNotShown();
     const index = this.project.index();
     const r = index.resolve(id);
     if (r.kind !== 'section') {
@@ -272,6 +307,7 @@ export class Model {
     const links = this.annotated.get(s.id) ?? [];
     const placed = links.map(({ type, run }) => ({ type, place: this.runPlace(run) }));
     const isTest = (l: { type: string; place: Place }): boolean => l.place.test || l.type === 'verifies';
+    const seen = (list: typeof placed): typeof placed => list.filter((l) => this.servable.has(l.place.file));
     const first = index.files.get(s.filePath)?.flat[0]?.id === s.id;
     return {
       ok: {
@@ -284,8 +320,10 @@ export class Model {
           const q = this.rows.get(rid)!.requirement;
           return { id: rid, name: q.name, capability: q.capability, change: q.change, direct, through: [...new Set(through)] };
         }).sort((a, b) => Number(b.direct) - Number(a.direct) || a.id.localeCompare(b.id)),
-        code: placed.filter((l) => !isTest(l)),
-        tests: placed.filter(isTest),
+        code: seen(placed.filter((l) => !isTest(l))),
+        tests: seen(placed.filter(isTest)),
+        codeCount: this.show.code === 'off' ? null : placed.filter((l) => !isTest(l)).length,
+        testCount: this.show.test === 'off' ? null : placed.filter(isTest).length,
         backlinks: [...(this.backlinks.get(s.id) ?? [])].flatMap((b) => {
           const from = index.section(b);
           return from ? [this.sectionLink(from)] : [];
@@ -366,17 +404,17 @@ export class Model {
     if (!word) return noWord(name);
     const uses = mentions(word);
     const index = this.project.index();
-    const own = word.section ? this.sectionId(word.section) : null;
+    const own = word.section && this.docsShown ? this.sectionId(word.section) : null;
     const main = own ? index.section(own) : undefined;
-    const texts = new Map([...index.files.keys()].map((f) => [f, (this.project.text(f) ?? '').split(/\r?\n/)]));
-    const sections = index.sections().filter((s) => s.id !== own && !s.filePath.startsWith(`${this.project.latDirName}/tests/`));
+    const texts = new Map([...(this.docsShown ? index.files.keys() : [])].map((f) => [f, (this.project.text(f) ?? '').split(/\r?\n/)]));
+    const sections = !this.docsShown ? [] : index.sections().filter((s) => s.id !== own && !s.filePath.startsWith(`${this.project.latDirName}/tests/`));
     const titled = sections.filter((s) => uses(s.heading));
     return {
       ok: {
         word: word.word,
         explained: main ? this.sectionLink(main) : null,
         titled: titled.map((s) => this.sectionLink(s)),
-        requirements: [...this.rows.values()].filter(({ requirement: r }) => uses(r.name) || uses(body(this.specs, r.id)) || r.scenarios.some((s) => uses(s.name) || uses(body(this.specs, s.id)))).map((r) => ({ ...itemOf(r), capability: r.requirement.capability })),
+        requirements: [...this.rows.values()].filter(({ requirement: r }) => uses(r.name) || uses(body(this.specs, r.id)) || r.scenarios.some((s) => uses(s.name) || uses(body(this.specs, s.id)))).map((r) => ({ ...this.itemOf(r), capability: r.requirement.capability })),
         sections: sections.filter((s) => !titled.includes(s) && uses((texts.get(s.filePath) ?? []).slice(s.startLine, s.endLine).join('\n'))).map((s) => this.sectionLink(s)),
       },
     };
@@ -394,7 +432,7 @@ export class Model {
             ? { type, kind: 'scenario', id: r.scenario.id, title: r.scenario.name, context: r.requirement.name }
             : { type, kind: 'requirement', id: r.requirement.id, title: r.requirement.name, context: r.requirement.capability };
         }
-      } else {
+      } else if (this.docsShown) {
         const id = this.sectionId(target);
         const s = id ? this.project.index().section(id) : undefined;
         if (s) hit = { type, kind: 'section', id: s.id, title: s.heading, context: s.filePath };
@@ -447,7 +485,7 @@ export class Model {
       out.push({ kind: 'requirement', title: r.name, context, href });
       for (const s of r.scenarios) out.push({ kind: 'scenario', title: s.name, context: `${r.capability}, ${r.name}`, href: requirementHref(s.id, r.change) });
     }
-    for (const s of this.project.index().sections()) out.push({ kind: 'section', title: s.heading, context: s.filePath, href: docHref(s.id) });
+    if (this.docsShown) for (const s of this.project.index().sections()) out.push({ kind: 'section', title: s.heading, context: s.filePath, href: docHref(s.id) });
     for (const f of this.servable) out.push({ kind: 'file', title: basename(f), context: f, href: sourceHref(f) });
     for (const { path, text } of this.project.codeSources()) {
       if (!this.servable.has(path)) continue;
@@ -484,6 +522,7 @@ export class Model {
           return { href: requirementHref(at.id, r.requirement.change), title: at.name, code: false };
         }
         const r = this.resolve(target);
+        if (r.kind !== 'code' && !this.docsShown) return null;
         if (r.kind === 'section') return { href: docHref(r.id), title: r.section.heading, code: false };
         if (r.kind === 'element') {
           const s = this.sectionAt(r.file, r.element.line);
@@ -531,16 +570,31 @@ const sameName = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').toLow
 
 const edgeLabel = (sign: number, type: string): string => `${sign < 0 ? 'not ' : ''}${type.replace(/_/g, ' ')}`;
 
-const emptyTotals = (): Totals => ({ requirements: 0, complete: 0, codeOnly: 0, testsOnly: 0, neither: 0, scenarios: 0, testedScenarios: 0 });
+const emptyTotals = (show: Show): Totals => ({ requirements: 0, complete: 0, codeOnly: 0, testsOnly: 0, neither: 0, scenarios: 0, testedScenarios: show.test === 'off' ? null : 0 });
 
-function count(t: Totals, r: RequirementTrace): void {
-  t.requirements++;
-  t[r.implemented && r.verified ? 'complete' : r.implemented ? 'codeOnly' : r.verified ? 'testsOnly' : 'neither']++;
-  t.scenarios += r.scenarios.length;
-  t.testedScenarios += r.scenarios.filter((s) => s.verifiedBy.length).length;
+/**
+ * The links in source comments without those of an area that is off. A link belongs to the area its name says, so that
+ * `verifies` in a code file is a test, and is gone as well when its whole file is off.
+ */
+function linksShown(annotations: Annotation[], areas: (file: string) => Area[], show: Show): Annotation[] {
+  const of = new Map<string, Area[]>();
+  return annotations.flatMap((a) => {
+    let file = of.get(a.file);
+    if (!file) of.set(a.file, (file = areas(a.file)));
+    const own = file.includes('code') ? 'code' : (file[0] ?? 'code');
+    const edges = file.length && file.every((x) => show[x] === 'off') ? [] : a.edges.filter((e) => show[e.type === 'verifies' ? 'test' : e.type === 'implements' ? 'code' : own] !== 'off');
+    return edges.length ? [{ ...a, edges }] : [];
+  });
 }
 
-const itemOf = (r: RequirementTrace, change: string | null = r.requirement.change): RequirementItem => ({ id: r.requirement.id, name: r.requirement.name, change, code: r.implemented, tested: r.verified });
+function count(t: Totals, r: RequirementTrace, show: Show): void {
+  t.requirements++;
+  const code = show.code !== 'off' && r.implemented;
+  const tests = show.test !== 'off' && r.verified;
+  t[(code || show.code === 'off') && (tests || show.test === 'off') ? 'complete' : code ? 'codeOnly' : tests ? 'testsOnly' : 'neither']++;
+  t.scenarios += r.scenarios.length;
+  if (t.testedScenarios !== null) t.testedScenarios += r.scenarios.filter((s) => s.verifiedBy.length).length;
+}
 
 function uniquePlaces(places: Place[]): Place[] {
   const seen = new Set<string>();

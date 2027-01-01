@@ -13,6 +13,8 @@
 
 - [x] 2.5 Read `out` from `.tg/explorer.json`; tests for Config file
 
+- [x] 2.6 Levels for code, tests and docs on the command line and in the config file, applied in the model; tests for Areas left out
+
 ## 3. Preview
 
 - [x] 3.1 Serve the folder like a static host; tests for Preview command

@@ -1,22 +1,17 @@
-import { useEffect, useState } from 'preact/hooks';
+import { untrack } from 'svelte';
 import { builtAnswers } from '../built.js';
 import type { Problem } from '../types.js';
 import { built } from './site.js';
 
 /** The version of the files last heard of; 0 while the server cannot be reached. */
-let stamp = 1;
-const listeners = new Set<() => void>();
+let stamp = $state(1);
+export const heardStamp = (): number => stamp;
 
-const heard = (next: number): void => {
-  if (next === stamp) return;
-  stamp = next;
-  for (const l of listeners) l();
-};
 // A static build does not change while it is read.
 if (!built) {
   const events = new EventSource('/api/events');
-  events.onmessage = (e: MessageEvent<string>) => heard(Number(e.data));
-  events.onerror = () => heard(0);
+  events.onmessage = (e: MessageEvent<string>) => (stamp = Number(e.data));
+  events.onerror = () => (stamp = 0);
 }
 
 const fromFiles = built && builtAnswers(async (path) => {
@@ -25,17 +20,6 @@ const fromFiles = built && builtAnswers(async (path) => {
   if (!r.ok) throw new Error(r.statusText);
   return (await r.json()) as unknown;
 });
-
-export function useStamp(): number {
-  const [s, set] = useState(stamp);
-  useEffect(() => {
-    const l = (): void => set(stamp);
-    listeners.add(l);
-    l();
-    return () => void listeners.delete(l);
-  }, []);
-  return s;
-}
 
 export type Loaded<T> = { url: string; data: T } | { url: string; problem: Problem };
 
@@ -53,15 +37,19 @@ export async function get<T>(url: string): Promise<Loaded<T>> {
   }
 }
 
-/** The answer for `url`, read again after every change of the files; the old answer stays until the new one is here. */
-export function useApi<T>(url: string | null): Loaded<T> | null {
-  const s = useStamp();
-  const [loaded, set] = useState<Loaded<T> | null>(null);
-  useEffect(() => {
-    if (!url || (s === 0 && loaded?.url === url)) return;
-    let current = true;
-    void get<T>(url).then((r) => current && set(r));
-    return () => void (current = false);
-  }, [url, s]);
-  return loaded && loaded.url === url ? loaded : null;
+/**
+ * The answer for the address `url` gives, read again after every change of the files; the old answer stays until the
+ * new one is here. Called while a component is set up.
+ */
+export function answerOf<T>(url: () => string | null): { readonly current: Loaded<T> | null } {
+  const asked = $derived(url());
+  let loaded = $state.raw<Loaded<T> | null>(null);
+  $effect(() => {
+    const from = asked;
+    if (!from || (stamp === 0 && untrack(() => loaded)?.url === from)) return;
+    let wanted = true;
+    void get<T>(from).then((r) => { if (wanted) loaded = r; });
+    return () => void (wanted = false);
+  });
+  return { get current() { return loaded?.url === asked ? loaded : null; } };
 }

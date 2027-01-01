@@ -39,7 +39,7 @@ export function knownHost(header: string | undefined, given: string | null): boo
 }
 
 /** A server that lets `answer` see only `GET` and `HEAD` requests made by a known name. */
-function readOnlyServer(host: string | null, answer: (req: IncomingMessage, res: ServerResponse) => void): Server {
+function readOnlyServer(host: string | null, answer: (req: IncomingMessage, res: ServerResponse) => void, problem: (e: unknown) => string = String): Server {
   return createServer((req, res) => {
     try {
       for (const [k, v] of Object.entries(HEADERS)) res.setHeader(k, v);
@@ -50,7 +50,7 @@ function readOnlyServer(host: string | null, answer: (req: IncomingMessage, res:
       }
       answer(req, res);
     } catch (e) {
-      if (!res.headersSent) json(res, 500, { error: e instanceof Error ? e.message : String(e) });
+      if (!res.headersSent) json(res, 500, { error: problem(e) });
       else res.end();
     }
   });
@@ -87,7 +87,7 @@ export function folderServer(dir: string, host: string | null): Server {
 /** The explorer's web server for one project. `host` is the name given with `--host`, if any. */
 // @tg: implements:: [[openspec:explorer#Read only]]
 export function explorerServer(live: LiveProject, assets: Assets, host: string | null): Server {
-  return readOnlyServer(host, answer);
+  return readOnlyServer(host, answer, (e) => live.problem(e));
 
   function answer(req: IncomingMessage, res: ServerResponse): void {
     const url = new URL(req.url ?? '/', 'http://localhost');

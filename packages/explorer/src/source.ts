@@ -44,7 +44,9 @@ export function markdownAt(v: FileView, line: number): Answer<MarkdownFile> {
 type Suggestion = { id: string; title: string } | null;
 type Missing = { missing: { error: string; suggestion?: Suggestion } };
 
-export const notShown = (file: string): Missing => ({ missing: { error: `The explorer does not show ${file}. It shows docs, specs and the source files tg reads.` } });
+export const notShown = (file: string): Missing => ({ missing: { error: `The explorer does not show ${file}. It shows specs, and the docs and source files that tg reads and this project's settings do not leave out.` } });
+/** The same for every id, so that it does not tell which sections there are. */
+export const docsNotShown = (): Missing => ({ missing: { error: 'The design docs are not shown here.' } });
 export const noMarkdown = (file: string): Missing => ({ missing: { error: `There is no Markdown file ${file}.` } });
 export const noSection = (id: string, suggestion: Suggestion): Missing => ({ missing: { error: `There is no section ${id}.`, suggestion } });
 export const noWord = (word: string): Missing => ({ missing: { error: `${word} is not one of the linked words.` } });

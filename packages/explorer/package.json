@@ -35,11 +35,14 @@
     "explorer": "npm run -s build && cd ../.. && node packages/explorer/dist/explorer.mjs"
   },
   "devDependencies": {
+    "@sveltejs/ts-content-mapper": "^0.2.2",
     "@typedgraph/core": "*",
     "esbuild": "^0.28.2",
+    "esbuild-svelte": "^0.9.5",
     "highlight.js": "^11.13.0",
     "marked": "^16.4.2",
     "playwright-core": "1.63.0",
-    "preact": "^11.3.0"
+    "svelte": "^5.64.0",
+    "svelte-check": "^4.8.2"
   }
 }
