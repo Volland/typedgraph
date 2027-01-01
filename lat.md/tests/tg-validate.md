@@ -41,6 +41,10 @@ Warnings exit 0, `--strict` makes them exit 1, and a missing vault or an unknown
 
 `--ignore` and `--only` filter findings and counts by code, and `--schema-only` reports a duplicate type but not a malformed edge in a data note.
 
+## Broken config
+
+A `.tg/config.json` that is not JSON, or has invalid keys, is an `invalid-config` error that names the file once and exits 1, and `--ignore invalid-config` skips it.
+
 ## Only hides a missing ontology
 
 With no schema notes, `--only edge-syntax` exits 0 but warns on stderr as `tg ontology check` does; `--ignore missing-ontology` silences the warning.
@@ -55,7 +59,7 @@ A misspelled code in `--only` or `--ignore` is named on stderr with the code it 
 
 ## Frontmatter edges from the config
 
-`parser.frontmatterEdges: true` in the vault's `.tg/config.json` reads frontmatter links as edges without the flag, and a value that is not a boolean is off.
+`parser.frontmatterEdges: true` in the vault's `.tg/config.json` reads frontmatter links as edges without the flag, and a value that is not a boolean is reported and off.
 
 `--no-frontmatter-edges` and `--frontmatter-edges=false` turn it off, and `--frontmatter-edges` turns it on over `false`.
 

@@ -170,6 +170,19 @@ describe('tg validate', () => {
     expect(s.findings.map((f) => [f.code, f.path])).toEqual([['duplicate-declaration', 'Types/B.md']]);
   });
 
+  // @lat: [[tests/tg-validate#Broken config]]
+  // @tg: verifies:: [[openspec:tg-validate#Broken config#Config that is not JSON]] {level: unit}
+  it('reports a broken .tg/config.json of the vault as an error', async () => {
+    const clean = { 'Types/Person.md': '---\nschemas:\n  Person: {}\n---\n', 'Alice.md': 'Hi.\n' };
+    const bad = await tg(folder({ ...clean, '.tg/config.json': '{bad' }), 'validate');
+    expect(bad.code).toBe(1);
+    expect(bad.out).toMatch(/^\.tg\/config\.json: error invalid-config: (?!\.tg)/);
+    const key = folder({ ...clean, '.tg/config.json': '{"schemaFolder": "../x", "parser": {"frontmatterEdges": "yes"}}' });
+    expect(json((await tg(key, 'validate', '--json')).out).findings).toEqual([{ code: 'invalid-config', severity: 'error', path: '.tg/config.json', line: null, message: '"schemaFolder" must stay inside the project; "parser.frontmatterEdges" must be true or false' }]);
+    expect((await tg(key, 'validate', '--ignore', 'invalid-config')).code).toBe(0);
+    expect((await tg(folder({ ...clean, '.tg/config.json': '{}' }), 'validate')).code).toBe(0);
+  });
+
   // @lat: [[tests/tg-validate#Only hides a missing ontology]]
   // @tg: verifies:: [[openspec:tg-validate#Missing ontology#--only hides a missing ontology]] {level: unit}
   it('warns when --only hides a missing ontology, unless --ignore names it', async () => {
@@ -225,8 +238,8 @@ describe('tg validate', () => {
     const off = folder({ ...notes, '.tg/config.json': '{"parser": {"frontmatterEdges": false}}' });
     expect(await codes(off)).toEqual([]);
     expect(await codes(off, '--frontmatter-edges')).toEqual(['wrong-target-type']);
-    // A broken value falls back to off.
-    expect(await codes(folder({ ...notes, '.tg/config.json': '{"parser": {"frontmatterEdges": "yes"}}' }))).toEqual([]);
+    // A broken value is reported and falls back to off.
+    expect(await codes(folder({ ...notes, '.tg/config.json': '{"parser": {"frontmatterEdges": "yes"}}' }))).toEqual(['invalid-config']);
   });
 
   // @tg: verifies:: [[tests/tg-validate#Output formats]] {since: "2026-10-09", level: unit}
