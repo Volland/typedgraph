@@ -1,4 +1,5 @@
 ---
+import Code from '../layouts/Code.astro';
 import Landing from '../layouts/Landing.astro';
 ---
 <Landing
@@ -51,11 +52,11 @@ import Landing from '../layouts/Landing.astro';
       <div>
         <h2>Switching from lat.md</h2>
         <p class="section-lead">Your <code>lat.md/</code> folder stays; <code>tg migrate</code> types its files, turns links into typed edges with metadata, and upgrades <code>@lat:</code> comments.</p>
-<pre>npm install -g @typedgraph/cli
+<Code lang="bash">npm install -g @typedgraph/cli
 tg check                       # should match lat check
 tg migrate --dry-run           # optional: see the diff and what stays plain
 tg migrate                     # swap the setup, type files, turn links into typed edges with metadata
-tg ontology check              # every new edge fits the ontology</pre>
+tg ontology check              # every new edge fits the ontology</Code>
       </div>
       <div>
         <h2>Not affiliated</h2>

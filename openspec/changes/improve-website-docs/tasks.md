@@ -39,7 +39,8 @@
 ## 8. Code blocks
 
 - [x] 8.1 Syntax highlighting, and file names on top of the blocks in the documentation; `@tg: implements:: [[openspec:website#Readable code blocks]]`
-- [x] 8.2 A button that copies the code of a block; `@tg: implements:: [[openspec:website#Readable code blocks]]`
+- [x] 8.2 The same highlighting on Astro pages, with terminal sessions; `@tg: implements:: [[openspec:website#Readable code blocks]]`
+- [x] 8.3 A button that copies the code of a block; `@tg: implements:: [[openspec:website#Readable code blocks]]`
 
 ## 9. Command help
 

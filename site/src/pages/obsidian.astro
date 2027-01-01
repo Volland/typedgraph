@@ -1,4 +1,5 @@
 ---
+import Code from '../layouts/Code.astro';
 import DemoVideo from '../layouts/DemoVideo.astro';
 import Landing from '../layouts/Landing.astro';
 ---
@@ -30,15 +31,15 @@ import Landing from '../layouts/Landing.astro';
       <div>
         <h2>Write edges like you write notes</h2>
         <p class="section-lead">Plain <code>type:: [[Target]]</code> lines from Graph Link Types keep working. Add a sign and properties when you need them.</p>
-<pre is:raw>knows:: [[Bob]] {since: 2020, label: "met at NeurIPS"}
+<Code lang="markdown" is:raw>knows:: [[Bob]] {since: 2020, label: "met at NeurIPS"}
 works_at:: [[Acme]]
--distrusts:: [[Mallory]]</pre>
+-distrusts:: [[Mallory]]</Code>
       </div>
       <div>
         <h2>And now your AI can read it too</h2>
         <p class="section-lead">The vault is already the agent's memory. Point the sidecar at it for Cypher, vector search and cited GraphRAG over MCP, or run <code>tg</code> against the folder from Claude Code.</p>
-<pre>npm install -g @typedgraph/cli
-tg search "who works with Acme"</pre>
+<Code lang="bash">npm install -g @typedgraph/cli
+tg search "who works with Acme"</Code>
         <p><a href="agents.html">Agents guide →</a></p>
       </div>
     </div>
