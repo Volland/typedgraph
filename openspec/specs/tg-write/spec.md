@@ -55,7 +55,9 @@ When `<section>` names a declaration as `file#Symbol` in a source file of the pr
 - **THEN** the finding is reported, the command exits 1 and writes nothing
 
 ### Requirement: Unlink command
-The system SHALL provide `tg unlink <section> <edge-type> <target> [--props <yaml>] [--negative] [--write] [--base <hash>] [--json]`, which removes the matching edge line from a docs section, or the matching edge from a declaration's `@tg:` comment, keeping any other edges on that line. A missing edge SHALL be reported as a no-op. The result SHALL be validated before writing, as for `tg link`.
+The system SHALL provide `tg unlink <section> <edge-type> <target> [--props <yaml>] [--negative] [--all] [--write] [--base <hash>] [--json]`, which removes the matching edge line from a docs section, or the matching edge from a declaration's `@tg:` comment, keeping any other edges on that line. The result SHALL be validated before writing, as for `tg link`.
+
+An edge SHALL match when it has the edge type, the target under any spelling, the sign and, with `--props`, at least the given properties with equal values, in any order. An edge with exactly the given properties SHALL win over one that has more, and `--props '{}'` SHALL match only an edge without properties. When edges with different properties match, the command SHALL remove nothing, list them and exit 2, unless `--all` is given, which removes every match; identical copies of one edge SHALL be removed together. When nothing matches but the source has an edge of that type to that target with other properties or the other sign, the command SHALL list those and exit 2. When it has none, the command SHALL report a no-op.
 
 #### Scenario: Link then unlink
 - **WHEN** an edge is added with `tg link --write` and removed with `tg unlink --write`
@@ -64,6 +66,22 @@ The system SHALL provide `tg unlink <section> <edge-type> <target> [--props <yam
 #### Scenario: Nothing to remove
 - **WHEN** the section has no such edge
 - **THEN** the command says so, writes nothing and exits 0
+
+#### Scenario: One edge named by some of its properties
+- **WHEN** a section has two `-contradicts` edges to one target with the tickets `A-1` and `A-2`, each with a reason, and `tg unlink ... --negative --props '{ticket: "A-1"}' --write` runs
+- **THEN** only the edge with `A-1` is removed
+
+#### Scenario: Different edges match
+- **WHEN** the same command runs without `--props`
+- **THEN** it lists both edges with their lines, writes nothing and exits 2, and with `--all` it removes both
+
+#### Scenario: The edge without properties
+- **WHEN** a section has the same edge once without and once with properties, and `--props '{}'` is given
+- **THEN** only the edge without properties is removed
+
+#### Scenario: Only similar edges
+- **WHEN** the only edge to the target has a leading minus and `--negative` is missing
+- **THEN** the command lists that edge, names `--negative`, writes nothing and exits 2
 
 ### Requirement: Hardened inputs
 The title SHALL be one line of at most 120 characters with no `[[`, `]]` or leading `#`; the summary SHALL be one paragraph with no line that parses as a heading or a typed edge; `--props` SHALL be a flat YAML mapping whose values are scalars or lists of scalars. Any other input SHALL exit 2 with nothing written.
