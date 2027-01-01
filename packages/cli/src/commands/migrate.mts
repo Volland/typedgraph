@@ -464,10 +464,10 @@ function summary(plan: MigrationPlan): string[] {
   ];
 }
 
-// @tg: implements:: [[openspec:tg-migrate#Migrate command]] {reviewed: "fp:a1784c5dba55"}
-// @tg: implements:: [[openspec:tg-migrate#Migration safety]] {reviewed: "fp:a1784c5dba55"}
-// @tg: implements:: [[openspec:tg-migrate#Migration report]] {reviewed: "fp:a1784c5dba55"}
-// @tg: implements:: [[openspec:tg-migrate#Setup swap]] {reviewed: "fp:a1784c5dba55"}
+// @tg: implements:: [[openspec:tg-migrate#Migrate command]] {reviewed: "fp:925671e3fb3b"}
+// @tg: implements:: [[openspec:tg-migrate#Migration safety]] {reviewed: "fp:925671e3fb3b"}
+// @tg: implements:: [[openspec:tg-migrate#Migration report]] {reviewed: "fp:925671e3fb3b"}
+// @tg: implements:: [[openspec:tg-migrate#Setup swap]] {reviewed: "fp:925671e3fb3b"}
 export const migrate = command({
   name: 'migrate',
   group: SETUP_GROUP,
@@ -536,6 +536,7 @@ export const migrate = command({
     if (ctx.json) {
       ctx.out(`${toJson({ root, write, files: plan.changes.map((c) => ({ path: c.path, created: c.before === null })), typed: plan.typed, edges: plan.edges, upgraded: plan.upgraded, unresolved: plan.unresolved, notes: plan.notes }, ctx.jsonFormat)}\n`);
     } else if (!plan.changes.length) {
+      for (const n of plan.notes) ctx.out(`Note: ${n}\n`);
       ctx.out(`Nothing to migrate.${plan.unresolved.length ? ` ${plan.unresolved.length} link${plan.unresolved.length === 1 ? '' : 's'} left plain; see tg migrate --dry-run --json or the tg-migrate skill.` : ''}\n`);
     } else {
       const { fmt } = ctx;

@@ -8,21 +8,13 @@ import { unifiedDiff } from '../diff.mjs';
 import { indexSessions, mayRead, NOT_ENABLED, pruneSessions, sessionsSettings, withCacheIgnored, type SessionsSettings } from '../sessions-cache.mjs';
 import { listMarkdown, listSessions, searchMarkdown, searchSessions, SessionInputError, sessionsStatus, showAnchor, showMarkdown, statusMarkdown } from '../sessions-view.mjs';
 import sessionSchema from '../../templates/ontology/session-types.md';
-import { withSessionHooks, type Change } from './init.mjs';
+import { planJson, withSessionHooks, type Change } from './init.mjs';
 
 const read = (path: string): string | null => {
   try {
     return readFileSync(path, 'utf8');
   } catch {
     return null;
-  }
-};
-const readJson = (path: string): Record<string, unknown> => {
-  try {
-    const v = JSON.parse(read(path) ?? '{}') as unknown;
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
-  } catch {
-    return {};
   }
 };
 
@@ -89,12 +81,11 @@ export function planEnable(root: string, opts: { agents?: AgentId[]; ontology?: 
   if (on) add('.tg/.gitignore', withCacheIgnored(read(join(root, '.tg/.gitignore'))));
   const claudeSetUp = existsSync(join(root, '.claude')) || existsSync(join(root, 'CLAUDE.md'));
   if (claudeSetUp && (agents.includes('claude') || !on)) {
-    add('.claude/settings.json', `${JSON.stringify(withSessionHooks(readJson(join(root, '.claude/settings.json')), 'claude', on && agents.includes('claude')), null, 2)}\n`);
+    planJson(root, '.claude/settings.json', (json) => withSessionHooks(json, 'claude', on && agents.includes('claude')), add, notes);
   }
   const codexSetUp = existsSync(join(root, '.codex'));
   if (codexSetUp && (agents.includes('codex') || !on)) {
-    const path = join(root, '.codex/hooks.json');
-    if (on || existsSync(path)) add('.codex/hooks.json', `${JSON.stringify(withSessionHooks(readJson(path), 'codex', on && agents.includes('codex')), null, 2)}\n`);
+    if (on || existsSync(join(root, '.codex/hooks.json'))) planJson(root, '.codex/hooks.json', (json) => withSessionHooks(json, 'codex', on && agents.includes('codex')), add, notes);
     if (on && agents.includes('codex')) notes.push('Codex runs project hooks only in a trusted project; trust this folder in Codex for the hooks to run.');
   }
   if (on && opts.ontology) add(`${resolveSchemaFolder(root, undefined).folder}session-types.md`, sessionSchema);
