@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { command, flags, formatFlag, jsonFlag, outputFormat, register, run, toJson, type Command, type Io } from '../src/cli.mjs';
+import { command, expandGlobalAlias, flags, formatFlag, jsonFlag, outputFormat, register, run, toJson, type Command, type Io } from '../src/cli.mjs';
 import { parseArgs, type ArgInfo, type ParsedFlags } from '../src/cli/args.mjs';
 import { findRoot } from '../src/root.mjs';
 import { globalRegistry } from '../src/cli/registry.mjs';
@@ -374,6 +374,18 @@ it('reports an unknown command with the tg: prefix and exits 2', async () => {
   expect(await run(['frobnicate'], h)).toBe(2);
   expect(h.outs).toEqual([]);
   expect(h.errs.join('')).toBe('tg: unknown command "frobnicate"; run tg --help\n');
+});
+
+// @lat: [[tests/cli-core#Sub-command dispatch#Option value that repeats a command name]]
+// @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Option value that repeats a command name]] {level: unit}
+it('finds the command after a --dir or --theme value of the same name', async () => {
+  const cwd = project();
+  mkdirSync(join(cwd, 'probe', 'lat.md'), { recursive: true });
+  const h = io(cwd);
+  expect(await run(['--dir', 'probe', 'probe'], h)).toBe(0);
+  expect(h.outs.join('')).toBe(`root ${join(cwd, 'probe')}\n`);
+  mkdirSync(join(cwd, 'scm', 'lat.md'), { recursive: true });
+  expect(expandGlobalAlias(['--dir', 'scm', 'scm'])).toEqual(['--dir', 'scm', 'shortcut']);
 });
 
 // @lat: [[tests/cli-core#Help#Unexpected argument]]

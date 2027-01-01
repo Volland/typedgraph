@@ -340,6 +340,10 @@ An option's `errorMessage` replaces the default message for a rejected value, an
 
 `run()` in `cli.mts` picks the sub-command from the declared `subCommands`, as described in [[cli#Sub-command dispatch]].
 
+### Option value that repeats a command name
+
+`--dir probe probe` runs `probe` in the folder `probe`, and a global alias is found after a `--dir` value spelled like it.
+
 ### Unique names and aliases
 
 Among the registered top-level commands, and among the sub-commands of each command, no name or alias is claimed twice; the check flags an alias that repeats a name, another alias or its own name.
