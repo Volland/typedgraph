@@ -72,6 +72,20 @@ describe('tg harvest', () => {
     expect(r.out).toBe('No candidates found in 2 episodes.\n');
   }, 30_000);
 
+  // @tg: verifies:: [[openspec:tg-harvest#Harvest command#More candidates than the limit]]
+  // @tg: verifies:: [[openspec:tg-harvest#Harvest command#Limit below 1]]
+  // @lat: [[tests/tg-harvest#More candidates than the limit]]
+  it('says how many candidates were found when the limit cuts the list, and refuses a limit below 1', async () => {
+    const { root, env } = await setup();
+    const list = (...args: string[]) => tg(root, env, 'harvest', '--since', '2026-01-01', ...args);
+    expect((await list()).out).toMatch(/^6 candidates from \d+ episodes\./m);
+    expect((await list('--limit', '1')).out).toMatch(/^1 of 6 candidates from \d+ episodes\./m);
+    const cut = await harvestJson(root, env, '--limit', '1');
+    expect(cut).toMatchObject({ total: 6 });
+    expect(cut.candidates).toHaveLength(1);
+    for (const n of ['0', '-1']) expect(await list(`--limit=${n}`)).toEqual({ code: 2, out: '', err: `--limit must be 1 or more; got ${n}\n` });
+  }, 30_000);
+
   // @tg: verifies:: [[openspec:tg-harvest#Harvest command#Restricted to a file]]
   it('lists only candidates that touched the file', async () => {
     const { root, env } = await setup();

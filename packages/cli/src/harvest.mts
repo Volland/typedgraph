@@ -35,9 +35,10 @@ export type Candidate = z.infer<typeof candidate>;
 export const harvestShape = {
   version: z.literal(1),
   episodes: z.number(),
+  total: z.number().describe('candidates found, of which `candidates` holds the first `limit`'),
   candidates: z.array(candidate),
 };
-export type Harvest = { version: 1; episodes: number; candidates: Candidate[] };
+export type Harvest = { version: 1; episodes: number; total: number; candidates: Candidate[] };
 
 export interface HarvestOptions {
   since?: string;
@@ -151,6 +152,7 @@ export function harvest(project: Project, o: HarvestOptions = {}): Harvest {
   const now = o.now ?? Date.now();
   const since = o.since ? new Date(o.since) : new Date(now - 30 * DAY_MS);
   if (Number.isNaN(since.getTime())) throw new HarvestInputError(`--since: "${o.since}" is not a date`);
+  if (o.limit !== undefined && o.limit < 1) throw new HarvestInputError(`--limit must be 1 or more; got ${o.limit}`);
   const config = readConfig(root).config.harvest ?? {};
   const proposedBy = o.proposedBy ?? config.proposedBy;
   const sessions = anchorSessions(readManifest(root));
@@ -208,7 +210,7 @@ export function harvest(project: Project, o: HarvestOptions = {}): Harvest {
     .filter((c) => !o.kind || c.kind.toLowerCase() === o.kind.toLowerCase())
     .sort((a, b) => a._strength - b._strength || a._outcome - b._outcome || (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || a.id.localeCompare(b.id));
   const limited = filtered.slice(0, o.limit ?? 20).map(({ _strength: _s, _outcome: _o, ...c }) => c);
-  return { version: 1, episodes, candidates: limited };
+  return { version: 1, episodes, total: filtered.length, candidates: limited };
 }
 
 function build(
@@ -297,7 +299,7 @@ function build(
 
 export function harvestMarkdown(h: Harvest): string {
   if (!h.candidates.length) return `No candidates found in ${h.episodes} episode${h.episodes === 1 ? '' : 's'}.\n`;
-  const lines = [`${SESSION_HEADER}\n`, `${h.candidates.length} candidate${h.candidates.length === 1 ? '' : 's'} from ${h.episodes} episode${h.episodes === 1 ? '' : 's'}. Read each with tg sessions show before proposing it; record nothing without a quote.\n`];
+  const lines = [`${SESSION_HEADER}\n`, `${h.candidates.length < h.total ? `${h.candidates.length} of ` : ''}${h.total} candidate${h.total === 1 ? '' : 's'} from ${h.episodes} episode${h.episodes === 1 ? '' : 's'}. Read each with tg sessions show before proposing it; record nothing without a quote.\n`];
   for (const c of h.candidates) {
     const tags = [c.detector, c.outcome ? `outcome ${c.outcome}${c.outcome === 'gone' ? ', possibly stale' : ''}` : '', c.possibleDuplicate ? 'possible-duplicate' : '', c.dismissed ? 'dismissed' : ''].filter(Boolean).join(', ');
     const f = fence(c.quote);

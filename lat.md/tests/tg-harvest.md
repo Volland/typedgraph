@@ -12,6 +12,10 @@ Test specifications for `tg harvest`, its detectors, the `tg_harvest` MCP tool, 
 
 A correction after an edit becomes a candidate that cites the user turn and the file it edited.
 
+## More candidates than the limit
+
+A list cut by `--limit` says how many candidates were found, in the text and as `total` in JSON, and a limit below 1 is a usage error.
+
 ## Correction becomes a constraint
 
 A correction holding "never" is a Constraint, and its suggestion is a dry-run `tg record` with a quoted `evidenced_by` edge.
