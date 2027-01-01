@@ -146,7 +146,7 @@ const index = command({
   exitCodes: { [EXIT_OK]: 'indexed, or another index was running', ...NOT_ENABLED_EXIT },
   run(ctx, _args, flags) {
     const giveUp = flags.get('give-up');
-    if (giveUp) setTimeout(() => process.exit(EXIT_OK), giveUp * 1000).unref();
+    const deadline = giveUp ? Date.now() + giveUp * 1000 : undefined;
     const explicit = explicitDirs(ctx, flags.get('sessions-dir') as string[] | undefined);
     if (!explicit) return EXIT_ERROR;
     const s = settingsOr(ctx, explicit);
@@ -158,7 +158,8 @@ const index = command({
       return EXIT_ERROR;
     }
     const agents = flags.get('agent') as AgentId[] | undefined;
-    const r = indexSessions(s, { agents: agents?.length ? agents : undefined, since, session: flags.get('session'), sourcePath: flags.get('source') ? resolve(ctx.cwd, flags.get('source')!) : undefined });
+    const r = indexSessions(s, { agents: agents?.length ? agents : undefined, since, session: flags.get('session'), sourcePath: flags.get('source') ? resolve(ctx.cwd, flags.get('source')!) : undefined, deadline });
+    if (r.gaveUp) return EXIT_OK;
     if (ctx.json) ctx.out(`${toJson(r, ctx.jsonFormat)}\n`);
     else if (r.busy) ctx.out('Another tg sessions index is running; nothing done.\n');
     else {
