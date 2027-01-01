@@ -13,8 +13,8 @@
 
 ## 3. Documentation pages
 
-- [ ] 3.1 Split the documentation into topic pages with unchanged anchors, and the overview; `@tg: implements:: [[openspec:website#Documentation split into pages]]`
-- [ ] 3.2 Sidebar, breadcrumb, previous and next links, folded page list on phones; `@tg: implements:: [[openspec:website#Documentation navigation]]`
+- [x] 3.1 Split the documentation into topic pages with unchanged anchors, and the overview; `@tg: implements:: [[openspec:website#Documentation split into pages]]`
+- [x] 3.2 Sidebar, breadcrumb, previous and next links, folded page list on phones; `@tg: implements:: [[openspec:website#Documentation navigation]]`
 
 ## 4. Old links
 

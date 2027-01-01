@@ -21,6 +21,19 @@ await build({
   logLevel: 'info',
 });
 
+// What the documentation pages do in the browser.
+await build({
+  absWorkingDir,
+  entryPoints: ['site/src/docs-page.ts'],
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2020',
+  minify: true,
+  outfile: 'site/public/assets/docs.js',
+  logLevel: 'info',
+});
+
 // The ontology gallery visuals read the real ontology notes (types and examples) at build time.
 const ontologies = {};
 // `builtin` describes tg's own node types and is not part of the gallery.

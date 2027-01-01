@@ -5,6 +5,7 @@ dist/
 **/lat.md/.cache/
 .DS_Store
 site/public/assets/demo.js
+site/public/assets/docs.js
 site/public/assets/ontology-map.js
 site/public/spec/
 site/public/ontologies/
