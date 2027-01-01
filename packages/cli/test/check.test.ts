@@ -298,6 +298,17 @@ describe('tg edges', () => {
     const r = await tg(dir, 'edges', '--json');
     expect((JSON.parse(r.out) as { target: string }[]).map((e) => e.target)).toEqual(['lat.md/notes#My Notes#Retry', 'lat.md/notes#^redis']);
   });
+
+  // @lat: [[tests/cli-core#Edge listing#Files under a path]]
+  // @tg: verifies:: [[openspec:tg-cli#List annotation edges#Files under a path]] {level: integration}
+  it('takes --file as a path and matches whole file and folder names', async () => {
+    const source = `// ${TG} implements:: [[notes#Retry]]\nexport function f() {}\n`;
+    const dir = project({ 'lat.md/notes.md': NOTES, 'src/auth/a.ts': source, 'src/authority.ts': source });
+    const sources = async (file: string) => (JSON.parse((await tg(dir, 'edges', '--json', '--file', file)).out) as { source: string }[]).map((e) => e.source);
+    for (const file of ['src/auth', 'src/auth/', './src/auth', join(dir, 'src/auth'), 'src/auth/a.ts', 'src/auth/a.ts#f']) expect(await sources(file), file).toEqual(['src/auth/a.ts#f']);
+    expect(await sources('.')).toHaveLength(2);
+    expect(await sources('src/au')).toEqual([]);
+  });
 });
 
 describe('spec ids in the reading commands', () => {
