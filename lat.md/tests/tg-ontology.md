@@ -105,6 +105,10 @@ Without schema notes the check reports one `missing-ontology` finding on `Types`
 
 With an undeclared edge and an undeclared doc type, `--only unknown-edge` reports only the first, `--ignore unknown-edge` only the second, `--ignore` wins over `--only`, and ignoring both exits 0.
 
+### Unknown finding code
+
+A code the check never reports, in `--only` or `--ignore`, is named on stderr with the similar codes and exits 2, so a misspelled `--only` does not pass as a clean check.
+
 ### Only hides a missing ontology
 
 Without schema notes, `--only unknown-edge` exits 0 and warns on stderr with the message, `--only unknown-edge,missing-ontology` and `--ignore missing-ontology`.
