@@ -77,7 +77,7 @@ The vault is small enough to read in ten minutes, and each feature appears somew
 - **Signed edges.** Alice trusts Bob and distrusts Mallory, and Initech competes with Globex.
 - **Pinned edge ids**, used by the embeds in Alice's note.
 - **Stubs.** Eve, Globex and "Property Graphs 101" are linked but have no note yet.
-- **Six schema notes** in `Types/`, with required properties, allowed edges, colors, shapes, icons, a `label` property and templates.
+- **Eight schema notes** in `Types/`, with required properties, allowed edges, colors, shapes, icons, a `label` property and templates.
 - **Advisory schema warnings.** Dave has no required `role`, and Mallory has an edge type her schema does not allow.
 
 ```markdown
