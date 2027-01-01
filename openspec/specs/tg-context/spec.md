@@ -116,7 +116,7 @@ The project SHALL keep a labelled set of targets with the items each context mus
 - **THEN** the list includes `tg_context`, marked read-only, with an output schema
 
 ### Requirement: Edit hook
-`tg hook claude PreToolUse` SHALL, for `Edit`, `Write` and `MultiEdit` whose `tool_input.file_path` is in the project, return that file's context with a budget of 600 as `additionalContext`, at most once per file and `session_id` unless its sources changed. It SHALL return no permission decision, make no network call, stay silent when nothing binds the file, and exit 0.
+`tg hook claude PreToolUse` SHALL, for `Edit`, `Write` and `MultiEdit` whose `tool_input.file_path` is in the project, return that file's context with a budget of 600 as `additionalContext`, at most once per file and `session_id` unless its sources changed. It SHALL return no permission decision, make no network call, stay silent when nothing binds the file, and exit 0. What it remembers in `.tg/cache/` SHALL stay out of git without an entry in the project's ignore files.
 
 #### Scenario: First edit of a bound file
 - **WHEN** an agent's first `Edit` of `src/auth/token.ts` in a session triggers the hook and a constraint binds that file
@@ -137,6 +137,10 @@ The project SHALL keep a labelled set of targets with the items each context mus
 #### Scenario: File outside the project
 - **WHEN** the edit's `file_path` is outside the project root
 - **THEN** the hook returns nothing and exits 0
+
+#### Scenario: Cache not committed
+- **WHEN** the hook returned context in a git repository that ignores nothing of `.tg/`
+- **THEN** `git status` shows no file of `.tg/cache/`
 
 #### Scenario: Hook installed
 - **WHEN** `tg init` installs Claude Code hooks
