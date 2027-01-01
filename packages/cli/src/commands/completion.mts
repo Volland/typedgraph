@@ -5,7 +5,7 @@ import { st, type StyledText } from '../cli/styling.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 
 const INSTALL: Record<Shell, StyledText> = {
-  bash: st`${st.cmd('source <(tg completion bash)')} in ${st.loc('~/.bashrc')}`,
+  bash: st`${st.cmd('eval "$(tg completion bash)"')} in ${st.loc('~/.bashrc')}`,
   zsh: st`${st.cmd('source <(tg completion zsh)')} in ${st.loc('~/.zshrc')}, after ${st.cmd('compinit')}`,
   fish: st`${st.cmd('tg completion fish > ~/.config/fish/completions/tg.fish')}`,
   powershell: st`${st.cmd('tg completion powershell | Out-String | Invoke-Expression')} in ${st.loc('$PROFILE')}`,
@@ -15,6 +15,7 @@ const shellCommand = (shell: Shell): Command =>
   command({
     name: shell,
     summary: st`Print the ${shell === 'powershell' ? 'PowerShell' : shell} completion script (load it with ${INSTALL[shell]})`,
+    ...(shell === 'fish' ? { description: 'Create that folder first when it is missing, and save the script again after upgrading tg.' } : {}),
     noProject: true,
     exitCodes: {
       [EXIT_OK]: 'script printed',
@@ -52,7 +53,7 @@ export function sectionCompletions(index: LatIndex): string[] {
 
 const sections = command({
   name: 'sections',
-  summary: 'List the section ids of the project, one per line, for completion scripts',
+  summary: 'List the section ids of the project in their shortest unambiguous form, one per line, for completion scripts',
   exitCodes: {
     [EXIT_OK]: 'section ids printed',
     [EXIT_ERROR]: 'usage error or no project',
@@ -72,11 +73,11 @@ const sections = command({
   },
 });
 
-// @tg: implements:: [[cli#Shell completion]]
+// @tg: implements:: [[cli#Shell completion]] {reviewed: "fp:2a83d2e758dd"}
 export const completion = command({
   name: 'completion',
   group: SETUP_GROUP,
-  summary: 'Print a shell completion script for tg commands, options and their values (bash, zsh, fish, powershell)',
+  summary: 'Print a script for Tab completion of tg commands, options, their values and section ids (bash, zsh, fish, powershell)',
   subCommands: { ...Object.fromEntries(SHELLS.map((s) => [s, shellCommand(s)])), sections },
 });
 

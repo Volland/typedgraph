@@ -112,7 +112,7 @@ Code points at docs with `// @lat: [[section]]` (a plain link) or a typed edge, 
 Tab completion for commands, sub-commands, options, their values and section ids, like git's: load the script your shell needs, and regenerate it after upgrading tg.
 
 ```bash
-source <(tg completion bash)                         # in ~/.bashrc
+eval "$(tg completion bash)"                         # in ~/.bashrc
 source <(tg completion zsh)                          # in ~/.zshrc, after compinit
 tg completion fish > ~/.config/fish/completions/tg.fish
 tg completion powershell | Out-String | Invoke-Expression   # in $PROFILE

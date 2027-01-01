@@ -660,7 +660,7 @@ describe('command help', () => {
     for (let at = document.getElementById('tg-check')!.nextElementSibling; at && at.tagName !== 'H2'; at = at.nextElementSibling) section.push(at);
     const [intro, details, tables, ...rest] = section;
     expect(rest).toEqual([]);
-    expect([...intro!.children].map((part) => part.tagName)).toEqual(['PRE', 'P']);
+    expect([...intro!.children].map((part) => part.tagName)).toEqual(['PRE', 'P', 'P']);
     expect(details!.textContent).toContain('require-code-mention');
     expect([...tables!.querySelectorAll('strong')].map((title) => title.textContent)).toEqual(['Options', 'See also', 'Exit codes']);
     const exitCodes = tables!.lastElementChild as HTMLDetailsElement;

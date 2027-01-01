@@ -50,21 +50,23 @@ export function impactText(fmt: Formatter<StyleOptions>, r: Impact): string {
   return `${lines.join('\n')}\n`;
 }
 
-// @tg: implements:: [[openspec:tg-impact#Impact command]] {reviewed: "fp:fcb53b03bbf9"}
-// @tg: implements:: [[openspec:tg-impact#Stable JSON output]] {reviewed: "fp:fcb53b03bbf9"}
+// @tg: implements:: [[openspec:tg-impact#Impact command]] {reviewed: "fp:651f348eacf1"}
+// @tg: implements:: [[openspec:tg-impact#Stable JSON output]] {reviewed: "fp:651f348eacf1"}
 export const impact = command({
   name: 'impact',
   group: TRACEABILITY_GROUP,
   summary: 'Show the requirements, decisions, constraints, tests and docs that code or a diff touches, and the coverage a diff removes',
-  args: [{ name: 'target', kind: 'string', variadic: true, complete: 'file', description: 'a file or path#symbol (a lat.md or spec file means its sections or requirements)' }],
+  description: st`Needs a target, ${st.flag('--since')} or ${st.flag('--staged')}. Only typed edges count: ${st.code('@tg')} comments such as ${st.edge('implements')} and ${st.edge('verifies')}, and the edges in docs. Plain links and callers of the code do not, so an empty answer does not mean that nothing depends on it.`,
+  seeAlso: [{ type: 'command', target: ['context'] }, { type: 'command', target: ['review'] }],
+  args: [{ name: 'target', kind: 'string', variadic: true, complete: 'file', description: st`a file, a folder, ${st.value('path#symbol')}, a docs section or a spec requirement; paths from the project root or the current folder (a docs or spec file means its sections or requirements); added to the diff with ${st.flag('--since')} or ${st.flag('--staged')}` }],
   flags: {
     json: jsonFlag('pretty'),
-    since: { kind: 'string', placeholder: 'ref', description: st`diff the merge base of ${st.placeholder('<ref>')} and HEAD against the working tree` },
-    staged: { kind: 'bool', description: 'diff the index against HEAD' },
-    tests: { kind: 'bool', description: 'print only the test files to run, one per line' },
+    since: { kind: 'string', placeholder: 'ref', description: st`diff the merge base of ${st.placeholder('<ref>')} and HEAD against the working tree, untracked files included (${st.value('HEAD')}: only uncommitted changes)` },
+    staged: { kind: 'bool', description: st`diff the index against HEAD; ignored with ${st.flag('--since')}` },
+    tests: { kind: 'bool', description: st`print only the test files linked by ${st.edge('verifies')} edges, one per line, also with ${st.flag('--json')}; nothing when there are none` },
   },
   exitCodes: {
-    [EXIT_OK]: 'impact printed',
+    [EXIT_OK]: 'impact printed, also when coverage is lost',
     [EXIT_ERROR]: st`usage error, a file or symbol that does not exist, or no git work tree for ${st.flag('--since')} or ${st.flag('--staged')}`,
   },
   run(ctx, args, flags) {

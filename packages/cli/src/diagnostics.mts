@@ -47,7 +47,7 @@ export const ONTOLOGY_DIAGNOSTICS: Record<OntologyFinding['kind'] | RoleFindingK
 /** `tg okf check` and `tg export --format okf`: the `kind` of each finding in `--json` output. */
 export const OKF_DIAGNOSTICS: Record<OkfFindingKind, StyledText> = {
   'missing-frontmatter': 'A concept has no YAML frontmatter block',
-  'invalid-frontmatter': 'The frontmatter of a concept is not valid YAML',
+  'invalid-frontmatter': 'The frontmatter of a concept is not valid YAML, or not a mapping of keys',
   'missing-type': 'The frontmatter has no non-empty type',
   'type-not-string': 'The type is a list instead of a single string',
   'index-frontmatter': st`An index.md below the bundle root has frontmatter, or the root one declares more than ${st.value('okf_version')}`,
@@ -133,10 +133,10 @@ export const WRITE_DIAGNOSTICS: Record<'unknown-type' | 'duplicate-title' | 'sta
  */
 export const DIAGNOSTICS: readonly { title: string; codes: Record<string, StyledText> }[] = [
   { title: 'tg check', codes: CHECK_DIAGNOSTICS },
-  { title: 'tg ontology check', codes: ONTOLOGY_DIAGNOSTICS },
+  { title: 'tg ontology check (usable with --only and --ignore)', codes: ONTOLOGY_DIAGNOSTICS },
   { title: 'tg okf check and tg export --format okf', codes: OKF_DIAGNOSTICS },
   { title: 'tg validate (usable with --only and --ignore)', codes: VALIDATE_DIAGNOSTICS },
   { title: 'tg drift', codes: DRIFT_DIAGNOSTICS },
   { title: 'tg review (plus the codes of tg drift)', codes: REVIEW_DIAGNOSTICS },
-  { title: 'tg record and tg link (plus the kinds of tg check and tg ontology check)', codes: WRITE_DIAGNOSTICS },
+  { title: 'tg record, tg link and tg unlink (plus the kinds of tg check and tg ontology check)', codes: WRITE_DIAGNOSTICS },
 ];

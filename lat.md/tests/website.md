@@ -155,7 +155,7 @@ The section of each command holds the arguments, options, exit codes and related
 
 ## Order of the parts
 
-The section of `tg check` has its usage and summary first, then the hand-written text, *Options*, *See also* and *Exit codes*, which is folded and names each code.
+The section of `tg check` has its usage, summary and description first, then the hand-written text, *Options*, *See also* and *Exit codes*, which is folded and names each code.
 
 ## From the usage to an option
 

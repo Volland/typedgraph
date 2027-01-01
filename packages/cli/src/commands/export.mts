@@ -78,19 +78,20 @@ const EXPORT_FLAGS = flags({
   format: { kind: 'choice', choices: ['lat', 'okf'], default: 'lat', description: st`a lat.md folder or an OKF bundle (default: ${st.default('lat')})`, errorMessage: (v) => `unknown format "${v}"; expected lat or okf` },
   vault: VAULT_FLAG,
   folder: { kind: 'string', placeholder: 'sub', description: 'export only this subfolder of the vault' },
-  force: { kind: 'bool', description: 'write into a target directory that is not empty' },
-  'default-type': { kind: 'string', placeholder: 'type', description: st`${st.value('okf')}: type for notes that declare none` },
-  title: { kind: 'string', placeholder: 'title', description: st`${st.value('okf')}: title of the bundle` },
+  force: { kind: 'bool', description: st`write into an ${st.placeholder('<outDir>')} that is not empty: files of the same name are overwritten, others stay` },
+  'default-type': { kind: 'string', placeholder: 'type', description: st`${st.value('okf')}: type for notes that declare none (default: ${st.default('Note')})` },
+  title: { kind: 'string', placeholder: 'title', description: st`${st.value('okf')}: heading of the bundle's ${st.loc('index.md')} (default: ${st.default('Knowledge bundle')})` },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:baf9ae8ee56d"}
-// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:baf9ae8ee56d"}
+// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:1d968ddb1f8d"}
+// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:1d968ddb1f8d"}
 export const exportCmd = command({
   name: 'export',
   group: SETUP_GROUP,
-  summary: 'Project vault notes into a lat.md folder (lossy) or an OKF bundle, with a report',
-  seeAlso: [{ type: 'command', target: ['import'] }, { type: 'topic', target: ['diagnostics'] }],
-  args: [{ name: 'outDir', kind: 'string', required: true, complete: 'dir', description: 'folder to write the export into' }],
+  summary: 'Export vault notes as a lat.md folder or an Open Knowledge Format (OKF) bundle, and report what changed',
+  description: st`The ${st.value('lat')} format turns typed edges into plain links; the ${st.value('okf')} format keeps them. The output is checked after it is written.`,
+  seeAlso: [{ type: 'command', target: ['import'] }, { type: 'command', target: ['okf', 'check'] }, { type: 'topic', target: ['diagnostics'] }],
+  args: [{ name: 'outDir', kind: 'string', required: true, complete: 'dir', description: st`folder to write into, outside the exported notes, such as ${st.loc('../export')}; ${st.value('lat')} writes into its ${st.loc('lat.md/')} subfolder` }],
   flags: EXPORT_FLAGS,
   noProject: true,
   exitCodes: {
@@ -153,15 +154,15 @@ export const exportCmd = command({
   },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Import]] {reviewed: "fp:cac698651e04"}
+// @tg: implements:: [[openspec:lat-vault-integration#Import]] {reviewed: "fp:3646852cda19"}
 export const importCmd = command({
   name: 'import',
   group: SETUP_GROUP,
   summary: st`Adopt an existing ${st.loc('lat.md/')} folder into the current vault or project, by copy or mount`,
-  args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', complete: 'dir', description: st`a ${st.loc('lat.md/')} folder, or a project that has one` }],
+  args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', complete: 'dir', description: st`a ${st.loc('lat.md/')} or ${st.loc('tg.md/')} folder, or a project that has one` }],
   flags: {
-    mount: { kind: 'bool', description: 'symlink the folder instead of copying it' },
-    into: { kind: 'string', placeholder: 'dir', complete: 'dir', description: 'destination folder in the current vault or project' },
+    mount: { kind: 'bool', description: 'symlink the folder instead of copying it; edits here then change the source' },
+    into: { kind: 'string', placeholder: 'dir', complete: 'dir', description: st`destination folder, from the project root, or from the current directory when there is no project (default: ${st.default('lat.md')})` },
   },
   noProject: true,
   seeAlso: [{ type: 'command', target: ['export'] }],

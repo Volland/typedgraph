@@ -108,7 +108,7 @@ export function createTgMcpServer(root: string, io: Io, options: { proposedBy?: 
   );
   tool('tg_edges', 'List @lat and @tg annotation edges from code to sections, with type, sign and properties', { type: z.string().optional(), to: z.string().optional(), file: z.string().optional() }, (a) => ['edges', '--json=compact', ...(a.type ? ['--type', a.type] : []), ...(a.to ? ['--to', a.to] : []), ...(a.file ? ['--file', a.file] : [])]);
   tool('tg_ontology', 'The project ontology from its schema folder (Types/, or schemaFolder in .tg/config.json): types with their descriptions, properties, allowed edges, and the headings and XML elements their documents hold, and edge types with endpoints and properties. check=true lists typed edges and document elements in docs and code that the ontology does not allow.', { check: z.boolean().optional() }, (a) => ['ontology', ...(a.check ? ['check'] : []), '--json=compact']);
-  tool('tg_trace', 'OpenSpec traceability: for each requirement, the code that implements it, the tests that verify its scenarios and the lat.md files that explain it. gaps=true lists only incomplete requirements.', { capabilities: z.array(z.string()).optional(), gaps: z.boolean().optional() }, (a) => ['trace', '--json=compact', ...(a.gaps ? ['--gaps'] : []), ...(a.capabilities ?? [])]);
+  tool('tg_trace', 'Spec traceability (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs): for each requirement, the code that implements it, the tests that verify its scenarios and the lat.md files that explain it. gaps=true lists only incomplete requirements.', { capabilities: z.array(z.string()).optional(), gaps: z.boolean().optional() }, (a) => ['trace', '--json=compact', ...(a.gaps ? ['--gaps'] : []), ...(a.capabilities ?? [])]);
   // Tools with a published output schema return the command's JSON as structuredContent and as text.
   const structured = (name: string, description: string, schema: z.ZodRawShape, outputSchema: z.ZodRawShape, argv: (a: Args) => string[]) =>
     server.registerTool(name, { description, inputSchema: schema, outputSchema, annotations: READ_ONLY }, (async (args: Args) => {
@@ -122,7 +122,7 @@ export function createTgMcpServer(root: string, io: Io, options: { proposedBy?: 
     'tg_impact',
     'What code or a diff touches: for each changed declaration, the requirements and decisions it implements, their scenarios and tests, binding constraints, contradictions and explaining docs; changed docs sections and requirements with the code pointing at them; coverage the diff removes; and the test files to run. Use before and after editing code.',
     {
-      targets: z.array(z.string()).optional().describe('files or path#symbol'),
+      targets: z.array(z.string()).optional().describe('files, folders, path#symbol, docs sections or spec requirements'),
       since: z.string().optional().describe('diff the merge base of this ref and HEAD against the working tree'),
       staged: z.boolean().optional().describe('diff the index against HEAD'),
     },

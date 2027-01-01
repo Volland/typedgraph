@@ -139,7 +139,8 @@ describe('tg help config-file', () => {
       expect(keys).toEqual(Object.keys(CONFIG_KEYS));
       expect(keys).toEqual(['notes', 'schemaFolder', 'templatesFolder', 'parser', 'sync', 'sessions', 'harvest', 'roles']);
       expect(out).toContain('(default: Types)');
-      expect(out).toMatch(/Example:\n\n {3}\{ "schemaFolder": /);
+      const example = JSON.parse(out.split('Example:\n')[1]!) as Record<string, unknown>;
+      expect(example.schemaFolder).toBe('Ontology');
     }
   });
 });

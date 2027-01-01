@@ -464,26 +464,27 @@ function summary(plan: MigrationPlan): string[] {
   ];
 }
 
-// @tg: implements:: [[openspec:tg-migrate#Migrate command]] {reviewed: "fp:a1784c5dba55"}
-// @tg: implements:: [[openspec:tg-migrate#Migration safety]] {reviewed: "fp:a1784c5dba55"}
-// @tg: implements:: [[openspec:tg-migrate#Migration report]] {reviewed: "fp:a1784c5dba55"}
-// @tg: implements:: [[openspec:tg-migrate#Setup swap]] {reviewed: "fp:a1784c5dba55"}
+// @tg: implements:: [[openspec:tg-migrate#Migrate command]] {reviewed: "fp:20f73d5dcf31"}
+// @tg: implements:: [[openspec:tg-migrate#Migration safety]] {reviewed: "fp:20f73d5dcf31"}
+// @tg: implements:: [[openspec:tg-migrate#Migration report]] {reviewed: "fp:20f73d5dcf31"}
+// @tg: implements:: [[openspec:tg-migrate#Setup swap]] {reviewed: "fp:20f73d5dcf31"}
 export const migrate = command({
   name: 'migrate',
   group: SETUP_GROUP,
-  summary: 'Migrate a lat.md project to an ontology-aware tg project: type files, turn links into typed edges with metadata, upgrade @lat comments, swap the agent setup',
-  seeAlso: [{ type: 'command', target: ['init'] }],
-  args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'project to migrate' }],
+  summary: 'Migrate a lat.md project to a typed graph: types for docs files, typed edges for links, @tg comments for @lat ones, and the agent setup of tg',
+  description: st`Writes at once, without asking; ${st.flag('--dry-run')} only prints the diff. A link whose sentence names the relation becomes a typed edge; the others stay plain and are listed, with every one and its sentence under ${st.flag('--json')}.`,
+  seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['ontology'] }, { type: 'command', target: ['check'] }],
+  args: [{ name: 'dir', kind: 'string', complete: 'dir', description: st`project to migrate (default: ${st.flag('--dir')}, else the current directory)` }],
   flags: {
     json: jsonFlag('pretty'),
-    'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
-    infer: { kind: 'bool', description: 'also type a link that has a single candidate edge type but no cue word' },
-    'keep-lat': { kind: 'bool', description: 'keep the original @lat: comments next to the new @tg: ones' },
-    'no-setup': { kind: 'bool', description: 'leave the agent setup (instructions, hooks, MCP) alone' },
+    'dry-run': { kind: 'bool', description: st`print the diff and write nothing; with ${st.flag('--json')}, list the planned changes and the links left plain instead` },
+    infer: { kind: 'bool', description: 'also type a link whose sentence does not name the relation, when the ontology allows only one edge type there; review these edges' },
+    'keep-lat': { kind: 'bool', description: 'keep the original @lat: comments next to the new @tg: ones, for a project that still runs lat check' },
+    'no-setup': { kind: 'bool', description: 'change only docs and code: no agent instructions, hooks, MCP, skills or ontology notes' },
     'no-since': { kind: 'bool', description: st`do not add ${st.value('since')} properties from git blame` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,
-    force: { kind: 'bool', description: 'write even to files with uncommitted changes' },
+    force: { kind: 'bool', description: 'write even to files with uncommitted changes, but never through a symlink that leads outside the project' },
   },
   noProject: true,
   exitCodes: {

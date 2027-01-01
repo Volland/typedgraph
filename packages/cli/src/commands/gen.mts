@@ -117,22 +117,23 @@ const TARGETS: Record<string, string> = {
   ...Object.fromEntries(SPEC_SETUPS.filter((s) => Object.keys(s.patches).length).flatMap((s) => SPEC_STAGES.filter((st) => s.patches[st]).map((st) => [`${s.id}-${st}.md`, forStage(STAGE_PATCHES[st], s)]))),
 };
 
-// @tg: implements:: [[openspec:tg-agent-integration#Instruction generation]]
-// @tg: implements:: [[openspec:spec-frameworks#Skills follow the frameworks]]
+// @tg: implements:: [[openspec:tg-agent-integration#Instruction generation]] {reviewed: "fp:34a1d533fd1a"}
+// @tg: implements:: [[openspec:spec-frameworks#Skills follow the frameworks]] {reviewed: "fp:34a1d533fd1a"}
 export const gen = command({
   name: 'gen',
   group: LOWLEVEL_SETUP_GROUP,
-  summary: st`Print agent instructions, skills, spec framework patch blocks and the spec ontology (${st.cmd('tg gen')} ${st.placeholder('<target>')}; an unknown target lists them all)`,
+  summary: 'Print one of the files that come with tg: agent instructions, skills, steps for spec framework skills, ontologies and note templates',
+  description: st`Writes nothing. Use it to see what ${st.cmd('tg init')} would write, to compare your copy after an update, or to add a file that ${st.cmd('tg init')} leaves out, such as ${st.loc('team-types.md')}.`,
   seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['upgrade'] }],
-  args: [{ name: 'target', kind: 'string', required: true, description: 'file to print; an unknown target lists them all' }],
+  args: [{ name: 'target', kind: 'string', required: true, description: st`file to print, such as ${st.value('claude.md')}, ${st.value('skill.md')} or ${st.value('team-types.md')}; an unknown target lists them all` }],
   flags: {
-    integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: st`comma-separated integrations, or ${st.value('none')} (default: those in use)` },
+    integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: st`comma-separated integrations, or ${st.value('none')} (default: those in use); ${st.value('lat')} adds the ${st.cmd('lat check')} steps` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     'templates-folder': TEMPLATES_FOLDER_FLAG,
   },
   noProject: true,
   exitCodes: {
-    [EXIT_OK]: 'file printed or written',
+    [EXIT_OK]: 'file printed',
     [EXIT_ERROR]: 'usage error or unknown target',
   },
   run(ctx, args, flags) {
