@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { compileIgnore, LatIndex, lookupSymbol, readSchemaNote, scanAnnotations, schemaSetFromNotes, SpecIndex, splitFrontmatter, type Annotation, type Diagnostic, type SchemaSet, type SpecFrameworkId, type CheckedConfig } from '@typedgraph/core';
 import { parse as parseYaml } from 'yaml';
 import { detectSpecs, specFiles } from './specs.mjs';
@@ -40,6 +40,26 @@ export class Project {
     if (!dir) throw new NoLatDir(root);
     this.latDirName = dir;
     this.latDir = join(root, dir);
+  }
+
+  /**
+   * A path as a person types it (`./a.ts`, `src/../a.ts`, absolute, or relative to `cwd` inside the project) as the
+   * project-relative path the graph uses, `.` for the root; null when nothing in the project exists there. A plain
+   * path means the project's before the current folder's, one that starts with `./` or `../` the other way round.
+   */
+  // @tg: implements:: [[openspec:tg-context#Target paths]]
+  // @tg: implements:: [[openspec:tg-impact#Target paths]]
+  relativePath(path: string, cwd: string = this.root): string | null {
+    if (!path) return null;
+    const bases = /^\.\.?(?:[\\/]|$)/.test(path) ? [cwd, this.root] : [this.root, cwd];
+    for (const base of bases) {
+      const full = resolve(base, path);
+      const rel = relative(this.root, full);
+      // Another drive on Windows gives an absolute path, anything else outside the project one that starts with `..`.
+      if (isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`) || !existsSync(full)) continue;
+      return rel.split(sep).join('/') || '.';
+    }
+    return null;
   }
 
   /** Read a project-relative file; null when unreadable. */

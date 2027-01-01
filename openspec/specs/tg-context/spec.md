@@ -21,6 +21,17 @@ The system SHALL provide `tg context <target ...> [--since <ref>] [--budget <tok
 - **WHEN** `tg context src/util/strings.ts` runs and the file has no annotations and nothing constrains it
 - **THEN** it prints that no intent binds the target and exits 0
 
+### Requirement: Target paths
+A target path SHALL mean the same file or folder however it is written: with `./` or `..`, absolute inside the project, or relative to the current folder when that lies inside the project. A plain path that exists both below the project root and below the current folder SHALL mean the one below the root; a path starting with `./` or `../` SHALL be read from the current folder first. A path that names nothing in the project SHALL exit 2, never report that nothing binds it.
+
+#### Scenario: Same file, other spelling
+- **WHEN** `src/auth/token.ts` implements a requirement and `tg context` runs with `./src/auth/token.ts`, `src/../src/auth/token.ts` or the absolute path
+- **THEN** it reports the same intent as for `src/auth/token.ts`
+
+#### Scenario: Path from a subfolder
+- **WHEN** `tg context token.ts` runs in `src/auth` and the project root has no `token.ts`
+- **THEN** it reports the intent of `src/auth/token.ts`
+
 ### Requirement: Intent walk
 From each target the system SHALL follow `implements` and `verifies` out, `constrains` in to the target or what it implements, `motivated_by` and `supersedes` out from decisions reached, `contradicts` both ways, and scenarios to their verifying tests, at most two hops from the code. When the ontology declares `owns`, `decided_by` or `knows_about`, it SHALL follow them to people and teams.
 

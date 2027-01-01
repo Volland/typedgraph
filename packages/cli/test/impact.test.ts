@@ -181,6 +181,22 @@ describe('tg impact', () => {
     });
   });
 
+  describe('Target paths', () => {
+    // @tg: verifies:: [[openspec:tg-impact#Target paths#Same file, other spelling]]
+    // @tg: verifies:: [[openspec:tg-impact#Target paths#Path from a subfolder]]
+    // @lat: [[tests/tg-impact#Target paths]]
+    it('gives the same impact however the path is written', async () => {
+      const dir = repo();
+      const plain = await impactJson(dir, 'src/auth/token.ts');
+      expect(plain.units[0]!.intents).toHaveLength(1);
+      for (const t of ['./src/auth/token.ts', 'src/../src/auth/token.ts', join(dir, 'src/auth/token.ts')]) expect(await impactJson(dir, t)).toEqual(plain);
+      for (const t of ['token.ts', './token.ts', '../auth/token.ts', 'src/auth/token.ts']) expect(await impactJson(join(dir, 'src/auth'), t)).toEqual(plain);
+      expect((await impactJson(dir, './src/auth/token.ts#Session#refresh')).units.map((u) => u.id)).toEqual(['src/auth/token.ts#Session#refresh']);
+      const outside = await tg(join(dir, 'src'), 'impact', '../..');
+      expect([outside.code, outside.err]).toEqual([2, 'file "../.." not found\n']);
+    });
+  });
+
   describe('Code to intent', () => {
     // @tg: verifies:: [[openspec:tg-impact#Code to intent#Named symbol]]
     // @lat: [[tests/tg-impact#Code to intent]]

@@ -17,6 +17,17 @@ The system SHALL provide `tg impact [target ...] [--since <ref>] [--staged] [--t
 - **WHEN** `tg impact src/auth/token.ts#nope` runs and the file declares no `nope`
 - **THEN** it reports the missing symbol and exits 2
 
+### Requirement: Target paths
+A target path SHALL mean the same file or folder however it is written: with `./` or `..`, absolute inside the project, or relative to the current folder when that lies inside the project. A plain path that exists both below the project root and below the current folder SHALL mean the one below the root; a path starting with `./` or `../` SHALL be read from the current folder first. A path that names nothing in the project SHALL exit 2, never report that nothing binds it.
+
+#### Scenario: Same file, other spelling
+- **WHEN** `src/auth/token.ts` implements a requirement and `tg impact` runs with `./src/auth/token.ts`, `src/../src/auth/token.ts` or the absolute path
+- **THEN** it reports the same intent as for `src/auth/token.ts`
+
+#### Scenario: Path from a subfolder
+- **WHEN** `tg impact token.ts` runs in `src/auth` and the project root has no `token.ts`
+- **THEN** it reports the intent of `src/auth/token.ts`
+
 ### Requirement: Code to intent
 For each changed or named code symbol the system SHALL report the requirements and decisions it `implements`, their scenarios with the tests that `verifies` them, the `Constraint` sections whose `constrains` edges reach the symbol or those requirements, the `contradicts` edges touching the symbol with `ticket` and `until`, and the lat.md sections that reference those requirements.
 
