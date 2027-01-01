@@ -53,6 +53,7 @@ describe('the command', () => {
     const root = makeProject();
     const r = await serve(join(root, 'src'));
     expect(r.out).toContain(`http://localhost:${r.port}/`);
+    expect((await ask(r.port, '/')).text).toContain('<title>Typed Graph Explorer</title>');
     expect((await ask(r.port, '/')).text).toContain('<div id="app">');
     expect((await r.get<Index>('/api/index')).capabilities.map((c) => c.name)).toEqual(['audit', 'auth']);
   });

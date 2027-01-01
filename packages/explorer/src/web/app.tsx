@@ -181,7 +181,7 @@ function App() {
   const side = useRef<HTMLElement>(null);
   const first = useRef(true);
 
-  useEffect(() => { document.title = `${panes?.title || 'Explorer'} · ${index?.project ?? 'Explorer'}`; }, [panes?.title, index?.project]);
+  useEffect(() => { document.title = [panes?.title || 'Typed Graph Explorer', index?.project].filter(Boolean).join(' · '); }, [panes?.title, index?.project]);
   useEffect(() => setDrawer(false), [place]);
   // A new page starts at its top, or at its scenario, or where it was when going back to it.
   const id = place.params.get('id');

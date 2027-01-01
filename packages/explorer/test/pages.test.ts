@@ -199,6 +199,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     const copy = await openPage(page.url());
     await heading(copy, 'Check token');
     await copy.getByRole('complementary').getByText('Verifies the scenario Valid token').waitFor();
+    expect(await copy.title()).toMatch(/^Check token · tg-/);
     await page.goBack();
     await side.getByText('Implements this requirement').waitFor();
   });
