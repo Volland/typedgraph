@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { formatAnchor, isSessionTarget, isSpecTarget, lookupSymbol, MIN_ID_PREFIX, parseMarker, resolveAnchor, type Graph, type GraphEdge } from '@typedgraph/core';
 import { z } from 'zod';
 import { computeImpact, ImpactInputError } from './impact.mjs';
-import { annotationSymbol, intentGraph, isCode, locOf, parseTarget, resolveAnnotationTarget, type Target } from './intent.mjs';
+import { annotationSymbol, inFolder, intentGraph, isCode, locOf, parseTarget, resolveAnnotationTarget, type Target } from './intent.mjs';
 import type { Project } from './project.mjs';
 import type { RoleLens } from './roles.mjs';
 import { anchorSessions, MANIFEST, readManifest, sessionsSettings } from './sessions-cache.mjs';
@@ -86,7 +86,7 @@ function startsOf(project: Project, graph: Graph, targets: Target[], since: stri
       throw e;
     }
   }
-  for (const { given, text: t, file, fragment: symbol } of targets) {
+  for (const { given, text: t, file, fragment: symbol, folder } of targets) {
     if (isSpecTarget(t)) {
       const id = resolveAnnotationTarget(project, t);
       if (!graph.node(id)) throw new ContextInputError(`unknown target "${t}"`);
@@ -94,10 +94,9 @@ function startsOf(project: Project, graph: Graph, targets: Target[], since: stri
       start.intents.push(id);
       continue;
     }
-    if (file !== null && symbol === null && statSync(join(project.root, file)).isDirectory()) {
+    if (file !== null && folder) {
       // A folder means every annotated file under it.
-      const prefix = file === '.' ? '' : `${file}/`;
-      for (const f of [...new Set(anns.filter((a) => a.file.startsWith(prefix)).map((a) => a.file))].sort()) addCode(f, null, true);
+      for (const f of [...new Set(anns.filter((a) => inFolder(file, a.file)).map((a) => a.file))].sort()) addCode(f, null, true);
       continue;
     }
     if (file !== null && !file.endsWith('.md')) {

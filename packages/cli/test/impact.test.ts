@@ -181,6 +181,23 @@ describe('tg impact', () => {
     });
   });
 
+  describe('Folder target', () => {
+    // @tg: verifies:: [[openspec:tg-impact#Impact command#Folder]]
+    // @lat: [[tests/tg-impact#Folder target]]
+    it('covers the annotated files, sections and requirements below it', async () => {
+      const dir = repo({ 'util/plain.ts': 'export const a = 1;\n' });
+      const src = await impactJson(dir, 'src');
+      expect(src.units).toEqual([...(await impactJson(dir, 'src/auth/token.ts')).units, ...(await impactJson(dir, 'src/docs.ts')).units]);
+      expect(src.tests).toEqual(['test/session.test.ts', 'test/token.test.ts']);
+      expect((await impactJson(dir, 'openspec')).changedIntent.map((c) => c.id)).toEqual(['openspec:auth#Logout', 'openspec:auth#Token expiry']);
+      const all = await impactJson(dir, '.');
+      expect(all.units.map((u) => u.file)).toContain('lib/auth.rb');
+      expect(all.changedIntent.map((c) => c.id)).toContain('lat.md/auth#Auth#Tokens');
+      const none = await tg(dir, 'impact', 'util');
+      expect([none.code, none.out]).toEqual([0, 'No typed intent in the targets.\n']);
+    });
+  });
+
   describe('Target paths', () => {
     // @tg: verifies:: [[openspec:tg-impact#Target paths#Same file, other spelling]]
     // @tg: verifies:: [[openspec:tg-impact#Target paths#Path from a subfolder]]
