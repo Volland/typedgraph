@@ -131,7 +131,7 @@ A lat.md file's frontmatter SHALL accept `specs:` with scheme-qualified ids of a
 
 #### Scenario: No framework
 - **WHEN** `tg trace` runs in a project with no spec framework
-- **THEN** it exits 2 and the message names `openspec/`, `.kiro/specs/` and `docs/adr/`
+- **THEN** it exits 2 and the message names `openspec/`, `.kiro/specs/`, `docs/current/` and `docs/adr/`
 
 ### Requirement: Framework choice
 When the `specs` part is set up, `tg init` SHALL choose the frameworks as follows:
