@@ -76,6 +76,14 @@ A drawing's text makes no edge, its broken links are reported, and `tg link` ref
 
 Removing what link added gives the original bytes back, in docs and in code, and a shared comment line keeps its other edges.
 
+### Unlink picks the edge
+
+Some of its properties name an edge, an exact match wins and `{}` is the plain edge; different matches are refused without `--all`, in docs and in code.
+
+### Unlink lists similar edges
+
+When only an edge with other properties or the other sign exists, `tg unlink` lists it and exits 2 instead of saying there is nothing to do.
+
 ### Unlink in a comment
 
 `tg unlink` removes a hidden edge with its comment, and refuses a line that opens or closes a comment of several lines.

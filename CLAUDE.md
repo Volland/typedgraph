@@ -35,6 +35,8 @@ tg ontology                   # the project's types, edge types, endpoints and e
 tg ontology check             # typed edges in docs and code that the ontology does not allow
 tg cypher "MATCH (d:Decision)-[r:motivated_by]->(c) RETURN d.title, c.title, r.since"   # query docs and code
 tg edges --type implements    # typed edges written from code
+tg link "file#A" refines "file#B"     # add a typed edge: shows the diff, writes with --write
+tg unlink "file#A" refines "file#B"   # remove one, in docs or from code ("src/a.ts#name")
 tg check                      # validate links, code refs, indexes and annotations
 tg migrate --dry-run          # from plain lat.md: type files, turn links into typed edges (see the tg-migrate skill)
 ```

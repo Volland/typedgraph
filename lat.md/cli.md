@@ -728,6 +728,20 @@ Printing the comment for a person to paste, which leaves editors such as Vaultdr
 
 </option>
 
+### Unlink never guesses
+
+`tg unlink` removes one edge. When different edges match it removes none and lists them, and when only similar edges exist it lists those, so a wrong call costs a retry and not an edge.
+
+`--props` needs only the properties that tell the edge apart, such as a ticket; an exact match wins, `'{}'` is the edge without properties and `--all` takes every match. In trial runs agents wrote just these forms unprompted, while the earlier rules (no `--props` removes every match, `--props` must be complete) previewed the loss of a wanted edge and reported an existing one as gone. An edge that is absent, with nothing like it, stays a no-op.
+
+- motivated_by:: [[cli#Agent writes]] {weight: primary}
+
+<option id="match-mode" outcome="rejected">
+
+`--match one|exact|all`: in the trial runs `exact` was only added to properties already written in full, and `'{}'` says the one remaining case.
+
+</option>
+
 ### Dashboards
 
 `tg dashboard <file>` draws a query as a drawing, or refreshes one from the query it stores, with no editor involved. It previews first and writes with `--write --base <hash>`.
