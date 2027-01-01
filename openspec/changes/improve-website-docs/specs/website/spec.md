@@ -96,11 +96,19 @@ Every documentation page SHALL offer a search field that lists matching sections
 - **THEN** no request contains it
 
 ### Requirement: Page contents on phones
-On a narrow screen every topic page with sections SHALL show a floating button that stays visible at the top while scrolling and opens a list with the page and its sections, with the section being read marked. The button SHALL be labelled *On this page* above the first section and with the name of the section being read from there on; the text SHALL crossfade and the width SHALL follow, without motion for readers who prefer less of it. Choosing a section, pressing Esc or tapping outside SHALL close the list.
+On a narrow screen every topic page with sections SHALL show a button that stays visible at the top while scrolling, unless the reader unpins it, and opens a list with the page and its sections, with the section being read marked. The button SHALL be labelled *On this page* above the first section and with the name of the section being read from there on; the text SHALL crossfade and the width SHALL follow up to a maximum, with an ellipsis at the end of a longer name. A pin in the list SHALL decide whether the button stays visible, and the choice SHALL apply to every documentation page. For readers who prefer reduced motion the button SHALL NOT be animated and SHALL NOT stay visible while scrolling. Choosing a section, pressing Esc or tapping outside SHALL close the list.
 
 #### Scenario: Jump to a section
 - **WHEN** a reader on a phone opens the list and chooses a section
 - **THEN** the page scrolls to that section, the list closes, and the button names that section
+
+#### Scenario: Unpinned button
+- **WHEN** a reader unpins the button and opens another documentation page
+- **THEN** the button there scrolls away with the page until the reader pins it again
+
+#### Scenario: Reduced motion
+- **WHEN** a reader who prefers reduced motion scrolls a page
+- **THEN** the button stays above the title, changes without animation and has no pin
 
 #### Scenario: Wide screen
 - **WHEN** the same page is open on a wide screen

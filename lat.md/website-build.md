@@ -76,7 +76,9 @@ On narrow screens the list of pages is folded and far above the text, so a small
 
 - motivated_by:: [[website-build#One documentation page per topic]] {weight: primary}
 
-Above the first section the button says *On this page*, and from there on it names the section being read. Two texts lie on top of each other, so one fades in while the other fades out, and a script sets the width of the new one, which the style sheet animates. Long names end in an ellipsis. With reduced motion both change at once. The list looks like the sections in the sidebar, with the same line and sliding bar, but has larger areas to tap and a background behind the section being read. Pages without sections have no button.
+Above the first section the button says *On this page*, and from there on it names the section being read. Two texts lie on top of each other, each with its own chevron, so one fades in while the other fades out. Both stay at the right end, and a script sets the width of the new one, which the style sheet animates, so only the left edge moves. The button is at most about 230px wide, and longer names end in an ellipsis. Of the three lines beside the name, the longest is the section being read; they move by one with every new section. The list looks like the sections in the sidebar, with the same line and sliding bar, but has larger areas to tap and a background behind the section being read. Pages without sections have no button.
+
+The pin in the list decides whether the button stays in view. Unpinned, it stays above the title once the list is closed, and `localStorage` remembers this for every documentation page; pinned is the default and stores nothing. With reduced motion nothing on the button is animated, it never stays in view and the pin is hidden, because a button the text moves past is motion too.
 
 ## Code blocks are highlighted in the build
 

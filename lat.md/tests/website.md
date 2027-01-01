@@ -75,6 +75,14 @@ Focusing the field and typing two queries makes one request, for the index, whic
 
 On `docs/edges.html` the button opens a list with the page and its sections, and the section being read is marked there and in the sidebar and named on the button. Choosing one leads to its anchor and closes the list, as do Esc and a tap outside.
 
+## Unpinned button
+
+Unpinning on `docs/edges.html` takes effect once the list closes and holds on `docs/queries.html`, opened with the same storage. Pinning again there clears the stored choice.
+
+## Reduced motion
+
+In the style sheet the rules for narrow screens with reduced motion take the button out of sticky position and hide the pin, and no part of the button has a transition.
+
 ## Wide screen
 
 Without the rules for narrow screens the button is not displayed. A page without sections has none.

@@ -10,7 +10,7 @@ The whole documentation is one page, `docs.html`, with 29 sections and no search
 - **Old links keep working:** `docs.html#roles` forwards to `docs/roles.html#roles`, and so does every other anchor the page had.
 - **Links updated:** the site, the READMEs, the articles, the demo vault and the CLI templates link to the new pages.
 - **Search:** a field at the top of the sidebar finds sections while you type. It works with the keyboard and asks no outside service.
-- **"On this page" on phones:** a small floating button opens the list of sections on the current page.
+- **"On this page" on phones:** a small floating button opens the list of sections on the current page. A pin in the list keeps it in view while scrolling or lets it scroll away.
 - **Missing addresses:** a wrong or old address shows a page of the website with the search and links to its main parts, in place of GitHub's own error page.
 
 ## Capabilities

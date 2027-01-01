@@ -1,8 +1,10 @@
 ---
 /** A documentation page: the list of pages beside the content. */
-// @tg: implements:: [[openspec:website#Documentation navigation]] {reviewed: "fp:1e97821a11a7"}
-// @tg: implements:: [[openspec:website#Page contents on phones]] {reviewed: "fp:8b08c2d237de"}
+// @tg: implements:: [[openspec:website#Documentation navigation]] {reviewed: "fp:6d02ef067708"}
+// @tg: implements:: [[openspec:website#Page contents on phones]] {reviewed: "fp:6d02ef067708"}
 import { docsGroups, type DocsPage } from '../docs';
+import pin from '../icons/pin.svg?raw';
+import pinOff from '../icons/pin-off.svg?raw';
 import DocsNavItem from './DocsNavItem.astro';
 import DocsSearch from './DocsSearch.astro';
 import Site from './Site.astro';
@@ -53,9 +55,10 @@ const current = (here: boolean) => (here ? ({ class: 'current', 'aria-current': 
       {page && page.sections.length > 0 && (
         <div class="docs-contents">
           <div>
-            <button type="button" aria-expanded="false" aria-controls="docs-contents"><span class="label"><span>On this page</span><span aria-hidden="true"></span></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h14M6 9h10M6 14h10"></path></svg></button>
+            <button type="button" aria-expanded="false" aria-controls="docs-contents"><span class="label"><span class="page"><svg class="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5-5 5"></path></svg><bdi>On this page</bdi></span><span aria-hidden="true"><svg class="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5-5 5"></path></svg><bdi></bdi></span></span><span class="lines" aria-hidden="true">{[-2, -1, 0, 1, 2].map((place) => <i data-place={place} />)}</span></button>
             <nav id="docs-contents" aria-label="On this page" hidden>
               <b>On this page</b>
+              <button class="pin" type="button" aria-pressed="true" aria-label="Keep this button in view while scrolling" title="Keep this button in view while scrolling"><span class="on" aria-hidden="true" set:html={pin} /><span class="off" aria-hidden="true" set:html={pinOff} /></button>
               <a href="#">{page.title}</a>
               {page.sections.map((s) => <a class="section" href={`#${s.slug}`}>{s.text}</a>)}
             </nav>

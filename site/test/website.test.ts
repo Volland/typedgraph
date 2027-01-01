@@ -32,7 +32,7 @@ describe('website', () => {
   it('has a page for missing addresses that works in every folder', async () => {
     const address = 'docs/cli/edgs.html';
     const html = readPage('404.html');
-    const { window, document, type, options } = openPage('404.html', address);
+    const { window, document, type, options } = openPage('404.html', {}, address);
     window.eval([...document.querySelectorAll('script:not([src])')].map((script) => script.textContent).join('\n'));
     expect(textOf(document.querySelector('.missing p')!.innerHTML)).toContain(`no page at /${address}.`);
 
@@ -291,6 +291,45 @@ describe('page contents on phones', () => {
     button.click();
     page.document.querySelector('h1')!.dispatchEvent(new page.window.Event('pointerdown', { bubbles: true }) as unknown as Event);
     expect(list.hidden).toBe(true);
+  });
+
+  // @tg: verifies:: [[openspec:website#Page contents on phones#Unpinned button]]
+  // @lat: [[tests/website#Unpinned button]]
+  it('scrolls away with the page once unpinned, on other pages too, until pinned again', () => {
+    const parts = (path: string, stored = {}) => {
+      const { window, document } = openPage(path, stored);
+      const contents = document.querySelector<HTMLElement>('.docs-contents')!;
+      const pin = contents.querySelector<HTMLButtonElement>('.pin')!;
+      return { stored: () => ({ ...window.localStorage }), button: contents.querySelector('button')!, pin, state: () => [contents.classList.contains('unpinned'), pin.getAttribute('aria-pressed')] };
+    };
+    const first = parts('docs/edges.html');
+    expect([first.state(), first.stored()]).toEqual([[false, 'true'], {}]);
+    first.button.click();
+    first.pin.click();
+    expect(first.state()).toEqual([false, 'false']); // in view while its list is open
+    first.button.click();
+    expect(first.state()).toEqual([true, 'false']);
+
+    const second = parts('docs/queries.html', first.stored());
+    expect(second.state()).toEqual([true, 'false']);
+    second.button.click();
+    second.pin.click();
+    second.button.click();
+    expect([second.state(), second.stored()]).toEqual([[false, 'true'], {}]);
+  });
+
+  // @tg: verifies:: [[openspec:website#Page contents on phones#Reduced motion]]
+  // @lat: [[tests/website#Reduced motion]]
+  it('keeps its place and changes at once with reduced motion', () => {
+    const { document } = openPage('docs/edges.html');
+    const style = document.createElement('style');
+    style.textContent = readPage('assets/style.css');
+    document.head.append(style);
+    const reduced = ([...style.sheet!.cssRules] as CSSMediaRule[]).filter((rule) => rule.media?.mediaText.includes('prefers-reduced-motion')).flatMap((rule) => [...rule.cssRules] as CSSStyleRule[]);
+    const last = (selector: string, property: string) => reduced.filter((rule) => rule.selectorText.split(', ').includes(selector)).at(-1)?.style.getPropertyValue(property);
+    expect(last('.docs-contents', 'position')).toBe('relative');
+    expect(last('.docs-contents .pin', 'display')).toBe('none');
+    for (const part of ['button', '.label', '.label span', '.chevron', '.lines i']) expect(last(`.docs-contents ${part}`, 'transition'), part).toBe('none');
   });
 
   // @tg: verifies:: [[openspec:website#Page contents on phones#Wide screen]]

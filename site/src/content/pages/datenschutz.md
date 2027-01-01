@@ -8,7 +8,7 @@ next: "[Impressum](impressum.html) · [Nutzungsbedingungen (AGB)](agb.html)"
 ---
 # Datenschutzerklärung
 
-<p class="meta">Stand: 4. Oktober 2026</p>
+<p class="meta">Stand: 1. Januar 2027</p>
 
 <div class="callout" lang="en">
 
@@ -40,11 +40,11 @@ Beim Aufruf einer Seite verarbeitet GitHub technisch notwendige Daten, insbesond
 
 Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse liegt in der zuverlässigen und sicheren Bereitstellung der Website. Eine Übermittlung in die USA ist möglich. GitHub ist unter dem EU-US Data Privacy Framework zertifiziert; ergänzend gelten die Standardvertragsklauseln der EU-Kommission. Einzelheiten finden Sie im [GitHub General Privacy Statement](https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement).
 
-## 4. Lokale Speicherung der Farbschema-Einstellung
+## 4. Lokale Speicherung von Einstellungen
 
-Wenn Sie über die Schaltfläche ☾/☀ zwischen hellem und dunklem Farbschema wechseln, wird Ihre Wahl im lokalen Speicher Ihres Browsers (`localStorage`, Schlüssel `obsigraph-theme`) abgelegt. Diese Information verlässt Ihr Gerät nicht und wird nicht an mich oder Dritte übertragen.
+Wenn Sie über die Schaltfläche ☾/☀ zwischen hellem und dunklem Farbschema wechseln, wird Ihre Wahl im lokalen Speicher Ihres Browsers (`localStorage`, Schlüssel `obsigraph-theme`) abgelegt. Wenn Sie in der Dokumentation das Inhaltsverzeichnis „On this page“ lösen, sodass es beim Scrollen nicht mehr sichtbar bleibt, wird auch diese Wahl dort abgelegt (Schlüssel `typedgraph-docs-contents`) und beim erneuten Anheften wieder gelöscht. Diese Informationen verlassen Ihr Gerät nicht und werden nicht an mich oder Dritte übertragen.
 
-Die Speicherung ist für den von Ihnen ausdrücklich gewünschten Dienst unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Sie können den Eintrag jederzeit über die Einstellungen Ihres Browsers löschen.
+Die Speicherung ist für den von Ihnen ausdrücklich gewünschten Dienst unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Sie können die Einträge jederzeit über die Einstellungen Ihres Browsers löschen.
 
 ## 5. Live-Demo
 
