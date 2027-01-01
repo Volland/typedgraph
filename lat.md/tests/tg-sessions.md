@@ -56,6 +56,10 @@ A session an older reader cached is reported as not indexed and read again, or k
 
 An episode starts at each prompt sent while the agent was idle and runs to the turn before the next one.
 
+## Long sessions
+
+Cutting episodes reads each turn a fixed number of times, so the time to index a session grows with its length and not with the square of it.
+
 ## Redaction
 
 A GitHub token in a prompt is replaced by a typed marker before anything is cached.
