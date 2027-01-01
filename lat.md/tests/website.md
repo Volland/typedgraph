@@ -39,6 +39,10 @@ Every anchor in `site/src/former-docs-anchors.json`, the headings of the former 
 
 On `docs/edges.html` the sidebar marks that page alone and lists its sections; the breadcrumb names its group, and the links lead to the pages before and after it.
 
+## Sub-pages
+
+On `docs/cli/check.html` the sidebar shows the sub-pages of *Commands* and marks that one, and the breadcrumb leads to *Commands*. On `docs/edges.html` they are folded until the button is pressed.
+
 ## Old link to a section
 
 The script in `docs.html` sends every former anchor to the page that has it, for example `docs.html#roles` to `docs/roles.html#roles`.

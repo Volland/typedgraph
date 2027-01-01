@@ -47,9 +47,9 @@ const pages = defineCollection({
   }),
 });
 
-/** The documentation, one file per topic. Order and groups are in docs.ts. The README is for readers on GitHub. */
+/** The documentation, one file per topic, and a topic's sub-pages in a folder with its name. Order and groups are in docs.ts. The README is for readers on GitHub. */
 const docs = defineCollection({
-  loader: glob({ base: '../docs/user-guide', pattern: ['*.md', '!README.md'] }),
+  loader: glob({ base: '../docs/user-guide', pattern: ['**/*.md', '!README.md'] }),
   /** Shown on the overview and by search engines. */
   schema: z.object({ description: z.string() }),
 });

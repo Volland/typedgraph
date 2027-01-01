@@ -8,6 +8,16 @@ toggle?.addEventListener('click', () => {
   markSection(); // the bar has no place while the list is folded
 });
 
+/** An arrow beside a page folds its sub-pages. */
+for (const arrow of document.querySelectorAll<HTMLButtonElement>('.docs-pages .page button')) {
+  arrow.addEventListener('click', () => {
+    const open = arrow.getAttribute('aria-expanded') !== 'true';
+    arrow.setAttribute('aria-expanded', String(open));
+    document.getElementById(arrow.getAttribute('aria-controls')!)!.hidden = !open;
+    markSection(); // pages below move, and with them the bar
+  });
+}
+
 /** The search field: results while typing, arrow keys, Enter and Esc, and `/` to get there. */
 const input = document.querySelector<HTMLInputElement>('.docs-search input');
 if (input) {
@@ -125,10 +135,11 @@ const markSection = () => {
     if (anchor === current) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
-  // The bar in the sidebar, 6px shorter than the link at both ends. Above the first section it fades out where it is.
+  // The bar in the sidebar, on the line at the link's left edge and 6px shorter than the link at both ends. Above the first section it fades out where it is.
   const link = pages?.querySelector<HTMLElement>('a.section[aria-current]');
   pages?.classList.toggle('in-section', !!link);
   if (!link) return;
+  pages!.style.setProperty('--section-left', `${link.offsetLeft - 2}px`);
   pages!.style.setProperty('--section-top', `${link.offsetTop + 6}px`);
   pages!.style.setProperty('--section-height', `${link.offsetHeight - 12}px`);
 };
