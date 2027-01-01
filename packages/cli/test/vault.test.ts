@@ -138,3 +138,19 @@ it('refuses to import a folder that is not a docs folder and holds none', async 
   expect((await tg(dest, 'import', join(src, 'docs/tg.md'))).code).toBe(0);
   expect(read(dest, 'lat.md/a.md')).toBe('# A\n');
 });
+
+// @tg: verifies:: [[tests/tg-vault#Import#Project with tg.md]] {level: unit}
+// @lat: [[tests/tg-vault#Import#Project with tg.md]]
+// @tg: verifies:: [[openspec:lat-vault-integration#Import#Project with tg.md]]
+it('imports into the docs folder the project uses, never into a lat.md beside tg.md', async () => {
+  const src = mkdtempSync(join(tmpdir(), 'tg-src-'));
+  const dest = mkdtempSync(join(tmpdir(), 'tg-dest-'));
+  for (const d of [join(src, 'lat.md'), join(dest, 'tg.md')]) mkdirSync(d);
+  writeFileSync(join(src, 'lat.md/a.md'), '# A\n');
+  expect((await tg(dest, 'import', src)).code).toBe(0);
+  expect(read(dest, 'tg.md/a.md')).toBe('# A\n');
+  const again = await tg(dest, 'import', src);
+  expect(again.code).toBe(2);
+  expect(again.err).toContain(`refusing to import into ${join(dest, 'tg.md')}`);
+  expect(readdirSync(dest)).toEqual(['tg.md']);
+});
