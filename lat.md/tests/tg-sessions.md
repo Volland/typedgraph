@@ -84,6 +84,10 @@ Queued messages are numbered between whole turns, so the anchors of the turns an
 
 `tg sessions list --file` lists the sessions that edited a file, and `search` finds a correction by its words.
 
+## Sessions since a date
+
+`tg sessions list --since` reads any form of a date that `index` reads, and refuses a word that is none instead of listing nothing.
+
 ## Quoted tool output
 
 A tool result holding a fence is quoted inside a longer fence and marked as tool output.
