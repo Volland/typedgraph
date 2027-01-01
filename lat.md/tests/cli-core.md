@@ -78,6 +78,10 @@ A command that prints no JSON (`import`, `gen`, `completion bash`) exits 2 under
 
 A command that declares `json: jsonFlag('minify')` reads `--json` alone, and no `--json`, as `minify`, still indents under `--json=pretty`, and lists `--json` among its own options.
 
+### Reader that stops early
+
+An EPIPE on stdout or stderr, as `tg trace | head` causes, is ignored, while any other write error is still thrown.
+
 ## Interactive mode
 
 How `--[no-]interactive` ([[cli#Interactive mode]]) overrides the host's guess whether a person is at the terminal, shown on the checklists of `tg init`.
