@@ -176,15 +176,15 @@ describe('tg completion', () => {
 });
 
 /**
- * The scripts run in real shells against the real command tree; `tg` on the PATH is a stub that lists two section
- * ids, which is all the scripts ever ask it.
+ * The scripts run in real shells against the real command tree; `tg` on the PATH is a stub that lists section ids,
+ * which is all the scripts ever ask it: some of its own, or with --dir the folder it was given.
  */
 describe('completion scripts in their shells', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tg-completion-'));
   mkdirSync(join(dir, 'bin'));
   mkdirSync(join(dir, 'work', 'docs-folder'), { recursive: true });
   writeFileSync(join(dir, 'work', 'docs-file.md'), '');
-  writeFileSync(join(dir, 'bin', 'tg'), "#!/bin/sh\n[ \"$1 $2\" = 'completion sections' ] && printf '%s\\n' 'cli#Help' 'cli#Test specs' 'okf'\n");
+  writeFileSync(join(dir, 'bin', 'tg'), "#!/bin/sh\n[ \"$1 $2\" = 'completion sections' ] || exit 2\n[ $# -gt 2 ] && printf '%s\\n' \"in $3\" || printf '%s\\n' 'cli#Help' 'cli#Test specs' 'okf'\n");
   chmodSync(join(dir, 'bin', 'tg'), 0o755);
   const env = { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config') };
   const model = completionModel(commands(), GLOBAL_FLAGS);
@@ -397,6 +397,39 @@ describe('completion scripts in their shells', () => {
     expect(complete('tg context --format=')).toEqual(['--format=md', '--format=json']);
     expect(complete('tg review --format=m')).toEqual(['--format=markdown']);
     expect(complete('tg export --format=')).toEqual(['--format=lat', '--format=okf']);
+  });
+
+  // @lat: [[tests/cli-core#Shell completion#Section ids of the project --dir names]]
+  // @tg: verifies:: [[openspec:tg-cli#Shell completion#Section ids of another project]] {level: integration}
+  it.skipIf(!has('bash'))('bash lists the sections of the project --dir names', () => {
+    expect(bash(['tg', '--dir', '../app', 'section', ''])).toEqual(['in\\ --dir=../app']);
+    expect(bash(['tg', 'section', '--dir', '=', '../app', ''])).toEqual(['in\\ --dir=../app']);
+    expect(bash(['tg', 'section', '--dir=../app', ''])).toEqual(['in\\ --dir=../app']);
+    expect(bash(['tg', '--dir', 'a', 'section', '--dir', '"my app"', ''])).toEqual(['in\\ --dir=my\\ app']);
+    expect(bash(['tg', '--dir', 'my\\ app', 'section', ''])).toEqual(['in\\ --dir=my\\ app']);
+    expect(bash(['tg', '--dir', '~/app', 'section', ''])).toEqual([`in\\ --dir=${dir}/app`]);
+    // Behind -- it is an argument, and another option's value is not a folder.
+    expect(bash(['tg', 'section', '--', '--dir', 'x', 'ok'])).toEqual(['okf']);
+    expect(bash(['tg', '--theme', '--dir', 'section', 'ok'])).toEqual(['okf']);
+  });
+
+  // @lat: [[tests/cli-core#Shell completion#Section ids of the project --dir names]]
+  it.skipIf(!has('zsh'))('zsh lists the sections of the project --dir names', () => {
+    expect(zsh(['tg', '--dir', '../app', 'section', ''])).toEqual(['in --dir=../app']);
+    expect(zsh(['tg', 'section', '--dir="my app"', ''])).toEqual(['in --dir=my app']);
+    expect(zsh(['tg', '--dir', '~/app', 'section', ''])).toEqual([`in --dir=${dir}/app`]);
+  });
+
+  // @lat: [[tests/cli-core#Shell completion#Section ids of the project --dir names]]
+  it.skipIf(!has('fish'))('fish lists the sections of the project --dir names', () => {
+    expect(fish('tg --dir ../app section ')).toEqual(['in --dir=../app']);
+    expect(fish('tg section --dir=../app ')).toEqual(['in --dir=../app']);
+  });
+
+  // @lat: [[tests/cli-core#Shell completion#Section ids of the project --dir names]]
+  it.skipIf(!has('pwsh'))('PowerShell lists the sections of the project --dir names', { timeout: 60_000 }, () => {
+    expect(complete('tg --dir ../app section ')).toEqual(["'in --dir=../app'"]);
+    expect(complete('tg section --dir=../app ')).toEqual(["'in --dir=../app'"]);
   });
 
   // @lat: [[tests/cli-core#Shell completion#PowerShell names that differ in case]]

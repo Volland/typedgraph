@@ -185,6 +185,8 @@ Only section ids, which depend on the project and change with every edit, are as
 
 `tg completion sections` prints every section of the project, one id per line, in the shortest form that still names it, for the scripts to complete section arguments (`tg section`, `tg refs`, `tg locate`, `tg link`, `--proposed-by`).
 
+A script passes on the last `--dir` before the cursor, unquoted and with `~` expanded, so the ids are those of that project.
+
 `sectionCompletions` in `packages/cli/src/commands/completion.mts` tries the bare file name with the file's title heading left out (`cli#Help`), then with it, and keeps the first form that `resolveRef` resolves to the same section without ambiguity; otherwise the full id. An id with spaces is escaped by each shell as it inserts it (`cli#Test\ specs` in bash).
 
 ## Symbols
