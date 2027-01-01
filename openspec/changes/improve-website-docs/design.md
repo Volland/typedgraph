@@ -27,7 +27,7 @@ Constraints that bind the design:
 
 **2. HTML pages move first, then become Markdown.** The first step moves the files and changes only how they are built, so its output can be compared with the old site. Only then are text pages converted, and the rendered text is compared again. Mistakes in the content that come up are fixed in commits of their own.
 
-**3. Articles stay in `articles/`, with their page details in frontmatter.** An article that names a `page` is published there; one that does not stays unpublished. The documentation lives in `site/src/content/docs/`, because it is written for the website alone and `docs/` already holds decisions and research. Rejected: one table of pages in a script, as today, which is easy to forget when a file is added.
+**3. Articles stay in `articles/`, with their page details in frontmatter.** An article that names a `page` is published there; one that does not stays unpublished. The documentation lives in `docs/user-guide/`, beside the decisions and research in `docs/`, so readers of the repository find it without knowing how the website is built. Rejected: one table of pages in a script, as today, which is easy to forget when a file is added.
 
 **4. Anchors are written down in the Markdown.** A heading may end with `{#anchor}`. Without it the anchor comes from the heading text. Existing anchors are explicit, so rewording a heading does not break a link. `motivated_by` the published links.
 
