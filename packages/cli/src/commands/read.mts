@@ -92,9 +92,9 @@ function linkingSections({ project, lens }: Reader, hit: (target: string) => boo
   const index = project.index();
   const out = new Set<Section>();
   for (const r of index.refs()) {
-    if (r.fromSection === except || !hit(r.target) || lens?.isCut(r.file, r.line)) continue;
+    if (r.fromSection === except || !hit(r.target)) continue;
     const from = index.section(r.fromSection);
-    if (from) out.add(from);
+    if (from && !lens?.isCut(from.filePath, r.line)) out.add(from);
   }
   return [...out];
 }
@@ -200,7 +200,7 @@ function refsOfSection(index: LatIndex, s: Section) {
   return index.refs().filter((r) => r.fromSection === s.id);
 }
 
-// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:9ab5a22325ad"}
+// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:c20ff224ba28"}
 export const section = command({
   name: 'section',
   summary: 'Show a section with its content, outgoing references and incoming references',
@@ -231,7 +231,7 @@ export const section = command({
     const out: Section[] = [];
     const outgoing: string[] = [];
     for (const r of refsOfSection(index, s)) {
-      if (lens?.isCut(r.file, r.line)) continue;
+      if (lens?.isCut(s.filePath, r.line)) continue;
       const res = index.resolve(r.target);
       if (res.kind === 'section') {
         if (!out.includes(res.section)) {
