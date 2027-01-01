@@ -18,7 +18,7 @@ The alternatives were to extend the script that rendered articles, which would h
 
 ## Text lives in Markdown
 
-Articles, guides, legal pages and the documentation are Markdown; pages that are mostly layout, such as the home page, stay HTML in `site/src/pages/`.
+Articles, guides, legal pages, the documentation and the query cheat sheet are Markdown; pages that are mostly layout, such as the home page, stay HTML in `site/src/pages/`.
 
 - motivated_by:: [[website-build#Astro keeps every address]] {weight: secondary}
 
@@ -51,6 +51,14 @@ A topic that grows too long gets sub-pages in a folder with its name: `cli/check
 Each topic names its overview icon in its frontmatter (`icon: download`). The icons are from Lucide; only the files in use are copied to `site/src/icons/`, with their license, because the package adds 70 MB to every install.
 
 `site/src/layouts/Docs.astro` shows the list of pages with the sections of the current one beneath it. A bar on the line beside them marks the section being read; it is one element that slides from section to section, and jumps when the reader asks for reduced motion. On phones the list is folded behind *All pages*; without scripts it stays open. `site/src/docs-page.ts` holds what the pages do in the browser. `site/build.mjs` bundles it rather than Astro, because Astro would load it from an absolute address and the site's links are relative.
+
+## Cheat sheet boxes come from headings
+
+`query-cheatsheet.html` is made from `docs/query-cheatsheet/cheatsheet.md`: each `##` section is a box, and a class on its heading, `.full-width` or `.half-width`, sets how wide it is.
+
+- motivated_by:: [[website-build#Text lives in Markdown]] {weight: primary}
+
+`cheatSheet` in `site/markdown.mjs` builds the boxes, puts `###` sections side by side, and makes the links at the top from the headings. What follows the last `---` stands below the boxes, and a quote is a note. The build fails on a section without a width, so a new one is not placed by accident. `site/src/pages/query-cheatsheet.astro` is the page around it. The `README.md` beside the text explains this to writers on GitHub, where the classes show as text.
 
 ## The overview forwards old anchors
 

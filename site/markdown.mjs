@@ -1,4 +1,4 @@
-// How the website renders Markdown: articles/, docs/user-guide/ and site/src/content/.
+// How the website renders Markdown: articles/, docs/user-guide/, docs/query-cheatsheet/ and site/src/content/.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { satteri } from '@astrojs/markdown-satteri';
@@ -8,11 +8,12 @@ import { shikiConfig } from './highlight.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const GUIDE = 'docs/user-guide/';
+const CHEAT_SHEET = 'docs/query-cheatsheet/cheatsheet.md';
 const SITE = 'https://typedgraph.org/';
 
 /** The page each article and text page is published at, by file; articles without a `page` are not published. */
 function publishedPages() {
-  const pages = new Map();
+  const pages = new Map([[CHEAT_SHEET, 'query-cheatsheet.html']]);
   for (const folder of ['articles/', 'site/src/content/pages/']) {
     for (const file of readdirSync(new URL(folder, ROOT)).filter((f) => f.endsWith('.md'))) {
       const frontmatter = /^---\n([^]*?)\n---\n/.exec(readFileSync(new URL(folder + file, ROOT), 'utf8'));
@@ -89,6 +90,42 @@ const standfirstAndNote = () => ({
   },
 });
 
+const element = (tagName, className, children, properties = {}) => ({ type: 'element', tagName, properties: { ...(className && { className }), ...properties }, children });
+const isHeading = (node, tagName) => node.type === 'element' && node.tagName === tagName;
+
+/** Splits nodes into those before the first heading of a level, and one list per heading that starts with it. */
+function sections(nodes, tagName) {
+  const starts = nodes.flatMap((node, i) => (isHeading(node, tagName) ? [i] : []));
+  return [nodes.slice(0, starts[0] ?? nodes.length), ...starts.map((start, i) => nodes.slice(start, starts[i + 1]))];
+}
+
+/** On the cheat sheet each `##` section is a box, as wide as the class on its heading says, and `###` sections stand side by side in it. */
+// @tg: implements:: [[openspec:website#Query cheat sheet from Markdown]] {confidence: partial, note: "the boxes; site/src/pages/query-cheatsheet.astro is the page"}
+export const cheatSheet = () => ({
+  name: 'cheat-sheet',
+  after(root, ctx) {
+    if (!ctx.fileURL?.href.endsWith(CHEAT_SHEET)) return;
+    const nodes = root.children.filter((node) => !isBlank(node));
+    const end = nodes.findLastIndex(isRule);
+    const [intro, ...boxes] = sections(nodes.slice(0, end < 0 ? nodes.length : end), 'h2');
+    const scrolling = (node) => (isHeading(node, 'table') ? element('div', ['table-scroll'], [node]) : node);
+    const cards = boxes.map(([heading, ...content]) => {
+      const width = ['full-width', 'half-width'].filter((name) => [heading.properties.className ?? []].flat().includes(name));
+      if (width.length !== 1) throw new Error(`${CHEAT_SHEET}: "${ctx.textContent(heading)}" needs the class .full-width or .half-width`);
+      const [text, ...parts] = sections(content.map(scrolling), 'h3');
+      const title = element('h2', undefined, heading.children, { id: heading.properties.id });
+      return element('div', ['cheat-card', ...width], [title, ...text, ...(parts.length ? [element('div', ['recipe-grid'], parts.map((part) => element('div', undefined, part)))] : [])]);
+    });
+    const links = boxes.map(([heading]) => element('a', undefined, heading.children, { href: `#${heading.properties.id}` }));
+    ctx.setField(root, 'children', [
+      ...intro,
+      element('nav', ['cheat-jump'], links, { ariaLabel: 'On this page' }),
+      element('section', ['cheat-grid'], cards),
+      ...(end < 0 ? [] : [element('div', ['next'], nodes.slice(end + 1))]),
+    ]);
+  },
+});
+
 /** Markdown tables always have a heading row; one whose cells are all empty is left out of the page. */
 const emptyTableHeads = {
   name: 'empty-table-heads',
@@ -100,14 +137,14 @@ const emptyTableHeads = {
   },
 };
 
-// @tg: implements:: [[openspec:website#Text pages written in Markdown]] {confidence: partial, note: "rendering; the layout and the routes are in site/src", reviewed: "fp:abfda50c6958"}
+// @tg: implements:: [[openspec:website#Text pages written in Markdown]] {confidence: partial, note: "rendering; the layout and the routes are in site/src", reviewed: "fp:26a273c3cb93"}
 export const markdown = {
   syntaxHighlight: 'shiki',
   shikiConfig,
   processor: satteri({
     mdastPlugins: [pageLinks, commandHelp],
-    hastPlugins: [standfirstAndNote, emptyTableHeads],
-    // `{#anchor}` after a heading. Not `attributes`, which would also read braces after code and emphasis in ordinary text.
+    hastPlugins: [standfirstAndNote, emptyTableHeads, cheatSheet],
+    // `{#anchor .class}` after a heading. Not `attributes`, which would also read braces after code and emphasis in ordinary text.
     features: { smartPunctuation: false, headingAttributes: true },
   }),
 };

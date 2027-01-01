@@ -88,6 +88,17 @@ Every link between pages of the built website SHALL lead to an existing page and
 - **WHEN** the Markdown files and templates of the repository are checked
 - **THEN** none of them links to an anchor on `docs.html`
 
+### Requirement: Query cheat sheet from Markdown
+The query cheat sheet SHALL be made from `docs/query-cheatsheet/cheatsheet.md`. Each second-level section SHALL be a box, and the class `.full-width` or `.half-width` on its heading SHALL decide whether it takes the whole row or half of it. Links at the top SHALL lead to every box.
+
+#### Scenario: Width from the heading
+- **WHEN** the heading of a section has the class `.half-width`
+- **THEN** the page shows that section in a box of half the width, and the links at the top lead to it
+
+#### Scenario: Section without a width
+- **WHEN** the heading of a section has neither class, or both
+- **THEN** the build fails and names the section
+
 ### Requirement: Documentation search
 Every documentation page SHALL offer a search field that lists matching sections while the reader types, each with its title, its page and an excerpt with the match highlighted. Matches in titles SHALL come before matches in the text. The field SHALL be usable with the keyboard alone: `/` focuses it, the arrow keys move, Enter opens and Esc closes. Searching SHALL send nothing the reader types to any server.
 

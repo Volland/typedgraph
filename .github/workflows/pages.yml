@@ -5,7 +5,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'spec/**', 'articles/**', 'ontologies/**', 'scripts/build-ontologies.mjs', 'package-lock.json', 'packages/**', 'openspec/**', 'docs/adr/**', 'docs/user-guide/**', 'lat.md/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'spec/**', 'articles/**', 'ontologies/**', 'scripts/build-ontologies.mjs', 'package-lock.json', 'packages/**', 'openspec/**', 'docs/adr/**', 'docs/user-guide/**', 'docs/query-cheatsheet/**', 'lat.md/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:

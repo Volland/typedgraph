@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
+import { markdownToHtml } from 'satteri';
 import { parse } from 'yaml';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { commands, printHelp } from '../../packages/cli/src/cli.mjs';
@@ -206,11 +208,14 @@ describe('website', () => {
   // @lat: [[tests/website#Documentation read on GitHub]]
   it('links from the documentation to Markdown files that exist, and to those pages on the website', () => {
     const guide = join(REPO, 'docs/user-guide');
-    const links = filesBelow(guide, '.md').flatMap((file) =>
+    const cheatSheet = '../query-cheatsheet/cheatsheet.md';
+    const links = [...filesBelow(guide, '.md'), cheatSheet].flatMap((file) =>
       [...readFileSync(join(guide, file), 'utf8').replace(/^```[^]*?^```|`[^`\n]*`/gm, '').matchAll(/\]\((?![a-z]+:|#)([^)#]*)[^)]*\)/g)].map((m) => ({ file, to: m[1]! })),
     );
     expect(links.length).toBeGreaterThan(50);
     expect(links.filter(({ file, to }) => (!to.endsWith('.md') && file !== 'README.md') || !existsSync(join(guide, file, '..', to)))).toEqual([]);
+    expect(attributes(readPage('query-cheatsheet.html').split('<main')[1]!, 'href', 'a')).toContain('docs/queries.html#cypher');
+    expect(attributes(readPage('docs/cli/query.html'), 'href', 'a')).toContain('../../query-cheatsheet.html#tg');
     const hrefs = attributes(readPage('docs/cli/trace.html').split('<main')[1]!, 'href', 'a');
     expect(hrefs).toEqual(expect.arrayContaining(['../changes.html', '../../spec-frameworks.html']));
     expect(attributes(readPage('docs/cli/check.html'), 'href', 'a')).toEqual(expect.arrayContaining(['../../blog-okf-ready.html', '../../spec/tgs/v0.2/#9-validation']));
@@ -223,6 +228,31 @@ describe('website', () => {
     expect(files).toContain('README.md');
     const links = files.flatMap((file) => [...readFileSync(join(REPO, file), 'utf8').matchAll(/\b(docs(?:\/[a-z-]+)*\.html)#([\w-]+)/g)].map((m) => ({ file, page: m[1]!, anchor: m[2]! })));
     expect(links.filter(({ page, anchor }) => page === 'docs.html' || !exists(page) || !attributes(readPage(page), 'id').includes(anchor))).toEqual([]);
+  });
+});
+
+describe('query cheat sheet', () => {
+  // @tg: verifies:: [[openspec:website#Query cheat sheet from Markdown#Width from the heading]]
+  // @lat: [[tests/website#Width from the heading]]
+  it('makes a box of each section, as wide as its heading says, and links to it', () => {
+    const source = readFileSync(join(REPO, 'docs/query-cheatsheet/cheatsheet.md'), 'utf8');
+    const expected = [...source.matchAll(/^## .*\{#([\w-]+) \.(full|half)-width\}$/gm)].map((m) => ({ id: m[1]!, width: `${m[2]}-width` }));
+    expect(expected).toHaveLength(source.match(/^## /gm)!.length);
+    expect(new Set(expected.map((box) => box.width)).size).toBe(2);
+    const page = readPage('query-cheatsheet.html');
+    expect([...page.matchAll(/<div class="cheat-card ([\w-]+)"><h2 id="([\w-]+)"/g)].map((m) => ({ id: m[2]!, width: m[1]! }))).toEqual(expected);
+    expect(attributes(/<nav class="cheat-jump"[^]*?<\/nav>/.exec(page)![0], 'href', 'a')).toEqual(expected.map((box) => `#${box.id}`));
+  });
+
+  // @tg: verifies:: [[openspec:website#Query cheat sheet from Markdown#Section without a width]]
+  // @lat: [[tests/website#Section without a width]]
+  it('fails on a section without a width, and on one with both', async () => {
+    const { cheatSheet } = await import('../markdown.mjs');
+    const render = async (heading: string) =>
+      markdownToHtml(`# Sheet\n\n## ${heading}\n\nText.\n`, { fileURL: pathToFileURL(join(REPO, 'docs/query-cheatsheet/cheatsheet.md')), features: { headingAttributes: true }, hastPlugins: [cheatSheet] });
+    await expect(render('Functions {#functions}')).rejects.toThrow('"Functions" needs the class .full-width or .half-width');
+    await expect(render('Functions {.full-width .half-width}')).rejects.toThrow('"Functions" needs the class');
+    await expect(render('Functions {.half-width}')).resolves.toBeDefined();
   });
 });
 
