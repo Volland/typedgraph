@@ -74,3 +74,7 @@ Without `--into`, a project whose docs are in `tg.md/` refuses the import and ge
 ### Into another folder
 
 `--into notes` says that `tg check` reads the folder only through a `notes` entry, while `--into lat.md/shared` and the default destination point to `tg check`.
+
+### Mount onto an empty folder
+
+`--mount` replaces an empty `lat.md/` with the symlink, and refuses one that holds a file.
