@@ -16,6 +16,7 @@ const groups = await docsGroups;
 const current = (here: boolean) => (here ? ({ class: 'current', 'aria-current': 'page' } as const) : {});
 ---
 <Site title={title} description={description} active="docs">
+  <slot name="head" slot="head" />
   <div class="wrap docs">
     <nav class="docs-nav" aria-label="Documentation">
       <button class="docs-nav-toggle" type="button" aria-expanded="false" aria-controls="docs-pages">All pages</button>

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { parse } from 'yaml';
 import { beforeAll, describe, expect, it } from 'vitest';
-import formerAnchors from './former-docs-anchors.json';
+import formerAnchors from '../src/former-docs-anchors.json';
 import formerPages from './former-pages.json';
 import { attributes, buildSite, DIST, exists, filesBelow, readPage, REPO, target, textOf } from './built-site';
 
@@ -115,5 +115,30 @@ describe('website', () => {
     expect(textOf(/<div class="docs-path">([^]*?)<\/div>/.exec(html)![1]!)).toBe('Docs › Modelling');
     const neighbors = html.slice(html.indexOf('<nav class="docs-neighbors"'));
     expect(attributes(neighbors, 'href', 'a').slice(0, 2)).toEqual(['../docs/install.html', '../docs/schemas.html']);
+  });
+
+  /** Where the overview sends a reader who opens it with this anchor, or null when it stays open. */
+  const forwarded = (hash: string): string | null => {
+    const script = [...readPage('docs.html').matchAll(/<script>([^]*?)<\/script>/g)].map((m) => m[1]!).find((code) => code.includes('location.replace'))!;
+    let address: string | null = null;
+    runInNewContext(script, { location: { hash, search: '', replace: (to: string) => (address = to) }, addEventListener: () => undefined });
+    return address;
+  };
+
+  // @tg: verifies:: [[openspec:website#Old documentation links forward#Old link to a section]]
+  // @lat: [[tests/website#Old link to a section]]
+  it('forwards every former anchor to the page that holds the section', () => {
+    expect(forwarded('#roles')).toBe('docs/roles.html#roles');
+    for (const anchor of formerAnchors) {
+      const to = target('docs.html', forwarded(`#${anchor}`)!)!;
+      expect(to.anchor).toBe(anchor);
+      expect(attributes(readPage(to.file), 'id')).toContain(anchor);
+    }
+  });
+
+  // @tg: verifies:: [[openspec:website#Old documentation links forward#Unknown anchor]]
+  // @lat: [[tests/website#Unknown anchor]]
+  it('stays on the overview for an unknown anchor', () => {
+    for (const hash of ['', '#no-such-section', '#toString']) expect(forwarded(hash)).toBeNull();
   });
 });

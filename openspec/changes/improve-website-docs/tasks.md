@@ -18,7 +18,7 @@
 
 ## 4. Old links
 
-- [ ] 4.1 Forward the former anchors from `docs.html`; `@tg: implements:: [[openspec:website#Old documentation links forward]]`
+- [x] 4.1 Forward the former anchors from `docs.html`; `@tg: implements:: [[openspec:website#Old documentation links forward]]`
 
 ## 5. Links in the repository
 

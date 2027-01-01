@@ -1,10 +1,21 @@
 ---
-import { docsGroups } from '../docs';
+// @tg: implements:: [[openspec:website#Old documentation links forward]]
+import { docsGroups, movedSections } from '../docs';
 import Docs from '../layouts/Docs.astro';
 
 const groups = await docsGroups;
+const moved = await movedSections();
 ---
 <Docs title="Typed Graph Docs" description="Typed Graph documentation: edge syntax, typed nodes, schema notes, styling, openCypher query blocks, graph view, embeds, the sidecar, LadybugDB backend, vector search, GraphRAG and MCP.">
+  <script is:inline slot="head" define:vars={{ moved }}>
+    // Links to a section of the former single page lead to the page that holds it now.
+    const forward = () => {
+      const anchor = decodeURIComponent(location.hash.slice(1));
+      if (Object.hasOwn(moved, anchor)) location.replace(moved[anchor] + location.search + location.hash);
+    };
+    forward();
+    addEventListener('hashchange', forward);
+  </script>
   <h1>Documentation</h1>
   <p class="standfirst">Typed links in plain notes, queries over them, and the tg command line for code and agents.</p>
   {groups.map((group) => (
