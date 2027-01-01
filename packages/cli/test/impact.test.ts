@@ -140,13 +140,17 @@ function repo(extra: Record<string, string> = {}): string {
   const dir = mkdtempSync(join(tmpdir(), 'tg-impact-'));
   dirs.push(dir);
   write(dir, { ...FILES, ...extra });
+  commitAll(dir);
+  return dir;
+}
+
+function commitAll(dir: string): void {
   git(dir, 'init', '-q', '-b', 'main');
   git(dir, 'config', 'user.email', 'test@example.com');
   git(dir, 'config', 'user.name', 'Test');
   git(dir, 'config', 'commit.gpgsign', 'false');
   git(dir, 'add', '-A');
   git(dir, 'commit', '-q', '-m', 'base');
-  return dir;
 }
 
 const edit = (dir: string, path: string, from: string, to: string) => writeFileSync(join(dir, path), readFileSync(join(dir, path), 'utf8').replace(from, to));
@@ -255,6 +259,32 @@ describe('tg impact', () => {
       const files = [...new Set(r.units.map((u) => u.file))];
       expect(files).toContain('src/auth/token.ts');
       expect(files).not.toContain('src/billing.ts');
+    });
+  });
+
+  describe('Project in a subfolder', () => {
+    // @tg: verifies:: [[openspec:tg-impact#Changed symbols from a diff#Project in a subfolder]]
+    // @lat: [[tests/tg-impact#Project in a subfolder]]
+    it('reads git paths relative to the project and leaves sibling folders out', async () => {
+      const top = mkdtempSync(join(tmpdir(), 'tg-impact-mono-'));
+      dirs.push(top);
+      const dir = join(top, 'pkg');
+      write(dir, FILES);
+      write(top, { 'other/a.ts': 'export const a = 1;\n' });
+      commitAll(top);
+      edit(dir, 'src/auth/token.ts', 'return 1;', 'return 3;');
+      edit(top, 'other/a.ts', '1', '2');
+      const ids = ['src/auth/token.ts#Session#refresh'];
+      const since = await impactJson(dir, '--since', 'main');
+      expect(since.units.map((u) => [u.id, u.status])).toEqual(ids.map((id) => [id, 'changed']));
+      expect(since.lost).toEqual([]);
+      const review = JSON.parse((await tg(dir, 'review', '--since', 'main', '--json')).out) as { lost: unknown[]; touched: { id: string }[] };
+      expect(review.lost).toEqual([]);
+      expect(review.touched.map((t) => t.id)).toEqual(['openspec:auth#Token expiry']);
+      git(top, 'add', '-A');
+      const staged = await impactJson(dir, '--staged');
+      expect(staged.units.map((u) => u.id)).toEqual(ids);
+      expect(staged.lost).toEqual([]);
     });
   });
 

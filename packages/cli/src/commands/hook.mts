@@ -1,9 +1,9 @@
-import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { buildSearchDocs, checkLattice, exactMatches, LexicalIndex, rankSections, SOURCE_EXTENSIONS } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_OK, register, run, type Ctx, type Io } from '../cli.mjs';
+import { changedLineCounts } from '../git.mjs';
 import { Project } from '../project.mjs';
 import { guardReason } from '../read-guard.mjs';
 import { existingDocsDir, findRoot } from '../root.mjs';
@@ -170,20 +170,17 @@ export function preToolUse(ctx: Ctx, root: string | null, now: number = Date.now
 }
 
 function diffLines(root: string, docs: string): { code: number; latmd: number } {
-  let out: string;
+  let files: ReturnType<typeof changedLineCounts>;
   try {
-    out = execSync('git diff HEAD --numstat', { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    files = changedLineCounts(root);
   } catch {
     return { code: 0, latmd: 0 };
   }
   let code = 0;
   let latmd = 0;
-  for (const line of out.split('\n')) {
-    const [a, d, file] = line.split('\t');
-    if (!file) continue;
-    const n = (parseInt(a!, 10) || 0) + (parseInt(d!, 10) || 0);
-    if (file.startsWith(`${docs}/`)) latmd += n;
-    else if (SOURCE_EXTENSIONS.has(file.slice(file.lastIndexOf('.')))) code += n;
+  for (const { path, lines } of files) {
+    if (path.startsWith(`${docs}/`)) latmd += lines;
+    else if (SOURCE_EXTENSIONS.has(path.slice(path.lastIndexOf('.')))) code += lines;
   }
   return { code, latmd };
 }

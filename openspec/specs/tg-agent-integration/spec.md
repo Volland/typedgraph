@@ -43,7 +43,7 @@ The system SHALL print agent instruction text for `agents.md`, `claude.md` and `
 - **THEN** it prints instructions telling the agent to run `tg search` before work and `tg check` after
 
 ### Requirement: Agent hooks
-The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 even when an internal error occurs, printing a note instead. `tg init` SHALL install hooks for Claude Code only; for Cursor it SHALL write rules and skills, and `tg hook cursor stop` SHALL stay available for users who add it to their Cursor hook configuration themselves.
+The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 even when an internal error occurs, printing a note instead. `tg init` SHALL install hooks for Claude Code only; for Cursor it SHALL write rules and skills, and `tg hook cursor stop` SHALL stay available for users who add it to their Cursor hook configuration themselves. The stop hook SHALL compare the code and docs lines changed since `HEAD` in the project folder only, also when it is a subfolder of the git repository.
 
 #### Scenario: Prompt hook
 - **WHEN** a prompt-submit event arrives
@@ -56,6 +56,10 @@ The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 eve
 #### Scenario: Cursor init
 - **WHEN** `tg init --agent cursor --write` runs
 - **THEN** `.cursor/rules/tg.mdc` and the tg skills under `.cursor/skills/` are written and no Cursor hook configuration is created
+
+#### Scenario: Stop hook in a monorepo
+- **WHEN** the project is a subfolder of a git repository, its code and its docs both changed, and so did code in a sibling folder
+- **THEN** `tg hook claude Stop` counts the project's docs changes, ignores the sibling folder and prints nothing
 
 ### Requirement: MCP server
 The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges` over stdio MCP with `tg mcp`. Each SHALL share its implementation with the CLI command of the same name and be marked read-only unless it writes files. The server SHALL report the server name `tg` and the installed CLI version. Tools added by other capabilities, such as `tg_trace`, SHALL follow the same `tg_` naming. Tools that read the session cache (`tg_sessions_search`, `tg_sessions_show` and `tg_harvest`) SHALL be listed only when sessions are enabled.

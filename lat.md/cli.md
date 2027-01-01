@@ -416,6 +416,8 @@ A unit's outgoing edges are read from its `@tg:` annotations, not from code node
 
 Every git call of Phase A goes through `packages/cli/src/git.mts` with an argument array, never a shell string, so a ref cannot inject shell syntax.
 
+Diffs are taken with `--relative` and files read as `<commit>:./<path>`, so paths are relative to the project also when it is a subfolder of the repository, and sibling folders are left out. The stop hook counts changed lines through the same module.
+
 - motivated_by:: [[cli#Change impact#Merge base]] {weight: secondary, since: "0.36"}
 
 ## Change context

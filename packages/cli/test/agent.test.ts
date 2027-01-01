@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -168,6 +169,28 @@ it('a hook outside any project exits 0 without blocking', async () => {
   const bad = await tg(empty, ['hook', 'claude', 'UserPromptSubmit'], 'not json');
   expect(bad.code).toBe(0);
   expect(bad.out).toContain('run `tg search`');
+});
+
+// @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Stop hook in a monorepo]]
+// @lat: [[tests/tg-agent#Agent hooks#Stop hook in a monorepo]]
+it('the stop hook counts only the project folder of a monorepo, docs as docs', async () => {
+  const top = mkdtempSync(join(tmpdir(), 'tg-mono-'));
+  const dir = join(top, 'sub');
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => `export const v${i} = ${i};\n`).join('');
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: top, stdio: 'ignore' });
+  for (const p of ['sub/lat.md', 'sub/src', 'other']) mkdirSync(join(top, p), { recursive: true });
+  writeFileSync(join(dir, 'lat.md', 'lat.md'), '# Lat\n\nIndex.\n');
+  writeFileSync(join(dir, 'src/auth.ts'), '');
+  writeFileSync(join(top, 'other/a.ts'), '');
+  git('init', '-q');
+  git('add', '-A');
+  git('-c', 'user.email=test@example.com', '-c', 'user.name=Test', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'base');
+  writeFileSync(join(top, 'other/a.ts'), lines(50));
+  expect((await tg(dir, ['hook', 'claude', 'Stop'], '{}')).out).toBe('');
+  writeFileSync(join(dir, 'src/auth.ts'), lines(6));
+  expect((await tg(dir, ['hook', 'claude', 'Stop'], '{}')).out).toContain('has changes (6 lines)');
+  writeFileSync(join(dir, 'lat.md', 'lat.md'), '# Lat\n\nIndex.\n\nMore about sign-in.\n');
+  expect((await tg(dir, ['hook', 'claude', 'Stop'], '{}')).out).toBe('');
 });
 
 // @tg: verifies:: [[tests/tg-agent#Agent hooks#Cursor init]] {since: "2026-10-08", level: unit}
