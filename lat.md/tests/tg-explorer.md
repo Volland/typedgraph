@@ -399,6 +399,10 @@ The drag handle shows how to use it beside the pointer, and keeps its name for s
 
 A wiki link to nothing says that there is no page for it, and a link with a preview gets no second bubble.
 
+### Scrollbar comes and goes
+
+With scrollbars that take room, the content of each pane has the same place and width whether the pane scrolls or not, and the free space at its edge is no wider for it.
+
 ### Dragged width
 
 Dragging the edge of the list or the details resizes that pane alone, down to its least width, and the middle never gets below 360 pixels.

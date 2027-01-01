@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type Browser, type BrowserContextOptions, type Locator, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContextOptions, type LaunchOptions, type Locator, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildWeb } from '../build.mjs';
 import { buildSite, writeSite } from '../src/build.mjs';
@@ -14,7 +14,7 @@ import type { Word } from '../src/words.js';
 import { makeProject, portOf, PROJECT, removeProjects, TG, write } from './support/project.js';
 
 const INSTALLED = '/opt/pw-browsers/chromium';
-const launch = (): Promise<Browser> => (existsSync(INSTALLED) ? chromium.launch({ executablePath: INSTALLED }) : chromium.launch({ channel: 'chrome' }));
+const launch = (options: LaunchOptions = {}): Promise<Browser> => chromium.launch({ ...options, ...(existsSync(INSTALLED) ? { executablePath: INSTALLED } : { channel: 'chrome' }) });
 // CI has a browser, so there these tests must run; elsewhere a machine without one leaves them out.
 const browser: Browser | null = await launch().catch((e: unknown) => {
   if (process.env.CI) throw e;
@@ -41,8 +41,8 @@ async function site(root: string, words?: Word[], css = '', show: Show = SHOW_AL
 }
 
 const failures: string[] = [];
-async function openPage(url: string, options: BrowserContextOptions = {}): Promise<Page> {
-  const page = await (await browser!.newContext({ viewport: { width: 1400, height: 900 }, ...options })).newPage();
+async function openPage(url: string, options: BrowserContextOptions = {}, from: Browser = browser!): Promise<Page> {
+  const page = await (await from.newContext({ viewport: { width: 1400, height: 900 }, ...options })).newPage();
   page.setDefaultTimeout(10_000);
   page.on('pageerror', (e) => failures.push(e.message));
   page.on('request', (r) => { if (!r.url().startsWith(new URL(url).origin) && !r.url().startsWith('data:')) failures.push(`outside request ${r.url()}`); });
@@ -678,6 +678,36 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await page.mouse.move(box.x + 4 + by, 400);
     await page.mouse.up();
   };
+
+  // @tg: verifies:: [[openspec:explorer#Scrollbars#Scrollbar comes and goes]]
+  // @lat: [[tests/tg-explorer#Pages#Scrollbar comes and goes]]
+  it('keeps the text of a pane in place when its scrollbar comes', async () => {
+    // Playwright hides scrollbars unless told otherwise.
+    const visible = await launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    try {
+      const page = await openPage(`${base}${CHECK}&src=src/auth.ts:3`, {}, visible);
+      await heading(page, 'Check token');
+      const bar = await page.locator('.panes > .bar').evaluate((e: HTMLElement) => e.offsetWidth - e.clientWidth);
+      expect(bar).toBeGreaterThan(0);
+      for (const pane of ['.list', 'main', 'aside']) {
+        // Where the text may stand, and the free space on its right up to the edge of the pane.
+        const look = (): Promise<{ scrolls: boolean; left: number; right: number; free: number }> => page.locator(pane).evaluate((e: HTMLElement) => {
+          const inner = e.firstElementChild!.getBoundingClientRect();
+          return { scrolls: e.scrollHeight > e.clientHeight, left: inner.left, right: inner.right, free: e.getBoundingClientRect().right - inner.right };
+        });
+        await page.setViewportSize({ width: 1400, height: 2400 });
+        const before = await look();
+        await page.setViewportSize({ width: 1400, height: 220 });
+        const after = await look();
+        expect([before.scrolls, after.scrolls], pane).toEqual([false, true]);
+        expect({ ...after, scrolls: false }, pane).toEqual(before);
+      }
+      const space = await page.locator('.list').evaluate((e) => { const s = getComputedStyle(e); return [parseFloat(s.paddingLeft), parseFloat(s.paddingRight)]; });
+      expect(space[1]! + bar).toBe(Math.max(space[0]!, bar));
+    } finally {
+      await visible.close();
+    }
+  });
 
   // @tg: verifies:: [[openspec:explorer#Resizable side panes#Drag]]
   // @lat: [[tests/tg-explorer#Pages#Dragged width]]

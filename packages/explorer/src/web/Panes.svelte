@@ -5,6 +5,8 @@
 </script>
 
 <script lang="ts">
+  // @tg: implements:: [[openspec:explorer#Scrollbars]]
+  // @tg: implements:: [[explorer#Room for scrollbars]]
   import { untrack, type Snippet } from 'svelte';
   import Grip from './Grip.svelte';
   import { here, takeScroll, withParams } from './router.svelte.js';
@@ -35,6 +37,9 @@
   let whole = $state(0);
   let listWidth = $state(0);
   let sideWidth = $state(0);
+  /** Of a thing that always has a scrollbar, with it and without. The difference is 0 where scrollbars lie over the page. */
+  let probe = $state(0);
+  let probed = $state(0);
   /** What a side pane can take, with this much used by the other one. */
   const room = (other: number, least: number): number => Math.max(least, whole - other - LEAST.middle);
   const narrowOpen = $derived(open && !wide);
@@ -60,7 +65,7 @@
   });
 </script>
 
-<div class={['panes', { 'no-list': !list, 'no-side': !side, open: narrowOpen, drawer, 'docs-side': below }]} style:--list-width={px(widths.list)} style:--side-width={px(widths.side)} bind:offsetWidth={whole}>
+<div class={['panes', { 'no-list': !list, 'no-side': !side, open: narrowOpen, drawer, 'docs-side': below }]} style:--list-width={px(widths.list)} style:--side-width={px(widths.side)} style:--bar={px(probe - probed)} bind:offsetWidth={whole}>
   {#if list}<nav class="list" aria-label={listLabel} bind:offsetWidth={listWidth}>{@render list()}</nav>{/if}
   <main bind:this={mainPane} tabindex="-1">
     {@render main?.()}
@@ -72,6 +77,7 @@
       {#if wide || open}{@render side()}{/if}
     </aside>
   {/if}
+  <div class="bar" aria-hidden="true" bind:offsetWidth={probe} bind:clientWidth={probed}></div>
   {#if list}<Grip of="list" label="Width of the list" width={listWidth} max={room(side && wide ? sideWidth : 0, LEAST.list)} />{/if}
   {#if side && wide}<Grip of="side" label="Width of the details" width={sideWidth} max={room(list ? listWidth : 0, LEAST.side)} />{/if}
 </div>

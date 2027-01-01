@@ -347,8 +347,15 @@ Where the panes stand side by side, the list and the right pane SHALL each have 
 - **WHEN** a handle has the focus and the reader presses an arrow key
 - **THEN** it moves that way, and Enter brings back the default width
 
+### Requirement: Scrollbars
+Every scrollbar SHALL show the background of its area behind its thumb. The one of a pane SHALL be thin and lie in the free space at the pane's edge, so that the text does not move when it appears.
+
+#### Scenario: Scrollbar comes and goes
+- **WHEN** the content of a pane grows until the pane has to scroll
+- **THEN** its scrollbar appears at the edge, and the text keeps its place and width
+
 ### Requirement: Small screens and assistive use
-The pages SHALL work from a width of 360 pixels, with the keyboard alone, and in light and dark color schemes. Whatever can be chosen SHALL change its look under the pointer. A scrollbar SHALL show the background of its area behind its thumb. On a phone, the links to the other pages SHALL stay in sight, and the search SHALL be a button that opens the field over the header.
+The pages SHALL work from a width of 360 pixels, with the keyboard alone, and in light and dark color schemes. Whatever can be chosen SHALL change its look under the pointer. On a phone, the links to the other pages SHALL stay in sight, and the search SHALL be a button that opens the field over the header.
 
 #### Scenario: Phone width
 - **WHEN** a requirement with an open source view is shown at 390 pixels wide

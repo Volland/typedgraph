@@ -122,8 +122,10 @@ header nav a[aria-current] { background: var(--soft); color: var(--deep); font-w
 .panes.no-side { grid-template-columns: var(--list-column) minmax(360px, 1fr); }
 .panes.no-list { grid-template-columns: minmax(360px, 1fr) var(--side-column); }
 .panes.no-list.no-side { grid-template-columns: minmax(0, 1fr); }
-.panes > * { overflow-y: auto; min-width: 0; overscroll-behavior: contain; }
-.list { background: var(--list); border-right: 1px solid var(--border); padding: 16px 12px; }
+/* A pane keeps the room of its scrollbar, `--bar` wide, and takes it from its own space at the edge: the text stays where it is when the scrollbar comes, which seems to lie over the pane. */
+.panes > * { overflow-y: auto; min-width: 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; }
+.panes > .bar { position: absolute; top: 0; left: 0; width: 50px; height: 50px; overflow-y: scroll; visibility: hidden; pointer-events: none; }
+.list { background: var(--list); border-right: 1px solid var(--border); padding: 16px max(0px, 12px - var(--bar)) 16px 12px; }
 /* Over the line between two panes, and beside the scrollbar there. Being absolute, it takes no cell of the grid. */
 .panes > .grip { position: absolute; z-index: 3; top: 0; bottom: 0; width: 9px; overflow: visible; user-select: none; cursor: col-resize; touch-action: none; }
 .grip.of-list { grid-column: 1 / 2; right: -8px; }
@@ -131,10 +133,12 @@ header nav a[aria-current] { background: var(--soft); color: var(--deep); font-w
 .grip::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--accent); opacity: 0; transition: opacity .15s; }
 .grip:hover::after, .grip.dragged::after, .grip:focus-visible::after { opacity: 1; }
 .grip:focus-visible { outline: none; }
-main { padding: 24px 32px 48px; }
+main { padding: 24px calc(32px - var(--bar)) 48px 32px; }
 aside { background: var(--pane); border-left: 1px solid var(--border); padding-bottom: 24px; }
 .pad { padding: 16px 20px; }
 .part { padding: 24px; }
+aside > .pad { padding-right: calc(20px - var(--bar)); }
+aside > .part { padding-right: calc(24px - var(--bar)); }
 .part > h2 { margin-bottom: 8px; }
 .part > :not(h2) + h2 { margin-top: 24px; }
 .part > h2:has(+ .found) { margin-bottom: 2px; }
@@ -314,7 +318,7 @@ article > p.muted { font-size: 14px; }
 .path { overflow-wrap: anywhere; }
 .path code { font-size: 13px; }
 /* What is read beside the page: how it relates to it, its name and its place. */
-aside .about-source { padding: 20px 20px 14px; }
+aside .about-source { padding: 20px calc(20px - var(--bar)) 14px 20px; }
 .about-source .muted { font-size: 13px; }
 .about-source h2 { margin: 2px 0; }
 .copy-after { display: inline-grid; place-items: center; width: 24px; height: 24px; margin: -4px 0 -4px 4px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--link); vertical-align: -3px; }
@@ -468,8 +472,9 @@ tbody th { font-weight: 600; }
   .list, .grip { display: none; border: 0; }
   .panes.drawer > .list { display: block; }
   .panes.drawer > :not(.list) { display: none; }
-  main { padding: 16px 16px 40px; }
-  .source-page { margin: -16px; }
+  main { padding: 16px max(0px, 16px - var(--bar)) 40px 16px; }
+  .source-page { margin: -16px min(0px, var(--bar) - 16px) -16px -16px; }
+  .below { margin-inline: -16px min(0px, var(--bar) - 16px); }
   h1 { font-size: 24px; }
   .columns { grid-template-columns: minmax(0, 1fr); }
   .tree a, .cap { min-height: 40px; }

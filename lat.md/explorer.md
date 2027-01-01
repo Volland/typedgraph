@@ -147,6 +147,12 @@ The reader sets the widths of the list and the right pane by dragging, and the b
 
 A width suits a screen and a person: in the address it would reach whoever opens a shared link, and in the config everyone in the project. The grid in `packages/explorer/src/web/app.css` holds the least widths, so a smaller window narrows the panes without changing what is stored.
 
+## Room for scrollbars
+
+A pane always keeps the room of its scrollbar with `scrollbar-gutter: stable` and takes it from its own space at the edge, so the scrollbar seems to lie over the pane and moves no text.
+
+CSS can neither lay a scrollbar over content nor tell its width, which depends on the system and is zero where it floats. `Panes.svelte` therefore measures a hidden box that always has one and passes the width on as `--bar`. What reaches to the edge of the right pane, as the lines of a source do, ends before the scrollbar.
+
 ## Colors by highlight.js
 
 Source is colored on the server by highlight.js, bundled with only the languages needed. Markdown files get a small separate highlighter, because their links have to work.
