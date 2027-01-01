@@ -12,6 +12,10 @@ The system SHALL find sections by id or fuzzy name with `tg locate` and print a 
 - **WHEN** `tg locate "Edge Syntax"` runs and a section has that title
 - **THEN** it prints that section's id and file range
 
+#### Scenario: Word inside a name
+- **WHEN** `tg locate token` runs and the only name with the word is `Checks token`
+- **THEN** it says that there is no exact or fuzzy match, points to `tg search` and exits 1
+
 #### Scenario: Incoming references
 - **WHEN** `tg section "graph-model#Nodes"` runs and another section links to it
 - **THEN** the output lists that section under incoming references

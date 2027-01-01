@@ -49,6 +49,14 @@ it('lists incoming references and the referencing code under a section', async (
   expect(r.out).toContain('src/auth.ts:1');
 });
 
+// @lat: [[tests/tg-check#Locate and section#Word inside a name]]
+// @tg: verifies:: [[openspec:tg-check#Locate and section#Word inside a name]] {level: integration}
+it('locate does not claim to have searched inside names and points to tg search', async () => {
+  const none = await tg(SEEDED, 'locate', 'token');
+  expect(none.code).toBe(1);
+  expect(none.out).toBe('No sections matching "token" (no exact or fuzzy matches; to find a word inside names and text, use tg search)\n');
+});
+
 // @tg: verifies:: [[tests/tg-check#Refs and expand#Code reference listed]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/tg-check#Refs and expand#Code reference listed]]
 // @tg: verifies:: [[openspec:tg-check#Refs and expand#Code reference listed]]
