@@ -193,6 +193,16 @@ describe('tg upgrade', () => {
     expect(r.out).toContain('has no tg setup to upgrade; run tg init');
   });
 
+  // @lat: [[tests/tg-upgrade#Upgrade#Folder that does not exist]]
+  // @tg: verifies:: [[openspec:tg-upgrade#Upgrade command#Folder that does not exist]] {level: integration}
+  it('refuses a folder that does not exist, or a file, with exit 2', async () => {
+    const dir = project({ 'README.md': '# Hi\n' });
+    for (const name of ['nosuch', 'README.md']) {
+      const r = await tg(dir, ['upgrade', name], { latest: '0.26.0', pick: 'update' });
+      expect(r).toMatchObject({ code: 2, out: `${join(dir, name)} is not a directory\n`, execs: [] });
+    }
+  });
+
   // @lat: [[tests/tg-upgrade#Upgrade#Ontology edits kept]]
   // @tg: verifies:: [[openspec:tg-upgrade#Ontology enrichment#Edits kept]] {level: unit}
   it('adds only what is missing to the project ontology and keeps its edits', () => {
