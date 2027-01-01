@@ -1,6 +1,6 @@
 // Render the long-form articles in articles/*.md into flat blog pages, and the practical guides
 // (guide: true) into guide pages, in site/.
-// The Markdown stays the source; run `npm run site:articles` after editing one.
+// The Markdown stays the source; run `npm run build:site:articles` after editing one.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { marked } from 'marked';
 

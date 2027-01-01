@@ -26,8 +26,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run site:build
-      - run: node scripts/build-ontologies.mjs
+      - run: npm run build:site
+      - run: npm run build:site:ontologies
       - name: Collect the publishable files
         run: |
           mkdir _site
