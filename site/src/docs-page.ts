@@ -238,12 +238,15 @@ if (contents) {
   });
 }
 
-/** An option or argument in a usage line leads to its row in the tables below, which lights up for a moment. */
-// @tg: implements:: [[openspec:website#Command help from the command line]] {confidence: partial, note: "the click; site/src/cli-help.ts makes the help"}
+/** An option or argument in a usage line leads to its row in the tables below, which lights up for a moment. Under the mouse it also marks its name there. */
+// @tg: implements:: [[openspec:website#Command help from the command line]] {confidence: partial, note: "click and hover; site/src/cli-help.ts makes the help"}
 let lit: { row: HTMLElement; timer: number } | undefined;
 for (const link of document.querySelectorAll<HTMLAnchorElement>('.command-help pre a')) {
+  const row = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+  const name = row?.querySelector('td code');
+  link.addEventListener('mouseenter', () => name?.classList.add('pointed'));
+  link.addEventListener('mouseleave', () => name?.classList.remove('pointed'));
   link.addEventListener('click', (event) => {
-    const row = document.getElementById(decodeURIComponent(link.hash.slice(1)));
     if (!row || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     row.scrollIntoView?.({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

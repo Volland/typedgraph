@@ -160,7 +160,7 @@ On a narrow screen every topic page with sections SHALL show a button that stays
 - **THEN** the button is hidden, because the sidebar lists the sections
 
 ### Requirement: Command help from the command line
-Every command and sub-command of `tg` SHALL have a section in the documentation, made from the same declarations as `tg help <command>`: its summary, usage, aliases, arguments, options, exit codes and related commands. Options that every command takes SHALL be listed once. Arguments and options in the usage SHALL lead to their descriptions, and usage lines SHALL wrap between them on narrow screens.
+Every command and sub-command of `tg` SHALL have a section in the documentation, made from the same declarations as `tg help <command>`: its summary, usage, aliases, arguments, options, exit codes and related commands. Options that every command takes SHALL be listed once. Arguments and options in the usage SHALL lead to their descriptions and mark their names there while the mouse is over them, and usage lines SHALL wrap between them on narrow screens.
 
 #### Scenario: Order of the parts
 - **WHEN** a reader opens the section of a command
@@ -169,6 +169,10 @@ Every command and sub-command of `tg` SHALL have a section in the documentation,
 #### Scenario: From the usage to an option
 - **WHEN** a reader clicks an argument or option in a usage line
 - **THEN** the page scrolls to its description if it is out of view and highlights it briefly
+
+#### Scenario: Mouse over an option
+- **WHEN** a reader moves the mouse over an argument or option in a usage line
+- **THEN** its name in the list of arguments and options has the same background, only behind the text, until the mouse leaves
 
 #### Scenario: Same text as tg help
 - **WHEN** a reader opens the section of a command

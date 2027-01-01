@@ -686,6 +686,19 @@ describe('command help', () => {
     expect(document.activeElement!.id).toBe('tg-check--json');
   });
 
+  // @tg: verifies:: [[openspec:website#Command help from the command line#Mouse over an option]]
+  // @lat: [[tests/website#Mouse over an option]]
+  it('marks the name of the option the mouse is over', () => {
+    const { window, document } = openPage('docs/cli/check.html');
+    const link = document.querySelector('a[href="#tg-check--json"]')!;
+    const mouse = (type: string) => link.dispatchEvent(new window.MouseEvent(type) as unknown as Event);
+    const marked = () => [...document.querySelectorAll('.pointed')].map((name) => [name.closest('tr')!.id, name.textContent]);
+    mouse('mouseenter');
+    expect(marked()).toEqual([['tg-check--json', '--json[=<format>]']]);
+    mouse('mouseleave');
+    expect(marked()).toEqual([]);
+  });
+
   // @tg: verifies:: [[openspec:website#Command help from the command line#Unknown command]]
   // @lat: [[tests/website#Unknown command]]
   it('fails on a page that names a command tg does not have', () => {

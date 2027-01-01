@@ -725,7 +725,7 @@ h2 {
 .command-help th, .command-help td { border-width: 1px 0; }
 .command-help td { transition: background-color 0.6s; }
 .command-help td:first-child { width: 36%; background: var(--code-bg); overflow-wrap: anywhere; }
-.command-help td:first-child code { padding: 0; background: none; }
+.command-help td:first-child code { padding: 0; background: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .command-help td + td { padding-left: 16px; }
 /* The row that a click in the usage line leads to. */
 .command-help tr:focus { outline: none; }
@@ -765,7 +765,7 @@ h2 {
   vertical-align: top;
 }
 .command-help pre a { border-radius: 4px; color: inherit; }
-.command-help pre a:hover { background: var(--accent-soft); }
+.command-help pre a:hover, .command-help td:first-child code.pointed { background: var(--accent-soft); }
 /* The colors of the command line's help, by the names of its styles (packages/core/src/styling.ts). */
 .cli-command { color: var(--code-name); font-weight: 600; }
 .cli-flag { color: var(--code-link); font-weight: 600; white-space: nowrap; }

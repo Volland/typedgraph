@@ -48,7 +48,7 @@
 ## 9. Command help
 
 - [x] 9.1 Make the help of each command on the pages below *Commands* from the command line's own declarations, with a section for every command and sub-command; `@tg: implements:: [[openspec:website#Command help from the command line]]`
-- [x] 9.2 Lay the help out with the usage first, one list of arguments and options, folded exit codes with their names, the colors of the command line, and links from the usage to each description
+- [x] 9.2 Lay the help out with the usage first, one list of arguments and options, folded exit codes with their names, the colors of the command line, and links from the usage to each description, which also mark its name under the mouse
 
 ## 10. Query cheat sheet
 
