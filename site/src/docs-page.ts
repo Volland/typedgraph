@@ -128,13 +128,28 @@ const contents = document.querySelector<HTMLElement>('.docs-contents');
 const pages = document.querySelector<HTMLElement>('.docs-pages');
 const marks = [...document.querySelectorAll<HTMLAnchorElement>('.docs-pages a.section, .docs-contents a')].map((link) => ({ link, anchor: decodeURIComponent(link.hash.slice(1)) }));
 const anchors = [...new Set(marks.map(({ anchor }) => anchor).filter(Boolean))];
+const label = contents?.querySelector<HTMLElement>('.label');
+/** The button names the section being read. Its two texts lie on top of each other: one fades in while the other fades out, and the width follows. */
+const nameSection = (name: string) => {
+  let shown = label!.querySelector<HTMLElement>('span:not([aria-hidden])')!;
+  if (shown.textContent !== name) {
+    const next = label!.querySelector<HTMLElement>('span[aria-hidden]')!;
+    next.textContent = name;
+    next.removeAttribute('aria-hidden');
+    shown.setAttribute('aria-hidden', 'true');
+    shown = next;
+  }
+  const width = Math.ceil(shown.getBoundingClientRect().width);
+  label!.style.width = width ? `${width}px` : ''; // no width while a wide screen hides the button
+};
 const markSection = () => {
   // The last heading above the upper part of the screen. Before the first one, it is the page itself, whose anchor is empty.
-  const current = anchors.filter((anchor) => (document.getElementById(anchor)?.getBoundingClientRect().top ?? Infinity) < 140).at(-1) ?? '';
+  const current = anchors.filter((anchor) => (document.getElementById(anchor)?.getBoundingClientRect().top ?? Infinity) < 160).at(-1) ?? '';
   for (const { link, anchor } of marks) {
     if (anchor === current) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
+  if (label) nameSection(contents!.querySelector('a.section[aria-current]')?.textContent ?? 'On this page');
   // The bar in the sidebar, on the line at the link's left edge and 6px shorter than the link at both ends. Above the first section it fades out where it is.
   const link = pages?.querySelector<HTMLElement>('a.section[aria-current]');
   pages?.classList.toggle('in-section', !!link);
@@ -158,6 +173,7 @@ if (marks.length) {
     { passive: true },
   );
   addEventListener('resize', markSection);
+  void document.fonts?.ready.then(markSection);
   markSection();
 }
 

@@ -587,7 +587,7 @@ h2 {
 }
 .docs-pages.in-section::after { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .docs-pages::after { transition: none; }
+  .docs-pages::after, .docs-contents .label, .docs-contents .label span { transition: none !important; }
 }
 .docs-path {
   font-size: 14px;
@@ -1134,30 +1134,19 @@ footer .wrap {
   .clusters { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* The button that lists a page's sections on phones. It is a pill in its place beside the breadcrumb and only the
-   icon once it sticks to the top. Browsers without scroll-driven animations always show only the icon. */
-@keyframes docs-contents-tuck {
-  from {
-    max-width: 100px;
-    padding: 0 6px 0 4px;
-    opacity: 1;
-  }
-  to {
-    max-width: 0;
-    padding: 0;
-    opacity: 0;
-  }
-}
+/* The button that lists a page's sections on phones. It stays at the top and names the section being read. */
 @media (max-width: 860px) {
   .docs-contents {
     position: sticky;
-    top: 108px; /* below the page header, which also stays; the view timeline uses the same */
+    top: 108px; /* below the page header, which also stays */
     z-index: 4;
     display: flex;
     justify-content: flex-end;
     height: 0;
   }
-  .doc h1, .doc h2, .doc h3 { scroll-margin-top: 112px; }
+  /* A heading jumped to lands below the button, and the breadcrumb wraps beside it. */
+  .doc h1, .doc h2, .doc h3 { scroll-margin-top: 148px; }
+  .docs-contents ~ .docs-path { padding-right: 130px; }
   .docs-contents > div {
     position: relative;
     height: 32px;
@@ -1193,22 +1182,22 @@ footer .wrap {
   .docs-contents button[aria-expanded='true'] { background: var(--accent-soft); }
   .docs-contents svg { flex: none; }
   .docs-contents .label {
+    display: grid;
+    margin: 0 6px 0 4px;
     overflow: hidden;
-    max-width: 0;
-    opacity: 0;
+    text-align: left;
+    transition: width 0.25s ease;
   }
-  @supports (animation-timeline: view()) {
-    .doc { timeline-scope: --docs-path; }
-    .docs-path {
-      view-timeline: --docs-path;
-      view-timeline-inset: 108px 0px;
-    }
-    .docs-contents .label {
-      animation: docs-contents-tuck linear both;
-      animation-timeline: --docs-path;
-      animation-range: exit 0% exit 100%;
-    }
+  .docs-contents .label span {
+    grid-area: 1 / 1;
+    justify-self: start;
+    width: max-content;
+    max-width: min(200px, 50vw);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity 0.25s ease;
   }
+  .docs-contents .label span[aria-hidden] { opacity: 0; }
   .docs-contents nav {
     position: absolute;
     top: 40px;

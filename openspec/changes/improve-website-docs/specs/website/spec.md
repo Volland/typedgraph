@@ -96,11 +96,11 @@ Every documentation page SHALL offer a search field that lists matching sections
 - **THEN** no request contains it
 
 ### Requirement: Page contents on phones
-On a narrow screen every topic page with sections SHALL show a floating button that stays visible at the top while scrolling and opens a list with the page and its sections, with the section being read marked. The button SHALL show its label in its place on the page and only its icon once it sticks to the top; a browser without scroll-driven animations SHALL show only the icon. Choosing a section, pressing Esc or tapping outside SHALL close the list.
+On a narrow screen every topic page with sections SHALL show a floating button that stays visible at the top while scrolling and opens a list with the page and its sections, with the section being read marked. The button SHALL be labelled *On this page* above the first section and with the name of the section being read from there on; the text SHALL crossfade and the width SHALL follow, without motion for readers who prefer less of it. Choosing a section, pressing Esc or tapping outside SHALL close the list.
 
 #### Scenario: Jump to a section
 - **WHEN** a reader on a phone opens the list and chooses a section
-- **THEN** the page scrolls to that section and the list closes
+- **THEN** the page scrolls to that section, the list closes, and the button names that section
 
 #### Scenario: Wide screen
 - **WHEN** the same page is open on a wide screen

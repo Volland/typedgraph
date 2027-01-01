@@ -73,7 +73,7 @@ Focusing the field and typing two queries makes one request, for the index, whic
 
 ## Jump to a section
 
-On `docs/edges.html` the button opens a list with the page and its sections, and the section being read is marked there and in the sidebar. Choosing one leads to its anchor and closes the list, as do Esc and a tap outside.
+On `docs/edges.html` the button opens a list with the page and its sections, and the section being read is marked there and in the sidebar and named on the button. Choosing one leads to its anchor and closes the list, as do Esc and a tap outside.
 
 ## Wide screen
 
