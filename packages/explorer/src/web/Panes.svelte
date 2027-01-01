@@ -5,8 +5,8 @@
 </script>
 
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Scrollbars]]
-  // @tg: implements:: [[explorer#Room for scrollbars]]
+  // @tg: implements:: [[openspec:explorer#Scrollbars]] {reviewed: "fp:77ae52b2024a"}
+  // @tg: implements:: [[explorer#Room for scrollbars]] {reviewed: "fp:77ae52b2024a"}
   // @tg: implements:: [[openspec:explorer#Smooth scrolling]]
   // @tg: implements:: [[explorer#Smooth only within a page]]
   import { untrack, type Snippet } from 'svelte';
