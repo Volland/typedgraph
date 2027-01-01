@@ -299,6 +299,23 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await side.getByRole('button', { name: 'Show whole file' }).waitFor();
   });
 
+  // @tg: verifies:: [[openspec:explorer#Pending requirements#Version in the same view]]
+  // @lat: [[tests/tg-explorer#Pages#Version in the same view]]
+  it('keeps the view between the current and the pending version', async () => {
+    const page = await openPage(base + CHECK);
+    const view = page.getByRole('group', { name: 'View as' });
+    await view.getByRole('button', { name: 'Markdown' }).click();
+    await page.getByRole('link', { name: 'See the pending version' }).click();
+    await page.getByRole('region', { name: 'openspec/changes/add-x/specs/auth/spec.md as Markdown' }).waitFor();
+    await page.getByRole('link', { name: 'the current version' }).click();
+    await page.getByRole('region', { name: 'openspec/specs/auth/spec.md as Markdown' }).waitFor();
+    await view.getByRole('button', { name: 'Rendered' }).click();
+    await page.getByRole('link', { name: 'See the pending version' }).click();
+    await page.getByText('Pending in the change').waitFor();
+    await page.getByRole('heading', { name: 'Scenarios and their tests' }).waitFor();
+    expect(page.url()).not.toContain('view=');
+  });
+
   // @tg: verifies:: [[openspec:explorer#Markdown view#Switch to Markdown]]
   // @lat: [[tests/tg-explorer#Pages#Switch to Markdown]]
   it('switches a page to its Markdown file and back', async () => {

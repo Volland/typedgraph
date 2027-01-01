@@ -15,7 +15,7 @@
   import Panes from './Panes.svelte';
   import PlaceCard from './PlaceCard.svelte';
   import Places from './Places.svelte';
-  import { here } from './router.svelte.js';
+  import { here, withParams } from './router.svelte.js';
   import { docHref, requirementHref } from './site.js';
   import SourceView from './SourceView.svelte';
   import { plural } from './text.js';
@@ -35,6 +35,8 @@
   const name = $derived(!id ? 'Requirements' : q ? q.name : problem ? 'Not found' : '');
 
   const markdown = $derived(params.get('view') === 'markdown');
+  /** The same requirement as another change has it, read the same way: rendered or as Markdown. */
+  const version = (of: string, by: string | null): string => withParams({ id: of, change: by, src: null, word: null });
   const word = $derived(params.get('word'));
   const chosen = $derived(params.get('src'));
   const first = $derived(q && (q.code[0] ?? q.tests[0] ?? q.scenarios.flatMap((s) => s.tests)[0]));
@@ -103,9 +105,9 @@
         {#if q.testCount !== null}<li class={tested === q.scenarios.length ? 'ok' : 'gap-text'}>{@render jump(`${tested} of ${plural(q.scenarios.length, 'scenario')} ${q.scenarios.length === 1 ? 'has' : 'have'} a test`, 'scenarios', true)}</li>{/if}
         {#if q.explained !== null}<li class={q.explained ? 'ok' : 'muted'}>{@render jump(q.explained ? `Explained in ${plural(q.explained, 'section')}` : 'No design intent linked', 'intent', index.show.docs === 'full')}</li>{/if}
       </ul>
-      {#if q.change}<p class="note">Pending in the change <strong>{q.change}</strong>{#if q.replacesActive}. It would replace <a href={requirementHref(q.id)}>the current version</a>{/if}.</p>{/if}
+      {#if q.change}<p class="note">Pending in the change <strong>{q.change}</strong>{#if q.replacesActive}. It would replace <a href={version(q.id, null)}>the current version</a>{/if}.</p>{/if}
       {#each q.changedBy as c (c.change + c.kind)}
-        <p class="note">The pending change <strong>{c.change}</strong> {#if c.kind === 'modifies'}modifies this requirement. <a href={requirementHref(q.id, c.change)}>See the pending version</a>{:else}removes or renames this requirement{/if}.</p>
+        <p class="note">The pending change <strong>{c.change}</strong> {#if c.kind === 'modifies'}modifies this requirement. <a href={version(q.id, c.change)}>See the pending version</a>{:else}removes or renames this requirement{/if}.</p>
       {/each}
       {#if markdown}
         <MarkdownView file={q.file} line={q.line} />

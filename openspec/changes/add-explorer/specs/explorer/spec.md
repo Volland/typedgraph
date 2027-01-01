@@ -149,6 +149,10 @@ A requirement from an unarchived change SHALL be marked as pending with the chan
 - **WHEN** change `add-x` has `Check` under `## MODIFIED Requirements`
 - **THEN** the page of the active `Check` names `add-x` and links to the pending version
 
+#### Scenario: Version in the same view
+- **WHEN** the reader goes from one version of a requirement to the other while its Markdown file is shown
+- **THEN** the other version is shown as Markdown too, and as the rendered page when coming from that
+
 ### Requirement: Design intent links
 A requirement's page SHALL list the docs sections that link to it, sections implemented by the same declaration as the requirement, and docs files whose frontmatter names it, and SHALL say for each how it was found. A file that names only the whole capability SHALL be listed apart from these.
 

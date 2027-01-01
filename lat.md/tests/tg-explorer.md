@@ -319,6 +319,10 @@ Choosing the code shows it beside the requirement, colored and marked, and leads
 
 The eye after the path shows every line of a long file, and then only the part again.
 
+### Version in the same view
+
+The links between the current and the pending version keep Markdown or Rendered, whichever is chosen.
+
 ### Switch to Markdown
 
 The switch shows the file in a box that starts at the marked requirement while the page stays, survives a reload, and its links open pages.
