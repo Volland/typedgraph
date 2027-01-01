@@ -182,6 +182,10 @@ A marker taken from the content resolves to the id, type, file and line of the h
 
 A marker of a section that was renamed exits 1 and says so.
 
+### Marker of an undeclared role
+
+A marker whose role name is mistyped exits 1 and names the nearest declared role instead of a renamed section.
+
 ## Ontology check
 
 The findings on roles in `tg ontology check`.
