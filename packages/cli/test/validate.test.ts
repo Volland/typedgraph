@@ -170,6 +170,19 @@ describe('tg validate', () => {
     expect(s.findings.map((f) => [f.code, f.path])).toEqual([['duplicate-declaration', 'Types/B.md']]);
   });
 
+  // @lat: [[tests/tg-validate#Only hides a missing ontology]]
+  // @tg: verifies:: [[openspec:tg-validate#Missing ontology#--only hides a missing ontology]] {level: unit}
+  it('warns when --only hides a missing ontology, unless --ignore names it', async () => {
+    const v = people();
+    const args = ['validate', '--schema-folder', 'Typos', '--only', 'edge-syntax'];
+    const hidden = await tg(v, ...args);
+    expect(hidden.code).toBe(0);
+    expect(hidden.err).toMatch(/^warning No ontology declared: .* --only hides the missing-ontology finding: report it with --only edge-syntax,missing-ontology, or pass --ignore missing-ontology /);
+    expect((await tg(v, ...args, '--ignore', 'missing-ontology')).err).toBe('');
+    expect(await tg(v, 'validate', '--schema-folder', 'Typos', '--only', 'missing-ontology')).toMatchObject({ code: 1, err: '' });
+    expect((await tg(v, 'validate', '--only', 'edge-syntax')).err).toBe('');
+  });
+
   // @lat: [[tests/tg-validate#Unknown finding code]]
   // @tg: verifies:: [[openspec:tg-validate#Selecting findings#Unknown code]] {level: unit}
   it('refuses a finding code it does not know in --only and --ignore instead of finding nothing', async () => {
