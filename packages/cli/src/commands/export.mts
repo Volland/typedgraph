@@ -19,6 +19,9 @@ const isEmptyDir = (p: string): boolean => {
   }
 };
 
+/** True for a path that exists and is not a folder, so nothing can be written below it. */
+const isFile = (p: string): boolean => existsSync(p) && !statSync(p).isDirectory();
+
 const inside = (child: string, parent: string): boolean => child === parent || child.startsWith(parent.endsWith(sep) ? parent : parent + sep);
 
 function verify(out: string): Finding[] {
@@ -83,7 +86,7 @@ const EXPORT_FLAGS = flags({
   title: { kind: 'string', placeholder: 'title', description: st`${st.value('okf')}: title of the bundle` },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:baf9ae8ee56d"}
+// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:0c5eb9a933da"}
 // @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:baf9ae8ee56d"}
 export const exportCmd = command({
   name: 'export',
@@ -115,6 +118,10 @@ export const exportCmd = command({
     }
     if (inside(out, base)) {
       ctx.err(`refusing to export into ${out}: it is inside the notes being exported (${base})\n`);
+      return EXIT_ERROR;
+    }
+    if (isFile(out)) {
+      ctx.err(`${out} is a file, not a folder; give a folder to write the export into\n`);
       return EXIT_ERROR;
     }
     if (!isEmptyDir(out) && !flags.get('force')) {
@@ -153,7 +160,7 @@ export const exportCmd = command({
   },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Import]] {reviewed: "fp:cac698651e04"}
+// @tg: implements:: [[openspec:lat-vault-integration#Import]] {reviewed: "fp:3b1b1bfc8394"}
 export const importCmd = command({
   name: 'import',
   group: SETUP_GROUP,
@@ -187,6 +194,10 @@ export const importCmd = command({
     const dest = join(ctx.root, flags.get('into') ?? existingDocsDir(ctx.root) ?? 'lat.md');
     if (inside(dest, src) || inside(src, dest)) {
       ctx.err('source and destination overlap\n');
+      return EXIT_ERROR;
+    }
+    if (isFile(dest)) {
+      ctx.err(`${dest} is a file, not a folder; give another folder with --into\n`);
       return EXIT_ERROR;
     }
     if (existsSync(dest) && !isEmptyDir(dest)) {

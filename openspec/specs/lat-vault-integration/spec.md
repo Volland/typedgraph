@@ -43,11 +43,15 @@ The system SHALL report every construct dropped or flattened by export as a coun
 - **THEN** the report counts each dropped construct by kind
 
 ### Requirement: Safe export target
-The system SHALL refuse to overwrite a non-empty export target unless `--force` is given.
+The system SHALL refuse to overwrite a non-empty export target unless `--force` is given. An export target or import destination that is an existing file SHALL be refused with a message that says so, also with `--force`.
 
 #### Scenario: Non-empty target
 - **WHEN** the target folder already contains files
 - **THEN** export exits with code 2 and changes nothing
+
+#### Scenario: Target is a file
+- **WHEN** `tg export notes.txt` or `tg import ../project --into notes.txt` runs and `notes.txt` is a file
+- **THEN** it says that the path is a file, not a folder, exits 2 and leaves the file as it is
 
 ### Requirement: Import
 The system SHALL adopt an existing `lat.md/` into a vault by copy, or by mount when requested, and SHALL never move or delete the source. The path SHALL be a docs folder or a project that holds one, by the names and rules of project root discovery: a folder named `lat.md` or `tg.md` that is not itself a git repository. Any other path SHALL be refused with exit code 2 and nothing copied. Without `--into`, the destination SHALL be the docs folder the project uses, or `lat.md/` when it has none, and a destination that is not empty SHALL be refused. An empty destination folder SHALL be filled by a copy and replaced by the link of a mount. The output SHALL point to `tg check` only when the destination lies in the docs folder that `tg check` reads, and otherwise say that it does not read it.
