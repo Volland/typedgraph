@@ -29,6 +29,8 @@
   const change = $derived(params.get('change'));
   const r = answerOf<Requirement>(() => (id ? `/api/requirement?id=${encodeURIComponent(id)}${change ? `&change=${encodeURIComponent(change)}` : ''}` : null));
   const q = $derived(r.current && 'data' in r.current ? r.current.data : null);
+  /** A capability has no page of its own: its name leads to its first requirement. */
+  const home = $derived(index.capabilities.find((c) => c.name === q?.capability)?.items[0]);
   const problem = $derived(r.current && 'problem' in r.current ? r.current.problem : null);
   const name = $derived(!id ? 'Requirements' : q ? q.name : problem ? 'Not found' : '');
 
@@ -45,6 +47,13 @@
     if (scenario) return `Verifies the scenario ${scenario.name}`;
     if (q.tests.some(is)) return 'Verifies this requirement';
     return q.intent.some(is) || q.files.some(is) ? 'Explains this requirement' : undefined;
+  });
+  /** Shows only the scenarios with or without a test. */
+  let only = $state<'tested' | 'untested' | null>(null);
+  const scenarios = $derived(q?.scenarios.filter((s) => only === null || q.testCount === null || !!s.testCount === (only === 'tested')) ?? []);
+  $effect(() => {
+    void id;
+    only = null;
   });
   const tested = $derived(q ? q.scenarios.filter((s) => s.testCount).length : 0);
   /** Whether there is anything to read beside the requirement. */
@@ -75,7 +84,7 @@
     <Trouble {problem} href={(x) => requirementHref(x)} />
   {:else if q}
     <article class={{ filled: markdown }}>
-      <p class="crumbs"><Icon of={typeIcon('Capability')} />{q.capability} / <code>{q.file}:{q.line}</code></p>
+      <p class="crumbs"><Icon of={typeIcon('Capability')} />{#if home}<a data-capability={q.capability} href={requirementHref(home.id, home.change)}>{q.capability}</a>{:else}{q.capability}{/if} / <code>{q.file}:{q.line}</code></p>
       <div class="heading"><h1 tabindex="-1">{q.name}</h1><ViewSwitch /></div>
       <ul class="types"><li><Icon of={typeIcon('Requirement')} quiet />Requirement</li></ul>
       <ul class="state">
@@ -91,9 +100,18 @@
         <MarkdownView file={q.file} line={q.line} />
       {:else}
         <Html class="text statement" html={q.html} />
-        <h2 id="scenarios" tabindex="-1">{q.testCount === null ? 'Scenarios' : 'Scenarios and their tests'}</h2>
+        <div class="filtered">
+          <h2 id="scenarios" tabindex="-1">{q.testCount === null ? 'Scenarios' : 'Scenarios and their tests'}</h2>
+          {#if q.testCount !== null && q.scenarios.length}
+            <div class="chips" role="group" aria-label="Show only">
+              {#each [['tested', 'Tested', tested], ['untested', 'Untested', q.scenarios.length - tested]] as const as [which, text, n] (which)}<button type="button" class={['chip', which]} aria-pressed={only === which} onclick={() => (only = only === which ? null : which)}>{text} <span>{n}</span></button>{/each}
+            </div>
+            {#if only}<button type="button" class="clear" onclick={() => (only = null)}><Icon of={{ icon: 'x', label: '' }} quiet />Clear filter</button>{/if}
+          {/if}
+        </div>
         {#if q.scenarios.length === 0}<p class="gap-text">No scenarios</p>{/if}
-        {#each q.scenarios as s (s.id)}
+        {#if q.scenarios.length && !scenarios.length}<p class="none">{only === 'tested' ? 'No scenario has a test yet.' : 'Every scenario has a test.'}</p>{/if}
+        {#each scenarios as s (s.id)}
           <section class={['scenario', { target: id.toLowerCase() === s.id.toLowerCase() }]}>
             <h3><a href={requirementHref(s.id)}>{s.name}</a>{#if s.change}<span class="tag">added by {s.change}</span>{/if}</h3>
             {#if s.steps}<dl class="steps">{#each s.steps as x, i (i)}<div><dt>{x.word}</dt><dd><Html html={x.html} /></dd></div>{/each}</dl>{:else}<Html class="text" html={s.html} />{/if}
@@ -107,7 +125,7 @@
             <Places places={q.code} count={q.codeCount} selected={src} cards what="place" />
           {:else if q.annotation}
             <!-- svelte-ignore a11y_no_noninteractive_tabindex: the keyboard has to scroll it -->
-            <div class="todo"><p>No code names this requirement. Put this comment above the function that implements it:</p><div class="block"><Copy text={q.annotation} label="Copy line" icon /><pre tabindex="0"><code>{q.annotation}</code></pre></div></div>
+            <div class="todo"><p>No code names this requirement. Put this comment above the function that implements it:</p><div class="block"><Copy text={q.annotation} label="Copy line" corner /><pre tabindex="0"><code>{q.annotation}</code></pre></div></div>
           {/if}
         {/if}
         {#if q.other.length}<h2>Other links from code</h2><div class="cards">{#each q.other as o (`${o.type}${o.place.file}:${o.place.line}`)}<div><span class="muted">{o.type}</span><PlaceCard place={o.place} selected={src} /></div>{/each}</div>{/if}

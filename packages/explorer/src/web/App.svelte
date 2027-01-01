@@ -6,6 +6,7 @@
   import type { Index } from '../types.js';
   import { answerOf } from './api.svelte.js';
   import DocPage from './DocPage.svelte';
+  import LinkPop from './LinkPop.svelte';
   import Live from './Live.svelte';
   import Overview from './Overview.svelte';
   import Panes from './Panes.svelte';
@@ -49,11 +50,12 @@
 {#snippet wordBeside()}<WordView word={word!} />{/snippet}
 
 {@html SPRITE}
+{#if index}<LinkPop {index} />{/if}
 <div class="app">
   <header>
     {#if listed}<button type="button" class="button menu" aria-expanded={drawer} onclick={() => (drawer = !drawer)}>List</button>{/if}
     <strong class="project">{index?.project}</strong>
-    <nav aria-label="Views">{#each views as [href, text] (href)}<a href={own(href)} aria-current={place.path === href ? 'page' : undefined}>{text}</a>{/each}</nav>
+    <nav aria-label="Views">{#each views as [href, text] (href)}<a href={own(href)} data-text={text} aria-current={place.path === href ? 'page' : undefined}>{text}</a>{/each}</nav>
     <Search show={index?.show} />
     <Live error={index?.error} />
   </header>

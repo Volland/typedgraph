@@ -17,8 +17,8 @@ const written = (w: Word): string[] => [w.word, `${w.word}s`, ...(w.forms ?? [])
 /** Matches any form of the words as a whole word, longest first. */
 function matcher(words: Word[], asHtml: boolean, flags: string): RegExp {
   const forms = words.flatMap(written).sort((a, b) => b.length - a.length);
-  // The lookarounds keep `trace` out of `trace.ts`, `tg-trace` and `traceRequirements`.
-  return new RegExp(`(?<![\\p{L}\\p{N}_./#-])(?:${forms.map((f) => escapeRegExp(asHtml ? escapeHtml(f) : f)).join('|')})(?![\\p{L}\\p{N}_/#]|[-.][\\p{L}\\p{N}])`, `iu${flags}`);
+  // The lookarounds keep `trace` out of `trace.ts`, `tg-trace` and `traceRequirements`, and in HTML `lt` out of `&lt;`.
+  return new RegExp(`(?<![\\p{L}\\p{N}_./#${asHtml ? '&' : ''}-])(?:${forms.map((f) => escapeRegExp(asHtml ? escapeHtml(f) : f)).join('|')})(?![\\p{L}\\p{N}_/#]|[-.][\\p{L}\\p{N}])`, `iu${flags}`);
 }
 
 export const mentions = (word: Word): ((text: string) => boolean) => {
@@ -44,9 +44,9 @@ export function linkWords(html: string, words: Word[]): string {
   // Rendered text has every `<` and `>` of the project escaped, so what looks like a tag is one.
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) {
-      if (/^<(a|h[1-6]|pre|svg)\b|^<span class="(?:md-head|md-mark|edge(?: against)?|props|out)"/.test(part)) skip++;
+      if (/^<(a|button|h[1-6]|pre|svg)\b|^<span class="(?:md-head|md-mark|edge(?: against)?|props|out)"/.test(part)) skip++;
       else if (skip && /^<span\b/.test(part)) skip++;
-      else if (skip && /^<\/(a|h[1-6]|pre|svg|span)>/.test(part)) skip--;
+      else if (skip && /^<\/(a|button|h[1-6]|pre|svg|span)>/.test(part)) skip--;
       return part;
     }
     return skip ? part : part.replace(re, (m) => `<a class="word" href="${WORD_HREF}${encodeURIComponent(nameOf.get(m.toLowerCase())!)}">${m}</a>`);

@@ -13,3 +13,11 @@ export function stateText({ code, tested }: RequirementItem): string {
 
 /** `code and tests`, or the one of them that is shown; empty when neither is. */
 export const linkedAreas = (show: Show): string => [show.code !== 'off' && 'code', show.test !== 'off' && 'tests'].filter(Boolean).join(' and ');
+
+/** `Code linked in 2 places, 2 of 3 scenarios have a test`, without what is not shown. */
+export function linkedFacts({ places, scenarios, testedScenarios: tested }: Pick<RequirementItem, 'places' | 'scenarios' | 'testedScenarios'>): string {
+  const code = places === null ? '' : places ? `Code linked in ${plural(places, 'place')}` : 'No code linked';
+  const tests = tested === null || !scenarios ? '' : scenarios === 1 ? `its scenario has ${tested ? 'a' : 'no'} test` : `${tested} of ${scenarios} scenarios have a test`;
+  const all = [code, tests].filter(Boolean).join(', ');
+  return all && all[0]!.toUpperCase() + all.slice(1);
+}

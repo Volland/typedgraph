@@ -20,7 +20,12 @@
   const change = $derived(here().params.get('change') ?? index.capabilities.flatMap((c) => c.items).find((i) => same(i.id, own))?.change ?? null);
   const current = $derived((/^openspec:([^#]+)#/i.exec(id)?.[1] ?? '').toLowerCase());
   const gapsKnown = $derived(linkedAreas(index.show) !== '');
-  const filters = $derived<[Filter, string][]>([['all', 'All'], ...(gapsKnown ? [['gaps', 'Gaps'] as [Filter, string]] : []), ['pending', 'Pending']]);
+  const GAPS: Record<string, string> = { 'code and tests': 'with no code linked, or with a scenario that has no test', code: 'with no code linked', tests: 'with a scenario that has no test' };
+  const filters = $derived<{ key: Filter; text: string; about: string }[]>([
+    { key: 'all', text: 'All', about: 'Shows all requirements except the pending ones' },
+    ...(gapsKnown ? [{ key: 'gaps' as const, text: 'Gaps', about: `Shows only requirements ${GAPS[linkedAreas(index.show)]}` }] : []),
+    { key: 'pending', text: 'Pending', about: 'Shows only requirements that a pending change adds, modifies or removes' },
+  ]);
   let open = $state.raw<Record<string, boolean>>({});
   let nav: HTMLElement;
   const uid = $props.id();

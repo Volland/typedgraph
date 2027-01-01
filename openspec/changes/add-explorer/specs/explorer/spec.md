@@ -44,7 +44,7 @@ The server SHALL accept connections from this machine only, unless `--host` is g
 - **THEN** it prints the local link, a link with that address, and the warning
 
 ### Requirement: Colored output
-In a terminal that shows color, the command SHALL print its name on a green background, links in cyan, warnings in yellow and errors in red, as `astro dev` does. It SHALL decide on color as `tg` does without `--color` or `--no-color`, separately for standard output and standard error, and the text SHALL be the same with and without color.
+In a terminal that shows color, the command SHALL print its name, `tg-explorer`, on a green background, links in cyan, warnings in yellow and errors in red, as `astro dev` does. It SHALL decide on color as `tg` does without `--color` or `--no-color`, separately for standard output and standard error, and the text SHALL be the same with and without color.
 
 #### Scenario: Terminal with color
 - **WHEN** the command runs with `--host` in a terminal that shows color
@@ -87,14 +87,18 @@ Pages SHALL show HTML in specs, docs and code as text, SHALL NOT run script from
 - **THEN** the page shows the element as text and the link leads nowhere
 
 ### Requirement: Overview page
-The overview SHALL show how many active requirements have linked code and a test for every scenario, those that lack one or both, the capabilities ordered by gaps, and each pending change with its requirement count. Pending requirements SHALL NOT count in the totals.
+The overview SHALL show how many active requirements have linked code and a test for every scenario, those that lack one or both, the capabilities ordered by gaps, and each pending change with its requirement count. Pending requirements SHALL NOT count in the totals. The requirements behind each of these figures SHALL be listed on demand.
 
 #### Scenario: Same figures as tg trace
 - **WHEN** the project has active and pending requirements, some with gaps
 - **THEN** the totals and the figures per capability equal those computed from `tg trace --json` for active OpenSpec requirements
 
+#### Scenario: Part of the bar
+- **WHEN** the reader chooses "58 lacking both", or the part of the bar that stands for it
+- **THEN** the page lists these 58 requirements with their capability, code and tests in place of the capabilities, until the filter is cleared
+
 ### Requirement: Requirement list
-The requirements view SHALL list OpenSpec requirements by capability, each marked by shape as well as color as complete or with a gap, with filters for all, gaps and pending. Each capability SHALL show a count and say on demand what it counts. Requirements of other spec frameworks SHALL be left out.
+The requirements view SHALL list OpenSpec requirements by capability, each marked by shape as well as color as complete or with a gap, with filters for all, gaps and pending. Each capability SHALL show a count and say on demand what it counts, and each filter SHALL say on demand what it shows. Requirements of other spec frameworks SHALL be left out.
 
 #### Scenario: Gaps filter
 - **WHEN** the reader chooses the gaps filter
@@ -104,12 +108,16 @@ The requirements view SHALL list OpenSpec requirements by capability, each marke
 - **WHEN** the reader points at the count of a capability, or moves to its name with the keyboard
 - **THEN** a hint says how many of its requirements are complete and what complete means
 
+#### Scenario: Meaning of a filter
+- **WHEN** the reader rests on the gaps filter, or moves to it with the keyboard
+- **THEN** a hint says that it shows only requirements with no code linked, or with a scenario that has no test
+
 #### Scenario: Other framework
 - **WHEN** the project also has ADRs
 - **THEN** the list holds no ADR
 
 ### Requirement: Requirement page
-A requirement's page SHALL show its rendered text, file and line, each scenario with the tests that verify it, tests that verify the requirement as a whole, the code that implements it, and its design intent. Its counts of code, tests and sections SHALL lead to these parts of the page, where the page has them.
+A requirement's page SHALL show its rendered text, file and line, each scenario with the tests that verify it, tests that verify the requirement as a whole, the code that implements it, and its design intent. Its counts of code, tests and sections SHALL lead to these parts of the page, where the page has them. The reader SHALL be able to show only the scenarios with or without a test.
 
 #### Scenario: Linked requirement
 - **WHEN** a requirement has an implementing function and one of its two scenarios has a test
@@ -122,6 +130,10 @@ A requirement's page SHALL show its rendered text, file and line, each scenario 
 #### Scenario: Jump to a part
 - **WHEN** the reader chooses "Code linked in 2 places" on a requirement's page
 - **THEN** the page moves to its implementing code, and the keyboard goes on from there
+
+#### Scenario: Only untested scenarios
+- **WHEN** a requirement has one scenario with a test and two without, and the reader chooses "Untested"
+- **THEN** only the two are shown, until the filter is cleared
 
 ### Requirement: Links are not results
 The explorer SHALL describe an annotation as a link (code linked, has a test) and SHALL NOT state that a test passes or that a requirement is fulfilled.
@@ -218,14 +230,47 @@ The explorer SHALL show an edge line as a row with its relation in words, its ta
 - **THEN** the page of its section opens at that element, which is marked
 
 ### Requirement: Explorer search
-The explorer SHALL find requirements, scenarios, docs sections, files and symbols by the words in their names, from every page and with the keyboard alone.
+The explorer SHALL find requirements, scenarios, docs sections, files, symbols and tests by the words in their names, from every page and with the keyboard alone. Hits SHALL stand in the parts Design docs, Requirements, Code and Tests, each with the number found.
 
 #### Scenario: Find by name
 - **WHEN** the reader presses `/`, types `trace comm` and presses Enter
 - **THEN** the page of requirement `Trace command` opens
 
+#### Scenario: Parts of the project
+- **WHEN** a word is in the names of 16 files and symbols and of one test
+- **THEN** Code says that 16 were found and shows the first 10, and the test is in Tests
+
+#### Scenario: Search cleared
+- **WHEN** the reader chooses "Clear search"
+- **THEN** the field is empty and the keyboard is still in it
+
+### Requirement: Search by kind
+A kind and a colon before the words SHALL limit the search to that kind, in full or shortened; `code:` SHALL stand for code files and symbols, `symbol:` for all symbols, `design:` for everything in Design docs and `file:` for every file, docs included.
+
+#### Scenario: Only one kind
+- **WHEN** the reader types `function: trace`, `func: trace` or `code: trace`
+- **THEN** the first two find only functions, and the third also classes, constants and code files
+
+### Requirement: Link previews
+Resting on a link in the text, lists and panes of a page, or moving to it with the keyboard, SHALL show what it leads to beside it: its type and where it is, the start of its text, and its figures where it has some. The preview SHALL NOT cover the link, SHALL stay while the pointer is on it, and SHALL close with Esc.
+
+#### Scenario: Resting on a link
+- **WHEN** the reader rests on a link to a requirement without code
+- **THEN** its capability, the first paragraph of its text and "No code linked" are shown
+
+#### Scenario: Code described
+- **WHEN** the reader rests on a link to a function that has a comment above it
+- **THEN** the kind of the declaration, its file and the start of the comment are shown
+
+### Requirement: Copy text
+A block of code in rendered text, and the path of the shown source, SHALL have a button that copies it and says that it did.
+
+#### Scenario: Copied from the page
+- **WHEN** the reader chooses the button of a code block
+- **THEN** the clipboard holds the block's text as written
+
 ### Requirement: Live files
-Open pages SHALL show changes to the project's docs, specs and code without a restart or a manual reload, SHALL say while they read changed files, and SHALL keep the last good content and say so when the files cannot be read.
+Open pages SHALL show changes to the project's docs, specs and code without a restart or a manual reload, SHALL say while they read changed files, SHALL explain on demand that no reload is needed and when something last changed, and SHALL keep the last good content and say so when the files cannot be read.
 
 #### Scenario: Annotation added
 - **WHEN** an `implements` annotation for a requirement without code is saved while its page is open

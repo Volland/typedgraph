@@ -75,8 +75,11 @@ export function markdownLines(text: string, targets: LinkTargets): string[] {
     return edge ? inline(edge[1]!) + values(edge[2]!) : inline(s);
   };
   let fence: string | null = null;
+  /** The lines of the fenced code that is being read, colored; null when its language is not known. */
+  let code: string[] | null = null;
   let frontmatter = false;
-  return text.split(/\r?\n/).map((line, i) => {
+  const lines = text.split(/\r?\n/);
+  return lines.map((line, i) => {
     if (i === 0 && line === '---') {
       frontmatter = true;
       return span('mark', line);
@@ -88,10 +91,14 @@ export function markdownLines(text: string, targets: LinkTargets): string[] {
     const f = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
     if (fence) {
       if (f && f[0] === fence[0] && f.length >= fence.length) fence = null;
+      else if (code) return code.shift() ?? '';
       return span('code', line);
     }
     if (f) {
       fence = f;
+      const language = /^\s*[`~]+\s*([\w+#-]+)/.exec(line)?.[1]?.toLowerCase();
+      const close = lines.findIndex((l, n) => n > i && new RegExp(`^\\s*${f[0]}{${f.length},}`).test(l));
+      code = language && hljs.getLanguage(language) ? highlightLines(lines.slice(i + 1, close < 0 ? undefined : close).join('\n'), `.${language}`) : null;
       return span('code', line);
     }
     if (/^#{1,6}\s/.test(line)) return `<span class="md-head">${inline(line)}</span>`;

@@ -64,7 +64,7 @@ A token in the link protects little on plain http and breaks bookmarks at every 
 
 ## Terminal output like astro dev
 
-The command's output follows `astro dev`: its name on green, a bar before each link, cyan links. Whether to color is decided by the same function as in `tg`.
+The command's output follows `astro dev`: its name, `tg-explorer`, on green, a bar before each link, cyan links. Whether to color is decided by the same function as in `tg`.
 
 - motivated_by:: [[cli#Color output]] {weight: primary, note: "both commands should obey the same variables"}
 
@@ -103,9 +103,27 @@ Each type of section and kind of symbol has one icon, before its name in lists a
 
 A section that links here is listed with what its link means; resting on it shows the sentence around the link. An edge has no sentence, so it shows the section's first one and the edge in words.
 
+- motivated_by:: [[explorer#Previews from the answers]] {weight: secondary, note: "the quote stands in the same box"}
 - motivated_by:: [[explorer#Project text never runs]] {weight: secondary, note: "a quote must not carry HTML"}
 
-[[packages/explorer/src/quote.ts#quoteAt]] works on the server and hands out parts of plain text, which the browser marks up. The pointer has to rest for half a second, so that moving over the list shows nothing; the keyboard shows it at once.
+[[packages/explorer/src/quote.ts#quoteAt]] works on the server and hands out parts of plain text, which the browser marks up.
+
+## Previews from the answers
+
+Resting on a link shows what it leads to. The preview is made in the browser from the answer the link's page would get, so the server and a static site need nothing more.
+
+- motivated_by:: [[explorer#One set of answers]] {weight: primary, note: "one more kind of answer would have to be written and compared twice"}
+- motivated_by:: [[explorer#Project text never runs]] {weight: secondary, note: "only the words of rendered text are taken, never its HTML"}
+
+[[packages/explorer/src/web/preview.ts#previewOf]] tells from the address what a link leads to. One box in `LinkPop.svelte` serves every link of the page. The pointer has to rest for half a second, so that moving over a list shows nothing; the keyboard shows it at once. A link in the left list has its box to the right and one in the right pane to the left, so that no other link is covered. The preview of a pending change names its requirements, as `tg` does not read `proposal.md`, see [[explorer#Only files tg reads]].
+
+## Kinds in search
+
+`kind:` before the words searches one kind, as it is named in the hits. `code:`, `symbol:` and `design:` stand for several kinds, because nobody wants to name every kind of declaration.
+
+- motivated_by:: [[explorer#One set of answers]] {weight: secondary, note: "the same search runs on the server and in a static site"}
+
+[[packages/explorer/src/search.ts#NameSearch]] first looks for a kind of exactly that name, so a project's own type `Design` wins, then for the three words, then for kinds that start with it. The words must be written in full: `d:` means decisions, not all docs. `file:` holds docs files too, since "file" is what their hits are called. Hits stand in the fixed parts Design docs, Requirements, Code and Tests, ten of each at most, so that many files cannot push out the one requirement.
 
 ## Svelte in the browser
 

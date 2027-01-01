@@ -28,6 +28,11 @@ export interface RequirementItem {
   code: boolean | null;
   /** Every scenario has a test; null when tests are left out. */
   tested: boolean | null;
+  /** Places in code; null when code is left out. */
+  places: number | null;
+  scenarios: number;
+  /** Null when tests are left out. */
+  testedScenarios: number | null;
 }
 
 export interface Totals {
@@ -44,6 +49,8 @@ export interface Totals {
 
 export interface Capability {
   name: string;
+  /** The first paragraph of its purpose, as plain text; empty when its spec has none. */
+  purpose: string;
   /** Active requirements only. */
   totals: Totals;
   /** Active requirements, then pending ones. */
@@ -207,6 +214,15 @@ export interface Source {
   marked: number[];
   /** What is linked from the same place, or from the whole file when it is shown. */
   links: { type: string; kind: 'requirement' | 'scenario' | 'section'; id: string; title: string; context: string; /** Of a section. */ types: string[] }[];
+  /** What is declared at the line, and the comment above it; null for a file and for lines without a declaration. */
+  declares: Declared | null;
+}
+
+export interface Declared {
+  /** Such as `function`, or `test`. */
+  kind: string;
+  /** The first paragraph of the comment above it, as plain text. */
+  about: string;
 }
 
 type SourceLinks = Source['links'];
@@ -218,7 +234,9 @@ export interface FileView {
   /** Every line as HTML. */
   lines: string[];
   /** Comment runs with links: their lines, and the end of the declaration below (0 without one). */
-  places: { lines: number[]; end: number; title: string; links: SourceLinks }[];
+  places: { lines: number[]; end: number; title: string; links: SourceLinks; declares: Declared | null }[];
+  /** Every declaration by its first line. */
+  symbols: Record<number, Declared>;
   /** Sections of a docs file, in order. */
   sections: { from: number; to: number; title: string; links: SourceLinks }[];
   /** What the whole file links to. */
@@ -227,13 +245,23 @@ export interface FileView {
   blocks: Record<number, number> | null;
 }
 
+export type SearchPart = 'Design docs' | 'Requirements' | 'Code' | 'Tests';
+
 export interface SearchHit {
-  kind: 'requirement' | 'scenario' | 'section' | 'file' | 'symbol';
+  part: SearchPart;
+  kind: 'requirement' | 'scenario' | 'section' | 'file' | 'symbol' | 'test';
   /** A section's type, or what a symbol declares. */
   of: string | null;
   title: string;
   context: string;
   href: string;
+}
+
+export interface SearchGroup {
+  name: SearchPart;
+  /** How many match; `hits` are the best of them. */
+  found: number;
+  hits: SearchHit[];
 }
 
 export interface Problem {

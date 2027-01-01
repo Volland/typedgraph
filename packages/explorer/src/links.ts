@@ -21,3 +21,6 @@ export function parseAt(at: string): { file: string; line: number | null } {
   const m = /^(.*):(\d+)$/.exec(at);
   return m ? { file: m[1]!, line: Number(m[2]) } : { file: at, line: null };
 }
+
+/** What a file is, in a word or two. */
+export const kindOfPath = (file: string): string => (/\.(md|adoc|txt)$/i.test(file) ? 'Document' : 'File');

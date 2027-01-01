@@ -2,6 +2,7 @@ import { parseEdges, parseProps, scanElements, type ElementOccurrence, type Pars
 import { Marked, type Token, type Tokens } from 'marked';
 import { capital, describeProps, edgeLabel, edgesOnly } from './edges.js';
 import { escapeHtml } from './escape.js';
+import { highlightLines } from './highlight.mjs';
 import { iconHtml, type IconName, type Meaning } from './icons.js';
 
 export interface LinkTargets {
@@ -11,6 +12,8 @@ export interface LinkTargets {
   relative(href: string): string | null;
   /** Lower-case tags of the elements that the project's types declare. */
   elements?: ReadonlySet<string>;
+  /** The address of an element by its id; without it, elements have no link to themselves. */
+  element?: ((id: string) => string) | undefined;
 }
 
 interface EdgeRow { icon: Meaning | null; label: string; negative: boolean; to: Token[]; facts: string; notes: Token[][] }
@@ -89,7 +92,8 @@ export function renderMarkdown(text: string, targets: LinkTargets): string {
         return link(href, this.parser.parseInline(tokens));
       },
       image: ({ href, text: alt }: Tokens.Image) => link(href, `[image${alt ? `: ${escapeHtml(alt)}` : ''}]`),
-      code: ({ text: code }: Tokens.Code) => `<pre tabindex="0"><code>${escapeHtml(code)}</code></pre>`,
+      // `web/copy.ts` copies the text of the block around a button.
+      code: ({ text: code, lang }: Tokens.Code) => `<div class="block"><button type="button" class="copy" title="Copy">${iconHtml('copy')}<span class="unseen" aria-live="polite">Copy</span></button><pre tabindex="0"><code>${highlightLines(code, `.${/^[\w+#-]*/.exec(lang ?? '')![0]}`).join('\n')}</code></pre></div>\n`,
     },
     extensions: [
       {
@@ -104,8 +108,8 @@ export function renderMarkdown(text: string, targets: LinkTargets): string {
           return { type: 'element', raw, tag: e.tag.toLowerCase(), ...describeElement(e.tag, e.attrs), row: ROWS.has(e.tag.toLowerCase()), tokens: this.lexer.blockTokens(dedent(e.text), []) };
         },
         renderer(token) {
-          const { label, icon, tone, id, facts, row } = token as unknown as ReturnType<typeof describeElement> & { row: boolean };
-          const head = `<span class="out">${icon ? iconHtml(icon) : ''}${escapeHtml(label)}${id ? ` <code>${escapeHtml(id)}</code>` : ''}</span>${facts ? ` <span class="props">${escapeHtml(facts)}</span>` : ''}`;
+          const { tag, label, icon, tone, id, facts, row } = token as unknown as ReturnType<typeof describeElement> & { tag: string; row: boolean };
+          const head = `<span class="out">${icon ? iconHtml(icon) : ''}${escapeHtml(label)}${id ? ` <code>${escapeHtml(id)}</code>` : ''}</span>${id && targets.element ? `<a class="hash" href="${escapeHtml(targets.element(id))}" aria-label="Link to ${escapeHtml(`${tag} ${id}`)}" title="Link to this ${escapeHtml(tag)}">${iconHtml('hash')}</a>` : ''}${facts ? ` <span class="props">${escapeHtml(facts)}</span>` : ''}`;
           const body = this.parser.parse(token.tokens ?? []);
           return `<section${id ? ` id="^${escapeHtml(id)}"` : ''} class="el${row ? ' row' : ''}${tone ? ` ${tone}` : ''}" aria-label="${escapeHtml(id ? `${label} ${id}` : label)}">${row ? `<div>${head}</div><div>${body}</div>` : `<p>${head}</p>${body}`}</section>\n`;
         },

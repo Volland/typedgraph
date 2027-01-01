@@ -111,6 +111,18 @@ Functions, decisions, plain sections and types of the project's own get differen
 
 Whole names come before names that start with the query, then word starts, then parts; a word may match the path.
 
+### Parts of the project
+
+Hits stand in the parts docs, requirements, code and tests, at most ten of each with the number found; a test is found by its name.
+
+### Only one kind
+
+A kind before a colon, in full or shortened, limits the hits, `code:`, `symbol:`, `design:` and `file:` take several kinds together, and a type of that name comes first.
+
+### Code described
+
+A place that opens a declaration says what kind it is and has the comment above it; a whole file says nothing.
+
 ## Text
 
 How project text becomes HTML.
@@ -275,9 +287,29 @@ The gaps filter leaves only active requirements with a gap, and the pending filt
 
 The count of a capability explains itself on hover and keyboard focus, in words that fit the filter, and opens the group like its name.
 
+### Meaning of a filter
+
+Each of the three filters explains itself on hover and on keyboard focus.
+
 ### Quote beside a link
 
-Resting on any part of a row shows the text around the link with its name marked, leaving hides it, and keyboard focus shows it at once.
+Resting on the link of a section that links here shows the text around that link with its name marked, leaving hides it, and the keyboard shows it too.
+
+### Resting on a link
+
+Links to a section, a word, a capability, a requirement and a change show what they lead to without covering the link; the preview can be pointed at, Esc closes it, and the top bar has none.
+
+### Only untested scenarios
+
+The two counts beside the scenarios show only those with or without a test until the filter is cleared, and say so when there are none.
+
+### Part of the bar
+
+Resting on a figure lists its requirements without moving the page, choosing it keeps the list, and clearing it brings the capabilities back.
+
+### Copied from the page
+
+The buttons of a code block and of a source path copy the text and say so.
 
 ### Code beside the requirement
 
@@ -303,13 +335,17 @@ Choosing a linked word shows its section and uses beside the page, and going bac
 
 Slash, a few letters and Enter open a requirement, and the arrow keys choose another hit.
 
+### Search cleared
+
+Arrow keys go from one part to the next, clearing empties the field and keeps the keyboard in it, and a name that does not exist says so.
+
 ### Annotation added
 
 A link saved in the code appears on the open page within seconds, and the text being read stays in place when the text above it grows.
 
 ### Reading shown
 
-After a file changes, the status says "Updating…" and then that the page is up to date.
+After a file changes, the status says "Updating…" and then that the page is up to date, and resting on it tells when the change was loaded.
 
 ### Shared address
 

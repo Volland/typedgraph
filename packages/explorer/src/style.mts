@@ -7,7 +7,7 @@ export const styles = (color: boolean): Style =>
   Object.fromEntries(Object.entries(CODES).map(([name, [on, off]]) => [name, (t: string) => (color && t ? `\x1b[${on}m${t}\x1b[${off}m` : t)])) as Style;
 
 /** The command's name and version, which open its output as they do in `astro dev`. */
-export const banner = (s: Style, version: string): string => `${s.bgGreen(s.bold(' explorer '))} ${s.green(`v${version}`)}`;
+export const banner = (s: Style, version: string): string => `${s.bgGreen(s.bold(' tg-explorer '))} ${s.green(`v${version}`)}`;
 
 /** The help text with its headings and the names of commands and options set apart. */
 export const styledHelp = (s: Style, help: string): string =>

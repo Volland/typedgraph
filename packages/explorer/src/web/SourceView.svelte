@@ -26,11 +26,8 @@
   <div class="pad">
     {#if relation}<p class="muted">{relation}</p>{/if}
     <svelte:element this={page ? 'h1' : 'h2'} tabindex={page ? -1 : undefined}>{s.title}</svelte:element>
-    <code class="muted">{path}</code>
-    <div class="buttons">
-      <Copy text={path} label="Copy path" />
-      {#if s.more || whole}<button type="button" class="button" onclick={() => (wholeOf = whole ? null : place)}>{whole ? 'Show less' : 'Show whole file'}</button>{/if}
-    </div>
+    <p class="path"><code class="muted">{path}</code><Copy text={path} label="Copy path" /></p>
+    {#if s.more || whole}<div class="buttons"><button type="button" class="button" onclick={() => (wholeOf = whole ? null : place)}>{whole ? 'Show less' : 'Show whole file'}</button></div>{/if}
   </div>
   <Lines lines={s.lines} marked={(l) => s.marked.includes(l)} label={`Source of ${s.file}`} prose={s.prose} scrollTo={`${place} ${whole}`} />
   {#if links.length}

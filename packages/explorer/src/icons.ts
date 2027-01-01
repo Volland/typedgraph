@@ -24,18 +24,11 @@ export const DRAWINGS = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   unplug: '<path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/>',
   'refresh-cw': '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
-  package: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>',
+  'mouse-pointer': '<path d="M12.79 14.52a3 3 0 0 1 1.73-1.73l4.98-1.92a1 1 0 0 0-.13-1.8l-15-6a1 1 0 0 0-1.3 1.3l6 15a1 1 0 0 0 1.86-.01z"/><path d="M13.47 13.47 21 21"/>',
+  hash: '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
+  search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
-  'circle-letter-f': '<path d="M9 16V8.5a.5.5 0 0 1 .5-.5H15"/><path d="M9 12h4"/><circle cx="12" cy="12" r="10"/>',
-  'circle-letter-c': '<path d="M15 9.354a4 4 0 1 0 0 5.292"/><circle cx="12" cy="12" r="10"/>',
-  'circle-letter-m': '<path d="M8 16.001v-7.5a.5.5 0 0 1 .9-.3l2.7 3.599a.5.5 0 0 0 .8 0l2.7-3.6a.5.5 0 0 1 .9.3v7.501"/><circle cx="12" cy="12" r="10"/>',
-  'circle-letter-i': '<path d="M12 16V8"/><circle cx="12" cy="12" r="10"/>',
-  'circle-letter-t': '<path d="M12 16V8"/><path d="M9 8h6"/><circle cx="12" cy="12" r="10"/>',
-  'circle-letter-k': '<path d="M9 16V8"/><path d="m11 12 4 4"/><path d="m15 8-6 6"/><circle cx="12" cy="12" r="10"/>',
-  'circle-letter-v': '<path d="m9 8 2.525 7.66a.5.5 0 0 0 .95 0L15 8"/><circle cx="12" cy="12" r="10"/>',
-  'circle-letter-e': '<path d="M15 8H9.5a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5H15"/><path d="M9 12h4"/><circle cx="12" cy="12" r="10"/>',
-  'circle-letter-s': '<path d="M14.5 8H11a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4H9"/><circle cx="12" cy="12" r="10"/>',
-  'circle-letter-r': '<path d="m11 12 4 4"/><path d="M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16"/><circle cx="12" cy="12" r="10"/>',
 } as const;
 
 export type IconName = keyof typeof DRAWINGS;
@@ -51,14 +44,12 @@ export const typeIcon = (type: string): Meaning => ({ icon: Object.hasOwn(TYPES,
 /** A docs section by its first type; one without a type is plain text. */
 export const sectionIcon = (types: string[]): Meaning => (types[0] ? typeIcon(types[0]) : { icon: 'file-text', label: 'Section' });
 
-const SYMBOLS: Record<string, IconName> = {
-  function: 'circle-letter-f', class: 'circle-letter-c', method: 'circle-letter-m', interface: 'circle-letter-i', type: 'circle-letter-t', const: 'circle-letter-k', constant: 'circle-letter-k',
-  variable: 'circle-letter-v', enum: 'circle-letter-e', struct: 'circle-letter-s', trait: 'circle-letter-r', module: 'package',
-};
 const SYMBOL_WORDS: Record<string, string> = { const: 'Constant' };
-/** A declaration by its kind; null stands for a place in a file that belongs to none. */
+/** Every declaration has the same icon, and its label names the kind; null stands for a place in a file that belongs to none. */
 export const symbolIcon = (kind: string | null): Meaning =>
-  kind === null ? { icon: 'file-code', label: 'File' } : { icon: Object.hasOwn(SYMBOLS, kind) ? SYMBOLS[kind]! : 'code', label: SYMBOL_WORDS[kind] ?? kind.charAt(0).toUpperCase() + kind.slice(1) };
+  kind === null ? { icon: 'file-code', label: 'File' } : { icon: 'code', label: SYMBOL_WORDS[kind] ?? kind.charAt(0).toUpperCase() + kind.slice(1) };
+
+export const TEST_ICON: Meaning = { icon: 'flask-conical', label: 'Test' };
 
 const PROSE = /\.(md|adoc|txt)$/i;
 export const fileIcon = (file: string): Meaning => ({ icon: PROSE.test(file) ? 'file-text' : 'file-code', label: 'File' });
@@ -74,4 +65,4 @@ export const SPRITE = `<svg class="drawings" aria-hidden="true">${Object.entries
 
 /** What the search found. */
 export const hitIcon = (h: SearchHit): Meaning =>
-  h.kind === 'section' ? sectionIcon(h.of ? [h.of] : []) : h.kind === 'symbol' ? symbolIcon(h.of) : h.kind === 'file' ? fileIcon(h.title) : typeIcon(h.kind === 'scenario' ? 'Scenario' : 'Requirement');
+  h.kind === 'section' ? sectionIcon(h.of ? [h.of] : []) : h.kind === 'symbol' ? symbolIcon(h.of) : h.kind === 'test' ? TEST_ICON : h.kind === 'file' ? fileIcon(h.title) : typeIcon(h.kind === 'scenario' ? 'Scenario' : 'Requirement');

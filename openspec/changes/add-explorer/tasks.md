@@ -42,3 +42,10 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 ## 7. Terminal output
 
 - [x] 7.1 Color the command's output like `astro dev`; tests for Colored output
+
+## 8. Second round of changes from the mockup
+
+- [x] 8.1 Previews of what a link leads to; tests for Link previews and for the text around a link
+- [x] 8.2 Search in parts, by kind and by words for several kinds, and a button that empties it; tests for Explorer search
+- [x] 8.3 Overview figures, filters and their hints, and scenarios by test; browser tests for Overview page, Requirement list and Requirement page
+- [x] 8.4 Buttons that copy code and paths, and the explanation of live files; browser tests for Copy text and Live files

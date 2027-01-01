@@ -1,0 +1,124 @@
+<!-- What a link leads to, shown beside it after resting on it, and at once for the keyboard. One for all links of a page. -->
+<script lang="ts">
+  // @tg: implements:: [[openspec:explorer#Link previews]]
+  // @tg: implements:: [[explorer#Previews from the answers]]
+  // @lat: [[explorer#Previews from the answers]]
+  import { tick } from 'svelte';
+  import type { Index } from '../types.js';
+  import { previewOf, type Preview } from './preview.js';
+
+  const { index }: { index: Index } = $props();
+  const SHOW_MS = 500;
+  const HIDE_MS = 300;
+  const WIDTH = 340;
+  /** Between the link and the box, where its tip is. */
+  const GAP = 9;
+  const MARGIN = 8;
+
+  interface Box { left: number; top: number | null; bottom: number | null; tip: number; side: 'below' | 'left' | 'right'; up: boolean }
+  let shown = $state.raw<{ link: HTMLAnchorElement; preview: Preview; box: Box } | null>(null);
+  let pop = $state<HTMLElement>();
+  /** The link the pointer or the focus is on, whether or not its preview is there yet. */
+  let over: HTMLAnchorElement | null = null;
+  let showing: ReturnType<typeof setTimeout> | undefined;
+  let hiding: ReturnType<typeof setTimeout> | undefined;
+
+  const linkAt = (target: EventTarget | null): HTMLAnchorElement | null =>
+    target instanceof Element ? target.closest<HTMLAnchorElement>('.panes a[href]:not([target], .hash)') : null;
+
+  /** Below the link or above it; beside the pane for a link in the lists on the left and right, so that it hides no other. */
+  function place(link: HTMLAnchorElement, y: number | null): Box {
+    const pane = link.closest('.panes > nav, .panes > aside');
+    const rects = [...link.getClientRects()];
+    // A link over two lines has a box for each: take the one under the pointer.
+    const r = rects.find((b) => y !== null && y >= b.top && y <= b.bottom) ?? rects[0] ?? link.getBoundingClientRect();
+    const middle = (r.top + r.bottom) / 2;
+    const edge = pane?.getBoundingClientRect();
+    const right = pane?.tagName === 'NAV';
+    const before = link.previousElementSibling;
+    const start = (before?.matches('svg') ? before : link).getBoundingClientRect().left;
+    if (edge && (right ? innerWidth - edge.right > WIDTH + 30 : start > WIDTH + 30)) {
+      const up = innerHeight - middle < 170;
+      return { left: right ? edge.right + GAP : start - WIDTH - GAP - 4, top: up ? null : Math.max(MARGIN, middle - 22), bottom: up ? Math.max(MARGIN, innerHeight - middle - 22) : null, tip: 0, side: right ? 'right' : 'left', up };
+    }
+    const up = innerHeight - r.bottom < 180 && r.top > 200;
+    const left = Math.max(MARGIN, Math.min(r.left - 12, innerWidth - Math.min(WIDTH, innerWidth - 2 * MARGIN) - MARGIN));
+    return { left, top: up ? null : r.bottom + GAP, bottom: up ? innerHeight - r.top + GAP : null, tip: Math.max(10, r.left + Math.min(r.width / 2, 24) - left - 5), side: 'below', up };
+  }
+
+  async function show(link: HTMLAnchorElement, y: number | null): Promise<void> {
+    const preview = await previewOf(link, index);
+    if (over !== link || !link.isConnected) return;
+    describe(null);
+    shown = preview && { link, preview, box: place(link, y) };
+    await tick();
+    if (shown) describe(shown.link);
+  }
+  /** Screen readers read the preview after the link it belongs to. */
+  function describe(link: HTMLAnchorElement | null): void {
+    if (link) link.setAttribute('aria-describedby', 'link-pop');
+    else shown?.link.removeAttribute('aria-describedby');
+  }
+  function close(): void {
+    describe(null);
+    shown = null;
+  }
+  function hide(): void {
+    clearTimeout(showing);
+    clearTimeout(hiding);
+    over = null;
+    close();
+  }
+
+  /** Moving with the keyboard scrolls the next link into view, and its preview goes with it. */
+  function scrolled(): void {
+    if (!shown) return;
+    if (!over?.matches(':focus-visible')) hide();
+    else shown = { ...shown, box: place(shown.link, null) };
+  }
+
+  function pointer(e: PointerEvent): void {
+    if (e.pointerType === 'touch') return;
+    if (pop?.contains(e.target as Node)) {
+      clearTimeout(hiding);
+      clearTimeout(showing);
+      over = shown!.link;
+      return;
+    }
+    const link = linkAt(e.target);
+    if (link && link === over) {
+      if (shown?.link === link) clearTimeout(hiding);
+      return;
+    }
+    clearTimeout(showing);
+    over = link;
+    if (shown) {
+      clearTimeout(hiding);
+      if (link !== shown.link) hiding = setTimeout(close, HIDE_MS);
+    }
+    if (link && link !== shown?.link) showing = setTimeout(() => {
+      clearTimeout(hiding);
+      void show(link, e.clientY);
+    }, SHOW_MS);
+  }
+  function focus(e: FocusEvent): void {
+    const link = linkAt(e.target);
+    if (!link?.matches(':focus-visible')) return;
+    hide();
+    over = link;
+    void show(link, null);
+  }
+</script>
+
+<svelte:document onpointerover={pointer} onfocusin={focus} onfocusout={hide} onclickcapture={hide} />
+<svelte:window onwheel={hide} onscrollcapture={scrolled} onblur={hide} onkeydown={(e) => { if (e.key === 'Escape') hide(); }} />
+
+{#if shown}
+  {const { preview: p, box } = $derived(shown)}
+  <div bind:this={pop} class={['lp', box.side, { up: box.up }]} id="link-pop" role="tooltip" style:left={`${box.left}px`} style:top={box.top === null ? null : `${box.top}px`} style:bottom={box.bottom === null ? null : `${box.bottom}px`}>
+    <span class="tipend" style:left={box.side === 'below' ? `${box.tip}px` : null}></span>
+    {#if p.kind}<b>{p.kind}</b>{/if}
+    {#each p.text as t}{#if t.as === 'link'}<mark>{t.text}</mark>{:else if t.as === 'code'}<code>{t.text}</code>{:else}{t.text}{/if}{/each}
+    {#if p.facts}<i>{p.facts}</i>{/if}
+  </div>
+{/if}

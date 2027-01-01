@@ -10,10 +10,12 @@ Run it in a project with a `lat.md/` or `tg.md/` folder ([`tg init`](https://www
 
 ## What you see
 
-- **Overview**: how many requirements are linked to code and tests, the capabilities with the most gaps, and the pending changes.
+- **Overview**: how many requirements are linked to code and tests, the capabilities with the most gaps, and the pending changes. Choose a part of the bar to list its requirements.
 - **Requirements**: the text, each scenario with the tests that verify it, the implementing code, and the design docs with how each was found. Choose code, a test or a section to read it beside the requirement. For a requirement without code, copy the comment that links it.
-- **Design docs**: each section with the requirements it explains, the code and tests linked to it, and the sections that link to it. Rest the pointer on one of these to read the text around its link.
-- **Search**: press `/` on any page to find requirements, scenarios, sections, files and symbols by name.
+- **Design docs**: each section with the requirements it explains, the code and tests linked to it, and the sections that link to it.
+- **Search**: press `/` on any page to find requirements, scenarios, sections, files, symbols and tests by name. Put a kind and a colon first to look only there, such as `function: login` or `decision: token`. `code:` takes all code files and symbols, `symbol:` all symbols, `design:` all design docs and `file:` all files.
+
+Rest the pointer on a link to see what it leads to.
 
 The switch beside a page's title shows it rendered or as the Markdown file it comes from. Pages follow the files as you edit them, and every address can be bookmarked or shared.
 

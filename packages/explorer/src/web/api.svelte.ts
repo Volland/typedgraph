@@ -6,6 +6,11 @@ import { built } from './site.js';
 /** The version of the files last heard of; 0 while the server cannot be reached. */
 let stamp = $state(1);
 export const heardStamp = (): number => stamp;
+/** When this page was opened, and when it last heard of changed files. */
+export const openedAt = Date.now();
+let changed = $state<number | null>(null);
+export const changedAt = (): number | null => changed;
+let heard: number | null = null;
 /** The server reads changed files, until it tells the next version. */
 let reading = $state(false);
 /** Answers asked for again after a change. */
@@ -17,6 +22,8 @@ if (!built) {
   const events = new EventSource('/api/events');
   events.onmessage = (e: MessageEvent<string>) => {
     stamp = Number(e.data);
+    if (heard !== null && heard !== stamp) changed = Date.now();
+    heard = stamp;
     reading = false;
   };
   events.addEventListener('reading', () => (reading = true));

@@ -10,10 +10,10 @@ import { links, parseOptions, start } from '../src/command.mjs';
 import { highlightLines, markdownLines } from '../src/highlight.mjs';
 import { LiveProject } from '../src/live.mjs';
 import { renderMarkdown, type LinkTargets } from '../src/markdown.js';
-import { NameSearch } from '../src/search.js';
-import type { Doc, Index, MarkdownFile, Requirement, SearchHit, Source, WordUse } from '../src/types.js';
+import { kindWord, NameSearch } from '../src/search.js';
+import type { Doc, Index, MarkdownFile, Requirement, SearchGroup, SearchHit, Source, WordUse } from '../src/types.js';
 import { linkWords } from '../src/words.js';
-import { ask, makeProject, portOf, removeProjects, TG, write } from './support/project.js';
+import { ask, makeProject, portOf, PROJECT, removeProjects, TG, write } from './support/project.js';
 
 const open: { close(): unknown }[] = [];
 afterEach(async () => {
@@ -134,7 +134,7 @@ describe('the command', () => {
       return { ...text, port: 'server' in r ? r.port : 0 };
     };
     const live = await print(true, '--host');
-    expect(live.out).toContain('\x1b[42m\x1b[1m explorer \x1b[22m\x1b[49m \x1b[32mv1.2.3\x1b[39m');
+    expect(live.out).toContain('\x1b[42m\x1b[1m tg-explorer \x1b[22m\x1b[49m \x1b[32mv1.2.3\x1b[39m');
     expect(live.out).toContain(`\x1b[36mhttp://localhost:${live.port}/\x1b[39m`);
     expect(live.out).toContain('\x1b[33mWarning:');
     expect((await print(true, '--nope')).err).toContain('\x1b[31munknown option --nope\x1b[39m');
@@ -325,26 +325,83 @@ describe('what the pages show', () => {
   it('gives each kind of thing its icon and its name', async () => {
     const s = await serve(makeProject());
     const r = await s.get<Requirement>('/api/requirement?id=openspec:auth%23Check+token');
-    expect(r.code.map((c) => symbolIcon(c.kind))).toEqual([{ icon: 'circle-letter-f', label: 'Function' }]);
+    expect(r.code.map((c) => symbolIcon(c.kind))).toEqual([{ icon: 'code', label: 'Function' }]);
     expect(r.intent.map((i) => sectionIcon(i.types))).toEqual([{ icon: 'split', label: 'Decision' }]);
     expect(sectionIcon([])).toEqual({ icon: 'file-text', label: 'Section' });
     // A type of the project's own, also one named like a property every object has.
     for (const own of ['Rule', 'constructor']) expect(typeIcon(own)).toEqual({ icon: 'shapes', label: own });
     expect(symbolIcon('constructor').icon).toBe('code');
-    const hits = await s.get<SearchHit[]>('/api/search?q=token');
-    expect(new Set(hits.map((h) => `${h.kind} ${hitIcon(h).label}`))).toEqual(new Set(hits.map((h) => `${h.kind} ${{ section: 'Decision', symbol: 'Function', file: 'File', scenario: 'Scenario', requirement: 'Requirement' }[h.kind]}`)));
+    const hits = (await s.get<SearchGroup[]>('/api/search?q=token')).flatMap((g) => g.hits);
+    expect(new Set(hits.map((h) => `${h.kind} ${hitIcon(h).label}`))).toEqual(new Set(hits.map((h) => `${h.kind} ${{ section: 'Decision', symbol: 'Function', file: 'File', scenario: 'Scenario', requirement: 'Requirement', test: 'Test' }[h.kind]}`)));
     expect((await ask(s.port, '/api/doc?id=lat.md/auth%23Auth%23Sessions')).text).toContain('<title>Decision</title>');
   });
 
   // @lat: [[tests/tg-explorer#Content#Search ranking]]
   it('ranks whole names before beginnings, and beginnings before parts', async () => {
-    const hit = (title: string, context = ''): SearchHit => ({ kind: 'file', title, context, href: '', of: null });
+    const hit = (title: string, context = ''): SearchHit => ({ kind: 'file', title, context, href: '', of: null, part: 'Code' });
+    const titles = (q: string): string[] => names.find(q).flatMap((g) => g.hits.map((h) => h.title));
     const names = new NameSearch([hit('retrace'), hit('trace-html.mts'), hit('The trace'), hit('trace'), hit('other', 'trace'), hit('traceRequirements', 'core')]);
-    expect(names.find('trace').map((h) => h.title)).toEqual(['trace', 'trace-html.mts', 'traceRequirements', 'The trace', 'retrace']);
-    expect(names.find('core requirements').map((h) => h.title)).toEqual(['traceRequirements']);
+    expect(titles('trace')).toEqual(['trace', 'trace-html.mts', 'traceRequirements', 'The trace', 'retrace']);
+    expect(titles('core requirements')).toEqual(['traceRequirements']);
     expect(names.find(' ')).toEqual([]);
     const s = await serve(makeProject());
-    expect((await s.get<SearchHit[]>('/api/search?q=verifytoken'))[0]).toMatchObject({ kind: 'symbol', title: 'verifyToken' });
+    expect((await s.get<SearchGroup[]>('/api/search?q=verifytoken'))[0]!.hits[0]).toMatchObject({ kind: 'symbol', title: 'verifyToken' });
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Explorer search#Parts of the project]]
+  // @lat: [[tests/tg-explorer#Content#Parts of the project]]
+  it('groups what it finds by part, with how many there are', async () => {
+    const s = await serve(makeProject(Object.fromEntries(Array.from({ length: 12 }, (_, n) => [`src/token${n}.ts`, ''])) ));
+    const groups = await s.get<SearchGroup[]>('/api/search?q=token');
+    expect(groups.map((g) => g.name)).toEqual(['Design docs', 'Requirements', 'Code', 'Tests']);
+    for (const g of groups) expect(g.hits.every((h) => h.part === g.name)).toBe(true);
+    const code = groups[2]!;
+    expect(code.found).toBeGreaterThan(12);
+    expect(code.hits).toHaveLength(10);
+    expect(groups[3]!.hits).toMatchObject([{ kind: 'test', title: 'lets a valid token in' }]);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Search by kind#Only one kind]]
+  // @lat: [[tests/tg-explorer#Content#Only one kind]]
+  it('looks only at the kinds that the word before a colon stands for', async () => {
+    const s = await serve(makeProject({ 'lat.md/plain.md': '# Plain\n\nA file without a type.\n' }));
+    const found = async (q: string): Promise<string[]> => (await s.get<SearchGroup[]>(`/api/search?q=${encodeURIComponent(q)}`)).flatMap((g) => g.hits.map((h) => `${kindWord(h)} ${h.title}`));
+    expect(await found('function:')).toEqual(['function logOut', 'function verifyToken']);
+    expect(await found('func: verify')).toEqual(['function verifyToken']);
+    const files = await found('file:');
+    expect(files).toEqual(expect.arrayContaining(['file auth.ts', 'file auth.test.ts', 'file auth.md']));
+    expect(files.every((f) => f.startsWith('file '))).toBe(true);
+    const symbols = await found('symbol:');
+    expect(symbols).toEqual(expect.arrayContaining(['function logOut', 'const LIMIT']));
+    expect(symbols.some((f) => f.startsWith('file '))).toBe(false);
+    const code = await found('code:');
+    expect(code).toEqual(expect.arrayContaining([...symbols, 'file auth.ts', 'file auth.test.ts']));
+    expect(code).not.toContain('file auth.md');
+    const design = await s.get<SearchGroup[]>('/api/search?q=design:');
+    expect(design.map((g) => g.name)).toEqual(['Design docs']);
+    expect(await found('design:')).toEqual(expect.arrayContaining(['decision Sessions', 'section Plain']));
+    // Short forms mean the kinds that are shown, and a word with no kind finds nothing.
+    expect(await found('d:')).toEqual(expect.arrayContaining(['decision Sessions']));
+    expect(await found('d:')).not.toContain('section Plain');
+    expect(await found('zz:')).toEqual([]);
+  });
+
+  // A kind named like one of the wider words.
+  // @lat: [[tests/tg-explorer#Content#Only one kind]]
+  it('takes a type of the project before a word that stands for several kinds', () => {
+    const hit = (kind: SearchHit['kind'], title: string, of: string | null): SearchHit => ({ kind, title, context: '', href: '', of, part: 'Design docs' });
+    const names = new NameSearch([hit('section', 'Own', 'Design'), hit('section', 'Other', 'Decision')]);
+    expect(names.find('design:').flatMap((g) => g.hits.map((h) => h.title))).toEqual(['Own']);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Link previews#Code described]]
+  // @lat: [[tests/tg-explorer#Content#Code described]]
+  it('says what a declaration is, from the comment above it', async () => {
+    const s = await serve(makeProject({ 'src/auth.ts': PROJECT['src/auth.ts']!.replace('export function logOut', '/** Ends the `session` at once. More. */\nexport function logOut') }));
+    const all = await s.get<Source>('/api/source?at=src/auth.ts&whole=1');
+    const line = all.lines.find((l) => l.html.includes('logOut'))!.line;
+    expect((await s.get<Source>(`/api/source?at=src/auth.ts:${line}`)).declares).toMatchObject({ kind: 'function', about: expect.stringContaining('Ends the `session` at once.') });
+    expect((await s.get<Source>('/api/source?at=src/auth.ts')).declares).toBeNull();
   });
 });
 
@@ -359,10 +416,13 @@ describe('text of the project', () => {
     const code = highlightLines('const a = "<script>alert(1)</script>"; // <img src=x>', 'a.ts').join('\n');
     const words = linkWords(renderMarkdown(bad, targets), [{ word: 'alert' }, { word: 'amp' }, { word: 'lt' }]);
     for (const html of [renderMarkdown(bad, targets), lines, code, words, highlightLines(bad, 'x.unknown').join('\n')]) {
-      expect(html).not.toMatch(/<(script|img|div|b)\b/i);
+      // The box and the button around a code block are the explorer's own.
+      expect(html.replaceAll('<div class="block">', '')).not.toMatch(/<(script|img|div|b)\b/i);
       expect(html).not.toMatch(/href="(javascript|data):/i);
       expect(html).toContain('&lt;script&gt;');
     }
+    expect(words).not.toMatch(/&<|#word:(amp|lt)/);
+    expect(linkWords('<p>R&amp;D or lt</p>', [{ word: 'D' }, { word: 'lt' }])).toBe('<p>R&amp;<a class="word" href="#word:D">D</a> or <a class="word" href="#word:lt">lt</a></p>');
     const s = await serve(makeProject({ 'openspec/specs/evil/spec.md': `# evil\n\n## Requirements\n\n### Requirement: Evil\nIt SHALL ${bad.split('\n')[0]}\n\n#### Scenario: <b>S</b>\n- **WHEN** <script>1</script>\n- **THEN** x\n` }));
     const r = await s.get<Requirement>('/api/requirement?id=openspec:evil%23Evil');
     expect(r.html).toContain('&lt;script&gt;');

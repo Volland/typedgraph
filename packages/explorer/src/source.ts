@@ -31,6 +31,7 @@ export function excerpt(v: FileView, line: number | null, whole: boolean): Sourc
     prose: v.prose,
     marked: whole ? v.places.flatMap((p) => p.lines) : line === null ? [] : [at],
     links: whole ? v.links : ((place ?? section)?.links ?? []),
+    declares: line === null ? null : place ? place.declares : (v.symbols[at] ?? null),
   };
 }
 

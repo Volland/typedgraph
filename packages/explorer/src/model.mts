@@ -16,9 +16,10 @@ import { closest, docsNotShown, excerpt, markdownAt, noMarkdown, noRequirement, 
 import { MARKER } from './folder.js';
 import { areasOf, limited, SHOW_ALL } from './show.js';
 import { linkWords, mentions, type Word } from './words.js';
-import type { Answer, Area, Capability, Change, Doc, DocFile, FileView, Index, IntentLink, MarkdownFile, Place, QuotePart, Requirement, RequirementItem, Scenario, SearchHit, SectionLink, Show, Source, Totals, WordUse } from './types.js';
+import type { Answer, Area, Capability, Change, Doc, Declared, DocFile, FileView, Index, IntentLink, MarkdownFile, Place, QuotePart, Requirement, RequirementItem, Scenario, SearchGroup, SearchHit, SearchPart, SectionLink, Show, Source, Totals, WordUse } from './types.js';
 
 const MAX_SOURCE_BYTES = 1_500_000;
+/** The opening line of a test or a suite, with its name. */
 const TEST_NAME = /^\s*(?:it|test|describe)(?:\.\w+)*\s*\(\s*(['"`])((?:\\.|(?!\1).)*)\1/;
 
 /** Annotations that belong together: on one declaration, or in one run of comment lines. */
@@ -61,6 +62,7 @@ export class Model {
   private readonly declared = new Map<string, Map<string, { kind: string; line: number }>>();
   private readonly elements: ReadonlySet<string>;
   private readonly servable: Set<string>;
+  private readonly areas: (file: string) => Area[];
   private readonly capabilities: Capability[];
   private readonly changes: Change[];
   private readonly resolved = new Map<string, LinkResult>();
@@ -78,7 +80,7 @@ export class Model {
     const copies = listed.flatMap((f) => (f.endsWith(`/${MARKER}`) ? [f.slice(0, -MARKER.length)] : []));
     const isSpec = (f: string): boolean => f.startsWith('openspec/');
     const known = { openspec: new Set(project.specPaths().filter(isSpec)), docs: new Set([...project.mdFiles(), ...project.specPaths().filter((f) => !isSpec(f))]) };
-    const areas = (f: string): Area[] => areasOf(f, known, () => project.text(f));
+    const areas = (this.areas = (f: string): Area[] => areasOf(f, known, () => project.text(f)));
     this.servable = new Set(listed.filter((f) => !copies.some((c) => f.startsWith(c)) && (!limited(show) || areas(f).every((a) => show[a] === 'full'))));
     const annotations = limited(show) ? linksShown(project.annotations().annotations, areas, show) : project.annotations().annotations;
     const docs = [...index.files].flatMap(([file, p]) => {
@@ -176,7 +178,7 @@ export class Model {
     const by = new Map<string, Capability>();
     const of = (name: string): Capability => {
       let c = by.get(name);
-      if (!c) by.set(name, (c = { name, totals: emptyTotals(this.show), items: [] }));
+      if (!c) by.set(name, (c = { name, purpose: this.purpose(name), totals: emptyTotals(this.show), items: [] }));
       return c;
     };
     const rows = [...this.rows.values()];
@@ -193,6 +195,15 @@ export class Model {
       }
     }
     return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** What a capability is for: the first paragraph below `## Purpose` in its spec, or in the change that adds it. */
+  private purpose(capability: string): string {
+    for (const file of new Set([...this.rows.values()].filter((r) => r.requirement.capability === capability).map((r) => r.requirement.file))) {
+      const text = /^##\s+Purpose\s*\n+((?:(?!#).+\n?)+)/im.exec((this.project.text(file) ?? '').replace(/\r\n/g, '\n'))?.[1];
+      if (text) return unlinked(text.trim().replace(/\s+/g, ' ')).replace(/\*\*/g, '');
+    }
+    return '';
   }
 
   private readChanges(): Change[] {
@@ -230,7 +241,12 @@ export class Model {
 
   private itemOf(r: RequirementTrace, change: string | null = r.requirement.change): RequirementItem {
     const { id, name } = r.requirement;
-    return { id, name, change, code: this.show.code === 'off' ? null : r.implemented, tested: this.show.test === 'off' ? null : r.verified };
+    const [code, test] = [this.show.code !== 'off', this.show.test !== 'off'];
+    return {
+      id, name, change, code: code ? r.implemented : null, tested: test ? r.verified : null,
+      places: code ? uniquePlaces(r.implementedBy.map((l) => this.place(l))).length : null,
+      scenarios: r.scenarios.length, testedScenarios: test ? r.scenarios.filter((s) => s.verifiedBy.length).length : null,
+    };
   }
 
   private docFiles(): DocFile[] {
@@ -326,7 +342,7 @@ export class Model {
       ok: {
         section: this.sectionLink(s),
         parents: this.parents(s).map((p) => ({ id: p.id, title: p.heading })),
-        html: this.render(text, this.targets(s.filePath)),
+        html: this.render(text, this.targets(s.filePath, (at) => docHref(s.id, at))),
         children: s.children.map((c) => this.sectionLink(c)),
         capabilities: first ? [...new Set(specEntries(index.files.get(s.filePath)?.frontmatter).map((e) => e.entry.replace(/^openspec:/, '')).filter((e) => this.capabilities.some((c) => c.name === e)))] : [],
         requirements: (this.explained.get(s.id) ?? []).map(({ id: rid, direct, through }) => {
@@ -374,7 +390,8 @@ export class Model {
     if (text.includes('\0')) return { missing: { error: `${file} is not a text file.` } };
     const raw = text.split(/\r?\n/);
     const runs = this.runs.get(file) ?? [];
-    const symbols = runs.some((r) => r.symbol) ? (scanFile(file, text)?.symbols ?? []) : [];
+    const symbols = scanFile(file, text)?.symbols ?? [];
+    const declared = (s: (typeof symbols)[number]): Declared => ({ kind: s.kind, about: commentAbove(raw, s.startLine) });
     const linksOf = (list: Run[]): Source['links'] => this.linkTargets(list.flatMap((r) => r.annotations).flatMap((a) => a.edges.map((e) => ({ type: edgeLabel(e.sign, e.type), target: e.target }))));
     const refs = this.project.index().files.get(file)?.refs ?? [];
     const markup = /\.(md|adoc)$/i.test(file);
@@ -383,12 +400,12 @@ export class Model {
         file,
         prose: /\.(md|adoc|txt)$/i.test(file),
         lines: this.lines(file, text),
-        places: runs.map((r) => ({
-          lines: r.lines,
-          end: symbols.find((s) => s.startLine > r.lines[r.lines.length - 1]! && (s.parent ? `${s.parent}#${s.name}` : s.name) === r.symbol)?.endLine ?? 0,
-          title: this.runPlace(r).title,
-          links: linksOf([r]),
-        })),
+        places: runs.map((r) => {
+          const below = symbols.find((s) => s.startLine > r.lines[r.lines.length - 1]! && (s.parent ? `${s.parent}#${s.name}` : s.name) === r.symbol);
+          const { title, test } = this.runPlace(r);
+          return { lines: r.lines, end: below?.endLine ?? 0, title, links: linksOf([r]), declares: below ? declared(below) : test ? { kind: 'test', about: '' } : null };
+        }),
+        symbols: Object.fromEntries(symbols.map((s) => [s.startLine, declared(s)])),
         sections: this.project.index().sections().filter((s) => s.filePath === file).sort((a, b) => a.startLine - b.startLine).map((s) => ({
           from: s.startLine,
           to: s.endLine,
@@ -486,7 +503,7 @@ export class Model {
     return this.project.text(file);
   }
 
-  search(query: string): SearchHit[] {
+  search(query: string): SearchGroup[] {
     this.searchCache ??= new NameSearch(this.names());
     return this.searchCache.find(query);
   }
@@ -500,20 +517,36 @@ export class Model {
     return this.words.map((w) => w.word);
   }
 
+  /** The part of the search results that a file's names stand in. */
+  private part(file: string): SearchPart {
+    const docs = `${this.project.latDirName}/`;
+    if (file.startsWith('openspec/')) return 'Requirements';
+    if (file.startsWith(docs)) return /^tests(\/|\.md$)/.test(file.slice(docs.length)) ? 'Tests' : 'Design docs';
+    const areas = this.areas(file);
+    return areas.includes('code') ? 'Code' : areas.includes('test') ? 'Tests' : areas.includes('docs') ? 'Design docs' : 'Requirements';
+  }
+
   /** Everything the search finds. */
   names(): SearchHit[] {
     const out: SearchHit[] = [];
     for (const { requirement: r } of this.rows.values()) {
       const context = r.change ? `${r.capability}, pending in ${r.change}` : r.capability;
       const href = requirementHref(r.id, r.change);
-      out.push({ kind: 'requirement', of: null, title: r.name, context, href });
-      for (const s of r.scenarios) out.push({ kind: 'scenario', of: null, title: s.name, context: `${r.capability}, ${r.name}`, href: requirementHref(s.id, r.change) });
+      out.push({ part: 'Requirements', kind: 'requirement', of: null, title: r.name, context, href });
+      for (const s of r.scenarios) out.push({ part: 'Requirements', kind: 'scenario', of: null, title: s.name, context: `${r.capability}, ${r.name}`, href: requirementHref(s.id, r.change) });
     }
-    if (this.docsShown) for (const s of this.project.index().sections()) out.push({ kind: 'section', of: this.typesOf(s)[0] ?? null, title: s.heading, context: s.filePath, href: docHref(s.id) });
-    for (const f of this.servable) out.push({ kind: 'file', of: null, title: basename(f), context: f, href: sourceHref(f) });
+    if (this.docsShown) for (const s of this.project.index().sections()) out.push({ part: this.part(s.filePath), kind: 'section', of: this.typesOf(s)[0] ?? null, title: s.heading, context: s.filePath, href: docHref(s.id) });
+    for (const f of this.servable) out.push({ part: this.part(f), kind: 'file', of: null, title: basename(f), context: f, href: sourceHref(f) });
     for (const { path, text } of this.project.codeSources()) {
       if (!this.servable.has(path)) continue;
-      for (const s of scanFile(path, text)?.symbols ?? []) out.push({ kind: 'symbol', of: s.kind, title: s.parent ? `${s.parent}#${s.name}` : s.name, context: `${path}:${s.startLine}`, href: sourceHref(path, s.startLine) });
+      const part = this.part(path);
+      for (const s of scanFile(path, text)?.symbols ?? []) out.push({ part, kind: 'symbol', of: s.kind, title: s.parent ? `${s.parent}#${s.name}` : s.name, context: `${path}:${s.startLine}`, href: sourceHref(path, s.startLine) });
+      if (this.areas(path).includes('test')) {
+        for (const [i, line] of text.split(/\r?\n/).entries()) {
+          const name = /^\s*describe\b/.test(line) ? undefined : TEST_NAME.exec(line)?.[2];
+          if (name) out.push({ part: 'Tests', kind: 'test', of: null, title: name, context: `${path}:${i + 1}`, href: sourceHref(path, i + 1) });
+        }
+      }
     }
     return out;
   }
@@ -549,10 +582,12 @@ export class Model {
     return linkWords(renderMarkdown(text, targets), this.words);
   }
 
-  private targets(from: string): LinkTargets {
+  /** `element` gives the address of an element in the text, when it has one of its own. */
+  private targets(from: string, element?: LinkTargets['element']): LinkTargets {
     const index = this.project.index();
     return {
       elements: this.elements,
+      element,
       wiki: (target) => {
         if (isSpecTarget(target)) {
           const r = this.specs.resolve(target);
@@ -604,6 +639,19 @@ function blockEnd(lines: string[], from: number): number {
     if (l.trim()) end = i + 1;
   }
   return end;
+}
+
+/** The first paragraph of the comment that ends above a line, without its marks and the links of `tg` and `lat`. */
+function commentAbove(lines: string[], line: number): string {
+  const out: string[] = [];
+  for (let i = line - 2; i >= 0 && /^\s*(\/\/|\/?\*|#(?!\[|!|include|define))/.test(lines[i]!); i--) {
+    const text = lines[i]!.replace(/^\s*(\/{2,}[/!]?|\/?\*+\/?|#+)\s?/, '').replace(/\s*\*\/\s*$/, '').trim();
+    if (!/^@(tg|lat)\b/.test(text)) out.unshift(text);
+    if (/^\s*\/\*/.test(lines[i]!)) break;
+  }
+  const start = out.findIndex(Boolean);
+  const end = out.findIndex((l, i) => i > start && (!l || l.startsWith('@')));
+  return start < 0 || out[start]!.startsWith('@') ? '' : out.slice(start, end < 0 ? undefined : end).join(' ');
 }
 
 const sameName = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').toLowerCase() === b.replace(/\s+/g, ' ').toLowerCase();
@@ -667,8 +715,10 @@ function steps(text: string, render: (text: string) => string): Scenario['steps'
   return out.length ? out.map((s) => ({ word: s.word, html: render(s.text) })) : null;
 }
 
+/** Text with its links by their name. */
+const unlinked = (s: string): string => s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, t: string, alias?: string) => alias ?? t.split('#').pop()!);
 /** A summary as plain text: links by their name, no markup. */
-const plain = (s: string): string => s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, t: string, alias?: string) => alias ?? t.split('#').pop()!).replace(/[`*]/g, '');
+const plain = (s: string): string => unlinked(s).replace(/[`*]/g, '');
 
 function isFile(p: string): boolean {
   try {

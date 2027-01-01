@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContextOptions, type Locator, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildWeb } from '../build.mjs';
 import { buildSite, writeSite } from '../src/build.mjs';
@@ -144,20 +144,127 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     expect(await row.locator('.tip').textContent()).toBe('2 requirements have gaps');
   });
 
+  // @tg: verifies:: [[openspec:explorer#Requirement list#Meaning of a filter]]
+  // @lat: [[tests/tg-explorer#Pages#Meaning of a filter]]
+  it('says what each filter of the list does', async () => {
+    const page = await openPage(`${base}/requirements`);
+    const filters = page.getByRole('group', { name: 'Filter' });
+    const tip = filters.getByRole('tooltip');
+    expect(await tip.count()).toBe(0);
+    for (const [name, text] of [['All', /all requirements except the pending/], ['Gaps', /no code linked, or with a scenario that has no test/], ['Pending', /a pending change adds/]] as const) {
+      await filters.getByRole('button', { name }).hover();
+      await tip.filter({ hasText: text }).waitFor();
+    }
+    await page.mouse.move(900, 500);
+    await tip.waitFor({ state: 'hidden' });
+    await page.keyboard.press('Tab');
+    await filters.getByRole('button', { name: 'Gaps' }).focus();
+    expect(await tip.innerText()).toMatch(/^Shows only requirements with no code/);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Design doc pages#Text around a link]]
   // @lat: [[tests/tg-explorer#Pages#Quote beside a link]]
-  it('shows the text around a link after resting on its row', async () => {
+  it('shows the text around a link of a section that links here', async () => {
     const page = await openPage(`${base}/docs?id=lat.md/auth%23Auth%23Audit`);
-    const row = page.locator('.entry').filter({ hasText: 'Motivated by this section' });
-    const quote = row.getByRole('tooltip');
-    expect(await quote.isVisible()).toBe(false);
-    await row.locator('.how').hover();
+    const link = page.locator('.entry').filter({ hasText: 'Motivated by this section' }).getByRole('link');
+    const quote = page.getByRole('tooltip');
+    await link.hover();
+    expect(await quote.count()).toBe(0);
     await quote.waitFor();
     expect(await quote.innerText()).toMatch(/^A session is a token with an end, .* … Motivated by Audit/);
     expect(await quote.locator('mark').innerText()).toBe('Audit');
     await page.mouse.move(5, 400);
     await quote.waitFor({ state: 'hidden' });
-    await row.getByRole('link').focus();
-    expect(await quote.isVisible()).toBe(true);
+    await page.keyboard.press('Tab');
+    await link.focus();
+    await quote.waitFor();
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Link previews#Resting on a link]]
+  // @lat: [[tests/tg-explorer#Pages#Resting on a link]]
+  it('shows what a link leads to, beside it', async () => {
+    const page = await openPage((await site(makeProject(), [{ word: 'token', section: 'auth#Sessions' }])) + CHECK);
+    const main = page.getByRole('main');
+    const pop = page.getByRole('tooltip').and(page.locator('#link-pop'));
+    const shows = async (link: Locator, text: RegExp): Promise<void> => {
+      await link.hover();
+      await pop.filter({ hasText: text }).waitFor();
+      expect(await link.getAttribute('aria-describedby')).toBe('link-pop');
+      const [a, b] = [(await link.boundingBox())!, (await pop.boundingBox())!];
+      expect(a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height).toBe(false);
+      expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= 1400 && b.y + b.height <= 900).toBe(true);
+    };
+    await shows(main.locator('.statement').getByRole('link', { name: 'Sessions', exact: true }), /^\s*Decision in lat\.md\/auth\.md\s*A session is a token/);
+    await shows(main.locator('.statement a.word').first(), /A word this project uses\s*A session is a token[\s\S]*Used in \d requirements/);
+    await shows(main.locator('.crumb a, .crumbs a').first(), /Capability\s*Sign-in\.\s*0 of 2 requirements are complete/);
+    await shows(page.getByRole('navigation', { name: 'Requirements' }).getByRole('link', { name: /Log out/ }), /Requirement in auth\s*The system SHALL end the session\.\s*No code linked, its scenario has no test/);
+    // The pointer can go to the preview, and Esc closes it.
+    await pop.hover();
+    await page.waitForTimeout(400);
+    expect(await pop.count()).toBe(1);
+    await page.keyboard.press('Escape');
+    expect(await pop.count()).toBe(0);
+    await page.getByRole('link', { name: 'Overview' }).hover();
+    await page.waitForTimeout(700);
+    expect(await pop.count()).toBe(0);
+    const overview = await openPage(base);
+    await overview.getByRole('link', { name: 'add-x' }).hover();
+    await overview.locator('#link-pop').filter({ hasText: /Pending change\s*Adds Remember me\. Changes Check token\.\s*2 requirements/ }).waitFor();
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Requirement page#Only untested scenarios]]
+  // @lat: [[tests/tg-explorer#Pages#Only untested scenarios]]
+  it('shows only the scenarios with or without a test', async () => {
+    const page = await openPage(base + LOG_OUT.replace('Log+out', 'Check+token'));
+    const names = (): Promise<string[]> => page.locator('.scenario h3').allInnerTexts();
+    const all = await names();
+    const untested = page.getByRole('button', { name: /^Untested\s*\d/ });
+    await untested.click();
+    expect(await names()).toEqual(all.filter((n) => n !== 'Valid token'));
+    await page.getByRole('button', { name: /^Tested\s*1/ }).click();
+    expect(await names()).toEqual(['Valid token']);
+    await page.getByRole('button', { name: 'Clear filter' }).click();
+    expect(await names()).toEqual(all);
+    const none = await openPage(base + LOG_OUT);
+    await none.getByRole('button', { name: /^Tested\s*0/ }).click();
+    await none.getByText('No scenario has a test yet.').waitFor();
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Overview page#Part of the bar]]
+  // @lat: [[tests/tg-explorer#Pages#Part of the bar]]
+  it('lists the requirements behind a part of the bar', async () => {
+    const page = await openPage(base);
+    const main = page.getByRole('main');
+    const top = async (): Promise<number> => (await main.getByRole('heading', { name: 'Pending changes' }).boundingBox())!.y;
+    const before = await top();
+    const lacking = main.getByRole('button', { name: '1 lacking both' });
+    await lacking.hover();
+    await main.getByRole('heading', { name: 'Requirements lacking both' }).waitFor();
+    expect(await top()).toBe(before);
+    await page.mouse.move(700, 880);
+    await main.getByRole('heading', { name: 'Capabilities with the most gaps' }).waitFor();
+    await lacking.click();
+    await page.mouse.move(700, 880);
+    await page.waitForTimeout(200);
+    expect(await lacking.getAttribute('aria-pressed')).toBe('true');
+    expect(await main.locator('tbody tr').allInnerTexts()).toEqual([expect.stringMatching(/Log out\s+auth\s+None\s+0 of 1/)]);
+    expect(await top()).toBe(before);
+    await main.getByRole('button', { name: 'Clear filter' }).click();
+    await main.getByRole('heading', { name: 'Capabilities with the most gaps' }).waitFor();
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Copy text#Copied from the page]]
+  // @lat: [[tests/tg-explorer#Pages#Copied from the page]]
+  it('copies a code block and a path', async () => {
+    const root = makeProject({ 'lat.md/how.md': '# How\n\nRun this.\n\n```bash\nnpx tg check\nnpx tg trace\n```\n' });
+    const page = await openPage(`${await site(root)}/docs?id=lat.md/how%23How`, { permissions: ['clipboard-read', 'clipboard-write'] });
+    const clipboard = (): Promise<string> => page.evaluate(() => navigator.clipboard.readText());
+    await page.locator('.block button').click();
+    await page.locator('.block').getByText('Copied').waitFor({ state: 'attached' });
+    expect((await clipboard()).trim()).toBe('npx tg check\nnpx tg trace');
+    await page.goto(new URL(`${CHECK}&src=src/auth.ts:3`, page.url()).href);
+    await page.locator('aside .path button').click();
+    await expect.poll(clipboard).toMatch(/^src\/auth\.ts/);
   });
 
   // @tg: verifies:: [[openspec:explorer#Source view#Code beside the requirement]]
@@ -272,6 +379,26 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await page.waitForFunction((t) => document.querySelector('main h1')?.textContent === t || document.querySelector('.target h3 a')?.textContent === t, title);
   });
 
+  // @tg: verifies:: [[openspec:explorer#Explorer search#Search cleared]]
+  // @lat: [[tests/tg-explorer#Pages#Search cleared]]
+  it('shows the hits in parts and empties the field', async () => {
+    const page = await openPage(`${base}/docs`);
+    await page.keyboard.press('/');
+    await page.keyboard.type('token');
+    const list = page.getByRole('listbox');
+    await list.getByRole('group', { name: /^Tests 1 found/ }).waitFor();
+    // Past the last hit of a part, the first of the next one.
+    const first = await list.getByRole('group').first().getByRole('option').count();
+    for (let n = 0; n < first; n++) await page.keyboard.press('ArrowDown');
+    expect(await list.getByRole('group').nth(1).getByRole('option').first().getAttribute('aria-selected')).toBe('true');
+    await page.getByRole('button', { name: 'Clear search' }).click();
+    const field = page.getByRole('combobox');
+    expect(await field.inputValue()).toBe('');
+    expect(await field.evaluate((e) => e === document.activeElement)).toBe(true);
+    await page.keyboard.type('zzz');
+    await page.getByText('No names match.').waitFor();
+  });
+
   // @tg: verifies:: [[openspec:explorer#Live files#Annotation added]]
   // @lat: [[tests/tg-explorer#Pages#Annotation added]]
   it('shows a new link without a reload and keeps the scroll position', async () => {
@@ -300,6 +427,9 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     write(root, 'src/auth.ts', `${PROJECT['src/auth.ts']}\n// more\n`);
     await status.getByText('Updating…').waitFor({ timeout: 8000 });
     await status.getByText('Up to date with the files').waitFor();
+    await status.hover();
+    await status.getByRole('tooltip').waitFor();
+    expect(await status.getByRole('tooltip').innerText()).toMatch(/Changes show up by themselves[\s\S]*Last change loaded just now, at \d/);
   });
 
   // @tg: verifies:: [[openspec:explorer#Addressable pages#Shared address]]
@@ -357,7 +487,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       await heading(page, 'Log out');
       expect(await list.isVisible()).toBe(false);
       await page.getByRole('link', { name: 'Overview' }).click();
-      await page.getByRole('heading', { name: /requirements linked to code and tests/ }).waitFor();
+      await page.getByRole('heading', { name: /requirements (is|are) linked to code and tests/ }).waitFor();
       await fits();
     }
   });
@@ -386,6 +516,8 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       // A link in rendered text, a word and a card.
       const main = page.getByRole('main');
       expect(await main.getByRole('link', { name: 'Sessions', exact: true }).first().getAttribute('href')).toBe('/repo/docs/?id=lat.md/auth%23Auth%23Sessions');
+      await main.locator('a.word').first().hover();
+      await page.locator('#link-pop').filter({ hasText: 'A word this project uses' }).waitFor();
       await main.locator('a.word').first().click();
       await page.getByRole('complementary').getByRole('heading', { name: 'token' }).waitFor();
       await main.getByRole('link', { name: /lets a valid token in/ }).click();
@@ -431,7 +563,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await off.getByRole('heading', { level: 1, name: /^3 requirements$/ }).waitFor();
 
     const code = await openPage(await site(makeProject(), [], '', { code: 'full', test: 'off', docs: 'full' }));
-    await heading(code, '2 of 3 requirements linked to code');
+    await heading(code, '2 of 3 requirements are linked to code');
     expect(await code.getByRole('main').innerText()).not.toMatch(/scenario|test/i);
   });
 
