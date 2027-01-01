@@ -1,9 +1,9 @@
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { formatAnchor, isSessionTarget, isSpecTarget, lookupSymbol, MIN_ID_PREFIX, parseMarker, resolveAnchor, type Graph, type GraphEdge } from '@typedgraph/core';
+import { formatAnchor, isSessionTarget, lookupSymbol, MIN_ID_PREFIX, parseMarker, resolveAnchor, type Graph, type GraphEdge } from '@typedgraph/core';
 import { z } from 'zod';
 import { computeImpact, ImpactInputError } from './impact.mjs';
-import { annotationSymbol, inFolder, intentGraph, isCode, locOf, parseTarget, resolveAnnotationTarget, type Target } from './intent.mjs';
+import { annotationSymbol, inFolder, intentGraph, intentOfTarget, isCode, locOf, parseTarget, resolveAnnotationTarget, type Target } from './intent.mjs';
 import type { Project } from './project.mjs';
 import type { RoleLens } from './roles.mjs';
 import { anchorSessions, MANIFEST, readManifest, sessionsSettings } from './sessions-cache.mjs';
@@ -86,14 +86,8 @@ function startsOf(project: Project, graph: Graph, targets: Target[], since: stri
       throw e;
     }
   }
-  for (const { given, text: t, file, fragment: symbol, folder } of targets) {
-    if (isSpecTarget(t)) {
-      const id = resolveAnnotationTarget(project, t);
-      if (!graph.node(id)) throw new ContextInputError(`unknown target "${t}"`);
-      refuseHidden(id, t);
-      start.intents.push(id);
-      continue;
-    }
+  for (const target of targets) {
+    const { given, file, fragment: symbol, folder } = target;
     if (file !== null && folder) {
       // A folder means every annotated file under it.
       for (const f of [...new Set(anns.filter((a) => inFolder(file, a.file)).map((a) => a.file))].sort()) addCode(f, null, true);
@@ -106,19 +100,10 @@ function startsOf(project: Project, graph: Graph, targets: Target[], since: stri
       addCode(file, symbol, symbol === null);
       continue;
     }
-    // A lat.md section by id or short id.
-    const res = project.index().resolve(t);
-    const sec = res.kind === 'section' ? res.id : '';
-    if (sec && graph.node(sec)) {
-      refuseHidden(sec, given);
-      start.intents.push(sec);
-      continue;
-    }
-    // A section of a note stands for the note, which is one node.
-    const note = res.kind === 'section' ? res.section.filePath : '';
-    if (note && graph.node(note)) {
-      refuseHidden(note, given);
-      start.intents.push(note);
+    const id = intentOfTarget(project, graph, target);
+    if (id !== null) {
+      refuseHidden(id, given);
+      start.intents.push(id);
       continue;
     }
     throw new ContextInputError(`unknown target "${given}"`);

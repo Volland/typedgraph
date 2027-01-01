@@ -7,7 +7,7 @@ Gives agents and people the intent that binds a piece of code (requirements, dec
 ## Requirements
 
 ### Requirement: Context command
-The system SHALL provide `tg context <target ...> [--since <ref>] [--budget <tokens>] [--format md|json]`, where a target is a file, `path#symbol`, a lat.md section or a spec requirement, and `--since` takes the changed symbols of a diff. It SHALL NOT modify any file and SHALL exit 0 on success and 2 on an unknown target.
+The system SHALL provide `tg context <target ...> [--since <ref>] [--budget <tokens>] [--format md|json]`, where a target is a file, `path#symbol`, a lat.md section (by id, short id or `lat.md/file.md#Heading`) or a spec requirement, and `--since` takes the changed symbols of a diff. It SHALL NOT modify any file and SHALL exit 0 on success and 2 on an unknown target.
 
 #### Scenario: Context of a symbol
 - **WHEN** `tg context src/auth/token.ts#refresh` runs and `refresh` implements `openspec:auth#Token expiry`

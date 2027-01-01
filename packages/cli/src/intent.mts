@@ -60,6 +60,23 @@ export function parseTarget(project: Project, given: string, cwd?: string): Targ
   return { given, text: file === null ? given : hash === -1 ? file : `${file}#${fragment}`, file, fragment, folder: folder && file !== null };
 }
 
+/**
+ * The graph node a target names in docs: a spec requirement or scenario, or a lat.md section by id, short id or
+ * `lat.md/file.md#Heading`. A section of a note stands for the note, which is one node. Null when it names none.
+ */
+export function intentOfTarget(project: Project, graph: Graph, target: Target): string | null {
+  if (isSpecTarget(target.text)) {
+    const id = resolveAnnotationTarget(project, target.text);
+    return graph.node(id) ? id : null;
+  }
+  const index = project.index();
+  let r = index.resolve(target.text);
+  // Section ids leave the extension out.
+  if (r.kind !== 'section' && target.file?.endsWith('.md')) r = index.resolve(`${target.file.slice(0, -'.md'.length)}${target.fragment === null ? '' : `#${target.fragment}`}`);
+  if (r.kind !== 'section') return null;
+  return [r.id, r.section.filePath].find((id) => graph.node(id)) ?? null;
+}
+
 /** Whether a project file lies in a target folder, `.` being the whole project. */
 export const inFolder = (folder: string, file: string): boolean => folder === '.' || file.startsWith(`${folder}/`);
 

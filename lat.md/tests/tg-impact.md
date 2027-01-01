@@ -29,6 +29,10 @@ A named method lists the requirement it implements, the scenario with its test, 
 
 Editing a lat.md section's paragraph lists the two functions that implement that section.
 
+### Named section or requirement
+
+A section named by short id, full id or `lat.md/auth.md#Tokens`, and a requirement or scenario by its spec id, lists the code and tests pointing at it; an unknown heading or id exits 2.
+
 ## Changed symbols from a diff
 
 A change inside a method names the method, an import change names the file, a deleted function is reported as removed with its old annotations, and a branch diff ignores commits made on `main` after the branch point.

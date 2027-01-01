@@ -162,6 +162,12 @@ describe('tg context', () => {
       expect(c.items[0]).toMatchObject({ id: 'openspec:auth#Logout', kind: 'requirement', path: 'implements' });
     });
 
+    it('finds a section named by its file path', async () => {
+      const dir = await project();
+      const byId = await contextJson(dir, 'decisions#Stateless gateway');
+      for (const t of ['lat.md/decisions.md#Stateless gateway', './lat.md/decisions.md#Stateless gateway']) expect((await contextJson(dir, t)).items).toEqual(byId.items);
+    });
+
     // @tg: verifies:: [[openspec:tg-context#Context command#Unknown target]]
     it('rejects an unknown target', async () => {
       const r = await tg(await project(), 'context', 'no/such/file.ts');
