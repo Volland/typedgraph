@@ -16,7 +16,7 @@ The review flags dynamic code in `main.js`, so the plugin's esbuild config rewri
 
 Obsidian's installer reads `manifest.json` from `main` and downloads the assets of the release tagged with that version, so a version bump on `main` without its release makes every install fail with "Failed to install plugin". Push the release commit and its tag together (`git push --atomic origin main <version>`). `scripts/check-plugin-install.mjs` (`npm run check:install`) repeats the installer's downloads; it runs as the last release step and in `.github/workflows/install-check.yml` every six hours and after CI on `main`. Specs are in [[tests/plugin-install]].
 
-`CONTRIBUTING.md` lists the release steps in order, including the manual ones: `npm publish -w @typedgraph/cli` with 2FA, then `npm run action:release`.
+`CONTRIBUTING.md` lists the release steps in order, including the manual ones: `npm publish -w @typedgraph/cli` with 2FA, then `npm run release:action`.
 
 Each release adds a section to the root `CHANGELOG.md` (plugin, CLI, core and sidecar) in the release commit; the VS Code extension keeps `packages/vscode/CHANGELOG.md`. The release workflow uses that section as the GitHub release body, extracted by `scripts/release-notes.mjs`, and appends GitHub's generated pull request list; a tag without a section still gets its release, with a warning, because a tag without a release breaks every Obsidian install.
 
@@ -50,7 +50,7 @@ In a shallow checkout the action fetches the whole history, because `tg drift` d
 
 ### Pinned CLI, moved tag
 
-The `version` input defaults to the CLI released with the action; `scripts/version-bump.mjs` moves it with every release. `npm run action:release` moves the `v1` tag only once that version is on npm, since `@v1` workflows run it through `npx`.
+The `version` input defaults to the CLI released with the action; `scripts/version-bump.mjs` moves it with every release. `npm run release:action` moves the `v1` tag only once that version is on npm, since `@v1` workflows run it through `npx`.
 
 This repository runs the action on its own pull requests from `.github/workflows/typed-graph.yml`, with the CLI built from the pull request (`cli:`). `tg init --integrations github-action` writes the same workflow for a project, and `tg upgrade` moves only its pinned version (`workflowText` in `packages/cli/src/integrations.mts`).
 

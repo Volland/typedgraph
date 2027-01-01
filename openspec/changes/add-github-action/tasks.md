@@ -10,7 +10,7 @@
 
 ## 2. Repository and CLI
 
-- [x] 2.1 `.github/workflows/typed-graph.yml` for this repository; `scripts/version-bump.mjs` bumps the pinned version and `npm run action:release` moves `v1` once the CLI is on npm (not `release.yml`: npm publish is manual)
+- [x] 2.1 `.github/workflows/typed-graph.yml` for this repository; `scripts/version-bump.mjs` bumps the pinned version and `npm run release:action` moves `v1` once the CLI is on npm (not `release.yml`: npm publish is manual)
 - [x] 2.2 Integration `github-action` in `src/integrations.mts` with the workflow template, written by `tg init` and refreshed by `tg upgrade`; `@tg: implements:: [[openspec:tg-action#Dogfood and setup]]`
 
 ## 3. Tests

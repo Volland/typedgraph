@@ -75,7 +75,7 @@ Maintainers only. Versions have no `v` prefix.
    npm view @typedgraph/cli version        # should print 0.37.0
    ```
    Always pass `-w @typedgraph/cli`: the root package is private, so a bare `npm publish` fails.
-6. **Move the action's `v1` tag** with `npm run action:release`. It refuses until the version is on npm, because `@v1` workflows install the CLI through `npx`.
+6. **Move the action's `v1` tag** with `npm run release:action`. It refuses until the version is on npm, because `@v1` workflows install the CLI through `npx`.
 7. **VS Code extension**, when it changed: `VSCE_PAT=… OVSX_PAT=… npm run release:vscode`.
 
 ## License

@@ -19,7 +19,7 @@
     "build:site:articles": "node site/build-articles.mjs",
     "verify": "npm run -s typecheck && vitest run --reporter=dot && lat check",
     "version:bump": "node scripts/version-bump.mjs",
-    "action:release": "node scripts/move-action-tag.mjs",
+    "release:action": "node scripts/move-action-tag.mjs",
     "example:install": "node scripts/install-example.mjs",
     "build:vscode": "npm run build -w typegraph-vscode",
     "package:vscode": "npm run package -w typegraph-vscode",
