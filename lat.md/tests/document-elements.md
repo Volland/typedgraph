@@ -128,6 +128,12 @@ How the commands show and check documents.
 
 `@tg:` comments that name `adr:3#^mysql` and `decisions#^redis` pass `tg check` and end at element nodes in `tg cypher`; a misspelled id fails the check.
 
+### Element ids looked up
+
+`tg locate` and `section` take an element's id to the section holding it, `refs` lists what links to the element and `expand` gives its lines.
+
+Links to the element also count as references of that section, and an id that no element has matches nothing.
+
 ### Ontology check reports documents
 
 `tg ontology check` lists an attribute value outside the declared ones and a section missing a required element, and exits 1.
