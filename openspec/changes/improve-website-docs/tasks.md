@@ -32,14 +32,19 @@
 
 - [x] 7.1 Floating "On this page" button with the list of sections; `@tg: implements:: [[openspec:website#Page contents on phones]]`
 
-## 8. Missing addresses
+## 8. Code blocks
 
-- [x] 8.1 Add `404.html`, a page that fills the screen with the colors of the logo, with the search and the website as a small graph; `@tg: implements:: [[openspec:website#Page for missing addresses]]`
+- [x] 8.1 Syntax highlighting, and file names on top of the blocks in the documentation; `@tg: implements:: [[openspec:website#Readable code blocks]]`
+- [x] 8.2 A button that copies the code of a block; `@tg: implements:: [[openspec:website#Readable code blocks]]`
 
-## 9. Tests and records
+## 9. Missing addresses
+
+- [x] 9.1 Add `404.html`, a page that fills the screen with the colors of the logo, with the search and the website as a small graph; `@tg: implements:: [[openspec:website#Page for missing addresses]]`
+
+## 10. Tests and records
 
 Written along with each step above.
 
-- [ ] 9.1 A test for every scenario in `site/test/`, each with `@tg: verifies::` and an `@lat:` reference to a section in `lat.md/tests/website.md`
-- [ ] 9.2 Record the decisions and the constraints of the design in `lat.md/` as typed sections, and update [[publishing#Website]] with `website` in its `openspec:` frontmatter
-- [ ] 9.3 Run `tg check`, `lat check`, `tg ontology check` and `tg trace website --gaps`, and close every gap
+- [x] 10.1 A test for every scenario in `site/test/`, each with `@tg: verifies::` and an `@lat:` reference to a section in `lat.md/tests/website.md`
+- [x] 10.2 Record the decisions and the constraints of the design in `lat.md/` as typed sections, and update [[publishing#Website]] with `website` in its `openspec:` frontmatter
+- [x] 10.3 Run `tg check`, `lat check`, `tg ontology check` and `tg trace website --gaps`, and close every gap

@@ -44,7 +44,7 @@ Other read Cypher (`UNWIND`, `CASE`, `UNION`, `=~`) runs on LadybugDB **untransl
 - Each edge type is its own relationship table.
 - Properties are typed columns named `p_<name>_<kind>`. The kind is `s` (text), `n` (number), `b` (boolean), `ls` or `ln` (lists) or `j` (anything else).
 
-````
+````markdown title="Queries/Core contributors.md"
 ```graph-query
 backend: ladybug
 view: table
@@ -60,7 +60,7 @@ RETURN p.title AS person, proj.title AS project,
 
 Notes are chunked by heading with title, type and frontmatter as context; each edge becomes a sentence like *Alice (Person) knows Bob (Person) - met at NeurIPS*. Embeddings come from local Ollama by default.
 
-```
+```http
 POST /search
 {"query": "machine learning", "target": "nodes", "k": 5, "types": ["Person"],
  "then": "MATCH (p)-[:works_at]->(c) WHERE id(p) IN $hits RETURN c.title"}
@@ -68,7 +68,7 @@ POST /search
 
 ## GraphRAG {#graphrag}
 
-```
+```http
 POST /retrieve
 {"question": "Who works with Alice on search?", "k": 5, "depth": 1}
 ```

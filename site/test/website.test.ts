@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { parse } from 'yaml';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { type Hit, search, type Section } from '../src/docs-search';
 import formerAnchors from '../src/former-docs-anchors.json';
 import formerPages from './former-pages.json';
@@ -280,5 +280,61 @@ describe('page contents on phones', () => {
     expect(window.getComputedStyle(document.querySelector('.docs-contents') as never).display).toBe('none');
     expect(window.getComputedStyle(document.querySelector('.docs-nav') as never).display).toBe('flex');
     expect(readPage('docs/settings.html')).not.toContain('docs-contents');
+  });
+});
+
+describe('code blocks', () => {
+  const blocks = () => {
+    const { document } = openPage('docs/edges.html');
+    return [...document.querySelectorAll('main figure.code-file')];
+  };
+
+  // @tg: verifies:: [[openspec:website#Readable code blocks#Edge lines in color]]
+  // @lat: [[tests/website#Edge lines in color]]
+  it('colors the parts of an edge line and leaves its text alone', () => {
+    const code = blocks()[0]!.querySelector('code')!;
+    expect(code.textContent!.split('\n').slice(1, 3)).toEqual(['knows:: [[Carol]] {since: 2018, label: "met at conf"}', '-distrusts:: [[Eve]]']);
+    const color = (text: string) => [...code.querySelectorAll('.line > span')].find((span) => span.textContent!.trim() === text)?.getAttribute('style');
+    expect(['knows', '-distrusts', 'Carol', 'since', '2018', '"met at conf"'].map(color)).toEqual(['accent', 'code-negative', 'code-link', 'code-name', 'code-number', 'code-string'].map((name) => `color:var(--${name})`));
+    const css = readPage('assets/style.css');
+    // Once for light and twice for dark: by system setting and by the page's switch.
+    for (const name of ['code-negative', 'code-link', 'code-name', 'code-number', 'code-string']) expect(css.match(new RegExp(`--${name}: #`, 'g')), name).toHaveLength(3);
+  });
+
+  // @tg: verifies:: [[openspec:website#Readable code blocks#Copy a code block]]
+  // @lat: [[tests/website#Copy a code block]]
+  it('copies the code of a block, and of a terminal session only the commands', async () => {
+    const copy = async (page: string, start: string) => {
+      const { window, document } = openPage(page);
+      const before = document.querySelectorAll('.copy-code').length;
+      let copied = '';
+      window.matchMedia = (() => ({ matches: false })) as never;
+      Object.defineProperty(window.navigator, 'clipboard', { value: { writeText: async (text: string) => void (copied = text) } });
+      window.eval(readPage('assets/site.js'));
+      const highlighted = [...document.querySelectorAll('pre[data-language]')];
+      expect([before, document.querySelectorAll('.copy-code').length]).toEqual([0, highlighted.length]);
+      const button = highlighted.find((pre) => pre.textContent!.startsWith(start))!.parentElement!.querySelector<HTMLButtonElement>('.copy-code')!;
+      expect(button.getAttribute('aria-label')).toBe('Copy code');
+      button.click();
+      await vi.waitFor(() => expect(button.getAttribute('aria-label')).toBe('Copied'));
+      return copied;
+    };
+    const edges = blocks()[0]!.querySelector('pre')!.textContent!;
+    expect(await copy('docs/edges.html', edges.slice(0, 10))).toBe(edges);
+    expect(await copy('docs/writes.html', '$ tg dashboard')).toMatch(/^tg dashboard tg\.md\/why\.excalidraw\.md \\\n +--query "MATCH .* r, b"$/);
+
+    const { window, document } = openPage('docs/edges.html');
+    window.matchMedia = (() => ({ matches: false })) as never;
+    window.eval(readPage('assets/site.js'));
+    expect(document.querySelectorAll('.copy-code, .code-block')).toHaveLength(0);
+  });
+
+  // @tg: verifies:: [[openspec:website#Readable code blocks#File name on top]]
+  // @lat: [[tests/website#File name on top]]
+  it('shows the file name above the code, and none above commands', () => {
+    expect(blocks().map((block) => block.querySelector('figcaption')!.textContent)).toEqual(['People/Alice.md', 'People/Alice.md', 'People/Bob.md']);
+    expect(blocks().every((block) => block.firstElementChild!.tagName === 'FIGCAPTION')).toBe(true);
+    const { document } = openPage('docs/sidecar.html');
+    expect([...document.querySelectorAll('main pre[data-language="bash"]')].some((pre) => pre.closest('figure'))).toBe(false);
   });
 });

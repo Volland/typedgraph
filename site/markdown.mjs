@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { satteri } from '@astrojs/markdown-satteri';
 import { parse } from 'yaml';
+import { shikiConfig } from './highlight.mjs';
 
 const ARTICLES = new URL('../articles/', import.meta.url);
 
@@ -69,7 +70,8 @@ const emptyTableHeads = {
 
 // @tg: implements:: [[openspec:website#Text pages written in Markdown]] {confidence: partial, note: "rendering; the layout and the routes are in site/src"}
 export const markdown = {
-  syntaxHighlight: false,
+  syntaxHighlight: 'shiki',
+  shikiConfig,
   processor: satteri({
     mdastPlugins: [articleLinks],
     hastPlugins: [standfirstAndNote, emptyTableHeads],

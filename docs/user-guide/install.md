@@ -36,7 +36,7 @@ Commands: **Typed Graph: Open Graph** shows the active file's neighborhood. **Ty
 1. Give a note a type: add `type: Person` to its frontmatter.
 2. Write an edge line: `knows:: [[Bob]] {since: 2020}`.
 3. Add a query block anywhere:
-   ````
+   ````markdown title="Queries/Who knows whom.md"
    ```graph-query
    MATCH (a:Person)-[r:knows]->(b)
    RETURN a, r, b

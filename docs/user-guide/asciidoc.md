@@ -7,7 +7,7 @@ description: "Typed notes in .adoc files."
 
 An `.adoc` file is a note like a Markdown one. Everything the graph reads hides in a comment or a header attribute, so Asciidoctor renders the file exactly as it would without it.
 
-```
+```asciidoc title="Notes/Metagraphs.adoc"
 ////
 type: Chapter
 status: draft

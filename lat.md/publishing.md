@@ -1,6 +1,6 @@
 ---
 type: Decision
-openspec: [example-vault, ontology-gallery, plugin-install, tg-action]
+openspec: [example-vault, ontology-gallery, plugin-install, tg-action, website]
 ---
 # Publishing
 
