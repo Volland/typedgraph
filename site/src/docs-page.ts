@@ -5,6 +5,7 @@ import { search, type Section } from './docs-search';
 const toggle = document.querySelector<HTMLButtonElement>('.docs-nav-toggle');
 toggle?.addEventListener('click', () => {
   toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+  markSection(); // the bar has no place while the list is folded
 });
 
 /** The search field: results while typing, arrow keys, Enter and Esc, and `/` to get there. */
@@ -114,6 +115,7 @@ if (input) {
 
 /** Mark the section being read in the sidebar and in the phone's list of sections. */
 const contents = document.querySelector<HTMLElement>('.docs-contents');
+const pages = document.querySelector<HTMLElement>('.docs-pages');
 const marks = [...document.querySelectorAll<HTMLAnchorElement>('.docs-pages a.section, .docs-contents a')].map((link) => ({ link, anchor: decodeURIComponent(link.hash.slice(1)) }));
 const anchors = [...new Set(marks.map(({ anchor }) => anchor).filter(Boolean))];
 const markSection = () => {
@@ -123,6 +125,12 @@ const markSection = () => {
     if (anchor === current) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
+  // The bar in the sidebar, 6px shorter than the link at both ends. Above the first section it fades out where it is.
+  const link = pages?.querySelector<HTMLElement>('a.section[aria-current]');
+  pages?.classList.toggle('in-section', !!link);
+  if (!link) return;
+  pages!.style.setProperty('--section-top', `${link.offsetTop + 6}px`);
+  pages!.style.setProperty('--section-height', `${link.offsetHeight - 12}px`);
 };
 if (marks.length) {
   let waiting = false;
