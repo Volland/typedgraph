@@ -46,6 +46,8 @@ export function isDroppedFile(path: string, extra: readonly string[] = []): bool
 export interface RedactOptions {
   patterns?: readonly string[];
   dropFiles?: readonly string[];
+  /** Called before each turn; a caller that runs out of time throws from it to stop. */
+  tick?: () => void;
 }
 
 /**
@@ -96,6 +98,7 @@ export function redactTurns(turns: readonly Turn[], options: RedactOptions = {})
   const calls = new Map(turns.filter((t) => t.kind === 'tool_call' && t.callId).map((t) => [t.callId!, t]));
   let isPrivate = false;
   const out = turns.map((t): Turn => {
+    options.tick?.();
     if (t.kind === 'prompt' && !t.sidechain) isPrivate = t.text.includes(PRIVATE_MARKER);
     if (isPrivate) {
       const { command: _c, record: _r, ...rest } = t;

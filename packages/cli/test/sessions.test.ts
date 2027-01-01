@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { run } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -396,6 +396,25 @@ describe('tg sessions', () => {
     const old = (Date.now() - 2 * 86_400_000) / 1000;
     utimesSync(join(root, '.tg/sessions/index.json'), old, old);
     expect((await hookRun(root, env, 'claude', 'SessionStart', {})).started).toHaveLength(1);
+  });
+
+  // @tg: verifies:: [[openspec:tg-sessions#Session capture hook#Index gives up]]
+  // @lat: [[tests/tg-sessions#Index gives up]]
+  it('gives up in the middle of a long transcript, keeping what it read and releasing the lock', async () => {
+    const { root, env, home } = setup({ enabled: true });
+    const line = (i: number) => JSON.stringify({ type: 'user', sessionId: 'eeeeeeee-0000-4000-8000-000000000007', cwd: root, uuid: `u${i}`, timestamp: '2026-12-10T10:00:00Z', message: { content: `prompt ${i}` } });
+    // Named to be found before the others.
+    writeFileSync(join(home, '.claude/projects', claudeSlug(root), 'a-long.jsonl'), `${Array.from({ length: 5000 }, (_, i) => line(i)).join('\n')}\n`);
+    // A clock that moves a millisecond each time it is read, so the second is over while the long transcript is read.
+    let now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now++);
+    const r = await tg(root, env, 'sessions', 'index', '--give-up', '1');
+    clock.mockRestore();
+    expect(r).toEqual({ code: 0, out: '', err: '' });
+    expect(Object.keys(readManifest(root).sessions)).toHaveLength(3);
+    expect(readdirSync(join(root, '.tg/sessions/claude'))).toHaveLength(2);
+    expect(existsSync(join(root, '.tg/sessions/.lock'))).toBe(false);
+    expect((await tg(root, env, 'sessions', 'index')).out).toContain('Indexed 1 new');
   });
 
   it('never writes a session twice when two index runs overlap', async () => {

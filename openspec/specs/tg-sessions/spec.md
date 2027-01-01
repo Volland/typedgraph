@@ -348,11 +348,15 @@ Transcript text and cached turns SHALL NOT be sent over the network or written o
 - **THEN** no cached turn is sent to the provider
 
 ### Requirement: Session capture hook
-`tg hook claude SessionEnd` and `tg hook codex SessionEnd` SHALL index the ending session from the hook input's `transcript_path` when sessions are enabled and that path is a transcript of the project whose session was not pruned. They SHALL otherwise do nothing. Claude Code gives `SessionEnd` hooks 1.5 seconds by default, and the transcript may lag the conversation, so the hook SHALL start a detached `tg sessions index --session <id>` and return within 200 ms, without waiting for it. The detached index SHALL give up silently after 30 seconds. The hook SHALL make no network call, print nothing to the agent and exit 0.
+`tg hook claude SessionEnd` and `tg hook codex SessionEnd` SHALL index the ending session from the hook input's `transcript_path` when sessions are enabled and that path is a transcript of the project whose session was not pruned. They SHALL otherwise do nothing. Claude Code gives `SessionEnd` hooks 1.5 seconds by default, and the transcript may lag the conversation, so the hook SHALL start a detached `tg sessions index --session <id>` and return within 200 ms, without waiting for it. The detached index SHALL give up silently after 30 seconds, also in the middle of a transcript: it keeps the sessions it read until then, leaves out the one it was reading, releases its lock and exits 0. The hook SHALL make no network call, print nothing to the agent and exit 0.
 
 #### Scenario: Captured at session end
 - **WHEN** a Claude Code session in a project with sessions enabled ends and the hook runs with its `transcript_path`
 - **THEN** the hook exits 0 within 200 ms, and that session is in `.tg/sessions/index.json` once the detached index finishes
+
+#### Scenario: Index gives up
+- **WHEN** `tg sessions index --give-up 1` is still reading a very long transcript after one second
+- **THEN** it stops, prints nothing and exits 0, the other sessions are in `.tg/sessions/index.json`, no file of the long one is cached, and the next `tg sessions index` is not told that another one is running
 
 #### Scenario: Codex session end
 - **WHEN** a Codex session in a project with sessions enabled ends and `tg hook codex SessionEnd` runs with its `transcript_path`

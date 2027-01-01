@@ -310,6 +310,8 @@ export interface IndexOptions {
   session?: string;
   /** Only this transcript file. */
   sourcePath?: string;
+  /** When to give up, in milliseconds since the epoch: the session being read then is left for the next run. */
+  deadline?: number;
 }
 
 export interface IndexReport {
@@ -322,11 +324,16 @@ export interface IndexReport {
   pruned: string[];
   /** True when another run held the lock and nothing was read. */
   busy?: boolean;
+  /** True when the deadline passed before every source was read. */
+  gaveUp?: boolean;
 }
 
+/** Thrown from inside a read when the deadline has passed. */
+class GaveUp extends Error {}
+
 /** Read a transcript with its agent's reader. */
-function readSource(agent: AgentId, text: string, s: SessionsSettings): ReadResult {
-  const ctx = { root: s.root, home: s.home };
+function readSource(agent: AgentId, text: string, s: SessionsSettings, tick?: () => void): ReadResult {
+  const ctx = { root: s.root, home: s.home, tick };
   return agent === 'claude' ? readClaudeTranscript(text, ctx) : readCodexRollout(text, ctx);
 }
 
@@ -357,7 +364,8 @@ export function isPruned(s: SessionsSettings, src: Pick<Source, 'agent' | 'path'
  * Index the project's transcripts into the cache: only sources new or changed since the manifest (by size and mtime,
  * or written by another reader version) are read; a session file is rewritten only when its turns changed. Every turn
  * is redacted before it is written. Sessions whose source is gone are kept; pruned ones are left out unless
- * `session` or `sourcePath` names them.
+ * `session` or `sourcePath` names them. A run with a deadline reads the smallest sources first, so that a very long
+ * one never keeps the others out, and keeps what it read when it gives up.
  */
 // @tg: implements:: [[openspec:tg-sessions#Incremental index]]
 // @tg: implements:: [[openspec:tg-sessions#Local cache]]
@@ -375,83 +383,93 @@ export function indexSessions(s: SessionsSettings, options: IndexOptions = {}): 
     if (options.session) sources = sources.filter((x) => x.path.includes(options.session!));
     const pruned = new Set(manifest.pruned);
     const keptOut = (key: string | null): key is string => key !== null && pruned.has(key) && !options.sourcePath && !(options.session && key.slice(key.indexOf('/') + 1).startsWith(options.session));
+    const tick = () => {
+      if (options.deadline !== undefined && Date.now() >= options.deadline) throw new GaveUp();
+    };
+    if (options.deadline !== undefined) sources.sort((a, b) => a.size - b.size);
     let changed = false;
-    for (const src of sources) {
-      const prevKey = bySource.get(src.path);
-      const prev = prevKey ? manifest.sessions[prevKey] : undefined;
-      const ex = manifest.excluded[src.path];
-      if (ex && ex.size === src.size && ex.mtimeMs === src.mtimeMs) {
-        if (ex.reason === 'person') report.excluded.push(src.path);
-        else report.skipped.push({ source: src.path, reason: ex.reason });
-        continue;
-      }
-      if (prev && prev.size === src.size && prev.mtimeMs === src.mtimeMs && prev.reader === READER_VERSION) {
-        report.unchanged.push(prevKey!);
-        continue;
-      }
-      if (pruned.size) {
-        const key = sourceKey(s, src);
+    try {
+      for (const src of sources) {
+        tick();
+        const prevKey = bySource.get(src.path);
+        const prev = prevKey ? manifest.sessions[prevKey] : undefined;
+        const ex = manifest.excluded[src.path];
+        if (ex && ex.size === src.size && ex.mtimeMs === src.mtimeMs) {
+          if (ex.reason === 'person') report.excluded.push(src.path);
+          else report.skipped.push({ source: src.path, reason: ex.reason });
+          continue;
+        }
+        if (prev && prev.size === src.size && prev.mtimeMs === src.mtimeMs && prev.reader === READER_VERSION) {
+          report.unchanged.push(prevKey!);
+          continue;
+        }
+        if (pruned.size) {
+          const key = sourceKey(s, src);
+          if (keptOut(key)) {
+            report.pruned.push(key);
+            continue;
+          }
+        }
+        let text: string;
+        try {
+          text = readFileSync(src.path, 'utf8');
+        } catch {
+          report.skipped.push({ source: src.path, reason: 'unreadable' });
+          continue;
+        }
+        const read = readSource(src.agent, text, s, tick);
+        if (!read.meta || read.recognized === 0) {
+          manifest.excluded[src.path] = { size: src.size, mtimeMs: src.mtimeMs, reason: 'unknown-format' };
+          report.skipped.push({ source: src.path, reason: 'unknown-format' });
+          changed = true;
+          continue;
+        }
+        if (read.meta.cwd && !insideRoot(read.meta.cwd, s.root)) {
+          report.skipped.push({ source: src.path, reason: 'outside-project' });
+          continue;
+        }
+        const key = keyOf(read.meta.agent, read.meta.id);
         if (keptOut(key)) {
           report.pruned.push(key);
           continue;
         }
-      }
-      let text: string;
-      try {
-        text = readFileSync(src.path, 'utf8');
-      } catch {
-        report.skipped.push({ source: src.path, reason: 'unreadable' });
-        continue;
-      }
-      const read = readSource(src.agent, text, s);
-      if (!read.meta || read.recognized === 0) {
-        manifest.excluded[src.path] = { size: src.size, mtimeMs: src.mtimeMs, reason: 'unknown-format' };
-        report.skipped.push({ source: src.path, reason: 'unknown-format' });
+        if (excludedByPerson(read.turns)) {
+          manifest.excluded[src.path] = { size: src.size, mtimeMs: src.mtimeMs, reason: 'person' };
+          delete manifest.sessions[key];
+          rmSync(join(s.root, SESSIONS_DIR, read.meta.agent, `${read.meta.id}.jsonl`), { force: true });
+          report.excluded.push(src.path);
+          changed = true;
+          continue;
+        }
+        delete manifest.excluded[src.path];
+        const { turns, counts } = redactTurns(read.turns, { patterns: s.redact, dropFiles: s.dropFiles, tick });
+        const body = turns.map((t) => JSON.stringify(t)).join('\n') + (turns.length ? '\n' : '');
+        const hash = sha256Hex(body);
+        const old = manifest.sessions[key];
+        const entry: ManifestEntry = {
+          ...read.meta,
+          source: src.path,
+          size: src.size,
+          mtimeMs: src.mtimeMs,
+          turns: turns.length,
+          episodes: toEpisodes(turns, read.meta),
+          skipped: read.skipped,
+          redacted: counts,
+          hash,
+          reader: READER_VERSION,
+          tg: VERSION,
+        };
+        if (!old || old.hash !== hash) writeAtomic(join(s.root, SESSIONS_DIR, read.meta.agent, `${read.meta.id}.jsonl`), body);
+        manifest.sessions[key] = entry;
+        if (pruned.delete(key)) manifest.pruned = [...pruned];
         changed = true;
-        continue;
+        if (!old) report.added.push(key);
+        else if (old.hash !== hash) report.updated.push(key);
+        else report.unchanged.push(key);
       }
-      if (read.meta.cwd && !insideRoot(read.meta.cwd, s.root)) {
-        report.skipped.push({ source: src.path, reason: 'outside-project' });
-        continue;
-      }
-      const key = keyOf(read.meta.agent, read.meta.id);
-      if (keptOut(key)) {
-        report.pruned.push(key);
-        continue;
-      }
-      if (excludedByPerson(read.turns)) {
-        manifest.excluded[src.path] = { size: src.size, mtimeMs: src.mtimeMs, reason: 'person' };
-        delete manifest.sessions[key];
-        rmSync(join(s.root, SESSIONS_DIR, read.meta.agent, `${read.meta.id}.jsonl`), { force: true });
-        report.excluded.push(src.path);
-        changed = true;
-        continue;
-      }
-      delete manifest.excluded[src.path];
-      const { turns, counts } = redactTurns(read.turns, { patterns: s.redact, dropFiles: s.dropFiles });
-      const body = turns.map((t) => JSON.stringify(t)).join('\n') + (turns.length ? '\n' : '');
-      const hash = sha256Hex(body);
-      const old = manifest.sessions[key];
-      const entry: ManifestEntry = {
-        ...read.meta,
-        source: src.path,
-        size: src.size,
-        mtimeMs: src.mtimeMs,
-        turns: turns.length,
-        episodes: toEpisodes(turns, read.meta),
-        skipped: read.skipped,
-        redacted: counts,
-        hash,
-        reader: READER_VERSION,
-        tg: VERSION,
-      };
-      if (!old || old.hash !== hash) writeAtomic(join(s.root, SESSIONS_DIR, read.meta.agent, `${read.meta.id}.jsonl`), body);
-      manifest.sessions[key] = entry;
-      if (pruned.delete(key)) manifest.pruned = [...pruned];
-      changed = true;
-      if (!old) report.added.push(key);
-      else if (old.hash !== hash) report.updated.push(key);
-      else report.unchanged.push(key);
+    } catch (e) {
+      if (!(e instanceof GaveUp)) throw e;
+      report.gaveUp = true;
     }
     if (changed) writeAtomic(join(s.root, MANIFEST), `${JSON.stringify(manifest, null, 1)}\n`);
     return report;
