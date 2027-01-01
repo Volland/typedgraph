@@ -720,7 +720,7 @@ The refusal is a guard rail, not a boundary: an agent with file tools can still 
 
 `tg sessions` reads Claude Code and Codex transcripts into a local, redacted cache, so a section can cite the turn where its intent was said. Reading is opt-in per project.
 
-`packages/core/src/sessions/` reads both transcript formats into turns (`claude.ts`, `codex.ts`), cuts them into episodes at each prompt (`episodes.ts`), redacts them (`redact.ts`) and parses `session:<agent>/<id>[#e<n>|#t<n>|#t<n>-t<m>]` anchors (`anchor.ts`). The CLI side is `packages/cli/src/sessions-cache.mts` (settings, discovery, the `.tg/sessions/` manifest, turns, lock and prune), `sessions-view.mts` (show, search, list and status as quoted Markdown or JSON), `session-hooks.mts` and `commands/sessions.mts` with `enable`, `index`, `list`, `show`, `search`, `status` and `prune`. `tg sessions enable` sets `sessions.enabled` in `.tg/config.json`, ignores `sessions/` in `.tg/.gitignore` and registers `SessionEnd` and `SessionStart` hooks for Claude Code and Codex; `--ontology` writes `session-types.md` (`Session`, `Episode`, `evidenced_by`, `touched`, `episode_of`) to the schema folder; `episode_of` is named apart from the spec ontology's `part_of`, so the two compose. Evidence lives in a `<!-- tg:evidence ... -->` block after the leading paragraph: core `parseEdges` reads edge lines only from such comments (with `evidence: true`), `tg check` reports a `session:` link anywhere else and an evidence line without a quote of at most 200 characters, and `evidenceNotes` reports an uncached anchor as info. `tg cypher --sessions` turns `SessionRef` placeholders into `Session` and `Episode` nodes.
+`packages/core/src/sessions/` reads both transcript formats into turns (`claude.ts`, `codex.ts`), cuts them into episodes at each prompt sent while the agent was idle (`episodes.ts`), redacts them (`redact.ts`) and parses `session:<agent>/<id>[#e<n>|#t<n>|#t<n>-t<m>]` anchors (`anchor.ts`). The CLI side is `packages/cli/src/sessions-cache.mts` (settings, discovery, the `.tg/sessions/` manifest, turns, lock and prune), `sessions-view.mts` (show, search, list and status as quoted Markdown or JSON), `session-hooks.mts` and `commands/sessions.mts` with `enable`, `index`, `list`, `show`, `search`, `status` and `prune`. `tg sessions enable` sets `sessions.enabled` in `.tg/config.json`, ignores `sessions/` in `.tg/.gitignore` and registers `SessionEnd` and `SessionStart` hooks for Claude Code and Codex; `--ontology` writes `session-types.md` (`Session`, `Episode`, `evidenced_by`, `touched`, `episode_of`) to the schema folder; `episode_of` is named apart from the spec ontology's `part_of`, so the two compose. Evidence lives in a `<!-- tg:evidence ... -->` block after the leading paragraph: core `parseEdges` reads edge lines only from such comments (with `evidence: true`), `tg check` reports a `session:` link anywhere else and an evidence line without a quote of at most 200 characters, and `evidenceNotes` reports an uncached anchor as info. `tg cypher --sessions` turns `SessionRef` placeholders into `Session` and `Episode` nodes.
 
 ### Transcripts are evidence, never a source of truth
 
@@ -748,6 +748,23 @@ Session links go in a `tg:evidence` comment, so lat.md's own validator never see
 Each evidence edge carries the words it cites and their date, so a teammate without the transcript still reads the evidence. `tg record` and `tg link` check the quote against the cached turn.
 
 - motivated_by:: [[session-constraints#Claude Code deletes transcripts after 30 days]] {weight: primary, since: "0.39"}
+
+### Numbers between turns
+
+A message sent while the agent worked is numbered between the turns around it, as `#t42.01`, and starts no episode, so anchors already in the docs keep naming the same turns.
+
+`READER_VERSION` in `sessions-cache.mts` has older caches read again. Counting the new turns like the others would have moved every later anchor to another turn without a word.
+
+- motivated_by:: [[cli#Sessions#The quote travels with the edge]] {weight: primary, since: "0.48"}
+
+### One shape of attachment
+
+Claude Code keeps messages sent during its work in `attachment` records, next to account data. Only a `queued_command` that names a person as its sender is read.
+
+One with an unknown sender, or another attachment marked as a person's, is counted in `tg sessions status`, so a change of the format shows. The result of `AskUserQuestion` becomes an `answer` turn in place, still tied to the question.
+
+- motivated_by:: [[session-constraints#Transcripts hold secrets and personal data]] {weight: primary, since: "0.48"}
+- motivated_by:: [[session-constraints#Vendor transcript formats]] {weight: secondary, since: "0.48"}
 
 ### Session nodes only on request
 

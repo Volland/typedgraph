@@ -45,14 +45,15 @@ With sessions enabled, the system SHALL find each agent's transcripts that belon
 - **THEN** only transcripts under `/fixtures/claude` are read for Claude Code
 
 ### Requirement: Normalized turns
-Each session SHALL be read into an ordered list of turns, numbered from 1. Readers SHALL work from an allowlist of the records that carry the conversation, and SHALL NOT read any other record into a turn:
-- **Claude Code:** `user` and `assistant` records, and `system` records of subtype `compact_boundary`. Every other record type, including `attachment`, `file-history-*`, `api-request*`, `session-owner`, `mode` and `queue-operation`, SHALL be ignored. Some of these hold account and credential data.
+Each session SHALL be read into an ordered list of turns, numbered from 1 in whole numbers, except that a `queued` turn is numbered between two of them (see Session anchors). Readers SHALL work from an allowlist of the records that carry the conversation, and SHALL NOT read any other record into a turn:
+- **Claude Code:** `user` and `assistant` records, `system` records of subtype `compact_boundary`, and the one shape of `attachment` record that the requirement Queued messages allows. Every other record, including every other `attachment`, `file-history-*`, `api-request*`, `session-owner`, `mode` and `queue-operation`, SHALL be ignored. Some of these hold account and credential data, so of any other attachment the reader SHALL look only at the type and the two fields that mark a person's message (`origin.kind`, `humanTurn`), and never keep its content.
 - **Codex:** `response_item` records of payload type `message`, `function_call`, `function_call_output`, `custom_tool_call` and `custom_tool_call_output`, and `event_msg` records that report a patch or command result. `session_meta` and `turn_context` fill in session fields only.
 - **Never cached:** reasoning and `thinking` content, base instructions, token counts.
 
 Each turn SHALL have:
 - `role`: `user`, `assistant` or `tool`.
-- `kind`: `prompt`, `command`, `interrupt`, `summary`, `text`, `tool_call` or `tool_result`. A user record is a `prompt` only when it holds text the person typed. It is a `command` when it is a slash command (`<command-name>`), an `interrupt` when it is the agent's interruption marker, and a `summary` when it is a compaction summary (`isCompactSummary`) or a `compact_boundary`. `isMeta` records and hook output are not turns.
+- `kind`: `prompt`, `command`, `interrupt`, `summary`, `text`, `tool_call`, `tool_result` or `answer`. A user record is a `prompt` only when it holds text the person typed. It is a `command` when it is a slash command (`<command-name>`), an `interrupt` when it is the agent's interruption marker, and a `summary` when it is a compaction summary (`isCompactSummary`) or a `compact_boundary`. `isMeta` records and hook output are not turns.
+- `queued`: true for a message sent while the agent was working.
 - `sidechain`: true for a subagent's turn (`isSidechain`).
 - `tool`: the tool name, for tool calls and results.
 - `files`: the project-relative paths it names in a file-editing or file-reading tool input. These are Claude Code's `Edit`, `Write`, `MultiEdit`, `NotebookEdit` and `Read`. For Codex they are the paths after `*** Add File:`, `*** Update File:`, `*** Delete File:` and `*** Move to:` markers anywhere in the call input, which covers both a direct `apply_patch` and a patch nested in a code-mode `exec` call.
@@ -93,8 +94,18 @@ A session SHALL carry its agent (`claude` or `codex`), its id, its start and end
 - **WHEN** a Claude Code user record holds `<command-name>/clear</command-name>`, another has `isCompactSummary: true`, and a third has `isMeta: true`
 - **THEN** the first is a `command` turn, the second a `summary` turn, and the third is not a turn
 
+#### Scenario: Other attachments stay out
+- **WHEN** a transcript holds attachments of other types, such as `file`, `credential_org` and `instructions`, beside a message the person queued
+- **THEN** only the queued message is a turn, and neither a turn, a skipped count nor the cache holds any text of the others
+
 ### Requirement: Tolerant readers
-A record of an unknown type, an allowlisted record missing a field the reader needs, a line that is not JSON, or a truncated last line SHALL be skipped and counted per kind, and SHALL NOT stop the read. Known record types outside the allowlist are ignored and are not counted as skipped, so the count shows format drift and not noise. `tg sessions status` SHALL report the skipped counts per agent and the agent versions seen (Claude Code `version`, Codex `cli_version`) with their skip rates, so a format change can be traced to the release that made it. A file in which no allowlisted record is read SHALL be reported as an unknown format and not cached.
+A record of an unknown type, an allowlisted record missing a field the reader needs, a line that is not JSON, or a truncated last line SHALL be skipped and counted per kind, and SHALL NOT stop the read. Known record types outside the allowlist are ignored and are not counted as skipped, so the count shows format drift and not noise. An `attachment` record SHALL be counted only when it may hold a person's words that the reader cannot place:
+- `queued_command-unknown-origin`: a queued message whose sender it cannot tell;
+- `queued_command-missing-field`: a person's queued message without text, a time or a session id;
+- `attachment-from-person`: an attachment of another type marked as the person's (`origin.kind` is `human`, or `humanTurn` is true);
+- `attachment-missing-field`: a record without an attachment.
+
+`tg sessions status` SHALL report the skipped counts per agent and the agent versions seen (Claude Code `version`, Codex `cli_version`) with their skip rates, so a format change can be traced to the release that made it. A file in which no allowlisted record is read SHALL be reported as an unknown format and not cached.
 
 #### Scenario: New record kind
 - **WHEN** a Claude Code transcript holds records of a type `"checkpoint"` the reader does not know
@@ -104,8 +115,16 @@ A record of an unknown type, an allowlisted record missing a field the reader ne
 - **WHEN** the last line of a transcript is cut off mid-object
 - **THEN** every earlier turn is read and the partial line is counted as skipped
 
+#### Scenario: Queued message of unknown origin
+- **WHEN** a transcript holds a `queued_command` with an `origin.kind` the reader does not know, and one with neither an origin nor `humanTurn`
+- **THEN** neither is a turn, and `tg sessions status` reports `queued_command-unknown-origin 2` among the skipped records
+
+#### Scenario: Person's message in a new kind of attachment
+- **WHEN** an attachment of a type other than `queued_command` has `humanTurn: true`
+- **THEN** `tg sessions status` reports `attachment-from-person 1`, and no output holds its text
+
 ### Requirement: Episodes
-A session SHALL be divided into episodes. Each episode starts at a `prompt` turn and runs to the turn before the next `prompt` turn. Episodes are numbered from 1 within the session. `command`, `interrupt` and `summary` turns, tool results, hook output and subagent (`sidechain`) turns never start one; a subagent's turns belong to the episode whose tool call started the subagent. A compaction summary is never a source of evidence, because the agent wrote it and the person did not. Each episode SHALL record:
+A session SHALL be divided into episodes. Each episode starts at a `prompt` turn and runs to the turn before the next `prompt` turn that starts one. Episodes are numbered from 1 within the session. A `queued` prompt never starts an episode, because it was sent during the work of the one under way and belongs to it. `command`, `interrupt`, `summary` and `answer` turns, tool results, hook output and subagent (`sidechain`) turns never start one; a subagent's turns belong to the episode whose tool call started the subagent. A compaction summary is never a source of evidence, because the agent wrote it and the person did not. Each episode SHALL record:
 - its turn range;
 - its opening prompt, cut to 280 characters;
 - the union of files it touched through editing tools;
@@ -131,6 +150,10 @@ A session SHALL be divided into episodes. Each episode starts at a `prompt` turn
 - **WHEN** an episode edits `src/cache.ts` from text hash A to B, then from B back to A
 - **THEN** the episode lists `src/cache.ts` as restored
 
+#### Scenario: Queued message does not split
+- **WHEN** the person sends a message while the agent works on the prompt of episode 1, and then a prompt after that work ended
+- **THEN** the message lies in episode 1, and the later prompt starts episode 2
+
 ### Requirement: Redaction before caching
 Before any turn is written to the cache, its text, command and tool input SHALL be redacted:
 - **Replaced with `[redacted:<kind>]`:** values that match the built-in patterns, which cover:
@@ -141,7 +164,7 @@ Before any turn is written to the cache, its text, command and tool input SHALL 
   - `password=`, `secret=`, `token=` and `api_key=` assignments;
   - URLs with credentials.
 - **Project patterns:** `sessions.redact` regular expressions from `.tg/config.json`.
-- **Opt-out markers typed by the person:** `tg:private` in a prompt makes its episode private, and `tg:no-index` anywhere in a user prompt keeps the whole session out of the cache.
+- **Opt-out markers typed by the person:** `tg:private` in a prompt or answer makes its whole episode private, also when it was sent while the agent was working, and `tg:no-index` anywhere in a user prompt or answer keeps the whole session out of the cache. A marker in the question of an answer counts too.
 - **Dropped whole:** the result of a tool that read a file matching `.env*`, `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*` or `sessions.dropFiles`. The turn keeps its tool name and path, with text `[dropped:<path>]`.
 
 The cache SHALL store the count of redactions per kind and never the redacted values. Redaction SHALL leave commit hashes, UUIDs, file paths and code that matches no pattern unchanged, so evidence stays verbatim.
@@ -166,6 +189,14 @@ The cache SHALL store the count of redactions per kind and never the redacted va
 - **WHEN** `.tg/config.json` has `sessions.redact: ["ACME-[0-9]{6}"]` and a turn contains `ACME-123456`
 - **THEN** the cached text holds `[redacted:project]` instead
 
+#### Scenario: Private marker in a queued message
+- **WHEN** a message sent while the agent was working holds `tg:private`
+- **THEN** every turn of its episode, those before the message included, is cached as `[private]`
+
+#### Scenario: Token in a queued message or answer
+- **WHEN** a queued message and an answer each contain `ghp_` followed by 36 alphanumeric characters
+- **THEN** both cached turns hold `[redacted:github-token]` in its place
+
 ### Requirement: Local cache
 The cache SHALL live in `.tg/sessions/`. It SHALL hold one file of normalized, redacted turns per session under `.tg/sessions/<agent>/<id>.jsonl`, and a manifest `.tg/sessions/index.json`. For each session the manifest records its agent, id, source path, source size and mtime, times, turn count, episodes, skipped and redacted counts, and the tg version that wrote it. `tg sessions enable` SHALL add `sessions/` to `.tg/.gitignore`. The cache SHALL keep a session after its source transcript is deleted, until `tg sessions prune` removes it.
 
@@ -178,7 +209,7 @@ The cache SHALL live in `.tg/sessions/`. It SHALL hold one file of normalized, r
 - **THEN** `.tg/sessions/` is listed as ignored
 
 ### Requirement: Incremental index
-`tg sessions index [--agent <id>] [--since <date>] [--session <id>]` SHALL read only transcripts whose size or mtime differs from the manifest, or that are new. It SHALL rewrite a session's cache file only when its turns changed, and it SHALL report the sessions added, updated, unchanged and skipped. A cache written by an older reader version SHALL be rebuilt from its source when the source still exists, and kept as is otherwise.
+`tg sessions index [--agent <id>] [--since <date>] [--session <id>]` SHALL read only transcripts whose size or mtime differs from the manifest, or that are new. It SHALL rewrite a session's cache file only when its turns changed, and it SHALL report the sessions added, updated, unchanged and skipped. A cache written by an older reader version SHALL be rebuilt from its source when the source still exists, and kept as is otherwise. Until then, `tg sessions status` SHALL count it as found but not indexed.
 
 #### Scenario: Nothing changed
 - **WHEN** `tg sessions index` runs twice with no new transcript
@@ -188,6 +219,10 @@ The cache SHALL live in `.tg/sessions/`. It SHALL hold one file of normalized, r
 - **WHEN** a session's transcript gained 20 lines since the last index
 - **THEN** that session is reported updated and its cache file holds the new turns
 
+#### Scenario: Cached by an older reader
+- **WHEN** a session was cached by an older reader version and its unchanged transcript holds queued messages
+- **THEN** `tg sessions status` reports it as not indexed, and `tg sessions index` reads it again and reports it updated
+
 ### Requirement: Session anchors
 The system SHALL resolve these anchors against the cache:
 - `session:<agent>/<id>` for a session;
@@ -195,7 +230,9 @@ The system SHALL resolve these anchors against the cache:
 - `session:<agent>/<id>#t<n>` for a turn;
 - `session:<agent>/<id>#t<n>-t<m>` for a turn range.
 
-`<id>` MAY be shortened to any prefix of at least 8 characters that is unique among the cached sessions of that agent. An anchor that names a turn or episode past the end of its session SHALL be reported as out of range.
+`<id>` MAY be shortened to any prefix of at least 8 characters that is unique among the cached sessions of that agent. An anchor that names a turn or episode its session does not have SHALL be reported as out of range.
+
+An anchor SHALL keep naming the same turn when a newer reader learns to read more of a transcript. Turns that such a reader adds are therefore numbered after the whole-numbered turn before them, as `42.01`, `42.02` and so on, always with two digits (or more, in pairs), and `#t42.01` names one. `queued` turns are numbered this way; a range includes those between its ends.
 
 #### Scenario: Short id
 - **WHEN** the cache has one Claude Code session whose id starts with `5f1c2a9e` and `tg sessions show session:claude/5f1c2a9e#t42` runs
@@ -208,6 +245,14 @@ The system SHALL resolve these anchors against the cache:
 #### Scenario: Out of range
 - **WHEN** the session has 30 turns and `session:claude/5f1c2a9e#t42` is shown
 - **THEN** it reports that the session has 30 turns and exits 2
+
+#### Scenario: Anchors survive the new turns
+- **WHEN** a decision cites `#t3` and `#e2` of a session, and the session is read again with two queued messages after turn 2
+- **THEN** `#t3` and `#e2` name the same turns as before, and the messages are `#t2.01` and `#t2.02`
+
+#### Scenario: No such queued turn
+- **WHEN** `session:claude/5f1c2a9e#t2.03` is shown and only two messages were queued after turn 2
+- **THEN** it reports that no turn has that number and exits 2
 
 ### Requirement: Sessions commands
 The system SHALL provide these `tg sessions` commands:
@@ -371,3 +416,45 @@ Both SHALL be annotated read-only and closed-world, return the JSON output as `s
 #### Scenario: Hidden when disabled
 - **WHEN** sessions are not enabled
 - **THEN** neither tool is listed
+
+### Requirement: Queued messages
+A message the person sent while the agent was working SHALL be read as a turn. Claude Code stores it as an `attachment` record whose `attachment.type` is `queued_command`, with the text in `attachment.prompt`, a string or a list of content blocks. The reader SHALL read such a record when `attachment.origin.kind` is `human`, or when `attachment.humanTurn` is true and the origin is not a known other sender, by the same rules as a `user` record: a `prompt`, or a `command` when it is a slash command. Images are left out. The turn SHALL have `queued: true` and the time the record gives.
+
+These queued messages are not the person's, and SHALL NOT become turns or be counted as skipped:
+- an `origin.kind` of `task-notification` or `peer` (a message from another agent);
+- without an origin, a `commandMode` of `task-notification`, or text that opens with a tag of the harness, such as `<artifact-view-context`.
+
+Each record SHALL make one turn, also when its text equals that of an earlier message, because a person may say the same thing twice. `queue-operation` records repeat the text and stay ignored.
+
+#### Scenario: Sent while the agent was working
+- **WHEN** a transcript holds a `queued_command` attachment with `origin: {kind: "human"}` and `prompt: "never log the refresh token"`
+- **THEN** it is a turn with `role: user`, `kind: prompt`, `queued: true` and that text
+
+#### Scenario: Queued message with an image
+- **WHEN** a person's `queued_command` has a `prompt` list of a text block and an image block
+- **THEN** the turn holds the text and nothing of the image
+
+#### Scenario: Notifications and agents are not the person
+- **WHEN** `queued_command` attachments hold a task notification, a message of origin `peer` and text that opens with `<artifact-view-context`
+- **THEN** none of them is a turn, and none is counted as skipped
+
+#### Scenario: Same words twice
+- **WHEN** the person queues "Revert this" twice, and `queue-operation` records repeat both
+- **THEN** there are exactly two turns with that text
+
+### Requirement: Answers to questions
+The result of Claude Code's `AskUserQuestion` SHALL be a turn of `role: user` and `kind: answer` when it holds something the person said: an answer to at least one question, or a refusal with words of their own. The turn SHALL take the place of the `tool_result` turn, with the same number, text, `tool` and call id, so it stays tied to the question. Its text repeats the agent's questions beside the answers.
+
+A refusal without words, a wish to talk first with no question answered, a failure and a question that timed out are not answers. They SHALL stay `tool_result` turns.
+
+#### Scenario: Question answered
+- **WHEN** the result of an `AskUserQuestion` call is `The user answered: "Which store?"="In memory"`
+- **THEN** the turn has `role: user`, `kind: answer`, `tool: AskUserQuestion` and the call's id, and `tg sessions show` does not mark it as tool output
+
+#### Scenario: Question refused
+- **WHEN** the person refuses an `AskUserQuestion` call without a word
+- **THEN** the turn is a `tool_result` with `rejected: true`
+
+#### Scenario: Question refused with a reason
+- **WHEN** the refusal of an `AskUserQuestion` call ends with `the user said:` and the person's words
+- **THEN** the turn is an `answer` with `rejected: true`
