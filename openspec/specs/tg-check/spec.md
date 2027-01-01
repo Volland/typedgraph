@@ -6,7 +6,7 @@ Defines the read and validate commands and the rule that `tg check` agrees with 
 ## Requirements
 
 ### Requirement: Locate and section
-The system SHALL find sections by id or fuzzy name with `tg locate` and print a section with its content, outgoing and incoming references with `tg section`.
+The system SHALL find sections by id or fuzzy name with `tg locate` and print a section with its content, outgoing and incoming references with `tg section`, whose `--json` SHALL hold the section's text as `text`.
 
 #### Scenario: Fuzzy locate
 - **WHEN** `tg locate "Edge Syntax"` runs and a section has that title
@@ -19,6 +19,10 @@ The system SHALL find sections by id or fuzzy name with `tg locate` and print a 
 #### Scenario: Incoming references
 - **WHEN** `tg section "graph-model#Nodes"` runs and another section links to it
 - **THEN** the output lists that section under incoming references
+
+#### Scenario: Text in the JSON
+- **WHEN** `tg section "login#Checks token" --json` runs
+- **THEN** `text` holds the section's markdown from its heading on, as for a requirement
 
 ### Requirement: Refs and expand
 The system SHALL list the sections and code locations referencing a section with `tg refs [--scope md|code|md+code] <query>` (default `md+code`). With `tg expand [--stdin] [text]` it SHALL rewrite each `[[ref]]` to the canonical id of the section it locates and append a `<lat-context>` block giving, for each ref, the section id, its `file:start-end` location and the first line of its leading paragraph; with `--json` it SHALL print the rewritten text and the resolved refs instead. Both SHALL accept the id of a requirement or scenario, looked up in the specs only. When any ref cannot be located, `tg expand` SHALL name it, ask the user to correct it and exit 1.

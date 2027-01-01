@@ -23,6 +23,10 @@ A word that is only part of a section name is not located; the message names the
 
 `tg section` lists the sections and the code lines that reference the section being shown.
 
+### Text in the JSON
+
+`tg section --json` holds the section's markdown, heading included, as `text`, like the JSON of a requirement.
+
 ## Refs and expand
 
 References and ref expansion.
