@@ -534,14 +534,7 @@ export const ontology = command({
         [EXIT_ERROR]: 'usage error, the schema folder cannot be loaded or no ontology declared',
       },
       supportsRole: true,
-      run(ctx, args, flags) {
-        // Words that name no sub-command end up here.
-        if (args.length) {
-          ctx.err(`usage: ${usageText(ontology)}\n`);
-          return EXIT_ERROR;
-        }
-        return withOntology(runList)(ctx, args, flags);
-      },
+      run: withOntology(runList),
     }),
     check: command({
       name: 'check',

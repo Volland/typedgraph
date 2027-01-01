@@ -38,8 +38,10 @@ export interface Command {
   group?: string;
   /** Options of this command. Keys that share one `FlagInfo` object are aliases (`-h, --help`). */
   flags?: Record<string, FlagInfo>;
-  /** Positional arguments, in order. */
+  /** Positional arguments, in order; `run()` refuses any beyond them as a usage error. */
   args?: ArgInfo[];
+  /** Arguments beyond the declared ones are no usage error, for this command and its sub-commands: exit 2 from `tg hook` would block the agent. */
+  ignoresExtraArgs?: true;
   /**
    * Sub-commands selected by the words after the command (`tg ontology export`, `tg hook claude Stop`). `run()`
    * dispatches to the deepest one the words name and parses only that one's `flags`. The key `''` holds the main

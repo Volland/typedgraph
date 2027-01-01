@@ -69,6 +69,10 @@ Outside a project, or with unreadable input, a hook exits 0 and never blocks the
 
 With `--dir` a hook and the read guard work on that project, whatever the working folder is; a `--dir` without a project is a note for a hook and a block for the guard.
 
+### Unexpected argument
+
+A hook event followed by a word it does not declare is handled as without it and exits 0, where other commands exit 2.
+
 ### Cursor init
 
 `tg init --agent cursor --write` writes `.cursor/rules/tg.mdc` and the tg skills under `.cursor/skills/`, and no Cursor hook configuration; `tg hook cursor stop` is for manual hook setup.
