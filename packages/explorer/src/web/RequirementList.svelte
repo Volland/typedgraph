@@ -6,12 +6,12 @@
 <script lang="ts">
   // @tg: implements:: [[openspec:explorer#Requirement list]]
   import { untrack } from 'svelte';
-  import type { Index, RequirementItem } from '../types.js';
+  import type { Change, Index, RequirementItem } from '../types.js';
   import Mark from './Mark.svelte';
   import { here } from './router.svelte.js';
   import { requirementHref } from './site.js';
   import Switch from './Switch.svelte';
-  import { complete, linkedAreas } from './text.js';
+  import { complete, linkedAreas, plural } from './text.js';
 
   let { index, filter = $bindable() }: { index: Index; filter: Filter } = $props();
   const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
@@ -23,19 +23,24 @@
   const filters = $derived<[Filter, string][]>([['all', 'All'], ...(gapsKnown ? [['gaps', 'Gaps'] as [Filter, string]] : []), ['pending', 'Pending']]);
   let open = $state.raw<Record<string, boolean>>({});
   let nav: HTMLElement;
+  const uid = $props.id();
+  const COMPLETE: Record<string, string> = { 'code and tests': 'code is linked, and every scenario has a test', code: 'code is linked', tests: 'every scenario has a test' };
+  const size = (c: Change): number => c.added.length + c.modified.length + c.removed.length;
 
-  interface Group { key: string; label: string; count: string; items: { item: RequirementItem; tag: string }[] }
+  interface Group { key: string; label: string; count: string; about: string; items: { item: RequirementItem; tag: string }[] }
   const groups = $derived.by((): Group[] => {
     if (filter === 'pending') {
       return index.changes.map((c) => ({
-        key: `change ${c.name}`.toLowerCase(), label: c.name, count: String(c.added.length + c.modified.length + c.removed.length),
+        key: `change ${c.name}`.toLowerCase(), label: c.name, count: String(size(c)), about: `${plural(size(c), 'requirement')} in this change`,
         items: [...c.added.map((item) => ({ item, tag: '' })), ...c.modified.map((item) => ({ item, tag: 'modified' })), ...c.removed.map((item) => ({ item, tag: 'removed or renamed' }))],
       }));
     }
     return index.capabilities.flatMap((c) => {
       const items = c.items.filter((i) => !i.change && (filter === 'all' || !complete(i))).map((item) => ({ item, tag: '' }));
       const count = filter === 'gaps' || !gapsKnown ? String(items.length) : `${c.totals.complete} of ${c.totals.requirements}`;
-      return items.length ? [{ key: c.name.toLowerCase(), label: c.name, count, items }] : [];
+      const about = filter === 'gaps' ? `${plural(items.length, 'requirement has', 'requirements have')} gaps` : !gapsKnown ? plural(items.length, 'requirement')
+        : `${c.totals.complete} of ${plural(c.totals.requirements, 'requirement')} ${c.totals.complete === 1 ? 'is' : 'are'} complete (i.e. ${COMPLETE[linkedAreas(index.show)]})`;
+      return items.length ? [{ key: c.name.toLowerCase(), label: c.name, count, about, items }] : [];
     });
   });
 
@@ -66,10 +71,15 @@
 <div bind:this={nav}>
   <Switch label="Filter" options={filters} value={filter} pick={(f) => (filter = f)} />
   <ul class="tree">
-    {#each groups as g (g.key)}
+    {#each groups as g, i (g.key)}
       {const on = $derived(open[g.key] ?? false)}
       <li>
-        <button type="button" class="group" aria-expanded={on} onclick={() => (open = { ...open, [g.key]: !on })}><span>{g.label}</span><span class="count">{g.count}</span></button>
+        <div class="cap">
+          <button type="button" class="group" aria-expanded={on} aria-describedby={`${uid}-${i}`} onclick={() => (open = { ...open, [g.key]: !on })}>{g.label}</button>
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions: the button beside it does the same -->
+          <span class="count" onclick={() => (open = { ...open, [g.key]: !on })}>{g.count}</span><span class="tip" role="tooltip" id={`${uid}-${i}`}>{g.about}</span>
+          <svg class="chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4" /></svg>
+        </div>
         {#if on}
           <ul>
             {#each g.items as { item, tag } (`${item.id} ${tag}`)}

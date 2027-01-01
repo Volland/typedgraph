@@ -32,3 +32,9 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 - [x] 5.1 `lat.md/explorer.md` (`type: Decision`, `openspec: [explorer]`) with the decisions above as sections with typed edges, listed in `lat.md/lat.md`; update [[architecture#Monorepo layout]] and [[cli#Packaging]]
 - [x] 5.2 Package README, a section in the root README and a CHANGELOG entry; verify the documented command from an `npm pack` file in a fresh folder
 - [x] 5.3 Run the full test suite, `tg check`, `lat check`, `tg ontology check` and `tg trace explorer --gaps`, and close every gap
+
+## 6. Changes from the mockup
+
+- [x] 6.1 Icons for types, symbols, tests, options and the status; tests for Icons by kind and Live files
+- [x] 6.2 Aligned lists, the text around a link, and "Alternatives"; tests for Design doc pages and Typed parts of a section
+- [x] 6.3 Counts that explain themselves or lead to their part; browser tests for Requirement list and Requirement page

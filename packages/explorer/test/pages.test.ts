@@ -81,6 +81,21 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`// ${TG} implements:: [[openspec:auth#Log out]]`);
   });
 
+  // @tg: verifies:: [[openspec:explorer#Requirement page#Jump to a part]]
+  // @lat: [[tests/tg-explorer#Pages#Jump to a part]]
+  it('goes from a count to its part of the page', async () => {
+    const page = await openPage(base + CHECK, { viewport: { width: 1280, height: 420 } });
+    for (const [count, part] of [['Explained in 1 section', 'Design intent'], ['Code linked in 1 place', 'Implementing code'], ['1 of 3 scenarios have a test', 'Scenarios and their tests']] as const) {
+      await page.getByRole('button', { name: count }).click();
+      const title = page.getByRole('heading', { name: part });
+      expect(await title.evaluate((e) => e === document.activeElement)).toBe(true);
+      expect(await title.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })).toBe(true);
+    }
+    await page.getByRole('button', { name: 'Markdown' }).click();
+    await page.getByRole('region', { name: /as Markdown$/ }).waitFor();
+    expect(await page.locator('.state button').count()).toBe(0);
+  });
+
   // @tg: verifies:: [[openspec:explorer#Links are not results#Linked test wording]]
   // @lat: [[tests/tg-explorer#Pages#Linked test wording]]
   it('says that scenarios have a test, not that it passes', async () => {
@@ -96,13 +111,53 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     const root = makeProject({ 'test/audit.test.ts': `// ${TG} verifies:: [[openspec:audit#Refusals logged#Logged]]\nit('logs', () => {});\n` });
     const page = await openPage((await site(root)) + CHECK);
     const list = page.getByRole('navigation', { name: 'Requirements' });
-    const groups = (): Promise<string[]> => list.locator('.group').evaluateAll((g) => g.map((x) => x.textContent ?? ''));
-    expect(await groups()).toEqual(['audit1 of 1', 'auth0 of 2']);
+    const groups = (): Promise<string[]> => list.locator('.cap').evaluateAll((g) => g.map((x) => x.querySelector('.group')!.textContent + ' ' + x.querySelector('.count')!.textContent));
+    expect(await groups()).toEqual(['audit 1 of 1', 'auth 0 of 2']);
     await list.getByRole('button', { name: 'Gaps' }).click();
-    expect(await groups()).toEqual(['auth2']);
+    expect(await groups()).toEqual(['auth 2']);
     expect(await list.locator('.tree ul a').evaluateAll((a) => a.map((x) => x.textContent))).toEqual([expect.stringContaining('Check token'), expect.stringContaining('Log out')]);
     await list.getByRole('button', { name: 'Pending' }).click();
-    expect(await groups()).toEqual(['add-x2']);
+    expect(await groups()).toEqual(['add-x 2']);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Requirement list#Meaning of a count]]
+  // @lat: [[tests/tg-explorer#Pages#Meaning of a count]]
+  it('explains the count of a capability to the mouse and the keyboard', async () => {
+    const page = await openPage(`${base}/requirements`);
+    const row = page.locator('.cap').filter({ hasText: 'auth' });
+    const tip = row.getByRole('tooltip');
+    expect(await tip.isVisible()).toBe(false);
+    await row.locator('.count').hover();
+    expect(await tip.innerText()).toMatch(/^0 of 2 requirements are complete \(i\.e\. code is linked, and every scenario has a test\)$/);
+    await page.mouse.move(900, 400);
+    expect(await tip.isVisible()).toBe(false);
+    const group = row.getByRole('button', { name: 'auth', exact: true });
+    await page.keyboard.press('Tab');
+    await group.focus();
+    expect(await tip.isVisible()).toBe(true);
+    // The count and the arrow open the group too.
+    await row.locator('.count').click();
+    expect(await group.getAttribute('aria-expanded')).toBe('true');
+    await row.click({ position: { x: (await row.boundingBox())!.width - 14, y: 14 } });
+    expect(await group.getAttribute('aria-expanded')).toBe('false');
+    await page.getByRole('button', { name: 'Gaps' }).click();
+    expect(await row.locator('.tip').textContent()).toBe('2 requirements have gaps');
+  });
+
+  // @lat: [[tests/tg-explorer#Pages#Quote beside a link]]
+  it('shows the text around a link after resting on its row', async () => {
+    const page = await openPage(`${base}/docs?id=lat.md/auth%23Auth%23Audit`);
+    const row = page.locator('.entry').filter({ hasText: 'Motivated by this section' });
+    const quote = row.getByRole('tooltip');
+    expect(await quote.isVisible()).toBe(false);
+    await row.locator('.how').hover();
+    await quote.waitFor();
+    expect(await quote.innerText()).toMatch(/^A session is a token with an end, .* … Motivated by Audit/);
+    expect(await quote.locator('mark').innerText()).toBe('Audit');
+    await page.mouse.move(5, 400);
+    await quote.waitFor({ state: 'hidden' });
+    await row.getByRole('link').focus();
+    expect(await quote.isVisible()).toBe(true);
   });
 
   // @tg: verifies:: [[openspec:explorer#Source view#Code beside the requirement]]
@@ -110,7 +165,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
   it('shows the code beside the requirement, with the other requirement linked', async () => {
     const page = await openPage(base + CHECK);
     await page.getByRole('main').getByRole('link', { name: /lets a valid token in/ }).click();
-    await page.getByRole('main').getByRole('link', { name: /^verifyToken/ }).click();
+    await page.getByRole('main').getByRole('link', { name: /^Function verifyToken/ }).click();
     const side = page.getByRole('complementary');
     await side.getByText('Implements this requirement').waitFor();
     expect(await side.locator('.marked .no').allInnerTexts()).toContain('3');
@@ -235,6 +290,18 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     expect(Math.abs((await line.boundingBox())!.y - before.top)).toBeLessThan(2);
   });
 
+  // @tg: verifies:: [[openspec:explorer#Live files#Reading shown]]
+  // @lat: [[tests/tg-explorer#Pages#Reading shown]]
+  it('says that it is updating while changed files are read', async () => {
+    const root = makeProject();
+    const page = await openPage((await site(root)) + CHECK);
+    const status = page.locator('.live');
+    await status.getByText('Up to date with the files').waitFor();
+    write(root, 'src/auth.ts', `${PROJECT['src/auth.ts']}\n// more\n`);
+    await status.getByText('Updating…').waitFor({ timeout: 8000 });
+    await status.getByText('Up to date with the files').waitFor();
+  });
+
   // @tg: verifies:: [[openspec:explorer#Addressable pages#Shared address]]
   // @lat: [[tests/tg-explorer#Pages#Shared address]]
   it('opens the same requirement and source from a copied address, and goes back', async () => {
@@ -346,6 +413,8 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     const main = page.getByRole('main');
     const state = (p: Page): Promise<string[]> => p.locator('.state li').allInnerTexts();
     expect(await state(page)).toEqual(['Code linked in 1 place', '1 of 3 scenarios have a test', 'Explained in 1 section']);
+    // Only the scenarios have a part of the page to go to.
+    expect(await page.locator('.state button').allInnerTexts()).toEqual(['1 of 3 scenarios have a test']);
     expect(await main.locator('.scenario').allInnerTexts()).toEqual([expect.stringMatching(/1 test$/), expect.stringMatching(/No test$/), expect.stringMatching(/No test$/)]);
     expect(await main.locator('.card').count()).toBe(0);
     for (const name of ['Implementing code', 'Design intent']) expect(await main.getByRole('heading', { name }).count()).toBe(0);

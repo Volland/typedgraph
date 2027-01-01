@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { run } from '../../cli/src/cli.mjs';
 import '../../cli/src/commands/index.mjs';
+import { hitIcon, sectionIcon, symbolIcon, typeIcon } from '../src/icons.js';
 import { links, parseOptions, start } from '../src/command.mjs';
 import { highlightLines, markdownLines } from '../src/highlight.mjs';
 import { LiveProject } from '../src/live.mjs';
@@ -283,9 +284,35 @@ describe('what the pages show', () => {
     });
   });
 
+  // @tg: verifies:: [[openspec:explorer#Design doc pages#Text around a link]]
+  // @lat: [[tests/tg-explorer#Content#Text around a link]]
+  it('quotes the text around the link of each section to this one', async () => {
+    const s = await serve(makeProject({ 'lat.md/why.md': '# Why\n\nReasons.\n\n## Named\n\nFirst one. We keep `log` lines, as\n[[auth#Audit]] says, **forever**. Last one.\n\n## Typed\n\nTokens end. More.\n\n- motivated_by:: [[auth#Audit]] {note: "it logs"}\n' }));
+    const d = await s.get<Doc>('/api/doc?id=lat.md/auth%23Auth%23Audit');
+    const quote = (title: string) => d.backlinks.find((b) => b.title === title)!.quote;
+    expect(quote('Named')).toEqual([{ text: '… We keep ', as: 'text' }, { text: 'log', as: 'code' }, { text: ' lines, as ', as: 'text' }, { text: 'Audit', as: 'link' }, { text: ' says, forever. …', as: 'text' }]);
+    expect(quote('Typed').map((q) => q.text).join('')).toBe('Tokens end. … Motivated by Audit: it logs');
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Icons by kind#Kinds apart]]
+  // @lat: [[tests/tg-explorer#Content#Kinds apart]]
+  it('gives each kind of thing its icon and its name', async () => {
+    const s = await serve(makeProject());
+    const r = await s.get<Requirement>('/api/requirement?id=openspec:auth%23Check+token');
+    expect(r.code.map((c) => symbolIcon(c.kind))).toEqual([{ icon: 'circle-letter-f', label: 'Function' }]);
+    expect(r.intent.map((i) => sectionIcon(i.types))).toEqual([{ icon: 'split', label: 'Decision' }]);
+    expect(sectionIcon([])).toEqual({ icon: 'file-text', label: 'Section' });
+    // A type of the project's own, also one named like a property every object has.
+    for (const own of ['Rule', 'constructor']) expect(typeIcon(own)).toEqual({ icon: 'shapes', label: own });
+    expect(symbolIcon('constructor').icon).toBe('code');
+    const hits = await s.get<SearchHit[]>('/api/search?q=token');
+    expect(new Set(hits.map((h) => `${h.kind} ${hitIcon(h).label}`))).toEqual(new Set(hits.map((h) => `${h.kind} ${{ section: 'Decision', symbol: 'Function', file: 'File', scenario: 'Scenario', requirement: 'Requirement' }[h.kind]}`)));
+    expect((await ask(s.port, '/api/doc?id=lat.md/auth%23Auth%23Sessions')).text).toContain('<title>Decision</title>');
+  });
+
   // @lat: [[tests/tg-explorer#Content#Search ranking]]
   it('ranks whole names before beginnings, and beginnings before parts', async () => {
-    const hit = (title: string, context = ''): SearchHit => ({ kind: 'file', title, context, href: '' });
+    const hit = (title: string, context = ''): SearchHit => ({ kind: 'file', title, context, href: '', of: null });
     const names = new NameSearch([hit('retrace'), hit('trace-html.mts'), hit('The trace'), hit('trace'), hit('other', 'trace'), hit('traceRequirements', 'core')]);
     expect(names.find('trace').map((h) => h.title)).toEqual(['trace', 'trace-html.mts', 'traceRequirements', 'The trace', 'retrace']);
     expect(names.find('core requirements').map((h) => h.title)).toEqual(['traceRequirements']);
@@ -295,7 +322,7 @@ describe('what the pages show', () => {
   });
 });
 
-const targets: LinkTargets = { wiki: (t) => (t === 'known' ? { href: '/docs?id=known', title: 'Known', code: false } : null), relative: (h) => (h === 'a.md' ? '/docs?id=a' : null) };
+const targets: LinkTargets = { wiki: (t) => (t === 'known' ? { href: '/docs?id=known', title: 'Known', code: false, icon: { icon: 'split', label: 'Decision' } } : null), relative: (h) => (h === 'a.md' ? '/docs?id=a' : null) };
 
 describe('text of the project', () => {
   // @tg: verifies:: [[openspec:explorer#Safe pages#Script in a requirement]]
@@ -349,7 +376,7 @@ describe('text of the project', () => {
   // @lat: [[tests/tg-explorer#Text#Edges and options]]
   it('shows edges as rows and declared elements as parts', () => {
     const html = renderMarkdown(`Lead.\n- motivated_by:: [[known]] {weight: primary, since: "2.3", note: "a \`b\`"}\n- -contradicts:: [[known|other]], [[known]] {ticket: "P-1"}\n\n<!-- tg:evidence\n- evidenced_by:: [[session:claude/1#t2]] {quote: "yes"}\n-->\n\n<option id="redis" outcome="rejected">\n\nToo **big**.\n\n- motivated_by:: [[known]]\n\n</option>\n<consequence kind="bad">Slow.</consequence>\n\n<non-goal>None.</non-goal>\n\n<example>\n    <input>\n\n    Five\n\n    </input>\n</example>\n\n<rule id="lock" strength="must">Lock.</rule>\n`, typed);
-    expect(words(html)).toBe('Lead. motivated by Known primary, since 2.3 a b contradicts other ticket P-1 contradicts Known ticket P-1 evidenced by session:claude/1#t2 “yes” Rejected redis Too big . motivated by Known Bad consequence Slow. Non-goal None. Example Input Five Rule lock must Lock.');
+    expect(words(html)).toBe('Lead. motivated by Decision Known primary, since 2.3 a b contradicts Decision other ticket P-1 contradicts Decision Known ticket P-1 evidenced by session:claude/1#t2 “yes” Alternatives Rejected redis Too big . motivated by Decision Known Bad consequence Slow. Non-goal None. Example Input Five Rule lock must Lock.');
     expect(html.match(/<ul class="edges"/g)).toHaveLength(3);
     expect(html).toContain('<section id="^redis" class="el bad" aria-label="Rejected redis">');
     expect(html).not.toContain('<pre');

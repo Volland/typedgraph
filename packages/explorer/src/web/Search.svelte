@@ -1,8 +1,10 @@
 <!-- Names from every page: `/` to type, arrows to choose, Enter to open. -->
 <script lang="ts">
   // @tg: implements:: [[openspec:explorer#Explorer search]]
+  import { hitIcon } from '../icons.js';
   import type { SearchHit, Show } from '../types.js';
   import { get } from './api.svelte.js';
+  import Icon from './Icon.svelte';
   import { navigate } from './router.svelte.js';
   import { own } from './site.js';
 
@@ -74,7 +76,7 @@
   <div class="hits" hidden={!showing}>
     <div id="hits" role="listbox" aria-label="Search results">
       {#each hits as h, i (i)}
-        <a id={`hit-${i}`} role="option" aria-selected={i === at} tabindex="-1" href={own(h.href)} onmousedown={(e) => e.preventDefault()} onclick={(e) => click(e, h)}><span class="kind">{h.kind}</span><span class="hit">{h.title}</span><span class="muted">{h.context}</span></a>
+        <a id={`hit-${i}`} role="option" aria-selected={i === at} tabindex="-1" href={own(h.href)} onmousedown={(e) => e.preventDefault()} onclick={(e) => click(e, h)}><span class="kind"><Icon of={hitIcon(h)} quiet />{h.kind}</span><span class="hit">{h.title}</span><span class="muted">{h.context}</span></a>
       {/each}
     </div>
     {#if hits.length === 0}<p>No names match.</p>{/if}

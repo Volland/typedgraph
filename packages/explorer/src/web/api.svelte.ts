@@ -6,12 +6,24 @@ import { built } from './site.js';
 /** The version of the files last heard of; 0 while the server cannot be reached. */
 let stamp = $state(1);
 export const heardStamp = (): number => stamp;
+/** The server reads changed files, until it tells the next version. */
+let reading = $state(false);
+/** Answers asked for again after a change. */
+let again = $state(0);
+export const updating = (): boolean => stamp > 0 && (reading || again > 0);
 
 // A static build does not change while it is read.
 if (!built) {
   const events = new EventSource('/api/events');
-  events.onmessage = (e: MessageEvent<string>) => (stamp = Number(e.data));
-  events.onerror = () => (stamp = 0);
+  events.onmessage = (e: MessageEvent<string>) => {
+    stamp = Number(e.data);
+    reading = false;
+  };
+  events.addEventListener('reading', () => (reading = true));
+  events.onerror = () => {
+    stamp = 0;
+    reading = false;
+  };
 }
 
 const fromFiles = built && builtAnswers(async (path) => {
@@ -48,7 +60,12 @@ export function answerOf<T>(url: () => string | null): { readonly current: Loade
     const from = asked;
     if (!from || (stamp === 0 && untrack(() => loaded)?.url === from)) return;
     let wanted = true;
-    void get<T>(from).then((r) => { if (wanted) loaded = r; });
+    const known = untrack(() => loaded)?.url === from;
+    if (known) untrack(() => again++);
+    void get<T>(from).then((r) => {
+      if (wanted) loaded = r;
+      if (known) again--;
+    });
     return () => void (wanted = false);
   });
   return { get current() { return loaded?.url === asked ? loaded : null; } };

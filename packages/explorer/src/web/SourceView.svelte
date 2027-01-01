@@ -1,8 +1,10 @@
 <!-- The source at a place with what else is linked there. -->
 <script lang="ts">
+  import { sectionIcon, typeIcon } from '../icons.js';
   import type { Source } from '../types.js';
   import { answerOf } from './api.svelte.js';
   import Copy from './Copy.svelte';
+  import Icon from './Icon.svelte';
   import Lines from './Lines.svelte';
   import { docHref, requirementHref } from './site.js';
 
@@ -35,7 +37,7 @@
     <div class="pad">
       <h3>{whole ? 'Linked from this file' : 'Also linked from here'}</h3>
       <ul class="links">
-        {#each links as l (l.id)}<li><span class="muted relation">{l.type}</span> <a href={HREF[l.kind](l.id)}>{l.title}</a><span class="muted">{l.context}</span></li>{/each}
+        {#each links as l (l.id)}<li class="entry"><span class="muted relation">{l.type}</span><Icon of={l.kind === 'section' ? sectionIcon(l.types) : typeIcon(l.kind === 'scenario' ? 'Scenario' : 'Requirement')} /><a href={HREF[l.kind](l.id)}>{l.title}</a><span class="muted">{l.context}</span></li>{/each}
       </ul>
     </div>
   {/if}

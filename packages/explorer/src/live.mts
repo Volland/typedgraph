@@ -8,6 +8,9 @@ import { limited, SHOW_ALL } from './show.js';
 import type { Show } from './types.js';
 import type { Word } from './words.js';
 
+/** `reading` after the files changed, until the new content is `read`. */
+export type LiveState = 'reading' | 'read';
+
 /** How often the files are checked while a page is open. */
 const CHECK_MS = 1000;
 
@@ -26,7 +29,7 @@ export class LiveProject {
   error: string | null = null;
   private seen: string;
   private checkedAt = Date.now();
-  private listeners = new Set<() => void>();
+  private listeners = new Set<(state: LiveState) => void>();
   private timer: NodeJS.Timeout | null = null;
 
   /** Throws when the project cannot be read at first. */
@@ -51,11 +54,25 @@ export class LiveProject {
 
   /** What to answer when something fails; the reason may name a file that is left out. */
   problem(e: unknown): string {
-    return limited(this.model.show) ? 'This cannot be shown.' : e instanceof Error ? e.message : String(e);
+    return limited(this.model.show) ? 'This cannot be shown.' : message(e);
   }
 
   /** Look for changes now. */
   check(): void {
+    if (this.changed()) this.read();
+  }
+
+  private changed(): boolean {
+    try {
+      return this.signature() !== this.seen;
+    } catch (e) {
+      return `error: ${message(e)}` !== this.seen;
+    } finally {
+      this.checkedAt = Date.now();
+    }
+  }
+
+  private read(): void {
     let now: string;
     let model: Model | null = null;
     let error: string | null = null;
@@ -64,7 +81,7 @@ export class LiveProject {
       if (now === this.seen) return;
       model = new Model(new Project(this.root), this.words, this.show());
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = message(e);
       now = `error: ${error}`;
       if (now === this.seen) return;
     } finally {
@@ -74,7 +91,11 @@ export class LiveProject {
     if (model) this.model = model;
     this.error = error;
     this.stamp++;
-    for (const l of this.listeners) l();
+    this.tell('read');
+  }
+
+  private tell(state: LiveState): void {
+    for (const l of this.listeners) l(state);
   }
 
   /** Check unless that was done within the last interval. */
@@ -82,10 +103,15 @@ export class LiveProject {
     if (Date.now() - this.checkedAt >= CHECK_MS) this.check();
   }
 
-  /** Call `listener` after every change; returns the way to stop. */
-  listen(listener: () => void): () => void {
+  /** Call `listener` before and after every new reading; returns the way to stop. */
+  listen(listener: (state: LiveState) => void): () => void {
     this.listeners.add(listener);
-    this.timer ??= setInterval(() => this.check(), CHECK_MS);
+    this.timer ??= setInterval(() => {
+      if (!this.changed()) return;
+      this.tell('reading');
+      // Reading keeps the server busy, so that pages hear of it only if they are told first.
+      setTimeout(() => this.read());
+    }, CHECK_MS);
     return () => {
       this.listeners.delete(listener);
       if (this.listeners.size || !this.timer) return;
@@ -94,3 +120,5 @@ export class LiveProject {
     };
   }
 }
+
+const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));

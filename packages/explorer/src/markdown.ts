@@ -2,25 +2,27 @@ import { parseEdges, parseProps, scanElements, type ElementOccurrence, type Pars
 import { Marked, type Token, type Tokens } from 'marked';
 import { capital, describeProps, edgeLabel, edgesOnly } from './edges.js';
 import { escapeHtml } from './escape.js';
+import { iconHtml, type IconName, type Meaning } from './icons.js';
 
 export interface LinkTargets {
   /** The page a `[[wiki link]]` leads to, with the text to show when it has no alias; null when it leads nowhere. */
-  wiki(target: string): { href: string; title: string; code: boolean } | null;
+  wiki(target: string): { href: string; title: string; code: boolean; icon: Meaning } | null;
   /** The page a relative Markdown link leads to; null when the explorer does not show that file. */
   relative(href: string): string | null;
   /** Lower-case tags of the elements that the project's types declare. */
   elements?: ReadonlySet<string>;
 }
 
-interface EdgeRow { label: string; negative: boolean; to: Token[]; facts: string; notes: Token[][] }
+interface EdgeRow { icon: Meaning | null; label: string; negative: boolean; to: Token[]; facts: string; notes: Token[][] }
 
 /** Elements that are the lines of one example or test, shown as rows instead of boxes. */
 const ROWS = new Set(['given', 'when', 'then', 'input', 'output']);
 const GOOD = new Set(['chosen', 'good']);
 const BAD = new Set(['rejected', 'bad']);
+const OUTCOMES: Partial<Record<string, IconName>> = { chosen: 'circle-check', rejected: 'circle-dashed' };
 
 /** An element in words: `Rejected` for an option, `Good consequence`, else its tag, with the other attributes as facts. */
-function describeElement(tag: string, attrs: Record<string, string>): { label: string; tone: string; id: string | null; facts: string } {
+function describeElement(tag: string, attrs: Record<string, string>): { label: string; icon: IconName | null; tone: string; id: string | null; facts: string } {
   const { id = '', ...rest } = attrs;
   const name = capital(tag.toLowerCase().replace(/[_-]/g, tag.includes('_') ? ' ' : '-'));
   const key = { option: 'outcome', consequence: 'kind' }[tag.toLowerCase()];
@@ -28,7 +30,7 @@ function describeElement(tag: string, attrs: Record<string, string>): { label: s
   if (key) delete rest[key];
   const label = !state ? name : key === 'kind' && state !== 'risk' ? `${capital(state)} ${name.toLowerCase()}` : capital(state);
   const { facts, notes } = describeProps(rest as Props);
-  return { label, tone: GOOD.has(state) ? 'good' : BAD.has(state) ? 'bad' : '', id: id.trim() || null, facts: [...facts, ...notes].join(', ') };
+  return { label, icon: (key === 'outcome' && OUTCOMES[state]) || null, tone: GOOD.has(state) ? 'good' : BAD.has(state) ? 'bad' : '', id: id.trim() || null, facts: [...facts, ...notes].join(', ') };
 }
 
 /** Lines without the indentation they share, which would make them code. */
@@ -82,7 +84,7 @@ export function renderMarkdown(text: string, targets: LinkTargets): string {
   const md = new Marked({
     gfm: true,
     renderer: {
-      html: ({ text: raw, block }: Tokens.HTML | Tokens.Tag) => (block ? `<p class="raw">${escapeHtml(raw.trimEnd())}</p>` : escapeHtml(raw)),
+      html: ({ text: raw, block, ...token }: Tokens.HTML | Tokens.Tag) => ('alternatives' in token ? '<h2>Alternatives</h2>\n' : block ? `<p class="raw">${escapeHtml(raw.trimEnd())}</p>` : escapeHtml(raw)),
       link({ href, tokens }: Tokens.Link) {
         return link(href, this.parser.parseInline(tokens));
       },
@@ -99,11 +101,11 @@ export function renderMarkdown(text: string, targets: LinkTargets): string {
           const e = element(src);
           if (!e) return undefined;
           const raw = src.split('\n').slice(0, e.endLine).join('\n');
-          return { type: 'element', raw, ...describeElement(e.tag, e.attrs), row: ROWS.has(e.tag.toLowerCase()), tokens: this.lexer.blockTokens(dedent(e.text), []) };
+          return { type: 'element', raw, tag: e.tag.toLowerCase(), ...describeElement(e.tag, e.attrs), row: ROWS.has(e.tag.toLowerCase()), tokens: this.lexer.blockTokens(dedent(e.text), []) };
         },
         renderer(token) {
-          const { label, tone, id, facts, row } = token as unknown as ReturnType<typeof describeElement> & { row: boolean };
-          const head = `<span class="out">${escapeHtml(label)}${id ? ` <code>${escapeHtml(id)}</code>` : ''}</span>${facts ? ` <span class="props">${escapeHtml(facts)}</span>` : ''}`;
+          const { label, icon, tone, id, facts, row } = token as unknown as ReturnType<typeof describeElement> & { row: boolean };
+          const head = `<span class="out">${icon ? iconHtml(icon) : ''}${escapeHtml(label)}${id ? ` <code>${escapeHtml(id)}</code>` : ''}</span>${facts ? ` <span class="props">${escapeHtml(facts)}</span>` : ''}`;
           const body = this.parser.parse(token.tokens ?? []);
           return `<section${id ? ` id="^${escapeHtml(id)}"` : ''} class="el${row ? ' row' : ''}${tone ? ` ${tone}` : ''}" aria-label="${escapeHtml(id ? `${label} ${id}` : label)}">${row ? `<div>${head}</div><div>${body}</div>` : `<p>${head}</p>${body}`}</section>\n`;
         },
@@ -133,12 +135,12 @@ export function renderMarkdown(text: string, targets: LinkTargets): string {
           const rows = edges.map((e): EdgeRow => {
             const target = `${e.target}${e.subpath ? `#${e.subpath}` : ''}`;
             const { facts, notes } = describeProps(e.props);
-            return { label: edgeLabel(e.sign, e.type), negative: e.sign < 0, to: this.lexer.inlineTokens(`[[${target}${e.alias ? `|${e.alias}` : ''}]]`, []), facts: facts.join(', '), notes: notes.map((n) => this.lexer.inlineTokens(n, [])) };
+            return { icon: targets.wiki(target)?.icon ?? null, label: edgeLabel(e.sign, e.type), negative: e.sign < 0, to: this.lexer.inlineTokens(`[[${target}${e.alias ? `|${e.alias}` : ''}]]`, []), facts: facts.join(', '), notes: notes.map((n) => this.lexer.inlineTokens(n, [])) };
           });
           return { type: 'edges', raw, rows };
         },
         renderer(token) {
-          const rows = (token as unknown as { rows: EdgeRow[] }).rows.map((r) => `<li><span class="edge${r.negative ? ' against' : ''}">${escapeHtml(r.label)}</span><div><strong>${this.parser.parseInline(r.to)}</strong>${r.facts ? ` <span class="props">${escapeHtml(r.facts)}</span>` : ''}${r.notes.map((n) => `<p>${this.parser.parseInline(n)}</p>`).join('')}</div></li>`);
+          const rows = (token as unknown as { rows: EdgeRow[] }).rows.map((r) => `<li><span class="edge${r.negative ? ' against' : ''}">${escapeHtml(r.label)}</span><div>${r.icon ? iconHtml(r.icon.icon, r.icon.label) : ''}<strong>${this.parser.parseInline(r.to)}</strong>${r.facts ? ` <span class="props">${escapeHtml(r.facts)}</span>` : ''}${r.notes.map((n) => `<p>${this.parser.parseInline(n)}</p>`).join('')}</div></li>`);
           return `<ul class="edges" aria-label="Links from this section">${rows.join('')}</ul>\n`;
         },
       },
@@ -184,5 +186,9 @@ export function renderMarkdown(text: string, targets: LinkTargets): string {
       },
     ],
   });
-  return md.parse(text, { async: false });
+  const tokens = md.lexer(text);
+  // Options that were not chosen are introduced by a heading.
+  const first = tokens.findIndex((t) => t.type === 'element' && t.tag === 'option');
+  if (first >= 0 && tokens.some((t) => t.type === 'element' && t.tag === 'option' && t.tone !== 'good')) tokens.splice(first, 0, { type: 'html', block: true, raw: '', text: '', alternatives: true });
+  return md.parser(tokens);
 }

@@ -30,7 +30,7 @@ While a page is open, the times and sizes of the project's files are compared on
 
 - motivated_by:: [[architecture#No parse cache yet]] {weight: primary, note: "a full read takes under a second, so nothing is updated in place"}
 
-Folder watchers differ between systems and miss changes on container mounts, and one check of this repository's 2,000 files takes about 40 ms. Open pages hear of a change by server-sent events and fetch again, which keeps their scroll position. When the files cannot be read, `LiveProject` in `packages/explorer/src/live.mts` keeps the last good model and the pages say so.
+Folder watchers differ between systems and miss changes on container mounts, and one check of this repository's 2,000 files takes about 40 ms. Open pages hear of a change by server-sent events, first that it is being read and then that it was, and fetch again, which keeps their scroll position. Reading blocks the server, so the first message is sent a turn before it. When the files cannot be read, `LiveProject` in `packages/explorer/src/live.mts` keeps the last good model and the pages say so.
 
 ## Intent found through shared code
 
@@ -81,13 +81,29 @@ An element gets a box when the project's types declare its tag or it has an `id`
 - motivated_by:: [[elements#Element and section declarations]] {weight: primary, note: "the types say which tags mean something"}
 - motivated_by:: [[explorer#Project text never runs]] {weight: secondary, note: "any other tag stays text"}
 
-[[packages/explorer/src/markdown.ts#renderMarkdown]] reads elements and edges with the scanner and parser of `tg`, so pages and queries agree. Only the `outcome` of an option and the `kind` of a consequence replace the tag's name, and given, when, then, input and output are rows. [[packages/explorer/src/edges.ts#describeProps]] words the properties for rows, boxes and the list of sections that link here. An edge line with other text on it stays as written, because a row would drop that text.
+[[packages/explorer/src/markdown.ts#renderMarkdown]] reads elements and edges with the scanner and parser of `tg`, so pages and queries agree. Only the `outcome` of an option and the `kind` of a consequence replace the tag's name, and given, when, then, input and output are rows. [[packages/explorer/src/edges.ts#describeProps]] words the properties for rows, boxes and the list of sections that link here. An edge line with other text on it stays as written, because a row would drop that text. The heading "Alternatives" is added before the first option when one was not chosen.
+
+## Icons by type
+
+Each type of section and kind of symbol has one icon, before its name in lists and under page titles. The icon carries the name as its label unless that stands beside it, so color and shape are never the only sign.
+
+- motivated_by:: [[explorer#Project text never runs]] {weight: secondary, note: "the policy forbids inline styles, so a page holds each drawing once and refers to it"}
+
+[[packages/explorer/src/icons.ts#typeIcon]] knows the types of the bundled ontology; any other type gets one general icon, because the schema notes have no field for one. The drawings are copied from Lucide, whose package holds far more than the thirty needed. The server and the browser use the same file, as some icons stand in rendered text.
+
+## Text around a link
+
+A section that links here is listed with what its link means; resting on it shows the sentence around the link. An edge has no sentence, so it shows the section's first one and the edge in words.
+
+- motivated_by:: [[explorer#Project text never runs]] {weight: secondary, note: "a quote must not carry HTML"}
+
+[[packages/explorer/src/quote.ts#quoteAt]] works on the server and hands out parts of plain text, which the browser marks up. The pointer has to rest for half a second, so that moving over the list shows nothing; the keyboard shows it at once.
 
 ## Svelte in the browser
 
 Three panes that share a selection, live updates and search are drawn with Svelte 5, which is compiled and bundled with esbuild, so the published package has no dependencies.
 
-The script is 127 KB, 47 KB compressed; with Preact, which the first version used, it was 40 KB. All panes read one shared place from `packages/explorer/src/web/router.svelte.ts`, so none can act on a page that was left. `svelte-check` checks the types of the whole package, because `tsc` alone does not read components.
+The script is 140 KB, 51 KB compressed; with Preact, which the first version used, it was 40 KB. All panes read one shared place from `packages/explorer/src/web/router.svelte.ts`, so none can act on a page that was left. `svelte-check` checks the types of the whole package, because `tsc` alone does not read components.
 
 Pages rendered by the server without script, as `tg trace --html` does, cannot keep the panes in place. The licenses of the bundled libraries are in `dist/THIRD-PARTY-LICENSES.txt`.
 

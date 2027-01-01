@@ -1,5 +1,7 @@
 <script lang="ts">
-  const { text, label }: { text: string; label: string } = $props();
+  import Icon from './Icon.svelte';
+
+  const { text, label, icon = false }: { text: string; label: string; /** A small button in the corner of a code block. */ icon?: boolean } = $props();
   let done = $state(false);
 
   $effect(() => {
@@ -22,4 +24,8 @@
   }
 </script>
 
-<button type="button" class="button" onclick={copy}><span aria-live="polite">{done ? 'Copied' : label}</span></button>
+{#if icon}
+  <button type="button" class="copy" title={done ? 'Copied' : label} onclick={copy}><Icon of={{ icon: done ? 'check' : 'copy', label: '' }} quiet /><span class="unseen" aria-live="polite">{done ? 'Copied' : label}</span></button>
+{:else}
+  <button type="button" class="button" onclick={copy}><span aria-live="polite">{done ? 'Copied' : label}</span></button>
+{/if}

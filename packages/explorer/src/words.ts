@@ -30,7 +30,7 @@ export const mentions = (word: Word): ((text: string) => boolean) => {
 export const WORD_HREF = '#word:';
 
 /**
- * Make every plain-text occurrence of the words in rendered HTML a link. Text in links, headings and code blocks stays
+ * Make every plain-text occurrence of the words in rendered HTML a link. Text in links, headings, icons and code blocks stays
  * as it is; a word in running code, such as a command, is linked.
  */
 // @tg: implements:: [[openspec:explorer#Linked words]] {confidence: partial}
@@ -44,9 +44,9 @@ export function linkWords(html: string, words: Word[]): string {
   // Rendered text has every `<` and `>` of the project escaped, so what looks like a tag is one.
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) {
-      if (/^<(a|h[1-6]|pre)\b|^<span class="(?:md-head|md-mark|edge(?: against)?|props|out)"/.test(part)) skip++;
+      if (/^<(a|h[1-6]|pre|svg)\b|^<span class="(?:md-head|md-mark|edge(?: against)?|props|out)"/.test(part)) skip++;
       else if (skip && /^<span\b/.test(part)) skip++;
-      else if (skip && /^<\/(a|h[1-6]|pre|span)>/.test(part)) skip--;
+      else if (skip && /^<\/(a|h[1-6]|pre|svg|span)>/.test(part)) skip--;
       return part;
     }
     return skip ? part : part.replace(re, (m) => `<a class="word" href="${WORD_HREF}${encodeURIComponent(nameOf.get(m.toLowerCase())!)}">${m}</a>`);

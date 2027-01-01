@@ -83,18 +83,22 @@ The overview SHALL show how many active requirements have linked code and a test
 - **THEN** the totals and the figures per capability equal those computed from `tg trace --json` for active OpenSpec requirements
 
 ### Requirement: Requirement list
-The requirements view SHALL list OpenSpec requirements by capability, each marked by shape as well as color as complete or with a gap, with filters for all, gaps and pending. Requirements of other spec frameworks SHALL be left out.
+The requirements view SHALL list OpenSpec requirements by capability, each marked by shape as well as color as complete or with a gap, with filters for all, gaps and pending. Each capability SHALL show a count and say on demand what it counts. Requirements of other spec frameworks SHALL be left out.
 
 #### Scenario: Gaps filter
 - **WHEN** the reader chooses the gaps filter
 - **THEN** only active requirements without linked code or with an untested scenario are listed
+
+#### Scenario: Meaning of a count
+- **WHEN** the reader points at the count of a capability, or moves to its name with the keyboard
+- **THEN** a hint says how many of its requirements are complete and what complete means
 
 #### Scenario: Other framework
 - **WHEN** the project also has ADRs
 - **THEN** the list holds no ADR
 
 ### Requirement: Requirement page
-A requirement's page SHALL show its rendered text, file and line, each scenario with the tests that verify it, tests that verify the requirement as a whole, the code that implements it, and its design intent.
+A requirement's page SHALL show its rendered text, file and line, each scenario with the tests that verify it, tests that verify the requirement as a whole, the code that implements it, and its design intent. Its counts of code, tests and sections SHALL lead to these parts of the page, where the page has them.
 
 #### Scenario: Linked requirement
 - **WHEN** a requirement has an implementing function and one of its two scenarios has a test
@@ -103,6 +107,10 @@ A requirement's page SHALL show its rendered text, file and line, each scenario 
 #### Scenario: Nothing linked
 - **WHEN** no code implements a requirement
 - **THEN** the page says so and offers the `implements` annotation for that requirement to copy
+
+#### Scenario: Jump to a part
+- **WHEN** the reader chooses "Code linked in 2 places" on a requirement's page
+- **THEN** the page moves to its implementing code, and the keyboard goes on from there
 
 ### Requirement: Links are not results
 The explorer SHALL describe an annotation as a link (code linked, has a test) and SHALL NOT state that a test passes or that a requirement is fulfilled.
@@ -166,7 +174,7 @@ Given a list of the project's words, the explorer SHALL link their plain-text oc
 - **THEN** the text has no word links
 
 ### Requirement: Design doc pages
-The explorer SHALL show each section of the project's docs folder, rendered with its links working, with the requirements it explains, the code and tests linked to it, and the sections that link to it, each with what its link means.
+The explorer SHALL show each section of the project's docs folder, rendered with its links working, with the requirements it explains, the code and tests linked to it, and the sections that link to it, each with what its link means and, on demand, the text around the link.
 
 #### Scenario: From a section to its requirements
 - **WHEN** a section is implemented by a function that also implements a requirement
@@ -176,12 +184,23 @@ The explorer SHALL show each section of the project's docs folder, rendered with
 - **WHEN** one section has a `motivated_by` edge to the shown section and another only names it in a sentence
 - **THEN** the first is listed as motivated by it, with the properties of the edge, and the second as mentioning it
 
+#### Scenario: Text around a link
+- **WHEN** the reader rests the pointer on a section that links here, or moves to it with the keyboard
+- **THEN** the sentence that holds the link is shown, or for an edge the section's first sentence and the edge in words, with the link's name marked
+
+### Requirement: Icons by kind
+The explorer SHALL show an icon for the type of a docs section, requirement, capability or change and for the kind of a code symbol, test or file wherever it lists or titles one. The name of the type or kind SHALL stand beside the icon or be its label. Types that the project adds SHALL share one general icon.
+
+#### Scenario: Kinds apart
+- **WHEN** a function, a decision and a section of a type of the project's own are listed
+- **THEN** each has another icon, labelled with "Function", "Decision" and the name of the own type
+
 ### Requirement: Typed parts of a section
-The explorer SHALL show an edge line as a row with its relation in words, its target as a link and its properties, and an element that the project's types declare, or that has an `id`, as a part of its own with its name in words. Any other HTML SHALL stay text. A link to an element SHALL lead to it.
+The explorer SHALL show an edge line as a row with its relation in words, its target as a link and its properties, and an element that the project's types declare, or that has an `id`, as a part of its own with its name in words. Options of a decision that were not chosen SHALL stand below the heading "Alternatives". Any other HTML SHALL stay text. A link to an element SHALL lead to it.
 
 #### Scenario: Edges and options
 - **WHEN** a decision has two `motivated_by` edges and an `<option id="redis" outcome="rejected">`
-- **THEN** the page lists both reasons as links with their properties, shows the option's text below "Rejected" and `redis`, and shows no edge syntax or tags
+- **THEN** the page lists both reasons as links with their properties, shows the option's text below "Alternatives", "Rejected" and `redis`, and shows no edge syntax or tags
 
 #### Scenario: Link to an element
 - **WHEN** a reader follows `[[auth#^lockout]]`
@@ -195,11 +214,15 @@ The explorer SHALL find requirements, scenarios, docs sections, files and symbol
 - **THEN** the page of requirement `Trace command` opens
 
 ### Requirement: Live files
-Open pages SHALL show changes to the project's docs, specs and code without a restart or a manual reload, and SHALL keep the last good content and say so when the files cannot be read.
+Open pages SHALL show changes to the project's docs, specs and code without a restart or a manual reload, SHALL say while they read changed files, and SHALL keep the last good content and say so when the files cannot be read.
 
 #### Scenario: Annotation added
 - **WHEN** an `implements` annotation for a requirement without code is saved while its page is open
 - **THEN** the page shows the code within a few seconds and keeps its scroll position
+
+#### Scenario: Reading shown
+- **WHEN** a file of the project changes while a page is open
+- **THEN** the page's status says "Updating…" until the new content is shown, and then that it is up to date
 
 ### Requirement: Addressable pages
 Every requirement, scenario, section and source location shown SHALL have its own address, built from its `tg` id, that opens the same view again and works with the browser's back button.

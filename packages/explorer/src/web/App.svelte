@@ -2,9 +2,11 @@
   // @tg: implements:: [[openspec:explorer#Addressable pages]]
   // @tg: implements:: [[openspec:explorer#Small screens and assistive use]]
   import { MediaQuery } from 'svelte/reactivity';
+  import { SPRITE } from '../icons.js';
   import type { Index } from '../types.js';
-  import { answerOf, heardStamp } from './api.svelte.js';
+  import { answerOf } from './api.svelte.js';
   import DocPage from './DocPage.svelte';
+  import Live from './Live.svelte';
   import Overview from './Overview.svelte';
   import Panes from './Panes.svelte';
   import RequirementList, { type Filter } from './RequirementList.svelte';
@@ -46,15 +48,14 @@
 {#snippet source()}<article class="source-page"><SourceView {at} page /></article>{/snippet}
 {#snippet wordBeside()}<WordView word={word!} />{/snippet}
 
+{@html SPRITE}
 <div class="app">
   <header>
     {#if listed}<button type="button" class="button menu" aria-expanded={drawer} onclick={() => (drawer = !drawer)}>List</button>{/if}
     <strong class="project">{index?.project}</strong>
     <nav aria-label="Views">{#each views as [href, text] (href)}<a href={own(href)} aria-current={place.path === href ? 'page' : undefined}>{text}</a>{/each}</nav>
     <Search show={index?.show} />
-    <span class={['live', { trouble: heardStamp() === 0 || index?.error }]} role="status">
-      {heardStamp() === 0 ? 'Not connected. Is the explorer still running?' : index?.error ? `Showing the last readable version: ${index.error}` : built ? 'Static build' : 'Up to date with the files'}
-    </span>
+    <Live error={index?.error} />
   </header>
   {#if problem}
     <Panes title="" key="" {wide} main={unreachable} />

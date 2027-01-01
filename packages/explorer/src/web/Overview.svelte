@@ -1,7 +1,9 @@
 <!-- The figures of `tg trace`, worst capabilities first. -->
 <script lang="ts">
   // @tg: implements:: [[openspec:explorer#Overview page]]
+  import { typeIcon } from '../icons.js';
   import type { Index } from '../types.js';
+  import Icon from './Icon.svelte';
   import NoSpecs from './NoSpecs.svelte';
   import { requirementHref } from './site.js';
   import { linkedAreas, plural } from './text.js';
@@ -37,7 +39,7 @@
             <tbody>
               {#each gaps as c (c.name)}
                 <tr>
-                  <th scope="row"><a href={requirementHref(c.items[0]!.id, c.items[0]!.change)}>{c.name}</a></th>
+                  <th scope="row" class="entry"><Icon of={typeIcon('Capability')} /><a href={requirementHref(c.items[0]!.id, c.items[0]!.change)}>{c.name}</a></th>
                   {#if areas}<td>{c.totals.requirements - c.totals.complete}</td>{/if}
                   <td>{c.totals.requirements}</td>
                   {#if t.testedScenarios !== null}<td>{c.totals.testedScenarios} of {c.totals.scenarios}</td>{/if}
@@ -54,7 +56,7 @@
           {#each index.changes as c (c.name)}
             {const first = $derived(c.added[0] ?? c.modified[0] ?? c.removed[0]!)}
             {const parts = $derived([c.added.length && `${c.added.length} added`, c.modified.length && `${c.modified.length} modified`, c.removed.length && `${c.removed.length} removed or renamed`].filter(Boolean))}
-            <li><a href={requirementHref(first.id, first.change)}>{c.name}</a><span class="muted">{plural(c.added.length + c.modified.length + c.removed.length, 'requirement')}: {parts.join(', ')}</span></li>
+            <li class="entry"><Icon of={typeIcon('Change')} /><a href={requirementHref(first.id, first.change)}>{c.name}</a><span class="muted">{plural(c.added.length + c.modified.length + c.removed.length, 'requirement')}: {parts.join(', ')}</span></li>
           {/each}
         </ul>
       </section>

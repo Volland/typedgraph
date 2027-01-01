@@ -15,7 +15,8 @@ const licenseOf = (name) => {
   const dir = fileURLToPath(new URL(`../../node_modules/${name}/`, import.meta.url));
   return `${name}\n\n${readFileSync(dir + readdirSync(dir).find((f) => /^licen[sc]e/i.test(f)), 'utf8').trim()}\n`;
 };
-writeFileSync('dist/THIRD-PARTY-LICENSES.txt', bundled.map(licenseOf).join(`\n${'-'.repeat(80)}\n\n`));
+const lucide = `lucide\n\n${readFileSync('src/lucide-license.txt', 'utf8').trim()}\n`;
+writeFileSync('dist/THIRD-PARTY-LICENSES.txt', [...bundled.map(licenseOf), lucide].join(`\n${'-'.repeat(80)}\n\n`));
 
 await build({
   entryPoints: ['src/main.mts'],

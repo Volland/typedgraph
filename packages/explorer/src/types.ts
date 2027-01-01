@@ -15,6 +15,8 @@ export interface Place {
   title: string;
   /** True when `title` is a test's name rather than a symbol. */
   test: boolean;
+  /** What is declared, such as `function`; null for a test and for a place without a declaration. */
+  kind: string | null;
 }
 
 export interface RequirementItem {
@@ -106,6 +108,12 @@ export interface SectionLink {
   types: string[];
 }
 
+/** A piece of a sentence: plain, the link it is quoted for, or code. */
+export interface QuotePart {
+  text: string;
+  as: 'text' | 'link' | 'code';
+}
+
 export interface IntentLink extends SectionLink {
   direct: boolean;
   /** Declarations that implement both, as far as they can be read. */
@@ -156,8 +164,8 @@ export interface Doc {
   /** All places, also those that cannot be read; null when the area is left out. */
   codeCount: number | null;
   testCount: number | null;
-  /** `how` says what each link means, such as `Motivated by this section (primary)`. */
-  backlinks: (SectionLink & { how: string[] })[];
+  /** `how` says what each link means, such as `Motivated by this section (primary)`; `quote` is the text around the first link. */
+  backlinks: (SectionLink & { how: string[]; quote: QuotePart[] })[];
 }
 
 export interface SourceLine {
@@ -198,7 +206,7 @@ export interface Source {
   /** Lines that carry links. */
   marked: number[];
   /** What is linked from the same place, or from the whole file when it is shown. */
-  links: { type: string; kind: 'requirement' | 'scenario' | 'section'; id: string; title: string; context: string }[];
+  links: { type: string; kind: 'requirement' | 'scenario' | 'section'; id: string; title: string; context: string; /** Of a section. */ types: string[] }[];
 }
 
 type SourceLinks = Source['links'];
@@ -221,6 +229,8 @@ export interface FileView {
 
 export interface SearchHit {
   kind: 'requirement' | 'scenario' | 'section' | 'file' | 'symbol';
+  /** A section's type, or what a symbol declares. */
+  of: string | null;
   title: string;
   context: string;
   href: string;

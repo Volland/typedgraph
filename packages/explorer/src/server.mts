@@ -4,7 +4,7 @@ import { isIP } from 'node:net';
 import { basename, extname, join, sep } from 'node:path';
 import { parseAt } from './links.js';
 import { PAGES, pageHtml, POLICY } from './page.js';
-import type { LiveProject } from './live.mjs';
+import type { LiveProject, LiveState } from './live.mjs';
 import type { Answer } from './types.js';
 
 export interface Assets {
@@ -126,8 +126,8 @@ export function explorerServer(live: LiveProject, assets: Assets, host: string |
   function events(req: IncomingMessage, res: ServerResponse): void {
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
     if (req.method === 'HEAD') return void res.end();
-    const tell = (): void => void res.write(`data: ${live.stamp}\n\n`);
-    tell();
+    const tell = (state: LiveState): void => void res.write(state === 'reading' ? 'event: reading\ndata: 1\n\n' : `data: ${live.stamp}\n\n`);
+    tell('read');
     const stop = live.listen(tell);
     // Keeps proxies from closing a quiet connection, and shows the server when a page is gone.
     const beat = setInterval(() => res.write(':\n\n'), 25_000);

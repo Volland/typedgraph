@@ -95,6 +95,14 @@ A section shows the requirements its code implements, that code, the sections th
 
 A section with an edge to the shown one is listed with the edge in words, and one that only names it as mentioning it.
 
+### Text around a link
+
+The sentence with the link is quoted without markup and with code and link apart; an edge is quoted in words after the section's first sentence.
+
+### Kinds apart
+
+Functions, decisions, plain sections and types of the project's own get different icons with their names, in answers, search hits and rendered text.
+
 ### Search ranking
 
 Whole names come before names that start with the query, then word starts, then parts; a word may match the path.
@@ -247,6 +255,10 @@ Each scenario shows its test or that it has none, and the code and design intent
 
 A requirement without code offers the `implements` comment, and the button copies it.
 
+### Jump to a part
+
+Each count under a requirement's title moves the page and the keyboard to its heading; in the Markdown view it is plain text.
+
 ### Linked test wording
 
 A requirement whose scenarios all have tests says so and never that they pass.
@@ -254,6 +266,14 @@ A requirement whose scenarios all have tests says so and never that they pass.
 ### Gaps filter
 
 The gaps filter leaves only active requirements with a gap, and the pending filter only those of changes.
+
+### Meaning of a count
+
+The count of a capability explains itself on hover and keyboard focus, in words that fit the filter, and opens the group like its name.
+
+### Quote beside a link
+
+Resting on any part of a row shows the text around the link with its name marked, leaving hides it, and keyboard focus shows it at once.
 
 ### Code beside the requirement
 
@@ -282,6 +302,10 @@ Slash, a few letters and Enter open a requirement, and the arrow keys choose ano
 ### Annotation added
 
 A link saved in the code appears on the open page within seconds, and the text being read stays in place when the text above it grows.
+
+### Reading shown
+
+After a file changes, the status says "Updating…" and then that the page is up to date.
 
 ### Shared address
 

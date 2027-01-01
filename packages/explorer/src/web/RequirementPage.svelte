@@ -3,9 +3,11 @@
   // @tg: implements:: [[openspec:explorer#Requirement page]]
   // @tg: implements:: [[openspec:explorer#Links are not results]]
   import type { Snippet } from 'svelte';
+  import { typeIcon } from '../icons.js';
   import type { Index, Requirement } from '../types.js';
   import { answerOf } from './api.svelte.js';
   import Copy from './Copy.svelte';
+  import Icon from './Icon.svelte';
   import Html from './Html.svelte';
   import IntentCard from './IntentCard.svelte';
   import MarkdownView from './MarkdownView.svelte';
@@ -48,11 +50,22 @@
   /** Whether there is anything to read beside the requirement. */
   const readable = $derived(index.show.code === 'full' || index.show.test === 'full' || index.show.docs === 'full');
 
+  /** Go to a part of the page, so that reading and the keyboard go on from there. */
+  function showPart(id: string): void {
+    const heading = document.getElementById(id)!;
+    heading.scrollIntoView({ block: 'start' });
+    heading.focus({ preventScroll: true });
+  }
+
   $effect(() => { title = name; });
 </script>
 
 {#snippet side()}
   {#if word}<WordView {word} />{:else if src}<SourceView at={src} {relation} from={q!.id} />{:else}<p class="pad muted">Choose code, a test or a section to read it here.</p>{/if}
+{/snippet}
+
+{#snippet jump(text: string, to: string, there: boolean)}
+  {#if there && !markdown}<button type="button" class="jump" onclick={() => showPart(to)}>{text}</button>{:else}{text}{/if}
 {/snippet}
 
 {#snippet main()}
@@ -62,12 +75,13 @@
     <Trouble {problem} href={(x) => requirementHref(x)} />
   {:else if q}
     <article class={{ filled: markdown }}>
-      <p class="crumbs">{q.capability} / <code>{q.file}:{q.line}</code></p>
+      <p class="crumbs"><Icon of={typeIcon('Capability')} />{q.capability} / <code>{q.file}:{q.line}</code></p>
       <div class="heading"><h1 tabindex="-1">{q.name}</h1><ViewSwitch /></div>
+      <ul class="types"><li><Icon of={typeIcon('Requirement')} quiet />Requirement</li></ul>
       <ul class="state">
-        {#if q.codeCount !== null}<li class={q.codeCount ? 'ok' : 'gap-text'}>{q.codeCount ? `Code linked in ${plural(q.codeCount, 'place')}` : 'No code linked'}</li>{/if}
-        {#if q.testCount !== null}<li class={tested === q.scenarios.length ? 'ok' : 'gap-text'}>{tested} of {plural(q.scenarios.length, 'scenario')} {q.scenarios.length === 1 ? 'has' : 'have'} a test</li>{/if}
-        {#if q.explained !== null}<li class={q.explained ? 'ok' : 'muted'}>{q.explained ? `Explained in ${plural(q.explained, 'section')}` : 'No design intent linked'}</li>{/if}
+        {#if q.codeCount !== null}<li class={q.codeCount ? 'ok' : 'gap-text'}>{@render jump(q.codeCount ? `Code linked in ${plural(q.codeCount, 'place')}` : 'No code linked', 'code', !!(q.code.length || q.annotation))}</li>{/if}
+        {#if q.testCount !== null}<li class={tested === q.scenarios.length ? 'ok' : 'gap-text'}>{@render jump(`${tested} of ${plural(q.scenarios.length, 'scenario')} ${q.scenarios.length === 1 ? 'has' : 'have'} a test`, 'scenarios', true)}</li>{/if}
+        {#if q.explained !== null}<li class={q.explained ? 'ok' : 'muted'}>{@render jump(q.explained ? `Explained in ${plural(q.explained, 'section')}` : 'No design intent linked', 'intent', index.show.docs === 'full')}</li>{/if}
       </ul>
       {#if q.change}<p class="note">Pending in the change <strong>{q.change}</strong>{#if q.replacesActive}. It would replace <a href={requirementHref(q.id)}>the current version</a>{/if}.</p>{/if}
       {#each q.changedBy as c (c.change + c.kind)}
@@ -77,7 +91,7 @@
         <MarkdownView file={q.file} line={q.line} />
       {:else}
         <Html class="text statement" html={q.html} />
-        <h2>{q.testCount === null ? 'Scenarios' : 'Scenarios and their tests'}</h2>
+        <h2 id="scenarios" tabindex="-1">{q.testCount === null ? 'Scenarios' : 'Scenarios and their tests'}</h2>
         {#if q.scenarios.length === 0}<p class="gap-text">No scenarios</p>{/if}
         {#each q.scenarios as s (s.id)}
           <section class={['scenario', { target: id.toLowerCase() === s.id.toLowerCase() }]}>
@@ -88,17 +102,17 @@
         {/each}
         {#if q.testCount}<h2>Tests of the whole requirement</h2><Places places={q.tests} count={q.testCount} selected={src} cards what="test" />{/if}
         {#if q.code.length || q.annotation}
-          <h2>Implementing code</h2>
+          <h2 id="code" tabindex="-1">Implementing code</h2>
           {#if q.codeCount}
             <Places places={q.code} count={q.codeCount} selected={src} cards what="place" />
           {:else if q.annotation}
             <!-- svelte-ignore a11y_no_noninteractive_tabindex: the keyboard has to scroll it -->
-            <div class="todo"><p>No code names this requirement. Put this comment above the function that implements it:</p><pre tabindex="0"><code>{q.annotation}</code></pre><Copy text={q.annotation} label="Copy line" /></div>
+            <div class="todo"><p>No code names this requirement. Put this comment above the function that implements it:</p><div class="block"><Copy text={q.annotation} label="Copy line" icon /><pre tabindex="0"><code>{q.annotation}</code></pre></div></div>
           {/if}
         {/if}
         {#if q.other.length}<h2>Other links from code</h2><div class="cards">{#each q.other as o (`${o.type}${o.place.file}:${o.place.line}`)}<div><span class="muted">{o.type}</span><PlaceCard place={o.place} selected={src} /></div>{/each}</div>{/if}
         {#if index.show.docs === 'full'}
-          <h2>Design intent</h2>
+          <h2 id="intent" tabindex="-1">Design intent</h2>
           {#if q.explained === 0}<p class="muted">No section links to this requirement or shares its code.</p>{/if}
           {#each q.intent as s (s.id)}
             <IntentCard {s} selected={src}>

@@ -2,8 +2,9 @@
 <script lang="ts">
   import type { WordUse } from '../types.js';
   import { answerOf } from './api.svelte.js';
+  import RequirementItem from './RequirementItem.svelte';
   import SectionItem from './SectionItem.svelte';
-  import { docHref, requirementHref } from './site.js';
+  import { docHref } from './site.js';
   import Some from './Some.svelte';
   import { plural } from './text.js';
 
@@ -12,9 +13,7 @@
 </script>
 
 {#snippet section(s: WordUse['titled'][number])}<SectionItem {s} />{/snippet}
-{#snippet requirement(q: WordUse['requirements'][number])}
-  <li><a href={requirementHref(q.id, q.change)}>{q.name}</a><span class="muted">{q.capability}{q.change ? `, pending in ${q.change}` : ''}</span></li>
-{/snippet}
+{#snippet requirement(q: WordUse['requirements'][number])}<RequirementItem {q} />{/snippet}
 
 {#if r.current && 'problem' in r.current}
   <div class="pad"><p>{r.current.problem.error}</p></div>

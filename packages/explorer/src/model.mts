@@ -8,13 +8,15 @@ import { Project } from '../../cli/src/project.mjs';
 import { docHref, requirementHref, sourceHref } from './links.js';
 import { edgeLabel, linkedBy } from './edges.js';
 import { highlightLines, markdownLines } from './highlight.mjs';
+import { sectionIcon, symbolIcon, typeIcon } from './icons.js';
 import { renderMarkdown, type LinkTargets } from './markdown.js';
+import { quoteAt } from './quote.js';
 import { NameSearch } from './search.js';
 import { closest, docsNotShown, excerpt, markdownAt, noMarkdown, noRequirement, noSection, notShown, noWord } from './source.js';
 import { MARKER } from './folder.js';
 import { areasOf, limited, SHOW_ALL } from './show.js';
 import { linkWords, mentions, type Word } from './words.js';
-import type { Answer, Area, Capability, Change, Doc, DocFile, FileView, Index, IntentLink, MarkdownFile, Place, Requirement, RequirementItem, Scenario, SearchHit, SectionLink, Show, Source, Totals, WordUse } from './types.js';
+import type { Answer, Area, Capability, Change, Doc, DocFile, FileView, Index, IntentLink, MarkdownFile, Place, QuotePart, Requirement, RequirementItem, Scenario, SearchHit, SectionLink, Show, Source, Totals, WordUse } from './types.js';
 
 const MAX_SOURCE_BYTES = 1_500_000;
 const TEST_NAME = /^\s*(?:it|test|describe)(?:\.\w+)*\s*\(\s*(['"`])((?:\\.|(?!\1).)*)\1/;
@@ -54,7 +56,9 @@ export class Model {
   private readonly runs = new Map<string, Run[]>();
   private readonly annotated = new Map<string, { type: string; run: Run }[]>();
   private readonly explained = new Map<string, { id: string; direct: boolean; through: string[] }[]>();
-  private readonly backlinks = new Map<string, Map<string, Set<string>>>();
+  /** For each section, the sections that link to it, with what the links mean and where the first one is. */
+  private readonly backlinks = new Map<string, Map<string, { how: Set<string>; line: number; target: string; edge: ParsedEdge | null }>>();
+  private readonly declared = new Map<string, Map<string, { kind: string; line: number }>>();
   private readonly elements: ReadonlySet<string>;
   private readonly servable: Set<string>;
   private readonly capabilities: Capability[];
@@ -108,9 +112,12 @@ export class Model {
       const to = this.sectionId(ref.target);
       const from = index.section(ref.fromSection)?.id;
       if (!to || !from || to === from) continue;
-      const links = this.backlinks.get(to) ?? new Map<string, Set<string>>();
-      this.backlinks.set(to, links.set(from, links.get(from) ?? new Set()));
-      for (const e of typed.get(`${index.section(from)!.filePath}:${ref.line}:${ref.target}`) ?? []) links.get(from)!.add(plain(linkedBy(e)));
+      let links = this.backlinks.get(to);
+      if (!links) this.backlinks.set(to, (links = new Map()));
+      const edges = typed.get(`${index.section(from)!.filePath}:${ref.line}:${ref.target}`) ?? [];
+      let link = links.get(from);
+      if (!link) links.set(from, (link = { how: new Set(), line: ref.line, target: ref.target, edge: edges[0] ?? null }));
+      for (const e of edges) link.how.add(plain(linkedBy(e)));
     }
     this.capabilities = this.readCapabilities();
     this.changes = this.readChanges();
@@ -330,12 +337,19 @@ export class Model {
         tests: seen(placed.filter(isTest)),
         codeCount: this.show.code === 'off' ? null : placed.filter((l) => !isTest(l)).length,
         testCount: this.show.test === 'off' ? null : placed.filter(isTest).length,
-        backlinks: [...(this.backlinks.get(s.id) ?? [])].flatMap(([b, how]) => {
+        backlinks: [...(this.backlinks.get(s.id) ?? [])].flatMap(([b, link]) => {
           const from = index.section(b);
-          return from ? [{ ...this.sectionLink(from), how: how.size ? [...how] : ['Mentions it in the text'] }] : [];
+          return from ? [{ ...this.sectionLink(from), how: link.how.size ? [...link.how] : ['Mentions it in the text'], quote: this.quote(from, link) }] : [];
         }).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line),
       },
     };
+  }
+
+  /** The sentence that holds a link; for an edge, which is no sentence, what the section says first and the edge in words. */
+  private quote(from: Section, link: { line: number; target: string; edge: ParsedEdge | null }): QuotePart[] {
+    const lines = (this.project.text(from.filePath) ?? '').split(/\r?\n/);
+    const title = (target: string): string => this.targets(from.filePath).wiki(target)?.title ?? target;
+    return quoteAt(lines, link, from.startLine, title);
   }
 
   private parents(s: Section): Section[] {
@@ -344,8 +358,12 @@ export class Model {
   }
 
   private sectionLink(s: Section): SectionLink {
-    const types = this.project.index().files.get(s.filePath)?.frontmatter.types ?? [];
-    return { id: s.id, title: s.heading, path: this.parents(s).map((p) => p.heading), file: s.filePath, line: s.startLine, summary: plain(s.firstParagraph), types: s.depth > 1 ? types : [] };
+    return { id: s.id, title: s.heading, path: this.parents(s).map((p) => p.heading), file: s.filePath, line: s.startLine, summary: plain(s.firstParagraph), types: this.typesOf(s) };
+  }
+
+  /** The types of a section, which its file declares for every section below the title. */
+  private typesOf(s: Section): string[] {
+    return s.depth > 1 ? (this.project.index().files.get(s.filePath)?.frontmatter.types ?? []) : [];
   }
 
   /** Everything the pages show of a file. */
@@ -435,13 +453,13 @@ export class Model {
         const r = this.specs.resolve(target);
         if (r.kind !== 'missing' && this.rows.has(r.requirement.id)) {
           hit = r.kind === 'scenario'
-            ? { type, kind: 'scenario', id: r.scenario.id, title: r.scenario.name, context: r.requirement.name }
-            : { type, kind: 'requirement', id: r.requirement.id, title: r.requirement.name, context: r.requirement.capability };
+            ? { type, kind: 'scenario', id: r.scenario.id, title: r.scenario.name, context: r.requirement.name, types: [] }
+            : { type, kind: 'requirement', id: r.requirement.id, title: r.requirement.name, context: r.requirement.capability, types: [] };
         }
       } else if (this.docsShown) {
         const id = this.sectionId(target);
         const s = id ? this.project.index().section(id) : undefined;
-        if (s) hit = { type, kind: 'section', id: s.id, title: s.heading, context: s.filePath };
+        if (s) hit = { type, kind: 'section', id: s.id, title: s.heading, context: s.filePath, types: this.typesOf(s) };
       }
       if (hit && (!out.has(hit.id) || out.get(hit.id)!.type === 'references')) out.set(hit.id, hit);
     }
@@ -488,29 +506,43 @@ export class Model {
     for (const { requirement: r } of this.rows.values()) {
       const context = r.change ? `${r.capability}, pending in ${r.change}` : r.capability;
       const href = requirementHref(r.id, r.change);
-      out.push({ kind: 'requirement', title: r.name, context, href });
-      for (const s of r.scenarios) out.push({ kind: 'scenario', title: s.name, context: `${r.capability}, ${r.name}`, href: requirementHref(s.id, r.change) });
+      out.push({ kind: 'requirement', of: null, title: r.name, context, href });
+      for (const s of r.scenarios) out.push({ kind: 'scenario', of: null, title: s.name, context: `${r.capability}, ${r.name}`, href: requirementHref(s.id, r.change) });
     }
-    if (this.docsShown) for (const s of this.project.index().sections()) out.push({ kind: 'section', title: s.heading, context: s.filePath, href: docHref(s.id) });
-    for (const f of this.servable) out.push({ kind: 'file', title: basename(f), context: f, href: sourceHref(f) });
+    if (this.docsShown) for (const s of this.project.index().sections()) out.push({ kind: 'section', of: this.typesOf(s)[0] ?? null, title: s.heading, context: s.filePath, href: docHref(s.id) });
+    for (const f of this.servable) out.push({ kind: 'file', of: null, title: basename(f), context: f, href: sourceHref(f) });
     for (const { path, text } of this.project.codeSources()) {
       if (!this.servable.has(path)) continue;
-      for (const s of scanFile(path, text)?.symbols ?? []) out.push({ kind: 'symbol', title: s.parent ? `${s.parent}#${s.name}` : s.name, context: `${path}:${s.startLine}`, href: sourceHref(path, s.startLine) });
+      for (const s of scanFile(path, text)?.symbols ?? []) out.push({ kind: 'symbol', of: s.kind, title: s.parent ? `${s.parent}#${s.name}` : s.name, context: `${path}:${s.startLine}`, href: sourceHref(path, s.startLine) });
     }
     return out;
   }
 
   private place(l: TraceLink): Place {
-    return { file: l.file, line: l.line, title: l.symbol ?? l.test ?? basename(l.file), test: l.symbol === null && l.test !== null };
+    return { file: l.file, line: l.line, title: l.symbol ?? l.test ?? basename(l.file), test: l.symbol === null && l.test !== null, kind: l.symbol && this.symbol(l.file, l.symbol)?.kind || null };
+  }
+
+  /** A declaration in a source file, by its name with what it is in, such as `Model#doc`. */
+  private symbol(file: string, name: string): { kind: string; line: number } | null {
+    let of = this.declared.get(file);
+    if (!of) {
+      of = new Map();
+      for (const s of scanFile(file, this.project.text(file) ?? '')?.symbols ?? []) {
+        const path = s.parent ? `${s.parent}#${s.name}` : s.name;
+        if (!of.has(path)) of.set(path, { kind: s.kind, line: s.startLine });
+      }
+      this.declared.set(file, of);
+    }
+    return of.get(name) ?? null;
   }
 
   private runPlace(run: Run): Place {
-    if (run.symbol) return { file: run.file, line: run.line, title: run.symbol, test: false };
+    if (run.symbol) return { file: run.file, line: run.line, title: run.symbol, test: false, kind: this.symbol(run.file, run.symbol)?.kind ?? null };
     // A lat link on a test carries no name, so read it from the call below.
     const lines = (this.project.text(run.file) ?? '').split(/\r?\n/);
     const last = run.lines[run.lines.length - 1]!;
     const name = lines.slice(last, last + 4).map((l) => TEST_NAME.exec(l)?.[2]).find((n) => n);
-    return { file: run.file, line: run.line, title: name ?? basename(run.file), test: name !== undefined };
+    return { file: run.file, line: run.line, title: name ?? basename(run.file), test: name !== undefined, kind: null };
   }
 
   private render(text: string, targets: LinkTargets): string {
@@ -526,19 +558,19 @@ export class Model {
           const r = this.specs.resolve(target);
           if (r.kind === 'missing' || !this.rows.has(r.requirement.id)) return null;
           const at = r.kind === 'scenario' ? r.scenario : r.requirement;
-          return { href: requirementHref(at.id, r.requirement.change), title: at.name, code: false };
+          return { href: requirementHref(at.id, r.requirement.change), title: at.name, code: false, icon: typeIcon(r.kind === 'scenario' ? 'Scenario' : 'Requirement') };
         }
         const r = this.resolve(target);
         if (r.kind !== 'code' && !this.docsShown) return null;
-        if (r.kind === 'section') return { href: docHref(r.id), title: r.section.heading, code: false };
+        if (r.kind === 'section') return { href: docHref(r.id), title: r.section.heading, code: false, icon: sectionIcon(this.typesOf(r.section)) };
         if (r.kind === 'element') {
           const s = this.sectionAt(r.file, r.element.line);
           const id = r.element.attrs.id?.trim();
-          return s && { href: docHref(s.id, id), title: id ? `${s.heading}: ${id}` : s.heading, code: false };
+          return s && { href: docHref(s.id, id), title: id ? `${s.heading}: ${id}` : s.heading, code: false, icon: sectionIcon(this.typesOf(s)) };
         }
         if (r.kind !== 'code' || !this.servable.has(r.file)) return null;
-        const line = r.symbol ? (scanFile(r.file, this.project.text(r.file))?.symbols.find((s) => (s.parent ? `${s.parent}#${s.name}` : s.name) === r.symbol)?.startLine ?? null) : null;
-        return { href: sourceHref(r.file, line), title: r.symbol ?? r.file, code: true };
+        const s = r.symbol ? this.symbol(r.file, r.symbol) : null;
+        return { href: sourceHref(r.file, s?.line ?? null), title: r.symbol ?? r.file, code: true, icon: symbolIcon(s?.kind ?? null) };
       },
       relative: (href) => {
         const [path = '', rest] = href.split('#');
