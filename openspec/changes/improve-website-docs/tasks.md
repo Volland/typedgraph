@@ -30,7 +30,7 @@
 
 ## 7. Page contents on phones
 
-- [ ] 7.1 Floating "On this page" button with the list of sections; `@tg: implements:: [[openspec:website#Page contents on phones]]`
+- [x] 7.1 Floating "On this page" button with the list of sections; `@tg: implements:: [[openspec:website#Page contents on phones]]`
 
 ## 8. Missing addresses
 

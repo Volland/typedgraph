@@ -66,3 +66,11 @@ A query without results says so and suggests trying a command or a type name.
 ## Query stays in the browser
 
 Focusing the field and typing two queries makes one request, for the index, which holds neither query.
+
+## Jump to a section
+
+On `docs/edges.html` the button opens a list with the page and its sections, and the section being read is marked there and in the sidebar. Choosing one leads to its anchor and closes the list, as do Esc and a tap outside.
+
+## Wide screen
+
+Without the rules for narrow screens the button is not displayed. A page without sections has none.

@@ -236,3 +236,49 @@ describe('documentation search', () => {
     expect(page.requests).toEqual(['https://typedgraph.org/assets/docs-search.json']);
   });
 });
+
+describe('page contents on phones', () => {
+  // @tg: verifies:: [[openspec:website#Page contents on phones#Jump to a section]]
+  // @lat: [[tests/website#Jump to a section]]
+  it('lists the page and its sections behind a button and closes on a choice, Esc or a tap outside', () => {
+    const page = openPage('docs/edges.html');
+    const button = page.document.querySelector<HTMLButtonElement>('.docs-contents button')!;
+    const list = page.document.querySelector<HTMLElement>('.docs-contents nav')!;
+    const links = [...list.querySelectorAll('a')];
+    expect(button.textContent).toBe('On this page');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([['Edges and nodes', '#'], ['Edges', '#edges'], ['Typed nodes', '#nodes'], ['Edge property embeds', '#embeds']]);
+    // jsdom has no layout: put the second section at the top of the screen and the third below it.
+    const top: Record<string, number> = { edges: -400, nodes: 100, embeds: 700 };
+    for (const [id, y] of Object.entries(top)) page.document.getElementById(id)!.getBoundingClientRect = () => ({ top: y }) as DOMRect;
+
+    expect(list.hidden).toBe(true);
+    button.click();
+    expect([list.hidden, button.getAttribute('aria-expanded')]).toEqual([false, 'true']);
+    expect(links.filter((link) => link.hasAttribute('aria-current')).map((link) => link.textContent)).toEqual(['Typed nodes']);
+    expect([...page.document.querySelectorAll('.docs-pages a.section[aria-current]')].map((link) => link.textContent)).toEqual(['Typed nodes']);
+    links[3]!.click();
+    expect(page.opened).toEqual(['https://typedgraph.org/docs/edges.html#embeds']);
+    expect([list.hidden, button.getAttribute('aria-expanded')]).toEqual([true, 'false']);
+
+    button.click();
+    page.press('Escape');
+    expect([list.hidden, page.document.activeElement]).toEqual([true, button]);
+    button.click();
+    page.document.querySelector('h1')!.dispatchEvent(new page.window.Event('pointerdown', { bubbles: true }) as unknown as Event);
+    expect(list.hidden).toBe(true);
+  });
+
+  // @tg: verifies:: [[openspec:website#Page contents on phones#Wide screen]]
+  // @lat: [[tests/website#Wide screen]]
+  it('hides the button on wide screens, and leaves it out where a page has no sections', () => {
+    const { window, document } = openPage('docs/edges.html');
+    const style = document.createElement('style');
+    // Without the rules for narrow screens, the style sheet is what a wide screen gets.
+    style.textContent = readPage('assets/style.css');
+    document.head.append(style);
+    for (const rule of [...style.sheet!.cssRules].reverse()) if ('media' in rule) style.sheet!.deleteRule([...style.sheet!.cssRules].indexOf(rule));
+    expect(window.getComputedStyle(document.querySelector('.docs-contents') as never).display).toBe('none');
+    expect(window.getComputedStyle(document.querySelector('.docs-nav') as never).display).toBe('flex');
+    expect(readPage('docs/settings.html')).not.toContain('docs-contents');
+  });
+});

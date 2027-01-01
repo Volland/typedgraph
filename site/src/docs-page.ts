@@ -111,3 +111,54 @@ if (input) {
     input.select();
   });
 }
+
+/** Mark the section being read in the sidebar and in the phone's list of sections. */
+const contents = document.querySelector<HTMLElement>('.docs-contents');
+const marks = [...document.querySelectorAll<HTMLAnchorElement>('.docs-pages a.section, .docs-contents a')].map((link) => ({ link, anchor: decodeURIComponent(link.hash.slice(1)) }));
+const anchors = [...new Set(marks.map(({ anchor }) => anchor).filter(Boolean))];
+const markSection = () => {
+  // The last heading above the upper part of the screen. Before the first one, it is the page itself, whose anchor is empty.
+  const current = anchors.filter((anchor) => (document.getElementById(anchor)?.getBoundingClientRect().top ?? Infinity) < 140).at(-1) ?? '';
+  for (const { link, anchor } of marks) {
+    if (anchor === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+};
+if (marks.length) {
+  let waiting = false;
+  document.addEventListener(
+    'scroll',
+    () => {
+      if (waiting) return;
+      waiting = true;
+      requestAnimationFrame(() => {
+        waiting = false;
+        markSection();
+      });
+    },
+    { passive: true },
+  );
+  addEventListener('resize', markSection);
+  markSection();
+}
+
+/** On phones a button beside the page opens the list of its sections. */
+if (contents) {
+  const button = contents.querySelector('button')!;
+  const list = contents.querySelector('nav')!;
+  const show = (open: boolean) => {
+    list.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    if (open) markSection();
+  };
+  button.addEventListener('click', () => show(!button.matches('[aria-expanded="true"]')));
+  for (const link of list.querySelectorAll('a')) link.addEventListener('click', () => show(false));
+  document.addEventListener('pointerdown', (event) => {
+    if (!contents.contains(event.target as Node)) show(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || list.hidden) return;
+    show(false);
+    button.focus();
+  });
+}
