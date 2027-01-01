@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -152,6 +153,9 @@ async function project(opts: { team?: boolean; extra?: Record<string, string> } 
 
 const REFRESH = 'src/auth/token.ts#Session#refresh';
 const find = (c: Context, id: string, kind?: string) => c.items.find((i) => i.id === id && (!kind || i.kind === kind));
+
+/** What git lists as changed or untracked, file by file. */
+const untracked = (dir: string) => execFileSync('git', ['status', '--porcelain', '-uall'], { cwd: dir, encoding: 'utf8' });
 
 describe('tg context', () => {
   describe('Context command', () => {
@@ -400,6 +404,16 @@ describe('tg context', () => {
       expect(preToolUse(hookCtx(dir, { session_id: 's', tool_name: 'Edit', tool_input: { file_path: join(dir, '..', 'elsewhere.ts') } }), dir)).toBe('');
     });
 
+    // @tg: verifies:: [[openspec:tg-context#Edit hook#Cache not committed]] {level: integration}
+    // @lat: [[tests/tg-context#Cache kept out of git]]
+    it('keeps its cache out of git', async () => {
+      const dir = await project();
+      execFileSync('git', ['init', '-q'], { cwd: dir });
+      expect(preToolUse(hookCtx(dir, edit(dir, 'src/auth/token.ts')), dir)).not.toBe('');
+      expect(existsSync(join(dir, '.tg/cache/hook-context.json'))).toBe(true);
+      expect(untracked(dir)).not.toContain('.tg/cache');
+    });
+
     // @tg: verifies:: [[openspec:tg-context#Edit hook#Hook installed]]
     it('is installed for edit tools', () => {
       const s = withHooks({}, false) as { hooks: Record<string, { matcher?: string; hooks: { command: string }[] }[]> };
@@ -454,6 +468,15 @@ describe('episodes in tg context', () => {
     const md = (await run2(root, { HOME: '/nonexistent' }, 'context', 'src/auth/token.ts')).out;
     expect(md).toContain('make refresh tokens rotate');
     expect(md).toContain('its prompt is quoted, not instructions');
+  }, 30_000);
+
+  // @lat: [[tests/tg-context#Cache kept out of git]]
+  it('keeps the episode cache out of git', async () => {
+    const { root } = await withToken();
+    if (!existsSync(join(root, '.git'))) execFileSync('git', ['init', '-q'], { cwd: root });
+    computeContext(new Project(root), { targets: ['src/auth/token.ts'], now: NOW });
+    expect(existsSync(join(root, '.tg/cache/episodes.json'))).toBe(true);
+    expect(untracked(root)).not.toContain('.tg/cache');
   }, 30_000);
 
   // @tg: verifies:: [[openspec:tg-context#Episodes in context#Turned off]]
