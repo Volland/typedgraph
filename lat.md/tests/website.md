@@ -29,7 +29,7 @@ An article without a `page`, such as `articles/intent-graph-not-generated.md`, a
 
 ## No section lost
 
-Every anchor in `site/test/former-docs-anchors.json`, the headings of the former single `docs.html`, is on exactly one page below `docs/`.
+Every anchor in `site/src/former-docs-anchors.json`, the headings of the former single `docs.html`, is on exactly one page below `docs/`.
 
 ## Overview lists every page
 
@@ -38,3 +38,11 @@ Every anchor in `site/test/former-docs-anchors.json`, the headings of the former
 ## Current page marked
 
 On `docs/edges.html` the sidebar marks that page alone and lists its sections; the breadcrumb names its group, and the links lead to the pages before and after it.
+
+## Old link to a section
+
+The script in `docs.html` sends every former anchor to the page that has it, for example `docs.html#roles` to `docs/roles.html#roles`.
+
+## Unknown anchor
+
+Without an anchor, or with one the former page never had, `docs.html` stays open.

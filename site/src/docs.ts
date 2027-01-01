@@ -1,6 +1,7 @@
 // The documentation's pages in reading order, grouped as the sidebar and the overview show them.
 // @tg: implements:: [[openspec:website#Documentation split into pages]]
 import { getCollection, render } from 'astro:content';
+import formerAnchors from './former-docs-anchors.json';
 
 const GROUPS: { title: string; pages: string[]; links?: { href: string; title: string }[] }[] = [
   { title: 'Start', pages: ['install'] },
@@ -27,7 +28,7 @@ async function load() {
           const { Content, headings } = await render(entry);
           const title = headings.find((h) => h.depth === 1)?.text;
           if (!title) throw new Error(`docs/user-guide/${slug}.md has no title`);
-          return { slug, group, title, href: `docs/${slug}.html`, description: entry.data.description, sections: headings.filter((h) => h.depth === 2), Content };
+          return { slug, group, title, href: `docs/${slug}.html`, description: entry.data.description, sections: headings.filter((h) => h.depth === 2), anchors: headings.map((h) => h.slug), Content };
         }),
       ),
     })),
@@ -38,3 +39,15 @@ async function load() {
 
 /** Every group with its pages. Links are relative to the site's root. */
 export const docsGroups = load();
+
+/** Where each section of the former single docs.html is now: its anchor and the page that holds it. */
+export async function movedSections(): Promise<Record<string, string>> {
+  const pages = (await docsGroups).flatMap((group) => group.pages);
+  return Object.fromEntries(
+    formerAnchors.map((anchor) => {
+      const page = pages.find((p) => p.anchors.includes(anchor));
+      if (!page) throw new Error(`No documentation page has the section #${anchor}, which published links point to`);
+      return [anchor, page.href];
+    }),
+  );
+}

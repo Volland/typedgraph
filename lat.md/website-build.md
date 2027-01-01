@@ -46,6 +46,15 @@ The texts are in `docs/user-guide/`, next to the other documents of the reposito
 
 `site/src/layouts/Docs.astro` shows the list of pages with the sections of the current one beneath it. On phones the list is folded behind *All pages*; without scripts it stays open. `site/src/docs-page.ts` holds what the pages do in the browser. `site/build.mjs` bundles it rather than Astro, because Astro would load it from an absolute address and the site's links are relative.
 
+## The overview forwards old anchors
+
+Links such as `docs.html#roles` are in published READMEs and articles, so the overview sends them on, here to `docs/roles.html#roles` with a small script in its head.
+
+- motivated_by:: [[website-constraints#Only static files are served]] {weight: primary}
+- motivated_by:: [[website-build#One documentation page per topic]] {weight: secondary}
+
+A server never sees the part after `#`, so only a script can do this. `site/src/former-docs-anchors.json` lists the former anchors. [[site/src/docs.ts#movedSections]] finds the page of each one during the build and fails when a section is gone. Links in this repository point to the new pages directly.
+
 ## The website is a workspace package
 
 `site/` is the private package `@typedgraph/site`. Its `package.json` holds the scripts and the dependencies only the website needs; the `site` scripts in the root `package.json` call them.
