@@ -527,8 +527,9 @@ describe.skipIf(!browser)('the pages in a browser', () => {
   // @tg: verifies:: [[openspec:explorer#Small screens and assistive use#Search on a phone]]
   // @lat: [[tests/tg-explorer#Pages#Narrow header]]
   it('opens the search over the header on a phone', async () => {
-    for (const width of [360, 390]) {
-      const page = await openPage(base + CHECK, { viewport: { width, height: 800 } });
+    const wideFont = await site(makeProject(), undefined, 'body { letter-spacing: 2px; }');
+    for (const [at, width] of [[base, 360], [base, 390], [wideFont, 360]] as const) {
+      const page = await openPage(at + CHECK, { viewport: { width, height: 800 } });
       await heading(page, 'Check token');
       const header = (await page.locator('header').boundingBox())!;
       expect(header.height).toBeLessThan(60);

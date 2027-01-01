@@ -429,7 +429,9 @@ tbody th { font-weight: 600; }
 }
 @media (max-width: 819.9px) {
   header { position: relative; padding: 4px; gap: 0; }
-  header nav { gap: 0; }
+  /* In a wide font the links scroll sideways rather than take a second row. */
+  header nav { flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: none; gap: 0; padding-block: 4px; }
+  header nav a { flex: none; white-space: nowrap; }
   header nav a { padding: 6px 4px; font-size: 14px; }
   .menu { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; }
   .menu:hover { background: var(--hover); }
