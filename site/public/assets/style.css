@@ -573,7 +573,7 @@ h2 {
 .docs-pages .children[hidden] { display: none; }
 .docs-contents { display: none; }
 /* The section being read: one bar on the line that joins the sections. It slides to the place docs-page.ts gives it. */
-.docs-pages::after {
+.docs-pages::after, .docs-contents nav::after {
   content: '';
   position: absolute;
   left: var(--section-left);
@@ -585,9 +585,9 @@ h2 {
   opacity: 0;
   transition: top 0.25s ease, height 0.25s ease, opacity 0.25s ease;
 }
-.docs-pages.in-section::after { opacity: 1; }
+.docs-pages.in-section::after, .docs-contents nav.in-section::after { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .docs-pages::after, .docs-contents .label, .docs-contents .label span { transition: none !important; }
+  .docs-pages::after, .docs-contents nav::after, .docs-contents .label, .docs-contents .label span { transition: none !important; }
 }
 .docs-path {
   font-size: 14px;
@@ -1221,20 +1221,21 @@ footer .wrap {
     display: block;
     padding: 10px 12px;
     border-radius: 8px;
-    color: var(--text);
+    color: var(--muted);
     font-size: 15px;
     line-height: 24px;
   }
   .docs-contents a:hover { text-decoration: none; }
   .docs-contents a.section {
     position: relative;
-    margin-left: 20px;
+    margin-left: 24px;
   }
-  /* The line that joins the sections, a little apart from the marked one. */
+  /* The line and its bar are as in the sidebar, but apart from the marked section, which has a background here. */
+  .docs-contents nav::after { left: calc(var(--section-left) - 11px); }
   .docs-contents a.section::before {
     content: '';
     position: absolute;
-    left: -8px;
+    left: -11px;
     top: 0;
     bottom: 0;
     width: 1px;

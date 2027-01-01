@@ -76,7 +76,7 @@ On narrow screens the list of pages is folded and far above the text, so a small
 
 - motivated_by:: [[website-build#One documentation page per topic]] {weight: primary}
 
-Above the first section the button says *On this page*, and from there on it names the section being read. Two texts lie on top of each other, so one fades in while the other fades out, and a script sets the width of the new one, which the style sheet animates. Long names end in an ellipsis. With reduced motion both change at once. Pages without sections have no button.
+Above the first section the button says *On this page*, and from there on it names the section being read. Two texts lie on top of each other, so one fades in while the other fades out, and a script sets the width of the new one, which the style sheet animates. Long names end in an ellipsis. With reduced motion both change at once. The list looks like the sections in the sidebar, with the same line and sliding bar, but has larger areas to tap and a background behind the section being read. Pages without sections have no button.
 
 ## Code blocks are highlighted in the build
 
