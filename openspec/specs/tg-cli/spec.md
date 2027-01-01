@@ -103,7 +103,7 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 - **THEN** the version prints without installing anything else
 
 ### Requirement: Shell completion
-`tg completion <shell>` SHALL print, without needing a project, a completion script for bash, zsh, fish or PowerShell that completes command names, sub-command names, the options of the command being typed and their values without starting tg; any other shell SHALL be a usage error. The scripts SHALL read the words before the cursor as the CLI does, skipping options and their values, so an option before a sub-command's name does not hide it. Commands, sub-commands and help topics SHALL be offered by their names and aliases, and a command with a main command SHALL complete the main command's arguments and options. Deprecated options and hidden choices SHALL NOT be offered. An option whose value is optional, such as `--json`, SHALL complete to its name followed by `=` when typed out in full, SHALL complete its values only after `=` and SHALL NOT take the next word as its value. Section ids SHALL be completed through `tg completion sections`, which prints each section of the project by its shortest unambiguous id.
+`tg completion <shell>` SHALL print, without needing a project, a completion script for bash, zsh, fish or PowerShell that completes command names, sub-command names, the options of the command being typed and their values without starting tg; any other shell SHALL be a usage error. The scripts SHALL read the words before the cursor as the CLI does, skipping options and their values, so an option before a sub-command's name does not hide it. Commands, sub-commands and help topics SHALL be offered by their names and aliases, and a command with a main command SHALL complete the main command's arguments and options. Deprecated options and hidden choices SHALL NOT be offered. An option whose value is optional, such as `--json`, SHALL complete to its name followed by `=` when typed out in full, SHALL complete its values only after `=` and SHALL NOT take the next word as its value. Section ids SHALL be completed through `tg completion sections`, which prints each section of the project by its shortest unambiguous id; a `--dir` before the cursor SHALL be passed on to it, so the ids are those of the project the command will read.
 
 #### Scenario: A script per shell
 - **WHEN** `tg completion bash`, `zsh`, `fish` or `powershell` runs outside a project
@@ -132,6 +132,10 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 #### Scenario: Section ids
 - **WHEN** `tg completion sections` runs in a project with `lat.md/cli.md` holding `# CLI` and `## Help`
 - **THEN** it prints `cli` and `cli#Help`, one per line, and a section of a file whose name is not unique by its full id
+
+#### Scenario: Section ids of another project
+- **WHEN** the line is `tg --dir ../app section ` or `tg section --dir=../app ` and Tab is pressed
+- **THEN** the script offers the section ids of `../app`, not those of the project in the current directory
 
 ### Requirement: Cypher over the section graph
 `tg cypher [--code off|annotated|all] "<query>"` SHALL run a read-only openCypher query over the project's section graph with a 10 second timeout, using code mode `annotated` unless `--code` or the `TG_CODE` environment variable sets another, SHALL print a table or, with `--json`, the `_type`-tagged result contract, and SHALL exit 2 with line and column on a syntax error and on an unknown code mode.

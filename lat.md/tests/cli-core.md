@@ -418,6 +418,10 @@ A `--json` typed out in full completes to `--json=`, and after it each shell off
 
 `--format` offers each command's visible choices (`text|json|sarif`, `md|json`, `text|markdown|json`), never the hidden `json:<format>` values. A `--format` that picks a file format (`lat|okf`, `shacl|owl`) offers no `json`.
 
+### Section ids of the project --dir names
+
+With `--dir folder` or `--dir=folder` before the cursor each script asks for the sections of that folder, the last one winning, also when it is quoted or starts with `~`; not behind `--` or as another option's value.
+
 ### PowerShell names that differ in case
 
 The PowerShell script loads when two names differ only in case, such as `edgeTypes` and its alias `edgetypes`, and offers both, because its tables compare keys exactly.
