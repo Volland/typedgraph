@@ -105,7 +105,7 @@ schema:
 ## About
 ```
 
-Schemas are optional and **advisory**. A missing required property or an unexpected edge type shows up in the status bar and in *Show diagnostics*, but nothing is blocked. Your notes stay notes, not database rows. *Create note from type* uses the schema's defaults and template, and never overwrites a file.
+Schemas are optional and **advisory**. A missing required property or an unexpected edge type shows up in the status bar and in *Show diagnostics*, but nothing is blocked. Your notes stay notes, not database rows. *New typed note* uses the schema's defaults and template, and never overwrites a file.
 
 ## 5. Ask the vault questions
 

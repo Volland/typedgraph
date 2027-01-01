@@ -90,7 +90,7 @@ If your notes live in Obsidian, the plugin makes a `lat.md/` folder in your vaul
 
 ## Which should you use
 
-- **Stay with lat.md** if you want the reference tool, need Pi or OpenCode, or rely on grammar-accurate symbol links across many languages.
+- **Stay with lat.md** if you want the reference tool or rely on grammar-accurate symbol links across many languages.
 - **Use tg** if you want typed links from code, queries across docs and code, a no-setup search for hooks, or you also keep notes in Obsidian.
 - **Use both.** They read the same folder, so trying `tg` on an existing project costs nothing: `tg check` should agree with `lat check`.
 

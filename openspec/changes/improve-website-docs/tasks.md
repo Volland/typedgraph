@@ -9,7 +9,7 @@
 - [x] 2.1 Shared layout with header, navigation and footer; `@tg: implements:: [[openspec:website#Text pages written in Markdown]]`
 - [x] 2.2 Articles and guides rendered by Astro from frontmatter; remove `site/build-articles.mjs` and its output
 - [x] 2.3 Convert the blog posts, legal pages and other text pages that exist only as HTML, and `docs.html`, to Markdown with unchanged text
-- [ ] 2.4 Fix mistakes in the content found on the way, in separate commits
+- [x] 2.4 Fix mistakes in the content found on the way, in separate commits
 
 ## 3. Documentation pages
 
