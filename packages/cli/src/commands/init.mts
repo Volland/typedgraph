@@ -659,41 +659,42 @@ async function chooseDocs(ctx: Ctx, root: string, flag: string | undefined, ask:
 
 const INIT_FLAGS = flags({
   json: jsonFlag('minify'),
-  agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: st`comma-separated agents to set up (default: ${st.default('detected')})`, errorMessage: (v, f) => `unknown agent "${v}"; expected one or more of ${f.choices?.join(', ')}` },
-  only: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up only these comma-separated parts', errorMessage: (v) => `unknown part "${v}" for --only; expected ${PART_IDS.join(', ')}, comma-separated` },
+  agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: st`comma-separated agents to set up (default: ${st.default('detected')}, else ${st.default('claude')})`, errorMessage: (v, f) => `unknown agent "${v}"; expected one or more of ${f.choices?.join(', ')}` },
+  only: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up only these comma-separated parts (hooks: Claude Code hooks and the tg MCP server; roles needs ontology)', errorMessage: (v) => `unknown part "${v}" for --only; expected ${PART_IDS.join(', ')}, comma-separated` },
   skip: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up every part except these comma-separated ones', errorMessage: (v) => `unknown part "${v}" for --skip; expected ${PART_IDS.join(', ')}, comma-separated`  },
-  spec: { kind: 'choice', separator: ',', choices: [...SPEC_IDS, 'none'], description: st`comma-separated spec frameworks, or ${st.value('none')}`, errorMessage: (v) => `unknown spec framework "${v}"; expected one or more of ${SPEC_IDS.join(', ')}, comma-separated, or none` },
-  'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking' },
+  spec: { kind: 'choice', separator: ',', choices: [...SPEC_IDS, 'none'], description: st`comma-separated spec frameworks, or ${st.value('none')} (default: those in use); one the project lacks also needs its installer`, errorMessage: (v) => `unknown spec framework "${v}"; expected one or more of ${SPEC_IDS.join(', ')}, comma-separated, or none` },
+  'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking; it may be downloaded with npx or uvx' },
   docs: { kind: 'choice', choices: DOCS_DIRS, description: st`docs folder to create when there is none (default: ${st.default('lat.md')})` },
   'schema-folder': SCHEMA_FOLDER_FLAG,
   'templates-folder': TEMPLATES_FOLDER_FLAG,
-  'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
+  'dry-run': { kind: 'bool', description: 'print the diff and write nothing, without asking' },
   write: { kind: 'bool', deprecated: true, description: st`no effect: ${st.cmd('tg init')} writes unless ${st.flag('--dry-run')} is given` },
-  yes: { kind: 'bool', description: 'write without asking, also in a terminal' },
+  yes: { kind: 'bool', description: 'take the defaults without asking, also in a terminal' },
   migrate: { kind: 'bool', description: st`replace an existing lat.md setup (${st.value('lat:begin')} block, lat hooks and MCP entry)` },
   'no-ontology': { kind: 'bool', deprecated: true, description: st`same as ${st.flag('--skip')} ${st.value('ontology')}` },
   'no-openspec': { kind: 'bool', deprecated: true, description: st`same as ${st.flag('--skip')} ${st.value('specs')}` },
   'skills-only': { kind: 'bool', deprecated: true, description: st`same as ${st.flag('--only')} ${st.value('skills,specs')}` },
-  integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: st`comma-separated integrations, or ${st.value('none')} (default: those in use)`, errorMessage: (v) => `unknown integration "${v}"` },
+  integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: st`comma-separated integrations, or ${st.value('none')} (default: those in use); ${st.value('lat')}: also require ${st.cmd('lat check')}, ${st.value('github-action')}: a workflow that reviews pull requests`, errorMessage: (v) => `unknown integration "${v}"` },
   roles: { kind: 'choice', separator: ',', choices: [...DEFAULT_ROLE_IDS, 'none'], description: st`comma-separated default roles to add, or ${st.value('none')} (default: all, unless the project has roles)`, errorMessage: (v) => `unknown role "${v}"; expected one or more of ${DEFAULT_ROLE_IDS.join(', ')}, comma-separated, or none` },
-  'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
+  'no-update-check': { kind: 'bool', description: 'do not look for a newer tg in the npm registry and offer to install it (skipped anyway with --yes, --json or --dry-run, in CI, and with TG_NO_UPDATE_CHECK=1)' },
 });
 
-// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:149bb4554083"}
-// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:149bb4554083"}
-// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:149bb4554083"}
-// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:149bb4554083"}
+// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:cd5254c12cfc"}
+// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:cd5254c12cfc"}
+// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:cd5254c12cfc"}
+// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:cd5254c12cfc"}
 export const init = command({
   name: 'init',
   group: SETUP_GROUP,
-  summary: st`Set up the docs folder (${st.loc('lat.md/')} or ${st.loc('tg.md/')}), the code ontology, agent instructions, hooks, MCP, skills, roles and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; ${st.flag('--dry-run')} only prints the diff)`,
-  seeAlso: [{ type: 'command', target: ['upgrade'] }, { type: 'command', target: ['gen'] }, { type: 'command', target: ['migrate'] }],
-  args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'folder to set up' }],
+  summary: st`Set up a project for your coding agents: docs folder, ontology, instructions, hooks, MCP server, skills, roles and spec framework`,
+  description: st`In a terminal it asks what to set up, then writes; elsewhere, and with ${st.flag('--json')}, it writes the defaults at once. ${st.flag('--dry-run')} only prints the diff. Running it again overwrites your edits to the tg skills and inside the ${st.value('tg:begin')} block, and keeps the text around that block.`,
+  seeAlso: [{ type: 'command', target: ['upgrade'] }, { type: 'command', target: ['gen'] }, { type: 'command', target: ['migrate'] }, { type: 'command', target: ['role'] }, { type: 'topic', target: ['config-file'] }],
+  args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'folder to set up, created when missing; the current folder is taken as it is, also inside a project' }],
   flags: INIT_FLAGS,
   noProject: true,
   exitCodes: {
-    [EXIT_OK]: 'set up, or nothing selected',
-    [EXIT_ERROR]: 'usage error, an unknown agent, part, docs folder, spec framework or role, or a cancelled choice',
+    [EXIT_OK]: 'set up, previewed, or nothing to do, also when the installer of a spec framework failed',
+    [EXIT_ERROR]: 'usage error, or a bad schema or templates folder; a choice cancelled with Ctrl+C exits with 130',
   },
   async run(ctx, args, flags) {
     // Init sets up the folder it is pointed at, never a parent: a stray docs folder higher up must not capture it.

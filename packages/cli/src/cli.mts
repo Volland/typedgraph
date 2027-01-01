@@ -42,7 +42,7 @@ export const GLOBAL_FLAGS = flags({
   interactive: { kind: 'optional-bool', description: 'ask questions in the terminal (default: when stdin and stdout are a terminal)' },
   color: { kind: 'optional-bool', description: 'color output, over NO_COLOR and FORCE_COLOR (default: only at a terminal)' },
   theme: { kind: 'string', placeholder: 'name', default: 'default', suggestions: THEME_NAMES, description: st`color theme: ${THEME_NAMES.flatMap((n, i) => (i ? [', ', ...st.value(n)] : st.value(n)))} (default: ${st.default('default')}), or the path of a theme file (${st.loc('./my-theme.json')})` },
-  verbose: { kind: 'bool', description: 'extra diagnostics' },
+  verbose: { kind: 'bool', description: 'print more, such as every warning' },
   version: VERSION_FLAG,
   V: VERSION_FLAG,
   help: HELP_FLAG,
@@ -111,7 +111,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
     const styles = themeStyles(parsed.flags.get('theme'), io);
     if (!styles) return EXIT_ERROR;
     // `--plain` output is for scripts, so it is never colored, whatever the terminal or FORCE_COLOR say.
-    // @tg: implements:: [[openspec:tg-cli#Plain output]]
+    // @tg: implements:: [[openspec:tg-cli#Plain output]] {reviewed: "fp:b7fd3eb63893"}
     const plain = (parsed.flags as unknown as Map<string, unknown>).get('plain') === true;
     const color = !plain && shouldColorize(parsed.flags.get('color'), io.isTTY === true, io.env);
     // Prompts reach a command only when it is interactive: --[no-]interactive, else the host's guess.

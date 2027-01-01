@@ -11,9 +11,9 @@ export type DriftCode = (typeof DRIFT_CODES)[number];
 
 /** Short descriptions for SARIF rules. */
 export const DRIFT_RULES: Record<DriftCode, string> = {
-  'stale-intent': 'Code changed after the requirement or decision it implements',
-  'stale-doc': 'A code symbol changed after the lat.md section that describes it',
-  'reviewed-invalid': 'A reviewed marker is not of the form fp: and 12 hex digits',
+  'stale-intent': 'Code changed after the requirement or decision it implements; re-read both, then replace the @tg line with the one printed',
+  'stale-doc': 'A code symbol changed after the docs section that describes it; update the section',
+  'reviewed-invalid': 'A reviewed marker is not of the form fp: and 12 hex digits; use the one printed',
   'contradiction-expired': 'A known contradiction is past its until deadline',
   'until-unreadable': 'An until deadline is not a date, month or quarter',
   'implements-superseded': 'Code implements a decision another decision supersedes',

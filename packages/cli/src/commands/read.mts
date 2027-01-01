@@ -138,18 +138,23 @@ function specSection(ctx: Ctx, reader: Reader, e: SpecEntry): number {
   return EXIT_OK;
 }
 
-// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:a8b3622ce616"}
+/** What the query of `locate`, `section` and `refs` may be. */
+const QUERY_DESCRIPTION = st`section id (${st.link('lat.md/auth#Auth#Login')}), short id (${st.link('auth#Login')}), name, or spec id (${st.link('openspec:auth#Login')}, ${st.link('adr:0003')}); words are joined`;
+
+// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:978ef85a30d4"}
 export const locate = command({
   name: 'locate',
-  summary: 'Find sections by id, short id or fuzzy name',
+  summary: 'Find sections, requirements and scenarios by id or approximate name',
+  description: st`Compares the query with ids and whole names, allowing for typos, and says why each one matched. To find sections by a word in their title or text, use ${st.cmd('tg search')}.`,
+  seeAlso: [{ type: 'command', target: ['section'] }, { type: 'command', target: ['search'] }],
   group: 'Search and read',
-  args: [{ name: 'query', kind: 'string', required: true, variadic: true, complete: 'section', description: 'section id, short id or name (words are joined)' }],
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, complete: 'section', description: QUERY_DESCRIPTION }],
   flags: { json: jsonFlag('minify') },
   supportsRole: true,
   exitCodes: {
-    [EXIT_OK]: 'sections found',
-    [EXIT_FINDINGS]: 'no section matches',
-    [EXIT_ERROR]: 'usage error',
+    [EXIT_OK]: 'matches found',
+    [EXIT_FINDINGS]: 'nothing matches',
+    [EXIT_ERROR]: 'usage error, or no project found',
   },
   run(ctx, args) {
     const reader = open(ctx);
@@ -198,18 +203,20 @@ function refsOfSection(index: LatIndex, s: Section) {
   return index.refs().filter((r) => r.fromSection === s.id);
 }
 
-// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:d51c1b9a331c"}
+// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:062872af91bc"}
 export const section = command({
   name: 'section',
-  summary: 'Show a section with its content, outgoing references and incoming references',
+  summary: 'Show the text of a section and the references from and to it',
+  description: st`The text ends at the next heading, so sub-sections are left out. A name that several sections share, or that only resembles one, gives the best match without a note; ${st.cmd('tg locate')} lists them all.`,
+  seeAlso: [{ type: 'command', target: ['locate'] }, { type: 'command', target: ['refs'] }],
   group: 'Search and read',
-  args: [{ name: 'query', kind: 'string', required: true, variadic: true, complete: 'section', description: 'section id, short id or name (words are joined)' }],
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, complete: 'section', description: QUERY_DESCRIPTION }],
   flags: { json: jsonFlag('minify') },
   supportsRole: true,
   exitCodes: {
-    [EXIT_OK]: 'section printed',
-    [EXIT_FINDINGS]: 'no section matches',
-    [EXIT_ERROR]: 'usage error',
+    [EXIT_OK]: 'best match printed',
+    [EXIT_FINDINGS]: 'nothing matches',
+    [EXIT_ERROR]: 'usage error, or no project found',
   },
   run(ctx, args) {
     const reader = open(ctx);
@@ -262,21 +269,23 @@ export const section = command({
   },
 });
 
-// @tg: implements:: [[openspec:tg-check#Refs and expand]] {reviewed: "fp:aa670286ad8d"}
+// @tg: implements:: [[openspec:tg-check#Refs and expand]] {reviewed: "fp:024bb9f45f5e"}
 export const refs = command({
   name: 'refs',
-  summary: 'Find sections and code that reference a section',
+  summary: 'Find sections and code that reference a section or requirement',
+  description: st`Lists the sections with a wiki link or typed edge to it, and the code with an ${st.code('@lat')} or ${st.code('@tg')} comment for it. References to its sub-sections or scenarios are not included, and links in spec files and other Markdown are not searched. A name takes the best match, also an approximate one.`,
+  seeAlso: [{ type: 'command', target: ['section'] }, { type: 'command', target: ['edges'] }],
   group: 'Search and read',
-  args: [{ name: 'query', kind: 'string', required: true, variadic: true, complete: 'section', description: 'section whose references to find (words are joined)' }],
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, complete: 'section', description: QUERY_DESCRIPTION }],
   flags: {
     json: jsonFlag('minify'),
-    scope: { kind: 'choice', choices: ['md', 'code', 'md+code'], description: st`where to look for references (default: ${st.default('md+code')})` },
+    scope: { kind: 'choice', choices: ['md', 'code', 'md+code'], description: st`where to look: sections (${st.value('md')}), code comments (${st.value('code')}) or both (default: ${st.default('md+code')})` },
   },
   supportsRole: true,
   exitCodes: {
-    [EXIT_OK]: 'references listed',
-    [EXIT_FINDINGS]: 'no section matches',
-    [EXIT_ERROR]: 'usage error or unknown scope',
+    [EXIT_OK]: 'references listed, or none found',
+    [EXIT_FINDINGS]: 'no section or requirement matches',
+    [EXIT_ERROR]: 'usage error, unknown scope or no project found',
   },
   run(ctx, args, flags) {
     const reader = open(ctx);
@@ -327,21 +336,23 @@ export const refs = command({
   },
 });
 
-// @tg: implements:: [[openspec:tg-check#Refs and expand]] {reviewed: "fp:cf5c5b1cafdb"}
+// @tg: implements:: [[openspec:tg-check#Refs and expand]] {reviewed: "fp:24ea087a0cc9"}
 export const expand = command({
   name: 'expand',
   summary: st`Expand ${st.link('[[refs]]')} in text to section locations`,
+  description: st`Prints the text with each ${st.link('[[ref]]')} replaced by its full id, then the file, lines and first line of each target. A ref is a section id, short id or name, or a spec id such as ${st.link('openspec:auth#Login')}; links to source code and to element ids are not resolved. A name takes the best match, also an approximate one. Text without refs is printed unchanged.`,
+  seeAlso: [{ type: 'command', target: ['locate'] }, { type: 'command', target: ['section'] }],
   group: 'Search and read',
-  args: [{ name: 'text', kind: 'string', variadic: true, description: st`text with ${st.link('[[refs]]')} to expand (words are joined; or ${st.flag('--stdin')})` }],
+  args: [{ name: 'text', kind: 'string', variadic: true, description: st`text with ${st.link('[[refs]]')} to expand (words are joined); put ${st.flag('--')} before text that starts with a dash` }],
   flags: {
     json: jsonFlag('minify'),
-    stdin: { kind: 'bool', description: 'read the text from standard input' },
+    stdin: { kind: 'bool', description: 'read the text from standard input instead of the arguments' },
   },
   supportsRole: true,
   exitCodes: {
     [EXIT_OK]: st`every ${st.link('[[ref]]')} resolved`,
-    [EXIT_FINDINGS]: st`some ${st.link('[[refs]]')} do not resolve`,
-    [EXIT_ERROR]: 'usage error',
+    [EXIT_FINDINGS]: st`some ${st.link('[[refs]]')} do not resolve: the first is named and no text is printed (${st.flag('--json')} lists them all, with the text)`,
+    [EXIT_ERROR]: 'usage error, or no project found',
   },
   run(ctx, args, flags) {
     const reader = open(ctx);

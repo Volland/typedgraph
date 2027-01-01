@@ -516,17 +516,18 @@ function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded,
 }
 
 // "Ontology" and "schema" mean the same thing here, so `tg schema` is an alias of `tg ontology`.
-// @tg: implements:: [[openspec:tg-cli#Schema is an alias of ontology]] {since: "2026-12-11"}
+// @tg: implements:: [[openspec:tg-cli#Schema is an alias of ontology]] {since: "2026-12-11", reviewed: "fp:486b161e35f6"}
 // @lat: [[cli#Code ontology#Ontology command#Schema is ontology]]
 export const ontology = command({
   name: 'ontology',
   aliases: ['schema'],
-  summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder), list its schema files, types or edge types, check written typed edges against it, or exchange it with RDF tools as SHACL or OWL`,
+  summary: 'List or check the project ontology, or exchange it with RDF tools as SHACL or OWL',
   group: ONTOLOGY_GROUP,
   subCommands: {
     '': command({
       name: '',
-      summary: st`List the types and edge types of the project ontology (${st.loc('Types/')} or the configured schema folder)`,
+      summary: 'List the types and edge types of the project ontology, with their properties and allowed ends',
+      description: st`The ontology is declared in the frontmatter of the schema notes: the Markdown files directly in ${st.loc('Types/')} or the configured schema folder.`,
       flags: { json: jsonFlag('pretty'), 'schema-folder': SCHEMA_FOLDER_FLAG, ignore: IGNORE_MISSING_ONTOLOGY_FLAG },
       exitCodes: {
         [EXIT_OK]: 'ontology listed',
@@ -544,13 +545,14 @@ export const ontology = command({
     }),
     check: command({
       name: 'check',
-      summary: 'Check the typed edges written in docs and code, and the roles of the config, against the ontology',
-      seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
+      summary: 'Check the types, typed edges, and required sections and elements of docs, the typed edges in code, and the roles of the config against the ontology',
+      description: st`Links and comments that lead nowhere are found by ${st.cmd('tg check')}, and the properties of vault notes are checked by ${st.cmd('tg validate')}.`,
+      seeAlso: [{ type: 'command', target: ['check'] }, { type: 'command', target: ['validate'] }, { type: 'topic', target: ['diagnostics'] }],
       flags: { json: jsonFlag('pretty'), 'schema-folder': SCHEMA_FOLDER_FLAG, only: ONLY_FLAG, ignore: IGNORE_FLAG },
       exitCodes: {
-        [EXIT_OK]: 'every typed edge agrees with the ontology',
-        [EXIT_FINDINGS]: 'typed edges the ontology does not allow, a role that is broken, empty or names what does not exist, or no ontology declared',
-        [EXIT_ERROR]: 'usage error or the schema folder cannot be loaded',
+        [EXIT_OK]: 'docs, code and roles agree with the ontology',
+        [EXIT_FINDINGS]: 'something the ontology does not allow, or requires and is missing, a broken or empty role, or no ontology declared',
+        [EXIT_ERROR]: 'usage error, no docs folder, or the schema folder cannot be loaded',
       },
       run: withOntology(runCheck),
     }),
