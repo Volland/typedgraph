@@ -167,3 +167,26 @@ it('imports an OWL ontology into schema notes with a loss report', async () => {
   expect(JSON.parse(j.out).losses).toEqual([{ code: 'owl-unsupported', subject: 'Pizza', message: 'owl:disjointWith has no TGS counterpart and is not imported' }]);
   expect((await tg(target, 'ontology', 'import', 'pizza.ttl', '--format', 'rdfxml')).code).toBe(2);
 });
+
+// @tg: verifies:: [[tests/shacl-interop#Import format must match the file]] {level: unit}
+// @lat: [[tests/shacl-interop#Import format must match the file]]
+// @tg: verifies:: [[openspec:shacl-interop#Import format must match the file#OWL file without the format option]]
+// @tg: verifies:: [[openspec:shacl-interop#Import format must match the file#SHACL file read as OWL]]
+it('refuses an import in a format that the file does not use', async () => {
+  const v = folder({ 'Types/Person.md': '---\nschema:\n  is: Agent\n---\n', 'Types/Agent.md': '---\nschema: {}\n---\n' });
+  await tg(v, 'ontology', 'export', 'shapes.ttl');
+  await tg(v, 'ontology', 'export', 'ontology.ttl', '--format', 'owl');
+  const target = folder({ 'data.ttl': '<urn:x:a> <urn:x:b> <urn:x:c> .\n' });
+  for (const f of ['shapes.ttl', 'ontology.ttl']) writeFileSync(join(target, f), readFileSync(join(v, f)));
+  const refused = async (...args: string[]) => {
+    const r = await tg(target, 'ontology', 'import', ...args);
+    expect([r.code, r.out]).toEqual([2, '']);
+    return r.err;
+  };
+  expect(await refused('ontology.ttl')).toBe('ontology.ttl has no SHACL shapes but an OWL ontology; import it with --format owl\n');
+  expect(await refused('shapes.ttl', '--format', 'owl')).toBe('shapes.ttl has no OWL ontology but SHACL shapes; import it with --format shacl\n');
+  expect(await refused('data.ttl')).toBe('data.ttl has no SHACL shapes; nothing was imported\n');
+  expect(existsSync(join(target, 'Types'))).toBe(false);
+  writeFileSync(join(target, 'both.ttl'), `${readFileSync(join(v, 'shapes.ttl'), 'utf8')}\n${readFileSync(join(v, 'ontology.ttl'), 'utf8')}`);
+  for (const format of ['shacl', 'owl']) expect((await tg(target, 'ontology', 'import', 'both.ttl', '--format', format)).code).toBe(0);
+});
