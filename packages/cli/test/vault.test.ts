@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
@@ -170,4 +170,22 @@ it('suggests tg check only for an import into the folder it reads', async () => 
   expect(notes.out).not.toContain(check);
   expect((await tg(dest, 'import', src)).out).toContain(check);
   expect((await tg(dest, 'import', src, '--into', 'lat.md/shared')).out).toContain(check);
+});
+
+// @tg: verifies:: [[tests/tg-vault#Import#Mount onto an empty folder]] {level: unit}
+// @lat: [[tests/tg-vault#Import#Mount onto an empty folder]]
+// @tg: verifies:: [[openspec:lat-vault-integration#Import#Mount onto an empty folder]]
+it('mounts onto an empty folder but not onto one with files', async () => {
+  const src = mkdtempSync(join(tmpdir(), 'tg-src-'));
+  const dest = mkdtempSync(join(tmpdir(), 'tg-dest-'));
+  for (const d of [src, dest]) mkdirSync(join(d, 'lat.md'));
+  writeFileSync(join(src, 'lat.md/a.md'), '# A\n');
+  writeFileSync(join(dest, 'lat.md/mine.md'), '# Mine\n');
+  expect((await tg(dest, 'import', src, '--mount')).code).toBe(2);
+  expect(readdirSync(join(dest, 'lat.md'))).toEqual(['mine.md']);
+  rmSync(join(dest, 'lat.md/mine.md'));
+  const r = await tg(dest, 'import', src, '--mount');
+  expect([r.code, r.err]).toEqual([0, '']);
+  expect(lstatSync(join(dest, 'lat.md')).isSymbolicLink()).toBe(true);
+  expect(read(dest, 'lat.md/a.md')).toBe('# A\n');
 });

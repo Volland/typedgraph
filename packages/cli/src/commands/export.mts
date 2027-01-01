@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@typedgraph/core';
 import { existingDocsDir, isDocsFolder } from '../root.mjs';
@@ -194,8 +194,11 @@ export const importCmd = command({
       return EXIT_ERROR;
     }
     mkdirSync(dirname(dest), { recursive: true });
-    if (flags.get('mount')) symlinkSync(src, dest, 'dir');
-    else cpSync(src, dest, { recursive: true, errorOnExist: true, force: false });
+    if (flags.get('mount')) {
+      // The link takes the place of an empty folder; rmdir refuses one that is not.
+      if (existsSync(dest)) rmdirSync(dest);
+      symlinkSync(src, dest, 'dir');
+    } else cpSync(src, dest, { recursive: true, errorOnExist: true, force: false });
     const docsDir = existingDocsDir(ctx.root);
     const checked = docsDir !== null && inside(dest, join(ctx.root, docsDir));
     const next = checked ? 'Run tg check to validate it here.' : 'It is outside the docs folder, so tg check reads it only when a notes entry in .tg/config.json names it.';
