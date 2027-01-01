@@ -141,7 +141,7 @@ const OUTCOME_RANK = { kept: 0, changed: 1, null: 1, gone: 2 } as const;
 /**
  * Candidates from the cached episodes the options select (the last 30 days by default), with what already binds
  * their files, similar sections, what became of their code and a suggested dry-run `tg record` or `tg link`. Left out:
- * dismissed candidates (unless asked) and those whose cited turn an `evidenced_by` edge in the docs already covers.
+ * dismissed candidates (unless asked) and those whose cited or quoted turn an `evidenced_by` edge in the docs already covers.
  * Reads only; never writes a file.
  */
 // @tg: implements:: [[openspec:tg-harvest#Harvest command]]
@@ -200,7 +200,10 @@ export function harvest(project: Project, o: HarvestOptions = {}): Harvest {
     for (const d of found) {
       if (!epNums.has(d.episode)) continue;
       if (turnRange && !d.turns.some((n) => n >= turnRange!.from && n <= turnRange!.to)) continue;
-      if (d.turns.some((n) => recorded(s.agent, s.id, n))) continue;
+      // A revert cites its edits but quotes, and suggests as evidence, the prompt about them. The prompt before an unapplied
+      // dry run may have led to several, so evidence on it says nothing about this one; its title or edge in the docs does.
+      const evidenceTurns = d.detector === 'unapplied-record' ? d.turns : [...d.turns, d.quoteTurn];
+      if (evidenceTurns.some((n) => recorded(s.agent, s.id, n))) continue;
       out.push(build(project, s, turns, d, { proposedBy, dismissed, labelsOf }));
     }
   }

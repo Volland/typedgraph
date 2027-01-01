@@ -115,7 +115,7 @@ A candidate marked `possible-duplicate` SHALL instead carry a suggested `tg link
 - **THEN** its suggested command includes `--edge 'evidenced_by:: [[session:claude/5f1c2a9e#t42]] {quote: "never log the refresh token", at: 2026-12-10}'` and no `--write`
 
 ### Requirement: Dismiss and recorded state
-`tg harvest dismiss <id>... [--reason <text>]` SHALL record the ids in `.tg/sessions/harvest.json`. Dismissed candidates SHALL be left out unless `--include-dismissed` is given. A candidate SHALL count as recorded, and be left out, when a section of the docs holds an `evidenced_by` edge to an anchor that equals or contains a turn the candidate cites: the same turn, a range holding it, its episode or its session.
+`tg harvest dismiss <id>... [--reason <text>]` SHALL record the ids in `.tg/sessions/harvest.json`. Dismissed candidates SHALL be left out unless `--include-dismissed` is given. A candidate SHALL count as recorded, and be left out, when a section of the docs holds an `evidenced_by` edge to an anchor that equals or contains a turn the candidate cites: the same turn, a range holding it, its episode or its session. The turn it quotes counts like a cited one, so that recording a suggestion as printed removes its candidate. It does not count for `unapplied-record`, where one prompt can precede several dry runs and the recorded title or edge tells them apart.
 
 #### Scenario: Dismissed
 - **WHEN** `tg harvest dismiss h-3fa9c2d01b7e` runs and then `tg harvest` runs
@@ -123,6 +123,10 @@ A candidate marked `possible-duplicate` SHALL instead carry a suggested `tg link
 
 #### Scenario: Recorded through evidence
 - **WHEN** a decision's evidence block cites `session:claude/5f1c2a9e#t42`, which is the anchor a candidate cites
+- **THEN** `tg harvest` does not list that candidate
+
+#### Scenario: Recorded revert
+- **WHEN** a decision's evidence block cites the turn a `revert` candidate quotes, as its suggested `tg record` does, and not the edits the candidate cites
 - **THEN** `tg harvest` does not list that candidate
 
 ### Requirement: Harvest never writes docs
