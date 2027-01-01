@@ -62,3 +62,7 @@ Adopting an existing folder.
 ### Copy
 
 `tg import` copies a lat.md folder into the vault, or mounts it as a symlink with `--mount`, refuses a non-empty destination and never touches the source.
+
+### Not a docs folder
+
+A project without `lat.md/` or `tg.md/`, a clone named `lat.md/`, a file and a missing path all exit 2 and create nothing, while a `tg.md/` folder is imported.

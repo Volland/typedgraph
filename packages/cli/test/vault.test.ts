@@ -116,3 +116,21 @@ it('copies an existing lat.md folder into a vault and leaves the source unchange
   expect(read(mounted, 'lat.md/a.md')).toContain('# A');
   expect((await tg(mounted, 'check')).code).toBe(0);
 });
+
+// @tg: verifies:: [[tests/tg-vault#Import#Not a docs folder]] {level: unit}
+// @lat: [[tests/tg-vault#Import#Not a docs folder]]
+// @tg: verifies:: [[openspec:lat-vault-integration#Import#Not a docs folder]]
+it('refuses to import a folder that is not a docs folder and holds none', async () => {
+  const src = mkdtempSync(join(tmpdir(), 'tg-src-'));
+  for (const d of ['app/.git', 'clone/lat.md/.git', 'docs/tg.md']) mkdirSync(join(src, d), { recursive: true });
+  for (const f of ['app/README.md', 'app/.env', 'clone/lat.md/README.md', 'docs/tg.md/a.md']) writeFileSync(join(src, f), '# A\n');
+  const dest = mkdtempSync(join(tmpdir(), 'tg-dest-'));
+  for (const path of ['app', 'app/README.md', 'clone', 'clone/lat.md', 'missing']) {
+    const r = await tg(dest, 'import', join(src, path));
+    expect([r.code, r.out]).toEqual([2, '']);
+    expect(r.err).toContain(`${join(src, path)} is not a docs folder and holds none`);
+  }
+  expect(readdirSync(dest)).toEqual([]);
+  expect((await tg(dest, 'import', join(src, 'docs/tg.md'))).code).toBe(0);
+  expect(read(dest, 'lat.md/a.md')).toBe('# A\n');
+});
