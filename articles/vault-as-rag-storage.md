@@ -3,6 +3,9 @@ page: blog-sidecar-rag
 pageTitle: "Vault as RAG Storage"
 description: "The Typed Graph sidecar serves an Obsidian vault to programs and AI agents: a LadybugDB mirror, local vector search over notes and edges, cited GraphRAG retrieval and an MCP server."
 date: "4 October 2026"
+summary: "The sidecar serves your vault to programs and agents: full Cypher on LadybugDB, local vector search over notes and edges, GraphRAG that follows links and cites sources, and MCP."
+tags: [Sidecar and RAG]
+order: 2
 ogDescription: "A LadybugDB mirror, local vector search over notes and edges, cited GraphRAG and MCP, over a read-only Obsidian vault."
 next: "Previous: [← Your vault as a property graph](blog-typed-graph.html)"
 ---

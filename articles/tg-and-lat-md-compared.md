@@ -3,6 +3,9 @@ page: blog-tg-vs-lat-md
 pageTitle: "tg and lat.md Compared"
 description: "An honest comparison of the tg CLI with lat.md: same folder format and the same check verdicts, plus typed code edges, openCypher, offline search, export and Obsidian integration, and where lat.md is stronger."
 date: "4 October 2026"
+summary: "Same folder format and the same check verdicts. What tg adds, where lat.md is stronger, and how to switch in four commands."
+tags: [Comparison]
+order: 4
 next: "Previous: [← tg: your docs and your code as one typed graph](blog-tg-cli.html)<br>Next: [Why a typed graph for your codebase →](blog-why-typed-graph-for-code.html)"
 ---
 # tg and lat.md: what is the same, what differs

@@ -5,6 +5,9 @@ import { z } from 'astro/zod';
 /** One line of Markdown at the end of the page, for more than a single related page. */
 const closing = { next: z.string().optional() };
 
+/** What the list on `blog.html` shows below the title. */
+const card = { summary: z.string().optional(), tags: z.array(z.string()).default([]) };
+
 /** What search engines and link previews show. */
 const preview = {
   description: z.string(),
@@ -21,7 +24,15 @@ const articles = defineCollection({
     .object({
       page: z.string().optional(),
       pageTitle: z.string().optional(),
-      date: z.string().optional(),
+      /** As shown on the page, for example `4 October 2026`. */
+      date: z
+        .string()
+        .refine((date) => !Number.isNaN(Date.parse(date)), 'Not a date')
+        .optional(),
+      ...card,
+      /** The place in the blog's list among the articles of the same day. */
+      order: z.number().optional(),
+      /** A practical guide, listed on `guides.html` instead of the blog. */
       guide: z.boolean().default(false),
       /** The page to read next. */
       related: z.object({ page: z.string(), title: z.string() }).optional(),
@@ -29,7 +40,8 @@ const articles = defineCollection({
       ...preview,
       description: z.string().optional(),
     })
-    .refine((a) => !a.page || (a.pageTitle && a.description && a.date), 'A published article needs pageTitle, description and date'),
+    .refine((a) => !a.page || (a.pageTitle && a.description && a.date), 'A published article needs pageTitle, description and date')
+    .refine((a) => !a.page || a.guide || (a.summary && a.tags.length > 0), 'An article on the blog needs summary and tags'),
 });
 
 /** Other pages that are mostly text, such as the legal pages. */
@@ -40,6 +52,8 @@ const pages = defineCollection({
     title: z.string(),
     lang: z.string().default('en'),
     noindex: z.boolean().default(false),
+    /** With a summary the page is listed on the blog, after the articles. */
+    ...card,
     /** One line of Markdown above the title. */
     meta: z.string().optional(),
     ...closing,

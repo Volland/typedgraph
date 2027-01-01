@@ -19,7 +19,7 @@ const articles = readdirSync(ARTICLES)
   .filter((file) => file.endsWith('.md'))
   .map((file) => {
     const [, frontmatter = '', body = ''] = /^(?:---\n([^]*?)\n---\n)?([^]*)$/.exec(readFileSync(join(ARTICLES, file), 'utf8'))!;
-    return { file, details: (parse(frontmatter) ?? {}) as { page?: string; pageTitle?: string; description?: string }, heading: /^# (.+)$/m.exec(body)![1]! };
+    return { file, details: (parse(frontmatter) ?? {}) as { page?: string; pageTitle?: string; description?: string; date?: string; guide?: boolean; summary?: string; tags?: string[] }, heading: /^# (.+)$/m.exec(body)![1]! };
   });
 
 let pages: string[] = [];
@@ -103,6 +103,23 @@ describe('website', () => {
       expect(html).toContain('<h2');
       expect(attributes(html, 'href', 'a').filter((href) => /^[^/:]+\.md\b/.test(href))).toEqual([]);
     }
+  });
+
+  // @tg: verifies:: [[openspec:website#Blog list from the articles#Blog lists every article]]
+  // @lat: [[tests/website#Blog lists every article]]
+  it('lists every article but the guides on the blog, newest first', () => {
+    const cards = [...openPage('blog.html').document.querySelectorAll('.post-card')].map((card) => ({
+      href: card.getAttribute('href')!,
+      text: ['.meta', 'h2', 'p'].map((part) => card.querySelector(part)!.textContent),
+    }));
+    const listed = articles.filter(({ details }) => details.page && !details.guide);
+    for (const { details, heading } of listed) {
+      expect(cards.filter((card) => card.href === `${details.page}.html`).map((card) => card.text)).toEqual([[[details.date, ...details.tags!].join(' · '), heading.replaceAll('`', ''), details.summary]]);
+    }
+    expect(cards.map((card) => card.href).filter((href) => !listed.some(({ details }) => href === `${details.page}.html`))).toEqual(['guides.html', 'example.html']);
+    expect(cards.filter((card) => !pages.includes(card.href))).toEqual([]);
+    const dates = cards.map((card) => Date.parse(card.text[0]!.split(' · ')[0]!)).filter((date) => !Number.isNaN(date));
+    expect(dates).toEqual(dates.toSorted((a, b) => b - a));
   });
 
   // @tg: verifies:: [[openspec:website#Text pages written in Markdown#Unpublished article]]

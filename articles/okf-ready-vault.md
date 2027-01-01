@@ -3,6 +3,9 @@ page: blog-okf-ready
 pageTitle: "Getting Your Vault OKF-Ready"
 description: "How to make Obsidian notes conformant with Google Cloud's Open Knowledge Format (OKF v0.2): types, descriptions, links and reserved names, a one-command export that keeps typed edges, a conformance check, and reading OKF bundles as a typed graph."
 date: "6 October 2026"
+summary: "Four habits that make notes conformant with Google Cloud's Open Knowledge Format, a one-command export that keeps typed edges, a conformance check, and reading any OKF bundle as a graph."
+tags: [Interchange]
+order: 5
 ogDescription: "Make your notes conformant with Google Cloud's Open Knowledge Format, export them in one command without losing typed edges, and read any OKF bundle as a typed graph."
 next: "Next: [Why a typed graph for your codebase →](blog-why-typed-graph-for-code.html)"
 ---

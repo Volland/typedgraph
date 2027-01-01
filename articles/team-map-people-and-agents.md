@@ -3,6 +3,8 @@ page: blog-team-map
 pageTitle: "A Team Map in tg"
 description: "Write your team's transactive memory down as a typed graph next to the code: who owns, who knows, who decided, which agent acts for whom, and the skills that teach agents to route people to each other."
 date: "18 November 2026"
+summary: "The tools half of \"From Islands to Archipelago\": a team ontology for people, teams and agents, typed edges for ownership, knowledge and decisions, seven queries that route people to each other, and a skill that teaches agents to do the same."
+tags: [Teams, Guide]
 related: {page: blog-shared-space.html, title: "A shared space for agents and humans"}
 ---
 # Who knows, who decides, what the agent may do: a team map in tg

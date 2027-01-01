@@ -3,6 +3,9 @@ page: blog-typed-graph
 pageTitle: "Vault as Property Graph"
 description: "Typed Graph turns Obsidian links into typed, signed edges with properties, adds typed nodes and schema notes, and lets you query the vault with openCypher."
 date: "4 October 2026"
+summary: "Typed, signed edges with properties, typed nodes and schema notes, openCypher queries and graphs that look like what they mean, all in plain Markdown."
+tags: [Features]
+order: 1
 ogDescription: "Typed, signed edges with properties, typed nodes, schema notes and openCypher queries, in plain Markdown."
 ogImage: "https://typedgraph.org/assets/screenshots/graph.png"
 next: "Next: [Your vault as RAG storage: the sidecar, vector search, GraphRAG and MCP →](blog-sidecar-rag.html)"

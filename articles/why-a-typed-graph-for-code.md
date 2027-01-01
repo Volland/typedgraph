@@ -3,6 +3,9 @@ page: blog-why-typed-graph-for-code
 pageTitle: "Why a Typed Graph for Code"
 description: "Why a codebase needs typed links between its docs and its code, what tg does beyond lat.md, and why that graph cannot be generated from the source: intent has to be written by a person."
 date: "4 October 2026"
+summary: "Typed links between design and code, what tg adds to lat.md, and why intent cannot be generated from the source."
+tags: [Essay]
+order: 5
 related: {page: blog-tg-vs-lat-md.html, title: "tg and lat.md: what is the same, what differs"}
 ---
 # Why a typed graph for your codebase, and why you still write the docs

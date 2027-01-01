@@ -3,6 +3,9 @@ page: blog-graph-view-roles
 pageTitle: "Roles in the Graph View"
 description: "Name the questions you ask your Obsidian vault as roles and switch between them in the Typed Graph view: three roles for the demo vault, how they work with filters and queries, and what happens when one breaks."
 date: "26 December 2026"
+summary: "Name the questions you ask your vault, such as who works with whom or what a paper is about, and switch between them in the Graph view. Three roles for the demo vault, how they work with filters and queries, and what happens when one breaks. New in 0.43."
+tags: [Obsidian, Guide]
+order: 2
 related: {page: blog-agent-roles.html, title: "Give your reviewer less to read: roles for agents"}
 ---
 # One graph, several readers: roles in the Graph view

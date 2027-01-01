@@ -11,6 +11,7 @@
 - [x] 2.3 Convert the blog posts, legal pages and other text pages that exist only as HTML, and `docs.html`, to Markdown with unchanged text
 - [x] 2.4 Fix mistakes in the content found on the way, in separate commits
 - [x] 2.5 Turn the remaining HTML pages into Astro pages in the shared layout, with a layout for pages with a hero
+- [x] 2.6 Make the list on `blog.html` from the articles' frontmatter; `@tg: implements:: [[openspec:website#Blog list from the articles]]`
 
 ## 3. Documentation pages
 

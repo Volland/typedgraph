@@ -6,6 +6,8 @@ ogTitle: "Typed Graph demo vault"
 ogDescription: "Download a small research-lab vault with the plugin preinstalled, a guide to typed graphs and a hands-on Cypher manual."
 ogImage: "https://typedgraph.org/assets/og.png"
 meta: "Example vault"
+summary: "Download the demo vault: a small research lab with the plugin preinstalled, a guide to typed graphs and a hands-on Cypher course."
+tags: [Guide]
 next: "Read next: [Your vault as a property graph](blog-typed-graph.html), an introduction to everything Typed Graph does."
 ---
 # A vault that teaches itself
