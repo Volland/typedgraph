@@ -198,7 +198,7 @@ The cache SHALL store the count of redactions per kind and never the redacted va
 - **THEN** both cached turns hold `[redacted:github-token]` in its place
 
 ### Requirement: Local cache
-The cache SHALL live in `.tg/sessions/`. It SHALL hold one file of normalized, redacted turns per session under `.tg/sessions/<agent>/<id>.jsonl`, and a manifest `.tg/sessions/index.json`. For each session the manifest records its agent, id, source path, source size and mtime, times, turn count, episodes, skipped and redacted counts, and the tg version that wrote it. `tg sessions enable` SHALL add `sessions/` to `.tg/.gitignore`. The cache SHALL keep a session after its source transcript is deleted, until `tg sessions prune` removes it.
+The cache SHALL live in `.tg/sessions/`. It SHALL hold one file of normalized, redacted turns per session under `.tg/sessions/<agent>/<id>.jsonl`, and a manifest `.tg/sessions/index.json`. For each session the manifest records its agent, id, source path, source size and mtime, times, turn count, episodes, skipped and redacted counts, and the tg version that wrote it. `tg sessions enable` SHALL add `sessions/` to `.tg/.gitignore`. So SHALL every command that writes to the cache, before it writes, when the file is missing or its rules do not ignore the folder; `--sessions-dir` fills the cache without `tg sessions enable`. The cache SHALL keep a session after its source transcript is deleted, until `tg sessions prune` removes it.
 
 #### Scenario: Survives the agent's cleanup
 - **WHEN** a session was indexed and Claude Code later deletes its transcript
@@ -207,6 +207,10 @@ The cache SHALL live in `.tg/sessions/`. It SHALL hold one file of normalized, r
 #### Scenario: Ignored by git
 - **WHEN** sessions are enabled and `git status --porcelain --ignored .tg` runs after an index
 - **THEN** `.tg/sessions/` is listed as ignored
+
+#### Scenario: Ignored without enable
+- **WHEN** `tg sessions index --sessions-dir claude=<dir>` runs in a git repository where sessions are not enabled and no `.tg/.gitignore` exists
+- **THEN** `.tg/.gitignore` lists `sessions/`, and `git status --porcelain -uall` lists no file of `.tg/sessions/`
 
 ### Requirement: Incremental index
 `tg sessions index [--agent <id>] [--since <date>] [--session <id>]` SHALL read only transcripts whose size or mtime differs from the manifest, or that are new. It SHALL rewrite a session's cache file only when its turns changed, and it SHALL report the sessions added, updated, unchanged and skipped. A cache written by an older reader version SHALL be rebuilt from its source when the source still exists, and kept as is otherwise. Until then, `tg sessions status` SHALL count it as found but not indexed.

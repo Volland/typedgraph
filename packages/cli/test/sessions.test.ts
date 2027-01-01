@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -275,6 +276,23 @@ describe('tg sessions', () => {
     await tg(root, env, 'sessions', 'index');
     expect(readFileSync(join(root, '.tg/.gitignore'), 'utf8').split('\n')).toContain('sessions/');
     expect(readdirSync(join(root, '.tg')).sort()).toEqual(['.gitignore', 'config.json', 'sessions']);
+  });
+
+  // @tg: verifies:: [[openspec:tg-sessions#Local cache#Ignored without enable]]
+  // @lat: [[tests/tg-sessions#Cache ignored without enable]]
+  it.each([null, 'vectors.json', 'sessions/\n!sessions/\n'])('makes git ignore the cache that --sessions-dir fills without enable (.tg/.gitignore: %j)', async (before) => {
+    const { root, env, home } = setup();
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    if (before !== null) {
+      mkdirSync(join(root, '.tg'));
+      writeFileSync(join(root, '.tg/.gitignore'), before);
+    }
+    expect((await tg(root, env, 'sessions', 'index', '--sessions-dir', `claude=${join(home, '.claude/projects')}`)).code).toBe(0);
+    expect(Object.keys(readManifest(root).sessions)).not.toHaveLength(0);
+    const status = execFileSync('git', ['status', '--porcelain', '-uall'], { cwd: root, encoding: 'utf8' });
+    expect(status).toContain('.tg/.gitignore');
+    expect(status).not.toContain('.tg/sessions');
+    if (before !== null) expect(readFileSync(join(root, '.tg/.gitignore'), 'utf8').startsWith(before)).toBe(true);
   });
 
   /** Run a hook event with stdin, recording what it would start detached. */

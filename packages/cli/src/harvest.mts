@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { readConfig } from './config.mjs';
 import { computeContext, fence } from './context.mjs';
 import type { Project } from './project.mjs';
-import { anchorSessions, readManifest, readTurns, SESSIONS_DIR, type ManifestEntry } from './sessions-cache.mjs';
+import { anchorSessions, ignoreCache, readManifest, readTurns, SESSIONS_DIR, type ManifestEntry } from './sessions-cache.mjs';
 import { SESSION_HEADER } from './sessions-view.mjs';
 
 export const HARVEST_STATE = `${SESSIONS_DIR}/harvest.json`;
@@ -68,13 +68,14 @@ export function readHarvestState(root: string): HarvestState {
   }
 }
 
-/** Record dismissed ids in `.tg/sessions/harvest.json`, the one file harvest writes. */
+/** Record dismissed ids in `.tg/sessions/harvest.json`, the one file harvest writes, once git ignores it. */
 // @tg: implements:: [[openspec:tg-harvest#Dismiss and recorded state]]
 export function dismiss(root: string, ids: string[], reason: string | undefined, now = new Date()): string[] {
   const bad = ids.filter((id) => !/^h-[0-9a-f]{12}$/.test(id));
   if (bad.length) throw new HarvestInputError(`not a candidate id: ${bad.join(', ')}; ids look like h-3fa9c2d01b7e`);
   const state = readHarvestState(root);
   for (const id of ids) state.dismissed[id] = { at: now.toISOString(), ...(reason ? { reason } : {}) };
+  ignoreCache(root);
   const path = join(root, HARVEST_STATE);
   mkdirSync(join(root, SESSIONS_DIR), { recursive: true });
   writeFileSync(`${path}.tmp`, `${JSON.stringify(state, null, 1)}\n`);

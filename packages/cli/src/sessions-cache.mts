@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
   AGENT_IDS,
+  compileIgnore,
   excludedByPerson,
   insideRoot,
   isSessionTarget,
@@ -20,7 +21,7 @@ import {
   type SessionMeta,
   type Turn,
 } from '@typedgraph/core';
-import { readConfig } from './config.mjs';
+import { readConfig, TG_GITIGNORE } from './config.mjs';
 import { VERSION } from './cli.mjs';
 
 /**
@@ -234,6 +235,21 @@ function writeAtomic(path: string, text: string): void {
   renameSync(tmp, path);
 }
 
+/** `.tg/.gitignore` with the cache folder ignored: `text` (null without a file) as is when its rules already do. */
+export function withCacheIgnored(text: string | null): string {
+  if (text === null) return TG_GITIGNORE;
+  return compileIgnore(text).test('sessions', true) ? text : `${text.replace(/\n?$/, '\n')}sessions/\n`;
+}
+
+/** Make git ignore the cache. Runs before anything is written to it, as `--sessions-dir` fills it without `tg sessions enable`. */
+// @tg: implements:: [[openspec:tg-sessions#Local cache]] {confidence: partial}
+export function ignoreCache(root: string): void {
+  const path = join(root, '.tg/.gitignore');
+  const before = existsSync(path) ? readFileSync(path, 'utf8') : null;
+  const after = withCacheIgnored(before);
+  if (after !== before) writeAtomic(path, after);
+}
+
 /** The cached sessions as anchors resolve them. */
 export function anchorSessions(m: Manifest): (AnchorSession & ManifestEntry)[] {
   return Object.values(m.sessions)
@@ -255,6 +271,7 @@ export function readTurns(root: string, agent: AgentId, id: string): Turn[] {
 
 /** Take the cache lock, or null when another run holds it; a lock older than two minutes is taken over. */
 function lock(root: string): (() => void) | null {
+  ignoreCache(root);
   const path = join(root, LOCK);
   mkdirSync(join(root, SESSIONS_DIR), { recursive: true });
   for (let attempt = 0; attempt < 2; attempt++) {
