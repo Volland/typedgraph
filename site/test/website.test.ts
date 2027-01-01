@@ -499,12 +499,34 @@ describe('code blocks', () => {
     };
     const edges = blocks()[0]!.querySelector('pre')!.textContent!;
     expect(await copy('docs/edges.html', edges.slice(0, 10))).toBe(edges);
+    expect(await copy('index.html', '$ tg sessions enable')).toBe('$ tg sessions enable\n$ tg sessions index\n$ tg harvest'.replaceAll('$ ', ''));
+    const query = await copy('agents.html', "$ tg cypher 'MATCH");
+    expect(query.split('\n')).toHaveLength(3);
+    expect(query).toMatch(/^tg cypher 'MATCH [^]* c\.symbol'$/);
     expect(await copy('docs/writes.html', '$ tg dashboard')).toMatch(/^tg dashboard tg\.md\/why\.excalidraw\.md \\\n +--query "MATCH .* r, b"$/);
 
     const { window, document } = openPage('docs/edges.html');
     window.matchMedia = (() => ({ matches: false })) as never;
     window.eval(readPage('assets/site.js'));
     expect(document.querySelectorAll('.copy-code, .code-block')).toHaveLength(0);
+  });
+
+  // @tg: verifies:: [[openspec:website#Readable code blocks#Terminal sessions in color]]
+  // @lat: [[tests/website#Terminal sessions in color]]
+  it('colors the commands of a terminal session, and little of their output', () => {
+    const sessions = ['agents.html', 'index.html'].flatMap((page) => [...openPage(page).document.querySelectorAll('pre[data-language="session"]')]);
+    const colors = (start: string) => {
+      const block = sessions.find((pre) => pre.textContent!.startsWith(start))!;
+      return [...block.querySelectorAll('.line > span')].map((span) => `${span.textContent!.trim()} ${/--([\w-]+)/.exec(span.getAttribute('style')!)![1]}`);
+    };
+    expect(colors('$ tg review')).toEqual(expect.arrayContaining(['$ muted', 'tg code-link', 'review code-string', '--since code-number', 'Nothing blocks, 3 warnings since b500a02 text']));
+    expect(colors("$ tg cypher 'MATCH")).toEqual(expect.arrayContaining(['MATCH accent', 'RETURN accent', '"option" code-string']));
+    expect(colors('$ tg record Constraint')).toEqual(expect.arrayContaining(['--summary code-number', 'evidenced_by accent', 'session:claude/...#t4 code-link']));
+    expect(colors('<option')).toEqual(expect.arrayContaining(['option code-name', '@tg: code-name', 'function accent']));
+    for (const page of pages.filter((p) => existsSync(join(REPO, 'site/src/pages', p.replace(/\.html$/, '.astro'))))) {
+      const plain = [...openPage(page).document.querySelectorAll('main pre:not([data-language])')].map((pre) => pre.textContent);
+      expect(plain.filter((text) => !/→|^obsidian:/.test(text!)), page).toEqual([]);
+    }
   });
 
   // @tg: verifies:: [[openspec:website#Readable code blocks#File name on top]]

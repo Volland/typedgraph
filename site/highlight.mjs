@@ -1,4 +1,4 @@
-// Syntax highlighting of code in Markdown pages, and the file names of its blocks.
+// Syntax highlighting of the website's code, and the file names of its blocks.
 import { createHighlighter } from 'shiki';
 
 // What tg adds to Markdown and to code comments: edge lines, links, embeds and query blocks.
@@ -42,7 +42,7 @@ const typedGraph = {
       ],
     },
   },
-  injectTo: ['text.html.markdown', 'source.ts', 'source.js', 'text.asciidoc'],
+  injectTo: ['text.html.markdown', 'source.ts', 'source.js', 'text.asciidoc', 'text.session'],
   injectionSelector: 'L:text.html.markdown - meta.embedded, L:comment.line, L:text.asciidoc',
 };
 
@@ -58,7 +58,7 @@ const graphQuery = {
 const cypherExtras = {
   name: 'cypher-extras',
   scopeName: 'source.cypher.extras',
-  injectTo: ['source.cypher', 'source.graph-query', 'text.html.markdown', 'source.shell'],
+  injectTo: ['source.cypher', 'source.graph-query', 'text.html.markdown', 'source.shell', 'text.session'],
   injectionSelector: 'L:source.cypher - string - comment, L:source.graph-query - string - comment',
   patterns: [
     { match: '\\{\\{\\s*(?:[\\w.]+(?:\\.\\*)?|…)\\s*\\}\\}|\\$(?:\\w+|<\\w+>|…)', name: 'tg.property' },
@@ -72,9 +72,23 @@ const tgCypher = {
   name: 'tg-cypher',
   scopeName: 'source.shell.tg-cypher',
   embeddedLangs: ['cypher'],
-  injectTo: ['source.shell'],
+  injectTo: ['source.shell', 'text.session'],
   injectionSelector: 'L:source.shell - string - comment',
-  patterns: [{ begin: '(?<=\\btg cypher )"', end: '"', beginCaptures: { 0: { name: 'string' } }, endCaptures: { 0: { name: 'string' } }, contentName: 'source.cypher', patterns: [{ include: 'source.cypher' }] }],
+  patterns: [{ begin: '(?<=\\btg cypher )(["\'])', end: '\\1', beginCaptures: { 0: { name: 'string' } }, endCaptures: { 0: { name: 'string' } }, contentName: 'source.cypher', patterns: [{ include: 'source.cypher' }] }],
+};
+
+/** A terminal: commands after `$`, which may span lines, and their output with what tg prints or a file holds. */
+const session = {
+  name: 'session',
+  scopeName: 'text.session',
+  embeddedLangs: ['shellscript', 'typescript', 'typed-graph'],
+  patterns: [
+    { begin: '^(\\$) ', end: '(?<!\\\\)$', beginCaptures: { 1: { name: 'punctuation' } }, contentName: 'source.shell', patterns: [{ include: 'source.shell#typical_statements' }, { include: 'source.shell' }] },
+    { match: '^# .*$', name: 'comment' },
+    { begin: '^(?=// |export |function )', end: '$', contentName: 'source.ts', patterns: [{ include: 'source.ts' }] },
+    { begin: '(</?)([a-z][\\w-]*)', end: '>', beginCaptures: { 1: { name: 'punctuation' }, 2: { name: 'entity.name.tag' } }, endCaptures: { 0: { name: 'punctuation' } }, patterns: [{ match: '[\\w-]+(?==)', name: 'tg.property' }, { match: '"[^"\\n]*"', name: 'string' }] },
+    { include: 'text.typed-graph' },
+  ],
 };
 
 // Colors are the style sheet's, so blocks follow the light and the dark theme.
@@ -111,7 +125,20 @@ const fileName = {
 // @tg: implements:: [[openspec:website#Readable code blocks]] {reviewed: "fp:3a3d84819be9"}
 export const shikiConfig = { langs: ['yaml', 'cypher', cypherExtras, graphQuery, typedGraph, tgCypher, 'shellscript', 'markdown', 'typescript', 'asciidoc'], theme, transformers: [fileName] };
 
-const highlighter = await createHighlighter({ langs: ['cypher', cypherExtras, graphQuery, typedGraph], themes: [theme] });
+const highlighter = await createHighlighter({ langs: [...shikiConfig.langs, session], themes: [theme] });
+
+/** The HTML of a code block outside Markdown. */
+export function codeBlock(code, lang, style) {
+  const plain = {
+    pre(node) {
+      node.properties = { style, tabindex: '0', 'data-language': lang };
+      // Like the plain blocks beside it: a `code` inside would make the text smaller.
+      node.children = node.children[0].children;
+    },
+  };
+  return highlighter.codeToHtml(code, { lang, theme: 'site', transformers: [plain] });
+}
+
 /** Paths, ids, flags and names such as `graph-query`, which would be read as operators and numbers. */
 const isName = (code) => /^(?:[^"]*[/#]|--|\w+-\w|\w+:\w)/.test(code);
 

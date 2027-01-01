@@ -34,7 +34,7 @@ Smart punctuation is off, so quotes stay as typed. A heading gets a fixed anchor
 
 The pages had copies of the header and footer, and the copies had drifted: four footers with different links, and *Teams* unmarked in the navigation. Other layouts build on this one: `Landing.astro` puts sections below a hero, `Text.astro` is a column of text, and `Docs.astro` adds the list of pages. `DemoVideo.astro` holds the markup of the short clips. Only the live demo replaces the first text of the footer, to say that nothing is uploaded.
 
-Astro reads `{` as the start of an expression, so a `<pre>` that shows braces has `is:raw`; without it the build fails or the braces vanish.
+Astro reads `{` as the start of an expression, so a `<Code>` block that shows braces has `is:raw`; without it the build fails or the braces vanish.
 
 ## Missing addresses
 
@@ -124,11 +124,13 @@ Each argument and option of a usage line is a link to its row; `site/src/docs-pa
 
 ## Code blocks are highlighted in the build
 
-Shiki, which Astro ships with, colors the code blocks of Markdown pages while the site is built, so readers load no script for it.
+Shiki, which Astro ships with, colors the code blocks while the site is built, so readers load no script for it.
 
-`site/highlight.mjs` adds a grammar for what tg writes into Markdown and code comments: edge lines, `[[links]]`, embeds and `graph-query` blocks. It also extends Cypher with note variables, parameters and a few keywords, and colors the query in a `tg cypher "…"` command. Its theme names variables of the style sheet instead of colors, so a block follows the light and the dark theme. The text of a block has the size set on `pre`; the `code` inside inherits it. A fence with `title="People/Alice.md"` shows that example file name on top; in the documentation every block that shows a file has one. Pages in `site/src/pages/` keep their plain blocks.
+`site/highlight.mjs` adds a grammar for what tg writes into Markdown and code comments: edge lines, `[[links]]`, embeds and `graph-query` blocks. It also extends Cypher with note variables, parameters and a few keywords, and colors the query in a `tg cypher "…"` command. Its theme names variables of the style sheet instead of colors, so a block follows the light and the dark theme. The text of a block has the size set on `pre`; the `code` inside inherits it. A fence with `title="People/Alice.md"` shows that example file name on top; in the documentation every block that shows a file has one.
 
 `site/public/assets/site.js` adds the button that copies a block, because it does nothing without a script. A block that starts with a `$` prompt is a terminal session: only its commands are copied. Blocks without a language, such as menu paths and the usage of commands, have no button.
+
+Astro pages use `site/src/layouts/Code.astro`, for example `<Code lang="bash">tg init</Code>`. Its language `session` is for terminals: commands after `$` are colored as shell, and in their output only links, edge lines and tags are. Blocks that hold no code, such as a menu path, stay a plain `<pre>`. Examples write `&#64;tg:` for `@tg:`, because `tg check` reads `.astro` files and would take them for annotations.
 
 ## The website is a workspace package
 

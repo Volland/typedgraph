@@ -119,6 +119,10 @@ Without the rules for narrow screens the button is not displayed. A page without
 
 On `docs/edges.html` the edge type, a negative edge, a link, a property name, a number and a text each have their color, the code's text is unchanged, and the style sheet defines every color for light and dark.
 
+## Terminal sessions in color
+
+On `agents.html` and `index.html` the commands after `$`, a query that spans lines and the links in the output have their colors, while the rest of the output has none. Every block in another language than plain text is colored.
+
 ## File name on top
 
 The blocks of `docs/edges.html` have their file names above the code, and the shell commands of `docs/sidecar.html` have none.

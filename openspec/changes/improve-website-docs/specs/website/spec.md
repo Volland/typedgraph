@@ -172,11 +172,15 @@ Every command and sub-command of `tg` SHALL have a section in the documentation,
 - **THEN** the build fails and names it
 
 ### Requirement: Readable code blocks
-Code blocks of pages written in Markdown SHALL have syntax highlighting, including edge lines, links, embeds and query blocks, with colors for the light and the dark theme and without a script on the page. In the documentation a block that shows the content of a file SHALL have the name of an example file on top; commands and requests SHALL have none. Each highlighted block SHALL have a button in its upper right corner that copies its code.
+Code blocks SHALL have syntax highlighting, including edge lines, links, embeds and query blocks, with colors for the light and the dark theme and without a script on the page. In the documentation a block that shows the content of a file SHALL have the name of an example file on top; commands and requests SHALL have none. Each highlighted block SHALL have a button in its upper right corner that copies its code.
 
 #### Scenario: Edge lines in color
 - **WHEN** a reader opens `docs/edges.html`
 - **THEN** edge types, negative edges, links, property names and values have different colors, and the text of the block is unchanged
+
+#### Scenario: Terminal sessions in color
+- **WHEN** a block shows commands with their output
+- **THEN** the commands are colored, and in the output only links, edge lines and tags are
 
 #### Scenario: File name on top
 - **WHEN** a code block names a file

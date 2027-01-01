@@ -1,4 +1,5 @@
 ---
+import Code from '../layouts/Code.astro';
 import DemoVideo from '../layouts/DemoVideo.astro';
 import Landing from '../layouts/Landing.astro';
 ---
@@ -29,19 +30,19 @@ import Landing from '../layouts/Landing.astro';
       <div>
         <h2>Point code at the decision</h2>
         <p class="section-lead">A comment says which design section a function implements, and how.</p>
-<pre is:raw>// @<span></span>lat: [[auth#Token expiry]]
+<Code lang="ts" is:raw>// &#64;lat: [[auth#Token expiry]]
 export function verifyToken(t: string) {}
 
-// @<span></span>tg: implements:: [[auth#Token expiry]] {since: 2}
-// @<span></span>tg: -contradicts:: [[design#Stateless sessions]]
-function legacyCheck() {}</pre>
+// &#64;tg: implements:: [[auth#Token expiry]] {since: 2}
+// &#64;tg: -contradicts:: [[design#Stateless sessions]]
+function legacyCheck() {}</Code>
       </div>
       <div>
         <h2>Ask what the graph knows</h2>
         <p class="section-lead">Sections and code symbols are nodes in one graph.</p>
-<pre>tg cypher "MATCH (c:CodeSymbol)-[:implements]->(s:Section)
+<Code lang="bash">tg cypher "MATCH (c:CodeSymbol)-[:implements]->(s:Section)
            RETURN s.title, count(c) AS functions
-           ORDER BY functions DESC"</pre>
+           ORDER BY functions DESC"</Code>
         <p class="section-lead">Which sections have no implementation, which have many, which docs nothing links to.</p>
       </div>
     </div>
@@ -51,9 +52,9 @@ function legacyCheck() {}</pre>
     <div class="wrap">
       <h2>A gate your CI and your agents both use</h2>
       <p class="section-lead"><code>tg check</code> validates links, symbols, section rules, index files and test-spec coverage, with the same verdicts as lat.md. It exits non-zero on findings.</p>
-<pre>- run: npm install -g @typedgraph/cli
+<Code lang="yaml">- run: npm install -g @typedgraph/cli
 - run: tg check
-- run: tg review --since origin/main --approvers "$APPROVERS"   # pull requests</pre>
+- run: tg review --since origin/main --approvers "$APPROVERS"   # pull requests</Code>
       <p><code>tg review</code> summarizes a pull request from the graph: the requirements and decisions it touches, the coverage it removes, the tests to run and the typed edges it adds to the docs. A <code>decided_by</code> it adds must name someone who approved the pull request, matched by the <code>@login</code> at the start of their section in <code>people.md</code>. Agents can propose a decision with <code>tg record</code>; only a person decides. <a href="docs/changes.html#changes">How it works</a>.</p>
       <div class="grid" style="margin-top:24px">
         <div class="card"><div class="icon">✓</div><h3>Docs that cannot rot quietly</h3><p>Broken links, missing symbols and untested spec sections fail the build, not a review a month later.</p></div>

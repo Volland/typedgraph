@@ -1,4 +1,5 @@
 ---
+import Code from '../layouts/Code.astro';
 import DemoVideo from '../layouts/DemoVideo.astro';
 import Landing from '../layouts/Landing.astro';
 ---
@@ -43,8 +44,8 @@ import Landing from '../layouts/Landing.astro';
           <h3>Stop re-explaining your project</h3>
           <p>Claude Code, Codex, Cursor or any MCP client. Before an edit the agent asks what binds the code. After it, which tests to run.</p>
           <ul><li>Rules and decisions on screen before the first keystroke</li><li>Tests picked from the diff</li><li>Reviewer, security and QA agents that read less</li></ul>
-<pre>npm i -g @typedgraph/cli
-tg init</pre>
+<Code lang="bash">npm i -g @typedgraph/cli
+tg init</Code>
           <p class="go">Guide: <a href="guide-coding.html">A coding loop with tg →</a><a href="agents.html">For agents and AI coders</a></p>
         </div>
         <div class="card">
@@ -52,8 +53,8 @@ tg init</pre>
           <h3>Decisions that hold in review</h3>
           <p>Agents propose and people decide. A decision in someone's name waits for that person's approval, and CI notices when code moves on.</p>
           <ul><li>Why, who and what was rejected, next to the code</li><li>One pull request comment, kept current</li><li>Decisions harvested from agent sessions</li></ul>
-<pre>tg init
-tg review --since main</pre>
+<Code lang="bash">tg init
+tg review --since main</Code>
           <p class="go">Guide: <a href="guide-decisions.html">Decisions that stay decided →</a><a href="teams.html">For teams</a></p>
         </div>
         <div class="card">
@@ -61,8 +62,8 @@ tg review --since main</pre>
           <h3>See what is built, stay the decider</h3>
           <p>A product decision sits beside the function that carries it. A change to it reaches you as a pull request with your name on it.</p>
           <ul><li>Specified, built and tested, in one listing</li><li>The options you rejected, so nobody proposes them again</li><li>A product view of the graph, in Obsidian or for an assistant</li></ul>
-<pre>tg trace --gaps
-tg role show product</pre>
+<Code lang="bash">tg trace --gaps
+tg role show product</Code>
           <p class="go">Guide: <a href="guide-product.html">Product decisions next to the code →</a><a href="spec-frameworks.html">Spec frameworks</a></p>
         </div>
         <div class="card">
@@ -83,11 +84,11 @@ tg role show product</pre>
       <h2>Install where you already work</h2>
       <p class="section-lead">Pick your tool. Each one takes about a minute, and they all read the same Markdown.</p>
       <div class="grid">
-        <div class="card"><div class="icon">⚙</div><h3>Claude Code</h3><p>Install the CLI and let <code>tg init</code> wire hooks, instructions and skills for the agents you pick. <a href="https://www.npmjs.com/package/@typedgraph/cli">npm package</a></p><pre>npm i -g @typedgraph/cli
+        <div class="card"><div class="icon">⚙</div><h3>Claude Code</h3><p>Install the CLI and let <code>tg init</code> wire hooks, instructions and skills for the agents you pick. <a href="https://www.npmjs.com/package/@typedgraph/cli">npm package</a></p><Code lang="bash">npm i -g @typedgraph/cli
 tg init
-tg mcp</pre><p><a href="agents.html">Agents guide →</a></p></div>
-        <div class="card"><div class="icon">◎</div><h3>VS Code, Cursor, Windsurf</h3><p>Typed backlinks and the graph for your Markdown and annotated code. On the VS Code Marketplace and on Open VSX.</p><pre>code --install-extension \
-  pavlyshyn.typegraph-vscode</pre><p><a href="https://marketplace.visualstudio.com/items?itemName=pavlyshyn.typegraph-vscode">VS Code Marketplace</a> · <a href="https://open-vsx.org/extension/pavlyshyn/typegraph-vscode">Open VSX</a></p></div>
+tg mcp</Code><p><a href="agents.html">Agents guide →</a></p></div>
+        <div class="card"><div class="icon">◎</div><h3>VS Code, Cursor, Windsurf</h3><p>Typed backlinks and the graph for your Markdown and annotated code. On the VS Code Marketplace and on Open VSX.</p><Code lang="bash">code --install-extension \
+  pavlyshyn.typegraph-vscode</Code><p><a href="https://marketplace.visualstudio.com/items?itemName=pavlyshyn.typegraph-vscode">VS Code Marketplace</a> · <a href="https://open-vsx.org/extension/pavlyshyn/typegraph-vscode">Open VSX</a></p></div>
         <div class="card"><div class="icon">◆</div><h3>Obsidian</h3><p>Typed, signed edges, openCypher query blocks and a graph view, in the community plugin directory as Typed Graph.</p><pre>Settings → Community plugins
 → Browse → "Typed Graph"</pre><p><a href="obsidian://show-plugin?id=typed-graph">Open in Obsidian</a> · <a href="obsidian.html">Obsidian guide →</a></p></div>
       </div>
@@ -141,7 +142,7 @@ tg mcp</pre><p><a href="agents.html">Agents guide →</a></p></div>
       <div class="two-col">
         <div>
           <h3>Before: what binds this function</h3>
-<pre>$ tg context src/cart.ts#orderTotal
+<Code lang="session">$ tg context src/cart.ts#orderTotal
 - constraint (must): Prices in integer cents
   lat.md/constraints.md:8 — via constrained by
   Money is stored and computed as integer
@@ -149,11 +150,11 @@ tg mcp</pre><p><a href="agents.html">Agents guide →</a></p></div>
 - decision: Discounts apply before tax
   lat.md/decisions.md:8 — via implements
 - requirement: openspec:checkout#Order total
-- test: test/cart.test.ts of ... Discounted order</pre>
+- test: test/cart.test.ts of ... Discounted order</Code>
         </div>
         <div>
           <h3>In the pull request: who has to agree</h3>
-<pre>$ tg review --since main --approvers bob
+<Code lang="session">$ tg review --since main --approvers bob
 decisions.md:20  error decided-by-unapproved
   ... is decided by Alice Moreau (@alice), who has
   not approved this change (approved by @bob)
@@ -163,7 +164,7 @@ cart.ts:2  warning stale-intent  orderTotal changed
 Blocking: 1 error, 3 warnings since b500a02
 
 $ tg review --since main --approvers alice
-Nothing blocks, 3 warnings since b500a02</pre>
+Nothing blocks, 3 warnings since b500a02</Code>
         </div>
       </div>
       <p class="section-lead" style="margin-top:12px">Real output from tg 0.37.1 on one branch of a small shop project. The full walk-through is in <a href="blog-change-loop.html">the change loop</a>.</p>
@@ -180,7 +181,7 @@ Nothing blocks, 3 warnings since b500a02</pre>
           </ul>
         </div>
         <div>
-<pre># .github/workflows/typed-graph.yml
+<Code lang="yaml"># .github/workflows/typed-graph.yml
 name: Typed Graph
 on:
   pull_request:
@@ -197,7 +198,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Volland/typedgraph/action/check@v1</pre>
+      - uses: Volland/typedgraph/action/check@v1</Code>
         </div>
       </div>
       <div class="buttons" style="margin-top:28px">
@@ -216,7 +217,7 @@ jobs:
       <div class="two-col">
         <div>
           <h3>A role you write, in <code>.tg/config.json</code></h3>
-<pre is:raw>"security": {
+<Code lang="yaml" is:raw>"security": {
   "purpose": "Check changes against the rules
     nobody here can change",
   "select": [
@@ -225,12 +226,12 @@ jobs:
      RETURN x"
   ],
   "budget": 12000
-}</pre>
+}</Code>
           <p class="section-lead" style="margin-top:12px">Queries select, so a section you add next month is covered without touching the role, as long as it has a type. <code>exclude</code> names the folders and types a role never sees.</p>
         </div>
         <div>
           <h3>The three that <code>tg init</code> sets up</h3>
-<pre>$ tg role list
+<Code lang="session">$ tg role list
 reviewer  Review a change against the constraints
   and the requirements it is meant to meet
   sees 3 sections, 0 requirements, 0 scenarios;
@@ -242,7 +243,7 @@ security  Check a change against the rules nobody
 qa  Test the behavior of the system against its
   requirements and their scenarios
   sees 0 sections, 3 requirements, 4 scenarios;
-  about 484 tokens, budget 20000</pre>
+  about 484 tokens, budget 20000</Code>
         </div>
       </div>
       <p class="section-lead" style="margin-top:12px">Real output from tg 0.45.0 on the shop project of the <a href="guides.html">guides</a>, right after <code>tg init</code>.</p>
@@ -278,7 +279,7 @@ qa  Test the behavior of the system against its
       <div class="two-col">
         <div>
           <h3>Find the candidates</h3>
-<pre>$ tg sessions enable
+<Code lang="session">$ tg sessions enable
 $ tg sessions index
 Indexed 7 new and 0 changed sessions; 0 unchanged.
 
@@ -296,11 +297,11 @@ $ tg harvest
 ## h-67afe712dd77 — Decision: Drop redis here, we
    have no redis in production; use an in-memory map
 - revert, outcome changed
-...</pre>
+...</Code>
         </div>
         <div>
           <h3>Record one, with checked evidence</h3>
-<pre is:raw>$ tg record Constraint \
+<Code lang="session" is:raw>$ tg record Constraint \
     --title 'Never log the refresh token' \
     --summary 'Logs record that a refresh
       happened, never the token ...' \
@@ -317,7 +318,7 @@ Apply with --write --base …
 
 # a quote the turn does not hold is refused:
 the quote is not in
-  session:claude/a1000000#t4</pre>
+  session:claude/a1000000#t4</Code>
         </div>
       </div>
       <div class="grid" style="margin-top:28px">
@@ -358,7 +359,7 @@ the quote is not in
       <div class="two-col">
         <div>
           <h3>You declare it once</h3>
-<pre is:raw># Types/Runbook.md
+<Code lang="yaml" is:raw># Types/Runbook.md
 schema:
   description: How to operate one part of the system
     when something goes wrong.
@@ -377,11 +378,11 @@ schema:
     rollback:
       description: How to undo the steps.
       required: true
-      many: false</pre>
+      many: false</Code>
         </div>
         <div>
           <h3>The agent reads it, and the check holds it</h3>
-<pre>$ tg ontology
+<Code lang="session">$ tg ontology
   Runbook  (Types/Runbook.md)
     How to operate one part of the system ...
     sections:
@@ -396,7 +397,7 @@ schema:
 
 $ tg ontology check
 - lat.md/runbooks.md:28: &lt;step&gt; has no &lt;check&gt;:
-  How to tell that the step worked.</pre>
+  How to tell that the step worked.</Code>
         </div>
       </div>
       <div class="grid" style="margin-top:28px">
@@ -421,21 +422,21 @@ $ tg ontology check
         <div>
           <h3>Write edges like you write notes</h3>
           <p class="section-lead">One line per edge, right where it belongs. Plain <code>type:: [[Target]]</code> lines from Graph Link Types keep working. Add a sign and properties when you need them.</p>
-<pre is:raw>---
+<Code lang="markdown" is:raw>---
 type: Person
 role: research lead
 ---
 knows:: [[Bob]] {since: 2020, label: "met at NeurIPS"}
 works_at:: [[Acme]]
--distrusts:: [[Mallory]] {id: "alice-mallory"}</pre>
+-distrusts:: [[Mallory]] {id: "alice-mallory"}</Code>
           <h3 style="margin-top:24px">Ask it questions</h3>
           <p class="section-lead">A <code>graph-query</code> block runs openCypher and shows a graph or a table, live, as the vault changes.</p>
-<pre>```graph-query
+<Code lang="markdown">```graph-query
 MATCH (p:Person)-[c:contributes]->(proj:Project)
 RETURN p.title AS person, proj.title AS project,
        c.hours AS hours
 ORDER BY hours DESC
-```</pre>
+```</Code>
         </div>
         <DemoVideo name="zettelkasten"><strong>Notes.</strong> A Zettelkasten with note types, sources and highlights, queried live. <a href="demo.html">Try the live demo →</a></DemoVideo>
       </div>
@@ -460,22 +461,22 @@ ORDER BY hours DESC
       <DemoVideo name="code-annotations" style="margin:0 0 28px"><strong>Code.</strong> Requirements, annotated code and a check that fails on drift, recorded by script from a real run. <a href="teams.html">Teams guide →</a></DemoVideo>
       <div class="two-col">
         <div>
-<pre>$ tg check
+<Code lang="session">$ tg check
 Scanned 39 .md, 87 .ts ...
 All checks passed
 
 $ tg search "how are tokens validated"
 $ tg cypher "MATCH (c:CodeSymbol)-[:implements]->(s:Section)
              RETURN s.title, count(c)"
-$ tg init              # pick your agents; it writes the setup</pre>
+$ tg init              # pick your agents; it writes the setup</Code>
         </div>
         <div>
-<pre is:raw>// @<span></span>lat: [[auth#Token expiry]]
+<Code lang="ts" is:raw>// &#64;lat: [[auth#Token expiry]]
 export function verifyToken(t: string) {}
 
-// @<span></span>tg: implements:: [[auth#Token expiry]] {since: 2}
-// @<span></span>tg: -contradicts:: [[design#Stateless sessions]]
-function legacyCheck() {}</pre>
+// &#64;tg: implements:: [[auth#Token expiry]] {since: 2}
+// &#64;tg: -contradicts:: [[design#Stateless sessions]]
+function legacyCheck() {}</Code>
         </div>
       </div>
       <div class="grid">
@@ -492,7 +493,7 @@ function legacyCheck() {}</pre>
         <a class="btn" href="docs/cli.html#cli">CLI reference</a>
         <a class="btn" href="https://marketplace.visualstudio.com/items?itemName=pavlyshyn.typegraph-vscode">VS Code extension</a>
       </div>
-<pre style="margin-top:20px">npm install -g @typedgraph/cli</pre>
+<Code lang="bash" style="margin-top:20px">npm install -g @typedgraph/cli</Code>
 <p><a href="https://www.npmjs.com/package/@typedgraph/cli">@typedgraph/cli on npm</a></p>
     </div>
   </section>
@@ -513,66 +514,66 @@ function legacyCheck() {}</pre>
       <div class="spec-panel" role="tabpanel" id="spec-panel-openspec" aria-labelledby="spec-tab-openspec">
         <p>Capability specs, plus change proposals with deltas. Best for evolving an existing codebase.</p>
         <div class="two-col">
-<pre>tg init --spec openspec --install-spec
-# runs: openspec init --tools claude</pre>
-<pre>// @<span></span>tg: implements:: [[openspec:auth#Login]]
-// @<span></span>tg: verifies:: [[openspec:auth#Login#Valid password]]</pre>
+<Code lang="bash">tg init --spec openspec --install-spec
+# runs: openspec init --tools claude</Code>
+<Code lang="ts">// &#64;tg: implements:: [[openspec:auth#Login]]
+// &#64;tg: verifies:: [[openspec:auth#Login#Valid password]]</Code>
         </div>
       </div>
       <div class="spec-panel" role="tabpanel" id="spec-panel-speckit" aria-labelledby="spec-tab-speckit" hidden>
         <p>GitHub Spec Kit: one folder per feature, with user stories, FR-### requirements and acceptance scenarios. Best for building new features end to end.</p>
         <div class="two-col">
-<pre>tg init --spec speckit --install-spec
+<Code lang="bash">tg init --spec speckit --install-spec
 # runs: specify init --here --force --integration claude
-#   or: uvx --from specify-cli specify init …</pre>
-<pre>// @<span></span>tg: implements:: [[speckit:001-checkout#FR-001]]
-// @<span></span>tg: verifies:: [[speckit:001-checkout#US1#Scenario 1]]</pre>
+#   or: uvx --from specify-cli specify init …</Code>
+<Code lang="ts">// &#64;tg: implements:: [[speckit:001-checkout#FR-001]]
+// &#64;tg: verifies:: [[speckit:001-checkout#US1#Scenario 1]]</Code>
         </div>
       </div>
       <div class="spec-panel" role="tabpanel" id="spec-panel-kiro" aria-labelledby="spec-tab-kiro" hidden>
         <p>Kiro-style requirements with EARS acceptance criteria, shared by the Kiro IDE, cc-sdd and spec-workflow-mcp.</p>
         <div class="two-col">
-<pre>tg init --spec kiro --install-spec
+<Code lang="bash">tg init --spec kiro --install-spec
 # runs: npx -y cc-sdd@latest --claude-skills
-# adds: .kiro/steering/tg.md</pre>
-<pre>// @<span></span>tg: implements:: [[kiro:reports#Requirement 2]]
-// @<span></span>tg: verifies:: [[kiro:reports#Requirement 2#2.1]]</pre>
+# adds: .kiro/steering/tg.md</Code>
+<Code lang="ts">// &#64;tg: implements:: [[kiro:reports#Requirement 2]]
+// &#64;tg: verifies:: [[kiro:reports#Requirement 2#2.1]]</Code>
         </div>
       </div>
       <div class="spec-panel" role="tabpanel" id="spec-panel-bmad" aria-labelledby="spec-tab-bmad" hidden>
         <p>BMAD Method: agent personas write a PRD with FR-# items, then story files with acceptance criteria.</p>
         <div class="two-col">
-<pre>tg init --spec bmad --install-spec
-# runs: npx -y bmad-method@latest install …</pre>
-<pre>// @<span></span>tg: implements:: [[bmad:prd#FR-1]]
-// @<span></span>tg: verifies:: [[bmad:epic-1#Story 1.2#AC1]]</pre>
+<Code lang="bash">tg init --spec bmad --install-spec
+# runs: npx -y bmad-method@latest install …</Code>
+<Code lang="ts">// &#64;tg: implements:: [[bmad:prd#FR-1]]
+// &#64;tg: verifies:: [[bmad:epic-1#Story 1.2#AC1]]</Code>
         </div>
       </div>
       <div class="spec-panel" role="tabpanel" id="spec-panel-gsd" aria-labelledby="spec-tab-gsd" hidden>
         <p>Get Shit Done: one REQUIREMENTS.md with CATEGORY-NN ids and a roadmap in phases.</p>
         <div class="two-col">
-<pre>tg init --spec gsd
-# in a terminal it offers: npx -y get-shit-done-cc@latest</pre>
-<pre>// @<span></span>tg: implements:: [[gsd:requirements#AUTH-01]]</pre>
+<Code lang="bash">tg init --spec gsd
+# in a terminal it offers: npx -y get-shit-done-cc@latest</Code>
+<Code lang="ts">// &#64;tg: implements:: [[gsd:requirements#AUTH-01]]</Code>
         </div>
       </div>
       <div class="spec-panel" role="tabpanel" id="spec-panel-openflow" aria-labelledby="spec-tab-openflow" hidden>
         <p>OpenFlow: an OpenCode governance plugin with behaviour scenarios per capability, a quality gate and an archive step.</p>
         <div class="two-col">
-<pre>tg init --spec openflow --agent opencode
-# offers: npm install --save-dev @fastknife/openflow</pre>
-<pre>// @<span></span>tg: implements:: [[openflow:drift-guardian#R1]]
-// @<span></span>tg: verifies:: [[openflow:drift-guardian#SC-001]]</pre>
+<Code lang="bash">tg init --spec openflow --agent opencode
+# offers: npm install --save-dev @fastknife/openflow</Code>
+<Code lang="ts">// &#64;tg: implements:: [[openflow:drift-guardian#R1]]
+// &#64;tg: verifies:: [[openflow:drift-guardian#SC-001]]</Code>
         </div>
       </div>
       <div class="spec-panel" role="tabpanel" id="spec-panel-adr" aria-labelledby="spec-tab-adr" hidden>
         <p>Architecture decision records in MADR, Nygard or log4brains format. Use them next to any of the others.</p>
         <div class="two-col">
-<pre>tg init --spec openspec,adr
+<Code lang="bash">tg init --spec openspec,adr
 # writes: docs/adr/0001-record-architecture-decisions.md
-#         docs/adr/template.md</pre>
-<pre is:raw>// @<span></span>tg: implements:: [[adr:0003]]
-// @<span></span>tg: -contradicts:: [[adr:0002]] {ticket: "PAY-7"}</pre>
+#         docs/adr/template.md</Code>
+<Code lang="ts" is:raw>// &#64;tg: implements:: [[adr:0003]]
+// &#64;tg: -contradicts:: [[adr:0002]] {ticket: "PAY-7"}</Code>
         </div>
       </div>
       <div class="buttons" style="margin-top:20px">
@@ -601,10 +602,10 @@ function legacyCheck() {}</pre>
       <div>
         <h2>For agents</h2>
         <p class="section-lead">With a CLI, <code>tg mcp</code> serves the graph to Claude Code (see the <a href="agents.html">agents guide</a>). With an Obsidian vault, run the sidecar next to your vault and give your agent the graph:</p>
-<pre>claude mcp add typed-graph \
+<Code lang="bash">claude mcp add typed-graph \
   -e OBSIGRAPH_VAULT=/path/to/vault \
   -e OBSIGRAPH_DATA=/path/to/data \
-  -- node packages/sidecar/dist/server.mjs --stdio</pre>
+  -- node packages/sidecar/dist/server.mjs --stdio</Code>
         <p class="section-lead">Tools: <code>cypher_query</code>, <code>vector_search</code>, <code>graphrag_retrieve</code>. See the <a href="docs/sidecar.html#sidecar">sidecar docs</a>.</p>
       </div>
     </div>
