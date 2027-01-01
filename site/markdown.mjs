@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { satteri } from '@astrojs/markdown-satteri';
 import { parse } from 'yaml';
+import { helpMarkdown } from './.generated/cli-help.mjs'; // made by build.mjs
 import { shikiConfig } from './highlight.mjs';
 
 const ARTICLES = new URL('../articles/', import.meta.url);
@@ -30,6 +31,14 @@ const articleLinks = () => {
       ctx.setProperty(node, 'url', pages.get(file) + (anchor ?? ''));
     },
   };
+};
+
+/** A ```` ```tg-help ```` block names a command, and the page shows its help there. */
+const commandHelp = {
+  name: 'command-help',
+  code(node) {
+    if (node.lang === 'tg-help') return { raw: helpMarkdown(node.value) };
+  },
 };
 
 const isBlank = (node) => node.type === 'text' && !node.value.trim();
@@ -68,12 +77,12 @@ const emptyTableHeads = {
   },
 };
 
-// @tg: implements:: [[openspec:website#Text pages written in Markdown]] {confidence: partial, note: "rendering; the layout and the routes are in site/src", reviewed: "fp:277ac30a16ac"}
+// @tg: implements:: [[openspec:website#Text pages written in Markdown]] {confidence: partial, note: "rendering; the layout and the routes are in site/src", reviewed: "fp:630a0cc19973"}
 export const markdown = {
   syntaxHighlight: 'shiki',
   shikiConfig,
   processor: satteri({
-    mdastPlugins: [articleLinks],
+    mdastPlugins: [articleLinks, commandHelp],
     hastPlugins: [standfirstAndNote, emptyTableHeads],
     // `{#anchor}` after a heading. Not `attributes`, which would also read braces after code and emphasis in ordinary text.
     features: { smartPunctuation: false, headingAttributes: true },

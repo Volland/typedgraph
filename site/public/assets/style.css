@@ -710,6 +710,11 @@ h2 {
 .result-table th {
   background: var(--bg-soft);
 }
+.command-help table { table-layout: fixed; margin: 0 0 18px; }
+.command-help th, .command-help td { border-width: 1px 0; }
+.command-help td:first-child { width: 36%; padding-left: 0; overflow-wrap: anywhere; }
+.command-help p:has(> strong:only-child) { margin: 0 0 6px; font-size: 14px; }
+.command-help pre code { white-space: pre-wrap; }
 .callout {
   border-left: 4px solid var(--accent);
   background: var(--accent-soft);
@@ -996,6 +1001,7 @@ footer .wrap {
     display: block;
     overflow-x: auto;
   }
+  .doc .command-help table { display: table; }
   .panel header {
     flex-wrap: wrap;
   }

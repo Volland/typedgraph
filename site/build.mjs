@@ -1,4 +1,4 @@
-// Generate what the website copies as it is from site/public/: the demo bundles and the TGS spec pages.
+// Generate what the website copies as it is from site/public/: the demo bundles and the TGS spec pages. And the help of the tg commands.
 // Astro builds the pages themselves (site/astro.config.mjs); the `build` script runs both, and `dev` runs this before the dev server.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,6 +31,21 @@ await build({
   target: 'es2020',
   minify: true,
   outfile: 'site/public/assets/docs.js',
+  logLevel: 'info',
+});
+
+// The help of the tg commands, for the command reference (site/markdown.mjs).
+await build({
+  absWorkingDir,
+  entryPoints: ['site/src/cli-help.ts'],
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node20',
+  outfile: 'site/.generated/cli-help.mjs',
+  define: { __TG_VERSION__: '""' },
+  banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+  loader: { '.md': 'text' },
   logLevel: 'info',
 });
 

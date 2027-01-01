@@ -11,6 +11,7 @@ site/public/spec/
 site/public/ontologies/
 site/public/ns/
 site/.astro/
+site/.generated/
 example/.obsidian/*
 !example/.obsidian/community-plugins.json
 packages/vscode/dist/

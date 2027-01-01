@@ -435,7 +435,16 @@ function subCommandEntries(subCommands: Record<string, Command>): [string, Comma
  * token after the command path, and later lines indented under the first.
  */
 export function usageText(cmd: Command, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>): string {
-  const lines = usageTokens(cmd, path).flatMap((tokens) => wrapUsage(tokens, USAGE_PREFIX_WIDTH));
+  return joinUsage(wrappedUsage(cmd, path), fmt);
+}
+
+/** Usage lines wrapped to fit after a `Usage: ` prefix. */
+function wrappedUsage(cmd: Command, path: readonly string[]): StyledPart[][] {
+  return usageTokens(cmd, path).flatMap((tokens) => wrapUsage(tokens, USAGE_PREFIX_WIDTH));
+}
+
+/** Usage lines as text, the later ones indented under the first. */
+function joinUsage(lines: readonly (readonly StyledPart[])[], fmt?: Formatter<StyleOptions>): string {
   return lines.map((line) => render(line, fmt)).join(`\n${' '.repeat(USAGE_PREFIX_WIDTH)}`);
 }
 
@@ -468,20 +477,30 @@ export function exitCodeRows(exitCodes: Record<number, StyledText>): Row[] {
     .map(([code, description]) => row([['cliEnum', String(code)]], description));
 }
 
+/** What the help of a command says, before it is laid out: for a terminal by `commandHelpText`, for the website by `site/src/cli-help.ts`. */
+export interface CommandHelp {
+  /** Usage lines, each wrapped to fit `LINE_WIDTH` after `Usage: `. */
+  usage: StyledPart[][];
+  /** Aliases by their full path (`tg ontology c`). */
+  aliases: string[];
+  summary: StyledText;
+  /** Every section with rows, in the order help shows them. */
+  sections: [title: string, rows: Row[]][];
+}
+
 /**
  * Help for one command or sub-command: usage, its aliases by their full path (`tg ontology c`), summary, its sub-commands (those without a group under
- * `Subcommands:`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order),
- * the help topics among them under `Additional help topics:`, arguments,
+ * `Subcommands`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order),
+ * the help topics among them under `Additional help topics`, arguments,
  * options (those without a group, then a section per option group, sorted by name, then the deprecated ones), then
  * the global options it does not override, then its exit codes, then its `See also:` entries (`seeAlsoRows`, described
- * by what `resolve` finds), all in one aligned column. `path` is how it is called (`['ontology', 'export']`).
+ * by what `resolve` finds). `path` is how it is called (`['ontology', 'export']`).
  * The arguments, options, exit codes and `See also:` entries of a command with a main command (`subCommands['']`) are
  * those of the main command; a command declares exit codes or `See also:` entries on itself when its main command does not.
  */
 // @tg: implements:: [[cli#Help]]
-// @tg: implements:: [[openspec:tg-cli#Colored help]]
-// @tg: implements:: [[openspec:tg-cli#See also]]
-export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>, resolve?: HelpLinkResolver): string {
+// @tg: implements:: [[openspec:tg-cli#See also]] {reviewed: "fp:b24c0b5a2be1"}
+export function commandHelp(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name], resolve?: HelpLinkResolver): CommandHelp {
   const self = cmd.subCommands?.[''] ?? cmd;
   const [own, ownDeprecated] = byDeprecation(self.flags ?? {});
   const [globals, globalsDeprecated] = byDeprecation(Object.fromEntries(Object.entries(globalFlags).filter(([name]) => !(name in (self.flags ?? {})))));
@@ -499,16 +518,29 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
     ['Exit codes', exitCodeRows(self.exitCodes ?? cmd.exitCodes ?? {})],
     [SEE_ALSO_HEADING, seeAlsoRows(self.seeAlso ?? cmd.seeAlso ?? [], resolve)],
   ];
+  return {
+    usage: wrappedUsage(cmd, path),
+    aliases: [
+      ...(cmd.aliases ?? []).map((a) => [...path.slice(0, -1), a]),
+      ...[cmd, cmd.subCommands?.['']].flatMap((c) => c?.globalAliases ?? []).map((a) => [a]),
+    ].map((words) => ['tg', ...words].join(' ')),
+    summary: cmd.summary,
+    sections: sections.filter(([, rows]) => rows.length),
+  };
+}
+
+/** `commandHelp` as `tg help <command>` prints it: usage, aliases, summary, then the sections, all in one aligned column. */
+// @tg: implements:: [[cli#Help]]
+// @tg: implements:: [[openspec:tg-cli#Colored help]]
+export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>, resolve?: HelpLinkResolver): string {
+  const { usage, aliases, summary, sections } = commandHelp(cmd, globalFlags, path, resolve);
   // One column for every section, so the descriptions line up.
   const width = labelWidth(sections.flatMap(([, rows]) => rows));
   return [
-    `${render([['cliHeading', 'Usage:']], fmt)} ${usageText(cmd, path, fmt)}`,
-    ...aliasLines([
-      ...(cmd.aliases ?? []).map((a) => [...path.slice(0, -1), a]),
-      ...[cmd, cmd.subCommands?.['']].flatMap((c) => c?.globalAliases ?? []).map((a) => [a]),
-    ].map((words) => ['tg', ...words].join(' ')), fmt),
+    `${render([['cliHeading', 'Usage:']], fmt)} ${joinUsage(usage, fmt)}`,
+    ...aliasLines(aliases, fmt),
     '',
-    ...summaryLines(cmd.summary, fmt),
+    ...summaryLines(summary, fmt),
     '',
     ...sectionLines(sections, width, fmt),
   ].join('\n');
