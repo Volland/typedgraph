@@ -136,24 +136,24 @@ export const gen = command({
     [EXIT_ERROR]: 'usage error or unknown target',
   },
   run(ctx, args, flags) {
-    // Text that names spec frameworks is filled for the ones this folder uses (OpenSpec when none).
-    const specs = detectSpecs(ctx.cwd);
+    // Text that names spec frameworks is filled for the ones this project uses (OpenSpec when none).
+    const specs = detectSpecs(ctx.root);
     const target = (args[0] ?? '').toLowerCase();
     const text = target === 'spec-ontology.md' ? specOntology(specs.length ? specs : SPEC_SETUPS.map((s) => s.id)) : TARGETS[target];
     if (text === undefined || text === null) {
       ctx.err(`unknown target "${args[0] ?? ''}"; supported: ${[...Object.keys(TARGETS), 'spec-ontology.md'].join(', ')}\n`);
       return EXIT_ERROR;
     }
-    // Conditional sections follow `--integrations`, else the ones this folder uses.
+    // Conditional sections follow `--integrations`, else the ones this project uses.
     const flag = flags.get('integrations');
-    const chosen = flag === undefined ? { ids: detectIntegrations(ctx.cwd) } : parseIntegrations(flag);
+    const chosen = flag === undefined ? { ids: detectIntegrations(ctx.root) } : parseIntegrations(flag);
     if ('error' in chosen) {
       ctx.err(`${chosen.error}\n`);
       return EXIT_ERROR;
     }
     // Text that names the schema folder is filled for the folder this project uses (`Types/` when none).
-    const schema = resolveSchemaFolder(ctx.cwd, flags.get('schema-folder'));
-    const templates = resolveTemplatesFolder(ctx.cwd, flags.get('templates-folder'));
+    const schema = resolveSchemaFolder(ctx.root, flags.get('schema-folder'));
+    const templates = resolveTemplatesFolder(ctx.root, flags.get('templates-folder'));
     const error = schema.error ?? templates.error;
     if (error) {
       ctx.err(`${error}\n`);
