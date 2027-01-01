@@ -685,7 +685,7 @@ In this project "ontology" and "schema" name the same thing, the types and edge 
 - **THEN** stderr warns that no ontology is declared and suggests `--only unknown-edge,missing-ontology` and `--ignore missing-ontology`, no finding is reported, and the exit code is 0; with `--ignore missing-ontology` added there is no warning
 
 ### Requirement: Schema folder
-Every `tg` command that reads or writes the project ontology (`ontology`, `ontology check`, `ontology export`, `ontology import`, `cypher`, `validate`, `migrate`, `init` and `upgrade`) SHALL take `--schema-folder <dir>`. Without the flag it SHALL use `schemaFolder` from the project's `.tg/config.json` (the `--vault` folder for `validate`, `ontology export` and `ontology import`), else `Types/`. The value SHALL name a folder below the project root: an absolute path, a `..` segment or the root itself SHALL be a usage error with exit 2 for the flag, and reported as a config error for the key, which then falls back to `Types/`. A broken `schemaFolder` SHALL NOT discard the config's `notes` globs.
+Every `tg` command that reads or writes the project ontology (`ontology`, `ontology check`, `ontology export`, `ontology import`, `cypher`, `validate`, `sync`, `migrate`, `init` and `upgrade`) SHALL take `--schema-folder <dir>`. Without the flag it SHALL use `schemaFolder` from the project's `.tg/config.json` (the `--vault` folder for `validate`, `sync`, `ontology export` and `ontology import`), else `Types/`. The value SHALL name a folder below the project root: an absolute path, a `..` segment or the root itself SHALL be a usage error with exit 2 for the flag, and reported as a config error for the key, which then falls back to `Types/`. A broken `schemaFolder` SHALL NOT discard the config's `notes` globs.
 
 #### Scenario: Flag over config over default
 - **WHEN** `.tg/config.json` holds `{"schemaFolder": "./Ontology/"}`
@@ -693,7 +693,7 @@ Every `tg` command that reads or writes the project ontology (`ontology`, `ontol
 
 #### Scenario: Every reading command
 - **WHEN** the schema notes sit in `Ontology/` and the config names it
-- **THEN** `tg ontology` lists them, `tg cypher` turns a declared element into a node of its type, `tg validate` and `tg ontology export` read them, and `tg migrate` chooses relations from them
+- **THEN** `tg ontology` lists them, `tg cypher` turns a declared element into a node of its type, `tg validate`, `tg sync` and `tg ontology export` read them, and `tg migrate` chooses relations from them
 
 #### Scenario: Folder outside the project
 - **WHEN** any of these commands gets `--schema-folder ../up`
