@@ -50,7 +50,7 @@ The system SHALL refuse to overwrite a non-empty export target unless `--force` 
 - **THEN** export exits with code 2 and changes nothing
 
 ### Requirement: Import
-The system SHALL adopt an existing `lat.md/` into a vault by copy, or by mount when requested, and SHALL never move or delete the source. The path SHALL be a docs folder or a project that holds one, by the names and rules of project root discovery: a folder named `lat.md` or `tg.md` that is not itself a git repository. Any other path SHALL be refused with exit code 2 and nothing copied. Without `--into`, the destination SHALL be the docs folder the project uses, or `lat.md/` when it has none, and a destination that is not empty SHALL be refused.
+The system SHALL adopt an existing `lat.md/` into a vault by copy, or by mount when requested, and SHALL never move or delete the source. The path SHALL be a docs folder or a project that holds one, by the names and rules of project root discovery: a folder named `lat.md` or `tg.md` that is not itself a git repository. Any other path SHALL be refused with exit code 2 and nothing copied. Without `--into`, the destination SHALL be the docs folder the project uses, or `lat.md/` when it has none, and a destination that is not empty SHALL be refused. The output SHALL point to `tg check` only when the destination lies in the docs folder that `tg check` reads, and otherwise say that it does not read it.
 
 #### Scenario: Copy
 - **WHEN** `tg import ../project/lat.md` runs
@@ -63,6 +63,10 @@ The system SHALL adopt an existing `lat.md/` into a vault by copy, or by mount w
 #### Scenario: Project with tg.md
 - **WHEN** `tg import ../project` runs without `--into` in a project whose docs are in `tg.md/`
 - **THEN** it refuses because `tg.md/` is not empty, exits 2 and creates no `lat.md/`
+
+#### Scenario: Into another folder
+- **WHEN** `tg import ../project --into notes` runs
+- **THEN** the files are copied into `notes/` and the output says that `tg check` reads them only when a `notes` entry in `.tg/config.json` names them
 
 ### Requirement: Ambiguous lat links
 When a lat link's short id matches several sections, the plugin SHALL list the candidates to the user and SHALL NOT open any of them.

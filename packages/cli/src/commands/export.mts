@@ -196,7 +196,10 @@ export const importCmd = command({
     mkdirSync(dirname(dest), { recursive: true });
     if (flags.get('mount')) symlinkSync(src, dest, 'dir');
     else cpSync(src, dest, { recursive: true, errorOnExist: true, force: false });
-    ctx.out(`${flags.get('mount') ? 'Mounted' : 'Copied'} ${src} -> ${dest}. The source is unchanged. Run tg check to validate it here.\n`);
+    const docsDir = existingDocsDir(ctx.root);
+    const checked = docsDir !== null && inside(dest, join(ctx.root, docsDir));
+    const next = checked ? 'Run tg check to validate it here.' : 'It is outside the docs folder, so tg check reads it only when a notes entry in .tg/config.json names it.';
+    ctx.out(`${flags.get('mount') ? 'Mounted' : 'Copied'} ${src} -> ${dest}. The source is unchanged. ${next}\n`);
     return EXIT_OK;
   },
 });
