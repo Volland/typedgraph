@@ -39,6 +39,20 @@ A link says that code or a test names the requirement. It does not say that the 
 | `build` | Writes a static site with the same pages |
 | `preview` | Serves the site that `build` wrote, to look at it before publishing |
 
+## Open files in your editor
+
+```bash
+npx @typedgraph/explorer --editor "code"
+```
+
+A pen button beside each file path then opens the file in that editor, on the machine the explorer runs on. The command may have arguments of its own, and the file comes last. Put quotes around a path with spaces: `--editor '"/opt/My Editor/edit" --new-window'`.
+
+- Use an editor with its own window. One that runs in the terminal, such as `vim`, gets no input.
+- On Windows, name the program's `.exe` file. Launchers that end in `.cmd` do not start.
+- The editor starts at most once in 10 seconds. `--editor-cooldown <seconds>` changes that, and `0` turns the limit off.
+
+**Whoever can open the page can start the editor.** Only files that the pages show can be opened, and only the explorer's own pages can ask, but there is no password. With `--host`, that is everyone who can reach your machine, so use both together only in a network you trust. The option works on the command line only, so that a cloned repository cannot choose what runs.
+
 ## Publish a static site
 
 ```bash

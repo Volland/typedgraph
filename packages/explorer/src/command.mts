@@ -10,6 +10,7 @@ import { buildSite, isBuild, mayWrite, writeSite } from './build.mjs';
 import { CONFIG_PATH, ConfigError, readConfig, type ExplorerConfig } from './config.mjs';
 import { LiveProject } from './live.mjs';
 import { Model } from './model.mjs';
+import { commandWords, DEFAULT_COOLDOWN, Editor } from './editor.mjs';
 import { explorerServer, folderServer, type Assets } from './server.mjs';
 import { AREAS, LEVELS } from './show.js';
 import { banner, styledHelp, styles } from './style.mjs';
@@ -41,13 +42,18 @@ Options:
   --docs <level>    dev, build: the same for the design docs
   --host [address]  dev, preview: listen on the network: on every address, or on this one
   --port <port>     dev, preview: use exactly this port (default: ${DEFAULT_PORT}, or the next free one)
+  --editor <command>
+                    dev: let the pages open their files with this command, such as "code"; whoever can
+                    open the page can then start it on this machine
+  --editor-cooldown <seconds>
+                    dev: how long to wait before the command runs again (default: ${DEFAULT_COOLDOWN}; 0: no wait)
   --version         print the version
   --help            print this help
 `;
 
 const COMMANDS = ['dev', 'build', 'preview'] as const;
 type Command = (typeof COMMANDS)[number];
-const ONLY: Record<string, Command[]> = { '--host': ['dev', 'preview'], '--port': ['dev', 'preview'], '--out': ['build', 'preview'], '--code': ['dev', 'build'], '--test': ['dev', 'build'], '--docs': ['dev', 'build'] };
+const ONLY: Record<string, Command[]> = { '--host': ['dev', 'preview'], '--port': ['dev', 'preview'], '--out': ['build', 'preview'], '--code': ['dev', 'build'], '--test': ['dev', 'build'], '--docs': ['dev', 'build'], '--editor': ['dev'], '--editor-cooldown': ['dev'] };
 
 export interface Options {
   command: Command;
@@ -58,6 +64,10 @@ export interface Options {
   out: string | null;
   /** The levels given on the command line. */
   show: Partial<Show>;
+  /** The command that opens a file, in words. Only the command line gives it: a file of the project must not choose what runs. */
+  editor: string[] | null;
+  /** Seconds between two starts of it. */
+  editorCooldown: number | null;
 }
 
 /** An error to print without a stack; the command exits 2. */
@@ -66,7 +76,7 @@ class UsageError extends Failure {}
 
 export function parseOptions(argv: string[]): Options | 'help' | 'version' {
   const args = [...argv];
-  const out: Options = { command: 'dev', host: null, port: null, dir: null, out: null, show: {} };
+  const out: Options = { command: 'dev', host: null, port: null, dir: null, out: null, show: {}, editor: null, editorCooldown: null };
   if (args[0] !== undefined && !args[0].startsWith('-')) {
     const command = COMMANDS.find((c) => c === args[0]);
     if (!command) throw new UsageError(`unknown command ${args[0]}`);
@@ -90,12 +100,20 @@ export function parseOptions(argv: string[]): Options | 'help' | 'version' {
       const v = value();
       if (!LEVELS.includes(v as Level)) throw new UsageError(`${name} needs off, stats or full, not ${v}`);
       out.show[name.slice(2) as Area] = v as Level;
+    } else if (name === '--editor') {
+      out.editor = commandWords(value());
+      if (!out.editor) throw new UsageError('--editor needs a command, with each opened quote closed');
+    } else if (name === '--editor-cooldown') {
+      const v = value();
+      if (!/^\d+(\.\d+)?$/.test(v)) throw new UsageError(`--editor-cooldown needs a number of seconds, not ${v}`);
+      out.editorCooldown = Number(v);
     } else if (name === '--port') {
       const v = value();
       if (!/^\d+$/.test(v) || Number(v) < 1 || Number(v) > 65535) throw new UsageError(`--port needs a number from 1 to 65535, not ${v}`);
       out.port = Number(v);
     } else throw new UsageError(arg.startsWith('-') ? `unknown option ${arg}` : `unexpected ${arg}`);
   }
+  if (out.editorCooldown !== null && !out.editor) throw new UsageError('--editor-cooldown needs --editor');
   return out;
 }
 
@@ -217,7 +235,8 @@ const quoted = (s: string): string => (/^[\w./@:-]+$/.test(s) ? s : `'${s.replac
 async function dev(options: Options, io: Io): Promise<Outcome> {
   const root = rootOf(options, io);
   const live = reading(() => new LiveProject(root, [], () => showOf(options, readConfig(root))));
-  return open(explorerServer(live, io.assets, options.host || null), `Exploring ${basename(root)}`, `the project's ${list(['specs', ...named(live.model.show, 'full')])}`, options, io);
+  const editor = options.editor && new Editor(options.editor, options.editorCooldown ?? undefined);
+  return open(explorerServer(live, io.assets, options.host || null, editor), `Exploring ${basename(root)}`, `the project's ${list(['specs', ...named(live.model.show, 'full')])}`, options, io);
 }
 
 // @tg: implements:: [[openspec:explorer-static-site#Build command]]
@@ -263,6 +282,13 @@ async function preview(options: Options, io: Io): Promise<Outcome> {
   return open(folderServer(out, options.host || null), `Previewing ${shown(out, io)}`, 'the whole site', options, io);
 }
 
+/** Who can start the editor, and what that risks. */
+// @tg: implements:: [[openspec:explorer#Editor warning]]
+const editorWarning = (program: string, exposed: boolean): string =>
+  exposed
+    ? `Warning: anyone who can reach this machine on the network can make it start "${program}", with any file that the pages show.\nThere is no password. Use --editor with --host only in a network you trust.`
+    : `Warning: the pages can start "${program}" on this machine, with any file that they show. So can any other program or user on it.`;
+
 /** Listen as the options say and print how to open the server, and who can read `what` by it. */
 // @tg: implements:: [[openspec:explorer#Colored output]]
 async function open(server: Server, title: string, what: string, options: Options, io: Io): Promise<Outcome> {
@@ -280,7 +306,9 @@ async function open(server: Server, title: string, what: string, options: Option
   const s = outStyle(io);
   const row = (name: string) => (l: string): string => `${s.dim('┃')} ${name.padEnd(8)} ${s.cyan(l)}`;
   const lines = [`${banner(s, io.version)} ${title}`, '', ...local.map(row('Local')), ...network.map(row('Network')), ''];
-  if (options.host !== null && !local.some((l) => l.includes(inUrl(options.host || '\0')))) lines.push(s.yellow(`Warning: anyone who can reach this machine on the network can read ${what}.`), '');
+  const exposed = options.host !== null && !local.some((l) => l.includes(inUrl(options.host || '\0')));
+  if (exposed) lines.push(s.yellow(`Warning: anyone who can reach this machine on the network can read ${what}.`), '');
+  if (options.editor) lines.push(s.red(editorWarning(options.editor[0]!, exposed)), '');
   io.out(`${lines.join('\n')}${s.dim('Press Ctrl+C to stop.')}\n`);
   return { server, port };
 }

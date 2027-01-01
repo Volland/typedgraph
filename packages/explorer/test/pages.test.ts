@@ -3,14 +3,16 @@ import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Browser, type BrowserContextOptions, type LaunchOptions, type Locator, type Page } from 'playwright-core';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildWeb } from '../build.mjs';
 import { buildSite, writeSite } from '../src/build.mjs';
+import { commandWords, Editor } from '../src/editor.mjs';
 import { LiveProject } from '../src/live.mjs';
 import { explorerServer, folderServer, type Assets } from '../src/server.mjs';
 import { SHOW_ALL } from '../src/show.js';
 import type { Show } from '../src/types.js';
 import type { Word } from '../src/words.js';
+import { makeEditor } from './support/editor.js';
 import { makeProject, portOf, PROJECT, removeProjects, TG, write } from './support/project.js';
 
 const INSTALLED = '/opt/pw-browsers/chromium';
@@ -33,8 +35,8 @@ afterAll(async () => {
   removeProjects();
 });
 
-async function site(root: string, words?: Word[], css = '', show: Show = SHOW_ALL): Promise<string> {
-  const server = explorerServer(new LiveProject(root, words, () => show), { ...assets, css: assets.css + css }, null);
+async function site(root: string, words?: Word[], css = '', show: Show = SHOW_ALL, editor: Editor | null = null): Promise<string> {
+  const server = explorerServer(new LiveProject(root, words, () => show), { ...assets, css: assets.css + css }, null, editor);
   servers.push(server);
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   return `http://localhost:${portOf(server)}`;
@@ -57,6 +59,31 @@ const LOG_OUT = '/requirements?id=openspec:auth%23Log+out';
 describe.skipIf(!browser)('the pages in a browser', () => {
   let base: string;
   beforeAll(async () => { base = await site(makeProject()); });
+
+  // @tg: verifies:: [[openspec:explorer#Open in an editor#Button beside the path]]
+  // @lat: [[tests/tg-explorer#Editor#Button beside the path]]
+  it('opens the file shown by a button beside its path, where there is an editor', async () => {
+    const [root, editor] = [makeProject(), makeEditor()];
+    const own = await site(root, undefined, '', SHOW_ALL, new Editor(commandWords(editor.command)!));
+    const at = `${CHECK}&src=src/auth.ts:3`;
+    const page = await openPage(own + at);
+    const pens = page.getByRole('button', { name: 'Open in editor' });
+    await page.locator('aside .path').waitFor();
+    expect(await pens.count()).toBe(2);
+    await page.locator('aside').getByRole('button', { name: 'Open in editor' }).click();
+    await page.locator('aside').getByRole('button', { name: 'Opened' }).waitFor();
+    await vi.waitFor(() => expect(editor.starts()).toEqual([['--wait', join(root, 'src/auth.ts')]]), 5000);
+    await page.locator('.crumbs').getByRole('button', { name: 'Open in editor' }).click();
+    await page.locator('.crumbs').getByRole('status').filter({ hasText: /^Wait \d+ more seconds/ }).waitFor();
+    expect(editor.starts()).toHaveLength(1);
+    for (const other of ['/requirements?id=openspec:auth', '/docs', '/source?at=src/auth.ts:3']) {
+      await page.goto(own + other);
+      await pens.first().waitFor();
+    }
+    const plain = await openPage(base + at);
+    await plain.locator('aside .path').waitFor();
+    expect(await plain.getByRole('button', { name: 'Open in editor' }).count()).toBe(0);
+  });
 
   // @tg: verifies:: [[openspec:explorer#Requirement page#Linked requirement]]
   // @lat: [[tests/tg-explorer#Pages#Linked requirement]]

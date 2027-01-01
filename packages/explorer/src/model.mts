@@ -227,7 +227,7 @@ export class Model {
       project: basename(this.project.root), show: this.show, docsDir: this.docsShown ? this.project.latDirName : '', stamp,
       // The reason may name a file that is left out.
       error: error && limited(this.show) ? 'some files cannot be read' : error,
-      totals, capabilities: this.capabilities, changes: this.changes, docs: this.docsShown ? this.docFiles() : [],
+      totals, capabilities: this.capabilities, changes: this.changes, docs: this.docsShown ? this.docFiles() : [], editor: false,
     };
   }
 
@@ -531,6 +531,11 @@ export class Model {
   // @tg: implements:: [[explorer#Only files tg reads]]
   // @lat: [[explorer#Only files tg reads]]
   private read(file: string): string | null {
+    return this.pathOf(file) === null ? null : this.project.text(file);
+  }
+
+  /** Where a file that the pages show is on this machine; null for every other one. */
+  pathOf(file: string): string | null {
     if (!this.servable.has(file)) return null;
     const path = join(this.project.root, file);
     try {
@@ -540,7 +545,7 @@ export class Model {
     } catch {
       return null;
     }
-    return this.project.text(file);
+    return path;
   }
 
   search(query: string): SearchGroup[] {

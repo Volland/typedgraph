@@ -3,6 +3,7 @@
   // @tg: implements:: [[openspec:explorer#Capability page]]
   import { typeIcon } from '../icons.js';
   import type { CapabilityView, ListedRequirement } from '../types.js';
+  import Edit from './Edit.svelte';
   import Html from './Html.svelte';
   import Icon from './Icon.svelte';
   import Mark from './Mark.svelte';
@@ -43,7 +44,7 @@
 {/snippet}
 
 <article class={{ filled: markdown }}>
-  <p class="crumbs"><code>{spec.file}</code></p>
+  <p class="crumbs"><code>{spec.file}</code><Edit file={spec.file} /></p>
   <div class="heading"><h1 tabindex="-1">{spec.name}</h1><ViewSwitch /></div>
   <ul class="types"><li><Icon of={typeIcon('Capability')} quiet />Capability</li></ul>
   <ul class="state">

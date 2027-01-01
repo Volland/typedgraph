@@ -4,6 +4,7 @@
   import type { Source } from '../types.js';
   import { answerOf } from './api.svelte.js';
   import Copy from './Copy.svelte';
+  import Edit from './Edit.svelte';
   import Icon from './Icon.svelte';
   import Lines from './Lines.svelte';
   import { docHref, requirementHref } from './site.js';
@@ -26,7 +27,7 @@
   <div class="pad about-source">
     {#if relation}<p class="muted">{relation}</p>{/if}
     <svelte:element this={page ? 'h1' : 'h2'} tabindex={page ? -1 : undefined}>{s.title}</svelte:element>
-    <p class="path"><code class="muted">{path}</code><Copy text={path} label="Copy path" />{#if s.more || whole}{const turn = $derived(whole ? 'Show only this part' : 'Show whole file')}<button type="button" class="copy-after" aria-label={turn} onclick={() => (wholeOf = whole ? null : place)}><Icon of={{ icon: whole ? 'eye-off' : 'eye', label: '' }} quiet /></button>{/if}</p>
+    <p class="path"><code class="muted">{path}</code><Copy text={path} label="Copy path" />{#if s.more || whole}{const turn = $derived(whole ? 'Show only this part' : 'Show whole file')}<button type="button" class="copy-after" aria-label={turn} onclick={() => (wholeOf = whole ? null : place)}><Icon of={{ icon: whole ? 'eye-off' : 'eye', label: '' }} quiet /></button>{/if}<Edit file={s.file} /></p>
   </div>
   <Lines lines={s.lines} marked={(l) => s.marked.includes(l)} label={`Source of ${s.file}`} prose={s.prose} scrollTo={`${place} ${whole}`} />
   {#if links.length}

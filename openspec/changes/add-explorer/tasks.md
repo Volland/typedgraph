@@ -60,3 +60,8 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 - [x] 9.3 Panes keep the room of their scrollbar; browser test for Scrollbars
 - [x] 9.4 Panes glide within a page; browser test for Smooth scrolling
 - [x] 9.5 A page for each capability, its entry and preview in the list; tests for Capability page, Requirement list and Link previews
+
+## 10. Open in an editor
+
+- [x] 10.1 `--editor` and `--editor-cooldown`, the request that opens a file, and the red warning; tests for Open in an editor, Editor requests refused, Editor cooldown and Editor warning
+- [x] 10.2 A pen button beside each file path; browser test for Open in an editor

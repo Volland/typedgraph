@@ -62,10 +62,10 @@ The server SHALL refuse a request whose `Host` header is neither an IP address, 
 - **THEN** the answer is 403 and holds no project content
 
 ### Requirement: Read only
-The server SHALL NOT write to the project and SHALL answer only `GET` and `HEAD` requests.
+The server SHALL NOT write to the project and SHALL answer only `GET` and `HEAD` requests, except for the request that opens a file in an editor while `--editor` is given.
 
 #### Scenario: Write request
-- **WHEN** a `POST` request arrives
+- **WHEN** a `POST` request arrives and no editor is given
 - **THEN** the answer is 405 and no file in the project changes
 
 ### Requirement: Served files
@@ -78,6 +78,58 @@ The server SHALL serve source only from the files `tg` reads for the project: it
 #### Scenario: Path outside the project
 - **WHEN** a request asks for `../secret.txt`, or for a link in the project that leads outside it
 - **THEN** the answer is 404
+
+### Requirement: Open in an editor
+With `--editor "<command>"`, every page SHALL show a pen button beside the path of each file it shows, which runs the command with the file's path as its last argument. The command SHALL start without a shell, and only the command line SHALL be able to name it, never a file of the project. Without the option, in a static build and in its preview there SHALL be no button and no such request.
+
+#### Scenario: Button beside the path
+- **WHEN** the reader chooses the pen beside `src/auth.ts:3` and the explorer runs with `--editor`
+- **THEN** the editor starts with that file and the button says "Opened"
+
+#### Scenario: File opened
+- **WHEN** the explorer runs with `--editor "code --reuse-window"` and a page asks for a file named `a $(touch x).ts`
+- **THEN** `code` starts with `--reuse-window` and the whole path as one argument, and nothing else runs
+
+#### Scenario: No editor given
+- **WHEN** the explorer runs without `--editor`
+- **THEN** the request is answered with 405, and an `editor` key in `.tg/explorer.json` stops the command as an unknown key
+
+#### Scenario: Editor not found
+- **WHEN** the command names a program that is not installed
+- **THEN** the page says that it did not start
+
+### Requirement: Editor requests refused
+The server SHALL open only files that its pages show. It SHALL answer any other path as not found, and refuse a request that did not come from one of its own pages, without starting the editor.
+
+#### Scenario: File not shown
+- **WHEN** a request asks to open `.env`, a path outside the project, a link that leads there, or a test while tests are only counted
+- **THEN** the answer is 404 and no editor starts
+
+#### Scenario: Page elsewhere
+- **WHEN** a request to open a file has the `Origin` of another site, or none
+- **THEN** the answer is 403 and no editor starts
+
+### Requirement: Editor cooldown
+The server SHALL start the editor at most once in 10 seconds, counted for all pages and readers together. A request that comes sooner SHALL be refused, and the page SHALL say how long to wait. `--editor-cooldown <seconds>` SHALL set another time, and 0 SHALL turn the limit off.
+
+#### Scenario: Opened again too soon
+- **WHEN** two files are opened right after each other
+- **THEN** the editor starts once, and the second answer is 429 and names the seconds left
+
+#### Scenario: Cooldown changed
+- **WHEN** the explorer runs with `--editor-cooldown 0`
+- **THEN** every request for a file that may be opened starts the editor
+
+### Requirement: Editor warning
+With `--editor`, the command SHALL print a red warning that tells who can start the editor on this machine. It SHALL stand below the yellow warning of `--host` when there is one, and then say that no password protects it.
+
+#### Scenario: Editor on the network
+- **WHEN** the command runs with `--host` and `--editor`
+- **THEN** it prints the yellow warning that others can read the files, and below it the red one that they can start the editor
+
+#### Scenario: Editor on this machine
+- **WHEN** the command runs with `--editor` alone
+- **THEN** it prints only the red warning
 
 ### Requirement: Safe pages
 Pages SHALL show HTML in specs, docs and code as text, SHALL NOT run script from project content, and SHALL load nothing from other hosts, so that the explorer also works offline.

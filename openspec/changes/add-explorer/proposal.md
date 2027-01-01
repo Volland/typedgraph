@@ -23,6 +23,7 @@ Existing tools cover parts of this, checked on 2026-12-31:
 - **Reading**: source with colored syntax, a switch from each page to its Markdown file, and links on the project's own words, given a list of them.
 - **Search** over requirements, sections, files and symbols.
 - Pages follow the files on disk without a restart.
+- `--editor "<command>"` adds a button beside each file path that opens the file in that editor, at most once in 10 seconds, with a red warning about who can start it.
 
 Out of scope: other spec frameworks (Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs), editing, test results, a graph drawing, hosting the explorer, and where the list of linked words comes from.
 

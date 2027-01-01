@@ -4,6 +4,9 @@ import { PAGES } from '../page.js';
 const { root, version } = document.documentElement.dataset;
 
 /** Where a static build lies on its host and which build it is; null when the explorer's server gives the pages. */
+/** The context that tells whether files can be opened in an editor. */
+export const EDITOR = 'editor';
+
 export const built = root === undefined ? null : { root: new URL(root, location.href).pathname, version: version ?? '' };
 
 /**

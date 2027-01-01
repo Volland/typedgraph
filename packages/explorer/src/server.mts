@@ -4,6 +4,7 @@ import { isIP } from 'node:net';
 import { basename, extname, join, sep } from 'node:path';
 import { parseAt } from './links.js';
 import { PAGES, pageHtml, POLICY } from './page.js';
+import type { Editor } from './editor.mjs';
 import type { LiveProject, LiveState } from './live.mjs';
 import type { Answer } from './types.js';
 
@@ -38,12 +39,13 @@ export function knownHost(header: string | undefined, given: string | null): boo
   return isIP(name) !== 0 || name === 'localhost' || (given !== null && name === given.toLowerCase());
 }
 
-/** A server that lets `answer` see only `GET` and `HEAD` requests made by a known name. */
-function readOnlyServer(host: string | null, answer: (req: IncomingMessage, res: ServerResponse) => void, problem: (e: unknown) => string = String): Server {
+/** A server that lets `answer` see only `GET` and `HEAD` requests made by a known name, and `post` those it takes. */
+function readOnlyServer(host: string | null, answer: (req: IncomingMessage, res: ServerResponse) => void, problem: (e: unknown) => string = String, post?: (req: IncomingMessage, res: ServerResponse) => boolean): Server {
   return createServer((req, res) => {
     try {
       for (const [k, v] of Object.entries(HEADERS)) res.setHeader(k, v);
       if (!knownHost(req.headers.host, host)) return text(res, 403, 'Open the explorer by the link it printed.\n');
+      if (req.method === 'POST' && post?.(req, res)) return;
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         res.setHeader('Allow', 'GET, HEAD');
         return text(res, 405, 'The explorer only shows the project.\n');
@@ -86,8 +88,36 @@ export function folderServer(dir: string, host: string | null): Server {
 
 /** The explorer's web server for one project. `host` is the name given with `--host`, if any. */
 // @tg: implements:: [[openspec:explorer#Read only]]
-export function explorerServer(live: LiveProject, assets: Assets, host: string | null): Server {
-  return readOnlyServer(host, answer, (e) => live.problem(e));
+export function explorerServer(live: LiveProject, assets: Assets, host: string | null, editor: Editor | null = null): Server {
+  return readOnlyServer(host, answer, (e) => live.problem(e), editor ? edit : undefined);
+
+  /** Open a file in the editor. Only a page of this server may ask for it, and only for files the pages show. */
+  // @tg: implements:: [[openspec:explorer#Open in an editor]]
+  // @tg: implements:: [[openspec:explorer#Editor requests refused]]
+  function edit(req: IncomingMessage, res: ServerResponse): boolean {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    if (url.pathname !== '/api/edit') return false;
+    // Browsers name the asking page here, and a page elsewhere cannot change it.
+    if (req.headers.origin !== `http://${req.headers.host}`) {
+      json(res, 403, { error: 'Only a page of the explorer may open files.' });
+      return true;
+    }
+    live.refresh();
+    const file = url.searchParams.get('file') ?? '';
+    const shown = live.model.source(file, 1, false);
+    const path = live.model.pathOf(file);
+    if ('missing' in shown || path === null) {
+      reply(res, shown);
+      return true;
+    }
+    void editor!.open(path).then((r) => {
+      if ('ok' in r) return json(res, 200, {});
+      if ('failed' in r) return json(res, 500, { error: r.failed });
+      res.setHeader('Retry-After', r.wait);
+      json(res, 429, { error: `Wait ${r.wait} more second${r.wait === 1 ? '' : 's'} before you open a file again.` });
+    });
+    return true;
+  }
 
   function answer(req: IncomingMessage, res: ServerResponse): void {
     const url = new URL(req.url ?? '/', 'http://localhost');
@@ -100,7 +130,7 @@ export function explorerServer(live: LiveProject, assets: Assets, host: string |
     live.refresh();
     switch (url.pathname) {
       case '/api/index':
-        return json(res, 200, live.model.index(live.stamp, live.error));
+        return json(res, 200, { ...live.model.index(live.stamp, live.error), editor: editor !== null });
       case '/api/requirement':
         return reply(res, live.model.requirement(p('id'), p('change') || null));
       case '/api/capability':

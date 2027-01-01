@@ -67,6 +67,46 @@ Paths with `..`, absolute paths and symbolic links that lead outside the project
 
 When the docs folder disappears, the last good content stays with an error, and the error goes when the folder is back.
 
+## Editor
+
+What `--editor` opens, for whom, and how often. A small script stands in for the editor and notes each start.
+
+### File opened
+
+The command gets its own arguments and then the file's whole path as one, also for a name with spaces, quotes and `$()`.
+
+### No editor given
+
+The request gets 405, `build` and `preview` refuse the option, and an `editor` key in the config file stops the command.
+
+### Editor not found
+
+A program that is not installed gives 500, and the answer names it.
+
+### File not shown
+
+An ignored file, paths that leave the project, a link out of it, a folder and a test that is only counted get 404, and nothing starts.
+
+### Page elsewhere
+
+A foreign, missing or `null` `Origin`, another port and a foreign name get 403, and other methods start nothing.
+
+### Opened again too soon
+
+Of two requests at once, one starts the editor and the other gets 429 with the seconds left. A refused file uses up no turn, and the option changes the time.
+
+### Warned about
+
+The red warning stands below the yellow one with `--host`, and alone without it.
+
+### Command in words
+
+Spaces split the command, quotes keep a word whole, and backslashes stay. An open quote, no command and a wrong number of seconds exit 2.
+
+### Button beside the path
+
+In a browser, the pen opens the file and says so, tells how long to wait when used again, and is absent without an editor.
+
 ## Content
 
 What the answers behind the pages hold for a small project.

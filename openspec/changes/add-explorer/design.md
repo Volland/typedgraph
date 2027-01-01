@@ -66,7 +66,9 @@ Three views share a top bar with search. The requirement view is the main one:
 
 **9. Colors by highlight.js, on the server.** It covers every language `tg` scans, has no dependencies, and only the 14 languages needed are bundled. Rejected: Shiki, whose grammars and engine are many times larger. Markdown gets a small highlighter of its own, because its links have to work.
 
-**10. No "open in editor" yet.** An editor link works only when browser and files are on one machine, and which editor to open needs a setting. The first version copies `path:line`. Running in a VS Code dev container and connecting from VS Code is planned; so that VS Code can show the pages in a frame, the `Content-Security-Policy` does not forbid framing, and requests under a forwarded `localhost` port are accepted already.
+**10. An editor only on request.** `--editor` names the command that opens a file, since the server runs where the files are and the browser may not. Without it, pages copy `path:line`. It is an exception to "the explorer only reads", so each part is narrow: the command comes from the command line alone, as `.tg/explorer.json` arrives with a cloned repository; it starts without a shell; only files that the pages show are opened; only the explorer's own pages may ask, told by the `Origin` header; and it starts at most once in 10 seconds. Rejected: links such as `vscode://file/…`, which need browser and files on one machine and one known editor; opening on `GET`, which any web page could set off with an image.
+
+**11. Ready for VS Code.** Running in a VS Code dev container and connecting from VS Code is planned; so that VS Code can show the pages in a frame, the `Content-Security-Policy` does not forbid framing, and requests under a forwarded `localhost` port are accepted already.
 
 ## Risks / Trade-offs
 

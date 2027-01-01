@@ -197,7 +197,7 @@ aside > .part { padding-right: calc(24px - var(--bar)); }
 .mark.plain { fill: none; stroke: var(--muted); }
 .mark.gap { fill: none; stroke: var(--gap); }
 
-.crumbs .icon { width: 14px; height: 14px; color: var(--link); }
+.crumbs > .icon { width: 14px; height: 14px; color: var(--link); }
 .crumbs { font-size: 13px; color: var(--muted); margin-bottom: 4px; overflow-wrap: anywhere; }
 .heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 4px; }
 .state { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 20px; font-size: 14px; font-weight: 600; }
@@ -340,6 +340,7 @@ aside .about-source { padding: 20px calc(20px - var(--bar)) 14px 20px; }
 .copy-after:hover { background: var(--soft); }
 .copy-after .icon { margin: 0; width: 16px; height: 16px; }
 .copy-after + .copy-after { margin-left: 0; }
+.refused { display: block; color: var(--gap); font-size: 13px; }
 .copy { position: absolute; z-index: 1; top: 5px; right: 6px; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 6px; padding: 0; background: var(--pane); color: var(--link); opacity: 0; transition: opacity .12s; }
 .copy::after { content: ''; position: absolute; inset: -8px; }
 .copy .icon { margin: 0; }
@@ -471,7 +472,7 @@ tbody th { font-weight: 600; }
   .menu:hover { background: var(--hover); }
   .menu .icon { margin: 0; width: 20px; height: 20px; }
   .project { display: none; }
-  .live:not(.trouble), .crumbs .icon { display: none; }
+  .live:not(.trouble), .crumbs > .icon { display: none; }
   /* A button until it is used: the unseen field lies over the icon, and covers the header while it has the focus. */
   .search:not(:focus-within) { flex: none; width: 40px; height: 44px; margin-left: auto; border-radius: 8px; }
   .search:not(:focus-within):hover { background: var(--hover); }

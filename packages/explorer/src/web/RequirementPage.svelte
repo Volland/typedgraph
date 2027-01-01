@@ -9,6 +9,7 @@
   import { capabilityOf } from '../links.js';
   import CapabilityPage from './CapabilityPage.svelte';
   import Copy from './Copy.svelte';
+  import Edit from './Edit.svelte';
   import Icon from './Icon.svelte';
   import Html from './Html.svelte';
   import IntentCard from './IntentCard.svelte';
@@ -104,7 +105,7 @@
     <CapabilityPage {spec} {markdown} docs={index.show.docs === 'full'} />
   {:else if q}
     <article class={{ filled: markdown }}>
-      <p class="crumbs"><Icon of={typeIcon('Capability')} /><a href={capabilityHref(q.capability)}>{q.capability}</a> &nbsp;/&nbsp; <code>{q.file}:{q.line}</code></p>
+      <p class="crumbs"><Icon of={typeIcon('Capability')} /><a href={capabilityHref(q.capability)}>{q.capability}</a> &nbsp;/&nbsp; <code>{q.file}:{q.line}</code><Edit file={q.file} /></p>
       <div class="heading"><h1 tabindex="-1">{q.name}</h1><ViewSwitch /></div>
       <ul class="types"><li><Icon of={typeIcon('Requirement')} quiet />Requirement</li></ul>
       <ul class="state">

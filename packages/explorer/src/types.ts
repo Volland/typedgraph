@@ -108,6 +108,8 @@ export interface Index {
   changes: Change[];
   /** Empty unless docs are shown in full. */
   docs: DocFile[];
+  /** Whether the server opens files in an editor. */
+  editor: boolean;
 }
 
 export interface Scenario {

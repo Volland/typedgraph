@@ -62,6 +62,14 @@ Code, tests and docs can each be shown in `full`, as `stats` or not at all (`off
 
 A token in the link protects little on plain http and breaks bookmarks at every restart.
 
+## Editor started on request
+
+`--editor` lets the pages open their files with a command on the machine the explorer runs on. Each part of this is kept narrow, because it is the one thing that a page can set off.
+
+- motivated_by:: [[explorer#Shared without a password]] {weight: primary, note: "whoever can open the page can set it off"}
+
+The command line alone names the command, since `.tg/explorer.json` comes with a cloned repository. `packages/explorer/src/editor.mts` starts it without a shell, at most once in ten seconds for all pages together, and a failed start counts. The server takes the request only as a `POST` whose `Origin` is its own address, and only for a file that the pages show, as in [[explorer#Only files tg reads]]. An editor that runs in the terminal does not work, as it gets no input.
+
 ## Terminal output like astro dev
 
 The command's output follows `astro dev`: its name, `tg-explorer`, on green, a bar before each link, cyan links. Whether to color is decided by the same function as in `tg`.
