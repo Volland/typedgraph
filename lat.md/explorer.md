@@ -74,6 +74,15 @@ HTML in specs, docs and code is shown as text, links lead only to web pages and 
 
 [[packages/explorer/src/markdown.ts#renderMarkdown]] escapes everything it does not make itself. The policy is the second line of defense: text that slips through still runs nothing. It does not forbid framing, so that VS Code can show the pages later.
 
+## Typed parts follow the ontology
+
+An element gets a box when the project's types declare its tag or it has an `id`. Its name and attributes are put into words by one rule, so a project's own elements need no code here.
+
+- motivated_by:: [[elements#Element and section declarations]] {weight: primary, note: "the types say which tags mean something"}
+- motivated_by:: [[explorer#Project text never runs]] {weight: secondary, note: "any other tag stays text"}
+
+[[packages/explorer/src/markdown.ts#renderMarkdown]] reads elements and edges with the scanner and parser of `tg`, so pages and queries agree. Only the `outcome` of an option and the `kind` of a consequence replace the tag's name, and given, when, then, input and output are rows. [[packages/explorer/src/edges.ts#describeProps]] words the properties for rows, boxes and the list of sections that link here. An edge line with other text on it stays as written, because a row would drop that text.
+
 ## Svelte in the browser
 
 Three panes that share a selection, live updates and search are drawn with Svelte 5, which is compiled and bundled with esbuild, so the published package has no dependencies.

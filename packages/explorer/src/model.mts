@@ -1,11 +1,12 @@
 import { realpathSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, posix, relative, sep } from 'node:path';
 import {
-  designIntent, isSpecTarget, scanFile, SpecIndex, specEntries, traceRequirements,
-  type Annotation, type LinkResult, type RequirementIntent, type RequirementTrace, type Section, type SpecRequirement, type SpecScenario, type TraceLink,
+  designIntent, isSpecTarget, parseEdges, scanFile, SpecIndex, specEntries, traceRequirements,
+  type Annotation, type ElementSchema, type LinkResult, type ParsedEdge, type RequirementIntent, type RequirementTrace, type Section, type SpecRequirement, type SpecScenario, type TraceLink,
 } from '@typedgraph/core';
 import { Project } from '../../cli/src/project.mjs';
 import { docHref, requirementHref, sourceHref } from './links.js';
+import { edgeLabel, linkedBy } from './edges.js';
 import { highlightLines, markdownLines } from './highlight.mjs';
 import { renderMarkdown, type LinkTargets } from './markdown.js';
 import { NameSearch } from './search.js';
@@ -53,7 +54,8 @@ export class Model {
   private readonly runs = new Map<string, Run[]>();
   private readonly annotated = new Map<string, { type: string; run: Run }[]>();
   private readonly explained = new Map<string, { id: string; direct: boolean; through: string[] }[]>();
-  private readonly backlinks = new Map<string, Set<string>>();
+  private readonly backlinks = new Map<string, Map<string, Set<string>>>();
+  private readonly elements: ReadonlySet<string>;
   private readonly servable: Set<string>;
   private readonly capabilities: Capability[];
   private readonly changes: Change[];
@@ -98,13 +100,17 @@ export class Model {
       if (!this.rows.has(id)) continue;
       for (const s of i.sections) add(this.explained, s.id, { id, direct: s.direct, through: this.readable(s.code).map((c) => c.symbol) });
     }
+    this.elements = new Set([...project.schemas().schemas.values()].flatMap((t) => tags(t.elements ?? [])));
+    const typed = new Map<string, ParsedEdge[]>();
+    for (const file of index.files.keys()) for (const e of parseEdges(project.text(file) ?? '').edges) add(typed, `${file}:${e.line + 1}:${e.target}${e.subpath ? `#${e.subpath}` : ''}`, e);
     for (const ref of index.refs()) {
       if (isSpecTarget(ref.target)) continue;
       const to = this.sectionId(ref.target);
       const from = index.section(ref.fromSection)?.id;
       if (!to || !from || to === from) continue;
-      if (!this.backlinks.has(to)) this.backlinks.set(to, new Set());
-      this.backlinks.get(to)!.add(from);
+      const links = this.backlinks.get(to) ?? new Map<string, Set<string>>();
+      this.backlinks.set(to, links.set(from, links.get(from) ?? new Set()));
+      for (const e of typed.get(`${index.section(from)!.filePath}:${ref.line}:${ref.target}`) ?? []) links.get(from)!.add(plain(linkedBy(e)));
     }
     this.capabilities = this.readCapabilities();
     this.changes = this.readChanges();
@@ -324,9 +330,9 @@ export class Model {
         tests: seen(placed.filter(isTest)),
         codeCount: this.show.code === 'off' ? null : placed.filter((l) => !isTest(l)).length,
         testCount: this.show.test === 'off' ? null : placed.filter(isTest).length,
-        backlinks: [...(this.backlinks.get(s.id) ?? [])].flatMap((b) => {
+        backlinks: [...(this.backlinks.get(s.id) ?? [])].flatMap(([b, how]) => {
           const from = index.section(b);
-          return from ? [this.sectionLink(from)] : [];
+          return from ? [{ ...this.sectionLink(from), how: how.size ? [...how] : ['Mentions it in the text'] }] : [];
         }).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line),
       },
     };
@@ -514,6 +520,7 @@ export class Model {
   private targets(from: string): LinkTargets {
     const index = this.project.index();
     return {
+      elements: this.elements,
       wiki: (target) => {
         if (isSpecTarget(target)) {
           const r = this.specs.resolve(target);
@@ -526,7 +533,8 @@ export class Model {
         if (r.kind === 'section') return { href: docHref(r.id), title: r.section.heading, code: false };
         if (r.kind === 'element') {
           const s = this.sectionAt(r.file, r.element.line);
-          return s && { href: docHref(s.id), title: target, code: false };
+          const id = r.element.attrs.id?.trim();
+          return s && { href: docHref(s.id, id), title: id ? `${s.heading}: ${id}` : s.heading, code: false };
         }
         if (r.kind !== 'code' || !this.servable.has(r.file)) return null;
         const line = r.symbol ? (scanFile(r.file, this.project.text(r.file))?.symbols.find((s) => (s.parent ? `${s.parent}#${s.name}` : s.name) === r.symbol)?.startLine ?? null) : null;
@@ -568,7 +576,8 @@ function blockEnd(lines: string[], from: number): number {
 
 const sameName = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').toLowerCase() === b.replace(/\s+/g, ' ').toLowerCase();
 
-const edgeLabel = (sign: number, type: string): string => `${sign < 0 ? 'not ' : ''}${type.replace(/_/g, ' ')}`;
+/** The tags of elements and of those inside them, in lower case. */
+const tags = (elements: ElementSchema[]): string[] => elements.flatMap((e) => [e.tag.toLowerCase(), ...tags(e.elements)]);
 
 const emptyTotals = (show: Show): Totals => ({ requirements: 0, complete: 0, codeOnly: 0, testsOnly: 0, neither: 0, scenarios: 0, testedScenarios: show.test === 'off' ? null : 0 });
 

@@ -156,7 +156,8 @@ export interface Doc {
   /** All places, also those that cannot be read; null when the area is left out. */
   codeCount: number | null;
   testCount: number | null;
-  backlinks: SectionLink[];
+  /** `how` says what each link means, such as `Motivated by this section (primary)`. */
+  backlinks: (SectionLink & { how: string[] })[];
 }
 
 export interface SourceLine {

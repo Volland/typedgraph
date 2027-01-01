@@ -149,6 +149,19 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await page.getByRole('heading', { name: 'Scenarios and their tests' }).waitFor();
   });
 
+  // @tg: verifies:: [[openspec:explorer#Typed parts of a section#Link to an element]]
+  // @lat: [[tests/tg-explorer#Pages#Link to an element]]
+  it('opens a section at the element a link leads to', async () => {
+    const filler = 'Some words.\n\n'.repeat(80);
+    const page = await openPage(`${await site(makeProject({ 'lat.md/rules.md': `# Rules\n\nSee [[rules#^lockout]].\n\n## Limits\n\nLimits.\n\n${filler}<rule id="lockout">Five tries.</rule>\n\n${filler}` }))}/docs?id=lat.md/rules%23Rules`);
+    await page.getByRole('link', { name: 'Limits: lockout' }).click();
+    await heading(page, 'Limits');
+    const rule = page.getByRole('region', { name: 'Rule lockout' });
+    expect(await rule.getAttribute('class')).toContain('target');
+    await rule.and(page.locator(':visible')).waitFor();
+    expect(await rule.evaluate((e) => Math.round(e.getBoundingClientRect().top - document.querySelector('main')!.getBoundingClientRect().top))).toBe(16);
+  });
+
   // @lat: [[tests/tg-explorer#Pages#Back in the moment of drawing]]
   it('switches the page that is shown after going back at once', async () => {
     const page = await openPage(base + CHECK);

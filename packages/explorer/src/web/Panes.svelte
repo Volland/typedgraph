@@ -27,7 +27,7 @@
   const { title, key, ready = true, open = false, wide, drawer = false, list, main, side, below = false, listLabel }: Props = $props();
   let mainPane: HTMLElement;
   let sidePane = $state<HTMLElement>();
-  const page = $derived(`${key} ${here().params.get('id')}`);
+  const page = $derived(`${key} ${here().params.get('id')} ${here().params.get('at')}`);
   const beside = $derived(`${key} ${here().params.get('src')} ${here().params.get('word')}`);
   const narrowOpen = $derived(open && !wide);
 

@@ -2,6 +2,7 @@
 <script lang="ts">
   // @tg: implements:: [[openspec:explorer#Design doc pages]]
   import type { Snippet } from 'svelte';
+  import { escapeHtml } from '../escape.js';
   import type { Doc, Index } from '../types.js';
   import { answerOf } from './api.svelte.js';
   import DocList from './DocList.svelte';
@@ -28,6 +29,8 @@
   const name = $derived(id === null ? 'Design docs' : d ? d.section.title : problem ? 'Not found' : '');
   const markdown = $derived(params.get('view') === 'markdown');
   const word = $derived(params.get('word'));
+  /** The element a link leads to, such as one option of a decision. */
+  const at = $derived(params.get('at'));
   const src = $derived(params.get('src'));
 
   $effect(() => { title = name; });
@@ -50,19 +53,23 @@
     <p class="pad back-links"><a href={withParams({ src: null, word: null })}>Back to the section's links</a></p>
     {#if word}<WordView {word} />{:else}<SourceView at={src!} from={d!.section.id} />{/if}
   {:else if d}
-    <div class="pad part">
-      <h2>Requirements it explains</h2>
-      {#if d.capabilities.length}<p>The file names {d.capabilities.length === 1 ? 'the capability' : 'the capabilities'} {d.capabilities.join(', ')}.</p>{/if}
-      {#if d.requirements.length === 0}<p class="muted">None linked to this section.</p>{/if}
-      <ul class="links">
-        {#each d.requirements as q (q.id)}
-          <li><a href={requirementHref(q.id, q.change)}>{q.name}</a><span class="muted">{q.capability}{q.change ? `, pending in ${q.change}` : ''}{#if q.direct}, linked directly{:else if q.through.length}, through <code>{q.through.join(', ')}</code>{:else}, through shared code{/if}</span></li>
-        {/each}
-      </ul>
-    </div>
-    {@render places('Code linked to it', d.code, d.codeCount)}
-    {@render places('Tests linked to it', d.tests, d.testCount)}
-    {#if d.backlinks.length}<div class="pad part"><h2>Sections that link here</h2><ul class="links">{#each d.backlinks as s (s.id)}<SectionItem {s} />{/each}</ul></div>{/if}
+    {#if d.backlinks.length}<div class="pad part"><h2>Sections that link here</h2><ul class="links">{#each d.backlinks as s (s.id)}<SectionItem {s} how={s.how} />{/each}</ul></div>{/if}
+    {#if d.requirements.length || d.capabilities.length || d.codeCount || d.testCount}
+      <div class="pad part">
+        <h2>Requirements it explains</h2>
+        {#if d.capabilities.length}<p>The file names {d.capabilities.length === 1 ? 'the capability' : 'the capabilities'} {d.capabilities.join(', ')}.</p>{/if}
+        {#if d.requirements.length === 0}<p class="muted">None linked to this section.</p>{/if}
+        <ul class="links">
+          {#each d.requirements as q (q.id)}
+            <li><a href={requirementHref(q.id, q.change)}>{q.name}</a><span class="muted">{q.capability}{q.change ? `, pending in ${q.change}` : ''}{#if q.direct}, linked directly{:else if q.through.length}, through <code>{q.through.join(', ')}</code>{:else}, through shared code{/if}</span></li>
+          {/each}
+        </ul>
+      </div>
+      {@render places('Code linked to it', d.code, d.codeCount)}
+      {@render places('Tests linked to it', d.tests, d.testCount)}
+    {:else}
+      <div class="pad part"><h2>{d.codeCount === null ? 'Requirements' : 'Requirements and code'}</h2><p class="muted">None linked to this section.</p></div>
+    {/if}
   {/if}
 {/snippet}
 
@@ -79,7 +86,7 @@
       {#if markdown}
         <MarkdownView file={d.section.file} line={d.section.line} />
       {:else}
-        <Html class="text" html={d.html} />
+        <Html class="text" html={at ? d.html.replace(`id="^${escapeHtml(at)}" class="`, (m) => `${m}target `) : d.html} />
         {#if d.children.length}<h2>Subsections</h2><ul class="children">{#each d.children as c (c.id)}<li><a href={docHref(c.id)}>{c.title}</a><span>{c.summary}</span></li>{/each}</ul>{/if}
       {/if}
     </article>

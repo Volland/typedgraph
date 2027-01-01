@@ -166,11 +166,26 @@ Given a list of the project's words, the explorer SHALL link their plain-text oc
 - **THEN** the text has no word links
 
 ### Requirement: Design doc pages
-The explorer SHALL show each section of the project's docs folder, rendered with its links working, with the requirements it explains, the code and tests linked to it, and the sections that link to it.
+The explorer SHALL show each section of the project's docs folder, rendered with its links working, with the requirements it explains, the code and tests linked to it, and the sections that link to it, each with what its link means.
 
 #### Scenario: From a section to its requirements
 - **WHEN** a section is implemented by a function that also implements a requirement
 - **THEN** the section's page links to that requirement and to the function
+
+#### Scenario: Meaning of a link here
+- **WHEN** one section has a `motivated_by` edge to the shown section and another only names it in a sentence
+- **THEN** the first is listed as motivated by it, with the properties of the edge, and the second as mentioning it
+
+### Requirement: Typed parts of a section
+The explorer SHALL show an edge line as a row with its relation in words, its target as a link and its properties, and an element that the project's types declare, or that has an `id`, as a part of its own with its name in words. Any other HTML SHALL stay text. A link to an element SHALL lead to it.
+
+#### Scenario: Edges and options
+- **WHEN** a decision has two `motivated_by` edges and an `<option id="redis" outcome="rejected">`
+- **THEN** the page lists both reasons as links with their properties, shows the option's text below "Rejected" and `redis`, and shows no edge syntax or tags
+
+#### Scenario: Link to an element
+- **WHEN** a reader follows `[[auth#^lockout]]`
+- **THEN** the page of its section opens at that element, which is marked
 
 ### Requirement: Explorer search
 The explorer SHALL find requirements, scenarios, docs sections, files and symbols by the words in their names, from every page and with the keyboard alone.

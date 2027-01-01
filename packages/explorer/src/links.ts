@@ -12,7 +12,8 @@ const page = (path: string, params: Record<string, string | null | undefined>): 
 };
 
 export const requirementHref = (id: string, change: string | null = null): string => page('/requirements', { id, change });
-export const docHref = (id: string): string => page('/docs', { id });
+/** `at` is the id of an element in the section. */
+export const docHref = (id: string, at: string | null = null): string => page('/docs', { id, at });
 export const sourceHref = (file: string, line?: number | null): string => page('/source', { at: line ? `${file}:${line}` : file });
 
 /** Split `path:line`. */

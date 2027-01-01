@@ -1,4 +1,4 @@
-import { escapeHtml } from './markdown.js';
+import { escapeHtml } from './escape.js';
 
 /** A word of the project's language. The explorer takes the list as given and does not decide which words belong on it. */
 export interface Word {
@@ -44,7 +44,7 @@ export function linkWords(html: string, words: Word[]): string {
   // Rendered text has every `<` and `>` of the project escaped, so what looks like a tag is one.
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) {
-      if (/^<(a|h[1-6]|pre)\b|^<span class="(?:md-head|md-mark|edge|props)"/.test(part)) skip++;
+      if (/^<(a|h[1-6]|pre)\b|^<span class="(?:md-head|md-mark|edge(?: against)?|props|out)"/.test(part)) skip++;
       else if (skip && /^<span\b/.test(part)) skip++;
       else if (skip && /^<\/(a|h[1-6]|pre|span)>/.test(part)) skip--;
       return part;

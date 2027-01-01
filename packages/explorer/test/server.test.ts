@@ -271,6 +271,18 @@ describe('what the pages show', () => {
     expect(d.html).toContain('href="/docs?id=lat.md/auth%23Auth%23Audit"');
   });
 
+  // @tg: verifies:: [[openspec:explorer#Design doc pages#Meaning of a link here]]
+  // @lat: [[tests/tg-explorer#Content#Meaning of a link here]]
+  it('says what the link of each section to this one means', async () => {
+    const s = await serve(makeProject({ 'lat.md/why.md': '# Why\n\nReasons.\n\n## Typed\n\nSee also [[auth#Audit]].\n\n- motivated_by:: [[auth#Audit]] {weight: primary, since: "2.3", note: "the `log` needs it"}\n- -contradicts:: [[auth#Audit]]\n\n## Named\n\nAs [[auth#Audit]] says.\n' }));
+    const d = await s.get<Doc>('/api/doc?id=lat.md/auth%23Auth%23Audit');
+    expect(Object.fromEntries(d.backlinks.map((b) => [b.title, b.how]))).toMatchObject({
+      Typed: ['Motivated by this section (primary, since 2.3): the log needs it', 'Contradicts this section'],
+      Named: ['Mentions it in the text'],
+      Sessions: ['Motivated by this section (primary)'],
+    });
+  });
+
   // @lat: [[tests/tg-explorer#Content#Search ranking]]
   it('ranks whole names before beginnings, and beginnings before parts', async () => {
     const hit = (title: string, context = ''): SearchHit => ({ kind: 'file', title, context, href: '' });
@@ -328,6 +340,31 @@ describe('text of the project', () => {
     expect(lines[4]).toContain('<span class="md-edge">motivated_by::</span>');
     expect(lines[4]).toContain('<span class="md-code">&quot;two&quot;</span>');
     expect(lines[5]).toBe('<span class="md-mark">&lt;option id=</span><span class="md-code">&quot;x&quot;</span><span class="md-mark">&gt;</span>');
+  });
+
+  const words = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const typed: LinkTargets = { ...targets, elements: new Set(['option', 'consequence', 'non-goal', 'example', 'input']) };
+
+  // @tg: verifies:: [[openspec:explorer#Typed parts of a section#Edges and options]]
+  // @lat: [[tests/tg-explorer#Text#Edges and options]]
+  it('shows edges as rows and declared elements as parts', () => {
+    const html = renderMarkdown(`Lead.\n- motivated_by:: [[known]] {weight: primary, since: "2.3", note: "a \`b\`"}\n- -contradicts:: [[known|other]], [[known]] {ticket: "P-1"}\n\n<!-- tg:evidence\n- evidenced_by:: [[session:claude/1#t2]] {quote: "yes"}\n-->\n\n<option id="redis" outcome="rejected">\n\nToo **big**.\n\n- motivated_by:: [[known]]\n\n</option>\n<consequence kind="bad">Slow.</consequence>\n\n<non-goal>None.</non-goal>\n\n<example>\n    <input>\n\n    Five\n\n    </input>\n</example>\n\n<rule id="lock" strength="must">Lock.</rule>\n`, typed);
+    expect(words(html)).toBe('Lead. motivated by Known primary, since 2.3 a b contradicts other ticket P-1 contradicts Known ticket P-1 evidenced by session:claude/1#t2 “yes” Rejected redis Too big . motivated by Known Bad consequence Slow. Non-goal None. Example Input Five Rule lock must Lock.');
+    expect(html.match(/<ul class="edges"/g)).toHaveLength(3);
+    expect(html).toContain('<section id="^redis" class="el bad" aria-label="Rejected redis">');
+    expect(html).not.toContain('<pre');
+    expect(linkWords(html, [{ word: 'rejected' }, { word: 'big' }, { word: 'contradicts' }]).match(/class="word"/g)).toHaveLength(1);
+    expect(renderMarkdown('<option id="<script>x</script>" outcome="<b>">\n</option>\n\n<option id=\'"><img src=x>\'>x</option>', typed)).not.toMatch(/<(script|img|b)\b/);
+  });
+
+  // @lat: [[tests/tg-explorer#Text#Text that looks typed]]
+  it('keeps the text of what only looks like an edge or element', () => {
+    const shown = (md: string): string => words(renderMarkdown(md, typed));
+    expect(shown('<details>\nmore\n</details>')).toContain('&lt;details&gt;');
+    expect(shown('<option id="x">\n\nnever closed')).toBe('&lt;option id=&quot;x&quot;&gt; never closed');
+    expect(shown('- one\n- motivated_by:: [[known]] {weight: primary}')).toBe('one motivated by Known primary');
+    expect(shown('- motivated_by:: [[known]] because of this')).toBe('motivated by Known because of this');
+    expect(shown('Write `a\n<option id="x">` here </option>')).toContain('here');
   });
 
   // @lat: [[tests/tg-explorer#Text#Markdown range]]

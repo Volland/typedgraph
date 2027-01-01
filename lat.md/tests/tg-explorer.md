@@ -91,6 +91,10 @@ A file that names the capability is listed apart from one that names the require
 
 A section shows the requirements its code implements, that code, the sections that link to it, and working links in its text.
 
+### Meaning of a link here
+
+A section with an edge to the shown one is listed with the edge in words, and one that only names it as mentioning it.
+
 ### Search ranking
 
 Whole names come before names that start with the query, then word starts, then parts; a word may match the path.
@@ -110,6 +114,14 @@ Each line of a long comment is colored by itself, no text changes, and every lan
 ### Markdown lines
 
 Markdown is colored line by line with working links, edge properties and element attributes stand out, and neither code nor frontmatter gets links.
+
+### Edges and options
+
+Edge lines become rows, and declared elements become parts with a name in words; evidence comments count as edges, nested parts work, and no syntax is left.
+
+### Text that looks typed
+
+Undeclared tags, unclosed elements, edges among other list items, and lines with more than an edge keep all their text.
 
 ### Markdown range
 
@@ -250,6 +262,10 @@ Choosing the code shows it beside the requirement, colored and marked, and leads
 ### Switch to Markdown
 
 The switch shows the file in a box that starts at the marked requirement while the page stays, survives a reload, and its links open pages.
+
+### Link to an element
+
+A link to an element opens its section at that element, which is marked.
 
 ### Back in the moment of drawing
 

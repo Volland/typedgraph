@@ -13,7 +13,8 @@ import sql from 'highlight.js/lib/languages/sql';
 import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
-import { escapeHtml, type LinkTargets } from './markdown.js';
+import { escapeHtml } from './escape.js';
+import type { LinkTargets } from './markdown.js';
 
 for (const [name, language] of Object.entries({ bash, c, cpp, css, go, java, javascript, json, python, rust, sql, typescript, xml, yaml })) hljs.registerLanguage(name, language);
 hljs.registerAliases(['mts', 'cts'], { languageName: 'typescript' });
