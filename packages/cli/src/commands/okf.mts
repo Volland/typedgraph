@@ -21,7 +21,7 @@ export const okf = command({
       exitCodes: {
         [EXIT_OK]: 'conformant with OKF v0.2',
         [EXIT_FINDINGS]: 'conformance errors found',
-        [EXIT_ERROR]: 'usage error or the folder is not a directory',
+        [EXIT_ERROR]: 'usage error, the folder is not a directory, or it has no markdown files to check',
       },
       run: checkFolder,
     }),
@@ -36,6 +36,10 @@ function checkFolder(ctx: Ctx, args: string[]): number {
     return EXIT_ERROR;
   }
   const { notes } = readOkfNotes(dir);
+  if (!notes.length) {
+    ctx.err(`no markdown files to check in ${dir}; files that .gitignore excludes and top-level dot folders are not read\n`);
+    return EXIT_ERROR;
+  }
   const findings = checkOkf(notes);
   const errors = findings.filter((f) => f.severity === 'error');
   const warnings = findings.filter((f) => f.severity === 'warning');

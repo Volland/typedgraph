@@ -92,3 +92,14 @@ it('rejects a concept whose frontmatter is not a YAML mapping, and says "not val
   expect(errors[0]).toEqual(expect.objectContaining({ file: 'a.md', kind: 'invalid-frontmatter', message: 'frontmatter is not a YAML mapping' }));
   expect(errors[1]).toEqual(expect.objectContaining({ file: 'b.md', kind: 'invalid-frontmatter', message: expect.stringMatching(/^frontmatter is not valid YAML: \S/) }));
 });
+
+// @lat: [[tests/okf-compat#Check#Nothing to check]]
+// @tg: verifies:: [[openspec:okf-compat#OKF conformance check#Nothing to check]] {level: integration}
+it('does not pass a folder in which it reads no markdown file', async () => {
+  const ignored = folder({ '.gitignore': 'out/\n', 'out/a.md': '# A\n' });
+  for (const [cwd, ...args] of [[folder({ 'a.txt': 'x' })], [folder({ 'a.txt': 'x' }), '--json'], [ignored]] as [string, ...string[]][]) {
+    const r = await tg(cwd, 'okf', 'check', ...args);
+    expect(r).toMatchObject({ code: 2, out: '' });
+    expect(r.err).toContain(`no markdown files to check in ${cwd}`);
+  }
+});
