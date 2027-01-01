@@ -56,6 +56,32 @@ it('section --json holds the text of the section, as it does for a requirement',
   expect(r.text).toBe('## Checks token\n\nCovered by a code reference.');
 });
 
+// @lat: [[tests/tg-check#Locate and section#Outgoing references]]
+// @tg: verifies:: [[openspec:tg-check#Locate and section#Outgoing references]] {level: integration}
+it('section lists links to requirements, elements and missing targets among its references', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tg-outgoing-'));
+  const files = {
+    'lat.md/notes.md': '# Notes\n\nNotes.\n\n## Cache\n\nSee [[openspec:auth#Login]], [[openspec:auth#Login#Good]], [[notes#^redis]], [[notes#Gone]], [[src/a.ts#gone]], [[src/a.ts#f]], [[src/a.ts#f]] and [[openspec:auth#Login]].\n\n## Other\n\n<option id="redis">Redis.</option>\n',
+    'openspec/specs/auth/spec.md': '# auth\n\n## Requirements\n\n### Requirement: Login\nIt SHALL log in.\n\n#### Scenario: Good\n- **WHEN** good\n- **THEN** in\n',
+    'src/a.ts': 'export function f() {}\n',
+  };
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  }
+  const r = JSON.parse((await tg(dir, 'section', 'notes#Cache', '--json')).out) as { outgoing: string[] };
+  expect(r.outgoing).toEqual([
+    '* [[openspec:auth#Login]] — It SHALL log in.',
+    '* [[openspec:auth#Login#Good]] — - **WHEN** good - **THEN** in',
+    '* [[lat.md/notes#^redis]] — <option>',
+    '* [[notes#Gone]] (not found)',
+    '* [[src/a.ts#gone]] (not found)',
+    '* [[src/a.ts#f]] (src/a.ts:1-1)',
+    '  | export function f() {}',
+  ]);
+  rmSync(dir, { recursive: true });
+});
+
 // @lat: [[tests/tg-check#Locate and section#Word inside a name]]
 // @tg: verifies:: [[openspec:tg-check#Locate and section#Word inside a name]] {level: integration}
 it('locate does not claim to have searched inside names and points to tg search', async () => {
