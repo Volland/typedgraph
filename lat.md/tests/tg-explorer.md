@@ -269,7 +269,7 @@ Each scenario shows its test or that it has none, and the code and design intent
 
 ### Nothing linked
 
-A requirement without code offers the `implements` comment, and the button copies it.
+A requirement without code offers the `implements` comment above its scenarios, and the button copies it.
 
 ### Jump to a part
 
@@ -366,6 +366,14 @@ Without requirements the page says so and links to the design docs, which work.
 ### Narrow screens
 
 At 360 and 390 pixels nothing scrolls sideways, and list, requirement, source and overview can be reached.
+
+### Narrow header
+
+At 360 pixels the header is one row, whose magnifier opens a field over it until the reader leaves that.
+
+### Side pane order
+
+A section's requirements and code are listed before the sections that link to it, and its code opens beside it.
 
 ### Below a path
 

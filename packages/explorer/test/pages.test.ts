@@ -76,6 +76,8 @@ describe.skipIf(!browser)('the pages in a browser', () => {
   it('offers the annotation for a requirement without code', async () => {
     const page = await openPage(base + LOG_OUT, { permissions: ['clipboard-read', 'clipboard-write'] });
     expect(await page.locator('.state').innerText()).toContain('No code linked');
+    const box = await page.locator('.todo').boundingBox();
+    expect(box!.y).toBeLessThan((await page.getByRole('heading', { name: 'Scenarios' }).boundingBox())!.y);
     await page.getByRole('button', { name: 'Copy line' }).click();
     await page.getByRole('button', { name: 'Copied' }).waitFor();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`// ${TG} implements:: [[openspec:auth#Log out]]`);
@@ -493,7 +495,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       await page.getByRole('link', { name: 'Back to Check token' }).click();
       await page.getByRole('main').locator('.statement').waitFor();
       await fits();
-      await page.getByRole('button', { name: 'List' }).click();
+      await page.getByRole('button', { name: 'Show requirement list' }).click();
       const list = page.getByRole('navigation', { name: 'Requirements' });
       await fits();
       await list.getByRole('link', { name: /Log out/ }).click();
@@ -503,6 +505,42 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       await page.getByRole('heading', { name: /requirements (is|are) linked to code and tests/ }).waitFor();
       await fits();
     }
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Small screens and assistive use#Search on a phone]]
+  // @lat: [[tests/tg-explorer#Pages#Narrow header]]
+  it('opens the search over the header on a phone', async () => {
+    for (const width of [360, 390]) {
+      const page = await openPage(base + CHECK, { viewport: { width, height: 800 } });
+      await heading(page, 'Check token');
+      const header = (await page.locator('header').boundingBox())!;
+      expect(header.height).toBeLessThan(60);
+      const field = page.getByRole('combobox', { name: 'Search' });
+      const closed = (await field.boundingBox())!;
+      expect(closed.width).toBeLessThan(50);
+      await field.click();
+      expect((await field.boundingBox())!.width).toBeGreaterThan(width - 20);
+      await page.keyboard.type('log o');
+      await page.getByRole('option', { name: /Log out auth$/ }).waitFor();
+      await page.keyboard.press('Escape');
+      expect(await field.boundingBox()).toEqual(closed);
+      await page.getByRole('link', { name: 'Design docs' }).click();
+      await page.getByRole('button', { name: 'Show section list' }).waitFor();
+    }
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Design doc pages#From a section to its requirements]]
+  // @lat: [[tests/tg-explorer#Pages#Side pane order]]
+  it('lists what a section explains and its code above the sections that link to it', async () => {
+    const page = await openPage(`${base}/docs?id=${encodeURIComponent('lat.md/auth#Auth#Sessions')}`);
+    await heading(page, 'Sessions');
+    const side = page.getByRole('complementary');
+    const headings = await side.getByRole('heading').allInnerTexts();
+    expect(headings[0]).toBe('Requirements it explains');
+    expect(headings[1]).toBe('Code that implements it');
+    expect(headings.at(-1)).toBe('Sections that link here');
+    await side.getByRole('link', { name: 'verifyToken' }).click();
+    await side.locator('.lines').waitFor();
   });
 
   // @tg: verifies:: [[openspec:explorer-static-site#Works in any folder#Below the repository's name]]

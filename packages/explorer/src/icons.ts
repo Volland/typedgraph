@@ -1,5 +1,5 @@
 import { escapeHtml } from './escape.js';
-import type { SearchHit } from './types.js';
+import type { Place, SearchHit } from './types.js';
 
 // @lat: [[explorer#Icons by type]]
 // No Node here: the server puts icons into rendered text, and the browser into its lists.
@@ -26,6 +26,7 @@ export const DRAWINGS = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   unplug: '<path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/>',
   'refresh-cw': '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  menu: '<path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>',
   'mouse-pointer': '<path d="M12.79 14.52a3 3 0 0 1 1.73-1.73l4.98-1.92a1 1 0 0 0-.13-1.8l-15-6a1 1 0 0 0-1.3 1.3l6 15a1 1 0 0 0 1.86-.01z"/><path d="M13.47 13.47 21 21"/>',
   hash: '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
   search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
@@ -55,6 +56,8 @@ export const TEST_ICON: Meaning = { icon: 'flask-conical', label: 'Test' };
 
 const PROSE = /\.(md|adoc|txt)$/i;
 export const fileIcon = (file: string): Meaning => ({ icon: PROSE.test(file) ? 'file-text' : 'file-code', label: 'File' });
+
+export const placeIcon = (p: Place): Meaning => (p.test ? TEST_ICON : p.kind ? symbolIcon(p.kind) : fileIcon(p.file));
 
 /** An icon as HTML. It refers to the page's one copy of the drawing. Without a label it is decoration. */
 export function iconHtml(icon: IconName, label = ''): string {

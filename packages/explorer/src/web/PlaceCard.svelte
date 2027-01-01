@@ -1,6 +1,6 @@
 <!-- A code or test place that opens beside the page. -->
 <script lang="ts">
-  import { fileIcon, symbolIcon } from '../icons.js';
+  import { placeIcon } from '../icons.js';
   import type { Place } from '../types.js';
   import Icon from './Icon.svelte';
   import { withParams } from './router.svelte.js';
@@ -10,7 +10,7 @@
 </script>
 
 <a class={['card place', { test: place.test }]} href={withParams({ src: at, word: null })} aria-current={selected === at ? 'true' : undefined}>
-  <Icon of={place.test ? { icon: 'flask-conical', label: 'Test' } : place.kind ? symbolIcon(place.kind) : fileIcon(place.file)} />
+  <Icon of={placeIcon(place)} />
   {#if place.test}<strong>{place.title}</strong>{:else}<code class="name">{place.title}</code>{/if}
   <code class="muted">{at}</code>
 </a>

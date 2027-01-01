@@ -5,6 +5,7 @@
   import { SPRITE } from '../icons.js';
   import type { Index } from '../types.js';
   import { answerOf } from './api.svelte.js';
+  import Icon from './Icon.svelte';
   import DocPage from './DocPage.svelte';
   import LinkPop from './LinkPop.svelte';
   import Live from './Live.svelte';
@@ -53,7 +54,7 @@
 {#if index}<LinkPop {index} />{/if}
 <div class="app">
   <header>
-    {#if listed}<button type="button" class="button menu" aria-expanded={drawer} onclick={() => (drawer = !drawer)}>List</button>{/if}
+    {#if listed}<button type="button" class="menu" aria-expanded={drawer} aria-label={place.path === '/docs' ? 'Show section list' : 'Show requirement list'} onclick={() => (drawer = !drawer)}><Icon of={{ icon: 'menu', label: '' }} quiet /></button>{/if}
     <strong class="project">{index?.project}</strong>
     <nav aria-label="Views">{#each views as [href, text] (href)}<a href={own(href)} data-text={text} aria-current={place.path === href ? 'page' : undefined}>{text}</a>{/each}</nav>
     <Search show={index?.show} />

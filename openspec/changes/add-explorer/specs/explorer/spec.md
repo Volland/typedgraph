@@ -125,7 +125,7 @@ A requirement's page SHALL show its rendered text, file and line, each scenario 
 
 #### Scenario: Nothing linked
 - **WHEN** no code implements a requirement
-- **THEN** the page says so and offers the `implements` annotation for that requirement to copy
+- **THEN** the page says so and, above the scenarios, offers the `implements` annotation for that requirement to copy
 
 #### Scenario: Jump to a part
 - **WHEN** the reader chooses "Code linked in 2 places" on a requirement's page
@@ -201,11 +201,11 @@ Given a list of the project's words, the explorer SHALL link their plain-text oc
 - **THEN** the text has no word links
 
 ### Requirement: Design doc pages
-The explorer SHALL show each section of the project's docs folder, rendered with its links working, with the requirements it explains, the code and tests linked to it, and the sections that link to it, each with what its link means and, on demand, the text around the link.
+The explorer SHALL show each section of the project's docs folder, rendered with its links working, with the requirements it explains, the code and tests linked to it, and the sections that link to it, each with what its link means and, on demand, the text around the link. Linked requirements and code SHALL come before the sections that link here; where there are none, a note after these sections SHALL say so.
 
 #### Scenario: From a section to its requirements
 - **WHEN** a section is implemented by a function that also implements a requirement
-- **THEN** the section's page links to that requirement and to the function
+- **THEN** the section's page links to that requirement and to the function, above the sections that link to it
 
 #### Scenario: Meaning of a link here
 - **WHEN** one section has a `motivated_by` edge to the shown section and another only names it in a sentence
@@ -296,8 +296,12 @@ Every requirement, scenario, section and source location shown SHALL have its ow
 - **THEN** the page says so and suggests the closest id
 
 ### Requirement: Small screens and assistive use
-The pages SHALL work from a width of 360 pixels, with the keyboard alone, and in light and dark color schemes.
+The pages SHALL work from a width of 360 pixels, with the keyboard alone, and in light and dark color schemes. A scrollbar SHALL show the background of its area behind its thumb. On a phone, the links to the other pages SHALL stay in sight, and the search SHALL be a button that opens the field over the header.
 
 #### Scenario: Phone width
 - **WHEN** a requirement with an open source view is shown at 390 pixels wide
 - **THEN** the page does not scroll sideways and the list, the requirement and the source can each be reached
+
+#### Scenario: Search on a phone
+- **WHEN** the reader chooses the search button at 390 pixels wide
+- **THEN** the field fills the header and takes what is typed, and the header comes back when the reader leaves it

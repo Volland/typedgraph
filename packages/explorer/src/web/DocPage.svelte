@@ -11,7 +11,7 @@
   import Html from './Html.svelte';
   import MarkdownView from './MarkdownView.svelte';
   import Panes from './Panes.svelte';
-  import PlaceCard from './PlaceCard.svelte';
+  import PlaceItem from './PlaceItem.svelte';
   import RequirementItem from './RequirementItem.svelte';
   import { here, withParams } from './router.svelte.js';
   import SectionItem from './SectionItem.svelte';
@@ -36,6 +36,10 @@
   const at = $derived(params.get('at'));
   const src = $derived(params.get('src'));
 
+  /** Whether a heading can say for the whole list how its entries are linked. */
+  const sharedOnly = $derived(!!d && d.requirements.every((q) => !q.direct));
+  const implementsAll = $derived(!!d && d.code.length > 0 && d.code.length === d.codeCount && d.code.every((c) => c.type === 'implements'));
+
   $effect(() => { title = name; });
 </script>
 
@@ -43,12 +47,14 @@
 
 {#snippet places(heading: string, items: Doc['code'], count: number | null)}
   {#if count}
-    <div class="pad part">
-      <h2>{heading}</h2>
-      {#each items as c (`${c.place.file}:${c.place.line}`)}<div class="typed"><span class="muted">{c.type}</span><PlaceCard place={c.place} /></div>{/each}
-      {#if count > items.length}<p class="muted">{items.length ? `And ${count - items.length} more, not shown here` : `In ${plural(count, 'place')}`}</p>{/if}
-    </div>
+    <h2>{heading}</h2>
+    <ul class="links">{#each items as c (`${c.place.file}:${c.place.line}`)}<PlaceItem place={c.place} relation={c.type === 'implements' && implementsAll ? undefined : c.type} />{/each}</ul>
+    {#if count > items.length}<p class="muted">{items.length ? `And ${count - items.length} more, not shown here` : `In ${plural(count, 'place')}`}</p>{/if}
   {/if}
+{/snippet}
+
+{#snippet backlinks(d: Doc)}
+  {#if d.backlinks.length}<h2>Sections that link here</h2><ul class="links">{#each d.backlinks as s (s.id)}<SectionItem {s} how={s.how} quote={s.quote} />{/each}</ul>{/if}
 {/snippet}
 
 {#snippet side()}
@@ -56,23 +62,24 @@
     <p class="pad back-links"><a href={withParams({ src: null, word: null })}>Back to the section's links</a></p>
     {#if word}<WordView {word} />{:else}<SourceView at={src!} from={d!.section.id} />{/if}
   {:else if d}
-    {#if d.backlinks.length}<div class="pad part"><h2>Sections that link here</h2><ul class="links">{#each d.backlinks as s (s.id)}<SectionItem {s} how={s.how} quote={s.quote} />{/each}</ul></div>{/if}
-    {#if d.requirements.length || d.capabilities.length || d.codeCount || d.testCount}
-      <div class="pad part">
+    <div class="pad part">
+      {#if d.requirements.length || d.capabilities.length || d.codeCount || d.testCount}
         <h2>Requirements it explains</h2>
-        {#if d.capabilities.length}<p>The file names {d.capabilities.length === 1 ? 'the capability' : 'the capabilities'} {d.capabilities.join(', ')}.</p>{/if}
-        {#if d.requirements.length === 0}<p class="none muted">None linked to this section.</p>{/if}
+        {#if d.capabilities.length}<p class="found muted">The file names {d.capabilities.length === 1 ? 'the capability' : 'the capabilities'} {d.capabilities.join(', ')}</p>{/if}
+        {#if d.requirements.length === 0}<p class="none muted">None linked to this section.</p>{:else if sharedOnly}<p class="found muted">Found through code that implements both</p>{/if}
         <ul class="links">
           {#each d.requirements as q (q.id)}
-            <RequirementItem {q}>{#if q.direct}, linked directly{:else if q.through.length}, through <code>{q.through.join(', ')}</code>{:else}, through shared code{/if}</RequirementItem>
+            <RequirementItem {q}>{#if !sharedOnly}{#if q.direct}, linked directly{:else}, through shared code{/if}{/if}</RequirementItem>
           {/each}
         </ul>
-      </div>
-      {@render places('Code linked to it', d.code, d.codeCount)}
-      {@render places('Tests linked to it', d.tests, d.testCount)}
-    {:else}
-      <div class="pad part"><h2>{d.codeCount === null ? 'Requirements' : 'Requirements and code'}</h2><p class="none muted">None linked to this section.</p></div>
-    {/if}
+        {@render places(implementsAll ? 'Code that implements it' : 'Code linked to it', d.code, d.codeCount)}
+        {@render places('Tests linked to it', d.tests, d.testCount)}
+        {@render backlinks(d)}
+      {:else}
+        {@render backlinks(d)}
+        <h2>{d.codeCount === null ? 'Requirements' : 'Requirements and code'}</h2><p class="none muted">None linked to this section.</p>
+      {/if}
+    </div>
   {/if}
 {/snippet}
 

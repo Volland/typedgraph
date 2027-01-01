@@ -77,6 +77,17 @@
   {#if there && !markdown}<button type="button" class="jump" onclick={() => showPart(to)}>{text}</button>{:else}{text}{/if}
 {/snippet}
 
+{#snippet code(q: Requirement)}
+  {#if q.codeCount && q.code.length}
+    <h2 id="code" tabindex="-1">Implementing code</h2>
+    <Places places={q.code} count={q.codeCount} selected={src} cards what="place" />
+  {:else if q.annotation}
+    {const [, marker, edge, target] = $derived(/^\/\/ (\S+) (\S+) (.*)$/.exec(q.annotation)!)}
+    <h2 id="code" tabindex="-1">Implementing code</h2>
+    <div class="todo"><p>Nothing points at this requirement. If the code exists, add this line above it:</p><div class="block"><Copy text={q.annotation} label="Copy line" corner /><code class="hljs-comment">// <span class="hljs-keyword">{marker}</span> <span class="hljs-title">{edge}</span> <span class="hljs-string">{target}</span></code></div></div>
+  {/if}
+{/snippet}
+
 {#snippet main()}
   {#if !id}
     {#if index.capabilities.length === 0}<NoSpecs {index} />{:else}<div class="empty"><h1 tabindex="-1">Requirements</h1><p>Choose a requirement from the list, or press <kbd>/</kbd> to search.</p></div>{/if}
@@ -100,6 +111,7 @@
         <MarkdownView file={q.file} line={q.line} />
       {:else}
         <Html class="text statement" html={q.html} />
+        {#if !q.codeCount}{@render code(q)}{/if}
         <div class="filtered">
           <h2 id="scenarios" tabindex="-1">{q.testCount === null ? 'Scenarios' : 'Scenarios and their tests'}</h2>
           {#if q.testCount !== null && q.scenarios.length}
@@ -119,15 +131,7 @@
           </section>
         {/each}
         {#if q.testCount}<h2>Tests of the whole requirement</h2><Places places={q.tests} count={q.testCount} selected={src} cards what="test" />{/if}
-        {#if q.code.length || q.annotation}
-          <h2 id="code" tabindex="-1">Implementing code</h2>
-          {#if q.codeCount}
-            <Places places={q.code} count={q.codeCount} selected={src} cards what="place" />
-          {:else if q.annotation}
-            <!-- svelte-ignore a11y_no_noninteractive_tabindex: the keyboard has to scroll it -->
-            <div class="todo"><p>No code names this requirement. Put this comment above the function that implements it:</p><div class="block"><Copy text={q.annotation} label="Copy line" corner /><pre tabindex="0"><code>{q.annotation}</code></pre></div></div>
-          {/if}
-        {/if}
+        {#if q.codeCount}{@render code(q)}{/if}
         {#if q.other.length}<h2>Other links from code</h2><div class="cards">{#each q.other as o (`${o.type}${o.place.file}:${o.place.line}`)}<div><span class="muted">{o.type}</span><PlaceCard place={o.place} selected={src} /></div>{/each}</div>{/if}
         {#if index.show.docs === 'full'}
           <h2 id="intent" tabindex="-1">Design intent</h2>
