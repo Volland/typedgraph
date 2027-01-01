@@ -39,6 +39,10 @@ Without `--host` the server listens on the loopback address and prints no warnin
 
 With `--host` the command prints the local link, one link per address of the machine, and the warning. Loopback names get no warning.
 
+### Colored output
+
+With color on, the name, links, warning and errors have their colors; without it there is no escape sequence, and the text is the same.
+
 ## Server
 
 What the server refuses, and what it does when files cannot be read.

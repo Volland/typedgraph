@@ -12,6 +12,7 @@ import { LiveProject } from './live.mjs';
 import { Model } from './model.mjs';
 import { explorerServer, folderServer, type Assets } from './server.mjs';
 import { AREAS, LEVELS } from './show.js';
+import { banner, styledHelp, styles } from './style.mjs';
 import type { Area, Level, Show } from './types.js';
 
 export const DEFAULT_PORT = 4830;
@@ -143,9 +144,13 @@ export interface Io {
   err(text: string): void;
   assets: Assets;
   version: string;
+  /** Whether `out` and `err` take color; absent counts as not. */
+  color?: { out: boolean; err: boolean };
   /** First port to try without `--port`; tests set it. */
   defaultPort?: number;
 }
+
+const outStyle = (io: Io) => styles(io.color?.out ?? false);
 
 type Outcome = { server: Server; port: number } | { exit: number };
 
@@ -154,13 +159,14 @@ export async function start(argv: string[], io: Io): Promise<Outcome> {
   try {
     const options = parseOptions(argv);
     if (typeof options === 'string') {
-      io.out(options === 'help' ? HELP : `${io.version}\n`);
+      io.out(options === 'help' ? styledHelp(outStyle(io), HELP) : `${io.version}\n`);
       return { exit: 0 };
     }
     return await { dev, build, preview }[options.command](options, io);
   } catch (e) {
     if (!(e instanceof Failure)) throw e;
-    io.err(`${e.message}\n${e instanceof UsageError ? 'Run with --help to see the options.\n' : ''}`);
+    const s = styles(io.color?.err ?? false);
+    io.err(`${s.red(e.message)}\n${e instanceof UsageError ? `${s.dim('Run with --help to see the options.')}\n` : ''}`);
     return { exit: 2 };
   }
 }
@@ -240,11 +246,12 @@ async function build(options: Options, io: Io): Promise<Outcome> {
   const [counted, off] = [named(show, 'stats'), named(show, 'off')];
   const less = [...(counted.length ? [`Only counted: ${list(counted)}.`] : []), ...(off.length ? [`Left out: ${list(off)}.`] : [])];
   const again = [...(options.dir === null ? [] : ['--dir', options.dir]), ...(options.out === null ? [] : ['--out', options.out])].map((a) => ` ${quoted(a)}`).join('');
-  io.out(`Built ${basename(root)} into ${shown(out, io)} (${(size / 1e6).toFixed(1)} MB): ${many(site.requirements, 'requirement')}, ${show.docs === 'full' ? `${many(site.sections, 'doc section')}, ` : ''}${many(site.sources, 'file')}.
+  const s = outStyle(io);
+  io.out(`${banner(s, io.version)} Built ${basename(root)} into ${s.cyan(shown(out, io))} (${(size / 1e6).toFixed(1)} MB): ${many(site.requirements, 'requirement')}, ${show.docs === 'full' ? `${many(site.sections, 'doc section')}, ` : ''}${many(site.sources, 'file')}.
 
-The site holds the full text of these files. Everyone who can open the site can read them.
+${s.yellow('The site holds the full text of these files. Everyone who can open the site can read them.')}
 ${less.map((l) => `${l}\n`).join('')}
-Look at it with: npx @typedgraph/explorer preview${again}
+Look at it with: ${s.cyan(`npx @typedgraph/explorer preview${again}`)}
 `);
   return { exit: 0 };
 }
@@ -257,6 +264,7 @@ async function preview(options: Options, io: Io): Promise<Outcome> {
 }
 
 /** Listen as the options say and print how to open the server, and who can read `what` by it. */
+// @tg: implements:: [[openspec:explorer#Colored output]]
 async function open(server: Server, title: string, what: string, options: Options, io: Io): Promise<Outcome> {
   try {
     await listenOn(server, options.port, options.host === null ? '127.0.0.1' : options.host || undefined, io.defaultPort ?? DEFAULT_PORT);
@@ -269,8 +277,10 @@ async function open(server: Server, title: string, what: string, options: Option
   }
   const { port } = server.address() as AddressInfo;
   const { local, network } = links(options.host, port);
-  const lines = [title, '', ...local.map((l) => `  Local:    ${l}`), ...network.map((l) => `  Network:  ${l}`), ''];
-  if (options.host !== null && !local.some((l) => l.includes(inUrl(options.host || '\0')))) lines.push(`Warning: anyone who can reach this machine on the network can read ${what}.`, '');
-  io.out(`${lines.join('\n')}Press Ctrl+C to stop.\n`);
+  const s = outStyle(io);
+  const row = (name: string) => (l: string): string => `${s.dim('┃')} ${name.padEnd(8)} ${s.cyan(l)}`;
+  const lines = [`${banner(s, io.version)} ${title}`, '', ...local.map(row('Local')), ...network.map(row('Network')), ''];
+  if (options.host !== null && !local.some((l) => l.includes(inUrl(options.host || '\0')))) lines.push(s.yellow(`Warning: anyone who can reach this machine on the network can read ${what}.`), '');
+  io.out(`${lines.join('\n')}${s.dim('Press Ctrl+C to stop.')}\n`);
   return { server, port };
 }

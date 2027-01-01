@@ -62,6 +62,14 @@ Code, tests and docs can each be shown in `full`, as `stats` or not at all (`off
 
 A token in the link protects little on plain http and breaks bookmarks at every restart.
 
+## Terminal output like astro dev
+
+The command's output follows `astro dev`: its name on green, a bar before each link, cyan links. Whether to color is decided by the same function as in `tg`.
+
+- motivated_by:: [[cli#Color output]] {weight: primary, note: "both commands should obey the same variables"}
+
+`shouldColorize` has a file of its own so that the bundle leaves out the CLI's themes. The few styles are in `packages/explorer/src/style.mts`, because `styleText` is missing in early versions of Node 20. There is no `--no-color` option; `NO_COLOR` and `FORCE_COLOR` work.
+
 ## Requests by a foreign name refused
 
 A request is answered only when its `Host` header is an IP address, `localhost` or the name given with `--host`. Else a web page could point its own domain at this machine and read the project.

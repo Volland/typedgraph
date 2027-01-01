@@ -38,3 +38,7 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 - [x] 6.1 Icons for types, symbols, tests, options and the status; tests for Icons by kind and Live files
 - [x] 6.2 Aligned lists, the text around a link, and "Alternatives"; tests for Design doc pages and Typed parts of a section
 - [x] 6.3 Counts that explain themselves or lead to their part; browser tests for Requirement list and Requirement page
+
+## 7. Terminal output
+
+- [x] 7.1 Color the command's output like `astro dev`; tests for Colored output

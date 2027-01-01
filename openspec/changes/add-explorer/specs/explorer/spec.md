@@ -43,6 +43,17 @@ The server SHALL accept connections from this machine only, unless `--host` is g
 - **WHEN** the command runs with `--host` on a machine that has a network address
 - **THEN** it prints the local link, a link with that address, and the warning
 
+### Requirement: Colored output
+In a terminal that shows color, the command SHALL print its name on a green background, links in cyan, warnings in yellow and errors in red, as `astro dev` does. It SHALL decide on color as `tg` does without `--color` or `--no-color`, separately for standard output and standard error, and the text SHALL be the same with and without color.
+
+#### Scenario: Terminal with color
+- **WHEN** the command runs with `--host` in a terminal that shows color
+- **THEN** its name has a green background, the links are cyan and the warning is yellow
+
+#### Scenario: Plain output
+- **WHEN** the output goes to a pipe, or `NO_COLOR` is set, and `FORCE_COLOR` is not
+- **THEN** it has the same text and no escape sequence
+
 ### Requirement: Foreign requests refused
 The server SHALL refuse a request whose `Host` header is neither an IP address, `localhost` nor the name given with `--host`, so that a web page elsewhere cannot read the project through the reader's browser.
 

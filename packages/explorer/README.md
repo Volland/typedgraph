@@ -108,6 +108,8 @@ At `stats` and `off`, no path, name or text from those files is in the site, and
 | `--dir <path>` | The project's folder. The default is this folder or the nearest one above it |
 | `--out <path>` | `build`, `preview`: the site's folder. The default is `out` in the config file, else `.tg/dist/explorer` in the project |
 
+The output is colored in a terminal. Set `NO_COLOR` to turn colors off, or `FORCE_COLOR=1` to keep them in a pipe.
+
 ### Config file
 
 `.tg/explorer.json` holds options for everyone who works on the project. Commit it with the project.

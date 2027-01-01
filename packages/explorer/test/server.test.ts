@@ -121,6 +121,32 @@ describe('the command', () => {
     expect((await ask(r.port, '/api/index')).status).toBe(200);
     expect((await serve(makeProject(), '--host', 'localhost')).out).not.toContain('Warning');
   });
+
+  // @tg: verifies:: [[openspec:explorer#Colored output#Terminal with color]]
+  // @tg: verifies:: [[openspec:explorer#Colored output#Plain output]]
+  // @lat: [[tests/tg-explorer#Command#Colored output]]
+  it('colors its output only where asked, without changing the text', async () => {
+    const root = makeProject();
+    const print = async (color: boolean, ...argv: string[]) => {
+      const text = { out: '', err: '' };
+      const r = await start(argv, { cwd: root, out: (t) => (text.out += t), err: (t) => (text.err += t), assets: { js: '', css: '' }, version: '1.2.3', color: { out: color, err: color }, defaultPort: 20000 + Math.floor(Math.random() * 30000) });
+      if ('server' in r) open.push(r.server);
+      return { ...text, port: 'server' in r ? r.port : 0 };
+    };
+    const live = await print(true, '--host');
+    expect(live.out).toContain('\x1b[42m\x1b[1m explorer \x1b[22m\x1b[49m \x1b[32mv1.2.3\x1b[39m');
+    expect(live.out).toContain(`\x1b[36mhttp://localhost:${live.port}/\x1b[39m`);
+    expect(live.out).toContain('\x1b[33mWarning:');
+    expect((await print(true, '--nope')).err).toContain('\x1b[31munknown option --nope\x1b[39m');
+    const plain = (t: string): string => t.replace(/\x1b\[\d+m/g, '');
+    for (const argv of [['--help'], ['--nope'], ['build']]) {
+      const [colored, bare] = [await print(true, ...argv), await print(false, ...argv)];
+      expect(colored.out + colored.err).toContain('\x1b[');
+      expect(bare.out + bare.err).not.toContain('\x1b');
+      expect([plain(colored.out), plain(colored.err)]).toEqual([bare.out, bare.err]);
+    }
+    expect((await print(false, '--host')).out).not.toContain('\x1b');
+  });
 });
 
 describe('the server', () => {
