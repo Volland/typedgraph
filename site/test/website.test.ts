@@ -263,17 +263,24 @@ describe('page contents on phones', () => {
     const button = page.document.querySelector<HTMLButtonElement>('.docs-contents button')!;
     const list = page.document.querySelector<HTMLElement>('.docs-contents nav')!;
     const links = [...list.querySelectorAll('a')];
-    expect(button.textContent).toBe('On this page');
+    const label = () => button.querySelector('.label span:not([aria-hidden])')!.textContent;
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([['Edges and nodes', '#'], ['Edges', '#edges'], ['Typed nodes', '#nodes'], ['Edge property embeds', '#embeds']]);
-    // jsdom has no layout: put the second section at the top of the screen and the third below it.
-    const top: Record<string, number> = { edges: -400, nodes: 100, embeds: 700 };
-    for (const [id, y] of Object.entries(top)) page.document.getElementById(id)!.getBoundingClientRect = () => ({ top: y }) as DOMRect;
+    // jsdom has no layout: first every section is below the screen, then the second one is at its top.
+    const layout = (top: Record<string, number>) => {
+      for (const [id, y] of Object.entries(top)) page.document.getElementById(id)!.getBoundingClientRect = () => ({ top: y }) as DOMRect;
+    };
+    layout({ edges: 900, nodes: 1300, embeds: 1700 });
+    button.click();
+    expect(label()).toBe('On this page');
+    button.click();
+    layout({ edges: -400, nodes: 100, embeds: 700 });
 
     expect(list.hidden).toBe(true);
     button.click();
     expect([list.hidden, button.getAttribute('aria-expanded')]).toEqual([false, 'true']);
     expect(links.filter((link) => link.hasAttribute('aria-current')).map((link) => link.textContent)).toEqual(['Typed nodes']);
     expect([...page.document.querySelectorAll('.docs-pages a.section[aria-current]')].map((link) => link.textContent)).toEqual(['Typed nodes']);
+    expect(label()).toBe('Typed nodes');
     links[3]!.click();
     expect(page.opened).toEqual(['https://typedgraph.org/docs/edges.html#embeds']);
     expect([list.hidden, button.getAttribute('aria-expanded')]).toEqual([true, 'false']);

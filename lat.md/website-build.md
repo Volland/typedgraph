@@ -76,7 +76,7 @@ On narrow screens the list of pages is folded and far above the text, so a small
 
 - motivated_by:: [[website-build#One documentation page per topic]] {weight: primary}
 
-In its place the button is a pill labelled *On this page*; once it sticks below the header it shrinks to the icon. The style sheet does this with a scroll-driven animation: the breadcrumb is the view timeline, and its inset equals the sticky position, so the label starts to shrink exactly when the button sticks. Browsers without scroll-driven animations always show only the icon, whose accessible name stays the label. Pages without sections have no button.
+Above the first section the button says *On this page*, and from there on it names the section being read. Two texts lie on top of each other, so one fades in while the other fades out, and a script sets the width of the new one, which the style sheet animates. Long names end in an ellipsis. With reduced motion both change at once. Pages without sections have no button.
 
 ## Code blocks are highlighted in the build
 

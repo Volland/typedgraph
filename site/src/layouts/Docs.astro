@@ -53,7 +53,7 @@ const current = (here: boolean) => (here ? ({ class: 'current', 'aria-current': 
       {page && page.sections.length > 0 && (
         <div class="docs-contents">
           <div>
-            <button type="button" aria-expanded="false" aria-controls="docs-contents"><span class="label">On this page</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h14M6 9h10M6 14h10"></path></svg></button>
+            <button type="button" aria-expanded="false" aria-controls="docs-contents"><span class="label"><span>On this page</span><span aria-hidden="true"></span></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h14M6 9h10M6 14h10"></path></svg></button>
             <nav id="docs-contents" aria-label="On this page" hidden>
               <b>On this page</b>
               <a href="#">{page.title}</a>
