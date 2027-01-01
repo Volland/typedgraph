@@ -52,6 +52,11 @@ export const CONFIG_FILE = TG_CONFIG_PATH;
 /** Contents of the `.tg/.gitignore` that keeps derived files out of git but `config.json` in. */
 export const TG_GITIGNORE = 'vectors.json\nvectors.f32\nsessions/\n';
 
+/** What is wrong with the config as the message of a finding on that file, which names it already. */
+export function configFindingMessage(error: string): string {
+  return error.replaceAll(`${TG_CONFIG_PATH}: `, '');
+}
+
 /** Read `.tg/config.json` under `root` and check it ({@link parseConfig}); a missing file is the empty config. */
 // @tg: implements:: [[openspec:tg-cli#Schema folder]]
 export function readConfig(root: string): CheckedConfig {

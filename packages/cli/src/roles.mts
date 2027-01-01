@@ -4,6 +4,7 @@ import {
   cutElements, CypherError, DEFAULT_ROLE_BUDGET, DEFAULT_ROLE_OUTSIDE, edgeNames, ELEMENT_LABEL, GRAPH_EDGE_TYPES, GRAPH_LABELS, hiddenLabel, isSessionTarget, isSpecTarget, limitGraph, linkDefinitions, markdownTarget, markerOf, nodeTypeOf,
   parseQuery, queryNames, redactLinks, RoleError, roleVisibility, TG_CONFIG_PATH, type Appearance, type Graph, type GraphNode, type GraphView, type LinkRedaction, type RoleConfig, type SchemaSet, type SourceLine,
 } from '@typedgraph/core';
+import { configFindingMessage } from './config.mjs';
 import { fence, HEADER } from './context.mjs';
 import { intentGraph, isCode, locOf } from './intent.mjs';
 import type { Project } from './project.mjs';
@@ -448,7 +449,7 @@ export function roleFindings(project: Project, set: SchemaSet): RoleFinding[] {
   try {
     declared = declaredRoles(project);
   } catch (e) {
-    if (e instanceof RoleInputError) return [{ kind: 'role-invalid', message: `no role can be read: ${e.message}` }];
+    if (e instanceof RoleInputError) return [{ kind: 'role-invalid', message: `no role can be read: ${configFindingMessage(e.message)}` }];
     throw e;
   }
   const out: RoleFinding[] = [...declared.errors].map(([name, error]) => ({ kind: 'role-invalid', message: `role "${name}" cannot be used: ${error}` }));

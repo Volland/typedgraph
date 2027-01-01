@@ -302,7 +302,7 @@ An `.adoc` file in `lat.md/` builds no sections and `tg check` warns, in line wi
 
 ### CLI config error
 
-A malformed `.tg/config.json` is reported instead of ignored.
+A malformed `.tg/config.json` is reported instead of ignored, and the finding names the file once.
 
 ### CLI init proposes globs
 
