@@ -176,6 +176,19 @@ describe('tg record and tg link', () => {
       expect(read(dir, 'lat.md/decisions.md')).toBe(before);
     });
 
+    // @tg: verifies:: [[openspec:tg-write#Link command#Edge already there under another spelling]]
+    it('reports an edge whose target is spelled another way as a no-op, and tells code symbols apart by case', async () => {
+      const dir = project({ 'src/token.ts': 'export class Token {}\nexport function token() {}\n' });
+      const source = 'constraints#Session limit';
+      await json(dir, 'link', source, 'contradicts', 'decisions#Long-lived sessions', '--negative', '--write');
+      for (const target of ['lat.md/decisions#Decisions#Long-lived sessions', 'decisions#long-lived sessions']) {
+        const { code, r } = await json(dir, 'link', source, 'contradicts', target, '--negative', '--write');
+        expect([code, r.applied, r.noop?.includes('already has')], target).toEqual([0, false, true]);
+      }
+      await json(dir, 'link', source, 'constrains', 'src/token.ts#Token', '--write');
+      expect((await json(dir, 'link', source, 'constrains', 'src/token.ts#token', '--write')).r.applied).toBe(true);
+    });
+
     it('keeps a new edge out of an element and writes a negative edge', async () => {
       const dir = project({ 'lat.md/decisions.md': `${DECISIONS}\n<option id="day" outcome="chosen">\n\nA day.\n\n- motivated_by:: [[constraints#Session limit]]\n\n</option>\n` });
       const before = read(dir, 'lat.md/decisions.md');
