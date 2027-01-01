@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { expect, it, vi } from 'vitest';
@@ -307,6 +308,19 @@ it('serves the tools over MCP and tg_cypher returns the tagged result contract',
   const missing = (await bareClient.callTool({ name: 'tg_ontology', arguments: {} })) as { content: { text: string }[]; isError?: boolean };
   expect(missing.isError).toBe(true);
   expect(missing.content[0]!.text).toContain('No ontology declared: Types/ has no schema notes.');
+});
+
+// @lat: [[tests/tg-agent#MCP server#Input from a file]]
+// @tg: verifies:: [[openspec:tg-agent-integration#MCP server#End of input]] {level: unit}
+it('ends tg mcp with exit code 0 when its input ends without a close, as a file or /dev/null does', async () => {
+  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin')!;
+  const input = new Readable({ autoDestroy: false, read() { this.push(null); } });
+  Object.defineProperty(process, 'stdin', { ...stdin, get: () => input });
+  try {
+    expect((await tg(project(), ['mcp'])).code).toBe(0);
+  } finally {
+    Object.defineProperty(process, 'stdin', stdin);
+  }
 });
 
 // @tg: verifies:: [[tests/tg-agent#Bundled skills#Skills installed]] {since: "2026-10-04", level: unit}
