@@ -412,6 +412,14 @@ A unit's outgoing edges are read from its `@tg:` annotations, not from code node
 
 - motivated_by:: [[cli#Symbols]] {weight: primary, since: "0.36", note: "the code layer makes nodes only for languages the provider reads"}
 
+### Targets are paths, not strings
+
+`tg impact` and `tg context` read a target path through `Project.relativePath`, so `./src/a.ts`, `src/../src/a.ts`, an absolute path and a path typed in a subfolder name the same file as `src/a.ts`.
+
+Annotations carry project-relative paths, and comparing them with the typed text answered "no typed intent" for bound code. A plain path means the project root's before the current folder's, as it always did; `./` and `../` mean the current folder's first, as in a shell. A section id wins over a path that exists only below the current folder.
+
+- motivated_by:: [[cli#Change impact]] {weight: primary, since: "0.48", note: "an unbound answer must never come from spelling"}
+
 ### One git helper
 
 Every git call of Phase A goes through `packages/cli/src/git.mts` with an argument array, never a shell string, so a ref cannot inject shell syntax.

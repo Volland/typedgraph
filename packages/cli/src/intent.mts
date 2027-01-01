@@ -1,3 +1,5 @@
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
 import { buildLatGraph, isSpecTarget, scanFile, type Annotation, type Graph, type GraphEdge, type GraphNode } from '@typedgraph/core';
 import { parseYaml } from '@typedgraph/node-vault';
 import type { Project } from './project.mjs';
@@ -26,6 +28,33 @@ export function resolveAnnotationTarget(project: Project, target: string): strin
   }
   const r = project.specIndex()?.resolve(target);
   return r?.kind === 'requirement' ? r.requirement.id : r?.kind === 'scenario' ? r.scenario.id : target;
+}
+
+/** A target given to `tg impact` or `tg context`, with its file as the graph names it. */
+export interface Target {
+  /** What was typed, for messages. */
+  given: string;
+  /** The target with its path made project-relative; as typed when it names no file (a section id, a requirement). */
+  text: string;
+  /** The project-relative file or folder, null when the target names none that exists. */
+  file: string | null;
+  /** What follows the first `#`: a symbol or a heading. */
+  fragment: string | null;
+}
+
+/**
+ * Read a target whose path may be written relative to `cwd`, with `./` or `..`, or absolute. A section id keeps its
+ * meaning when only a path below `cwd` is spelled the same, and a folder has no fragment.
+ */
+export function parseTarget(project: Project, given: string, cwd?: string): Target {
+  if (isSpecTarget(given)) return { given, text: given, file: null, fragment: null };
+  const hash = given.indexOf('#');
+  const fragment = hash === -1 ? null : given.slice(hash + 1);
+  const path = hash === -1 ? given : given.slice(0, hash);
+  let file = project.relativePath(path, cwd);
+  if (file !== null && project.relativePath(path) === null && project.index().resolve(given).kind === 'section') file = null;
+  if (file !== null && fragment !== null && statSync(join(project.root, file)).isDirectory()) file = null;
+  return { given, text: file === null ? given : hash === -1 ? file : `${file}#${fragment}`, file, fragment };
 }
 
 /** Symbol path of an annotation's source (`Class#method`), or null for a file-level annotation. */

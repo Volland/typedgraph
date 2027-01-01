@@ -177,6 +177,38 @@ describe('tg context', () => {
     });
   });
 
+  describe('Target paths', () => {
+    // @tg: verifies:: [[openspec:tg-context#Target paths#Same file, other spelling]]
+    // @tg: verifies:: [[openspec:tg-context#Target paths#Path from a subfolder]]
+    // @lat: [[tests/tg-context#Target paths]]
+    it('gives the same context however the path is written', async () => {
+      const dir = await project();
+      const items = async (cwd: string, t: string) => (await contextJson(cwd, t, '--budget', '100000')).items;
+      const file = await items(dir, 'src/auth/token.ts');
+      expect(file.length).toBeGreaterThan(0);
+      for (const t of ['./src/auth/token.ts', 'src/../src/auth/token.ts', join(dir, 'src/auth/token.ts')]) expect(await items(dir, t)).toEqual(file);
+      for (const t of ['token.ts', './token.ts', '../auth/token.ts']) expect(await items(join(dir, 'src/auth'), t)).toEqual(file);
+      const folder = await items(dir, 'src/auth');
+      for (const t of ['./src/auth', './src/auth/', 'src']) expect(await items(dir, t)).toEqual(folder);
+      expect(await items(join(dir, 'src/auth'), '.')).toEqual(folder);
+      expect((await items(dir, '.')).length).toBeGreaterThanOrEqual(folder.length);
+    });
+
+    it('reads a plain path from the root first, a ./ path from the current folder first', async () => {
+      const dir = await project({ extra: { 'src/src/util/strings.ts': `// ${TG} implements:: [[openspec:auth#Logout]]\nexport const x = 1;\n`, 'src/decisions/a.ts': 'export const a = 1;\n' } });
+      const at = async (t: string) => (await contextJson(join(dir, 'src'), t)).items.map((i) => i.id);
+      expect(await at('src/util/strings.ts')).toEqual([]);
+      expect(await at('./src/util/strings.ts')).toContain('openspec:auth#Logout');
+      // `decisions` is a folder here, and still a section id.
+      expect(await at('decisions#Stateless gateway')).toContain('lat.md/decisions#Decisions#Stateless gateway');
+    });
+
+    it('refuses a path outside the project', async () => {
+      const dir = await project();
+      for (const t of ['..', tmpdir(), '']) expect((await tg(dir, 'context', t)).code).toBe(2);
+    });
+  });
+
   describe('Intent walk', () => {
     // @tg: verifies:: [[openspec:tg-context#Intent walk#Decision and its reason]]
     // @lat: [[tests/tg-context#Intent walk]]

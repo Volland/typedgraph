@@ -50,8 +50,8 @@ export function impactText(fmt: Formatter<StyleOptions>, r: Impact): string {
   return `${lines.join('\n')}\n`;
 }
 
-// @tg: implements:: [[openspec:tg-impact#Impact command]] {reviewed: "fp:fcb53b03bbf9"}
-// @tg: implements:: [[openspec:tg-impact#Stable JSON output]] {reviewed: "fp:fcb53b03bbf9"}
+// @tg: implements:: [[openspec:tg-impact#Impact command]] {reviewed: "fp:1ccf55c8d381"}
+// @tg: implements:: [[openspec:tg-impact#Stable JSON output]] {reviewed: "fp:1ccf55c8d381"}
 export const impact = command({
   name: 'impact',
   group: TRACEABILITY_GROUP,
@@ -85,7 +85,7 @@ export const impact = command({
     }
     let r: Impact;
     try {
-      r = computeImpact(project, { targets: args, since: typeof since === 'string' ? since : undefined, staged: flags.get('staged') === true });
+      r = computeImpact(project, { targets: args, cwd: ctx.cwd, since: typeof since === 'string' ? since : undefined, staged: flags.get('staged') === true });
     } catch (e) {
       if (e instanceof ImpactInputError) {
         ctx.err(`${e.message}\n`);

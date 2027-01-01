@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { formatAnchor, isSessionTarget, isSpecTarget, lookupSymbol, MIN_ID_PREFIX, parseMarker, resolveAnchor, type Graph, type GraphEdge } from '@typedgraph/core';
 import { z } from 'zod';
 import { computeImpact, ImpactInputError } from './impact.mjs';
-import { annotationSymbol, intentGraph, isCode, locOf, resolveAnnotationTarget } from './intent.mjs';
+import { annotationSymbol, intentGraph, isCode, locOf, parseTarget, resolveAnnotationTarget, type Target } from './intent.mjs';
 import type { Project } from './project.mjs';
 import type { RoleLens } from './roles.mjs';
 import { anchorSessions, MANIFEST, readManifest, sessionsSettings } from './sessions-cache.mjs';
@@ -59,7 +59,7 @@ interface Start {
   intents: string[];
 }
 
-function startsOf(project: Project, graph: Graph, targets: string[], since: string | undefined, lens: RoleLens | null): Start {
+function startsOf(project: Project, graph: Graph, targets: Target[], since: string | undefined, lens: RoleLens | null): Start {
   const start: Start = { code: [], codeEdges: [], intents: [] };
   const anns = project.annotations().annotations;
   // A hidden target is answered before anything about it is read; a silently hidden one like a target that does not exist.
@@ -86,7 +86,7 @@ function startsOf(project: Project, graph: Graph, targets: string[], since: stri
       throw e;
     }
   }
-  for (const t of targets) {
+  for (const { given, text: t, file, fragment: symbol } of targets) {
     if (isSpecTarget(t)) {
       const id = resolveAnnotationTarget(project, t);
       if (!graph.node(id)) throw new ContextInputError(`unknown target "${t}"`);
@@ -94,19 +94,15 @@ function startsOf(project: Project, graph: Graph, targets: string[], since: stri
       start.intents.push(id);
       continue;
     }
-    const hash = t.indexOf('#');
-    const file = hash === -1 ? t : t.slice(0, hash);
-    if (hash === -1 && existsSync(join(project.root, t)) && statSync(join(project.root, t)).isDirectory()) {
+    if (file !== null && symbol === null && statSync(join(project.root, file)).isDirectory()) {
       // A folder means every annotated file under it.
-      const prefix = `${t.replace(/\/+$/, '')}/`;
+      const prefix = file === '.' ? '' : `${file}/`;
       for (const f of [...new Set(anns.filter((a) => a.file.startsWith(prefix)).map((a) => a.file))].sort()) addCode(f, null, true);
       continue;
     }
-    if (existsSync(join(project.root, file)) && !file.endsWith('.md')) {
+    if (file !== null && !file.endsWith('.md')) {
       // An AsciiDoc note is a node, though it is not read as one here.
-      const note = posix.normalize(file);
-      if (project.noteFiles().includes(note)) refuseHidden(note, t);
-      const symbol = hash === -1 ? null : t.slice(hash + 1);
+      if (project.noteFiles().includes(file)) refuseHidden(file, given);
       if (symbol && lookupSymbol(file, project.text(file), symbol).status === 'absent') throw new ContextInputError(`symbol "${symbol}" not found in "${file}"`);
       addCode(file, symbol, symbol === null);
       continue;
@@ -115,18 +111,18 @@ function startsOf(project: Project, graph: Graph, targets: string[], since: stri
     const res = project.index().resolve(t);
     const sec = res.kind === 'section' ? res.id : '';
     if (sec && graph.node(sec)) {
-      refuseHidden(sec, t);
+      refuseHidden(sec, given);
       start.intents.push(sec);
       continue;
     }
     // A section of a note stands for the note, which is one node.
     const note = res.kind === 'section' ? res.section.filePath : '';
     if (note && graph.node(note)) {
-      refuseHidden(note, t);
+      refuseHidden(note, given);
       start.intents.push(note);
       continue;
     }
-    throw new ContextInputError(`unknown target "${t}"`);
+    throw new ContextInputError(`unknown target "${given}"`);
   }
   start.code = [...new Set(start.code)];
   start.intents = [...new Set(start.intents)];
@@ -336,6 +332,8 @@ export interface ContextOptions {
   /** The role the context is for: hidden items are replaced, and its budget is the default and the most. */
   lens?: RoleLens | null;
   targets: string[];
+  /** The folder target paths may also be relative to (default: the project root). */
+  cwd?: string;
   since?: string;
   budget?: number;
   /** Cached agent episodes that edited the target files to add last, at most this many (default 3; 0 turns them off). */
@@ -397,9 +395,9 @@ function episodesByFile(root: string): Record<string, EpisodeEntry[]> {
 
 /** Episodes that edited the target files in the last 90 days, newest first, as context items. */
 // @tg: implements:: [[openspec:tg-context#Episodes in context]]
-function episodeItems(project: Project, graph: Graph, targets: string[], intent: Item[], max: number, now: number): Item[] {
+function episodeItems(project: Project, graph: Graph, targets: Target[], intent: Item[], max: number, now: number): Item[] {
   if (max <= 0 || !sessionsSettings(project.root, process.env).enabled) return [];
-  const files = [...new Set(targets.filter((t) => !isSpecTarget(t)).map((t) => t.split('#')[0]!.replace(/^\.\//, '')).filter((f) => !f.endsWith('.md') && existsSync(join(project.root, f))))];
+  const files = [...new Set(targets.flatMap((t) => (t.file === null || t.file.endsWith('.md') ? [] : [t.file])))];
   if (!files.length) return [];
   const byFile = episodesByFile(project.root);
   const cutoff = now - EPISODE_DAYS * 86_400_000;
@@ -452,11 +450,12 @@ function forRole(items: Item[], lens: RoleLens): Item[] {
 export function computeContext(project: Project, opts: ContextOptions, graph: Graph = intentGraph(project)): Context {
   const lens = opts.lens ?? null;
   const budget = lens ? Math.min(opts.budget ?? lens.budget, lens.budget) : (opts.budget ?? 1500);
-  const walked = walk(project, graph, startsOf(project, graph, opts.targets, opts.since, lens), lens);
+  const targets = opts.targets.map((t) => parseTarget(project, t, opts.cwd));
+  const walked = walk(project, graph, startsOf(project, graph, targets, opts.since, lens), lens);
   const intent = lens ? forRole(walked, lens) : walked;
   // Episodes rank last, so they never displace intent: the cut reaches them only when every intent item fit.
   // @tg: implements:: [[openspec:tg-context#Ranking and budget]]
-  const items = [...intent, ...(lens ? [] : episodeItems(project, graph, opts.targets, intent, opts.episodes ?? 3, opts.now ?? Date.now()))];
+  const items = [...intent, ...(lens ? [] : episodeItems(project, graph, targets, intent, opts.episodes ?? 3, opts.now ?? Date.now()))];
   const { shown, omitted } = cut(items, budget);
   return { version: 1, targets: [...opts.targets, ...(opts.since !== undefined ? [`--since ${opts.since}`] : [])], budget, items: shown, omitted: omitted.map((o) => ({ id: o.id, kind: o.kind })) };
 }
