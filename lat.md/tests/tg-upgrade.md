@@ -56,6 +56,10 @@ An outdated skill is updated, a deleted tg skill comes back and the ontology is 
 
 A project without any tg setup is told to run `tg init`.
 
+### Folder that does not exist
+
+A mistyped folder, or a file, is no directory: exit 2 before npm is asked, not "no tg setup" with exit 0.
+
 ### Ontology edits kept
 
 Enrichment adds the missing descriptions, elements and property descriptions, keeps the project's values, comments, own types and body, adds no removed type, sets `tgs` to the bundled version, and a second pass adds nothing.

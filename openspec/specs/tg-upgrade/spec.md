@@ -47,11 +47,15 @@ The project's `Types/code-types.md` SHALL never be overwritten: each type and ed
 - **THEN** enrichment adds Decision's description, elements and property descriptions, keeps the values, the comment and Risk, adds no Concept, and a second enrichment adds nothing
 
 ### Requirement: Upgrade command
-`tg upgrade` SHALL list the files it would change, ask before writing in a terminal (with the diff on request), write without asking with `--yes` or outside a terminal, print the diff and write nothing with `--dry-run`, print one JSON document with `--json`, and say so when there is no tg setup or nothing to change.
+`tg upgrade` SHALL list the files it would change, ask before writing in a terminal (with the diff on request), write without asking with `--yes` or outside a terminal, print the diff and write nothing with `--dry-run`, print one JSON document with `--json`, and say so when there is no tg setup or nothing to change. A folder that does not exist SHALL be a usage error, before any update is looked for.
 
 #### Scenario: Asked before writing
 - **WHEN** `tg upgrade --dry-run` runs and then `tg upgrade` runs in a terminal
 - **THEN** the dry run prints the diff and changes nothing, and the second run asks before it writes
+
+#### Scenario: Folder that does not exist
+- **WHEN** `tg upgrade nosuch` runs and there is no folder `nosuch`
+- **THEN** stderr says that it is not a directory and the exit code is 2
 
 ### Requirement: Introduced edge properties
 Ontology enrichment SHALL add to a shared edge type in the project's `Types/code-types.md` each property a newer tg lists as introduced on it (`reviewed` on `implements`), with its declaration from the bundled ontology, when the project's declaration lacks it. No other property SHALL be added back.
