@@ -647,6 +647,9 @@ h2 {
   text-align: left;
   vertical-align: top;
 }
+.doc td p { margin: 8px 0 2px; }
+.doc td ul { margin: 0; padding-left: 20px; }
+.doc td li { margin: 2px 0; }
 .doc th,
 .result-table th {
   background: var(--bg-soft);
