@@ -26,5 +26,5 @@ eval/search/.out/
 /.tg/*
 !/.tg/config.json
 
-# Output of npm run cli-color-preview
+# Output of npm run build:cli:color-preview
 .color-preview/
