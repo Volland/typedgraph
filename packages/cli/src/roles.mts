@@ -86,9 +86,7 @@ export class ProjectRoles {
     if (error !== undefined) throw new RoleInputError(`role "${name}" cannot be used: ${error} (${TG_CONFIG_PATH})`);
     const role = roles.get(name);
     if (role) return role;
-    if (!names.length) throw new RoleInputError(`no role "${name}": no roles are declared in ${TG_CONFIG_PATH}`);
-    const near = suggestName(name, names);
-    throw new RoleInputError(`no role "${name}"${near ? `; did you mean "${near}"?` : '.'} Declared roles: ${names.join(', ')}`);
+    throw new RoleInputError(unknownRole(name, names));
   }
 
   /** How a role reads this graph. Throws when one of its queries cannot be used. */
@@ -194,6 +192,13 @@ export class ProjectRoles {
     // A decision record is one node, so a link to its file names it; other spec files hold many.
     return reqs.length === 1 ? [reqs[0]!.id] : reqs.length ? [] : [at.target];
   }
+}
+
+/** Why no role has this name, with the nearest declared one. */
+export function unknownRole(name: string, names: string[]): string {
+  if (!names.length) return `no role "${name}": no roles are declared in ${TG_CONFIG_PATH}`;
+  const near = suggestName(name, names);
+  return `no role "${name}"${near ? `; did you mean "${near}"?` : '.'} Declared roles: ${names.join(', ')}`;
 }
 
 /** One line of what a role says about hidden matches: a type and title, or how many of a type there are. */

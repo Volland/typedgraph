@@ -7,7 +7,7 @@ import { unifiedDiff } from '../diff.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { agentFile, agentPath, CLAUDE_CODE_VERSION, isGenerated } from '../role-agent.mjs';
 import { servedRole } from '../role-scope.mjs';
-import { contentMarkdown, declaredRoles, ProjectRoles, reviewSubject, RoleInputError, type RoleNode, type RoleView } from '../roles.mjs';
+import { contentMarkdown, declaredRoles, ProjectRoles, reviewSubject, RoleInputError, unknownRole, type RoleNode, type RoleView } from '../roles.mjs';
 
 const NOT_ACCESS_CONTROL = 'A role focuses its reader and is not access control: whoever can open the files can read what it hides.';
 
@@ -149,11 +149,12 @@ const resolve = command({
       return EXIT_ERROR;
     }
     return onProject(ctx, (project) => {
-      declaredRoles(project);
+      const { names } = declaredRoles(project);
       const nodes = new ProjectRoles(project).marked(parsed.role, parsed.marker).map(({ id, type, file, line }) => ({ id, type, file, line }));
       if (ctx.json) ctx.out(`${toJson({ marker: parsed.marker, nodes }, ctx.jsonFormat)}\n`);
       else if (nodes.length) ctx.out(nodes.map((n) => `${n.id}  (${n.type})${n.file ? `  ${n.file}${n.line ? `:${n.line}` : ''}` : ''}\n`).join(''));
-      if (!nodes.length) ctx.err(`${parsed.marker} stands for nothing in the project now; the section may have been renamed or removed\n`);
+      // The role is part of what a marker is made from, so a wrong name finds nothing. A removed role's old markers still resolve.
+      if (!nodes.length) ctx.err(`${parsed.marker} stands for nothing in the project now; ${names.includes(parsed.role) ? 'the section may have been renamed or removed' : unknownRole(parsed.role, names)}\n`);
       return nodes.length ? EXIT_OK : EXIT_FINDINGS;
     });
   },
