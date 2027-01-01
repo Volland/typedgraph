@@ -129,18 +129,44 @@ const pages = document.querySelector<HTMLElement>('.docs-pages');
 const marks = [...document.querySelectorAll<HTMLAnchorElement>('.docs-pages a.section, .docs-contents a')].map((link) => ({ link, anchor: decodeURIComponent(link.hash.slice(1)) }));
 const anchors = [...new Set(marks.map(({ anchor }) => anchor).filter(Boolean))];
 const label = contents?.querySelector<HTMLElement>('.label');
-/** The button names the section being read. Its two texts lie on top of each other: one fades in while the other fades out, and the width follows. */
-const nameSection = (name: string) => {
+const lines = [...(contents?.querySelectorAll<HTMLElement>('.lines i') ?? [])];
+let reading: number | undefined;
+/** The button names the section being read, or the page without one. Its two texts lie on top of each other: one fades in while the other fades out, and the width follows. */
+const nameSection = (section: string | undefined) => {
+  const name = section ?? 'On this page';
   let shown = label!.querySelector<HTMLElement>('span:not([aria-hidden])')!;
   if (shown.textContent !== name) {
     const next = label!.querySelector<HTMLElement>('span[aria-hidden]')!;
-    next.textContent = name;
+    next.querySelector('bdi')!.textContent = name;
+    next.classList.toggle('page', section === undefined);
     next.removeAttribute('aria-hidden');
     shown.setAttribute('aria-hidden', 'true');
     shown = next;
   }
   const width = Math.ceil(shown.getBoundingClientRect().width);
   label!.style.width = width ? `${width}px` : ''; // no width while a wide screen hides the button
+};
+/** The lines beside the name move up or down by one when another section is being read. The one that leaves comes back at the other end. */
+const moveLines = (section: number) => {
+  const step = reading === undefined ? 0 : Math.sign(section - reading);
+  reading = section;
+  if (step) for (const line of lines) line.dataset.place = String(((Number(line.dataset.place) - step + 7) % 5) - 2);
+};
+/** Pinned, the button stays in view while scrolling. Unpinned it stays in its place above the title, except while its list is open. */
+const PIN = 'typedgraph-docs-contents';
+let pinned = true;
+try {
+  pinned = localStorage.getItem(PIN) !== 'unpinned';
+} catch {
+  /* storage unavailable */
+}
+const placeButton = () => {
+  if (!contents) return;
+  contents.classList.toggle('unpinned', !pinned && contents.querySelector('nav')!.hasAttribute('hidden'));
+  contents.querySelector('.pin')!.setAttribute('aria-pressed', String(pinned));
+  // Its shadow is stronger while it floats over the text.
+  const { position, top } = getComputedStyle(contents);
+  contents.classList.toggle('floating', position === 'sticky' && contents.getBoundingClientRect().top <= parseFloat(top) + 0.5);
 };
 const markSection = () => {
   // The last heading above the upper part of the screen. Before the first one, it is the page itself, whose anchor is empty.
@@ -149,7 +175,9 @@ const markSection = () => {
     if (anchor === current) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
-  if (label) nameSection(contents!.querySelector('a.section[aria-current]')?.textContent ?? 'On this page');
+  if (label) nameSection(contents!.querySelector('a.section[aria-current]')?.textContent ?? undefined);
+  moveLines(anchors.indexOf(current));
+  placeButton();
   // The bar in both lists, on the line left of the sections and 6px shorter than the link at both ends. Above the first section it fades out where it is.
   for (const list of [pages, contents?.querySelector('nav')]) {
     const link = list?.querySelector<HTMLElement>('a.section[aria-current]');
@@ -186,9 +214,19 @@ if (contents) {
   const show = (open: boolean) => {
     list.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
-    if (open) markSection();
+    markSection();
   };
   button.addEventListener('click', () => show(!button.matches('[aria-expanded="true"]')));
+  list.querySelector('.pin')!.addEventListener('click', () => {
+    pinned = !pinned;
+    try {
+      if (pinned) localStorage.removeItem(PIN);
+      else localStorage.setItem(PIN, 'unpinned');
+    } catch {
+      /* storage unavailable */
+    }
+    placeButton();
+  });
   for (const link of list.querySelectorAll('a')) link.addEventListener('click', () => show(false));
   document.addEventListener('pointerdown', (event) => {
     if (!contents.contains(event.target as Node)) show(false);
@@ -196,6 +234,6 @@ if (contents) {
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || list.hidden) return;
     show(false);
-    button.focus();
+    button.focus({ preventScroll: true }); // an unpinned button is back above the title
   });
 }

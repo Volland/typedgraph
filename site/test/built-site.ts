@@ -44,9 +44,10 @@ export function target(from: string, href: string): { file: string; anchor: stri
 
 export const exists = (path: string): boolean => existsSync(join(DIST, path)) && statSync(join(DIST, path)).isFile();
 
-/** A built page with its script running, as in a browser. Records what it requests and which links it opens. `address` is where the page is shown. */
-export function openPage(path: string, address = path) {
+/** A built page with its script running, as in a browser. Records what it requests and which links it opens. `stored` is what an earlier page left in `localStorage`, `address` where the page is shown. */
+export function openPage(path: string, stored: Record<string, string> = {}, address = path) {
   const { window } = new JSDOM(readPage(path), { url: `https://typedgraph.org/${address}`, runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
+  for (const [key, value] of Object.entries(stored)) window.localStorage.setItem(key, value);
   const requests: string[] = [];
   const opened: string[] = [];
   window.fetch = ((url: string) => {
