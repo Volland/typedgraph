@@ -31,7 +31,7 @@ export function impactText(fmt: Formatter<StyleOptions>, r: Impact): string {
     for (const c of u.contradictions) lines.push(`  ${fmt.warning(`${c.sign < 0 ? '-' : ''}contradicts`)} ${c.direction === 'in' ? 'from' : 'to'} ${c.id}${propText(c.props)}`);
   }
   for (const c of r.changedIntent) {
-    lines.push(`${fmt.heading(c.id)}  changed ${c.kind}${where(fmt, c)}`);
+    lines.push(`${fmt.heading(c.id)}  ${c.removed ? 'removed' : 'changed'} ${c.kind}${where(fmt, c)}`);
     if (!c.implementedBy.length && !c.verifiedBy.length) lines.push(`  ${fmt.muted('no code points at it')}`);
     for (const x of c.implementedBy) lines.push(`  implemented by  ${at(fmt, x)}`);
     for (const x of c.verifiedBy) lines.push(`  verified by  ${at(fmt, x)}`);

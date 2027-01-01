@@ -31,6 +31,8 @@ const unit = z.object({
 
 const changedIntent = ref.extend({
   kind: z.enum(['section', 'requirement']),
+  /** Gone from the docs, though code still points at it; `file` and `line` are then those of the base. */
+  removed: z.boolean(),
   implementedBy: z.array(codeRef),
   verifiedBy: z.array(codeRef),
 });
@@ -212,9 +214,29 @@ function describeIntent(graph: Graph, id: string): z.infer<typeof changedIntent>
   return {
     ...plainRef(graph, id),
     kind: reqLike ? 'requirement' : 'section',
+    removed: false,
     implementedBy: sortCode(uniqBy(implementedBy, (c) => `${c.file}|${c.symbol}|${c.line}`)),
     verifiedBy: sortCode(uniqBy(verifiedBy, (c) => `${c.file}|${c.line}|${c.test}`)),
   };
+}
+
+/**
+ * Sections and requirements the change removed that code still points at. `before` is a project of its own, whose
+ * changed docs are laid back to the base here, so the current annotations resolve against the old docs.
+ */
+// @tg: implements:: [[openspec:tg-impact#Intent to code]]
+function removedIntents(project: Project, before: Project, base: string, changes: FileChange[]): z.infer<typeof changedIntent>[] {
+  const docs = changes.filter((c) => c.status !== 'added' && c.oldPath.endsWith('.md'));
+  for (const c of docs) before.overlay(c.oldPath, showFile(project.root, base, c.oldPath) ?? '');
+  const files = new Set(docs.map((c) => c.oldPath));
+  const now = new Set([...project.index().sections(), ...(project.specIndex()?.requirements() ?? [])].map((x) => x.id));
+  const gone = [
+    ...before.index().sections().filter((s) => files.has(s.filePath)),
+    ...(before.specIndex()?.requirements() ?? []).filter((r) => files.has(r.file)),
+  ].filter((x) => !now.has(x.id));
+  if (!gone.length) return [];
+  const graph = intentGraph(before);
+  return gone.filter((x) => graph.node(x.id)).map((x) => ({ ...describeIntent(graph, x.id), removed: true })).filter((c) => c.implementedBy.length || c.verifiedBy.length);
 }
 
 /** Coverage edges removed by the change, read from the changed files only. */
@@ -339,7 +361,8 @@ export function computeImpact(working: Project, opts: ImpactOptions, workingGrap
   }
 
   const units = uniqBy(seeds, (s) => `${s.file}#${s.symbol ?? ''}|${s.status}|${s.wholeFile}`).map((s) => describeUnit(graph, project, s)).sort((a, b) => byId(a, b) || (a.status < b.status ? -1 : 1));
-  const changedIntents = [...intentIds].filter((id) => graph.node(id)).sort().map((id) => describeIntent(graph, id));
+  const removed = base && changes.length ? removedIntents(project, mode === 'staged' ? stagedProject(working) : new Project(working.root, { schemaFolder: working.schemaFolder() }), base, changes) : [];
+  const changedIntents = [...[...intentIds].filter((id) => graph.node(id)).map((id) => describeIntent(graph, id)), ...removed].sort(byId);
   const lostEdges = base && mode !== 'targets' ? lostCoverage(graph, project, base, changes) : [];
   const tests = [...new Set([
     ...units.flatMap((u) => u.intents.flatMap((i) => [...i.tests, ...i.scenarios.flatMap((s) => s.tests)])),

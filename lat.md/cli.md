@@ -422,6 +422,14 @@ A path with `..` or a URL scheme stays plain text. `@` is escaped as well, in th
 
 - motivated_by:: [[cli#Change impact]] {weight: primary, since: "0.36", note: "the Phase B Action must not comment on commits merged to main after the branch point"}
 
+### Removed docs still have dependents
+
+A section or requirement the diff removes is listed as removed when code still points at it, found by resolving today's annotations against the docs as they were at the base.
+
+`removedIntents` in `packages/cli/src/impact.mts` lays the base text over a second `Project`; one that nothing points at is left out, so a moved file stays quiet once its links follow. A spec file deleted whole is not found, because spec files are listed from disk. `tg review` keeps removed sections out of its touched list; its doc edges show the edges they wrote.
+
+- motivated_by:: [[cli#Change impact]] {weight: primary, since: "0.48"}
+
 ### Staged means the index
 
 `--staged` reads every file whose working text differs from the index as the index has it, so unstaged edits and untracked files never change what a commit is said to touch.
