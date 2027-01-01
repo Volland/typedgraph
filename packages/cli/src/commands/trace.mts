@@ -18,11 +18,11 @@ function gaps(r: RequirementTrace): string[] {
   return out;
 }
 
-// @tg: implements:: [[cli#Requirement trace]] {since: "2026-10-08", reviewed: "fp:3359e5179b53"}
+// @tg: implements:: [[cli#Requirement trace]] {since: "2026-10-08", reviewed: "fp:17a67930ffab"}
 // @lat: [[cli#Requirement trace]]
-// @tg: implements:: [[openspec:tg-trace#Trace command]] {reviewed: "fp:3359e5179b53"}
-// @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]] {reviewed: "fp:3359e5179b53"}
-// @tg: implements:: [[openspec:tg-trace#Colored trace output]] {reviewed: "fp:3359e5179b53"}
+// @tg: implements:: [[openspec:tg-trace#Trace command]] {reviewed: "fp:17a67930ffab"}
+// @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]] {reviewed: "fp:17a67930ffab"}
+// @tg: implements:: [[openspec:tg-trace#Colored trace output]] {reviewed: "fp:17a67930ffab"}
 export const trace = command({
   name: 'trace',
   group: TRACEABILITY_GROUP,
@@ -69,7 +69,7 @@ export const trace = command({
     }
     const specs = project.specIndex();
     if (!specs) {
-      ctx.err(`no spec framework in ${ctx.root}: tg reads openspec/, Spec Kit specs/ (with .specify/), .kiro/specs/, BMAD, .planning/REQUIREMENTS.md and docs/adr/; run tg init to set one up\n`);
+      ctx.err(`no spec framework in ${ctx.root}: tg reads openspec/, Spec Kit specs/ (with .specify/), .kiro/specs/, BMAD, .planning/REQUIREMENTS.md, OpenFlow docs/current/ and docs/adr/; run tg init to set one up\n`);
       return EXIT_ERROR;
     }
     const unknown = args.filter((c) => !specs.hasCapability(c));
