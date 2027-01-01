@@ -242,7 +242,7 @@ When the `ontology` part is set up and at least one framework is chosen, `tg ini
 - **THEN** `Types/spec-types.md` declares `ADR` and `amends` and no `UserStory`
 
 ### Requirement: Skills follow the frameworks
-The `tg-trace` skill, the agent instruction block, the Cursor rules and the `tg-audit`, `tg-graph`, `tg-impact` and `tg-docs` skills SHALL describe the id grammar and conventions of the frameworks `tg init` sets up, or OpenSpec when there are none. `tg gen` SHALL fill them for the frameworks of the current folder, and SHALL also print each framework's section (`spec-<id>.md`), each framework stage block (`<id>-<stage>.md`) and the spec ontology (`spec-ontology.md`).
+The `tg-trace` skill, the agent instruction block, the Cursor rules and the `tg-audit`, `tg-graph`, `tg-impact` and `tg-docs` skills SHALL describe the id grammar and conventions of the frameworks `tg init` sets up, or OpenSpec when there are none. `tg gen` SHALL fill them for the project, the nearest one above the working directory or the folder of `--dir` (the working directory when there is none): for its frameworks, integrations and schema and templates folders. It SHALL also print each framework's section (`spec-<id>.md`), each framework stage block (`<id>-<stage>.md`) and the spec ontology (`spec-ontology.md`).
 
 #### Scenario: Skill for Spec Kit
 - **WHEN** `tg init --spec speckit --write` runs
@@ -251,3 +251,7 @@ The `tg-trace` skill, the agent instruction block, the Cursor rules and the `tg-
 #### Scenario: Instructions name the frameworks
 - **WHEN** `tg init --spec openspec,adr --write` runs
 - **THEN** the tg block in `CLAUDE.md` holds one line for OpenSpec ids and one for `adr:` ids
+
+#### Scenario: Generated for the project
+- **WHEN** `tg gen claude.md` runs in a subfolder of a project that uses Kiro and keeps its schema notes in `Schemas/`, or elsewhere with `--dir` naming that project
+- **THEN** it prints the same text as in the project's root, with the Kiro ids and `Schemas/`
