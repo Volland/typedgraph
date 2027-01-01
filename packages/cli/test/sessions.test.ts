@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -320,6 +320,47 @@ describe('tg sessions', () => {
     // What the detached process then runs:
     expect((await tg(root, env, 'sessions', ...r.started[0]!.args.slice(1))).code).toBe(0);
     expect(Object.keys(readManifest(root).sessions)).toEqual(['claude/5f1c2a9e-0000-4000-8000-000000000001']);
+  });
+
+  // @tg: verifies:: [[openspec:tg-sessions#Pruned sessions stay out#Index after prune]]
+  // @tg: verifies:: [[openspec:tg-sessions#Pruned sessions stay out#Hook after prune]]
+  // @tg: verifies:: [[openspec:tg-sessions#Pruned sessions stay out#Asked for by name]]
+  // @lat: [[tests/tg-sessions#Pruned sessions stay out]]
+  it('keeps a pruned session out of later indexes and hook runs until it is asked for by name', async () => {
+    const { root, env, home } = setup({ enabled: true });
+    const id = '5f1c2a9e-0000-4000-8000-000000000001';
+    const key = `claude/${id}`;
+    const dir = join(home, '.claude/projects', claudeSlug(root));
+    const path = join(dir, `${id}.jsonl`);
+    renameSync(join(dir, 'basic.jsonl'), path);
+    await tg(root, env, 'sessions', 'index');
+    const all = Object.keys(readManifest(root).sessions).sort();
+    expect(all).toContain(key);
+    await tg(root, env, 'sessions', 'prune', '--older-than', '0');
+    const manifest = JSON.parse(readFileSync(join(root, '.tg/sessions/index.json'), 'utf8'));
+    expect(manifest).toEqual({ version: 1, sessions: {}, excluded: {}, pruned: all });
+
+    // Close to its deletion by the agent, and changed since, as after a resumed session.
+    writeFileSync(path, `${readFileSync(path, 'utf8')}${JSON.stringify({ type: 'user', sessionId: id, cwd: root, uuid: 'u99', timestamp: '2026-12-10T11:00:00.000Z', message: { content: 'one more prompt' } })}\n`);
+    const t = (Date.now() - 25 * 86_400_000) / 1000;
+    utimesSync(path, t, t);
+    const status = await tg(root, env, 'sessions', 'status');
+    expect(status.code).toBe(0);
+    expect(status.out).not.toMatch(/not indexed: [1-9]/);
+    expect(status.out).toContain('pruned, left out of the index: 3');
+    expect((await hookRun(root, env, 'claude', 'SessionEnd', { session_id: id, transcript_path: path })).started).toEqual([]);
+    for (const args of [[], ['--give-up', '30'], ['--session', 'nope']]) expect((await tg(root, env, 'sessions', 'index', ...args)).code).toBe(0);
+    expect(readManifest(root).sessions).toEqual({});
+    expect(readdirSync(join(root, '.tg/sessions/claude'))).toEqual([]);
+    expect((await tg(root, env, 'sessions', 'index')).out).toContain('Left out because pruned: 3');
+
+    for (const named of [['--session', '5f1c2a9e'], ['--source', path]]) {
+      expect(JSON.parse((await tg(root, env, '--json', 'sessions', 'index', ...named)).out).added).toEqual([key]);
+      expect(readManifest(root).pruned).toEqual(all.filter((k) => k !== key));
+      expect((await hookRun(root, env, 'claude', 'SessionEnd', { transcript_path: path })).started).toHaveLength(1);
+      await tg(root, env, 'sessions', 'prune', '--older-than', '0');
+      expect(readManifest(root).pruned).toEqual(all);
+    }
   });
 
   // @tg: verifies:: [[openspec:tg-sessions#Session capture hook#Codex session end]]

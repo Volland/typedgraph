@@ -214,6 +214,8 @@ export interface Manifest {
   sessions: Record<string, ManifestEntry>;
   /** Sources a person kept out with `tg:no-index`, and transcripts in a format no reader knows, by path. */
   excluded: Record<string, { size: number; mtimeMs: number; reason: 'person' | 'unknown-format' | 'outside-project' }>;
+  /** Keys (`<agent>/<id>`) of the sessions `tg sessions prune` removed, and nothing else of them, so an index leaves them out. */
+  pruned?: string[];
 }
 
 const EMPTY: Manifest = { version: 1, sessions: {}, excluded: {} };
@@ -318,6 +320,8 @@ export interface IndexReport {
   unchanged: string[];
   skipped: { source: string; reason: string }[];
   excluded: string[];
+  /** Keys of the sessions left out because they were pruned. */
+  pruned: string[];
   /** True when another run held the lock and nothing was read. */
   busy?: boolean;
 }
@@ -330,16 +334,39 @@ function readSource(agent: AgentId, text: string, s: SessionsSettings): ReadResu
 
 const keyOf = (agent: AgentId, id: string) => `${agent}/${id}`;
 
+/** The key of a transcript's session, from its head when that names it, else from the whole file; null when it names none. */
+function sourceKey(s: SessionsSettings, src: Pick<Source, 'agent' | 'path'>): string | null {
+  let meta = readSource(src.agent, head(src.path), s).meta;
+  if (!meta) {
+    try {
+      meta = readSource(src.agent, readFileSync(src.path, 'utf8'), s).meta;
+    } catch {
+      return null;
+    }
+  }
+  return meta && keyOf(meta.agent, meta.id);
+}
+
+/** True when `tg sessions prune` removed the session of a transcript, which only an index that names it reads again. */
+// @tg: implements:: [[openspec:tg-sessions#Pruned sessions stay out]]
+export function isPruned(s: SessionsSettings, src: Pick<Source, 'agent' | 'path'>, m = readManifest(s.root)): boolean {
+  if (!m.pruned?.length) return false;
+  const key = sourceKey(s, src);
+  return key !== null && m.pruned.includes(key);
+}
+
 /**
  * Index the project's transcripts into the cache: only sources new or changed since the manifest (by size and mtime,
  * or written by another reader version) are read; a session file is rewritten only when its turns changed. Every turn
- * is redacted before it is written. Sessions whose source is gone are kept.
+ * is redacted before it is written. Sessions whose source is gone are kept; pruned ones are left out unless
+ * `session` or `sourcePath` names them.
  */
 // @tg: implements:: [[openspec:tg-sessions#Incremental index]]
 // @tg: implements:: [[openspec:tg-sessions#Local cache]]
+// @tg: implements:: [[openspec:tg-sessions#Pruned sessions stay out]]
 // @tg: implements:: [[openspec:tg-sessions#Capture backstop]] {confidence: partial}
 export function indexSessions(s: SessionsSettings, options: IndexOptions = {}): IndexReport {
-  const report: IndexReport = { added: [], updated: [], unchanged: [], skipped: [], excluded: [] };
+  const report: IndexReport = { added: [], updated: [], unchanged: [], skipped: [], excluded: [], pruned: [] };
   const release = lock(s.root);
   if (!release) return { ...report, busy: true };
   try {
@@ -348,6 +375,8 @@ export function indexSessions(s: SessionsSettings, options: IndexOptions = {}): 
     let sources = options.sourcePath ? [source(options.sourcePath.includes('/.codex/') || /rollout-/.test(options.sourcePath) ? 'codex' : 'claude', resolve(options.sourcePath))].filter((x): x is Source => x !== null) : discover(s, options.agents ?? s.agents);
     if (options.since) sources = sources.filter((x) => x.mtimeMs >= options.since!.getTime());
     if (options.session) sources = sources.filter((x) => x.path.includes(options.session!));
+    const pruned = new Set(manifest.pruned);
+    const keptOut = (key: string | null): key is string => key !== null && pruned.has(key) && !options.sourcePath && !(options.session && key.slice(key.indexOf('/') + 1).startsWith(options.session));
     let changed = false;
     for (const src of sources) {
       const prevKey = bySource.get(src.path);
@@ -361,6 +390,13 @@ export function indexSessions(s: SessionsSettings, options: IndexOptions = {}): 
       if (prev && prev.size === src.size && prev.mtimeMs === src.mtimeMs && prev.reader === READER_VERSION) {
         report.unchanged.push(prevKey!);
         continue;
+      }
+      if (pruned.size) {
+        const key = sourceKey(s, src);
+        if (keptOut(key)) {
+          report.pruned.push(key);
+          continue;
+        }
       }
       let text: string;
       try {
@@ -381,6 +417,10 @@ export function indexSessions(s: SessionsSettings, options: IndexOptions = {}): 
         continue;
       }
       const key = keyOf(read.meta.agent, read.meta.id);
+      if (keptOut(key)) {
+        report.pruned.push(key);
+        continue;
+      }
       if (excludedByPerson(read.turns)) {
         manifest.excluded[src.path] = { size: src.size, mtimeMs: src.mtimeMs, reason: 'person' };
         delete manifest.sessions[key];
@@ -411,6 +451,7 @@ export function indexSessions(s: SessionsSettings, options: IndexOptions = {}): 
       };
       if (!old || old.hash !== hash) writeAtomic(join(s.root, SESSIONS_DIR, read.meta.agent, `${read.meta.id}.jsonl`), body);
       manifest.sessions[key] = entry;
+      if (pruned.delete(key)) manifest.pruned = [...pruned];
       changed = true;
       if (!old) report.added.push(key);
       else if (old.hash !== hash) report.updated.push(key);
@@ -440,7 +481,7 @@ export interface Unindexed extends Source {
   daysLeft: number | null;
 }
 
-/** Project transcripts that are new or changed since the manifest, or cached by another reader version. */
+/** Project transcripts that are new or changed since the manifest, or cached by another reader version, without those of pruned sessions. */
 export function unindexed(s: SessionsSettings, env: Record<string, string | undefined>, now = Date.now()): Unindexed[] {
   const m = readManifest(s.root);
   const known = new Map(Object.values(m.sessions).map((e) => [e.source, e]));
@@ -450,7 +491,7 @@ export function unindexed(s: SessionsSettings, env: Record<string, string | unde
       const e = known.get(src.path);
       const ex = m.excluded[src.path];
       if (ex && ex.size === src.size && ex.mtimeMs === src.mtimeMs) return false;
-      return !e || e.size !== src.size || e.mtimeMs !== src.mtimeMs || e.reader !== READER_VERSION;
+      return e ? e.size !== src.size || e.mtimeMs !== src.mtimeMs || e.reader !== READER_VERSION : !isPruned(s, src, m);
     })
     .map((src) => ({ ...src, daysLeft: src.agent === 'claude' ? Math.round(keep - (now - src.mtimeMs) / DAY_MS) : null }));
 }
@@ -477,7 +518,8 @@ export function cacheBytes(root: string): number {
   return total;
 }
 
-/** Remove cached sessions that ended before `cutoff`; returns their keys. */
+/** Remove cached sessions that ended before `cutoff` and note their keys, so that no later index brings them back; returns the keys. */
+// @tg: implements:: [[openspec:tg-sessions#Pruned sessions stay out]]
 export function pruneSessions(root: string, cutoff: Date, dryRun: boolean): string[] {
   const release = dryRun ? () => undefined : lock(root);
   if (!release) return [];
@@ -490,6 +532,7 @@ export function pruneSessions(root: string, cutoff: Date, dryRun: boolean): stri
         rmSync(join(root, SESSIONS_DIR, e.agent, `${e.id}.jsonl`), { force: true });
         delete m.sessions[k];
       }
+      m.pruned = [...new Set([...(m.pruned ?? []), ...gone])].sort();
       writeAtomic(join(root, MANIFEST), `${JSON.stringify(m, null, 1)}\n`);
     }
     return gone;
