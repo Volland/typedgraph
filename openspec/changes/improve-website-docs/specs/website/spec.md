@@ -18,6 +18,13 @@ Every page address the website had before it moved to Astro SHALL still answer w
 - **WHEN** the built pages are checked
 - **THEN** no script, style sheet, font or image is loaded from another origin
 
+### Requirement: Page for missing addresses
+The website SHALL have a page of its own for addresses without a file, that fills the screen in the colors of the logo. It SHALL name the address, offer the documentation search, and link to the home page and the main parts of the website. It SHALL look and work the same at every address, and search engines SHALL NOT list it.
+
+#### Scenario: Missing address in a folder
+- **WHEN** a reader opens an address below `docs/` that has no file
+- **THEN** the page shows with its style and logo and names that address, and its links and search results lead to existing pages
+
 ### Requirement: Text pages written in Markdown
 Articles, guides, legal pages and documentation pages SHALL be written in Markdown with their page details in frontmatter, and SHALL take their header, navigation and footer from one shared layout.
 

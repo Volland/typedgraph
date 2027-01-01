@@ -11,6 +11,7 @@ The whole documentation is one page, `docs.html`, with 29 sections and no search
 - **Links updated:** the site, the READMEs, the articles, the demo vault and the CLI templates link to the new pages.
 - **Search:** a field at the top of the sidebar finds sections while you type. It works with the keyboard and asks no outside service.
 - **"On this page" on phones:** a small floating button opens the list of sections on the current page.
+- **Missing addresses:** a wrong or old address shows a page of the website with the search and links to its main parts, in place of GitHub's own error page.
 
 ## Capabilities
 
@@ -29,4 +30,4 @@ None. `tgs-spec` and `ontology-gallery` keep publishing at the same addresses.
 - `.github/workflows/pages.yml` and the tests (`site/test/`, run by `npm test`).
 - lat.md sections this touches: [[publishing#Website]], [[publishing#Roles guides]], [[publishing#Practical guides]], [[publishing#Query cheat sheet]], [[publishing#Ontology gallery]], [[rdf#Typed Graph Schema]].
 - What binds the area: the privacy policy says the site loads nothing from third parties, sets no cookies and stores only the theme choice ([[publishing#Website]]). Search has to respect that.
-- Requirements added: [[openspec:website#Addresses stay]], [[openspec:website#One build for the website]], [[openspec:website#Text pages written in Markdown]], [[openspec:website#Documentation split into pages]], [[openspec:website#Documentation navigation]], [[openspec:website#Old documentation links forward]], [[openspec:website#Links reach their target]], [[openspec:website#Documentation search]], [[openspec:website#Page contents on phones]].
+- Requirements added: [[openspec:website#Addresses stay]], [[openspec:website#One build for the website]], [[openspec:website#Page for missing addresses]], [[openspec:website#Text pages written in Markdown]], [[openspec:website#Documentation split into pages]], [[openspec:website#Documentation navigation]], [[openspec:website#Old documentation links forward]], [[openspec:website#Links reach their target]], [[openspec:website#Documentation search]], [[openspec:website#Page contents on phones]].
