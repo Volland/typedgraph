@@ -53,10 +53,10 @@ export function mergeBase(root: string, ref: string): string {
   }
 }
 
-/** A file's text at a commit, or null when it did not exist there. */
+/** A file's text at a commit, or null when it did not exist there. `path` is relative to `root`, which may be a subfolder of the repository. */
 export function showFile(root: string, commit: string, path: string): string | null {
   try {
-    return git(root, ['show', `${commit}:${path}`]);
+    return git(root, ['show', `${commit}:./${path}`]);
   } catch {
     return null;
   }
@@ -121,10 +121,11 @@ export function parseDiff(text: string): FileChange[] {
 
 /**
  * Changes from `base` to the working tree, untracked files included as added, or, with `staged`, from HEAD to the
- * index.
+ * index. Paths are relative to `root`; when it is a subfolder of the repository, changes outside it are left out.
  */
+// @tg: implements:: [[openspec:tg-impact#Changed symbols from a diff]]
 export function diffChanges(root: string, opts: { base: string } | { staged: true }): FileChange[] {
-  const common = ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--unified=0', '-M'];
+  const common = ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--unified=0', '-M', '--relative'];
   if ('staged' in opts) return parseDiff(git(root, [...common, '--cached', 'HEAD']));
   const changes = parseDiff(git(root, [...common, opts.base, '--']));
   const untracked = git(root, ['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean);
@@ -133,6 +134,15 @@ export function diffChanges(root: string, opts: { base: string } | { staged: tru
     changes.push({ path, oldPath: path, status: 'added', newRanges: [[1, Number.MAX_SAFE_INTEGER]], oldRanges: [] });
   }
   return changes.sort((x, y) => (x.path < y.path ? -1 : x.path > y.path ? 1 : 0));
+}
+
+/** Changed lines (added plus deleted) per tracked file under `root` since HEAD, with paths relative to `root`. */
+// @tg: implements:: [[openspec:tg-agent-integration#Agent hooks]]
+export function changedLineCounts(root: string): { path: string; lines: number }[] {
+  return git(root, ['-c', 'core.quotePath=false', 'diff', '--numstat', '--relative', 'HEAD']).split('\n').flatMap((line) => {
+    const [added, deleted, path] = line.split('\t');
+    return path ? [{ path, lines: (parseInt(added!, 10) || 0) + (parseInt(deleted!, 10) || 0) }] : [];
+  });
 }
 
 /** What changed since a ref: the merge base it is compared with, and the changed files. */
