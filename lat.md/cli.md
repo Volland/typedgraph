@@ -866,6 +866,8 @@ The review calls `computeImpact`, `computeDrift` and the trace engine on one gra
 
 Doc edges are the parse difference of the base and the working text of each changed markdown file, `edgeDifference` in `packages/cli/src/write.mts`, the same one `tg record` and `tg link` use, so a hand-written edge is judged like a tool-written one.
 
+Edges [[cli#Change drift#Shallow history degrades per edge]] skips are counted above the verdict in text and below it in Markdown, so "Nothing blocks" from a shallow clone never reads as a full check.
+
 - motivated_by:: [[cli#Agent writes#Validate the edited project]] {weight: primary, since: "0.39", note: "one edge differ for writes and review"}
 
 <option id="shell-out" outcome="rejected">
