@@ -47,6 +47,10 @@ Saying what was lost.
 
 Export prints a count per kind of dropped or flattened construct with examples and states that a round trip is not guaranteed.
 
+### AsciiDoc notes left out
+
+`tg export` in the lat.md and OKF formats names an `.adoc` note in the report, does not count it as exported, and writes a link to it as text.
+
 ## Safe export target
 
 Never clobbering files.
