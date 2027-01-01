@@ -93,6 +93,10 @@ The server lists its ten tools, `tg_ontology` and `tg_trace` among them, and `tg
 
 Every tool that takes free text, a target, a type or a capability reads `--nope` as that text, so no tool answers with an unknown option.
 
+### Input from a file
+
+`tg mcp` exits 0 when its input ends without the stream being closed, as a file or `/dev/null` does, instead of leaving an unsettled promise.
+
 ## Bundled skills
 
 Skills shipped with the package.
