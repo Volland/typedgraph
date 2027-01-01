@@ -997,7 +997,7 @@ In the plugin, [[packages/plugin/src/vault-index.ts#VaultIndex]] feeds every not
 
 `tg export <out> --format okf` writes an Open Knowledge Format bundle instead, keeping typed edges as prose, and `tg okf check [<dir>]` validates any folder against OKF conformance; both are described in [[okf]].
 
-`tg import <path> [--mount] [--into name]` copies a `lat.md/` folder (or the one inside a project directory) into the current vault or project, or symlinks it with `--mount`. The default destination is the docs folder in use, else `lat.md/`, so a project on `tg.md/` never gets a `lat.md/` that hides its own docs. It refuses a non-empty destination and never modifies the source. The source must be a docs folder by the rules of root discovery (`isDocsFolder` in `packages/cli/src/root.mts`), since any other folder, such as a project without docs, would be copied with its `.git/`, `.env` and `node_modules/`.
+`tg import <path> [--mount] [--into name]` copies a `lat.md/` folder (or the one inside a project directory) into the current vault or project, or symlinks it with `--mount`. The default destination is the docs folder in use, else `lat.md/`, so a project on `tg.md/` never gets a `lat.md/` that hides its own docs. After an import outside that folder the output says that `tg check` does not read it, instead of suggesting the check. It refuses a non-empty destination and never modifies the source. The source must be a docs folder by the rules of root discovery (`isDocsFolder` in `packages/cli/src/root.mts`), since any other folder, such as a project without docs, would be copied with its `.git/`, `.env` and `node_modules/`.
 
 ## Inverse edges
 
