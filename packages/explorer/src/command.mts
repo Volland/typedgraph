@@ -7,6 +7,7 @@ import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { NoLatDir, Project } from '../../cli/src/project.mjs';
 import { findRoot, hasProject } from '../../cli/src/root.mjs';
 import { buildSite, isBuild, mayWrite, writeSite } from './build.mjs';
+import { CONFIG_PATH, ConfigError, readConfig } from './config.mjs';
 import { LiveProject } from './live.mjs';
 import { Model } from './model.mjs';
 import { explorerServer, folderServer, type Assets } from './server.mjs';
@@ -29,7 +30,8 @@ Commands:
 
 Options:
   --dir <path>      the project's folder (default: this folder or the nearest one above it)
-  --out <path>      build, preview: the site's folder (default: ${DEFAULT_OUT} in the project)
+  --out <path>      build, preview: the site's folder (default: "out" in ${CONFIG_PATH},
+                    else ${DEFAULT_OUT} in the project)
   --host [address]  dev, preview: listen on the network: on every address, or on this one
   --port <port>     dev, preview: use exactly this port (default: ${DEFAULT_PORT}, or the next free one)
   --version         print the version
@@ -164,13 +166,17 @@ function reading<T>(read: () => T): T {
   try {
     return read();
   } catch (e) {
-    if (e instanceof NoLatDir) throw new Failure(e.message);
+    if (e instanceof NoLatDir || e instanceof ConfigError) throw new Failure(e.message);
     throw e;
   }
 }
 
-/** The site's folder: `--out` from where the command runs, as in any shell, or the default one in the project. */
-const outOf = (options: Options, io: Io): string => (options.out === null ? join(rootOf(options, io), DEFAULT_OUT) : resolve(io.cwd, options.out));
+/** The site's folder: `--out` from where the command runs, as in any shell, else the configured or the default one in the project. */
+function outOf(options: Options, io: Io): string {
+  if (options.out !== null) return resolve(io.cwd, options.out);
+  const root = rootOf(options, io);
+  return resolve(root, reading(() => readConfig(root)).out ?? DEFAULT_OUT);
+}
 const shown = (path: string, io: Io): string => {
   const r = relative(io.cwd, path);
   return !r || r.startsWith('..') || isAbsolute(r) ? path : r;
@@ -199,13 +205,13 @@ async function build(options: Options, io: Io): Promise<Outcome> {
     }
   };
   // Asked before the work, which takes a while in a large project.
-  if (!writing(() => mayWrite(out))) throw new Failure(`${shown(out, io)} holds other files. Choose a new or empty folder with --out.`);
+  if (!writing(() => mayWrite(out))) throw new Failure(`${shown(out, io)} holds other files. Choose a new or empty folder with --out or in ${CONFIG_PATH}.`);
   const site = reading(() => buildSite(new Model(new Project(root)), io.assets, io.version));
   writing(() => {
     writeSite(out, site.files);
     // A project's `.tg/.gitignore` may be older than this folder, and is the project's own: the folder ignores itself instead.
     const ignore = join(root, '.tg/dist/.gitignore');
-    if (options.out === null && !existsSync(ignore)) writeFileSync(ignore, '*\n');
+    if (out === join(root, DEFAULT_OUT) && !existsSync(ignore)) writeFileSync(ignore, '*\n');
   });
   const size = [...site.files.values()].reduce((n, t) => n + Buffer.byteLength(t), 0);
   const again = [...(options.dir === null ? [] : ['--dir', options.dir]), ...(options.out === null ? [] : ['--out', options.out])].map((a) => ` ${quoted(a)}`).join('');

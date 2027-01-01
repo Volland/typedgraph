@@ -47,7 +47,7 @@ npx @typedgraph/explorer build
 npx @typedgraph/explorer preview
 ```
 
-The site is written to `.tg/dist/explorer`, which git ignores, or to the folder given with `--out`. Any host that serves files can hold it, in any folder, so it needs no setting for `https://<user>.github.io/<repository>/`. An earlier build is replaced; a folder with other files is left alone.
+The site is written to `.tg/dist/explorer`, which git ignores, or to the folder given with `--out` or in the [config file](#config-file). Any host that serves files can hold it, in any folder, so it needs no setting for `https://<user>.github.io/<repository>/`. An earlier build is replaced; a folder with other files is left alone.
 
 The site holds the full text of the docs, specs and source files that `tg` scans. **Everyone who can open it can read them**, also when the repository is private.
 
@@ -84,7 +84,21 @@ jobs:
 | `--host [address]` | `dev`, `preview`: listen on the network: on every address, or on the given one |
 | `--port <port>` | `dev`, `preview`: use exactly this port. The default is 4830, or the next free one |
 | `--dir <path>` | The project's folder. The default is this folder or the nearest one above it |
-| `--out <path>` | `build`, `preview`: the site's folder. The default is `.tg/dist/explorer` in the project |
+| `--out <path>` | `build`, `preview`: the site's folder. The default is `out` in the config file, else `.tg/dist/explorer` in the project |
+
+### Config file
+
+`.tg/explorer.json` holds options for everyone who works on the project. Commit it with the project.
+
+```json
+{
+  "out": "public/requirements"
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `out` | The folder `build` writes the site to and `preview` serves, inside the project and relative to its folder. `--out` overrides it. Add the folder to `.gitignore` if you don't want to commit the site |
 
 ## Safety
 

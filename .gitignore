@@ -22,9 +22,10 @@ site/assets/ontology-map.js
 # Bundled search evaluation
 eval/search/.out/
 
-# tg derived files: vectors, hook cache, sessions. The config is shared.
+# tg derived files: vectors, hook cache, sessions. The configs are shared.
 /.tg/*
 !/.tg/config.json
+!/.tg/explorer.json
 
 # Output of npm run cli-color-preview
 .color-preview/

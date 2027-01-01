@@ -131,6 +131,46 @@ describe('a static build', () => {
     expect(existsSync(join(root, 'public/.gitignore'))).toBe(false);
   });
 
+  // @tg: verifies:: [[openspec:explorer-static-site#Config file#Folder configured]]
+  // @lat: [[tests/tg-explorer#Static build#Folder configured]]
+  it('takes the folder from the config file, and from --out before that', async () => {
+    const root = makeProject({ '.tg/explorer.json': '{ "$schema": "x", "out": "public/site" }' });
+    // The path is the project's, wherever the command runs.
+    const built = await explore(join(root, 'src'), 'build');
+    expect(built).toMatchObject({ exit: 0, err: '' });
+    expect(existsSync(join(root, 'public/site', MARKER))).toBe(true);
+    expect(existsSync(join(root, '.tg/dist'))).toBe(false);
+    expect((await explore(root, 'preview')).out).toContain('Previewing public/site\n');
+    expect(await explore(root, 'build', '--out', 'other')).toMatchObject({ exit: 0 });
+    expect(existsSync(join(root, 'other', MARKER))).toBe(true);
+    for (const text of ['{}', '{ "out": "./.tg/dist/explorer/" }']) {
+      write(root, '.tg/explorer.json', text);
+      rmSync(join(root, '.tg/dist'), { recursive: true, force: true });
+      await explore(root, 'build');
+      expect(existsSync(join(root, '.tg/dist/explorer', MARKER))).toBe(true);
+      expect(existsSync(join(root, '.tg/dist/.gitignore'))).toBe(true);
+    }
+  });
+
+  // @tg: verifies:: [[openspec:explorer-static-site#Config file#Broken config file]]
+  // @lat: [[tests/tg-explorer#Static build#Broken config file]]
+  it('names what is wrong in the config file and writes nothing', async () => {
+    const root = makeProject();
+    for (const [text, problem] of [['{', 'not valid JSON'], ['[]', 'JSON object'], ['{"outDir":"x"}', '"outDir"'], ['{"toString":1}', '"toString"'], ['{"out":1}', '"out" must be'], ['{"out":" "}', '"out" must be'], ['{"out":"."}', 'inside the project'], ['{"out":"../x"}', 'inside the project'], ['{"out":"a/../../x"}', 'inside the project'], [JSON.stringify({ out: join(root, 'x') }), 'inside the project']] as const) {
+      write(root, '.tg/explorer.json', text);
+      const before = contents(root);
+      for (const command of ['build', 'preview']) {
+        const r = await explore(root, command);
+        expect(r).toMatchObject({ exit: 2, out: '' });
+        expect(r.err).toContain('.tg/explorer.json: ');
+        expect(r.err).toContain(problem);
+      }
+      expect(contents(root)).toEqual(before);
+    }
+    // dev takes nothing from the file so far.
+    expect(await explore(root, 'dev')).toHaveProperty('server');
+  });
+
   // @tg: verifies:: [[openspec:explorer-static-site#Output folder kept safe#Folder with other files]]
   // @lat: [[tests/tg-explorer#Static build#Folder with other files]]
   it('leaves a folder with other files alone', async () => {

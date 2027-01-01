@@ -100,6 +100,14 @@ What depends on more than an id is computed in the browser by the functions the 
 
 The marker also keeps a build that lies in the project out of the explorer and of the next build. `tg` and `lat` do scan it, so its data files write `@` as `\u0040` and hold nothing that reads as an annotation. The default folder is `.tg/dist/explorer`, beside the other files `tg` derives. `build` adds a `.gitignore` to `.tg/dist/` when there is none, as a project's committed `.tg/.gitignore` may not list it.
 
+## A config file of its own
+
+`.tg/explorer.json` holds the explorer's options for a project. So far that is `out`, the folder of the static site; each key is named like the command line option that overrides it.
+
+- motivated_by:: [[explorer#Separate npm package]] {weight: primary, note: "a package of its own keeps its options apart from those of tg"}
+
+`readConfig` in `packages/explorer/src/config.mts` checks the file. It is not part of [[architecture#Shared project config]], which the editors read and whose schema refuses unknown keys. An unknown key stops the command, as a typo would otherwise build into another folder unnoticed. `out` must lie inside the project, because the file comes with a cloned repository, and is then checked as in [[explorer#Only an own folder is replaced]]. `dev` uses no key yet and does not read it.
+
 ## Words come from outside
 
 Words of the project's own language, such as "annotation", are linked wherever they occur, from a list the server is given. Which words belong on it is decided elsewhere; without a list nothing is linked.

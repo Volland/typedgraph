@@ -151,6 +151,14 @@ For every requirement, version, section, file, line and search asked for, the bu
 
 A build in the default folder shows up in no `git status`, changes no ignore file of the project, and keeps an ignore file that is already there.
 
+### Folder configured
+
+`out` in `.tg/explorer.json` is the folder of `build` and `preview` from anywhere in the project, and `--out` wins over it.
+
+### Broken config file
+
+Broken JSON, an unknown key or a folder outside the project is named with the file, exits 2 and writes nothing.
+
 ### Folder with other files
 
 A folder with files that are not a build stays as it is, and the command exits 2.

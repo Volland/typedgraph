@@ -36,6 +36,12 @@ Each page carries the way to the site's top folder (`../`), and the app builds i
 
 The default is `.tg/dist/explorer`, beside the other files `tg` derives, where it cannot meet a project's own build output. `.tg/dist/` gets a `.gitignore` of its own, because the `.tg/.gitignore` of an existing project does not list the folder. Adding a line there was rejected: that file is committed, so each build could leave a change behind.
 
+### A config file of its own
+
+The project's options are in `.tg/explorer.json`, each named like the command line option that overrides it. A key in `.tg/config.json` was rejected: that file is shared by `tg` and the editors and its schema refuses unknown keys, while the explorer is a package of its own.
+
+An unknown key is an error, as an unknown option is. Otherwise a typo would silently build into another folder. The folder must lie inside the project, because the file comes with a cloned repository.
+
 ## Risks / Trade-offs
 
 - The site publishes the source of the project, also when the repository is private. The command says so after every build, and the README says so before it.

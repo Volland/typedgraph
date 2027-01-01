@@ -11,6 +11,8 @@
 - [x] 2.3 Build links from the site's own folder; browser test for Works in any folder
 - [x] 2.4 Refuse foreign folders, replace earlier builds and leave them out of the explorer; tests for Output folder kept safe
 
+- [x] 2.5 Read `out` from `.tg/explorer.json`; tests for Config file
+
 ## 3. Preview
 
 - [x] 3.1 Serve the folder like a static host; tests for Preview command
