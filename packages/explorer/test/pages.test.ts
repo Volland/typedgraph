@@ -543,6 +543,76 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await side.locator('.lines').waitFor();
   });
 
+  const widthOf = async (page: Page, pane: string): Promise<number> => Math.round((await page.locator(pane).boundingBox())!.width);
+  const dragBy = async (page: Page, grip: string, by: number): Promise<void> => {
+    const box = (await page.getByRole('separator', { name: grip }).boundingBox())!;
+    await page.mouse.move(box.x + 4, 400);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 4 + by / 2, 400);
+    await page.mouse.move(box.x + 4 + by, 400);
+    await page.mouse.up();
+  };
+
+  // @tg: verifies:: [[openspec:explorer#Resizable side panes#Drag]]
+  // @lat: [[tests/tg-explorer#Pages#Dragged width]]
+  it('resizes both side panes by dragging, and keeps room for the middle', async () => {
+    const page = await openPage(base + CHECK);
+    await heading(page, 'Check token');
+    const [list, side] = [await widthOf(page, '.list'), await widthOf(page, 'aside')];
+    await dragBy(page, 'Width of the list', 60);
+    expect(await widthOf(page, '.list')).toBe(list + 60);
+    expect(await widthOf(page, 'aside')).toBe(side);
+    await dragBy(page, 'Width of the details', -80);
+    expect(await widthOf(page, 'aside')).toBe(side + 80);
+    await dragBy(page, 'Width of the details', -900);
+    expect(await widthOf(page, 'main')).toBe(360);
+    await dragBy(page, 'Width of the list', -900);
+    expect(await widthOf(page, '.list')).toBe(200);
+    await page.setViewportSize({ width: 1130, height: 900 });
+    expect(await widthOf(page, 'main')).toBe(360);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Resizable side panes#Reset]]
+  // @tg: verifies:: [[openspec:explorer#Resizable side panes#Kept widths]]
+  // @lat: [[tests/tg-explorer#Pages#Width kept and reset]]
+  it('keeps the widths for other pages and visits, until a double click', async () => {
+    const page = await openPage(base + CHECK);
+    await heading(page, 'Check token');
+    const [list, side] = [await widthOf(page, '.list'), await widthOf(page, 'aside')];
+    await dragBy(page, 'Width of the list', 40);
+    await dragBy(page, 'Width of the details', -50);
+    await page.getByRole('link', { name: 'Design docs' }).click();
+    await page.getByRole('navigation', { name: 'Design docs' }).waitFor();
+    expect(await widthOf(page, '.list')).toBe(list + 40);
+    await page.goto(base + CHECK);
+    await heading(page, 'Check token');
+    expect(await widthOf(page, '.list')).toBe(list + 40);
+    expect(await widthOf(page, 'aside')).toBe(side + 50);
+    await page.getByRole('separator', { name: 'Width of the list' }).dblclick();
+    expect(await widthOf(page, '.list')).toBe(list);
+    expect(await widthOf(page, 'aside')).toBe(side + 50);
+    await page.getByRole('separator', { name: 'Width of the details' }).dblclick();
+    await page.reload();
+    await heading(page, 'Check token');
+    expect([await widthOf(page, '.list'), await widthOf(page, 'aside')]).toEqual([list, side]);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Resizable side panes#Keyboard]]
+  // @lat: [[tests/tg-explorer#Pages#Width by keyboard]]
+  it('resizes a side pane with the arrow keys', async () => {
+    const page = await openPage(base + CHECK);
+    await heading(page, 'Check token');
+    const side = await widthOf(page, 'aside');
+    const grip = page.getByRole('separator', { name: 'Width of the details' });
+    await grip.focus();
+    await page.keyboard.press('ArrowLeft');
+    expect(await widthOf(page, 'aside')).toBe(side + 16);
+    await expect.poll(() => grip.getAttribute('aria-valuenow')).toBe(String(side + 16));
+    await page.keyboard.press('Enter');
+    expect(await widthOf(page, 'aside')).toBe(side);
+  });
+
   // @tg: verifies:: [[openspec:explorer-static-site#Works in any folder#Below the repository's name]]
   // @tg: verifies:: [[openspec:explorer-static-site#Same pages as dev#Search in a build]]
   // @lat: [[tests/tg-explorer#Pages#Below a path]]

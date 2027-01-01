@@ -295,6 +295,25 @@ Every requirement, scenario, section and source location shown SHALL have its ow
 - **WHEN** an address names a requirement that no longer exists
 - **THEN** the page says so and suggests the closest id
 
+### Requirement: Resizable side panes
+Where the panes stand side by side, the list and the right pane SHALL each have a drag handle on their edge that changes their width, and a double click on it SHALL bring back the default width. The widths SHALL be kept in the browser. Neither pane SHALL push the middle one below 360 pixels.
+
+#### Scenario: Drag
+- **WHEN** the reader drags the handle of the list or the right pane
+- **THEN** that pane follows the pointer, the other one keeps its width, and the middle one takes the rest
+
+#### Scenario: Reset
+- **WHEN** the reader double-clicks a handle
+- **THEN** its pane has its default width again
+
+#### Scenario: Kept widths
+- **WHEN** the reader opens another page or loads the page again after a drag
+- **THEN** the panes have the widths the reader chose
+
+#### Scenario: Keyboard
+- **WHEN** a handle has the focus and the reader presses an arrow key
+- **THEN** it moves that way, and Enter brings back the default width
+
 ### Requirement: Small screens and assistive use
 The pages SHALL work from a width of 360 pixels, with the keyboard alone, and in light and dark color schemes. A scrollbar SHALL show the background of its area behind its thumb. On a phone, the links to the other pages SHALL stay in sight, and the search SHALL be a button that opens the field over the header.
 

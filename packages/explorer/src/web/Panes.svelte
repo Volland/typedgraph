@@ -6,7 +6,9 @@
 
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
+  import Grip from './Grip.svelte';
   import { here, takeScroll, withParams } from './router.svelte.js';
+  import { LEAST, widths } from './widths.svelte.js';
 
   interface Props {
     title: string;
@@ -29,6 +31,12 @@
   let sidePane = $state<HTMLElement>();
   const page = $derived(`${key} ${here().params.get('id')} ${here().params.get('at')}`);
   const beside = $derived(`${key} ${here().params.get('src')} ${here().params.get('word')}`);
+  const px = (n: number | undefined): string | undefined => (n === undefined ? undefined : `${n}px`);
+  let whole = $state(0);
+  let listWidth = $state(0);
+  let sideWidth = $state(0);
+  /** What a side pane can take, with this much used by the other one. */
+  const room = (other: number, least: number): number => Math.max(least, whole - other - LEAST.middle);
   const narrowOpen = $derived(open && !wide);
 
   $effect(() => {
@@ -52,16 +60,18 @@
   });
 </script>
 
-<div class={['panes', { 'no-list': !list, 'no-side': !side, open: narrowOpen, drawer, 'docs-side': below }]}>
-  {#if list}<nav class="list" aria-label={listLabel}>{@render list()}</nav>{/if}
+<div class={['panes', { 'no-list': !list, 'no-side': !side, open: narrowOpen, drawer, 'docs-side': below }]} style:--list-width={px(widths.list)} style:--side-width={px(widths.side)} bind:offsetWidth={whole}>
+  {#if list}<nav class="list" aria-label={listLabel} bind:offsetWidth={listWidth}>{@render list()}</nav>{/if}
   <main bind:this={mainPane} tabindex="-1">
     {@render main?.()}
     {#if below && !wide && !open && side}<div class="below">{@render side()}</div>{/if}
   </main>
   {#if side}
-    <aside bind:this={sidePane} tabindex="-1" aria-label="Details">
+    <aside bind:this={sidePane} bind:offsetWidth={sideWidth} tabindex="-1" aria-label="Details">
       {#if narrowOpen}<p class="pad back"><a href={withParams({ src: null, word: null })}>Back to {title}</a></p>{/if}
       {#if wide || open}{@render side()}{/if}
     </aside>
   {/if}
+  {#if list}<Grip of="list" label="Width of the list" width={listWidth} max={room(side && wide ? sideWidth : 0, LEAST.list)} />{/if}
+  {#if side && wide}<Grip of="side" label="Width of the details" width={sideWidth} max={room(list ? listWidth : 0, LEAST.side)} />{/if}
 </div>

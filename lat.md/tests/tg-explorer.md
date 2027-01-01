@@ -375,6 +375,18 @@ At 360 pixels the header is one row, whose magnifier opens a field over it until
 
 A section's requirements and code are listed before the sections that link to it, and its code opens beside it.
 
+### Dragged width
+
+Dragging the edge of the list or the details resizes that pane alone, down to its least width, and the middle never gets below 360 pixels.
+
+### Width kept and reset
+
+Chosen widths hold on other pages and after a reload, and a double click on the edge brings back that pane's default.
+
+### Width by keyboard
+
+With the focus on an edge, the arrow keys move it and Enter brings the default back.
+
 ### Below a path
 
 A static build in a folder of a host opens there, and its links, search, a copied address and an unknown id work without a request that fails.

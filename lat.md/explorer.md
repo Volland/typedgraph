@@ -133,6 +133,12 @@ The script is 140 KB, 51 KB compressed; with Preact, which the first version use
 
 Pages rendered by the server without script, as `tg trace --html` does, cannot keep the panes in place. The licenses of the bundled libraries are in `dist/THIRD-PARTY-LICENSES.txt`.
 
+## Pane widths in the browser
+
+The reader sets the widths of the list and the right pane by dragging, and the browser's storage keeps them, not the address or `.tg/explorer.json`.
+
+A width suits a screen and a person: in the address it would reach whoever opens a shared link, and in the config everyone in the project. The grid in `packages/explorer/src/web/app.css` holds the least widths, so a smaller window narrows the panes without changing what is stored.
+
 ## Colors by highlight.js
 
 Source is colored on the server by highlight.js, bundled with only the languages needed. Markdown files get a small separate highlighter, because their links have to work.

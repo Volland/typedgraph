@@ -26,6 +26,7 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 - [x] 4.3 Design doc pages and safe Markdown; tests for Design doc pages and Safe pages
 - [x] 4.4 Colored code, Markdown view and linked words; tests for all three
 - [x] 4.5 Phone layout, keyboard use and dark colors; browser tests at 390 pixels and screenshots of both schemes
+- [x] 4.6 Drag handles for the list and the right pane, with widths kept in the browser and a double click for the default
 
 ## 5. Docs and checks
 

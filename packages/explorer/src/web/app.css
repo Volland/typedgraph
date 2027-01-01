@@ -114,12 +114,20 @@ header nav a[aria-current] { background: var(--soft); color: var(--deep); font-w
 .hits .hit { font-weight: 600; overflow-wrap: anywhere; }
 .hits a > .muted { grid-column: 2; font-size: 13px; overflow-wrap: anywhere; }
 
-.panes { flex: 1; min-height: 0; display: grid; grid-template-columns: 264px minmax(0, 1fr) clamp(400px, 31%, 490px); position: relative; }
-.panes.no-side { grid-template-columns: 264px minmax(0, 1fr); }
-.panes.no-list { grid-template-columns: minmax(0, 1fr) clamp(400px, 31%, 490px); }
+/* The side panes get the width the reader chose as far as the middle keeps its own; `widths.svelte.ts` has the same least widths. */
+.panes { --list-column: minmax(200px, var(--list-width, 264px)); --side-column: minmax(320px, var(--side-width, clamp(400px, 31%, 490px))); flex: 1; min-height: 0; display: grid; grid-template-columns: var(--list-column) minmax(360px, 1fr) var(--side-column); position: relative; }
+.panes.no-side { grid-template-columns: var(--list-column) minmax(360px, 1fr); }
+.panes.no-list { grid-template-columns: minmax(360px, 1fr) var(--side-column); }
 .panes.no-list.no-side { grid-template-columns: minmax(0, 1fr); }
 .panes > * { overflow-y: auto; min-width: 0; overscroll-behavior: contain; }
 .list { background: var(--list); border-right: 1px solid var(--border); padding: 16px 12px; }
+/* Over the line between two panes, and beside the scrollbar there. Being absolute, it takes no cell of the grid. */
+.panes > .grip { position: absolute; z-index: 3; top: 0; bottom: 0; width: 9px; overflow: visible; user-select: none; cursor: col-resize; touch-action: none; }
+.grip.of-list { grid-column: 1 / 2; right: -8px; }
+.grip.of-side { grid-column: -2 / -1; left: 0; }
+.grip::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--accent); opacity: 0; transition: opacity .15s; }
+.grip:hover::after, .grip.dragged::after, .grip:focus-visible::after { opacity: 1; }
+.grip:focus-visible { outline: none; }
 main { padding: 24px 32px 48px; }
 aside { background: var(--pane); border-left: 1px solid var(--border); padding-bottom: 24px; }
 .pad { padding: 16px 20px; }
@@ -412,7 +420,8 @@ tbody th { font-weight: 600; }
 
 /* Two panes: what the reader opens takes the place of the page, with a way back. */
 @media (max-width: 1119.9px) {
-  .panes, .panes.no-side { grid-template-columns: 260px minmax(0, 1fr); }
+  .panes { --list-column: minmax(200px, var(--list-width, 260px)); }
+  .panes, .panes.no-side { grid-template-columns: var(--list-column) minmax(360px, 1fr); }
   .panes.no-list, .panes.no-list.no-side { grid-template-columns: minmax(0, 1fr); }
   .panes:not(.open) > aside, .panes.open > main { display: none; }
   .below { margin: 32px -20px 0; border-top: 1px solid var(--border); }
@@ -439,7 +448,7 @@ tbody th { font-weight: 600; }
   .steps dt, .steps dd, .steps dd > *, .steps dd p { display: inline; }
   .steps dt { margin-right: .3em; }
   .panes, .panes.no-side { grid-template-columns: minmax(0, 1fr); }
-  .list { display: none; border: 0; }
+  .list, .grip { display: none; border: 0; }
   .panes.drawer > .list { display: block; }
   .panes.drawer > :not(.list) { display: none; }
   main { padding: 16px 16px 40px; }
