@@ -10,6 +10,7 @@ import {
   evidenceBlock,
   evidenceInsertion,
   isSessionTarget,
+  isSpecTarget,
   resolveAnchor,
   formatProps,
   insertLines,
@@ -36,6 +37,7 @@ import { z } from 'zod';
 import { checkOntology } from './commands/ontology.mjs';
 import { resolveTemplatesFolder } from './config.mjs';
 import { unifiedDiff } from './diff.mjs';
+import { resolveAnnotationTarget } from './intent.mjs';
 import { Project } from './project.mjs';
 import { anchorSessions, readManifest, readTurns } from './sessions-cache.mjs';
 
@@ -394,10 +396,16 @@ export function planLink(project: Project, o: LinkOptions): Plan {
   const found = section!;
   const before = project.text(found.filePath) ?? '';
 
-  // An identical edge in the section's own lines is a no-op.
+  // An identical edge in the section's own lines is a no-op, however its link spells the target. Unlike `canonical`
+  // this keeps the case of code symbols, where `Token` and `token` are two declarations.
+  const node = (target: string): string => {
+    const r = project.index().resolve(target);
+    if (r.kind === 'code') return `${r.file}#${r.symbol ?? ''}`;
+    return r.kind === 'section' || r.kind === 'element' || isSpecTarget(target) ? resolveAnnotationTarget(project, target) : target;
+  };
   const end = ownEnd(found);
   const own = before.split('\n').slice(found.startLine, end).join('\n');
-  const key = (e: { type: string; sign: number; target: string; subpath: string | null; props: Props }) => JSON.stringify([e.type, e.sign, e.target, e.subpath, e.props]);
+  const key = (e: { type: string; sign: number; target: string; subpath: string | null; props: Props }) => JSON.stringify([e.type, e.sign, node(written(e)), e.props]);
   if (parseEdges(own).edges.some((e) => key(e) === key(wanted))) {
     return { command: 'link', files: [], findings: [], noop: `${found.id} already has ${line.slice(2)}`, title: null, section: found.id };
   }
