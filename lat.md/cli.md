@@ -965,7 +965,7 @@ In the plugin, [[packages/plugin/src/vault-index.ts#VaultIndex]] feeds every not
 
 - motivated_by:: [[architecture#Shared project config]] {note: "one file tells the CLI and the editors how to parse notes"}
 
-`--[no-]frontmatter-edges` is an optional-bool option ([[cli#Typed options]]), `FRONTMATTER_EDGES_FLAG` in `packages/cli/src/config.mts`: given either way it wins, and not given `resolveFrontmatterEdges` there takes `parser.frontmatterEdges` from the config, else off. A broken value is a config error and reads as off.
+`--[no-]frontmatter-edges` is an optional-bool option ([[cli#Typed options]]), `FRONTMATTER_EDGES_FLAG` in `packages/cli/src/config.mts`: given either way it wins, and not given `resolveFrontmatterEdges` there takes `parser.frontmatterEdges` from the config, else off. A broken value is a config error and reads as off; `reportConfigError` there prints the config's errors on stderr for `tg sync`, which goes on with the defaults.
 
 The requirement is "Parser options from the project config" in the `tg-cli` spec. See [[tests/tg-validate#Frontmatter edges from the config]] and [[tests/inverse-edges#tg inverses options from the config]].
 

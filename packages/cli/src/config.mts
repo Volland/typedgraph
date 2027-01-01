@@ -66,6 +66,14 @@ export function readConfig(root: string): CheckedConfig {
   return parseConfig(text);
 }
 
+/** Tell the person what is wrong with the config of `root`; the command carries on, with the default for each broken key. */
+// @tg: implements:: [[openspec:tg-cli#Parser options from the project config]]
+// @tg: implements:: [[openspec:tg-cli#Sync options from the project config]]
+export function reportConfigError(root: string, err: (text: string) => void): void {
+  const { error } = readConfig(root);
+  if (error) err(`${error}; the default is used instead\n`);
+}
+
 /**
  * The schema folder a command reads, with a trailing slash: `--schema-folder`, else `schemaFolder` in the
  * project's `.tg/config.json`, else `Types/`. An unusable flag value is an error for the caller to report.

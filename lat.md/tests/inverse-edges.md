@@ -115,6 +115,10 @@ When every pair is skipped, a dry run lists the skips with 0 changes, exits 0 an
 
 Without their flags, placement, heading and both sources of truth come from `sync.inverseEdges`: the config's heading and deletion winner apply, `--deletion-winner keep` overrides the latter, and frontmatter placement from the config writes frontmatter links.
 
+## Config errors are reported
+
+With a broken value in `.tg/config.json`, or a file that is not JSON, `tg sync` says what is wrong on stderr and goes on with the defaults; output and exit code stay the same.
+
 ## Plugin writes inverse edges on command and on save
 
 The Obsidian plugin syncs with its settings (placement, heading and the two sources of truth; off, heading, declared and keep by default), limited to saved notes, once saves pause and never for its own writes.
