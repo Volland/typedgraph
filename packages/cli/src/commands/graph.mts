@@ -1,3 +1,4 @@
+import { relative, resolve, sep } from 'node:path';
 import { BuiltinEngine, buildLatGraph, CypherError, joinSchemaGraph, NodeRef, PathRef, RelRef, resultToJson, schemaGraph, type CodeMode, type Graph, type GraphSession, type GraphView, type QueryResult, type SchemaSet, type Value } from '@typedgraph/core';
 import { anchorSessions, mayRead, NOT_ENABLED, readManifest, sessionsSettings } from '../sessions-cache.mjs';
 import { parseYaml } from '@typedgraph/node-vault';
@@ -192,6 +193,8 @@ export const edges = command({
     const type = flags.get('type');
     const to = flags.get('to');
     const file = flags.get('file');
+    // A file or folder from the project root, also given as `./path` or absolute; `file#symbol` narrows to a declaration.
+    const under = typeof file === 'string' ? relative(ctx.root, resolve(ctx.root, file)).split(sep).join('/') : '';
     const rows = project.annotations().annotations.flatMap((a) =>
       a.edges.map((e) => ({
         type: e.type,
@@ -203,7 +206,7 @@ export const edges = command({
         kind: a.kind,
       })),
     );
-    const out = rows.filter((r) => (typeof type !== 'string' || r.type === type) && (typeof to !== 'string' || r.target.toLowerCase().includes(to.toLowerCase())) && (typeof file !== 'string' || r.source.startsWith(file)));
+    const out = rows.filter((r) => (typeof type !== 'string' || r.type === type) && (typeof to !== 'string' || r.target.toLowerCase().includes(to.toLowerCase())) && (!under || r.source === under || r.source.startsWith(`${under}/`) || r.source.startsWith(`${under}#`)));
     if (ctx.json) {
       ctx.out(`${toJson(out, ctx.jsonFormat)}\n`);
       return out.length ? EXIT_OK : EXIT_FINDINGS;
