@@ -103,7 +103,15 @@ Of a terminal session it copies the commands, also those that go on over several
 
 ## Same text as tg help
 
-The section of each command holds the arguments, options, exit codes and related commands that `tg help` prints for it, with their descriptions.
+The section of each command holds the arguments, options, exit codes and related commands that `tg help` prints for it, with their descriptions. Arguments are under *Options*, and exit codes have their names.
+
+## Order of the parts
+
+The section of `tg check` has its usage and summary first, then the hand-written text, *Options*, *See also* and *Exit codes*, which is folded and names each code.
+
+## From the usage to an option
+
+Every argument and option in a usage line links to a table row that exists. A click on one highlights its row, moves the focus there and ends the highlight of the row before.
 
 ## Every command documented
 

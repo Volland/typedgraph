@@ -11,8 +11,6 @@ description: "Connect coding agents through MCP, hooks and roles, and search the
 tg mcp
 ```
 
-**Details**
-
 [Agents and hooks](../agents.html#cli-agents) lists the tools it serves.
 
 ## tg hook {#tg-hook}
@@ -20,8 +18,6 @@ tg mcp
 ```tg-help
 tg hook
 ```
-
-**Details**
 
 `tg init` sets these up; see [Agents and hooks](../agents.html#cli-agents).
 
@@ -97,8 +93,6 @@ tg hook cursor stop
 tg role
 ```
 
-**Details**
-
 [Roles](../roles.html#roles) explains how to declare one.
 
 ### tg role list {#tg-role-list}
@@ -130,8 +124,6 @@ tg role agent
 ```tg-help
 tg sessions
 ```
-
-**Details**
 
 Reading sessions is off until you run `tg sessions enable` in a project.
 

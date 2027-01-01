@@ -237,3 +237,23 @@ if (contents) {
     button.focus({ preventScroll: true }); // an unpinned button is back above the title
   });
 }
+
+/** An option or argument in a usage line leads to its row in the tables below, which lights up for a moment. */
+// @tg: implements:: [[openspec:website#Command help from the command line]] {confidence: partial, note: "the click; site/src/cli-help.ts makes the help"}
+let lit: { row: HTMLElement; timer: number } | undefined;
+for (const link of document.querySelectorAll<HTMLAnchorElement>('.command-help pre a')) {
+  link.addEventListener('click', (event) => {
+    const row = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    if (!row || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    row.scrollIntoView?.({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    row.tabIndex = -1;
+    row.focus({ preventScroll: true }); // Tab goes on from there, as after any link within a page
+    if (lit) {
+      clearTimeout(lit.timer);
+      lit.row.classList.remove('hit');
+    }
+    row.classList.add('hit');
+    lit = { row, timer: window.setTimeout(() => row.classList.remove('hit'), 1500) };
+  });
+}

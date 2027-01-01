@@ -6,7 +6,7 @@ import { parse } from 'yaml';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { commands, printHelp } from '../../packages/cli/src/cli.mjs';
 import { commandPaths } from '../../packages/cli/src/commands/help-topics/commands.mjs';
-import { helpMarkdown } from '../src/cli-help';
+import { helpHtml } from '../src/cli-help';
 import { type Hit, search, type Section } from '../src/docs-search';
 import formerAnchors from '../src/former-docs-anchors.json';
 import formerPages from './former-pages.json';
@@ -407,6 +407,7 @@ describe('code blocks', () => {
 });
 
 describe('command help', () => {
+  const EXIT_NAMES = ['EXIT_OK', 'EXIT_FINDINGS', 'EXIT_ERROR'];
   const shownCommands = () =>
     pages.filter((page) => /^docs\/cli[./]/.test(page)).flatMap((page) => {
       const source = readFileSync(join(REPO, page.replace(/^docs\/(.+)html$/, 'docs/user-guide/$1md')), 'utf8');
@@ -429,18 +430,57 @@ describe('command help', () => {
       const printed: string[] = [];
       expect(printHelp(line.split(' ').slice(1), { out: (s) => void printed.push(s), err: (s) => void printed.push(s) })).toBe(0);
       const help = printed.join('');
-      for (const part of ['Arguments', 'Options', 'Exit codes', 'See also']) {
-        const rows = new RegExp(`^${part}:\\n((?: .*\\n)+)`, 'm').exec(help)?.[1];
-        expect([line, part, text.includes(part)]).toEqual([line, part, rows !== undefined]);
-        if (rows) expect(text.replace(/\s/g, '')).toContain(rows.replace(/\s/g, ''));
+      const rowsOf = (part: string) => new RegExp(`^${part}:\\n((?: .*\\n)+)`, 'm').exec(help)?.[1];
+      const expected = {
+        Options: [rowsOf('Arguments'), rowsOf('Options')].filter((rows) => rows !== undefined),
+        'See also': [rowsOf('See also')].filter((rows) => rows !== undefined),
+        'Exit codes': [rowsOf('Exit codes')?.replace(/^ +(\d)/gm, (code) => `${code}(${EXIT_NAMES[Number(code)]})`)].filter((rows) => rows !== undefined),
+      };
+      for (const [part, rows] of Object.entries(expected)) {
+        expect([line, part, text.includes(part)]).toEqual([line, part, rows.length > 0]);
+        for (const own of rows) expect(text.replace(/\s/g, '')).toContain(own.replace(/\s/g, ''));
       }
     }
+  });
+
+  // @tg: verifies:: [[openspec:website#Command help from the command line#Order of the parts]]
+  // @lat: [[tests/website#Order of the parts]]
+  it('starts with the usage and ends with the folded exit codes', () => {
+    const { document } = openPage('docs/cli/check.html');
+    const section: Element[] = [];
+    for (let at = document.getElementById('tg-check')!.nextElementSibling; at && at.tagName !== 'H2'; at = at.nextElementSibling) section.push(at);
+    const [intro, details, tables, ...rest] = section;
+    expect(rest).toEqual([]);
+    expect([...intro!.children].map((part) => part.tagName)).toEqual(['PRE', 'P']);
+    expect(details!.textContent).toContain('require-code-mention');
+    expect([...tables!.querySelectorAll('strong')].map((title) => title.textContent)).toEqual(['Options', 'See also', 'Exit codes']);
+    const exitCodes = tables!.lastElementChild as HTMLDetailsElement;
+    expect([exitCodes.tagName, exitCodes.open]).toEqual(['DETAILS', false]);
+    expect([...exitCodes.querySelectorAll('td:first-child')].map((cell) => cell.textContent)).toEqual(['0 (EXIT_OK)', '1 (EXIT_FINDINGS)', '2 (EXIT_ERROR)']);
+  });
+
+  // @tg: verifies:: [[openspec:website#Command help from the command line#From the usage to an option]]
+  // @lat: [[tests/website#From the usage to an option]]
+  it('leads from each argument and option in the usage to its row', () => {
+    const shown = [...new Set(shownCommands().map(({ page }) => page))].map((page) => openPage(page).document);
+    const links = shown.flatMap((document) => [...document.querySelectorAll<HTMLAnchorElement>('.command-help pre a')].map((link) => ({ link, row: document.getElementById(link.hash.slice(1)) })));
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.filter(({ row }) => row?.tagName !== 'TR').map(({ link }) => link.hash)).toEqual([]);
+
+    const { document } = openPage('docs/cli/check.html');
+    const click = (id: string) => document.querySelector<HTMLAnchorElement>(`a[href="#${id}"]`)!.click();
+    const lit = () => [...document.querySelectorAll('tr.hit')].map((row) => row.id);
+    click('tg-check-arg-scope');
+    expect(lit()).toEqual(['tg-check-arg-scope']);
+    click('tg-check--json');
+    expect(lit()).toEqual(['tg-check--json']);
+    expect(document.activeElement!.id).toBe('tg-check--json');
   });
 
   // @tg: verifies:: [[openspec:website#Command help from the command line#Unknown command]]
   // @lat: [[tests/website#Unknown command]]
   it('fails on a page that names a command tg does not have', () => {
-    expect(() => helpMarkdown('tg serch')).toThrow('"tg serch" is not a tg command');
-    expect(() => helpMarkdown('tg ontology chek')).toThrow('not a tg command');
+    expect(() => helpHtml('tg serch')).toThrow('"tg serch" is not a tg command');
+    expect(() => helpHtml('tg ontology chek')).toThrow('not a tg command');
   });
 });

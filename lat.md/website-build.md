@@ -86,11 +86,21 @@ A `tg-help` block on a documentation page names a command, and the build puts th
 
 - motivated_by:: [[website-build#One documentation page per topic]] {weight: primary}
 
-The hand-written text had fallen behind: options were missing and no argument was described. `commandHelp` in `packages/cli/src/cli/help.mts` gathers what the help says, `tg help` lays it out for a terminal, and [[site/src/cli-help.ts#helpMarkdown]] as Markdown with tables. `site/build.mjs` bundles the latter to `site/.generated/`, because Astro's configuration cannot load the CLI's sources; restart `npm run site` after changing a command. The build fails on a command `tg` does not have, and a test fails when one has no section.
+The hand-written text had fallen behind: options were missing and no argument was described. `commandHelp` in `packages/cli/src/cli/help.mts` gathers what the help says, `tg help` lays it out for a terminal, and [[site/src/cli-help.ts#helpHtml]] as HTML. `site/build.mjs` bundles the latter to `site/.generated/`, because Astro's configuration cannot load the CLI's sources; restart `npm run site` after changing a command. The build fails on a command `tg` does not have, and a test fails when one has no section.
 
 The sub-pages follow the groups of `tg --help`. A sub-command's section stands below its parent's, with a smaller heading, and is not in the sidebar. They are a reference; topic pages such as `docs/changes.html` explain when to use a command.
 
-Options every command takes are listed once, on *Commands*. What `tg help` has no room for, such as the nodes a query can use, stays hand-written under *Details* below the block. Astro runs with `--force`, as it would otherwise reuse pages rendered before a command changed.
+Options every command takes are listed once, on *Commands*. What `tg help` has no room for, such as the nodes a query can use, stays hand-written below the block. On the page that text ends up between the summary and the tables, as `site/markdown.mjs` puts the tables after it. Astro runs with `--force`, as it would otherwise reuse pages rendered before a command changed.
+
+## Layout of the command help
+
+Each command starts with its usage line, which readers look for first, then says what it does, lists its options and ends with the exit codes, folded.
+
+- motivated_by:: [[website-build#Command help comes from the CLI]] {weight: primary}
+
+Arguments and options share one *Options* table, because in the usage line they stand side by side too. The colors follow the styles of the terminal (`cliFlag` becomes the class `cli-flag`) and use the colors of the code blocks. Exit codes carry the names the CLI's source gives them, such as `0 (EXIT_OK)`, only here and not in `tg help`.
+
+Each argument and option of a usage line is a link to its row; `site/src/docs-page.ts` scrolls there only as far as needed and highlights the row for a moment. Rows have ids like `tg-check--json` and `tg-check-arg-scope`, where `arg` keeps an argument apart from a sub-command's heading. The usage of a parent command also lists its sub-commands, whose links lead to their sections. The style sheet wraps usage lines like the terminal does, between options and with later lines below the first argument, so phones need no sideways scrolling.
 
 ## Code blocks are highlighted in the build
 
