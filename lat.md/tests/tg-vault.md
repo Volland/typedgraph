@@ -55,6 +55,10 @@ Never clobbering files.
 
 Export into a non-empty folder exits 2 and changes nothing unless `--force` is given, and it refuses a target inside the exported notes.
 
+### Target is a file
+
+An existing file as the `tg export` target, with or without `--force`, or as the `--into` of `tg import`, exits 2 with "is a file, not a folder" and stays as it is.
+
 ## Import
 
 Adopting an existing folder.

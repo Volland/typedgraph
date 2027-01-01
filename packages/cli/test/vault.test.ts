@@ -99,6 +99,21 @@ it('refuses to overwrite a non-empty target unless forced', async () => {
   expect((await tg(v, 'export', join(v, 'sub'))).code).toBe(2);
 });
 
+// @tg: verifies:: [[tests/tg-vault#Safe export target#Target is a file]] {level: unit}
+// @lat: [[tests/tg-vault#Safe export target#Target is a file]]
+// @tg: verifies:: [[openspec:lat-vault-integration#Safe export target#Target is a file]]
+it('refuses a file as the target of an export or import', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'tg-out-'));
+  const file = join(out, 'notes.txt');
+  writeFileSync(file, 'mine');
+  mkdirSync(join(out, 'src/lat.md'), { recursive: true });
+  for (const r of [await tg(vault(), 'export', file), await tg(vault(), 'export', file, '--force', '--format', 'okf'), await tg(out, 'import', 'src', '--into', 'notes.txt')]) {
+    expect(r.code).toBe(2);
+    expect(r.err).toContain(`${file} is a file, not a folder`);
+  }
+  expect(read(file)).toBe('mine');
+});
+
 // @tg: verifies:: [[tests/tg-vault#Import#Copy]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/tg-vault#Import#Copy]]
 // @tg: verifies:: [[openspec:lat-vault-integration#Import#Copy]]
