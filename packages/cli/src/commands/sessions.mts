@@ -58,6 +58,15 @@ function settingsOr(ctx: Ctx, explicit: Partial<Record<AgentId, string>> = {}): 
   return null;
 }
 
+/** The date of `--since`, undefined without the option, or null after reporting that it is not one. */
+function sinceDate(ctx: Ctx, text: string | undefined): Date | undefined | null {
+  if (text === undefined) return undefined;
+  const date = new Date(text);
+  if (!Number.isNaN(date.getTime())) return date;
+  ctx.err(`--since: "${text}" is not a date; write it as YYYY-MM-DD\n`);
+  return null;
+}
+
 const NOT_ENABLED_EXIT = { [EXIT_ERROR]: 'usage error, or sessions are not enabled for the project' };
 
 // ---- enable -------------------------------------------------------------------------------------------------------
@@ -151,12 +160,8 @@ const index = command({
     if (!explicit) return EXIT_ERROR;
     const s = settingsOr(ctx, explicit);
     if (!s) return EXIT_ERROR;
-    const sinceText = flags.get('since');
-    const since = sinceText ? new Date(sinceText) : undefined;
-    if (since && Number.isNaN(since.getTime())) {
-      ctx.err(`--since: "${sinceText}" is not a date\n`);
-      return EXIT_ERROR;
-    }
+    const since = sinceDate(ctx, flags.get('since'));
+    if (since === null) return EXIT_ERROR;
     const agents = flags.get('agent') as AgentId[] | undefined;
     const r = indexSessions(s, { agents: agents?.length ? agents : undefined, since, session: flags.get('session'), sourcePath: flags.get('source') ? resolve(ctx.cwd, flags.get('source')!) : undefined, deadline });
     if (r.gaveUp) return EXIT_OK;
@@ -186,7 +191,9 @@ const list = command({
   exitCodes: { [EXIT_OK]: 'listed', ...NOT_ENABLED_EXIT },
   run(ctx, _args, flags) {
     if (!settingsOr(ctx)) return EXIT_ERROR;
-    const entries = listSessions(ctx.root, { agent: flags.get('agent') as AgentId | undefined, since: flags.get('since'), file: flags.get('file') });
+    const since = sinceDate(ctx, flags.get('since'));
+    if (since === null) return EXIT_ERROR;
+    const entries = listSessions(ctx.root, { agent: flags.get('agent') as AgentId | undefined, since, file: flags.get('file') });
     ctx.out(ctx.json ? `${toJson({ sessions: entries }, ctx.jsonFormat)}\n` : listMarkdown(entries));
     return EXIT_OK;
   },
