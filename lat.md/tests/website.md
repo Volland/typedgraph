@@ -100,3 +100,11 @@ The blocks of `docs/edges.html` have their file names above the code, and the sh
 The button of a block with a file name copies the code alone and then says "Copied".
 
 Of a terminal session it copies the commands, also those that go on over several lines, but no prompts and no output. Without access to the clipboard there are no buttons.
+
+## Same text as tg help
+
+The section of each command holds the arguments, options, exit codes and related commands that `tg help` prints for it, with their descriptions.
+
+## Unknown command
+
+A `tg-help` block with a command or sub-command that `tg` does not have makes the build fail with its name.

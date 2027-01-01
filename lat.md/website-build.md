@@ -80,6 +80,16 @@ Above the first section the button says *On this page*, and from there on it nam
 
 The pin in the list decides whether the button stays in view. Unpinned, it stays above the title once the list is closed, and `localStorage` remembers this for every documentation page; pinned is the default and stores nothing. With reduced motion nothing on the button is animated, it never stays in view and the pin is hidden, because a button the text moves past is motion too.
 
+## Command help comes from the CLI
+
+A `tg-help` block on a documentation page names a command, and the build puts that command's help there, from the declarations `tg help` prints.
+
+- motivated_by:: [[website-build#One documentation page per topic]] {weight: primary}
+
+The hand-written text had fallen behind: options were missing and no argument was described. `commandHelp` in `packages/cli/src/cli/help.mts` gathers what the help says, `tg help` lays it out for a terminal, and [[site/src/cli-help.ts#helpMarkdown]] as Markdown with tables. `site/build.mjs` bundles the latter to `site/.generated/`, because Astro's configuration cannot load the CLI's sources; restart `npm run site` after changing a command. The build fails on a command `tg` does not have.
+
+Options every command takes are listed once, on *Commands*. What `tg help` has no room for, such as the nodes a query can use, stays hand-written under *Details* below the block. Astro runs with `--force`, as it would otherwise reuse pages rendered before a command changed.
+
 ## Code blocks are highlighted in the build
 
 Shiki, which Astro ships with, colors the code blocks of Markdown pages while the site is built, so readers load no script for it.

@@ -5,9 +5,9 @@
   "description": "The website https://typedgraph.org",
   "type": "module",
   "scripts": {
-    "dev": "npm run generate && astro dev",
+    "dev": "npm run generate && astro dev --force",
     "generate": "node build.mjs && npm run ontologies",
-    "build": "npm run generate && astro build",
+    "build": "npm run generate && astro build --force",
     "preview": "astro preview",
     "ontologies": "node ../scripts/build-ontologies.mjs"
   },

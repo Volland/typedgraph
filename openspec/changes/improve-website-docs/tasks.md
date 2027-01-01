@@ -38,14 +38,18 @@
 - [x] 8.1 Syntax highlighting, and file names on top of the blocks in the documentation; `@tg: implements:: [[openspec:website#Readable code blocks]]`
 - [x] 8.2 A button that copies the code of a block; `@tg: implements:: [[openspec:website#Readable code blocks]]`
 
-## 9. Missing addresses
+## 9. Command help
 
-- [x] 9.1 Add `404.html`, a page that fills the screen with the colors of the logo, with the search and the website as a small graph; `@tg: implements:: [[openspec:website#Page for missing addresses]]`
+- [x] 9.1 Make the help of each command on the pages below *Commands* from the command line's own declarations; `@tg: implements:: [[openspec:website#Command help from the command line]]`
 
-## 10. Tests and records
+## 10. Missing addresses
+
+- [x] 10.1 Add `404.html`, a page that fills the screen with the colors of the logo, with the search and the website as a small graph; `@tg: implements:: [[openspec:website#Page for missing addresses]]`
+
+## 11. Tests and records
 
 Written along with each step above.
 
-- [x] 10.1 A test for every scenario in `site/test/`, each with `@tg: verifies::` and an `@lat:` reference to a section in `lat.md/tests/website.md`
-- [x] 10.2 Record the decisions and the constraints of the design in `lat.md/` as typed sections, and update [[publishing#Website]] with `website` in its `openspec:` frontmatter
-- [x] 10.3 Run `tg check`, `lat check`, `tg ontology check` and `tg trace website --gaps`, and close every gap
+- [x] 11.1 A test for every scenario in `site/test/`, each with `@tg: verifies::` and an `@lat:` reference to a section in `lat.md/tests/website.md`
+- [x] 11.2 Record the decisions and the constraints of the design in `lat.md/` as typed sections, and update [[publishing#Website]] with `website` in its `openspec:` frontmatter
+- [x] 11.3 Run `tg check`, `lat check`, `tg ontology check` and `tg trace website --gaps`, and close every gap

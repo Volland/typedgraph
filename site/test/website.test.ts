@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { parse } from 'yaml';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { printHelp } from '../../packages/cli/src/cli.mjs';
+import { helpMarkdown } from '../src/cli-help';
 import { type Hit, search, type Section } from '../src/docs-search';
 import formerAnchors from '../src/former-docs-anchors.json';
 import formerPages from './former-pages.json';
@@ -400,5 +402,36 @@ describe('code blocks', () => {
     expect(blocks().every((block) => block.firstElementChild!.tagName === 'FIGCAPTION')).toBe(true);
     const { document } = openPage('docs/sidecar.html');
     expect([...document.querySelectorAll('main pre[data-language="bash"]')].some((pre) => pre.closest('figure'))).toBe(false);
+  });
+});
+
+describe('command help', () => {
+  // @tg: verifies:: [[openspec:website#Command help from the command line#Same text as tg help]]
+  // @lat: [[tests/website#Same text as tg help]]
+  it('shows for each command what tg help prints, with its arguments', () => {
+    const shown = pages.filter((page) => page.startsWith('docs/cli/')).flatMap((page) => {
+      const source = readFileSync(join(REPO, page.replace(/^docs\/(.+)html$/, 'docs/user-guide/$1md')), 'utf8');
+      return [...source.matchAll(/^#+ (tg .+?) \{#([\w-]+)\}\n\n```tg-help\n(.+)\n```$/gm)].map(([, title, anchor, line]) => ({ page, title, anchor, line: line! }));
+    });
+    expect(shown.length).toBeGreaterThan(15);
+    for (const { page, title, anchor, line } of shown) {
+      expect(line).toBe(title);
+      const text = textOf(readPage(page).split(`id="${anchor}"`)[1]!.split(/<h[23]/)[0]!);
+      const printed: string[] = [];
+      expect(printHelp(line.split(' ').slice(1), { out: (s) => void printed.push(s), err: (s) => void printed.push(s) })).toBe(0);
+      const help = printed.join('');
+      for (const part of ['Arguments', 'Options', 'Exit codes', 'See also']) {
+        const rows = new RegExp(`^${part}:\\n((?: .*\\n)+)`, 'm').exec(help)?.[1];
+        expect([line, part, text.includes(part)]).toEqual([line, part, rows !== undefined]);
+        if (rows) expect(text.replace(/\s/g, '')).toContain(rows.replace(/\s/g, ''));
+      }
+    }
+  });
+
+  // @tg: verifies:: [[openspec:website#Command help from the command line#Unknown command]]
+  // @lat: [[tests/website#Unknown command]]
+  it('fails on a page that names a command tg does not have', () => {
+    expect(() => helpMarkdown('tg serch')).toThrow('"tg serch" is not a tg command');
+    expect(() => helpMarkdown('tg ontology chek')).toThrow('not a tg command');
   });
 });

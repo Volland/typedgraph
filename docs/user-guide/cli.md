@@ -20,6 +20,14 @@ icon: square-terminal
 | `tg record`, `tg link`, `tg unlink`, `tg dashboard` | See [Agent writes](writes.html#writes). |
 | `tg export`, `tg import`, `tg ontology export`, `tg ontology import` | See [Export and import](export.html#export). |
 
+## Global options {#global-options}
+
+Every command takes these, before or after its name.
+
+```tg-help
+tg
+```
+
 ## The ontology folder {#schema-folder}
 
 Every command that reads or writes the ontology (`cypher`, `ontology`, `validate`, `schema`, `migrate`, `init`, `upgrade`) takes `--schema-folder dir`. Without it they read `schemaFolder` from the committed `.tg/config.json` (`{"schemaFolder": "Ontology"}`), else `Types/`. `tg init --schema-folder Ontology` writes the ontology notes there and records the folder in the config, so later commands, the plugin's *Sync settings with .tg/config.json* setting and the VS Code extension (unless `typegraph.schemaFolder` overrides it) follow it.

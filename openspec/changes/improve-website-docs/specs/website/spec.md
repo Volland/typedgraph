@@ -114,6 +114,17 @@ On a narrow screen every topic page with sections SHALL show a button that stays
 - **WHEN** the same page is open on a wide screen
 - **THEN** the button is hidden, because the sidebar lists the sections
 
+### Requirement: Command help from the command line
+The documentation of a command SHALL be made from the same declarations as `tg help <command>`: its summary, usage, aliases, arguments, options, exit codes and related commands. Options that every command takes SHALL be listed once.
+
+#### Scenario: Same text as tg help
+- **WHEN** a reader opens the section of a command
+- **THEN** it shows the arguments, options and exit codes that `tg help` prints for it, each with its description
+
+#### Scenario: Unknown command
+- **WHEN** a documentation page names a command that `tg` does not have
+- **THEN** the build fails and names it
+
 ### Requirement: Readable code blocks
 Code blocks of pages written in Markdown SHALL have syntax highlighting, including edge lines, links, embeds and query blocks, with colors for the light and the dark theme and without a script on the page. In the documentation a block that shows the content of a file SHALL have the name of an example file on top; commands and requests SHALL have none. Each highlighted block SHALL have a button in its upper right corner that copies its code.
 
