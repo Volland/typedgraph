@@ -15,6 +15,10 @@ Reading sections from the command line.
 
 A misspelled name still finds the section and prints its id and file range, while a nonsense query exits 1.
 
+### Word inside a name
+
+A word that is only part of a section name is not located; the message names the exact and fuzzy match it tried and points to `tg search`.
+
 ### Incoming references
 
 `tg section` lists the sections and the code lines that reference the section being shown.
