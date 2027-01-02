@@ -8,6 +8,16 @@ You can now query your ontology as a graph and hide typed edges in Markdown comm
 
 ### Added
 
+- **`@typedgraph/explorer`**, a web page for exploring OpenSpec requirements. Run `npx @typedgraph/explorer` in a project with a `lat.md/` or `tg.md/` folder and open the link it prints.
+  - Each requirement shows its scenarios with their tests, the code that implements it and the design docs that explain it, with the source beside it. Each capability has a page with its purpose and requirements. Docs sections show the same links from their side.
+  - An overview with the gaps by capability and the pending changes, search from every page with `/`, and a switch from each page to its Markdown file.
+  - Resting on a link shows what it leads to. Search takes a kind first, such as `function: login` or `design: token`, and the bar of the overview lists the requirements behind each figure.
+  - Search also looks into the text of requirements and documents. `--full-text-search off`, or `fullTextSearch` in `.tg/explorer.json`, limits it to names. A static site searches names only.
+  - A line below the results opens a help on the search operators. Click one to use it, or start with `?` to search the help.
+  - Pages follow the files as they change. The explorer only reads, and listens on this machine only unless `--host` is given.
+  - `build` writes the pages as a static site that works on GitHub Pages and other hosts, in any folder, and `preview` serves it to look at it first. `dev` is the live server and runs when no command is given. `.tg/explorer.json` holds a project's options, such as the output folder.
+  - `--include-code`, `--include-tests` and `--include-design`, or `includeCode`, `includeTests` and `includeDesign` in `.tg/explorer.json`, set what the pages and a static site show of the code, the tests and the design docs: `full`, `stats` (only counts) or `off`.
+  - The command's output is colored like that of `astro dev`; `NO_COLOR` and `FORCE_COLOR` work as in `tg`.
 - **The ontology as a graph.** Every type, edge type, property, element, section and edge rule a schema note declares is now a node, typed by the new `schema` ontology in `ontologies/schema/` (`tgs:SchemaType`, `tgs:SchemaEdgeType`, `tgs:SchemaProperty`, ... with edges such as `tgs:subtype_of`, `tgs:has_property`, `tgs:allows_edge`, `tgs:edge_from`, `tgs:edge_to` and `tgs:inverse_of`). Each type and edge type points with `tgs:declared_by` (`rdfs:isDefinedBy`) at the `tgs:SchemaFile` that declares it.
   - The names start with `tgs:`, so your ontology can have its own `subtype_of` or `has_property`. Cypher writes them in backticks: `` MATCH (t:`tgs:SchemaType`)-[:`tgs:has_property`]->(p) RETURN t.name, p.name ``. The TGS 0.8 draft reserves `tgs:` names, and declaring one is not reported as `invalid-name`.
   - `tg ontology cypher '<query>'` queries the ontology alone; `tg cypher --ontology` joins it to docs and code with a `tgs:instance_of` edge from each typed node to its type (`inferred: true` for supertypes).

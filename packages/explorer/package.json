@@ -1,0 +1,48 @@
+{
+  "name": "@typedgraph/explorer",
+  "version": "0.47.0",
+  "description": "A local web page for exploring a project's OpenSpec requirements with the code, tests and design docs linked to them",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://typedgraph.org/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Volland/typedgraph.git",
+    "directory": "packages/explorer"
+  },
+  "bugs": {
+    "url": "https://github.com/Volland/typedgraph/issues"
+  },
+  "keywords": [
+    "openspec",
+    "requirements",
+    "traceability",
+    "lat.md",
+    "typed-graph",
+    "documentation"
+  ],
+  "bin": {
+    "tg-explorer": "dist/explorer.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "explorer": "npm run -s build && cd ../.. && node packages/explorer/dist/explorer.mjs"
+  },
+  "devDependencies": {
+    "@sveltejs/ts-content-mapper": "^0.2.2",
+    "@typedgraph/core": "*",
+    "esbuild": "^0.28.2",
+    "esbuild-svelte": "^0.9.5",
+    "highlight.js": "^11.13.0",
+    "marked": "^16.4.2",
+    "playwright-core": "1.63.0",
+    "svelte": "^5.64.0",
+    "svelte-check": "^4.8.2"
+  }
+}

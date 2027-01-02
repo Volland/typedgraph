@@ -1,5 +1,5 @@
 export { LatIndex } from './latmd/index.js';
-export { ELEMENT_MARK } from './latmd/index.js';
+export { ELEMENT_MARK, levenshtein } from './latmd/index.js';
 export type { AddressedElement, FindMatch, LatFile, LinkResult } from './latmd/index.js';
 export { flattenSections, leadingParagraphIssue, MAX_LEADING_LENGTH, parseFrontmatter, parseMarkdown, specEntries } from './latmd/markdown.js';
 export type { Frontmatter, LeadingIssue, ParsedMarkdown, Section, WikiRef } from './latmd/markdown.js';

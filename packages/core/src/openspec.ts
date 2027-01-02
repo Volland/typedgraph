@@ -4,3 +4,5 @@ export { ADR_DIRS, earsPattern, frameworkOfTarget, locateSpecFile, parseAdr, par
 export type { ParsedSpecFile, SpecFrameworkId, SpecFrameworkInfo, SpecLocation } from './openspec/frameworks.js';
 export { traceRequirements } from './openspec/trace.js';
 export type { RequirementTrace, ScenarioTrace, TraceDoc, TraceLink } from './openspec/trace.js';
+export { designIntent } from './openspec/intent.js';
+export type { IntentSection, RequirementIntent } from './openspec/intent.js';
