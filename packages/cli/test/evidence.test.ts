@@ -1,12 +1,12 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseEdges } from '@typedgraph/core';
 import { run } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
 import { claudeSlug } from '../src/sessions-cache.mjs';
+import { latCheck } from './support/lat.js';
 
 const FIXTURES = join(__dirname, '../../core/test/fixtures/sessions');
 const dirs: string[] = [];
@@ -193,16 +193,9 @@ describe('evidence blocks', () => {
     expect(findings.filter((f) => f.file.endsWith('decisions.md'))).toEqual([]);
     expect(findings.some((f) => f.file.endsWith('tests.md') && /evidenced_by/.test(f.message) && /Scenario/.test(f.message))).toBe(true);
   });
-  const hasLat = (() => {
-    try {
-      execFileSync('lat', ['--version'], { stdio: 'ignore' });
-      return true;
-    } catch {
-      return false;
-    }
-  })();
-  it.skipIf(!hasLat)('leaves lat check passing on a section with an evidence block', async () => {
+  it('leaves lat check passing on a section with an evidence block', async () => {
     const { root } = await setup();
-    expect(() => execFileSync('lat', ['check'], { cwd: root, stdio: 'pipe' })).not.toThrow();
+    const lat = latCheck(root);
+    expect(lat.status, lat.out).toBe(0);
   });
 });
