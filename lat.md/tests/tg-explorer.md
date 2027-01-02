@@ -423,6 +423,10 @@ The eye after the path shows every line of a long file, and then only the part a
 
 With the pointer on the line of a path, its buttons show and no others; nothing changes its height, and the rest of a card shows none.
 
+### Path over two lines
+
+At every width, the path above a title breaks only after a slash, and its file name stands before the buttons on their line.
+
 ### Button on a card
 
 The copy button of a card copies the path and leaves the page as it is; choosing the path itself opens the place beside it.

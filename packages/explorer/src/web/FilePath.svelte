@@ -20,8 +20,12 @@
     shown?: boolean;
     /** Whether the whole file can be shown, which only the right pane offers. */
     eye?: boolean;
+    /** Whether it goes on in a line of text, where it may break after a slash and the buttons stay with its last word. */
+    flows?: boolean;
   }
-  const { file, line, text = line === undefined ? file : `${file}:${line}`, at = line === undefined ? file : `${file}:${line}`, shown = here().params.get('src') === at, eye = false }: Props = $props();
+  /** So many characters at the end stay on the line of the buttons. */
+  const END = 7;
+  const { file, line, text = line === undefined ? file : `${file}:${line}`, at = line === undefined ? file : `${file}:${line}`, shown = here().params.get('src') === at, eye = false, flows = false }: Props = $props();
   const whole = $derived(shown && isWhole(at));
   let problem = $state<string | null>(null);
   let over = $state(false);
@@ -49,4 +53,6 @@
   }
 </script>
 
-<span class={['at', { over }]} {@attach watch}><code class="muted">{text}</code><span class="tools"><span><Copy {text} label="Copy path" />{#if eye}<button type="button" class="copy-after" aria-label={whole ? 'Show only this part' : 'Show whole file'} onclick={turn}><Icon of={{ icon: whole ? 'eye-off' : 'eye', label: '' }} quiet /></button>{/if}<Edit {file} {line} bind:problem /></span></span></span><span class="refused" role="status">{problem ?? ''}</span>
+{#snippet tools()}<span class="tools"><span><Copy {text} label="Copy path" />{#if eye}<button type="button" class="copy-after" aria-label={whole ? 'Show only this part' : 'Show whole file'} onclick={turn}><Icon of={{ icon: whole ? 'eye-off' : 'eye', label: '' }} quiet /></button>{/if}<Edit {file} {line} bind:problem /></span></span>{/snippet}
+
+<span class={['at', { over }]} {@attach watch}>{#if flows}<code class="muted">{#each text.slice(0, -END).split(/(?<=\/)/) as part, i (i)}{#if i}<wbr />{/if}{part}{/each}</code><span class="end"><code class="muted">{text.slice(-END)}</code>{@render tools()}</span>{:else}<code class="muted">{text}</code>{@render tools()}{/if}</span><span class="refused" role="status">{problem ?? ''}</span>

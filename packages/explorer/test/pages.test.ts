@@ -323,7 +323,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await heading(page, 'auth');
     expect(new URL(page.url()).searchParams.get('id')).toBe('openspec:auth');
     expect(await entry.getAttribute('aria-current')).toBe('page');
-    expect(await main.locator('.crumbs code').innerText()).toBe('openspec/specs/auth/spec.md');
+    expect((await main.locator('.crumbs .at code').allTextContents()).join('')).toBe('openspec/specs/auth/spec.md');
     expect(await main.locator('.state li').allInnerTexts()).toEqual(['Code linked for 1 of 2 requirements', '1 of 4 scenarios have a test', 'Explained in 1 section']);
     await main.getByText('Sign-in.').waitFor();
     expect(await main.locator('h2').allInnerTexts()).toEqual(['Requirements', 'Pending requirements', 'Design intent']);
@@ -507,13 +507,52 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       await page.mouse.move(700, 5);
       for (let i = 0; i < all; i++) await expect.poll(() => seen(lines.nth(i))).toBe('0');
       for (let i = 0; i < all; i++) {
-        await lines.nth(i).locator('code').hover({ force: true });
+        await lines.nth(i).locator('code').first().hover({ force: true });
         for (let k = 0; k < all; k++) await expect.poll(() => seen(lines.nth(k))).toBe(k === i ? '1' : '0');
       }
       expect(await heights()).toEqual(before);
       // The rest of a card is not the line of its path.
       await page.locator('.card.place a').first().locator('code, strong').hover({ force: true });
       for (let i = 0; i < all; i++) await expect.poll(() => seen(lines.nth(i))).toBe('0');
+    });
+
+    // @tg: verifies:: [[openspec:explorer#Buttons beside a path#Path over two lines]]
+    // @lat: [[tests/tg-explorer#Pages#Path over two lines]]
+    it('stay with the last word of a path above a title that wraps', async () => {
+      const page = await openPage(own + CHECK);
+      const crumbs = page.locator('.crumbs');
+      await crumbs.locator('.tools').waitFor();
+      const lines = await crumbs.evaluate((p) => [...Array(140).keys()].map((i) => {
+        const width = 120 + 2 * i;
+        p.style.width = `${width}px`;
+        // What stands on the line of the buttons, and the lines before it.
+        const at = p.querySelector('.tools > span')!.getBoundingClientRect();
+        const rows = new Map<number, string>();
+        let beside = '';
+        for (const code of p.querySelectorAll('.at code')) {
+          const walk = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+          while (walk.nextNode()) {
+            const text = walk.currentNode as Text;
+            for (let k = 0; k < text.data.length; k++) {
+              const r = document.createRange();
+              r.setStart(text, k);
+              r.setEnd(text, k + 1);
+              const c = r.getBoundingClientRect();
+              rows.set(c.top, (rows.get(c.top) ?? '') + text.data[k]);
+              if (c.top < at.bottom && c.bottom > at.top && c.right <= at.left + 1) beside += text.data[k];
+            }
+          }
+        }
+        return { width, beside, rows: [...rows.values()], over: p.scrollWidth > width + 1 };
+      }));
+      const path = (await crumbs.locator('.at code').allTextContents()).join('');
+      expect(path).toBe('openspec/specs/auth/spec.md:8');
+      expect(lines.filter((l) => l.rows.length > 1).length).toBeGreaterThan(20);
+      for (const l of lines) {
+        expect(l.beside, `${l.width}`).toMatch(/spec\.md:8$/);
+        expect(l.over).toBe(false);
+        for (const row of l.rows.slice(0, -1)) expect(row).toMatch(/\/$/);
+      }
     });
 
     // @tg: verifies:: [[openspec:explorer#Buttons beside a path#Button on a card]]
