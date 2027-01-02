@@ -293,7 +293,7 @@ The CLI SHALL offer help topics, texts about something other than one command, a
 
 #### Scenario: Config file topic
 - **WHEN** `tg help config-file`, `tg help .tg/config.json` or `tg help config.json` runs
-- **THEN** it names `.tg/config.json` and lists the keys `notes`, `schemaFolder`, `templatesFolder`, `parser` and `sync` under `Keys:`, each with what it means and its default, followed by an example
+- **THEN** it names `.tg/config.json` and lists the keys `notes`, `code`, `schemaFolder`, `templatesFolder`, `parser` and `sync` under `Keys:`, each with what it means and its default, followed by an example
 
 ### Requirement: See also
 A command or help topic MAY declare related commands and help topics; its help SHALL then end with a `See also:` section that lists them in the order declared, each with the summary of what it names. A command SHALL be listed as `tg` and its path (`tg ontology check`) in the command style, a help topic as `tg help` in the command style and the topic's name in the topic style (`tg help aliases`). In a command's help the section SHALL come after `Exit codes:`, in the same column as the other sections, and a command with a main command SHALL show the main command's entries, else its own. In a help topic the section SHALL follow the topic's text. Without entries there SHALL be no such section. Every entry SHALL name a command or sub-command, by name or alias, or a help topic, by name or alias. An export command and the import command that is its inverse (`tg export` and `tg import`, `tg schema export` and `tg schema import`) SHALL each list the other. Every command that reports finding codes listed in `tg help diagnostics` SHALL list `tg help diagnostics`. No command or topic SHALL list `tg help topics`, and `tg help topics` SHALL list none.
@@ -734,7 +734,7 @@ The `parser` object of `.tg/config.json` SHALL hold only options for how notes a
 - **THEN** `tg sync --write` writes missing ends under `## Links` and removes lone ends written with the inverse name, while `--deletion-winner keep` completes them instead
 
 ### Requirement: Markdown notes outside the docs folder
-The CLI SHALL read the Markdown files matched by the `notes` entries of `.tg/config.json` as notes: one node per file, with its frontmatter as labels and properties and its typed edge lines and links as edges. An entry SHALL be a glob or a folder, an entry starting with `!` SHALL take files back out, and the last match SHALL win. Files in the docs, schema and templates folders SHALL NOT be notes.
+The CLI SHALL read the Markdown files matched by the `notes` entries of `.tg/config.json` as notes: one node per file, with its frontmatter as labels and properties and its typed edge lines and links as edges. Entries SHALL be written as [[openspec:tg-cli#File lists in the project config]] says. Files in the docs, schema and templates folders SHALL NOT be notes.
 
 #### Scenario: Typed note with properties
 - **WHEN** `notes` lists `manuscript` and `manuscript/01-intro.md` has `type: Chapter` and `status: outline`
@@ -759,3 +759,56 @@ The CLI SHALL read the Markdown files matched by the `notes` entries of `.tg/con
 #### Scenario: Entries that match nothing
 - **WHEN** the `notes` entries together match no file
 - **THEN** `tg check` warns and names the entries
+
+### Requirement: File lists in the project config
+The entries of `notes` and `code` in `.tg/config.json` SHALL each name a file, a folder with everything below it, or a glob of files or folders, relative to the project root, with `*`, `**`, `?`, `[…]` and `{a,b}`. An entry starting with `!` SHALL take files back out, and the last match SHALL win. Either setting MAY be an object with `include`, `exclude` and `useGitignore`; a list SHALL mean the same as an object with only that `include`. Without `include`, `code` SHALL match every file and `notes` none.
+
+#### Scenario: Files and folders
+- **WHEN** `notes` is `["README.md", "packages/*/docs", "guide/**/*.{adoc,md}"]`
+- **THEN** the notes are `README.md` files, the Markdown and AsciiDoc files below the `docs` folder of each package, and those below `guide/`
+
+### Requirement: Code files setting
+The CLI SHALL scan for code annotations and symbols only the files matched by the `code` entries of `.tg/config.json`; without them it SHALL scan every file, `.mdx` included. In both cases what [[openspec:tg-cli#Excluded files]] leaves out and nested projects with their own docs folder SHALL NOT be scanned. `tg check` SHALL warn when the entries together match no file.
+
+#### Scenario: Only listed files are code
+- **WHEN** `code` is `["src", "!src/generated"]` and annotations stand in `src/a.ts`, `src/generated/b.ts` and `docs/setup.mdx`
+- **THEN** `tg edges` lists only the one in `src/a.ts`, and `tg check` reports no broken link in the others
+
+#### Scenario: Diff outside the code files
+- **WHEN** a diff removes an `implements` annotation from a file that `code` does not match
+- **THEN** `tg impact` reports no lost coverage for it
+
+#### Scenario: Code entries that match nothing
+- **WHEN** the `code` entries together match no file
+- **THEN** `tg check` warns and names the entries
+
+### Requirement: Excluded files
+The CLI SHALL leave out of `notes` and `code` the files that a `.gitignore` in the project ignores, unless `useGitignore` of that setting is `false`, and the files matched by its `exclude` entries, even when `include` names them. An `exclude` entry SHALL be a pattern with the meaning it has in the root `.gitignore`, also with `{a,b}`; one that matches a folder SHALL hold for everything below it, one starting with `!` SHALL bring files back, also ignored ones, and the last match SHALL win. Without `exclude`, dot files and folders at the top level SHALL be left out of both settings, and `lat.md/`, `tg.md/`, Markdown and AsciiDoc files also out of `code`; an `exclude` SHALL replace these defaults. `.git` and `node_modules` at any depth and `.tg` at the root SHALL be left out unless an entry is `!.git`, `!.tg` or `!node_modules`.
+
+#### Scenario: Default excludes
+- **WHEN** `code` is `["**", ".claude", "dist", "README.md"]` and annotations stand in `src/a.ts`, `.claude/hook.mjs`, `README.md` and the ignored `dist/out.js`
+- **THEN** only `src/a.ts` is scanned
+
+#### Scenario: Nested dot files by default
+- **WHEN** the config has no `code` and annotations stand in `packages/a/.storybook/main.ts` and `packages/a/.tg/x.js`
+- **THEN** both are scanned
+
+#### Scenario: Everything as code
+- **WHEN** `code` is `{"include": ["src", "docs"], "exclude": [], "useGitignore": false}`
+- **THEN** every file below `src/` and `docs/` is scanned, Markdown, AsciiDoc and ignored files included
+
+#### Scenario: Files brought back
+- **WHEN** `dist/` is ignored and `exclude` is `["!dist/types"]`
+- **THEN** the files below `dist/types/` are read and the rest of `dist/` is not
+
+#### Scenario: Git folder
+- **WHEN** `include` lists `.git` and `exclude` is `[]`
+- **THEN** nothing in it is scanned, while with `["!.git"]` its files are
+
+#### Scenario: Diff of an excluded file
+- **WHEN** a diff deletes a file with an `implements` annotation that `code.exclude` matches
+- **THEN** `tg impact` reports no lost coverage for it
+
+#### Scenario: Unusable excludes
+- **WHEN** `include` or `exclude` is not a list of strings, or `useGitignore` is not a boolean
+- **THEN** `tg check` reports a config error that names the setting and the key

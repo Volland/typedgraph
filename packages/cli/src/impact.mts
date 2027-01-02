@@ -226,7 +226,7 @@ function lostCoverage(graph: Graph, project: Project, base: string, changes: Fil
   const out: z.infer<typeof lost>[] = [];
   for (const c of changes) {
     // Docs are not code: an annotation quoted in markdown prose is an example, not an edge.
-    if (c.status === 'added' || /\.(md|adoc)$/i.test(c.oldPath)) continue;
+    if (c.status === 'added' || !project.isCodePath(c.oldPath)) continue;
     const baseText = showFile(project.root, base, c.oldPath);
     if (baseText === null || (!baseText.includes('@tg:') && !baseText.includes('@lat:'))) continue;
     const before = scanAnnotations(c.oldPath, baseText).annotations;
@@ -285,7 +285,7 @@ export function computeImpact(project: Project, opts: ImpactOptions, graph: Grap
         for (const id of changedIntentIds(project, c)) intentIds.add(id);
         continue;
       }
-      if (c.path.endsWith('.md') || c.path.toLowerCase().endsWith('.adoc')) continue;
+      if (!project.isCodePath(c.path)) continue;
       if (c.status !== 'deleted') seeds.push(...unitsOfRanges(project, c.path, c.newRanges, c.status === 'added' ? 'added' : 'changed'));
       if (c.status !== 'added' && base) {
         const baseText = showFile(project.root, base, c.oldPath);

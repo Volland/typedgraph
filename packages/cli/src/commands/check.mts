@@ -66,7 +66,7 @@ export const check = command({
     // Notes and `.adoc` files in the docs folder are checked with the links.
     const notes = !scope || scope === 'md' ? checkNotes(project) : { findings: [], warnings: [] };
     const findings = [...lattice, ...notes.findings];
-    const files = countByExt([...project.mdFiles(), ...project.noteFiles(), ...(needsCode ? project.sourceFiles() : [])]);
+    const files = countByExt([...new Set([...project.mdFiles(), ...project.noteFiles(), ...(needsCode ? project.sourceFiles() : [])])]);
     const elapsed = Date.now() - started;
     const evidence = !scope || scope === 'md' ? evidenceNotes(project.root, project.index().files, ctx.env) : [];
     const info = evidence.filter((e) => e.severity === 'info');

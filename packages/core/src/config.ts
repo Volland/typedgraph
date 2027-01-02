@@ -9,16 +9,55 @@ import { configFolder, normalizeFolder, schemaFolderProblem } from './schema/sch
  */
 
 /**
+ * The files `notes` or `code` reads: a list of files, folders or globs, which is short for an object that only has
+ * `include`.
+ */
+export type FileList = string[] | FileSelection;
+
+/** What to read, what to leave out, and whether what git ignores is left out. */
+export interface FileSelection {
+  /**
+   * Files, folders or globs, relative to the project root. An entry starting with `!` takes files back out; the last
+   * match wins. Absent means every file for `code` and none for `notes`.
+   */
+  include?: string[];
+  /**
+   * Files that are left out even when `include` names them, as patterns with the meaning they have in a `.gitignore`.
+   * An entry starting with `!` brings files back, also those that git ignores; the last match wins. The list replaces
+   * the default one: files and folders at the top level whose name starts with a dot and, for `code`, also Markdown and
+   * AsciiDoc files, `lat.md/` and `tg.md/`. `.git`, `.tg` and `node_modules` are left out unless an entry is `!.git`,
+   * `!.tg` or `!node_modules`.
+   */
+  exclude?: string[];
+  /**
+   * Whether files that git ignores are left out.
+   * @default true
+   */
+  useGitignore?: boolean;
+}
+
+/** A {@link FileList} as an object. */
+export const fileSelection = (list: FileList | undefined): FileSelection => (Array.isArray(list) ? { include: list } : (list ?? {}));
+
+/**
  * The checked contents of `.tg/config.json`. `spec/tg-config.schema.json` is generated from {@link TgConfigFile}, so
  * a key's doc comment is its description in editors, its `@pattern` must match {@link CONFIG_FOLDER_PATTERN} and its
  * `@default` must be the default folder as a config writes it.
  */
 export interface TgConfig {
   /**
-   * Folders or globs, relative to the project root, of Markdown and AsciiDoc files outside the docs folder read as
-   * notes. An entry starting with `!` takes files back out; the last match wins.
+   * Files, folders or globs, relative to the project root, of the Markdown and AsciiDoc files outside the docs folder
+   * read as notes, such as `docs/*.{adoc,md}`. An entry starting with `!` takes files back out; the last match wins. An object with `include`,
+   * `exclude` and `useGitignore` also chooses what is left out.
    */
-  notes: string[];
+  notes: FileList;
+  /**
+   * Files, folders or globs, relative to the project root, of the files scanned for code annotations and symbols. An
+   * entry starting with `!` takes files back out; the last match wins. Absent means every file. Markdown and
+   * AsciiDoc files, `lat.md/`, `tg.md/`, top-level dot files and what git ignores are left out, unless an object with
+   * `include`, `exclude` and `useGitignore` says otherwise.
+   */
+  code?: FileList;
   /**
    * The schema folder, relative to the project root, as written (`Ontology`); absent means `Types/`.
    * @default "Types"
@@ -221,8 +260,11 @@ export function checkConfig(raw: RawTgConfig): CheckedConfig {
   const config: TgConfig = { notes: [] };
   const errors: string[] = [];
   if (raw.notes !== undefined) {
-    if (!Array.isArray(raw.notes) || raw.notes.some((n) => typeof n !== 'string')) errors.push(`${TG_CONFIG_PATH}: "notes" must be a list of glob strings`);
-    else config.notes = raw.notes as string[];
+    config.notes = checkFileList(raw.notes, 'notes', errors) ?? [];
+  }
+  if (raw.code !== undefined) {
+    const code = checkFileList(raw.code, 'code', errors);
+    if (code) config.code = code;
   }
   for (const key of ['schemaFolder', 'templatesFolder'] as const) {
     if (raw[key] === undefined) continue;
@@ -319,6 +361,25 @@ function checkInverseEdges(raw: unknown, errors: string[]): InverseEdgesConfig |
     else errors.push(`${at}.heading" must be a non-empty string`);
   }
   return inverse as InverseEdgesConfig;
+}
+
+/** The list or object a `notes` or `code` key holds, without its broken parts; undefined when it is neither. */
+// @tg: implements:: [[openspec:tg-cli#File lists in the project config]] {confidence: partial}
+function checkFileList(raw: unknown, key: string, errors: string[]): FileList | undefined {
+  if (isStrings(raw)) return raw;
+  if (!isObject(raw)) {
+    errors.push(`${TG_CONFIG_PATH}: "${key}" must be a list of glob strings, or an object with "include", "exclude" and "useGitignore"`);
+    return undefined;
+  }
+  const out: FileSelection = {};
+  for (const part of ['include', 'exclude'] as const) {
+    const v = raw[part];
+    if (isStrings(v)) out[part] = v;
+    else if (v !== undefined) errors.push(`${TG_CONFIG_PATH}: "${key}.${part}" must be a list of glob strings`);
+  }
+  if (typeof raw.useGitignore === 'boolean') out.useGitignore = raw.useGitignore;
+  else if (raw.useGitignore !== undefined) errors.push(`${TG_CONFIG_PATH}: "${key}.useGitignore" must be true or false`);
+  return out;
 }
 
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
