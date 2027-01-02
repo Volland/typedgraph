@@ -30,6 +30,20 @@ The section tree and link resolver live in `core` with no heavy dependencies, be
 
 Markdown is read by [[packages/core/src/latmd/markdown.ts#parseMarkdown]], a line scanner (no remark) that yields the section tree, wiki links outside code and the `require-code-mention` option; [[packages/core/src/latmd/markdown.ts#leadingParagraphIssue]] applies the 250-character rule. Intentional differences from lat.md: `.mts`, `.cts`, `.mjs` and `.cjs` are accepted as source targets. Edge targets already drop `#subpath`, so nested-heading links never make stub nodes; code targets in edges arrive with the code layer.
 
+### Speed on large projects
+
+`tg` runs in agent checklists and on every pull request, so a command must take seconds on a project with hundreds of sections and over a thousand annotated edges.
+
+The suggestion of a `missing` result compares the target with every section, and a graph build resolves each `openspec:` link through [[packages/core/src/latmd/index.ts#LatIndex#resolve]] only to learn that it is no section. So `suggestion` is a getter, worked out when it is read, and the edit distance stops once it exceeds the best match. A file is scanned for symbols once however many links point into it ([[packages/core/src/code/symbols.ts#scanFile]]), and `tg drift` splits each file, and fingerprints each declaration in the diff, once. `tg review` reads the diff once and hands it to impact and drift.
+
+On a project with 732 sections and 979 such links, `tg drift --since` went from 84 s to 1.6 s and `tg review` from 251 s to 2.4 s, with the same output.
+
+<option id="go-rewrite" outcome="rejected">
+
+Rewriting the hot parts in Go. A port of the original section comparison took 23 s on one core where Node took 72 s, so the language alone would have left the commands slow. Not doing the comparison costs nothing in either language, and what is left is spread over starting git, reading files and parsing, with no single part worth a second toolchain and a binary per platform.
+
+</option>
+
 ## Commands
 
 `tg locate`, `section`, `refs`, `expand` and `check` (`packages/cli/src/commands/`) read the lattice through `Project` (`packages/cli/src/project.mts`) and validate with [[packages/core/src/latmd/check.ts#checkLattice]].

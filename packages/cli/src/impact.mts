@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { lookupSymbol, scanAnnotations, type Annotation, type Graph, type GraphEdge } from '@typedgraph/core';
 import { z } from 'zod';
-import { diffChanges, isWorkTree, mergeBase, showFile, type FileChange, type LineRange } from './git.mjs';
+import { diffChanges, diffSince, isWorkTree, showFile, type Diff, type FileChange, type LineRange } from './git.mjs';
 import { annotationSymbol, byId, codeLoc, intentGraph, isCode, isSection, locOf, resolveAnnotationTarget, symbolRanges, uniqBy } from './intent.mjs';
 import type { Project } from './project.mjs';
 
@@ -251,11 +251,13 @@ export interface ImpactOptions {
   targets: string[];
   since?: string;
   staged?: boolean;
+  /** The diff `since` stands for, when the caller has it already. */
+  diff?: Diff;
 }
 
 /** Compute the impact of named targets or of a diff. Throws `ImpactInputError` for a bad target or ref. */
-// @tg: implements:: [[openspec:tg-impact#Impact without git]]
-// @tg: implements:: [[openspec:tg-impact#Test selection]]
+// @tg: implements:: [[openspec:tg-impact#Impact without git]] {reviewed: "fp:f3a9cf6d7018"}
+// @tg: implements:: [[openspec:tg-impact#Test selection]] {reviewed: "fp:f3a9cf6d7018"}
 export function computeImpact(project: Project, opts: ImpactOptions, graph: Graph = intentGraph(project)): Impact {
   const seeds: UnitSeed[] = [];
   const intentIds = new Set<string>();
@@ -268,8 +270,7 @@ export function computeImpact(project: Project, opts: ImpactOptions, graph: Grap
     if (!isWorkTree(project.root)) throw new ImpactInputError(`${flag} needs git: ${project.root} is not inside a git work tree`);
     try {
       if (mode === 'since') {
-        base = mergeBase(project.root, opts.since!);
-        changes = diffChanges(project.root, { base });
+        ({ base, changes } = opts.diff ?? diffSince(project.root, opts.since!));
       } else {
         base = 'HEAD';
         changes = diffChanges(project.root, { staged: true });

@@ -124,3 +124,18 @@ it('uses a registered provider instead of the built-in finder', () => {
   expect(lookupSymbol('a.ts', 'function real() {}', 'fromCustom').status).toBe('found');
   expect(lookupSymbol('a.ts', 'function real() {}', 'real').status).toBe('absent');
 });
+
+// @lat: [[tests/symbol-provider#Replaceable provider#One scan per text]]
+it('scans a file once per text and provider', () => {
+  let scans = 0;
+  const counting = (): SymbolProvider => ({ scan: () => (scans++, { symbols: [], reliable: true }) });
+  registerProvider('typescript', counting());
+  lookupSymbol('once.ts', 'a', 'x');
+  lookupSymbol('once.ts', 'a', 'y');
+  expect(scans).toBe(1);
+  lookupSymbol('once.ts', 'b', 'x');
+  expect(scans).toBe(2);
+  registerProvider('typescript', counting());
+  lookupSymbol('once.ts', 'b', 'x');
+  expect(scans).toBe(3);
+});

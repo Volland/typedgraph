@@ -365,8 +365,8 @@ export class SpecIndex {
     const fw = frameworkOfTarget(target) ?? specFramework('openspec')!;
     const body = frameworkOfTarget(target) ? target.slice(fw.scheme.length) : target;
     const parts = body.split('#');
-    const fwReqs = this.all.filter((r) => fwOf(r) === fw);
-    if (!fwReqs.length) return { kind: 'missing', message: `no ${fw.name} ${fw.flat ? 'records' : 'specs'} in this project`, suggestion: null };
+    const fwReqs = () => this.all.filter((r) => fwOf(r) === fw);
+    if (!this.all.some((r) => fwOf(r) === fw)) return { kind: 'missing', message: `no ${fw.name} ${fw.flat ? 'records' : 'specs'} in this project`, suggestion: null };
     let r: SpecRequirement | undefined;
     let rest: string[];
     if (fw.flat) {
@@ -374,7 +374,7 @@ export class SpecIndex {
       r = this.byKey.get(this.key(fw, '', req));
       rest = more;
       if (!r) {
-        const near = closest(req, fwReqs.flatMap((x) => [x.name, ...(x.aliases ?? [])]));
+        const near = closest(req, fwReqs().flatMap((x) => [x.name, ...(x.aliases ?? [])]));
         return { kind: 'missing', message: `no ${fw.name.toLowerCase()} "${req}"`, suggestion: near ? `${fw.scheme}${near}` : null };
       }
     } else {
@@ -382,7 +382,7 @@ export class SpecIndex {
       const g = this.caps.get(`${fw.scheme}${norm(cap)}`);
       const label = fw.id === 'openspec' ? 'OpenSpec capability' : `${fw.name} group`;
       if (!g) {
-        const near = closest(cap, [...new Set(fwReqs.map((x) => x.capability))]);
+        const near = closest(cap, [...new Set(fwReqs().map((x) => x.capability))]);
         return { kind: 'missing', message: `no ${label} "${cap}"`, suggestion: near ? `${fw.scheme}${near}` : null };
       }
       if (!req) return { kind: 'missing', message: `"${target}" names a ${fw.id === 'openspec' ? 'capability' : 'group'}; add #<requirement>`, suggestion: null };
