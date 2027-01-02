@@ -47,6 +47,10 @@ Saying what was lost.
 
 Export prints a count per kind of dropped or flattened construct with examples and states that a round trip is not guaranteed.
 
+### AsciiDoc notes left out
+
+`tg export` in the lat.md and OKF formats names an `.adoc` note in the report, does not count it as exported, and writes a link to it as text.
+
 ## Safe export target
 
 Never clobbering files.
@@ -55,6 +59,10 @@ Never clobbering files.
 
 Export into a non-empty folder exits 2 and changes nothing unless `--force` is given, and it refuses a target inside the exported notes.
 
+### Target is a file
+
+An existing file as the `tg export` target, with or without `--force`, or as the `--into` of `tg import`, exits 2 with "is a file, not a folder" and stays as it is.
+
 ## Import
 
 Adopting an existing folder.
@@ -62,3 +70,19 @@ Adopting an existing folder.
 ### Copy
 
 `tg import` copies a lat.md folder into the vault, or mounts it as a symlink with `--mount`, refuses a non-empty destination and never touches the source.
+
+### Not a docs folder
+
+A project without `lat.md/` or `tg.md/`, a clone named `lat.md/`, a file and a missing path all exit 2 and create nothing, while a `tg.md/` folder is imported.
+
+### Project with tg.md
+
+Without `--into`, a project whose docs are in `tg.md/` refuses the import and gets no `lat.md/`, while an empty `tg.md/` is filled.
+
+### Into another folder
+
+`--into notes` says that `tg check` reads the folder only through a `notes` entry, while `--into lat.md/shared` and the default destination point to `tg check`.
+
+### Mount onto an empty folder
+
+`--mount` replaces an empty `lat.md/` with the symlink, and refuses one that holds a file.
