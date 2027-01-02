@@ -8,6 +8,8 @@ Defines the `tg` executable: how it finds a project, how it reports results, and
 ### Requirement: Project root discovery
 The system SHALL locate the project root by walking upward from the working directory to the nearest directory containing `lat.md/`, `tg.md/` or `.tg/`, unless `--dir` is given. A `lat.md/` or `tg.md/` directory that is itself a git repository (it holds `.git`) SHALL NOT count, so a clone of another project named `lat.md` does not make its parent a project.
 
+A command that needs no project and works on a folder (`validate`, `sync`, `export`, `ontology export`, `ontology import`, `okf check` and `migrate`) SHALL use the folder given as its argument or with `--vault`, else the folder of `--dir`, else the working directory, and SHALL NOT search upward. Every path given as an argument or option SHALL be relative to the working directory, with or without `--dir`.
+
 #### Scenario: Run from a subdirectory
 - **WHEN** `tg check` runs in `src/auth/` of a project whose root holds `lat.md/`
 - **THEN** it checks that project root
@@ -19,6 +21,10 @@ The system SHALL locate the project root by walking upward from the working dire
 #### Scenario: Explicit directory
 - **WHEN** `tg --dir ../other check` runs
 - **THEN** the project root is `../other` regardless of the working directory
+
+#### Scenario: Explicit directory without a project
+- **WHEN** `tg validate --dir ../other`, `tg export out --dir ../other` or `tg okf check --dir ../other` runs
+- **THEN** it reads the notes of `../other`, and the export is written to `out` in the working directory; with `--vault ../third`, or `../third` as the folder to check, it reads `../third` instead
 
 #### Scenario: No project found
 - **WHEN** no ancestor contains `lat.md/`, `tg.md/` or `.tg/`
@@ -97,7 +103,7 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 - **THEN** the version prints without installing anything else
 
 ### Requirement: Shell completion
-`tg completion <shell>` SHALL print, without needing a project, a completion script for bash, zsh, fish or PowerShell that completes command names, sub-command names, the options of the command being typed and their values without starting tg; any other shell SHALL be a usage error. The scripts SHALL read the words before the cursor as the CLI does, skipping options and their values, so an option before a sub-command's name does not hide it. Commands, sub-commands and help topics SHALL be offered by their names and aliases, and a command with a main command SHALL complete the main command's arguments and options. Deprecated options and hidden choices SHALL NOT be offered. An option whose value is optional, such as `--json`, SHALL complete to its name followed by `=` when typed out in full, SHALL complete its values only after `=` and SHALL NOT take the next word as its value. Section ids SHALL be completed through `tg completion sections`, which prints each section of the project by its shortest unambiguous id.
+`tg completion <shell>` SHALL print, without needing a project, a completion script for bash, zsh, fish or PowerShell that completes command names, sub-command names, the options of the command being typed and their values without starting tg; any other shell SHALL be a usage error. The scripts SHALL read the words before the cursor as the CLI does, skipping options and their values, so an option before a sub-command's name does not hide it. Commands, sub-commands and help topics SHALL be offered by their names and aliases, and a command with a main command SHALL complete the main command's arguments and options. Deprecated options and hidden choices SHALL NOT be offered. An option whose value is optional, such as `--json`, SHALL complete to its name followed by `=` when typed out in full, SHALL complete its values only after `=` and SHALL NOT take the next word as its value. Section ids SHALL be completed through `tg completion sections`, which prints each section of the project by its shortest unambiguous id; a `--dir` before the cursor SHALL be passed on to it, so the ids are those of the project the command will read.
 
 #### Scenario: A script per shell
 - **WHEN** `tg completion bash`, `zsh`, `fish` or `powershell` runs outside a project
@@ -126,6 +132,10 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 #### Scenario: Section ids
 - **WHEN** `tg completion sections` runs in a project with `lat.md/cli.md` holding `# CLI` and `## Help`
 - **THEN** it prints `cli` and `cli#Help`, one per line, and a section of a file whose name is not unique by its full id
+
+#### Scenario: Section ids of another project
+- **WHEN** the line is `tg --dir ../app section ` or `tg section --dir=../app ` and Tab is pressed
+- **THEN** the script offers the section ids of `../app`, not those of the project in the current directory
 
 ### Requirement: Cypher over the section graph
 `tg cypher [--code off|annotated|all] "<query>"` SHALL run a read-only openCypher query over the project's section graph with a 10 second timeout, using code mode `annotated` unless `--code` or the `TG_CODE` environment variable sets another, SHALL print a table or, with `--json`, the `_type`-tagged result contract, and SHALL exit 2 with line and column on a syntax error and on an unknown code mode.
@@ -675,7 +685,7 @@ In this project "ontology" and "schema" name the same thing, the types and edge 
 - **THEN** stderr warns that no ontology is declared and suggests `--only unknown-edge,missing-ontology` and `--ignore missing-ontology`, no finding is reported, and the exit code is 0; with `--ignore missing-ontology` added there is no warning
 
 ### Requirement: Schema folder
-Every `tg` command that reads or writes the project ontology (`ontology`, `ontology check`, `ontology export`, `ontology import`, `cypher`, `validate`, `migrate`, `init` and `upgrade`) SHALL take `--schema-folder <dir>`. Without the flag it SHALL use `schemaFolder` from the project's `.tg/config.json` (the `--vault` folder for `validate`, `ontology export` and `ontology import`), else `Types/`. The value SHALL name a folder below the project root: an absolute path, a `..` segment or the root itself SHALL be a usage error with exit 2 for the flag, and reported as a config error for the key, which then falls back to `Types/`. A broken `schemaFolder` SHALL NOT discard the config's `notes` globs.
+Every `tg` command that reads or writes the project ontology (`ontology`, `ontology check`, `ontology export`, `ontology import`, `cypher`, `validate`, `sync`, `migrate`, `init` and `upgrade`) SHALL take `--schema-folder <dir>`. Without the flag it SHALL use `schemaFolder` from the project's `.tg/config.json` (the `--vault` folder for `validate`, `sync`, `ontology export` and `ontology import`), else `Types/`. The value SHALL name a folder below the project root: an absolute path, a `..` segment or the root itself SHALL be a usage error with exit 2 for the flag, and reported as a config error for the key, which then falls back to `Types/`. A broken `schemaFolder` SHALL NOT discard the config's `notes` globs.
 
 #### Scenario: Flag over config over default
 - **WHEN** `.tg/config.json` holds `{"schemaFolder": "./Ontology/"}`
@@ -683,7 +693,7 @@ Every `tg` command that reads or writes the project ontology (`ontology`, `ontol
 
 #### Scenario: Every reading command
 - **WHEN** the schema notes sit in `Ontology/` and the config names it
-- **THEN** `tg ontology` lists them, `tg cypher` turns a declared element into a node of its type, `tg validate` and `tg ontology export` read them, and `tg migrate` chooses relations from them
+- **THEN** `tg ontology` lists them, `tg cypher` turns a declared element into a node of its type, `tg validate`, `tg sync` and `tg ontology export` read them, and `tg migrate` chooses relations from them
 
 #### Scenario: Folder outside the project
 - **WHEN** any of these commands gets `--schema-folder ../up`
@@ -727,11 +737,15 @@ Every command that builds the graph from the ontology or exports it (`tg cypher`
 - **THEN** `tg validate` reports the link, `tg validate --no-frontmatter-edges` does not, and in a vault without the key only `--frontmatter-edges` reports it
 
 ### Requirement: Sync options from the project config
-The `parser` object of `.tg/config.json` SHALL hold only options for how notes are read into the graph, and the `sync` object options for the commands that rewrite notes to keep them consistent with each other. `tg sync` SHALL take `--placement`, `--heading`, `--property-winner` and `--deletion-winner`, when not given, from `placement`, `heading`, `propertyWinner` and `deletionWinner` in `sync.inverseEdges`, else use `heading`, `Relations`, `declared` and `keep`. A key with a value the option would refuse, a blank heading, or a `sync` or `inverseEdges` that is not an object SHALL be reported as a config error and fall back to the default. Writing on save is an editor setting and SHALL NOT be read from the config.
+The `parser` object of `.tg/config.json` SHALL hold only options for how notes are read into the graph, and the `sync` object options for the commands that rewrite notes to keep them consistent with each other. `tg sync` SHALL take `--placement`, `--heading`, `--property-winner` and `--deletion-winner`, when not given, from `placement`, `heading`, `propertyWinner` and `deletionWinner` in `sync.inverseEdges`, else use `heading`, `Relations`, `declared` and `keep`. A key with a value the option would refuse, a blank heading, or a `sync` or `inverseEdges` that is not an object SHALL be reported as a config error and fall back to the default; `tg sync` SHALL name it on stderr. Writing on save is an editor setting and SHALL NOT be read from the config.
 
 #### Scenario: Inverse edge options from the config
 - **WHEN** the vault's config holds `{"sync": {"inverseEdges": {"heading": "Links", "deletionWinner": "declared"}}}`
 - **THEN** `tg sync --write` writes missing ends under `## Links` and removes lone ends written with the inverse name, while `--deletion-winner keep` completes them instead
+
+#### Scenario: Broken value in the config
+- **WHEN** the vault's config holds `{"sync": {"inverseEdges": {"deletionWinner": "bogus"}}}`, or is not valid JSON
+- **THEN** `tg sync` names `.tg/config.json` and the problem on stderr, goes on with the defaults, and prints the same output and exit code as without the broken value
 
 ### Requirement: Markdown notes outside the docs folder
 The CLI SHALL read the Markdown files matched by the `notes` entries of `.tg/config.json` as notes: one node per file, with its frontmatter as labels and properties and its typed edge lines and links as edges. An entry SHALL be a glob or a folder, an entry starting with `!` SHALL take files back out, and the last match SHALL win. Files in the docs, schema and templates folders SHALL NOT be notes.

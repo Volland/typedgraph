@@ -6,11 +6,19 @@ import { buildSearchDocs, checkLattice, exactMatches, LexicalIndex, rankSections
 import { command, EXIT_ERROR, EXIT_OK, register, run, type Ctx, type Io } from '../cli.mjs';
 import { Project } from '../project.mjs';
 import { guardReason } from '../read-guard.mjs';
-import { existingDocsDir, findRoot } from '../root.mjs';
+import { existingDocsDir, findRoot, hasProject } from '../root.mjs';
 import { detectIntegrations } from '../integrations.mjs';
 import { computeContext, contextMarkdown } from '../context.mjs';
 import { st } from '../cli/styling.mjs';
 import { sessionEnd, sessionStart } from '../session-hooks.mjs';
+
+/** The project of a hook call: the folder of `--dir`, else the nearest project from `start` or the working folder, or null. */
+// @tg: implements:: [[openspec:tg-agent-integration#Agent hooks]]
+function hookRoot(ctx: Ctx, start?: string): string | null {
+  if (!ctx.dir) return findRoot(start || ctx.cwd);
+  if (!hasProject(ctx.dir)) throw new Error(`${ctx.dir} has no lat.md/, tg.md/ or .tg/; correct --dir or run tg init there`);
+  return ctx.dir;
+}
 
 /** The session capture events, the same for Claude Code and Codex; each does nothing unless sessions are enabled. */
 const sessionEvents = (agent: 'claude' | 'codex') => ({
@@ -20,7 +28,7 @@ const sessionEvents = (agent: 'claude' | 'codex') => ({
     exitCodes: { [EXIT_OK]: 'always, so a hook never blocks the agent', [EXIT_ERROR]: 'usage error in the hook command line' },
     run: async (ctx: Ctx) => {
       try {
-        sessionEnd(ctx, findRoot(ctx.cwd), agent);
+        sessionEnd(ctx, hookRoot(ctx), agent);
       } catch {
         // A session end is never slowed or reported by a failing hook.
       }
@@ -33,7 +41,7 @@ const sessionEvents = (agent: 'claude' | 'codex') => ({
     exitCodes: { [EXIT_OK]: 'always, so a hook never blocks the agent', [EXIT_ERROR]: 'usage error in the hook command line' },
     run: async (ctx: Ctx) => {
       try {
-        sessionStart(ctx, findRoot(ctx.cwd), agent);
+        sessionStart(ctx, hookRoot(ctx), agent);
       } catch {
         // Silent.
       }
@@ -262,7 +270,7 @@ export const hook = command({
             if (role !== undefined) return guard(ctx, String(role));
             // Silent on every path: no stderr, exit 0, no permission decision.
             try {
-              const out = preToolUse(ctx, findRoot(ctx.cwd));
+              const out = preToolUse(ctx, hookRoot(ctx));
               if (out) ctx.out(out);
             } catch {
               // An edit is never blocked or slowed by a failing hook.
@@ -326,7 +334,7 @@ export const hook = command({
 function guard(ctx: Ctx, role: string): number {
   let reason: string | null;
   try {
-    const root = findRoot(ctx.env.CLAUDE_PROJECT_DIR || ctx.cwd);
+    const root = hookRoot(ctx, ctx.env.CLAUDE_PROJECT_DIR);
     if (!root) throw new Error('no project found');
     reason = guardReason(root, ctx.cwd, role, ctx.stdin?.() ?? '');
   } catch (e) {
@@ -341,7 +349,7 @@ function guard(ctx: Ctx, role: string): number {
 function hookEvent(handle: (ctx: Ctx, root: string | null) => Promise<void> | void): (ctx: Ctx) => Promise<number> {
   return async (ctx) => {
     try {
-      await handle(ctx, findRoot(ctx.cwd));
+      await handle(ctx, hookRoot(ctx));
     } catch (e) {
       ctx.err(`tg hook: ${(e as Error).message}\n`);
     }

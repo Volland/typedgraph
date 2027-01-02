@@ -20,6 +20,10 @@ Running from `src/auth/` of a project whose root holds `lat.md/` finds that root
 
 `--dir` wins over the working directory, so a command can target another project without changing directory.
 
+### Folder of a command without a project
+
+`validate`, `sync`, `export`, `ontology export` and `import`, and `okf check` read the folder of `--dir`; `--vault` or a folder argument wins, and every typed path stays relative to the current directory.
+
 ### No project found
 
 With no `lat.md/` or `.tg/` above the working directory a command exits 2 and suggests `tg init`.
@@ -413,6 +417,10 @@ Every shell offers `--json` on the commands that print JSON and not on the other
 A `--json` typed out in full completes to `--json=`, and after it each shell offers `pretty`, `compact` and `minify`.
 
 `--format` offers each command's visible choices (`text|json|sarif`, `md|json`, `text|markdown|json`), never the hidden `json:<format>` values. A `--format` that picks a file format (`lat|okf`, `shacl|owl`) offers no `json`.
+
+### Section ids of the project --dir names
+
+With `--dir folder` or `--dir=folder` before the cursor each script asks for the sections of that folder, the last one winning, also when it is quoted or starts with `~`; not behind `--` or as another option's value.
 
 ### PowerShell names that differ in case
 

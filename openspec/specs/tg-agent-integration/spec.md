@@ -43,7 +43,7 @@ The system SHALL print agent instruction text for `agents.md`, `claude.md` and `
 - **THEN** it prints instructions telling the agent to run `tg search` before work and `tg check` after
 
 ### Requirement: Agent hooks
-The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 even when an internal error occurs, printing a note instead. `tg init` SHALL install hooks for Claude Code only; for Cursor it SHALL write rules and skills, and `tg hook cursor stop` SHALL stay available for users who add it to their Cursor hook configuration themselves.
+The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 even when an internal error occurs, printing a note instead. An event SHALL be handled for the project of `--dir` when it is given, else for the nearest project from the working folder. `tg init` SHALL install hooks for Claude Code only; for Cursor it SHALL write rules and skills, and `tg hook cursor stop` SHALL stay available for users who add it to their Cursor hook configuration themselves.
 
 #### Scenario: Prompt hook
 - **WHEN** a prompt-submit event arrives
@@ -52,6 +52,10 @@ The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 eve
 #### Scenario: Internal failure
 - **WHEN** the project cannot be read
 - **THEN** the hook exits 0 with a note and does not block the agent
+
+#### Scenario: Project named with --dir
+- **WHEN** `tg hook claude Stop --dir ../app` runs outside `../app`, whose `tg check` fails
+- **THEN** the hook asks to fix the errors of `../app`; when `../app` holds no project, it prints a note and exits 0
 
 #### Scenario: Cursor init
 - **WHEN** `tg init --agent cursor --write` runs

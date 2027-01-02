@@ -435,6 +435,19 @@ describe('Skills follow the frameworks', () => {
     expect(skill).not.toContain('{{');
   });
 
+  // @lat: [[tests/spec-frameworks#Skills follow the frameworks#Generated for the project]]
+  // @tg: verifies:: [[openspec:spec-frameworks#Skills follow the frameworks#Generated for the project]] {level: integration}
+  it('generates for the project root, also from a subfolder and with --dir', async () => {
+    const dir = project({ '.tg/config.json': '{"schemaFolder": "Schemas"}', '.kiro/specs/login/requirements.md': '# Requirements\n', 'sub/x.txt': '' });
+    for (const target of ['claude.md', 'skill.md', 'spec-ontology.md']) {
+      const inRoot = (await tg(dir, ['gen', target])).out;
+      expect(inRoot, target).toMatch(/kiro/i);
+      expect((await tg(join(dir, 'sub'), ['gen', target])).out, target).toBe(inRoot);
+      expect((await tg(tmpdir(), ['gen', target, '--dir', dir])).out, target).toBe(inRoot);
+    }
+    expect((await tg(tmpdir(), ['gen', 'claude.md', '--dir', dir])).out).toContain('Schemas/');
+  });
+
   // @lat: [[tests/spec-frameworks#Skills follow the frameworks#Instructions name the frameworks]]
   // @tg: verifies:: [[openspec:spec-frameworks#Skills follow the frameworks#Instructions name the frameworks]] {level: integration}
   it('puts one line per framework in the instruction block', async () => {

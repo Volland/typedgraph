@@ -6,7 +6,7 @@ TBD - created by archiving change add-tg-migrate. Update Purpose after archive.
 ## Requirements
 
 ### Requirement: Migrate command
-`tg migrate [--dry-run] [--json] [--infer] [--keep-lat] [--no-setup] [--no-since] [--force]` SHALL convert the project in the working directory from lat.md to an ontology-aware tg project: set up agents, type docs files, type links, add metadata and upgrade code references, using the ontology in `Types/` or, when the project has none, the bundled code ontology. It SHALL write its changes unless `--dry-run` is given, in which case it SHALL print a diff and modify nothing. A second run SHALL change nothing.
+`tg migrate [--dry-run] [--json] [--infer] [--keep-lat] [--no-setup] [--no-since] [--force]` SHALL convert one project, the folder given as its argument, else the folder of `--dir`, else the working directory, from lat.md to an ontology-aware tg project: set up agents, type docs files, type links, add metadata and upgrade code references, using the ontology in `Types/` or, when the project has none, the bundled code ontology. It SHALL write its changes unless `--dry-run` is given, in which case it SHALL print a diff and modify nothing. A second run SHALL change nothing.
 
 #### Scenario: Dry run
 - **WHEN** `tg migrate --dry-run` runs in a lat.md project
@@ -15,6 +15,10 @@ TBD - created by archiving change add-tg-migrate. Update Purpose after archive.
 #### Scenario: Idempotent
 - **WHEN** `tg migrate` runs twice
 - **THEN** the second run reports nothing to change
+
+#### Scenario: Project named with --dir
+- **WHEN** `tg migrate --dir ../other` runs inside a lat.md project
+- **THEN** `../other` is migrated and the project in the working directory is unchanged; with a folder argument as well, that folder is migrated
 
 ### Requirement: File typing
 `tg migrate` SHALL add a `type:` to the frontmatter of each docs file that has none when its path names its kind: `decision`, `decisions`, `adr` or `adrs` as a file or folder name or an `adr-` file prefix as `Decision`; `requirement`, `requirements` or `reqs` as `Requirement`; a `tests` or `scenarios` folder, or `tests` or `scenarios` file, as `Scenario`; `constraint`, `constraints`, `policies`, `policy` or `compliance` as `Constraint`; `glossary`, `concepts`, `terms` or `terminology` as `Concept`; `changes` or `changelog` as `Change`. Otherwise a file whose sections below the title mostly state SHALL or MUST sentences SHALL be typed `Requirement`. Index files named after their folder and files that already have a `type:` SHALL NOT be changed.

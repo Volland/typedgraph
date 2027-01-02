@@ -10,7 +10,7 @@ export { configFolder, schemaFolderProblem };
 export const VAULT_FLAG = flag({
   kind: 'string',
   placeholder: 'dir',
-  description: st`vault folder to read (default: the current directory)`,
+  description: st`vault folder to read (default: ${st.flag('--dir')}, else the current directory)`,
 });
 
 /** `--schema-folder`, shared by every command that reads or writes the ontology. */
@@ -64,6 +64,14 @@ export function readConfig(root: string): CheckedConfig {
     if (code !== 'ENOENT' && code !== 'ENOTDIR') return { ...parseConfig(null), rolesError: `${TG_CONFIG_PATH}: cannot be read (${code ?? String(e)})` };
   }
   return parseConfig(text);
+}
+
+/** Tell the person what is wrong with the config of `root`; the command carries on, with the default for each broken key. */
+// @tg: implements:: [[openspec:tg-cli#Parser options from the project config]]
+// @tg: implements:: [[openspec:tg-cli#Sync options from the project config]]
+export function reportConfigError(root: string, err: (text: string) => void): void {
+  const { error } = readConfig(root);
+  if (error) err(`${error}; the default is used instead\n`);
 }
 
 /**
