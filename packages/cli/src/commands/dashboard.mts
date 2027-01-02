@@ -5,6 +5,7 @@ import { buildLatGraph, BuiltinEngine, CypherError, resultToJson } from '@typedg
 import { parseYaml } from '@typedgraph/node-vault';
 import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, jsonFlag, register, toJson } from '../cli.mjs';
 import { dashboardOf, parseResult, refreshPatch, apply } from '../dashboard.mjs';
+import { CODE_FLAG, codeMode } from '../config.mjs';
 import { isDrawing, newDrawing, readDrawing } from '../drawing.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { sha256 } from '../write.mjs';
@@ -36,6 +37,7 @@ export const dashboard = command({
     json: jsonFlag('pretty'),
     query: { kind: 'string', placeholder: 'cypher', description: 'what to draw; needed for a new drawing, which then remembers it' },
     title: { kind: 'string', placeholder: 'text', description: 'the heading of a new drawing (default: the file name)' },
+    code: CODE_FLAG,
     write: { kind: 'bool', description: 'write the change; without it nothing is written' },
     base: { kind: 'string', placeholder: 'hash', description: st`with ${st.flag('--write')}, refuse when the file changed since the dry run that printed this base` },
   },
@@ -61,9 +63,13 @@ export const dashboard = command({
       if (!query) throw new Refused('a new dashboard needs --query');
 
       const schemas = project.schemas();
-      const { graph } = buildLatGraph(project.index(), { code: { mode: 'annotated', files: project.codeSources() }, specs: project.specIndex(), schemas, notes: project.noteInputs(), parseYaml, sessions: null });
+      const mode = codeMode(flags.get('code'), ctx.env.TG_CODE);
+      const { graph } = buildLatGraph(project.index(), { code: { mode, files: mode === 'off' ? [] : project.codeSources() }, specs: project.specIndex(), schemas, notes: project.noteInputs(), parseYaml, sessions: null });
       const result = parseResult(resultToJson(new BuiltinEngine(graph, () => ({ timeoutMs: 10_000, schemas })).run(query)));
-      const title = (flags.get('title') as string | undefined) ?? basename(path).replace(/(\.excalidraw)?\.md$/, '');
+      const named = flags.get('title') as string | undefined;
+      const heading = state && elements.find((e) => e.id === state.id)?.text;
+      if (state && named !== undefined && named !== heading) ctx.err(`--title only names a new dashboard; this one keeps the heading ${JSON.stringify(heading)}; unlock and edit it in the drawing to change it\n`);
+      const title = named ?? basename(path).replace(/(\.excalidraw)?\.md$/, '');
       const patch = refreshPatch(elements, query, title, result);
 
       const base = sha256(before);

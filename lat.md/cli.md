@@ -399,7 +399,7 @@ Every command that reads or writes the ontology takes `--schema-folder`, else `s
 
 The lattice becomes a property graph that `tg cypher`, `tg edges` and the MCP server query.
 
-[[packages/core/src/latmd/graph.ts#buildLatGraph]] turns the lattice into a graph for [[query-engine]]: `Section` nodes with `section`, `title`, `file`, `depth`, `startLine`, `endLine` and `summary`, `contains` edges parent to child and `references` edges for resolved wiki links. Given the ontology from `Types/` (`Project.schemas()`), it adds `Element` nodes for document elements with an id or a declared type, in sections and spec files ([[elements#Element nodes]]). `tg cypher` runs the built-in engine over it, and exits 2 first when there are no schema notes in `Types/` ([[cli#Code ontology#Schema folder required]]); `tg edges` lists annotation edges. `tg mcp` (`createTgMcpServer` in `packages/cli/src/commands/mcp-server.mts`) exposes `tg_locate`, `tg_section`, `tg_search`, `tg_expand`, `tg_check`, `tg_refs`, `tg_cypher`, `tg_edges` and `tg_trace`, each wrapping the CLI command, and loads the MCP SDK only on demand so other commands stay fast. Cypher results use the sidecar's `_type`-tagged contract from [[sidecar#Interfaces]].
+[[packages/core/src/latmd/graph.ts#buildLatGraph]] turns the lattice into a graph for [[query-engine]]: `Section` nodes with `section`, `title`, `file`, `depth`, `startLine`, `endLine` and `summary`, `contains` edges parent to child and `references` edges for resolved wiki links. Given the ontology from `Types/` (`Project.schemas()`), it adds `Element` nodes for document elements with an id or a declared type, in sections and spec files ([[elements#Element nodes]]). `tg cypher` runs the built-in engine over it, and exits 2 first when there are no schema notes in `Types/` ([[cli#Code ontology#Schema folder required]]); `tg edges` lists annotation edges. `tg mcp` (`createTgMcpServer` in `packages/cli/src/commands/mcp-server.mts`) exposes `tg_locate`, `tg_section`, `tg_search`, `tg_expand`, `tg_check`, `tg_refs`, `tg_cypher`, `tg_edges` and `tg_trace`, each wrapping the CLI command, and loads the MCP SDK only on demand so other commands stay fast. Cypher results use the sidecar's `_type`-tagged contract from [[sidecar#Interfaces]]. The table `tg cypher` prints without `--json` names nodes by id and edges as `tg edges` does, and leaves the whole objects to `--json`.
 
 ## Requirement trace
 
@@ -703,6 +703,10 @@ Printing the comment for a person to paste, which leaves editors such as Vaultdr
 ### Dashboards
 
 `tg dashboard <file>` draws a query as a drawing, or refreshes one from the query it stores, with no editor involved. It previews first and writes with `--write --base <hash>`.
+
+`--title` is the heading of a new dashboard; on an existing one, whose heading the user may have changed, it only prints a note that the heading stays.
+
+The query reads code as in `tg cypher`: `--code`, else `TG_CODE`, else `annotated` (`codeMode` in `packages/cli/src/config.mts`). The drawing does not remember the mode, so a refresh in another one can draw code as vanished.
 
 The command leaves alone a file outside the project, a note and a drawing that is not a dashboard. The drawing code is a copy of Vaultdraw's, held to it by a shared fixture, because the editor must still refresh unsaved drawings itself.
 

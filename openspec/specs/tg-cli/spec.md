@@ -142,22 +142,34 @@ The system SHALL ship as one npm package `@typedgraph/cli` exposing the `tg` bin
 - **THEN** the script offers the section ids of `../app`, not those of the project in the current directory
 
 ### Requirement: Cypher over the section graph
-`tg cypher [--code off|annotated|all] "<query>"` SHALL run a read-only openCypher query over the project's section graph with a 10 second timeout, using code mode `annotated` unless `--code` or the `TG_CODE` environment variable sets another, SHALL print a table or, with `--json`, the `_type`-tagged result contract, and SHALL exit 2 with line and column on a syntax error and on an unknown code mode.
+`tg cypher [--code off|annotated|all] "<query>"` SHALL run a read-only openCypher query over the project's section graph with a 10 second timeout, using code mode `annotated` unless `--code` or the `TG_CODE` environment variable sets another, SHALL print a table, a node in it by its id, an edge by its type with the minus sign of a negative one and its properties and a path by both, or, with `--json`, the `_type`-tagged result contract, and SHALL exit 2 with line and column on a syntax error and on an unknown code mode.
 
 #### Scenario: Sections queried
 - **WHEN** `tg cypher --json "MATCH (s:Section) RETURN s.id LIMIT 1"` runs in a project with sections
 - **THEN** stdout is one JSON document with one row and the exit code is 0
+
+#### Scenario: Nodes, edges and paths in the table
+- **WHEN** `tg cypher` returns a node, an edge, a path, or a list or map that holds them, without `--json`
+- **THEN** each cell shows the node's id, the edge's type and properties, or the path as `a -[type]-> b`, and not their JSON
 
 #### Scenario: Syntax error
 - **WHEN** `tg cypher "MATCH (s RETURN s"` runs
 - **THEN** the error gives the line and column and the exit code is 2
 
 ### Requirement: List annotation edges
-`tg edges [--type t] [--to section] [--file path]` SHALL list the `@lat` and `@tg` annotation edges from code with their source, type, sign, target and properties, filtered by edge type, a target substring and a source path prefix, and SHALL exit 1 when no edge matches.
+`tg edges [--type t] [--to section] [--file path]` SHALL list the `@lat` and `@tg` annotation edges from code with their source, type, sign, target and properties, a target that resolves by its full id with the case it is written in, filtered by edge type, a target substring and the file or folder they are written in, a path from the project root or an absolute one that matches whole names, and SHALL exit 1 when no edge matches.
 
 #### Scenario: Filter by type
 - **WHEN** a project has `implements` and `verifies` annotations and `tg edges --type verifies` runs
 - **THEN** only `verifies` edges are listed
+
+#### Scenario: Target ids as written
+- **WHEN** a comment links `[[notes#Retry]]`, a section of `# My Notes`, and `tg edges` runs
+- **THEN** the target is `lat.md/notes#My Notes#Retry`, the id `tg locate` and `tg cypher` give
+
+#### Scenario: Files under a path
+- **WHEN** `src/auth/a.ts` and `src/authority.ts` hold annotations and `tg edges --file ./src/auth` runs
+- **THEN** only the edges of `src/auth/a.ts` are listed, as with `src/auth`, `src/auth/` and the absolute path
 
 #### Scenario: Nothing matches
 - **WHEN** `tg edges --type no_such_type` runs

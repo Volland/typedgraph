@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { isSpecTarget, lookupSymbol, type Annotation, type FindMatch, type LatIndex, type Section } from '@typedgraph/core';
+import { isSessionTarget, isSpecTarget, lookupSymbol, type Annotation, type FindMatch, type LatIndex, type Section } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag } from '../cli.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveAnnotationTarget } from '../intent.mjs';
-import { describeSpec, findSpecs, pickSection, specById, specEntries, unknownSpec, type SpecEntry } from '../lookup.mjs';
+import { describeSpec, elementById, findSpecs, pickElement, pickSection, seesElement, specById, specEntries, unknownSpec, type SpecEntry } from '../lookup.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { hiddenLines, type HiddenMatch, type RoleLens } from '../roles.mjs';
 import { st } from '../cli/styling.mjs';
@@ -54,10 +54,12 @@ function preview(lens: RoleLens | null, m: FindMatch, label?: string): string {
 
 const quoteBody = (lines: string[]): string => lines.map((l) => (l ? `> ${l}` : '>')).join('\n');
 
-function sectionBody({ project, lens }: Reader, s: Section): string {
-  if (lens) return quoteBody((lens.text(s.id) ?? '(the text of AsciiDoc notes is not shown to roles)').split('\n'));
-  return quoteBody((project.text(s.filePath) ?? '').split('\n').slice(s.startLine - 1, s.endLine));
+/** A section's text as the reader may see it; null for the text of an AsciiDoc note, which roles are not shown. */
+function sectionText({ project, lens }: Reader, s: Section): string | null {
+  return lens ? lens.text(s.id) : (project.text(s.filePath) ?? '').split('\n').slice(s.startLine - 1, s.endLine).join('\n');
 }
+
+const sectionBody = (reader: Reader, s: Section): string => quoteBody((sectionText(reader, s) ?? '(the text of AsciiDoc notes is not shown to roles)').split('\n'));
 
 /** Source lines as the reader may see them: a comment can link to hidden content. */
 const redacted = (lens: RoleLens | null, lines: string[], file: string): string[] => (lens && lines.length ? lens.redact(lines.join('\n'), file).split('\n') : lines);
@@ -85,16 +87,41 @@ function mention(lens: RoleLens | null, s: Section): string[] {
   return label === null ? [] : [`* ${label}`];
 }
 
+/** The id of the requirement, scenario or element of a spec file a link names, or null. */
+const specNodeId = (project: Project, target: string): string | null => specById(project, target)?.id ?? project.specIndex()?.element(target)?.id ?? null;
+
+/** As {@link mention}, for a requirement or scenario, or an element, which is given by its tag. */
+function mentionNode({ project, lens }: Reader, id: string): string[] {
+  if (lens && !lens.sees(id)) return lens.label(id) === null ? [] : [`* ${lens.label(id)}`];
+  const spec = specById(project, id);
+  const r = spec ? null : project.index().resolve(id);
+  const element = r?.kind === 'element' ? r.element : project.specIndex()?.element(id)?.element;
+  return [`* [[${id}]] — ${spec ? trunc(describeSpec(project, lens, spec).summary.replace(/\s+/g, ' ')) : `<${element?.tag}>`}`];
+}
+
+/** Whether `tg check` wants this link to lead somewhere: it reads the docs folder only, other notes may link attachments. */
+const mustResolve = (project: Project, file: string, target: string): boolean => file.startsWith(`${project.latDirName}/`) && !isSessionTarget(target);
+
 /** Sections other than `except` with a wiki link that `hit` accepts, in reading order; links in an element a role hides do not count. */
 function linkingSections({ project, lens }: Reader, hit: (target: string) => boolean, except?: string): Section[] {
   const index = project.index();
   const out = new Set<Section>();
   for (const r of index.refs()) {
-    if (r.fromSection === except || !hit(r.target) || lens?.isCut(r.file, r.line)) continue;
+    if (r.fromSection === except || !hit(r.target)) continue;
     const from = index.section(r.fromSection);
-    if (from) out.add(from);
+    if (from && !lens?.isCut(from.filePath, r.line)) out.add(from);
   }
   return [...out];
+}
+
+/** Whether a link names a section or an element it directly holds; one to an element a role hides does not count. */
+function reaches({ project, lens }: Reader, s: Section): (target: string) => boolean {
+  const index = project.index();
+  return (target) => {
+    if (index.resolveRef(target).resolved.toLowerCase() === s.id.toLowerCase()) return true;
+    const e = elementById(project, target);
+    return e?.section === s && seesElement(lens, e);
+  };
 }
 
 /** Annotations with an edge to a node, by its id. */
@@ -138,7 +165,7 @@ function specSection(ctx: Ctx, reader: Reader, e: SpecEntry): number {
   return EXIT_OK;
 }
 
-// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:a8b3622ce616"}
+// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:c5657ffa1e7a"}
 export const locate = command({
   name: 'locate',
   summary: 'Find sections by id, short id or fuzzy name',
@@ -161,12 +188,13 @@ export const locate = command({
       return EXIT_ERROR;
     }
     const sees = (id: string): boolean => !lens || lens.sees(id);
-    const found = isSpecTarget(query) ? [] : project.index().find(query);
-    const matches = lens && found.length ? project.index().find(query, (s) => lens.sees(s.id)) : found;
+    const element = pickElement(project, lens, query);
+    const found = element ? ('match' in element ? [element.match] : []) : isSpecTarget(query) ? [] : project.index().find(query);
+    const matches = lens && !element && found.length ? project.index().find(query, (s) => lens.sees(s.id)) : found;
     const specs = findSpecs(project, query, !matches.some((m) => !m.reason.startsWith('fuzzy')));
     const visibleSpecs = specs.filter((m) => sees(m.entry.id));
     // An id gives the one hidden node it names; a name gives only what the role shows of the matches.
-    const named = [...found.filter((m) => m.reason === 'exact match').map((m) => m.section.id), ...specs.filter((m) => m.reason === 'exact match').map((m) => m.entry.id)].flatMap((id) => lens?.hidden(id) ?? []);
+    const named = [...(element && 'hidden' in element ? element.hidden : []), ...found.filter((m) => m.reason === 'exact match').map((m) => m.section.id), ...specs.filter((m) => m.reason === 'exact match').map((m) => m.entry.id)].flatMap((id) => lens?.hidden(id) ?? []);
     const others = [...found.filter((m) => m.reason !== 'exact match').map((m) => m.section.id), ...specs.filter((m) => m.reason !== 'exact match').map((m) => m.entry.id)];
     const hidden = lens ? lens.matches(others.filter((id) => !lens.sees(id))) : [];
     const any = matches.length + visibleSpecs.length > 0;
@@ -181,7 +209,7 @@ export const locate = command({
     }
     const about = [...named.map((h) => (h.title === undefined ? `${h.id} (${h.type})` : `${h.type}: ${h.title}`)), ...hiddenLines(hidden)];
     if (!any) {
-      const none = isSpecTarget(query) ? unknownSpec(project, lens, query) : `No sections matching "${query}" (no exact, substring, or fuzzy matches)`;
+      const none = isSpecTarget(query) ? unknownSpec(project, lens, query) : `No sections matching "${query}" (no exact or fuzzy matches; to find a word inside names and text, use tg search)`;
       ctx.out(named.length ? `${about.join('\n')}\nHidden from the role "${lens!.name}".\n` : `${[none, ...about].join('\n')}\n`);
       return EXIT_FINDINGS;
     }
@@ -198,7 +226,7 @@ function refsOfSection(index: LatIndex, s: Section) {
   return index.refs().filter((r) => r.fromSection === s.id);
 }
 
-// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:d51c1b9a331c"}
+// @tg: implements:: [[openspec:tg-check#Locate and section]] {reviewed: "fp:6615c10f5575"}
 export const section = command({
   name: 'section',
   summary: 'Show a section with its content, outgoing references and incoming references',
@@ -226,34 +254,32 @@ export const section = command({
     if ('hidden' in pick) return hiddenMatch(ctx, lens!, query, pick.hidden);
     if ('none' in pick) return noMatch(ctx, query, `No sections matching "${query}"`, pick.none);
     const s = pick.match.section;
-    const out: Section[] = [];
+    const out = new Set<string>();
     const outgoing: string[] = [];
     for (const r of refsOfSection(index, s)) {
-      if (lens?.isCut(r.file, r.line)) continue;
+      if (lens?.isCut(s.filePath, r.line)) continue;
       const res = index.resolve(r.target);
-      if (res.kind === 'section') {
-        if (!out.includes(res.section)) {
-          out.push(res.section);
-          outgoing.push(...mention(lens, res.section));
-        }
-      } else if (res.kind === 'code') {
+      const id = res.kind === 'section' || res.kind === 'element' ? res.id : isSpecTarget(r.target) ? specNodeId(project, r.target) : null;
+      if (out.has(id ?? r.target)) continue;
+      out.add(id ?? r.target);
+      if (id !== null) {
+        outgoing.push(...(res.kind === 'section' ? mention(lens, res.section) : mentionNode(reader, id)));
+      } else if (res.kind === 'code' && !project.checkSourceLink(res.file, res.symbol)) {
         const snip = snippetOf(project, res.file, res.symbol);
         outgoing.push(`* [[${r.target}]] (${snip?.range ?? res.file})`, ...redacted(lens, snip?.lines ?? [], res.file).map((l) => `  | ${l}`));
+      } else if (mustResolve(project, s.filePath, r.target)) {
+        outgoing.push(...redacted(lens, [`* [[${r.target}]] (${res.kind === 'ambiguous' ? 'ambiguous' : 'not found'})`], s.filePath));
       }
     }
-    const mdLines = linkingSections(reader, (target) => {
-      const res = index.resolve(target);
-      return res.kind === 'section' && res.section === s;
-    }, s.id).flatMap((from) => mention(lens, from));
-    const codeRefs = project
-      .annotations()
-      .annotations.flatMap((a) => a.edges.filter((e) => index.resolveRef(e.target).resolved.toLowerCase() === s.id.toLowerCase()).map(() => a));
+    const hit = reaches(reader, s);
+    const mdLines = linkingSections(reader, hit, s.id).flatMap((from) => mention(lens, from));
+    const codeRefs = project.annotations().annotations.flatMap((a) => a.edges.filter((e) => hit(e.target)).map(() => a));
     const codeLines = codeRefs.flatMap((a) => [`* ${a.file}:${a.line}`, ...around(reader, a.file, a.line)]);
     if (ctx.json) {
-      ctx.out(`${toJson({ id: s.id, file: s.filePath, startLine: s.startLine, endLine: s.endLine, outgoing, referencedBy: mdLines, referencedByCode: codeRefs.map((a) => ({ file: a.file, line: a.line, kind: a.kind })) }, ctx.jsonFormat)}\n`);
+      ctx.out(`${toJson({ id: s.id, file: s.filePath, startLine: s.startLine, endLine: s.endLine, ...(pick.element ? { element: { id: pick.element.id, startLine: pick.element.element.line, endLine: pick.element.element.endLine } } : {}), text: sectionText(reader, s)?.trim() ?? null, outgoing, referencedBy: mdLines, referencedByCode: codeRefs.map((a) => ({ file: a.file, line: a.line, kind: a.kind })) }, ctx.jsonFormat)}\n`);
       return EXIT_OK;
     }
-    const parts = [`[[${s.id}]] (${loc(s)})`, '', sectionBody(reader, s), ''];
+    const parts = [`[[${s.id}]] (${loc(s)})`, ...(pick.element ? [pick.match.reason] : []), '', sectionBody(reader, s), ''];
     if (outgoing.length) parts.push('## This section references:', '', ...outgoing, '');
     if (mdLines.length) parts.push('## Referenced by:', '', ...mdLines, '');
     if (codeLines.length) parts.push('## Referenced by code:', '', ...codeLines, '');
@@ -262,7 +288,7 @@ export const section = command({
   },
 });
 
-// @tg: implements:: [[openspec:tg-check#Refs and expand]] {reviewed: "fp:aa670286ad8d"}
+// @tg: implements:: [[openspec:tg-check#Refs and expand]] {reviewed: "fp:939f7126b1fa"}
 export const refs = command({
   name: 'refs',
   summary: 'Find sections and code that reference a section',
@@ -288,7 +314,6 @@ export const refs = command({
       return EXIT_ERROR;
     }
     const query = strip(args.join(' '));
-    const index = project.index();
     let id: string;
     let all: Section[] = [];
     let codeFrom: Annotation[] = [];
@@ -303,13 +328,11 @@ export const refs = command({
       const pick = pickSection(project, lens, query);
       if ('hidden' in pick) return hiddenMatch(ctx, lens!, query, pick.hidden);
       if ('none' in pick) return noMatch(ctx, query, `No section matching "${query}"`, pick.none);
-      const s = pick.match.section;
-      id = s.id;
-      if (scope !== 'code') all = linkingSections(reader, (target) => {
-        const res = index.resolve(target);
-        return res.kind === 'section' && res.section === s;
-      });
-      if (scope !== 'md') codeFrom = project.annotations().annotations.filter((a) => a.edges.some((e) => index.resolveRef(e.target).resolved.toLowerCase() === s.id.toLowerCase()));
+      const { element } = pick;
+      id = element?.id ?? pick.match.section.id;
+      const hit = element ? (target: string): boolean => elementById(project, target)?.id === element.id : reaches(reader, pick.match.section);
+      if (scope !== 'code') all = linkingSections(reader, hit);
+      if (scope !== 'md') codeFrom = project.annotations().annotations.filter((a) => a.edges.some((e) => hit(e.target)));
     }
     const mdFrom = lens ? all.filter((f) => lens.sees(f.id)) : all;
     const hidden = lens ? all.flatMap((f) => lens.hidden(f.id) ?? []) : [];
@@ -327,7 +350,7 @@ export const refs = command({
   },
 });
 
-// @tg: implements:: [[openspec:tg-check#Refs and expand]] {reviewed: "fp:cf5c5b1cafdb"}
+// @tg: implements:: [[openspec:tg-check#Refs and expand]] {reviewed: "fp:995f7b25a483"}
 export const expand = command({
   name: 'expand',
   summary: st`Expand ${st.link('[[refs]]')} in text to section locations`,
@@ -355,7 +378,7 @@ export const expand = command({
       const target = raw.trim();
       const pick = isSpecTarget(target) ? pickSpec(reader, target) : pickSection(project, lens, target);
       if ('none' in pick || 'unknown' in pick) {
-        failed.push({ raw, why: 'unknown' in pick ? pick.unknown : `No section found for [[${raw}]] (no exact, substring, or fuzzy matches).` });
+        failed.push({ raw, why: 'unknown' in pick ? pick.unknown : `No section found for [[${raw}]] (no exact or fuzzy matches).` });
         return whole;
       }
       if ('hidden' in pick) {
@@ -368,6 +391,11 @@ export const expand = command({
         return `[[${pick.entry.id}]]`;
       }
       const s = pick.match.section;
+      if (pick.element) {
+        const { id, element: e } = pick.element;
+        found.push({ raw, id, location: `${s.filePath}:${e.line}-${e.endLine}`, summary: `<${e.tag}> in [[${s.id}]]` });
+        return `[[${id}]]`;
+      }
       found.push({ raw, id: s.id, location: loc(s), summary: lead(lens, s) });
       return `[[${s.id}]]`;
     });

@@ -466,7 +466,7 @@ The server SHALL refuse to start with exit code 2 when the role is unknown or br
 - **THEN** the next call can show it
 
 ### Requirement: Role results
-`tg_locate`, `tg_section`, `tg_refs`, `tg_search` and `tg_expand` SHALL return only visible content, with links redacted as the role requires. Hidden matches SHALL follow `outside`: with `title` their type and title, with `marker` a count per type, with `silent` nothing. Asking for a hidden section by its exact id SHALL give its marker, its title or, with `silent`, the same answer as for a section that does not exist.
+`tg_locate`, `tg_section`, `tg_refs`, `tg_search` and `tg_expand` SHALL return only visible content, with links redacted as the role requires. A link inside an element the role hides SHALL NOT count as a reference. Hidden matches SHALL follow `outside`: with `title` their type and title, with `marker` a count per type, with `silent` nothing. Asking for a hidden section by its exact id SHALL give its marker, its title or, with `silent`, the same answer as for a section that does not exist.
 
 #### Scenario: Hidden section by id
 - **WHEN** an agent behind a `marker` role calls `tg_section` with the id of a hidden Decision
@@ -475,6 +475,10 @@ The server SHALL refuse to start with exit code 2 when the role is unknown or br
 #### Scenario: Hidden section behind a silent role
 - **WHEN** the same call is made behind a `silent` role
 - **THEN** the answer is the one an unknown id gets
+
+#### Scenario: Link in a hidden element
+- **WHEN** the one link from a visible section to another is inside an element the role hides, and an agent calls `tg_refs` or `tg_section` with either section
+- **THEN** neither is listed as a reference of the other
 
 #### Scenario: Search with hidden matches
 - **WHEN** a search matches two visible sections and three hidden Decisions behind a `marker` role

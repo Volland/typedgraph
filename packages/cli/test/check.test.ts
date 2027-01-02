@@ -49,6 +49,47 @@ it('lists incoming references and the referencing code under a section', async (
   expect(r.out).toContain('src/auth.ts:1');
 });
 
+// @lat: [[tests/tg-check#Locate and section#Text in the JSON]]
+// @tg: verifies:: [[openspec:tg-check#Locate and section#Text in the JSON]] {level: integration}
+it('section --json holds the text of the section, as it does for a requirement', async () => {
+  const r = JSON.parse((await tg(SEEDED, 'section', '--json', 'login#Checks token')).out) as { text: string };
+  expect(r.text).toBe('## Checks token\n\nCovered by a code reference.');
+});
+
+// @lat: [[tests/tg-check#Locate and section#Outgoing references]]
+// @tg: verifies:: [[openspec:tg-check#Locate and section#Outgoing references]] {level: integration}
+it('section lists links to requirements, elements and missing targets among its references', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tg-outgoing-'));
+  const files = {
+    'lat.md/notes.md': '# Notes\n\nNotes.\n\n## Cache\n\nSee [[openspec:auth#Login]], [[openspec:auth#Login#Good]], [[notes#^redis]], [[notes#Gone]], [[src/a.ts#gone]], [[src/a.ts#f]], [[src/a.ts#f]] and [[openspec:auth#Login]].\n\n## Other\n\n<option id="redis">Redis.</option>\n',
+    'openspec/specs/auth/spec.md': '# auth\n\n## Requirements\n\n### Requirement: Login\nIt SHALL log in.\n\n#### Scenario: Good\n- **WHEN** good\n- **THEN** in\n',
+    'src/a.ts': 'export function f() {}\n',
+  };
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  }
+  const r = JSON.parse((await tg(dir, 'section', 'notes#Cache', '--json')).out) as { outgoing: string[] };
+  expect(r.outgoing).toEqual([
+    '* [[openspec:auth#Login]] — It SHALL log in.',
+    '* [[openspec:auth#Login#Good]] — - **WHEN** good - **THEN** in',
+    '* [[lat.md/notes#^redis]] — <option>',
+    '* [[notes#Gone]] (not found)',
+    '* [[src/a.ts#gone]] (not found)',
+    '* [[src/a.ts#f]] (src/a.ts:1-1)',
+    '  | export function f() {}',
+  ]);
+  rmSync(dir, { recursive: true });
+});
+
+// @lat: [[tests/tg-check#Locate and section#Word inside a name]]
+// @tg: verifies:: [[openspec:tg-check#Locate and section#Word inside a name]] {level: integration}
+it('locate does not claim to have searched inside names and points to tg search', async () => {
+  const none = await tg(SEEDED, 'locate', 'token');
+  expect(none.code).toBe(1);
+  expect(none.out).toBe('No sections matching "token" (no exact or fuzzy matches; to find a word inside names and text, use tg search)\n');
+});
+
 // @tg: verifies:: [[tests/tg-check#Refs and expand#Code reference listed]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/tg-check#Refs and expand#Code reference listed]]
 // @tg: verifies:: [[openspec:tg-check#Refs and expand#Code reference listed]]
@@ -251,6 +292,61 @@ it('tg cypher --code all reads the project without creating or changing any file
   expect(r.out).toContain('login');
   expect(r.out).toContain('other');
   expect(snapshot(dir)).toEqual(before);
+});
+
+// @lat: [[tests/cli-core#Cypher table]]
+// @tg: verifies:: [[openspec:tg-cli#Cypher over the section graph#Nodes, edges and paths in the table]] {level: integration}
+it('prints nodes by id and edges by type and properties in the cypher table', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tg-cypher-table-'));
+  mkdirSync(join(dir, 'lat.md'));
+  mkdirSync(join(dir, 'Types'));
+  writeFileSync(join(dir, 'Types', 'types.md'), '---\nschemas:\n  Decision: {}\n---\n# Types\n');
+  writeFileSync(join(dir, 'lat.md', 'lat.md'), '# Docs\n\nAll.\n\n- [[dec]]\n');
+  writeFileSync(join(dir, 'lat.md', 'dec.md'), '---\ntype: Decision\n---\n# Dec\n\nDecisions.\n\n## New\n\nNew.\n\n- -contradicts:: [[dec#Old]] {ticket: "T-1"}\n\n## Old\n\nOld.\n');
+  const row = async (query: string) => (await tg(dir, 'cypher', query)).out.split('\n')[2];
+  const edge = '-contradicts {"ticket":"T-1"}';
+  expect(await row('MATCH (a)-[r:contradicts]->(b) RETURN a, r, b')).toBe(`lat.md/dec#Dec#New | ${edge} | lat.md/dec#Dec#Old`);
+  expect(await row('MATCH p = (b)<-[:contradicts]-(a) RETURN p')).toBe(`lat.md/dec#Dec#Old <-[${edge}]- lat.md/dec#Dec#New`);
+  expect(await row('MATCH (a)-[r:contradicts]->(b) RETURN collect(a), {to: b}, [1, null]')).toBe('["lat.md/dec#Dec#New"] | {"to":"lat.md/dec#Dec#Old"} | [1,null]');
+  rmSync(dir, { recursive: true });
+});
+
+describe('tg edges', () => {
+  const TG = '@' + 'tg:';
+  const dirs: string[] = [];
+  afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
+  const project = (files: Record<string, string>): string => {
+    const root = mkdtempSync(join(tmpdir(), 'tg-edges-'));
+    dirs.push(root);
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    return root;
+  };
+  const NOTES = '# My Notes\n\nNotes.\n\n## Retry\n\nAgain.\n\n<option id="redis">\n\nRedis.\n\n</option>\n';
+
+  // @lat: [[tests/cli-core#Edge listing#Targets by their ids]]
+  // @tg: verifies:: [[openspec:tg-cli#List annotation edges#Target ids as written]] {level: integration}
+  it('prints targets by the ids the other commands use', async () => {
+    const dir = project({
+      'lat.md/notes.md': NOTES,
+      'src/a.ts': `// ${TG} implements:: [[notes#Retry]]\nexport function f() {}\n// ${TG} implements:: [[notes#^redis]]\nexport function g() {}\n`,
+    });
+    const r = await tg(dir, 'edges', '--json');
+    expect((JSON.parse(r.out) as { target: string }[]).map((e) => e.target)).toEqual(['lat.md/notes#My Notes#Retry', 'lat.md/notes#^redis']);
+  });
+
+  // @lat: [[tests/cli-core#Edge listing#Files under a path]]
+  // @tg: verifies:: [[openspec:tg-cli#List annotation edges#Files under a path]] {level: integration}
+  it('takes --file as a path and matches whole file and folder names', async () => {
+    const source = `// ${TG} implements:: [[notes#Retry]]\nexport function f() {}\n`;
+    const dir = project({ 'lat.md/notes.md': NOTES, 'src/auth/a.ts': source, 'src/authority.ts': source });
+    const sources = async (file: string) => (JSON.parse((await tg(dir, 'edges', '--json', '--file', file)).out) as { source: string }[]).map((e) => e.source);
+    for (const file of ['src/auth', 'src/auth/', './src/auth', join(dir, 'src/auth'), 'src/auth/a.ts', 'src/auth/a.ts#f']) expect(await sources(file), file).toEqual(['src/auth/a.ts#f']);
+    expect(await sources('.')).toHaveLength(2);
+    expect(await sources('src/au')).toEqual([]);
+  });
 });
 
 describe('spec ids in the reading commands', () => {
