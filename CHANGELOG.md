@@ -2,7 +2,9 @@
 
 All notable changes to the Typed Graph plugin, the `tg` CLI, the core library and the sidecar. The VS Code extension keeps its own [changelog](packages/vscode/CHANGELOG.md).
 
-## Unreleased
+## 0.48.0 — 2027-01-02
+
+You can now query your ontology as a graph and hide typed edges in Markdown comments, and checks are much faster on projects with many spec links. Most of this release is by [@cr7pt0gr4ph7](https://github.com/cr7pt0gr4ph7) (Lukas Waslowski).
 
 ### Added
 

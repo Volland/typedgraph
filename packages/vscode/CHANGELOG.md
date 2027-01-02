@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.23.0
 
 - **Ontology graph.** The graph panel has a third scope, Ontology, also opened by `Typed Graph: Open Ontology Graph`: it draws the workspace's ontology as a graph (types, edge types, properties, elements, sections and edge rules), capped and exported like the whole-project scope.
+- **Edges in comments.** `<!-- @tg: motivated_by:: [[constraints#Session limit]] -->` in Markdown is an edge that readers of the page do not see.
+- **Edges shown in code blocks.** An edge line in a fenced block that is itself shown inside a longer fence is no longer read as an edge.
 
 ## 0.22.0
 
