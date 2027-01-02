@@ -140,7 +140,7 @@ describe('areas left out', () => {
     const site = join(root, '.tg/dist/explorer');
     await explore(root, 'build');
     for (const a of AREAS) expect(written(site)).toMatch(SECRET[a]);
-    const r = await explore(root, 'build', '--code', 'off', '--test=off', '--docs', 'stats');
+    const r = await explore(root, 'build', '--include-code', 'off', '--include-tests=off', '--include-design', 'stats');
     expect(r).toMatchObject({ exit: 0, err: '' });
     expect(r.out).toContain('Everyone who can open the site can read them.\nOnly counted: docs.\nLeft out: code and tests.\n');
     expect(r.out).not.toContain('doc section');
@@ -150,7 +150,7 @@ describe('areas left out', () => {
   // @tg: verifies:: [[openspec:explorer-static-site#Areas left out#Switches set]]
   // @lat: [[tests/tg-explorer#Areas left out#Switches set]]
   it('takes each switch from the config file, and from the command line before that', async () => {
-    const root = makeProject({ '.tg/explorer.json': '{ "code": "stats", "docs": "off" }' });
+    const root = makeProject({ '.tg/explorer.json': '{ "includeCode": "stats", "includeDesign": "off" }' });
     const shown = async (...argv: string[]): Promise<Show> => {
       const r = await explore(root, ...argv);
       if ('server' in r) return (JSON.parse((await ask(r.port, '/api/index')).text) as Index).show;
@@ -158,17 +158,17 @@ describe('areas left out', () => {
     };
     for (const command of ['dev', 'build']) {
       expect(await shown(command)).toEqual({ code: 'stats', test: 'full', docs: 'off' });
-      expect(await shown(command, '--code', 'full', '--test=stats')).toEqual({ code: 'full', test: 'stats', docs: 'off' });
+      expect(await shown(command, '--include-code', 'full', '--include-tests=stats')).toEqual({ code: 'full', test: 'stats', docs: 'off' });
     }
     rmSync(join(root, '.tg/dist'), { recursive: true });
-    for (const [argv, name] of [[['build', '--code', 'none'], 'none'], [['--docs='], '--docs'], [['preview', '--test', 'off'], '--test']] as const) {
+    for (const [argv, name] of [[['build', '--include-code', 'none'], 'none'], [['--include-design='], '--include-design'], [['preview', '--include-tests', 'off'], '--include-tests'], [['--docs', 'off'], '--docs']] as const) {
       const r = await explore(root, ...argv);
       expect(r).toMatchObject({ exit: 2, out: '' });
       expect(r.err).toContain(name);
     }
     expect((await explore(root, '--host', '--port', String(20000 + Math.floor(Math.random() * 30000)))).out).toContain("can read the project's specs and tests.");
-    write(root, '.tg/explorer.json', '{ "test": true }');
-    for (const command of ['dev', 'build']) expect((await explore(root, command)).err).toContain('.tg/explorer.json: "test" must be "off", "stats", "full"');
+    write(root, '.tg/explorer.json', '{ "includeTests": true }');
+    for (const command of ['dev', 'build']) expect((await explore(root, command)).err).toContain('.tg/explorer.json: "includeTests" must be "off", "stats", "full"');
   });
 
   // @tg: verifies:: [[openspec:explorer-static-site#Areas left out#Changed while running]]
@@ -185,9 +185,9 @@ describe('areas left out', () => {
       }
     };
     mkdirSync(join(root, '.tg'), { recursive: true });
-    write(root, '.tg/explorer.json', '{ "docs": "off" }');
+    write(root, '.tg/explorer.json', '{ "includeDesign": "off" }');
     expect(await index((i) => i.show.docs === 'off')).toMatchObject({ docs: [], error: null });
-    write(root, '.tg/explorer.json', '{ "docs": "of');
+    write(root, '.tg/explorer.json', '{ "includeDesign": "of');
     const broken = await index((i) => i.error !== null);
     expect(broken).toMatchObject({ docs: [], show: { docs: 'off' } });
     expect((await ask(r.port, '/api/doc?id=auth%23Sessions')).status).toBe(404);

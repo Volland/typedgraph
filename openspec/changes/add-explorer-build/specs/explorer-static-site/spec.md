@@ -33,7 +33,7 @@ Defines how `@typedgraph/explorer` writes its pages as a static site for hosts s
 - **THEN** git lists no new files, and the project's own `.gitignore` files are unchanged
 
 ### Requirement: Config file
-The explorer SHALL read the options of a project from `.tg/explorer.json`: `out`, the folder that `build` writes and `preview` serves, relative to the project's folder and inside it, `code`, `test` and `docs`, which [[openspec:explorer-static-site#Areas left out]] describes, and `fullTextSearch`, which [[openspec:explorer#Full-text search switch]] describes. An option on the command line SHALL win over the file.
+The explorer SHALL read the options of a project from `.tg/explorer.json`: `out`, the folder that `build` writes and `preview` serves, relative to the project's folder and inside it, `includeCode`, `includeTests` and `includeDesign`, which [[openspec:explorer-static-site#Areas left out]] describes, and `fullTextSearch`, which [[openspec:explorer#Full-text search switch]] describes. An option on the command line SHALL win over the file.
 
 #### Scenario: Folder configured
 - **WHEN** `out` is set, and `build` and `preview` run without `--out` anywhere in the project
@@ -84,13 +84,13 @@ A static site SHALL hold the text only of files that `dev` would serve with the 
 - **THEN** no file of the build holds its content, and the command names what the site makes readable
 
 ### Requirement: Areas left out
-`dev` and `build` SHALL take a level for each of the areas `code`, `test` and `docs`, from an option of that name, else from the config file, else `full`:
+`dev` and `build` SHALL take a level each for code, tests and design docs from `--include-code`, `--include-tests` and `--include-design`, else from the config file, else `full`:
 
 - `full` shows the area with its source.
-- `stats` shows only how many places of the area are linked, such as "Code linked in 2 places" or "3 of 3 scenarios have a test".
+- `stats` shows only how many of its places are linked.
 - `off` shows nothing of it.
 
-At `stats` and `off`, no file of a build and no answer of the server SHALL hold a name, path or text of the area's files. A file with both code and tests SHALL be shown only when both areas are `full`. The text of the requirements, and of areas that are `full`, SHALL stay as it is written.
+At `stats` and `off`, no file of a build and no answer of the server SHALL hold a name, path or text of the area's files. The requirements and areas at `full` SHALL stay as written.
 
 #### Scenario: Absent from the site
 - **WHEN** `build` runs with an area at `off` or `stats`
@@ -122,7 +122,7 @@ At `stats` and `off`, no file of a build and no answer of the server SHALL hold 
 
 #### Scenario: Area of a file
 - **WHEN** a file is a test by its path, or holds tests next to code
-- **THEN** it belongs to `test`, and in the second case to `code` as well
+- **THEN** it belongs to the tests, and in the second case to the code as well and is shown only when both are `full`
 
 #### Scenario: Counts on the page
 - **WHEN** a requirement is opened with every area at `stats`, and with every area at `off`

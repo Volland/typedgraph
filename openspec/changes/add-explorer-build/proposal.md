@@ -10,7 +10,7 @@ The explorer runs only where the repository and Node are at hand. Someone who wa
 - `npx @typedgraph/explorer preview [--out <path>] [--host [<address>]] [--port <port>]` serves that site to look at it before publishing.
 - `npx @typedgraph/explorer dev` is the server there was so far. It stays the default without a command.
 - `.tg/explorer.json` sets the output folder for a project with `out`, and has room for more options.
-- `--code`, `--test` and `--docs`, for `dev` and `build`, and the same keys in `.tg/explorer.json`, each take `full`, `stats` (only counts) or `off`, so that a site can show the requirements without the source behind them.
+- `--include-code`, `--include-tests` and `--include-design`, for `dev` and `build`, and `includeCode`, `includeTests` and `includeDesign` in `.tg/explorer.json`, each take `full`, `stats` (only counts) or `off`, so that a site can show the requirements without the source behind them.
 
 The pages of a static site do not follow the files, and say "Static build" where the others say that they are up to date.
 

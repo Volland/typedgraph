@@ -81,7 +81,7 @@ jobs:
 
 ## Leave out code, tests or docs
 
-`--code`, `--test` and `--docs` each take one of three levels, for `dev` and for `build`:
+`--include-code`, `--include-tests` and `--include-design` each take one of three levels, for `dev` and for `build`:
 
 | Level | What the pages show |
 |---|---|
@@ -92,12 +92,12 @@ jobs:
 This site shows the requirements, and how far they are implemented and tested, without any source:
 
 ```bash
-npx @typedgraph/explorer build --code stats --test stats --docs off
+npx @typedgraph/explorer build --include-code stats --include-tests stats --include-design off
 ```
 
 At `stats` and `off`, no path, name or text from those files is in the site, and a live server does not hand them out either.
 
-- A file counts as a test by its path, such as `test/`, `login.test.ts` or `test_login.py`. Code files that also hold tests, as in Rust, are shown only when both `code` and `test` are `full`. `docs` covers `lat.md/`, decision records and other Markdown files.
+- A file counts as a test by its path, such as `test/`, `login.test.ts` or `test_login.py`. Code files that also hold tests, as in Rust, are shown only when both `--include-code` and `--include-tests` are `full`. `--include-design` covers `lat.md/`, decision records and other Markdown files.
 - The requirements are always shown, and text that is shown stays as written. A requirement that names a file, or a design doc that quotes code, still does so.
 
 ## Options
@@ -106,7 +106,7 @@ At `stats` and `off`, no path, name or text from those files is in the site, and
 |---|---|
 | `--host [address]` | `dev`, `preview`: listen on the network: on every address, or on the given one |
 | `--port <port>` | `dev`, `preview`: use exactly this port. The default is 4830, or the next free one |
-| `--code`, `--test`, `--docs` `<level>` | `dev`, `build`: show this area in `full`, as `stats` or `off`. The default is the key of that name in the config file, else `full` |
+| `--include-code`, `--include-tests`, `--include-design` `<level>` | `dev`, `build`: show the code, the tests or the design docs in `full`, as `stats` or `off`. The default is `includeCode`, `includeTests` or `includeDesign` in the config file, else `full` |
 | `--full-text-search <where>` | `dev`: search the text of requirements and documents too with `docs`, or names only with `off`. The default is `fullTextSearch` in the config file, else `docs`. `code` and `all` are planned. A static site searches names only |
 | `--dir <path>` | The project's folder. The default is this folder or the nearest one above it |
 | `--out <path>` | `build`, `preview`: the site's folder. The default is `out` in the config file, else `.tg/dist/explorer` in the project |
@@ -120,16 +120,16 @@ The output is colored in a terminal. Set `NO_COLOR` to turn colors off, or `FORC
 ```json
 {
   "out": "public/requirements",
-  "code": "stats",
-  "test": "stats",
-  "docs": "full"
+  "includeCode": "stats",
+  "includeTests": "stats",
+  "includeDesign": "full"
 }
 ```
 
 | Key | Meaning |
 |---|---|
 | `out` | The folder `build` writes the site to and `preview` serves, inside the project and relative to its folder. `--out` overrides it. Add the folder to `.gitignore` if you don't want to commit the site |
-| `code`, `test`, `docs` | `full`, `stats` or `off`, see [Leave out code, tests or docs](#leave-out-code-tests-or-docs). The option of the same name overrides it |
+| `includeCode`, `includeTests`, `includeDesign` | `full`, `stats` or `off`, see [Leave out code, tests or docs](#leave-out-code-tests-or-docs). `--include-code`, `--include-tests` and `--include-design` override them |
 | `fullTextSearch` | `docs` or `off`, what the search of `dev` reads besides names. `--full-text-search` overrides it |
 
 ## Safety

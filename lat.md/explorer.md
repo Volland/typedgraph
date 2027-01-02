@@ -226,11 +226,13 @@ The marker also keeps a build that lies in the project out of the explorer and o
 
 ## A config file of its own
 
-`.tg/explorer.json` holds the explorer's options for a project: `out`, the folder of the static site, the levels `code`, `test` and `docs`, and `fullTextSearch`. Each key is named like the command line option that overrides it.
+`.tg/explorer.json` holds the explorer's options for a project: `out`, the folder of the static site, the levels `includeCode`, `includeTests` and `includeDesign`, and `fullTextSearch`. Each key is named like the option that overrides it.
 
 - motivated_by:: [[explorer#Separate npm package]] {weight: primary, note: "a package of its own keeps its options apart from those of tg"}
 
 `readConfig` in `packages/explorer/src/config.mts` checks the file. It is not part of [[architecture#Shared project config]], which the editors read and whose schema refuses unknown keys. An unknown key stops the command, as a typo would otherwise build into another folder unnoticed. `out` must lie inside the project, because the file comes with a cloned repository, and is then checked as in [[explorer#Only an own folder is replaced]]. `dev` reads the levels again when the file changes, see [[explorer#Left out in the model]].
+
+The level of the design docs is not called `includeDocs`: that name is kept for the documentation written for users, which the explorer does not show as an area of its own yet.
 
 ## Buttons on the path's line
 

@@ -158,7 +158,7 @@ describe('a static build', () => {
   // @lat: [[tests/tg-explorer#Static build#Broken config file]]
   it('names what is wrong in the config file and writes nothing', async () => {
     const root = makeProject();
-    for (const [text, problem] of [['{', 'not valid JSON'], ['[]', 'JSON object'], ['{"outDir":"x"}', '"outDir"'], ['{"toString":1}', '"toString"'], ['{"out":1}', '"out" must be'], ['{"out":" "}', '"out" must be'], ['{"out":"."}', 'inside the project'], ['{"out":"../x"}', 'inside the project'], ['{"out":"a/../../x"}', 'inside the project'], [JSON.stringify({ out: join(root, 'x') }), 'inside the project'], ['{"docs":"none"}', '"docs" must be "off"']] as const) {
+    for (const [text, problem] of [['{', 'not valid JSON'], ['[]', 'JSON object'], ['{"outDir":"x"}', '"outDir"'], ['{"toString":1}', '"toString"'], ['{"out":1}', '"out" must be'], ['{"out":" "}', '"out" must be'], ['{"out":"."}', 'inside the project'], ['{"out":"../x"}', 'inside the project'], ['{"out":"a/../../x"}', 'inside the project'], [JSON.stringify({ out: join(root, 'x') }), 'inside the project'], ['{"includeDesign":"none"}', '"includeDesign" must be "off"']] as const) {
       write(root, '.tg/explorer.json', text);
       const before = contents(root);
       for (const command of ['dev', 'build', 'preview']) {

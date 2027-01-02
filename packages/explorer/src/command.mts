@@ -36,10 +36,14 @@ Options:
   --dir <path>      the project's folder (default: this folder or the nearest one above it)
   --out <path>      build, preview: the site's folder (default: "out" in ${CONFIG_PATH},
                     else ${DEFAULT_OUT} in the project)
-  --code <level>    dev, build: what to show of the code: full, stats (only how many places there
-                    are) or off (default: "code" in ${CONFIG_PATH}, else full)
-  --test <level>    dev, build: the same for the tests
-  --docs <level>    dev, build: the same for the design docs
+  --include-code <level>
+                    dev, build: what to show of the code: full, stats (only how many places there
+                    are) or off (default: "includeCode" in ${CONFIG_PATH}, else full)
+  --include-tests <level>
+                    dev, build: the same for the tests ("includeTests")
+  --include-design <level>
+                    dev, build: the same for the design docs ("includeDesign"); the requirements are
+                    always shown
   --full-text-search <where>
                     dev: docs, to search the text of requirements and documents too, or off
                     (default: "fullTextSearch" in ${CONFIG_PATH}, else docs)
@@ -49,9 +53,11 @@ Options:
   --help            print this help
 `;
 
+/** The option that sets the level of each area. */
+const AREA_OPTIONS: Record<Area, string> = { code: '--include-code', test: '--include-tests', docs: '--include-design' };
 const COMMANDS = ['dev', 'build', 'preview'] as const;
 type Command = (typeof COMMANDS)[number];
-const ONLY: Record<string, Command[]> = { '--host': ['dev', 'preview'], '--port': ['dev', 'preview'], '--out': ['build', 'preview'], '--code': ['dev', 'build'], '--test': ['dev', 'build'], '--docs': ['dev', 'build'], '--full-text-search': ['dev'] };
+const ONLY: Record<string, Command[]> = { '--host': ['dev', 'preview'], '--port': ['dev', 'preview'], '--out': ['build', 'preview'], '--include-code': ['dev', 'build'], '--include-tests': ['dev', 'build'], '--include-design': ['dev', 'build'], '--full-text-search': ['dev'] };
 
 export interface Options {
   command: Command;
@@ -88,13 +94,14 @@ export function parseOptions(argv: string[]): Options | 'help' | 'version' {
     if (name === '--help' || name === '-h') return 'help';
     if (name === '--version' || name === '-v') return 'version';
     if (ONLY[name] && !ONLY[name].includes(out.command)) throw new UsageError(`${out.command} has no option ${name}`);
+    const area = AREAS.find((a) => name === AREA_OPTIONS[a]);
     if (name === '--host') out.host = inline ?? (args[0] !== undefined && !args[0].startsWith('-') ? args.shift()! : '');
     else if (name === '--dir') out.dir = value();
     else if (name === '--out') out.out = value();
-    else if (AREAS.some((a) => name === `--${a}`)) {
+    else if (area) {
       const v = value();
       if (!LEVELS.includes(v as Level)) throw new UsageError(`${name} needs off, stats or full, not ${v}`);
-      out.show[name.slice(2) as Area] = v as Level;
+      out.show[area] = v as Level;
     } else if (name === '--full-text-search') {
       const v = value();
       if (FULL_TEXT_LATER.includes(v)) throw new UsageError(`${name} ${v} is not available yet; use ${FULL_TEXT.join(' or ')}`);
@@ -209,7 +216,7 @@ function outOf(options: Options, io: Io): string {
 /** How much of each area to show: the command line wins over the config file. */
 // @tg: implements:: [[openspec:explorer-static-site#Areas left out]] {confidence: partial}
 const showOf = ({ show }: Options, config: ExplorerConfig): Show =>
-  ({ code: show.code ?? config.code ?? 'full', test: show.test ?? config.test ?? 'full', docs: show.docs ?? config.docs ?? 'full' });
+  ({ code: show.code ?? config.includeCode ?? 'full', test: show.test ?? config.includeTests ?? 'full', docs: show.docs ?? config.includeDesign ?? 'full' });
 
 // @tg: implements:: [[openspec:explorer#Full-text search switch]]
 const fullTextOf = ({ fullText }: Options, config: ExplorerConfig): FullText => fullText ?? config.fullTextSearch ?? 'docs';

@@ -44,7 +44,7 @@ An unknown key is an error, as an unknown option is. Otherwise a typo would sile
 
 ### Left out in the model
 
-The levels of `code`, `test` and `docs` are applied where the project is turned into data, before anything is named. The server, the build and the search all read that data, so none of them has to remember to hide something. Hiding in the pages was rejected: the data files would still hold the text. Filtering each answer was rejected: every new field would be a new leak.
+The levels of the code, the tests and the design docs are applied where the project is turned into data, before anything is named. The server, the build and the search all read that data, so none of them has to remember to hide something. Hiding in the pages was rejected: the data files would still hold the text. Filtering each answer was rejected: every new field would be a new leak.
 
 Two tests cover it from different sides. One puts marked names and texts into every kind of file and searches every file and answer for them. The other compares whole builds: at `off` with a project that lacks the files, at `stats` with one whose files have other names and texts.
 

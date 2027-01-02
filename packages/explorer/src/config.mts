@@ -12,9 +12,9 @@ export interface ExplorerConfig {
   /** Where `build` writes and `preview` looks, relative to the project's folder. */
   out?: string;
   /** What `dev` and `build` show of the code, the tests and the docs. */
-  code?: Level;
-  test?: Level;
-  docs?: Level;
+  includeCode?: Level;
+  includeTests?: Level;
+  includeDesign?: Level;
   /** Which text the search of `dev` reads. */
   fullTextSearch?: FullText;
 }
@@ -37,9 +37,9 @@ const KEYS: Record<keyof ExplorerConfig, (value: unknown, root: string) => strin
     const r = relative(root, resolve(root, value));
     return isAbsolute(value) || !r || isAbsolute(r) || r.split(/[\\/]/)[0] === '..' ? 'must be a folder inside the project, relative to it; use --out for another one' : null;
   },
-  code: level,
-  test: level,
-  docs: level,
+  includeCode: level,
+  includeTests: level,
+  includeDesign: level,
   fullTextSearch: (value) => (FULL_TEXT.includes(value as FullText) ? null : FULL_TEXT_LATER.includes(value as string) ? `cannot be "${String(value)}" yet; use ${oneOf(FULL_TEXT)}` : `must be ${oneOf(FULL_TEXT)}`),
 };
 
