@@ -379,6 +379,17 @@ describe('tg drift', () => {
       expect(text.out.split('fetch-depth: 0').length - 1).toBe(1);
     });
 
+    // @tg: verifies:: [[openspec:tg-drift#Shallow history#Summary of a shallow clone]]
+    // @lat: [[tests/tg-drift#Shallow history#Shallow summary]]
+    it('does not count a skipped edge as checked', async () => {
+      const clone = mkdtempSync(join(tmpdir(), 'tg-drift-clone-'));
+      dirs.push(clone);
+      execFileSync('git', ['clone', '-q', '--depth', '1', `file://${repo()}`, clone], { stdio: 'ignore' });
+      const r = await tg(clone, 'drift');
+      expect(r.code).toBe(0);
+      expect(r.out.trim().split('\n').at(-1)).toBe('No drift found: 0 of 1 edge and 0 deadlines checked.');
+    });
+
     // @tg: verifies:: [[openspec:tg-drift#Shallow history#No repository]]
     it('runs the checks that need no history outside git', async () => {
       const dir = project(debtAndInvalid());

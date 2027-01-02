@@ -1,3 +1,5 @@
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
 import { buildLatGraph, isSpecTarget, scanFile, type Annotation, type Graph, type GraphEdge, type GraphNode } from '@typedgraph/core';
 import { parseYaml } from '@typedgraph/node-vault';
 import type { Project } from './project.mjs';
@@ -27,6 +29,56 @@ export function resolveAnnotationTarget(project: Project, target: string): strin
   const r = project.specIndex()?.resolve(target);
   return r?.kind === 'requirement' ? r.requirement.id : r?.kind === 'scenario' ? r.scenario.id : target;
 }
+
+/** A target given to `tg impact` or `tg context`, with its file as the graph names it. */
+export interface Target {
+  /** What was typed, for messages. */
+  given: string;
+  /** The target with its path made project-relative; as typed when it names no file (a section id, a requirement). */
+  text: string;
+  /** The project-relative file or folder, null when the target names none that exists. */
+  file: string | null;
+  /** What follows the first `#`: a symbol or a heading. */
+  fragment: string | null;
+  /** Whether `file` is a folder; it then has no fragment. */
+  folder: boolean;
+}
+
+/**
+ * Read a target whose path may be written relative to `cwd`, with `./` or `..`, or absolute. A section id keeps its
+ * meaning when only a path below `cwd` is spelled the same, and a folder has no fragment.
+ */
+export function parseTarget(project: Project, given: string, cwd?: string): Target {
+  if (isSpecTarget(given)) return { given, text: given, file: null, fragment: null, folder: false };
+  const hash = given.indexOf('#');
+  const fragment = hash === -1 ? null : given.slice(hash + 1);
+  const path = hash === -1 ? given : given.slice(0, hash);
+  let file = project.relativePath(path, cwd);
+  if (file !== null && project.relativePath(path) === null && project.index().resolve(given).kind === 'section') file = null;
+  const folder = file !== null && statSync(join(project.root, file)).isDirectory();
+  if (folder && fragment !== null) file = null;
+  return { given, text: file === null ? given : hash === -1 ? file : `${file}#${fragment}`, file, fragment, folder: folder && file !== null };
+}
+
+/**
+ * The graph node a target names in docs: a spec requirement or scenario, or a lat.md section by id, short id or
+ * `lat.md/file.md#Heading`. A section of a note stands for the note, which is one node. Null when it names none.
+ */
+export function intentOfTarget(project: Project, graph: Graph, target: Target): string | null {
+  if (isSpecTarget(target.text)) {
+    const id = resolveAnnotationTarget(project, target.text);
+    return graph.node(id) ? id : null;
+  }
+  const index = project.index();
+  let r = index.resolve(target.text);
+  // Section ids leave the extension out.
+  if (r.kind !== 'section' && target.file?.endsWith('.md')) r = index.resolve(`${target.file.slice(0, -'.md'.length)}${target.fragment === null ? '' : `#${target.fragment}`}`);
+  if (r.kind !== 'section') return null;
+  return [r.id, r.section.filePath].find((id) => graph.node(id)) ?? null;
+}
+
+/** Whether a project file lies in a target folder, `.` being the whole project. */
+export const inFolder = (folder: string, file: string): boolean => folder === '.' || file.startsWith(`${folder}/`);
 
 /** Symbol path of an annotation's source (`Class#method`), or null for a file-level annotation. */
 export const annotationSymbol = (a: Annotation): string | null => (a.source.kind === 'symbol' ? a.source.symbolPath : null);

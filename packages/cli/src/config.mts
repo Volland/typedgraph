@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { flag } from './cli/args.mjs';
 import { TG_CONFIG_PATH, configFolder, DEFAULT_SCHEMA_FOLDER, DEFAULT_INVERSE_HEADING, DEFAULT_TEMPLATES_FOLDER, frontmatterEdgesOf, inverseEdgesOf, normalizeFolder, parseConfig, schemaFolderOf, schemaFolderProblem, templatesFolderOf, type DeletionPolicy, type InversePlacement, type SourceOfTruth, type CheckedConfig, type TgConfig } from '@typedgraph/core';
@@ -51,6 +51,18 @@ export const CONFIG_FILE = TG_CONFIG_PATH;
 
 /** Contents of the `.tg/.gitignore` that keeps derived files out of git but `config.json` in. */
 export const TG_GITIGNORE = 'vectors.json\nvectors.f32\nsessions/\n';
+
+/** Write a file in `.tg/cache/`, a folder that keeps itself out of git, whatever the project's `.tg/.gitignore` lists. */
+// @tg: implements:: [[openspec:tg-context#Edit hook]]
+// @tg: implements:: [[openspec:tg-context#Episodes in context]]
+export function writeTgCache(root: string, file: string, text: string): void {
+  const dir = join(root, '.tg/cache');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, '.gitignore'), '*\n');
+  const tmp = join(dir, `${file}.${process.pid}.tmp`);
+  writeFileSync(tmp, text);
+  renameSync(tmp, join(dir, file));
+}
 
 /** Read `.tg/config.json` under `root` and check it ({@link parseConfig}); a missing file is the empty config. */
 // @tg: implements:: [[openspec:tg-cli#Schema folder]]

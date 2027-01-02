@@ -18,7 +18,7 @@ The system SHALL provide `tg review --since <ref> [--approvers <logins>] [--as-o
 - **THEN** it reports that a base ref is needed and exits 2
 
 ### Requirement: Review parts
-The report SHALL contain, for the diff: the requirements and decisions touched with their tests, binding constraints, lost coverage, test files to run, drift warnings on touched edges, every expired contradiction, and trace gaps of requirements the diff adds, changes or leaves uncovered, plus one line with the project-wide gap count.
+The report SHALL contain, for the diff: the requirements and decisions touched with their tests, binding constraints, lost coverage, test files to run, drift warnings on touched edges, every expired contradiction, and trace gaps of requirements the diff adds, changes or leaves uncovered, plus one line with the project-wide gap count. In a shallow clone the text and the Markdown SHALL say how many edges were not checked for drift.
 
 #### Scenario: Requirement changed without tests
 - **WHEN** the diff adds a scenario to a requirement and no test verifies it
@@ -27,6 +27,10 @@ The report SHALL contain, for the diff: the requirements and decisions touched w
 #### Scenario: Unrelated gaps stay out
 - **WHEN** the project has gaps in capabilities the diff does not touch
 - **THEN** they appear only in the project-wide count line
+
+#### Scenario: Shallow clone
+- **WHEN** `tg review --since HEAD` runs in a clone made with depth 1 whose working tree changes an annotated function
+- **THEN** the text says how many edges were skipped and that `fetch-depth: 0` is needed to check them
 
 ### Requirement: Doc edges in the diff
 The report SHALL list the typed edges the diff adds to and removes from lat.md and spec files, each with its section, found by parsing the base and the working version of each changed file.

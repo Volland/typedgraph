@@ -20,8 +20,12 @@ export function driftText(fmt: Formatter<StyleOptions>, r: Drift): string {
   if (r.history === 'none') lines.push(fmt.muted('Not a git work tree: stale-intent and stale-doc need history and were skipped.'));
   if (r.skipped) lines.push(fmt.muted(`${plural(r.skipped, 'edge')} skipped: this clone is shallow; fetch full history (fetch-depth: 0) to check them.`));
   const c = r.checked;
-  const scope = `${plural(c.implements, 'implements edge')}, ${plural(c.docLinks, 'doc link')} and ${plural(c.contradictions, 'deadline')} checked${r.base ? ` since ${r.base.slice(0, 7)}` : ''}`;
-  if (!r.findings.length) lines.push(fmt.success(`No drift: ${scope}.`));
+  const edges = c.implements + c.docLinks;
+  // A skipped edge was not checked, so the count of a shallow clone leaves it out.
+  const counted = r.skipped ? `${edges - r.skipped} of ${plural(edges, 'edge')}` : `${plural(c.implements, 'implements edge')}, ${plural(c.docLinks, 'doc link')}`;
+  const scope = `${counted} and ${plural(c.contradictions, 'deadline')} checked${r.base ? ` since ${r.base.slice(0, 7)}` : ''}`;
+  if (!r.findings.length && r.skipped) lines.push(`No drift found: ${scope}.`);
+  else if (!r.findings.length) lines.push(fmt.success(`No drift: ${scope}.`));
   else lines.push(`${plural(r.counts.error, 'error')}, ${plural(r.counts.warning, 'warning')}: ${scope}.`);
   return `${lines.join('\n')}\n`;
 }

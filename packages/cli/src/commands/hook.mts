@@ -1,9 +1,10 @@
-import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { buildSearchDocs, checkLattice, exactMatches, LexicalIndex, rankSections, SOURCE_EXTENSIONS } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_OK, register, run, type Ctx, type Io } from '../cli.mjs';
+import { changedLineCounts } from '../git.mjs';
+import { writeTgCache } from '../config.mjs';
 import { Project } from '../project.mjs';
 import { guardReason } from '../read-guard.mjs';
 import { existingDocsDir, findRoot } from '../root.mjs';
@@ -95,7 +96,7 @@ async function promptSubmit(ctx: Ctx, root: string | null): Promise<string> {
 /** Tools whose edits get the edited file's context. */
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit']);
 const EDIT_BUDGET = 600;
-const HOOK_CACHE = '.tg/cache/hook-context.json';
+const HOOK_CACHE = 'hook-context.json';
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A hook that runs longer than this gives up silently rather than slow the agent down. */
 const HOOK_GIVE_UP_MS = 2000;
@@ -104,7 +105,7 @@ type HookCache = Record<string, Record<string, { hash: string; at: number }>>;
 
 function readCache(root: string): HookCache {
   try {
-    const c = JSON.parse(readFileSync(join(root, HOOK_CACHE), 'utf8')) as unknown;
+    const c = JSON.parse(readFileSync(join(root, '.tg/cache', HOOK_CACHE), 'utf8')) as unknown;
     return c && typeof c === 'object' && !Array.isArray(c) ? (c as HookCache) : {};
   } catch {
     return {};
@@ -113,10 +114,7 @@ function readCache(root: string): HookCache {
 
 function writeCache(root: string, cache: HookCache): void {
   try {
-    mkdirSync(join(root, '.tg/cache'), { recursive: true });
-    const tmp = join(root, `${HOOK_CACHE}.${process.pid}.tmp`);
-    writeFileSync(tmp, JSON.stringify(cache));
-    renameSync(tmp, join(root, HOOK_CACHE));
+    writeTgCache(root, HOOK_CACHE, JSON.stringify(cache));
   } catch {
     // Without a cache the context is only sent again.
   }
@@ -170,20 +168,17 @@ export function preToolUse(ctx: Ctx, root: string | null, now: number = Date.now
 }
 
 function diffLines(root: string, docs: string): { code: number; latmd: number } {
-  let out: string;
+  let files: ReturnType<typeof changedLineCounts>;
   try {
-    out = execSync('git diff HEAD --numstat', { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    files = changedLineCounts(root);
   } catch {
     return { code: 0, latmd: 0 };
   }
   let code = 0;
   let latmd = 0;
-  for (const line of out.split('\n')) {
-    const [a, d, file] = line.split('\t');
-    if (!file) continue;
-    const n = (parseInt(a!, 10) || 0) + (parseInt(d!, 10) || 0);
-    if (file.startsWith(`${docs}/`)) latmd += n;
-    else if (SOURCE_EXTENSIONS.has(file.slice(file.lastIndexOf('.')))) code += n;
+  for (const { path, lines } of files) {
+    if (path.startsWith(`${docs}/`)) latmd += lines;
+    else if (SOURCE_EXTENSIONS.has(path.slice(path.lastIndexOf('.')))) code += lines;
   }
   return { code, latmd };
 }

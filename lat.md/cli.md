@@ -413,7 +413,7 @@ A path with `..` or a URL scheme stays plain text. `@` is escaped as well, in th
 
 `tg impact` maps named code or a git diff to the intent that depends on it: requirements, decisions, constraints, scenarios with their tests, and docs. It also lists the coverage a diff removes.
 
-`computeImpact` in `packages/cli/src/impact.mts` takes targets (`path`, `path#symbol`, or a lat.md or spec file meaning its sections or requirements), `--since <ref>` or `--staged`. A diff splits into code units (the innermost declaration around each changed line, or the file) and changed intent (the innermost lat.md section and the spec requirement around each changed line). For a unit it lists what it `implements` or `verifies` with their scenarios, tests and explaining sections, the `constrains` edges reaching it or those targets, and `contradicts` edges both ways. For changed intent it lists the code implementing and verifying it. Lost coverage compares the annotations of the changed files at the base with the working tree; `nowUncovered` marks a target with no implementer or test left. `--tests` prints the verifying test files only. The JSON (`impactSchema`, `version: 1`) is also the `outputSchema` of the `tg_impact` MCP tool, whose `structuredContent` is that JSON. The walk runs on `intentGraph` in `packages/cli/src/intent.mts`, the graph `tg cypher --code annotated` queries, which `tg context` and `tg drift` reuse.
+`computeImpact` in `packages/cli/src/impact.mts` takes targets (`path`, a folder meaning the annotated files and docs below it, `path#symbol`, a lat.md section or spec requirement, or a lat.md or spec file meaning its sections or requirements), `--since <ref>` or `--staged`. A diff splits into code units (the innermost declaration around each changed line, or the file) and changed intent (the innermost lat.md section and the spec requirement around each changed line). For a unit it lists what it `implements` or `verifies` with their scenarios, tests and explaining sections, the `constrains` edges reaching it or those targets, and `contradicts` edges both ways. For changed intent it lists the code implementing and verifying it. Lost coverage compares the annotations of the changed files at the base with the working tree; `nowUncovered` marks a target with no implementer or test left. `--tests` prints the verifying test files only. The JSON (`impactSchema`, `version: 1`) is also the `outputSchema` of the `tg_impact` MCP tool, whose `structuredContent` is that JSON. The walk runs on `intentGraph` in `packages/cli/src/intent.mts`, the graph `tg cypher --code annotated` queries, which `tg context` and `tg drift` reuse.
 
 
 ### Merge base
@@ -422,15 +422,41 @@ A path with `..` or a URL scheme stays plain text. `@` is escaped as well, in th
 
 - motivated_by:: [[cli#Change impact]] {weight: primary, since: "0.36", note: "the Phase B Action must not comment on commits merged to main after the branch point"}
 
+### Removed docs still have dependents
+
+A section or requirement the diff removes is listed as removed when code still points at it, found by resolving today's annotations against the docs as they were at the base.
+
+`removedIntents` in `packages/cli/src/impact.mts` lays the base text over a second `Project`; one that nothing points at is left out, so a moved file stays quiet once its links follow. A spec file deleted whole is not found, because spec files are listed from disk. `tg review` keeps removed sections out of its touched list; its doc edges show the edges they wrote.
+
+- motivated_by:: [[cli#Change impact]] {weight: primary, since: "0.48"}
+
+### Staged means the index
+
+`--staged` reads every file whose working text differs from the index as the index has it, so unstaged edits and untracked files never change what a commit is said to touch.
+
+`stagedProject` in `packages/cli/src/impact.mts` lays the index text over a second `Project` and builds its own graph. A code file staged and then deleted from the working tree is not listed by the walk, so its annotations are still missed.
+
+- motivated_by:: [[cli#Change impact]] {weight: primary, since: "0.48", note: "a pre-commit hook must judge the commit, not the working tree"}
+
 ### Annotations carry the edges
 
 A unit's outgoing edges are read from its `@tg:` annotations, not from code nodes, so files in languages the symbol provider does not read, files whose scan is unreliable and removed declarations still report their intent.
 
 - motivated_by:: [[cli#Symbols]] {weight: primary, since: "0.36", note: "the code layer makes nodes only for languages the provider reads"}
 
+### Targets are paths, not strings
+
+`tg impact` and `tg context` read a target path through `Project.relativePath`, so `./src/a.ts`, `src/../src/a.ts`, an absolute path and a path typed in a subfolder name the same file as `src/a.ts`.
+
+Annotations carry project-relative paths, and comparing them with the typed text answered "no typed intent" for bound code. A plain path means the project root's before the current folder's, as it always did; `./` and `../` mean the current folder's first, as in a shell. A section id wins over a path that exists only below the current folder.
+
+- motivated_by:: [[cli#Change impact]] {weight: primary, since: "0.48", note: "an unbound answer must never come from spelling"}
+
 ### One git helper
 
 Every git call of Phase A goes through `packages/cli/src/git.mts` with an argument array, never a shell string, so a ref cannot inject shell syntax.
+
+Diffs are taken with `--relative` and files read as `<commit>:./<path>`, so paths are relative to the project also when it is a subfolder of the repository, and sibling folders are left out. The stop hook counts changed lines through the same module.
 
 - motivated_by:: [[cli#Change impact#Merge base]] {weight: secondary, since: "0.36"}
 
@@ -440,7 +466,7 @@ Every git call of Phase A goes through `packages/cli/src/git.mts` with an argume
 
 `computeContext` in `packages/cli/src/context.mts` starts from files, folders, `path#symbol`, lat.md sections, spec requirements or `--since <ref>` (the changed units of [[cli#Change impact]]), and walks a fixed set of named relations on `intentGraph`: `implements` and `verifies` out of the code; `constrains` and `contradicts` into the code and the intents; `motivated_by`, `supersedes` and `contradicts` out of what the code implements; scenarios with their verifying tests; and, when the ontology declares them, `decided_by`, `owns` and `knows_about`. Items rank by kind (a `must` constraint, implemented decisions, requirements, contradictions, other constraints, further decisions, superseded decisions, owners, scenarios and tests), then trust, hop count and id, and whole items fill the budget at four characters a token. JSON (`contextSchema`, `version: 1`) is the `outputSchema` of `tg_context`. `tg hook claude PreToolUse` (installed by `tg init` and `tg upgrade` for `Edit|Write|MultiEdit`) returns a file's context with budget 600 once per file and session, keyed in `.tg/cache/hook-context.json` by the hash of the text. `npm run eval:context` measures recall of labelled items in `eval/context/targets.json` against `baseline.json`.
 
-With sessions enabled, cached episodes that edited a target file in the last 90 days follow the intent items: at most 3 (`--episodes <n>`, `0` turns them off), newest first, each with its anchor, agent, date, quoted opening prompt and files, never tool output. They are read from the manifest through `.tg/cache/episodes.json`, rebuilt when the manifest changes. The edit hook adds at most one, only in room the intent left. Behind a role there are none, and hidden items are replaced after the walk: see [[cli#Roles#Server for one role]].
+With sessions enabled, cached episodes that edited a target file in the last 90 days follow the intent items: at most 3 (`--episodes <n>`, `0` turns them off), newest first, each with its anchor, agent, date, quoted opening prompt and files, never tool output. They are read from the manifest through `.tg/cache/episodes.json`, rebuilt when the manifest changes. `writeTgCache` in `packages/cli/src/config.mts` writes that folder with a `.gitignore` of its own, so it stays out of git in every project. The edit hook adds at most one, only in room the intent left. Behind a role there are none, and hidden items are replaced after the walk: see [[cli#Roles#Server for one role]].
 
 ### Fixed walk over named relations
 
@@ -648,6 +674,8 @@ A review is recorded as the declaration's fingerprint, not a date, so it needs n
 
 In a shallow clone an edge whose newest line comes from the cut commit is skipped and counted in one `fetch-depth: 0` hint; outside git only the checks without history run.
 
+The text summary then says how many of the edges were checked (`0 of 4 edges`) instead of the full counts, so a skipped edge never reads as a clean one; `checked` in the JSON still counts every edge, beside `skipped`.
+
 - motivated_by:: [[cli#Change drift]] {weight: primary, since: "0.36", note: "CI checkouts are shallow by default"}
 
 ### Warnings scoped, errors always
@@ -825,6 +853,8 @@ Episodes in `tg context` come after every intent item and quote only the opening
 The review calls `computeImpact`, `computeDrift` and the trace engine on one graph build, so the comment cannot disagree with what a developer sees locally. Trace gaps are listed only for requirements the diff touches.
 
 Doc edges are the parse difference of the base and the working text of each changed markdown file, `edgeDifference` in `packages/cli/src/write.mts`, the same one `tg record` and `tg link` use, so a hand-written edge is judged like a tool-written one.
+
+Edges [[cli#Change drift#Shallow history degrades per edge]] skips are counted above the verdict in text and below it in Markdown, so "Nothing blocks" from a shallow clone never reads as a full check.
 
 - motivated_by:: [[cli#Agent writes#Validate the edited project]] {weight: primary, since: "0.39", note: "one edge differ for writes and review"}
 
