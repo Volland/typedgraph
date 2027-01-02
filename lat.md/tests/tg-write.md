@@ -71,3 +71,7 @@ A drawing's text makes no edge, its broken links are reported, and `tg link` ref
 ### Unlink restores the file
 
 Removing what link added gives the original bytes back, in docs and in code, and a shared comment line keeps its other edges.
+
+### Unlink in a comment
+
+`tg unlink` removes a hidden edge with its comment, and refuses a line that opens or closes a comment of several lines.

@@ -1,4 +1,5 @@
 import { levenshtein } from '../latmd/index.js';
+import { withoutTgComments } from '../latmd/comments.js';
 import { scanElements, type ElementOccurrence } from '../elements/scan.js';
 import { frameworkOfTarget, locateSpecFile, parseSpecFile, SPEC_FRAMEWORKS, specFramework, type SpecFrameworkId, type SpecFrameworkInfo, type SpecLocation } from './frameworks.js';
 
@@ -202,7 +203,7 @@ export class SpecIndex {
     for (const f of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
       const at = f.at ?? locateSpecFile(f.path);
       if (!at) continue;
-      const p = parseSpecFile(f.path, f.text, at);
+      const p = parseSpecFile(f.path, withoutTgComments(f.text), at);
       (at.change ? pending : main).push(...p.requirements);
       for (const name of p.removed) removed.push({ capability: at.group, name, change: at.change! });
       parsedFiles.push({ path: f.path, text: f.text, at, requirements: p.requirements });
@@ -253,7 +254,7 @@ export class SpecIndex {
         walk(element.children, e);
       }
     };
-    walk(scanElements(text), null);
+    walk(scanElements(withoutTgComments(text)), null);
   }
 
   /** Text of a spec file, for reading the elements, headings and typed edge lines inside it. */

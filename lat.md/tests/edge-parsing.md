@@ -39,6 +39,10 @@ An unclosed `{since: 2020` keeps the edge with no properties and reports a diagn
 
 Edge syntax inside fenced code blocks, and inside YAML frontmatter, creates no edges.
 
+## Fence inside a longer fence
+
+A three-backtick block shown inside a four-backtick one makes no edge, in a visible line or an `@tg:` comment, and edges after it are read.
+
 ## List items and multiple links
 
 List-item edges and comma-separated links are recognized, with the shared props copied to every link and aliases and subpaths split out.
@@ -56,6 +60,22 @@ The rules are in [[edge-syntax#Edge type names]].
 ## Nested lists that are not links
 
 `[[X],]`, `[ [X] ]`, `[[X] ]`, `[[[X],]]` and `[[1, 2], [3]]` stay nested lists, because Obsidian does not highlight them as links either.
+
+## Edges in tg comments
+
+Edge lines in a comment that opens with `@tg:` are edges with their own lines; those in other comments and in fenced code are not (see [[edge-syntax#Edges in comments]]).
+
+## Hidden edge in an element
+
+A hidden edge inside an element with an `id` starts at that element, in docs and in spec files.
+
+## Hidden link to nothing
+
+`tg check` reports a hidden edge to a missing section at its line, though nobody sees it in the rendered page.
+
+## Comment in a requirement
+
+A requirement's text and an element's text are the same with and without a comment that holds an edge, and text after the comment stays.
 
 ## Core has no host imports
 

@@ -1,6 +1,7 @@
 import { parseEdges, type ParsedEdge } from '../edges/parse.js';
 import { scanElements, type ElementOccurrence } from '../elements/scan.js';
 import { isDrawingText } from '../schema/frontmatter.js';
+import { withoutTgComments } from './comments.js';
 import { toPosix } from './links.js';
 
 export interface Section {
@@ -314,10 +315,15 @@ export function parseMarkdown(filePath: string, text: string): ParsedMarkdown {
       refs.push({ target: m[1]!, alias: m[2] ?? null, fromSection: from, file, line });
     }
   }
+  const edges = parseEdges(text, filePath).edges;
+  // lat.md reads no comment, but an edge tg reads from one has to end somewhere, so its link is checked like any other.
+  for (const e of edges) {
+    if (e.hidden) refs.push({ target: e.subpath ? `${e.target}#${e.subpath}` : e.target, alias: e.alias, fromSection: flat.filter((s) => s.startLine <= e.line + 1).at(-1)?.id ?? '', file, line: e.line + 1 });
+  }
   refs.sort((x, y) => x.line - y.line);
 
   if (isDrawingText(text)) return drawingParse(posix, file, lines, refs, frontmatter);
-  return { roots, flat, refs, frontmatter, edges: parseEdges(text, filePath).edges, elements: scanElements(text) };
+  return { roots, flat, refs, frontmatter, edges, elements: scanElements(withoutTgComments(text)) };
 }
 
 /** A drawing as one section named after its file, ending before the drawing data, keeping only its links. */
