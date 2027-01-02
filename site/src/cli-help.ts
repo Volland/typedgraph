@@ -32,6 +32,9 @@ function text(styled: StyledText): string {
   return runs.map((run) => (run.code ? code(run.pieces) : escape(plain(run.pieces)))).join('');
 }
 
+/** An exit code with its name, such as `0 (EXIT_OK)`. */
+const withName = (code: string): StyledPart[] => (EXIT_NAMES[code] ? [code, ' ', ['cliModifier', `(${EXIT_NAMES[code]})`]] : [code]);
+
 /** The id of the row that describes an option (`tg-check--json`) or an argument (`tg-check-arg-scope`) of a command. */
 const rowId = (path: readonly string[], name: string) => ['tg', ...path].join('-').toLowerCase() + (name.startsWith('-') ? name : `-arg-${name}`);
 
@@ -55,6 +58,16 @@ function find(path: readonly string[]): Command | undefined {
 /** A title and its rows. */
 const titled = (title: string, rows: readonly Row[], path: readonly string[]) => `<p><strong>${escape(title)}</strong></p>\n${table(rows, path)}`;
 
+/** What the exit codes mean in general, from lines such as `0 success`, in the table a command's exit codes have. */
+export function exitCodesHtml(lines: string): string {
+  const rows = lines.trim().split('\n').map((line): Row => {
+    const [, code = '', description = ''] = /^(\d+) +(.+)$/.exec(line) ?? [];
+    if (!EXIT_NAMES[code]) throw new Error(`"${line}" does not start with an exit code of tg`);
+    return { label: code, pieces: withName(code), description };
+  });
+  return block(table(rows, []));
+}
+
 /**
  * The help of `tg <command>` or of a help topic, or the global options for a bare `tg`. Other help leaves the global options out, as they are
  * the same for every command. What a page adds about the command goes between the two parts.
@@ -69,7 +82,7 @@ export function helpHtml(line: string): { intro: string; tables: string } {
   if (!command) return { intro: '', tables: block(table(optionRows(GLOBAL_FLAGS), path)) };
   const { usageTokens, aliases, summary, description, sections } = commandHelp(command, {}, path, resolveHelpLink);
   const rows = new Map(sections);
-  const exitCodes = (rows.get('Exit codes') ?? []).map((row): Row => (EXIT_NAMES[row.label] ? { ...row, pieces: [...(row.pieces ?? [row.label]), ' ', ['cliModifier', `(${EXIT_NAMES[row.label]})`]] } : row));
+  const exitCodes = (rows.get('Exit codes') ?? []).map((row): Row => ({ ...row, pieces: withName(row.label) }));
   // Arguments and options are one list; what the command exits with is looked up rarely.
   const options = [...(rows.get('Arguments') ?? []), ...(rows.get('Options') ?? [])];
   const shown = sections.flatMap(([title, own]): [string, Row[]][] => (title === 'Exit codes' || (title === 'Options' && rows.has('Arguments')) ? [] : [title === 'Arguments' ? ['Options', options] : [title, own]]));

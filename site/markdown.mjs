@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { satteri } from '@astrojs/markdown-satteri';
 import { parse } from 'yaml';
-import { helpHtml } from './.generated/cli-help.mjs'; // made by build.mjs
+import { exitCodesHtml, helpHtml } from './.generated/cli-help.mjs'; // made by build.mjs
 import { inlineCode, shikiConfig } from './highlight.mjs';
 
 const ROOT = new URL('../', import.meta.url);
@@ -50,10 +50,11 @@ const pageLinks = () => {
   };
 };
 
-/** A ```` ```tg-help ```` block names a command, and the page shows its help there: usage and summary in place of the block, the tables after the text that follows it. */
+/** A ```` ```tg-help ```` block names a command, and the page shows its help there: usage and summary in place of the block, the tables after the text that follows it. A ```` ```tg-exit-codes ```` block lists what the codes mean in general. */
 const commandHelp = {
   name: 'command-help',
   code(node, ctx) {
+    if (node.lang === 'tg-exit-codes') return { raw: exitCodesHtml(node.value) };
     if (node.lang !== 'tg-help') return;
     const { intro, tables } = helpHtml(node.value);
     const { children } = ctx.parent(node);

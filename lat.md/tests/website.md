@@ -173,6 +173,10 @@ With the mouse over `--json` in the usage of `tg check`, only the name in the ro
 
 *Config file* and *Finding codes* on *Commands* hold the introduction and every row that `tg help config-file` and `tg help diagnostics` print, and the same example file.
 
+## Exit codes on Commands
+
+*Exit codes* on *Commands* lists each exit code of `tg` with its name and meaning, unfolded. A `tg-exit-codes` block with another code makes the build fail.
+
 ## Every command documented
 
 The commands the CLI declares and the `tg-help` blocks on *Commands* and its sub-pages are the same list, without repeats.

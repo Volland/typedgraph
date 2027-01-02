@@ -6,7 +6,7 @@ icon: square-terminal
 
 *Check, search and query a project's docs from the command line with `tg`.*
 
-`tg` works on a `lat.md/` folder, the same format as [lat.md](../../articles/tg-and-lat-md-compared.md). Sections can carry typed edges as well as plain links: a line `- motivated_by:: [[constraints#GDPR]] {since: 2}` after a section's leading paragraph is a named edge with properties in `tg cypher`, and an ordinary wiki link for lat.md. Install with `npm install -g @typedgraph/cli`. It finds the project by walking up to the nearest `lat.md/`, `tg.md/` or `.tg/` folder; `--dir` overrides. Exit codes: 0 ok, 1 findings or nothing found, 2 usage or internal error. `--json` prints machine-readable output on read commands.
+`tg` works on a `lat.md/` folder, the same format as [lat.md](../../articles/tg-and-lat-md-compared.md). Sections can carry typed edges as well as plain links: a line `- motivated_by:: [[constraints#GDPR]] {since: 2}` after a section's leading paragraph is a named edge with properties in `tg cypher`, and an ordinary wiki link for lat.md. Install with `npm install -g @typedgraph/cli`. It finds the project by walking up to the nearest `lat.md/`, `tg.md/` or `.tg/` folder; `--dir` overrides. `--json` prints machine-readable output on read commands.
 
 | Commands | What they do |
 | --- | --- |
@@ -26,6 +26,16 @@ Every command takes these, before or after its name.
 
 ```tg-help
 tg
+```
+
+## Exit codes
+
+Scripts and CI can tell from the exit code how a command ended. The help of each command says what its codes mean.
+
+```tg-exit-codes
+0 success
+1 the command has findings, or found nothing
+2 wrong usage, or an internal error
 ```
 
 ## The ontology folder {#schema-folder}

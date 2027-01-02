@@ -10,7 +10,7 @@ import { parse } from 'yaml';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { commands, printHelp } from '../../packages/cli/src/cli.mjs';
 import { commandPaths } from '../../packages/cli/src/commands/help-topics/commands.mjs';
-import { helpHtml } from '../src/cli-help';
+import { exitCodesHtml, helpHtml } from '../src/cli-help';
 import { type Hit, search, type Section } from '../src/docs-search';
 import { ontologyDownloads } from '../src/ontology-downloads';
 import formerAnchors from '../src/former-docs-anchors.json';
@@ -702,6 +702,18 @@ describe('command help', () => {
       for (const part of listed!.split('\n\n').slice(1).filter((part) => part.trim())) expect(text).toContain(squeeze(part.replace(/^(\S.*):\n(?= {3})/, '$1')));
       if (example) expect(text).toContain(squeeze(example));
     }
+  });
+
+  // @tg: verifies:: [[openspec:website#Command help from the command line#Exit codes on Commands]]
+  // @lat: [[tests/website#Exit codes on Commands]]
+  it('lists on Commands what each exit code means', () => {
+    const { document } = openPage('docs/cli.html');
+    const section = readPage('docs/cli.html').split('id="exit-codes"')[1]!.split('<h2')[0]!;
+    expect(section).not.toContain('<details');
+    const rows = [...document.querySelectorAll('#exit-codes ~ .command-help')].find((help) => help.textContent!.includes('EXIT_OK'))!.querySelectorAll('tr');
+    expect([...rows].map((row) => row.cells[0]!.textContent)).toEqual(Object.entries(EXIT_NAMES).map(([code, name]) => `${code} (${name})`));
+    for (const row of rows) expect(row.cells[1]!.textContent).not.toBe('');
+    expect(() => exitCodesHtml('0 success\n3 something else')).toThrow('"3 something else" does not start with an exit code of tg');
   });
 
   // @tg: verifies:: [[openspec:website#Command help from the command line#Order of the parts]]

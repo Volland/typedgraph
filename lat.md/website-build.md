@@ -110,7 +110,7 @@ A `tg-help` block on a documentation page names a command, and the build puts th
 
 - motivated_by:: [[website-build#One documentation page per topic]] {weight: primary}
 
-The hand-written text had fallen behind: options were missing and no argument was described. `commandHelp` in `packages/cli/src/cli/help.mts` gathers what the help says, `tg help` lays it out for a terminal, and [[site/src/cli-help.ts#helpHtml]] as HTML. `site/build.mjs` bundles the latter to `site/.generated/`, because Astro's configuration cannot load the CLI's sources; restart `npm run site` after changing a command. The block also takes the help topics in `TOPICS` there, whose text is data (`TopicContent`). The build fails on a command `tg` does not have, and a test fails when one has no section.
+The hand-written text had fallen behind: options were missing and no argument was described. `commandHelp` in `packages/cli/src/cli/help.mts` gathers what the help says, `tg help` lays it out for a terminal, and [[site/src/cli-help.ts#helpHtml]] as HTML. `site/build.mjs` bundles the latter to `site/.generated/`, because Astro's configuration cannot load the CLI's sources; restart `npm run site` after changing a command. The block also takes the help topics in `TOPICS` there, whose text is data (`TopicContent`). The build fails on a command `tg` does not have, and a test fails when one has no section. A `tg-exit-codes` block lists what each exit code means in general, in the table commands have for theirs.
 
 The sub-pages follow the groups of `tg --help`. A sub-command's section stands below its parent's, with a smaller heading, and is not in the sidebar. They are a reference; topic pages such as `docs/changes.html` explain when to use a command.
 
