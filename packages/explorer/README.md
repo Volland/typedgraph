@@ -41,17 +41,30 @@ A link says that code or a test names the requirement. It does not say that the 
 
 ## Open files in your editor
 
+`--editor` adds a pen beside each file path that opens the file. Its value says how:
+
+| Value | What the pen does |
+|---|---|
+| `local:<command>` | Runs `<command> "<file>"` on the machine the explorer runs on |
+| `url:vscode` | Opens the file at its line in VS Code, on the machine the browser runs on |
+| `url:github:<owner>/<repository>[:<branch>]` | Opens GitHub's page for editing the file. Without a branch, it is the one checked out when the explorer starts |
+| `url:file` | Leads to the `file://` address. Most browsers do not follow such a link from a web page, but you can copy it |
+
 ```bash
-npx @typedgraph/explorer --editor "code"
+npx @typedgraph/explorer --editor "local:code"
 ```
 
-A pen button beside each file path then opens the file in that editor, on the machine the explorer runs on. The command may have arguments of its own, and the file comes last. Put quotes around a path with spaces: `--editor '"/opt/My Editor/edit" --new-window'`.
+The `url:` values are plain links, so the explorer runs nothing. With `url:vscode` and `url:file`, the links show where the project lies on your machine.
 
+For `local:`:
+
+- The command is a shell script and may have options and quotes, as in `--editor 'local:"/opt/My Editor/edit" --new-window'`. The file comes last.
 - Use an editor with its own window. One that runs in the terminal, such as `vim`, gets no input.
-- On Windows, name the program's `.exe` file. Launchers that end in `.cmd` do not start.
-- The editor starts at most once in 10 seconds. `--editor-cooldown <seconds>` changes that, and `0` turns the limit off.
+- The command runs at most once in 10 seconds. `--editor-cooldown <seconds>` changes that, and `0` turns the limit off.
 
-**Whoever can open the page can start the editor.** Only files that the pages show can be opened, and only the explorer's own pages can ask, but there is no password. With `--host`, that is everyone who can reach your machine, so use both together only in a network you trust. The option works on the command line only, so that a cloned repository cannot choose what runs.
+**With `local:`, whoever can open the page can run the command.** Only files that the pages show can be opened, and only the explorer's own pages can ask, but there is no password. With `--host`, that is everyone who can reach your machine, so use both together only in a network you trust. The option works on the command line only, so that a cloned repository cannot choose what runs.
+
+Variables such as `${file}` in a command or an address are planned. Until then the explorer refuses them.
 
 ## Publish a static site
 

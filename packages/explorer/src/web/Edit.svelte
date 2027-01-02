@@ -1,14 +1,18 @@
-<!-- Opens a file in the editor the explorer was started with; nothing where there is none. -->
+<!-- Opens a file as `--editor` says: by a link, or by asking the server to run a command; nothing without the option. -->
 <script lang="ts">
   // @tg: implements:: [[openspec:explorer#Open in an editor]] {confidence: partial}
+  // @tg: implements:: [[openspec:explorer#Editor links]] {confidence: partial}
   import { getContext } from 'svelte';
+  import { editHref } from '../links.js';
+  import type { Index } from '../types.js';
   import { SHOWN_MS } from './copy.js';
   import { openInEditor } from './api.svelte.js';
   import Icon from './Icon.svelte';
   import { EDITOR } from './site.js';
 
-  const { file }: { file: string } = $props();
-  const available = getContext<() => boolean>(EDITOR);
+  const { file, line = 1 }: { file: string; line?: number } = $props();
+  const editor = getContext<() => Index['editor']>(EDITOR);
+  const by = $derived(editor());
   /** Long enough to read why nothing opened. */
   const TOLD_MS = 5000;
   let asked = $state.raw<{ file: string; problem: string | null } | null>(null);
@@ -31,4 +35,5 @@
   }
 </script>
 
-{#if available()}<button type="button" class="copy-after" aria-label={said && !said.problem ? 'Opened' : 'Open in editor'} onclick={open}><Icon of={{ icon: said && !said.problem ? 'check' : 'pen', label: '' }} quiet /></button><span class={said?.problem ? 'refused' : 'unseen'} role="status">{said ? (said.problem ?? 'Opened') : ''}</span>{/if}
+{#if by === 'local'}<button type="button" class="copy-after" aria-label={said && !said.problem ? 'Opened' : 'Open in editor'} onclick={open}><Icon of={{ icon: said && !said.problem ? 'check' : 'pen', label: '' }} quiet /></button><span class={said?.problem ? 'refused' : 'unseen'} role="status">{said ? (said.problem ?? 'Opened') : ''}</span>
+{:else if by}<a class="copy-after" aria-label="Open in editor" href={editHref(by.url, file, line)} target={by.url.startsWith('https:') ? '_blank' : undefined} rel="noreferrer"><Icon of={{ icon: 'pen', label: '' }} quiet /></a>{/if}

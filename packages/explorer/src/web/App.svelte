@@ -26,7 +26,7 @@
   const wide = $derived(large.current);
   const loaded = answerOf<Index>(() => '/api/index');
   const index = $derived(loaded.current && 'data' in loaded.current ? loaded.current.data : null);
-  setContext(EDITOR, () => index?.editor ?? false);
+  setContext(EDITOR, () => index?.editor ?? null);
   const problem = $derived(loaded.current && 'problem' in loaded.current ? loaded.current.problem : null);
   let filter = $state<Filter>('all');
   let drawer = $state(false);

@@ -4,7 +4,7 @@ import { isIP } from 'node:net';
 import { basename, extname, join, sep } from 'node:path';
 import { parseAt } from './links.js';
 import { PAGES, pageHtml, POLICY } from './page.js';
-import type { Editor } from './editor.mjs';
+import { Editor } from './editor.mjs';
 import type { LiveProject, LiveState } from './live.mjs';
 import type { Answer } from './types.js';
 
@@ -88,13 +88,13 @@ export function folderServer(dir: string, host: string | null): Server {
 
 /** The explorer's web server for one project. `host` is the name given with `--host`, if any. */
 // @tg: implements:: [[openspec:explorer#Read only]]
-export function explorerServer(live: LiveProject, assets: Assets, host: string | null, editor: Editor | null = null): Server {
-  return readOnlyServer(host, answer, (e) => live.problem(e), editor ? edit : undefined);
+export function explorerServer(live: LiveProject, assets: Assets, host: string | null, editor: Editor | { url: string } | null = null): Server {
+  return readOnlyServer(host, answer, (e) => live.problem(e), editor instanceof Editor ? (req, res) => edit(editor, req, res) : undefined);
 
   /** Open a file in the editor. Only a page of this server may ask for it, and only for files the pages show. */
   // @tg: implements:: [[openspec:explorer#Open in an editor]]
   // @tg: implements:: [[openspec:explorer#Editor requests refused]]
-  function edit(req: IncomingMessage, res: ServerResponse): boolean {
+  function edit(by: Editor, req: IncomingMessage, res: ServerResponse): boolean {
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (url.pathname !== '/api/edit') return false;
     // Browsers name the asking page here, and a page elsewhere cannot change it.
@@ -110,7 +110,7 @@ export function explorerServer(live: LiveProject, assets: Assets, host: string |
       reply(res, shown);
       return true;
     }
-    void editor!.open(path).then((r) => {
+    void by.open(path).then((r) => {
       if ('ok' in r) return json(res, 200, {});
       if ('failed' in r) return json(res, 500, { error: r.failed });
       res.setHeader('Retry-After', r.wait);
@@ -130,7 +130,7 @@ export function explorerServer(live: LiveProject, assets: Assets, host: string |
     live.refresh();
     switch (url.pathname) {
       case '/api/index':
-        return json(res, 200, { ...live.model.index(live.stamp, live.error), editor: editor !== null });
+        return json(res, 200, { ...live.model.index(live.stamp, live.error), editor: editor instanceof Editor ? 'local' : editor });
       case '/api/requirement':
         return reply(res, live.model.requirement(p('id'), p('change') || null));
       case '/api/capability':

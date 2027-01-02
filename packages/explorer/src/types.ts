@@ -108,8 +108,8 @@ export interface Index {
   changes: Change[];
   /** Empty unless docs are shown in full. */
   docs: DocFile[];
-  /** Whether the server opens files in an editor. */
-  editor: boolean;
+  /** How files open in an editor: the server runs a command, or a link with variables for the page to fill in; null for not at all. */
+  editor: 'local' | { url: string } | null;
 }
 
 export interface Scenario {

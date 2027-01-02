@@ -20,6 +20,12 @@ export const capabilityOf = (id: string): string | null => (id && !id.includes('
 export const docHref = (id: string, at: string | null = null): string => page('/docs', { id, at });
 export const sourceHref = (file: string, line?: number | null): string => page('/source', { at: line ? `${file}:${line}` : file });
 
+/** The address that opens a file in an editor: an `editorUrl` with its variables filled in. */
+export function editHref(url: string, file: string, line: number): string {
+  const values: Record<string, string> = { relativeFile: file.split('/').map(encodeURIComponent).join('/'), lineNumber: String(line), columnNumber: '1' };
+  return url.replace(/\$\{(\w+)\}/g, (all, name: string) => values[name] ?? all);
+}
+
 /** Split `path:line`. */
 export function parseAt(at: string): { file: string; line: number | null } {
   const m = /^(.*):(\d+)$/.exec(at);

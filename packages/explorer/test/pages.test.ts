@@ -6,7 +6,7 @@ import { chromium, type Browser, type BrowserContextOptions, type LaunchOptions,
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildWeb } from '../build.mjs';
 import { buildSite, writeSite } from '../src/build.mjs';
-import { commandWords, Editor } from '../src/editor.mjs';
+import { Editor, editorUrl } from '../src/editor.mjs';
 import { LiveProject } from '../src/live.mjs';
 import { explorerServer, folderServer, type Assets } from '../src/server.mjs';
 import { SHOW_ALL } from '../src/show.js';
@@ -35,7 +35,7 @@ afterAll(async () => {
   removeProjects();
 });
 
-async function site(root: string, words?: Word[], css = '', show: Show = SHOW_ALL, editor: Editor | null = null): Promise<string> {
+async function site(root: string, words?: Word[], css = '', show: Show = SHOW_ALL, editor: Parameters<typeof explorerServer>[3] = null): Promise<string> {
   const server = explorerServer(new LiveProject(root, words, () => show), { ...assets, css: assets.css + css }, null, editor);
   servers.push(server);
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
@@ -64,7 +64,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
   // @lat: [[tests/tg-explorer#Editor#Button beside the path]]
   it('opens the file shown by a button beside its path, where there is an editor', async () => {
     const [root, editor] = [makeProject(), makeEditor()];
-    const own = await site(root, undefined, '', SHOW_ALL, new Editor(commandWords(editor.command)!));
+    const own = await site(root, undefined, '', SHOW_ALL, new Editor(editor.command));
     const at = `${CHECK}&src=src/auth.ts:3`;
     const page = await openPage(own + at);
     const pens = page.getByRole('button', { name: 'Open in editor' });
@@ -82,7 +82,23 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     }
     const plain = await openPage(base + at);
     await plain.locator('aside .path').waitFor();
-    expect(await plain.getByRole('button', { name: 'Open in editor' }).count()).toBe(0);
+    expect(await plain.getByLabel('Open in editor').count()).toBe(0);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Editor links#Link at the line]]
+  // @lat: [[tests/tg-explorer#Editor#Link at the line]]
+  it('links to the file at its line instead, where the editor is an address', async () => {
+    const root = makeProject();
+    const hrefs = async (url: string, at: string): Promise<(string | null)[]> => {
+      const page = await openPage((await site(root, undefined, '', SHOW_ALL, { url })) + at);
+      await page.getByRole('link', { name: 'Open in editor' }).first().waitFor();
+      expect(await page.getByRole('button', { name: 'Open in editor' }).count()).toBe(0);
+      return page.getByRole('link', { name: 'Open in editor' }).evaluateAll((all) => all.map((a) => `${a.getAttribute('href')} ${a.getAttribute('target')}`));
+    };
+    const code = editorUrl({ kind: 'vscode' }, root)!;
+    expect(await hrefs(code, '/source?at=src/auth.ts:3')).toEqual([`vscode://file${root}/src/auth.ts:3:1 null`]);
+    expect((await hrefs(code, CHECK))[0]).toMatch(/\/openspec\/specs\/auth\/spec\.md:[2-9]\d*:1 null$/);
+    expect(await hrefs(editorUrl({ kind: 'github', repository: 'a/b', branch: 'main' }, root)!, '/source?at=src/auth.ts:3')).toEqual(['https://github.com/a/b/edit/main/src/auth.ts _blank']);
   });
 
   // @tg: verifies:: [[openspec:explorer#Requirement page#Linked requirement]]

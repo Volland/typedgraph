@@ -10,7 +10,7 @@ import { buildSite, isBuild, mayWrite, writeSite } from './build.mjs';
 import { CONFIG_PATH, ConfigError, readConfig, type ExplorerConfig } from './config.mjs';
 import { LiveProject } from './live.mjs';
 import { Model } from './model.mjs';
-import { commandWords, DEFAULT_COOLDOWN, Editor } from './editor.mjs';
+import { DEFAULT_COOLDOWN, Editor, editorUrl, parseEditor, type EditorOption } from './editor.mjs';
 import { explorerServer, folderServer, type Assets } from './server.mjs';
 import { AREAS, LEVELS } from './show.js';
 import { banner, styledHelp, styles } from './style.mjs';
@@ -42,11 +42,15 @@ Options:
   --docs <level>    dev, build: the same for the design docs
   --host [address]  dev, preview: listen on the network: on every address, or on this one
   --port <port>     dev, preview: use exactly this port (default: ${DEFAULT_PORT}, or the next free one)
-  --editor <command>
-                    dev: let the pages open their files with this command, such as "code"; whoever can
-                    open the page can then start it on this machine
+  --editor <how>    dev: add a button that opens each shown file:
+                      local:<command>  run this command with the file on this machine, such as
+                                       "local:code"; whoever can open the page can then run it
+                      url:vscode       in VS Code, by a link
+                      url:github:<owner>/<repository>[:<branch>]
+                                       on GitHub, to edit it there (default: the checked-out branch)
+                      url:file         by a file:// link, which most browsers block
   --editor-cooldown <seconds>
-                    dev: how long to wait before the command runs again (default: ${DEFAULT_COOLDOWN}; 0: no wait)
+                    dev: how long local: waits before it runs again (default: ${DEFAULT_COOLDOWN}; 0: no wait)
   --version         print the version
   --help            print this help
 `;
@@ -64,8 +68,8 @@ export interface Options {
   out: string | null;
   /** The levels given on the command line. */
   show: Partial<Show>;
-  /** The command that opens a file, in words. Only the command line gives it: a file of the project must not choose what runs. */
-  editor: string[] | null;
+  /** How files open in an editor. Only the command line gives it: a file of the project must not choose what runs. */
+  editor: EditorOption | null;
   /** Seconds between two starts of it. */
   editorCooldown: number | null;
 }
@@ -101,8 +105,9 @@ export function parseOptions(argv: string[]): Options | 'help' | 'version' {
       if (!LEVELS.includes(v as Level)) throw new UsageError(`${name} needs off, stats or full, not ${v}`);
       out.show[name.slice(2) as Area] = v as Level;
     } else if (name === '--editor') {
-      out.editor = commandWords(value());
-      if (!out.editor) throw new UsageError('--editor needs a command, with each opened quote closed');
+      const editor = parseEditor(value());
+      if ('problem' in editor) throw new UsageError(editor.problem);
+      out.editor = editor;
     } else if (name === '--editor-cooldown') {
       const v = value();
       if (!/^\d+(\.\d+)?$/.test(v)) throw new UsageError(`--editor-cooldown needs a number of seconds, not ${v}`);
@@ -113,7 +118,7 @@ export function parseOptions(argv: string[]): Options | 'help' | 'version' {
       out.port = Number(v);
     } else throw new UsageError(arg.startsWith('-') ? `unknown option ${arg}` : `unexpected ${arg}`);
   }
-  if (out.editorCooldown !== null && !out.editor) throw new UsageError('--editor-cooldown needs --editor');
+  if (out.editorCooldown !== null && out.editor?.kind !== 'local') throw new UsageError('--editor-cooldown needs --editor local:<command>');
   return out;
 }
 
@@ -230,12 +235,19 @@ const shown = (path: string, io: Io): string => {
 const many = (n: number, what: string): string => `${n} ${what}${n === 1 ? '' : 's'}`;
 const quoted = (s: string): string => (/^[\w./@:-]+$/.test(s) ? s : `'${s.replace(/'/g, "'\\''")}'`);
 
+function editorOf(option: EditorOption, { editorCooldown }: Options, root: string): Editor | { url: string } {
+  if (option.kind === 'local') return new Editor(option.script, editorCooldown ?? undefined);
+  const url = editorUrl(option, root);
+  if (!url) throw new Failure('No branch is checked out here. Name one: --editor url:github:<owner>/<repository>:<branch>');
+  return { url };
+}
+
 // @tg: implements:: [[openspec:explorer#Start command]]
 // @tg: implements:: [[openspec:explorer-static-site#Commands]]
 async function dev(options: Options, io: Io): Promise<Outcome> {
   const root = rootOf(options, io);
   const live = reading(() => new LiveProject(root, [], () => showOf(options, readConfig(root))));
-  const editor = options.editor && new Editor(options.editor, options.editorCooldown ?? undefined);
+  const editor = options.editor && editorOf(options.editor, options, root);
   return open(explorerServer(live, io.assets, options.host || null, editor), `Exploring ${basename(root)}`, `the project's ${list(['specs', ...named(live.model.show, 'full')])}`, options, io);
 }
 
@@ -282,12 +294,12 @@ async function preview(options: Options, io: Io): Promise<Outcome> {
   return open(folderServer(out, options.host || null), `Previewing ${shown(out, io)}`, 'the whole site', options, io);
 }
 
-/** Who can start the editor, and what that risks. */
+/** Who can run the editor command, and what that risks. */
 // @tg: implements:: [[openspec:explorer#Editor warning]]
-const editorWarning = (program: string, exposed: boolean): string =>
+const editorWarning = (script: string, exposed: boolean): string =>
   exposed
-    ? `Warning: anyone who can reach this machine on the network can make it start "${program}", with any file that the pages show.\nThere is no password. Use --editor with --host only in a network you trust.`
-    : `Warning: the pages can start "${program}" on this machine, with any file that they show. So can any other program or user on it.`;
+    ? `Warning: anyone who can reach this machine on the network can make it run this command, with any file that the pages show: ${script}\nThere is no password. Use --editor local: with --host only in a network you trust.`
+    : `Warning: the pages can run this command on this machine, with any file that they show: ${script}\nSo can any other program or user on it.`;
 
 /** Listen as the options say and print how to open the server, and who can read `what` by it. */
 // @tg: implements:: [[openspec:explorer#Colored output]]
@@ -308,7 +320,7 @@ async function open(server: Server, title: string, what: string, options: Option
   const lines = [`${banner(s, io.version)} ${title}`, '', ...local.map(row('Local')), ...network.map(row('Network')), ''];
   const exposed = options.host !== null && !local.some((l) => l.includes(inUrl(options.host || '\0')));
   if (exposed) lines.push(s.yellow(`Warning: anyone who can reach this machine on the network can read ${what}.`), '');
-  if (options.editor) lines.push(s.red(editorWarning(options.editor[0]!, exposed)), '');
+  if (options.editor?.kind === 'local') lines.push(s.red(editorWarning(options.editor.script, exposed)), '');
   io.out(`${lines.join('\n')}${s.dim('Press Ctrl+C to stop.')}\n`);
   return { server, port };
 }

@@ -227,7 +227,7 @@ export class Model {
       project: basename(this.project.root), show: this.show, docsDir: this.docsShown ? this.project.latDirName : '', stamp,
       // The reason may name a file that is left out.
       error: error && limited(this.show) ? 'some files cannot be read' : error,
-      totals, capabilities: this.capabilities, changes: this.changes, docs: this.docsShown ? this.docFiles() : [], editor: false,
+      totals, capabilities: this.capabilities, changes: this.changes, docs: this.docsShown ? this.docFiles() : [], editor: null,
     };
   }
 

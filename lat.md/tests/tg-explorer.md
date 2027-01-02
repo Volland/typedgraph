@@ -73,7 +73,7 @@ What `--editor` opens, for whom, and how often. A small script stands in for the
 
 ### File opened
 
-The command gets its own arguments and then the file's whole path as one, also for a name with spaces, quotes and `$()`.
+The command gets its own arguments and then the file's whole path as one, which the shell does not read, also for a name with spaces, quotes and `$()`.
 
 ### No editor given
 
@@ -81,7 +81,7 @@ The request gets 405, `build` and `preview` refuse the option, and an `editor` k
 
 ### Editor not found
 
-A program that is not installed gives 500, and the answer names it.
+A program that is not installed gives 500, and the answer says that it was not found.
 
 ### File not shown
 
@@ -99,9 +99,29 @@ Of two requests at once, one starts the editor and the other gets 429 with the s
 
 The red warning stands below the yellow one with `--host`, and alone without it.
 
-### Command in words
+### Command of several words
 
-Spaces split the command, quotes keep a word whole, and backslashes stay. An open quote, no command and a wrong number of seconds exit 2.
+A script with a variable and two commands runs as in a shell. One that ends with an error is told, and one that still runs after a second counts as started.
+
+### Nothing runs
+
+With a `url:` value the index holds the address, the request gets 405 and no red warning is printed, also with `--host`.
+
+### GitHub
+
+The address holds the given or the checked-out branch and the project's folder in the repository. Without a branch the command stops.
+
+### Addresses escaped
+
+Spaces, `#`, `?` and `$` in folders, branches and file names are escaped, and a name that looks like a variable is not filled in.
+
+### Forms of the option
+
+`local:` keeps the command as written, and `url:` takes `vscode`, `file` and `github:`. A missing prefix, a template variable, an unknown address and a cooldown without `local:` exit 2.
+
+### Link at the line
+
+In a browser, the pen is a link to the file at the line shown, and there is no button.
 
 ### Button beside the path
 
