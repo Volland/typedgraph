@@ -16,9 +16,17 @@ Nothing is read until a project enables sessions; `tg sessions index` exits 2 an
 
 `tg sessions enable` writes the config, ignores `.tg/sessions/` and registers the Claude Code session hooks.
 
+## Enable with an unusable config
+
+With a `.tg/config.json` that is not a JSON object, `tg sessions enable` changes nothing, says so and exits 2, instead of saying that sessions are already on.
+
 ## Discovery and index
 
 Indexing reads the project's Claude Code and Codex transcripts and skips other projects and subagent folders.
+
+## Missing source
+
+`tg sessions index --source` with a path that is no file is a usage error naming the path, not an index of nothing.
 
 ## Tolerant readers
 
@@ -56,6 +64,10 @@ A session an older reader cached is reported as not indexed and read again, or k
 
 An episode starts at each prompt sent while the agent was idle and runs to the turn before the next one.
 
+## Long sessions
+
+Cutting episodes reads each turn a fixed number of times, so the time to index a session grows with its length and not with the square of it.
+
 ## Redaction
 
 A GitHub token in a prompt is replaced by a typed marker before anything is cached.
@@ -80,6 +92,10 @@ Queued messages are numbered between whole turns, so the anchors of the turns an
 
 `tg sessions list --file` lists the sessions that edited a file, and `search` finds a correction by its words.
 
+## Sessions since a date
+
+`tg sessions list --since` reads any form of a date that `index` reads, and refuses a word that is none instead of listing nothing.
+
 ## Quoted tool output
 
 A tool result holding a fence is quoted inside a longer fence and marked as tool output.
@@ -88,9 +104,29 @@ A tool result holding a fence is quoted inside a longer fence and marked as tool
 
 The cache is written only under `.tg/sessions/`, which the generated `.tg/.gitignore` lists.
 
+## Cache ignored without enable
+
+An index with `--sessions-dir` adds `sessions/` to `.tg/.gitignore` before it writes the cache, also to an existing file, so `git status` lists no transcript.
+
+## Index by id prefix
+
+`--session` takes the start of a session id of either agent. The project's folder name, the middle of an id and the start of a Codex file name select nothing.
+
+## Prune while off
+
+After `tg sessions enable --off` the note names `tg sessions prune --older-than 0`, which then empties the cache; in a project without a cache it removes nothing and creates no folder.
+
+## Pruned sessions stay out
+
+A pruned session is left out of later indexes and of the count of transcripts not indexed, its session end hook starts nothing, and only `--session` or `--source` brings it back. The manifest keeps only its key.
+
 ## Capture hooks
 
 At session end the hook starts a detached index of that session and returns at once, printing nothing.
+
+## Index gives up
+
+`tg sessions index --give-up` stops in the middle of a long transcript: it prints nothing, keeps the shorter sessions, caches nothing of the long one and releases the lock.
 
 ## Gated MCP tools
 

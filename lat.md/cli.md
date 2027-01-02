@@ -770,7 +770,19 @@ A transcript says what was said, not what holds. A section stays the intent; a c
 
 A project turns reading on in its shared config, and each machine reads only its own transcripts. Nothing from a transcript reaches git except the quote a person chose to record.
 
+Whatever writes to `.tg/sessions/` first makes `.tg/.gitignore` ignore it (`ignoreCache` in `packages/cli/src/sessions-cache.mts`), because `--sessions-dir` fills the cache in projects that never ran `tg sessions enable`.
+
 - motivated_by:: [[session-constraints#Transcripts hold secrets and personal data]] {weight: primary, since: "0.39"}
+
+### Pruning is lasting
+
+`tg sessions prune` notes the agent and id of what it removed, so neither an index nor a hook brings a session back while its agent still has the transcript.
+
+It only deletes, so it also runs while sessions are off, when someone may want the cache gone.
+
+Someone who prunes wants the conversation gone, so the manifest keeps nothing else of it. `tg sessions index --session` or `--source` names a session and so undoes the pruning; the session end hook passes `--source` itself and therefore checks the record first.
+
+- motivated_by:: [[session-constraints#Transcripts hold secrets and personal data]] {weight: primary}
 
 ### Evidence in an HTML-comment block
 
@@ -813,6 +825,8 @@ The graph holds `SessionRef` placeholders unless `--sessions` asks for the cache
 ### Capture at SessionEnd
 
 The session end hook starts a detached index of that one session and returns at once; session start catches up when the cache is over a day old.
+
+The hooks pass `--give-up 30`. Indexing is synchronous, so no timer can stop it: the readers and the redaction call a `tick` per record, which throws once the deadline has passed.
 
 - motivated_by:: [[session-constraints#Claude Code deletes transcripts after 30 days]] {weight: primary, since: "0.39"}
 

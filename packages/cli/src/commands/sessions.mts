@@ -1,11 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { AGENT_IDS, deserializeConfig, serializeConfig, TG_CONFIG_PATH, withConfig, type AgentId } from '@typedgraph/core';
 import { AGENT_GROUP, command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, type Ctx, jsonFlag } from '../cli.mjs';
 import { st } from '../cli/styling.mjs';
-import { resolveSchemaFolder, TG_GITIGNORE } from '../config.mjs';
+import { resolveSchemaFolder } from '../config.mjs';
 import { unifiedDiff } from '../diff.mjs';
-import { indexSessions, mayRead, NOT_ENABLED, pruneSessions, sessionsSettings, type SessionsSettings } from '../sessions-cache.mjs';
+import { indexSessions, mayRead, NOT_ENABLED, pruneSessions, sessionsSettings, withCacheIgnored, type SessionsSettings } from '../sessions-cache.mjs';
 import { listMarkdown, listSessions, searchMarkdown, searchSessions, SessionInputError, sessionsStatus, showAnchor, showMarkdown, statusMarkdown } from '../sessions-view.mjs';
 import sessionSchema from '../../templates/ontology/session-types.md';
 import { planJson, withSessionHooks, type Change } from './init.mjs';
@@ -50,13 +50,22 @@ function settingsOr(ctx: Ctx, explicit: Partial<Record<AgentId, string>> = {}): 
   return null;
 }
 
+/** The date of `--since`, undefined without the option, or null after reporting that it is not one. */
+function sinceDate(ctx: Ctx, text: string | undefined): Date | undefined | null {
+  if (text === undefined) return undefined;
+  const date = new Date(text);
+  if (!Number.isNaN(date.getTime())) return date;
+  ctx.err(`--since: "${text}" is not a date; write it as YYYY-MM-DD\n`);
+  return null;
+}
+
 const NOT_ENABLED_EXIT = { [EXIT_ERROR]: 'usage error, or sessions are not enabled for the project' };
 
 // ---- enable -------------------------------------------------------------------------------------------------------
 
 /** What `tg sessions enable` changes: the config, `.tg/.gitignore`, the agents' hooks and, with `--ontology`, the schema note. */
 // @tg: implements:: [[openspec:tg-sessions#Sessions opt-in]]
-export function planEnable(root: string, opts: { agents?: AgentId[]; ontology?: boolean; off?: boolean }): { changes: Change[]; notes: string[] } {
+export function planEnable(root: string, opts: { agents?: AgentId[]; ontology?: boolean; off?: boolean }): { changes: Change[]; notes: string[]; error?: string } {
   const changes: Change[] = [];
   const notes: string[] = [];
   const add = (rel: string, after: string) => {
@@ -64,19 +73,12 @@ export function planEnable(root: string, opts: { agents?: AgentId[]; ontology?: 
     if (before !== after) changes.push({ path: rel, before, after });
   };
   const { raw } = deserializeConfig(read(join(root, TG_CONFIG_PATH)));
-  if (raw === null) {
-    notes.push(`${TG_CONFIG_PATH} is not a JSON object; it was not changed.`);
-    return { changes, notes };
-  }
+  if (raw === null) return { changes, notes, error: `${TG_CONFIG_PATH} is not a JSON object, so nothing was changed; correct it, then run the command again` };
   const on = !opts.off;
   const current = (raw.sessions && typeof raw.sessions === 'object' ? raw.sessions : {}) as { agents?: AgentId[] };
   const agents = opts.agents ?? current.agents ?? [...AGENT_IDS];
   add(TG_CONFIG_PATH, serializeConfig(withConfig(raw, { sessions: on ? { enabled: true, ...(opts.agents ? { agents } : {}) } : { enabled: false } })));
-  if (on) {
-    const ignore = read(join(root, '.tg/.gitignore'));
-    if (ignore === null) add('.tg/.gitignore', TG_GITIGNORE);
-    else if (!ignore.split('\n').some((l) => l.trim() === 'sessions/' || l.trim() === 'sessions' || l.trim() === '*')) add('.tg/.gitignore', `${ignore.replace(/\n?$/, '\n')}sessions/\n`);
-  }
+  if (on) add('.tg/.gitignore', withCacheIgnored(read(join(root, '.tg/.gitignore'))));
   const claudeSetUp = existsSync(join(root, '.claude')) || existsSync(join(root, 'CLAUDE.md'));
   if (claudeSetUp && (agents.includes('claude') || !on)) {
     planJson(root, '.claude/settings.json', (json) => withSessionHooks(json, 'claude', on && agents.includes('claude')), add, notes);
@@ -87,7 +89,7 @@ export function planEnable(root: string, opts: { agents?: AgentId[]; ontology?: 
     if (on && agents.includes('codex')) notes.push('Codex runs project hooks only in a trusted project; trust this folder in Codex for the hooks to run.');
   }
   if (on && opts.ontology) add(`${resolveSchemaFolder(root, undefined).folder}session-types.md`, sessionSchema);
-  if (!on) notes.push('The cache in .tg/sessions/ is kept; delete it, or run tg sessions prune, to remove it.');
+  if (!on) notes.push('The cache in .tg/sessions/ is kept; delete it, or run tg sessions prune --older-than 0, to remove the sessions in it.');
   else notes.push('Transcripts are read into .tg/sessions/, which git ignores; nothing is sent anywhere. Run tg sessions index to read the existing ones.');
   return { changes, notes };
 }
@@ -102,10 +104,14 @@ const enable = command({
     'dry-run': { kind: 'bool', description: 'print the diff of each file and write nothing' },
     off: { kind: 'bool', description: st`set ${st.value('sessions.enabled')} to false and remove the hooks; the cache is kept` },
   },
-  exitCodes: { [EXIT_OK]: 'enabled, disabled or already so', [EXIT_ERROR]: 'usage error' },
+  exitCodes: { [EXIT_OK]: 'enabled, disabled or already so', [EXIT_ERROR]: 'usage error, or .tg/config.json is not a JSON object' },
   run(ctx, _args, flags) {
     const agents = flags.get('agent') as AgentId[] | undefined;
-    const { changes, notes } = planEnable(ctx.root, { agents: agents?.length ? agents : undefined, ontology: flags.get('ontology'), off: flags.get('off') });
+    const { changes, notes, error } = planEnable(ctx.root, { agents: agents?.length ? agents : undefined, ontology: flags.get('ontology'), off: flags.get('off') });
+    if (error) {
+      ctx.err(`${error}\n`);
+      return EXIT_ERROR;
+    }
     const dry = flags.get('dry-run');
     if (ctx.json) ctx.out(`${toJson({ write: !dry, enabled: !flags.get('off'), changes: changes.map((c) => ({ path: c.path, created: c.before === null })), notes }, ctx.jsonFormat)}\n`);
     else if (!changes.length) ctx.out(`Sessions are already ${flags.get('off') ? 'off' : 'on'}; nothing to change.\n`);
@@ -141,24 +147,27 @@ const index = command({
   exitCodes: { [EXIT_OK]: 'indexed, or another index was running', ...NOT_ENABLED_EXIT },
   run(ctx, _args, flags) {
     const giveUp = flags.get('give-up');
-    if (giveUp) setTimeout(() => process.exit(EXIT_OK), giveUp * 1000).unref();
+    const deadline = giveUp ? Date.now() + giveUp * 1000 : undefined;
     const explicit = explicitDirs(ctx, flags.get('sessions-dir') as string[] | undefined);
     if (!explicit) return EXIT_ERROR;
     const s = settingsOr(ctx, explicit);
     if (!s) return EXIT_ERROR;
-    const sinceText = flags.get('since');
-    const since = sinceText ? new Date(sinceText) : undefined;
-    if (since && Number.isNaN(since.getTime())) {
-      ctx.err(`--since: "${sinceText}" is not a date\n`);
+    const since = sinceDate(ctx, flags.get('since'));
+    if (since === null) return EXIT_ERROR;
+    const sourcePath = flags.get('source') ? resolve(ctx.cwd, flags.get('source')!) : undefined;
+    if (sourcePath && !statSync(sourcePath, { throwIfNoEntry: false })?.isFile()) {
+      ctx.err(`--source: there is no file ${sourcePath}; give the path of a transcript\n`);
       return EXIT_ERROR;
     }
     const agents = flags.get('agent') as AgentId[] | undefined;
-    const r = indexSessions(s, { agents: agents?.length ? agents : undefined, since, session: flags.get('session'), sourcePath: flags.get('source') ? resolve(ctx.cwd, flags.get('source')!) : undefined });
+    const r = indexSessions(s, { agents: agents?.length ? agents : undefined, since, session: flags.get('session'), sourcePath, deadline });
+    if (r.gaveUp) return EXIT_OK;
     if (ctx.json) ctx.out(`${toJson(r, ctx.jsonFormat)}\n`);
     else if (r.busy) ctx.out('Another tg sessions index is running; nothing done.\n');
     else {
       ctx.out(`Indexed ${r.added.length} new and ${r.updated.length} changed session${r.added.length + r.updated.length === 1 ? '' : 's'}; ${r.unchanged.length} unchanged.\n`);
       if (r.excluded.length) ctx.out(`Kept out by tg:no-index: ${r.excluded.length}\n`);
+      if (r.pruned.length) ctx.out(`Left out because pruned: ${r.pruned.length} (--session <id> indexes one again)\n`);
       for (const k of r.skipped) ctx.out(`Skipped ${basename(k.source)}: ${k.reason}\n`);
     }
     return EXIT_OK;
@@ -179,7 +188,9 @@ const list = command({
   exitCodes: { [EXIT_OK]: 'listed', ...NOT_ENABLED_EXIT },
   run(ctx, _args, flags) {
     if (!settingsOr(ctx)) return EXIT_ERROR;
-    const entries = listSessions(ctx.root, { agent: flags.get('agent') as AgentId | undefined, since: flags.get('since'), file: flags.get('file') });
+    const since = sinceDate(ctx, flags.get('since'));
+    if (since === null) return EXIT_ERROR;
+    const entries = listSessions(ctx.root, { agent: flags.get('agent') as AgentId | undefined, since, file: flags.get('file') });
     ctx.out(ctx.json ? `${toJson({ sessions: entries }, ctx.jsonFormat)}\n` : listMarkdown(entries));
     return EXIT_OK;
   },
@@ -243,9 +254,9 @@ const prune = command({
     'older-than': { kind: 'int', placeholder: 'days', description: 'delete sessions that ended more than this many days ago' },
     'dry-run': { kind: 'bool', description: 'list them and delete nothing' },
   },
-  exitCodes: { [EXIT_OK]: 'pruned', ...NOT_ENABLED_EXIT },
+  exitCodes: { [EXIT_OK]: 'pruned', [EXIT_ERROR]: 'usage error' },
+  // Also while sessions are off: it reads no transcript, and whoever turned them off may want the cache gone.
   run(ctx, _args, flags) {
-    if (!settingsOr(ctx)) return EXIT_ERROR;
     const days = flags.get('older-than');
     if (days === undefined || days < 0) {
       ctx.err('tg sessions prune needs --older-than <days>\n');
