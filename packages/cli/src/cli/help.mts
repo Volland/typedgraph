@@ -333,19 +333,22 @@ export function topicHelpText(topic: Command, fmt?: Formatter<StyleOptions>, res
   return `${render([['cliHeading', 'Topic:'], ' ', ['cliTopic', topic.name]], fmt)}\n\n${topic.help!(fmt)}${seeAlso}`;
 }
 
-/** What a help topic says before its example: an introduction, and sections with their rows. */
+/** What a help topic says before its example: the paragraphs of its introduction, and sections with their rows. */
 export interface TopicContent {
-  intro: StyledText;
+  intro: readonly StyledText[];
   sections: readonly (readonly [string, readonly Row[]])[];
 }
 
+/** The text of a help topic with a single paragraph above its sections. */
+export const topicText = (summary: StyledText, sections: TopicContent['sections'], fmt?: Formatter<StyleOptions>, closing?: readonly string[]): string => topicContentText({ intro: [summary], sections }, fmt, closing);
+
 /**
- * The text of a help topic: its summary, wrapped like a command's, then its sections in one aligned column, each
- * heading in the heading style, then `closing` lines when given.
+ * The text of a help topic: the paragraphs of its introduction, each wrapped like a command's summary, then its
+ * sections in one aligned column, each heading in the heading style, then `closing` lines when given.
  */
-export function topicText(summary: StyledText, sections: readonly (readonly [string, readonly Row[]])[], fmt?: Formatter<StyleOptions>, closing: readonly string[] = []): string {
+export function topicContentText({ intro, sections }: TopicContent, fmt?: Formatter<StyleOptions>, closing: readonly string[] = []): string {
   const width = labelWidth(sections.flatMap(([, rows]) => rows));
-  return [...summaryLines(summary, fmt), '', ...sectionLines(sections, width, fmt), ...closing, ...(closing.length ? [''] : [])].join('\n');
+  return [...intro.flatMap((paragraph) => [...summaryLines(paragraph, fmt), '']), ...sectionLines(sections, width, fmt), ...closing, ...(closing.length ? [''] : [])].join('\n');
 }
 
 /**

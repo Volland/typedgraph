@@ -63,7 +63,7 @@ const titled = (title: string, rows: readonly Row[], path: readonly string[]) =>
 export function helpHtml(line: string): { intro: string; tables: string } {
   const [tg, ...path] = line.trim().split(/\s+/);
   const topic = TOPICS[line.trim()];
-  if (topic) return { intro: block(`<p>${text(topic.intro)}</p>`), tables: block(...topic.sections.map(([title, rows]) => titled(title, rows, path))) };
+  if (topic) return { intro: block(...topic.intro.map((paragraph) => `<p>${text(paragraph)}</p>`)), tables: block(...topic.sections.map(([title, rows]) => titled(title, rows, path))) };
   const command = find(path);
   if (tg !== 'tg' || (path.length && !command)) throw new Error(`"${line}" is not a tg command`);
   if (!command) return { intro: '', tables: block(table(optionRows(GLOBAL_FLAGS), path)) };
