@@ -1,5 +1,5 @@
 import { relative, resolve, sep } from 'node:path';
-import { BuiltinEngine, buildLatGraph, CypherError, joinSchemaGraph, NodeRef, PathRef, RelRef, resultToJson, schemaGraph, type CodeMode, type Graph, type GraphSession, type GraphView, type QueryResult, type SchemaSet, type Value } from '@typedgraph/core';
+import { BuiltinEngine, buildLatGraph, CypherError, joinSchemaGraph, NodeRef, PathRef, RelRef, resultToJson, schemaGraph, type Graph, type GraphSession, type GraphView, type QueryResult, type SchemaSet, type Value } from '@typedgraph/core';
 import { anchorSessions, mayRead, NOT_ENABLED, readManifest, sessionsSettings } from '../sessions-cache.mjs';
 import { parseYaml } from '@typedgraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register, toJson, jsonFlag, type Ctx } from '../cli.mjs';
@@ -7,18 +7,10 @@ import type { RoleLens } from '../roles.mjs';
 import { usageText } from '../cli/help.mjs';
 import { resolveAnnotationTarget } from '../intent.mjs';
 import { NoLatDir, Project } from '../project.mjs';
-import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
+import { CODE_FLAG, codeMode, resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
 import { MISSING_ONTOLOGY, missingOntology } from '../schema-folder.mjs';
 import { IGNORE_MISSING_ONTOLOGY_FLAG } from '../finding-flags.mjs';
-
-// @tg: implements:: [[openspec:code-layer#Code mode setting]]
-function codeMode(flag: string | true | undefined, env: string | undefined): CodeMode {
-  const v = typeof flag === 'string' ? flag : env;
-  if (v === 'off' || v === 'all' || v === 'annotated') return v;
-  if (v) throw new Error(`unknown code mode "${v}"; expected off, annotated or all`);
-  return 'annotated';
-}
 
 /** A value in the table: a node by its id, an edge as `tg edges` prints one, a path by both; the whole objects are in `--json`. */
 function cell(v: Value): string {
@@ -42,7 +34,7 @@ export const cypher = command({
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query (words are joined)' }],
   flags: {
     json: jsonFlag('minify'),
-    code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: st`code nodes to add to the graph (default: ${st.value('TG_CODE')}, else ${st.default('annotated')})` },
+    code: CODE_FLAG,
     ontology: { kind: 'bool', description: st`join the ontology as a graph (${st.value('tgs:SchemaType')}, ${st.value('tgs:SchemaEdgeType')}, ...) with a ${st.value('tgs:instance_of')} edge from each typed node to its type` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     ignore: IGNORE_MISSING_ONTOLOGY_FLAG,

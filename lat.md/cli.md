@@ -684,6 +684,8 @@ Printing the comment for a person to paste, which leaves editors such as Vaultdr
 
 `--title` is the heading of a new dashboard; on an existing one, whose heading the user may have changed, it only prints a note that the heading stays.
 
+The query reads code as in `tg cypher`: `--code`, else `TG_CODE`, else `annotated` (`codeMode` in `packages/cli/src/config.mts`). The drawing does not remember the mode, so a refresh in another one can draw code as vanished.
+
 The command leaves alone a file outside the project, a note and a drawing that is not a dashboard. The drawing code is a copy of Vaultdraw's, held to it by a shared fixture, because the editor must still refresh unsaved drawings itself.
 
 - motivated_by:: [[cli#Agent writes]] {weight: secondary, since: "0.47"}

@@ -12,10 +12,11 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-async function tg(cwd: string, ...args: string[]) {
+const tg = (cwd: string, ...args: string[]) => tgWith({}, cwd, ...args);
+async function tgWith(env: Record<string, string>, cwd: string, ...args: string[]) {
   let out = '';
   let err = '';
-  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env: {}, interactive: false });
+  const code = await run(args, { cwd, out: (t) => (out += t), err: (t) => (err += t), env, interactive: false });
   return { code, out, err };
 }
 
@@ -57,6 +58,20 @@ describe('tg dashboard', () => {
     expect(other.out).toContain('up to date');
     expect(other.err).toContain('this one keeps the heading "Why"');
     expect((await tg(dir, 'dashboard', file, '--title', 'Why')).err).toBe('');
+  });
+
+  // @tg: verifies:: [[openspec:tg-dashboard#Dashboard command#Code mode of the query]]
+  it('reads code as --code says, else TG_CODE, else annotated', async () => {
+    const dir = project();
+    const file = join(dir, 'lat.md/code.excalidraw.md');
+    writeFileSync(join(dir, 'token.ts'), `// ${'@' + 'tg:'} implements:: [[dec#Short tokens]]\nexport function token() {}\n`);
+    const draw = ['dashboard', file, '--query', 'MATCH (c:CodeSymbol)-[r:implements]->(d) RETURN c, r, d'];
+    expect((await tg(dir, ...draw)).code).toBe(0);
+    expect((await tg(dir, ...draw, '--code', 'off')).code).toBe(2);
+    expect((await tgWith({ TG_CODE: 'off' }, dir, ...draw)).code).toBe(2);
+    expect((await tgWith({ TG_CODE: 'off' }, dir, ...draw, '--code', 'annotated', '--write')).code).toBe(0);
+    expect(boxes(file)).toHaveLength(2);
+    expect((await tgWith({ TG_CODE: 'some' }, dir, 'dashboard', file)).err).toContain('unknown code mode "some"');
   });
 
   // @tg: verifies:: [[openspec:tg-dashboard#Refresh keeps what the user did#A new node appears]]
