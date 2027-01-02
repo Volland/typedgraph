@@ -1,7 +1,7 @@
 import { specEntries, traceRequirements, type Graph, type RequirementTrace } from '@typedgraph/core';
 import { z } from 'zod';
 import { computeDrift, DRIFT_CODES, type Drift } from './drift.mjs';
-import { diffChanges, GitError, isWorkTree, mergeBase, resolveRef, showFile, type FileChange } from './git.mjs';
+import { diffSince, GitError, isWorkTree, resolveRef, showFile, type Diff, type FileChange } from './git.mjs';
 import { computeImpact, type Impact } from './impact.mjs';
 import { intentGraph, locOf } from './intent.mjs';
 import { Project } from './project.mjs';
@@ -153,19 +153,18 @@ const kindOf = (labels: string[]): string => KIND_ORDER.find((k) => labels.inclu
  * The pull request summary for the diff from the merge base of `since` and HEAD to the working tree: impact, drift and
  * trace on one graph, the doc edges the diff adds and removes, and the approval check on decisions. Reads only.
  */
-// @tg: implements:: [[openspec:tg-review#Review parts]]
+// @tg: implements:: [[openspec:tg-review#Review parts]] {reviewed: "fp:aa97352ad555"}
 export async function computeReview(project: Project, opts: ReviewOptions): Promise<Review> {
   const root = project.root;
   if (!isWorkTree(root)) throw new ReviewInputError(`tg review needs git: ${root} is not inside a git work tree`);
-  let base: string;
-  let changes: FileChange[];
+  let diff: Diff;
   try {
-    base = mergeBase(root, opts.since);
-    changes = diffChanges(root, { base });
+    diff = diffSince(root, opts.since);
   } catch (e) {
     if (e instanceof GitError) throw new ReviewInputError(e.message);
     throw e;
   }
+  const { base, changes } = diff;
   const approvers = opts.approvers ? [...new Set(opts.approvers.map((a) => a.trim().replace(/^@/, '').toLowerCase()).filter(Boolean))].sort() : null;
   let head: string | null = opts.head ?? null;
   if (head === null) {
@@ -177,8 +176,8 @@ export async function computeReview(project: Project, opts: ReviewOptions): Prom
   }
 
   const graph = intentGraph(project);
-  const impact: Impact = computeImpact(project, { targets: [], since: opts.since }, graph);
-  const drift: Drift = await computeDrift(project, { since: opts.since, asOf: opts.asOf }, graph);
+  const impact: Impact = computeImpact(project, { targets: [], since: opts.since, diff }, graph);
+  const drift: Drift = await computeDrift(project, { since: opts.since, asOf: opts.asOf, diff }, graph);
   const edges = docEdges(project, base, changes, docGraph(project));
   const people = approvals(project, graph, edges.added, approvers);
 
@@ -206,7 +205,7 @@ export async function computeReview(project: Project, opts: ReviewOptions): Prom
       else touched.set(i.id, { id: i.id, title: i.title, kind: kindOf(locOf(graph, i.id).labels), via: 'code', file: i.file, line: i.line, tests: [...new Set(tests)].sort() });
     }
   for (const c of impact.changedIntent)
-    if (!touched.has(c.id)) touched.set(c.id, { id: c.id, title: c.title, kind: kindOf(locOf(graph, c.id).labels), via: 'doc', file: c.file, line: c.line, tests: [...new Set(c.verifiedBy.map((x) => x.file))].sort() });
+    if (!c.removed && !touched.has(c.id)) touched.set(c.id, { id: c.id, title: c.title, kind: kindOf(locOf(graph, c.id).labels), via: 'doc', file: c.file, line: c.line, tests: [...new Set(c.verifiedBy.map((x) => x.file))].sort() });
 
   const constraints = new Map<string, Review['constraints'][number]>();
   for (const u of impact.units)

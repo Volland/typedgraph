@@ -103,3 +103,38 @@ it('takes placement, heading and both sources of truth from the config unless a 
   await tg(dir, 'inverses', '--write');
   expect(readFileSync(join(dir, 'Acme.md'), 'utf8')).toMatch(/^---\nhasEmployee: "\[\[Cy\]\]"\n---\n/);
 });
+
+// @lat: [[tests/inverse-edges#tg sync reads the config's schema folder]]
+// @tg: verifies:: [[openspec:tg-cli#Schema folder#Every reading command]] {level: integration}
+it('reads the schema folder the vault config names, unless --schema-folder is given', async () => {
+  const dir = folder({ 'Ontology/Edges.md': VAULT['Types/Edges.md'], 'Ada.md': VAULT['Ada.md'], 'Acme.md': '# Acme\n', '.tg/config.json': '{"schemaFolder": "Ontology"}' });
+  const fromConfig = await tg(dir, 'sync');
+  expect(fromConfig).toMatchObject({ code: 1, out: expect.stringContaining('add    Acme.md') as string });
+  expect((await tg(dir, 'sync', '--schema-folder', 'Types')).out).not.toContain('Acme.md');
+  expect(await tg(dir, 'sync', '--schema-folder', '../up')).toMatchObject({ code: 2, out: '', err: expect.stringContaining('--schema-folder must stay inside the project') as string });
+});
+
+// @lat: [[tests/inverse-edges#tg sync with nothing it can apply]]
+// @tg: verifies:: [[openspec:schema-notes#Maintain inverse edges#Frontmatter end shared with other links]] {level: integration}
+it('does not suggest --write when every pair is skipped', async () => {
+  const dir = folder({ ...VAULT, 'Bo.md': '- worksAt:: [[Acme]] {role: cto}\n', 'Acme.md': '---\nhasEmployee:\n  hasEmployee: ["[[Ada]]", "[[Bo]]"]\n  role: cto\n---\n' });
+  const r = await tg(dir, 'sync', '--frontmatter-edges');
+  expect(r.code).toBe(0);
+  expect(r.out).toMatch(/^skip /);
+  expect(r.out).toContain('\n0 changes in 0 notes.\n');
+});
+
+// @lat: [[tests/inverse-edges#Config errors are reported]]
+// @tg: verifies:: [[openspec:tg-cli#Sync options from the project config#Broken value in the config]] {level: integration}
+it('reports a broken config on stderr and goes on with the defaults', async () => {
+  const configs = { '{"sync": {"inverseEdges": {"deletionWinner": "bogus"}}}': '"sync.inverseEdges.deletionWinner" must be one of', '{"parser": {"frontmatterEdges": "yes"}}': '"parser.frontmatterEdges" must be true or false', '{bad': '.tg/config.json: ' };
+  const plain = folder(VAULT);
+  const without = await tg(plain, 'sync', '--json');
+  expect(without.err).toBe('');
+  for (const [text, problem] of Object.entries(configs)) {
+    const broken = await tg(folder({ ...VAULT, '.tg/config.json': text }), 'sync', '--json');
+    expect(broken).toMatchObject({ code: without.code, out: without.out });
+    expect(broken.err).toContain(problem);
+    expect(broken.err).toContain('the default is used instead');
+  }
+});

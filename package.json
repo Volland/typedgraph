@@ -36,6 +36,7 @@
     "@types/n3": "^1.26.4",
     "@types/node": "^26.6.4",
     "ajv": "^8.20.0",
+    "lat.md": "0.12.2",
     "ts-json-schema-generator": "^2.10.0",
     "typescript": "^7.0.2",
     "vitest": "^5.0.3"

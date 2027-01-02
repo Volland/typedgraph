@@ -28,6 +28,10 @@ Nothing is written without consent.
 
 Running `tg init` twice changes nothing the second time, and the hook entries are not duplicated.
 
+### Unreadable settings files kept
+
+A `.claude/settings.json`, `.mcp.json` or `.codex/hooks.json` that is not a JSON object stays byte-identical with a note naming it, in `tg init`, `tg upgrade`, `tg migrate` and `tg sessions enable`, while a blank file is filled in.
+
 ## Migration from lat
 
 Moving an existing lat.md setup.
@@ -65,6 +69,22 @@ With an embedding provider configured, the prompt hook still answers from the le
 
 Outside a project, or with unreadable input, a hook exits 0 and never blocks the agent.
 
+### Stop hook in a monorepo
+
+In a project that is a subfolder of a git repository the stop hook counts docs changes as docs and ignores code changed in a sibling folder, but still asks for docs when only the project's code changed.
+
+### Project named with --dir
+
+With `--dir` a hook and the read guard work on that project, whatever the working folder is; a `--dir` without a project is a note for a hook and a block for the guard.
+
+### Prompt that starts with a dash
+
+A prompt that starts with `-`, `--watch` or `--help` has its `[[refs]]` expanded; no word of it is read as an option of `tg expand`.
+
+### Unexpected argument
+
+A hook event followed by a word it does not declare is handled as without it and exits 0, where other commands exit 2.
+
 ### Cursor init
 
 `tg init --agent cursor --write` writes `.cursor/rules/tg.mdc` and the tg skills under `.cursor/skills/`, and no Cursor hook configuration; `tg hook cursor stop` is for manual hook setup.
@@ -76,6 +96,14 @@ The stdio server wraps the CLI.
 ### Cypher over docs and code
 
 The server lists its ten tools, `tg_ontology` and `tg_trace` among them, and `tg_cypher` returns the same `_type`-tagged result contract as the sidecar for a query over `Section` nodes.
+
+### Input from a file
+
+`tg mcp` exits 0 when its input ends without the stream being closed, as a file or `/dev/null` does, instead of leaving an unsettled promise.
+
+### Text that starts with a dash
+
+Every tool that takes free text, a target, a type or a capability reads `--nope` as that text, so no tool answers with an unknown option.
 
 ## Bundled skills
 
@@ -210,6 +238,10 @@ Choosing which parts `tg init` sets up or updates.
 ### Skip instructions
 
 `--skip instructions` installs skills without `CLAUDE.md`; an unknown part name exits 2.
+
+### Nothing for the agent
+
+`--agent cursor --only hooks` and `--only specs` in an empty folder say that the chosen parts write nothing, while a second run of a part that is set up, declared roles included, says "already set up".
 
 ### Parts checklist
 

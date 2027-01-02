@@ -15,9 +15,21 @@ Reading sections from the command line.
 
 A misspelled name still finds the section and prints its id and file range, while a nonsense query exits 1.
 
+### Word inside a name
+
+A word that is only part of a section name is not located; the message names the exact and fuzzy match it tried and points to `tg search`.
+
 ### Incoming references
 
 `tg section` lists the sections and the code lines that reference the section being shown.
+
+### Outgoing references
+
+`tg section` lists each linked requirement, scenario, document element and code symbol once, and a link to a missing section or symbol as not found.
+
+### Text in the JSON
+
+`tg section --json` holds the section's markdown, heading included, as `text`, like the JSON of a requirement.
 
 ## Refs and expand
 
@@ -61,7 +73,7 @@ With color on, a clean project's success line is green.
 
 ## Parity with lat.md
 
-Differential tests against the real `lat check`, skipped when `lat` is not installed and run in CI where it is.
+Differential tests against the real `lat check`, in the version `package.json` pins, whichever `lat` is on the PATH.
 
 ### This repository
 

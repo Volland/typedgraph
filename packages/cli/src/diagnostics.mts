@@ -93,6 +93,7 @@ export const VALIDATE_DIAGNOSTICS: Record<string, string> = {
   'adoc-meta-conflict': 'A property is set by both the leading block and a :tg-*: attribute',
   'frontmatter-yaml': 'The frontmatter of a Markdown note or the leading comment block of an AsciiDoc note is not a valid YAML mapping',
   'missing-ontology': 'No ontology declared: the schema folder is missing or holds no schema notes',
+  'invalid-config': 'The .tg/config.json of the vault is not valid JSON or has an invalid key, so defaults were used in its place',
   // Beyond the TGS table: type inheritance, type names, edge notes, annotations and the document structure of a type.
   'unknown-base-type': 'A type\'s is names a type that is not declared; ignored',
   'inheritance-cycle': 'A type\'s is names the type itself, or a type that inherits from it; ignored',

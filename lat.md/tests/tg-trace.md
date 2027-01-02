@@ -109,7 +109,7 @@ Markup in requirement text, scenario names and the title is shown as text, no pa
 
 ### Refused options
 
-A repository address that is not http or holds credentials, a ref with `..`, `--json` or `--gaps` beside `--html`, and `--title` without it exit 2 and write nothing.
+A repository address that is not http or holds credentials, a ref with `..` or without a repository address, `--json` or `--gaps` beside `--html`, and `--title` without it exit 2 and write nothing.
 
 ### Folder with other files
 

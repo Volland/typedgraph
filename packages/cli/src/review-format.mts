@@ -154,6 +154,7 @@ export function reviewText(fmt: Formatter<StyleOptions>, r: Review): string {
   ]);
   section('Trace gaps', r.traceGaps.map((g) => `${g.name}  ${loc(g.file, g.line)}  ${[...g.gaps, ...g.scenarios.map((s) => `scenario "${s}" unverified`)].join(', ')}`));
   lines.push('');
+  if (r.skipped) lines.push(fmt.muted(`${plural(r.skipped, 'edge')} skipped: this clone is shallow; fetch full history (fetch-depth: 0) to check them for drift.`));
   const verdict = r.blocking ? fmt.error(`Blocking: ${plural(r.counts.error, 'error')}`) : fmt.success('Nothing blocks');
   lines.push(`${verdict}, ${plural(r.counts.warning, 'warning')} since ${short(r.base)}; ${plural(r.projectGaps, 'requirement')} with gaps in the project.`);
   return `${lines.join('\n').replace(/^\n/, '')}\n`;

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { isMap, isScalar, isSeq, parse as parseYaml, parseDocument, visit, type Document, type Node } from 'yaml';
 import { TG_CONFIG_PATH, type SpecFrameworkId } from '@typedgraph/core';
@@ -224,6 +224,10 @@ export const upgrade = command({
   // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]] {reviewed: "fp:b0ad2534d32a"}
   async run(ctx: Ctx, args, flags) {
     const root = resolve(ctx.cwd, args[0] ?? ctx.root);
+    if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
+      ctx.err(`${root} is not a directory\n`);
+      return EXIT_ERROR;
+    }
     const interactive = !!ctx.select && !ctx.json && !flags.get('yes');
     const schemaFlag = flags.get('schema-folder');
     const schema = resolveSchemaFolder(root, schemaFlag);

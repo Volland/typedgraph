@@ -60,6 +60,11 @@ it('colors a pipe or a dumb terminal under --color', () => {
 // @tg: verifies:: [[openspec:tg-cli#Color override#--color beats the environment]] {level: unit}
 it('lets --color win over NO_COLOR and a FORCE_COLOR that turns color off', () => {
   for (const env of [{ NO_COLOR: '1' }, { NO_COLOR: '' }, { FORCE_COLOR: '0' }, { FORCE_COLOR: 'false' }, { FORCE_COLOR: '0', NO_COLOR: '1' }]) expect(shouldColorize(true, false, env), JSON.stringify(env)).toBe(true);
+  // The text itself is styled too: `styleText` checks the environment and stdout on its own unless told not to.
+  vi.stubEnv('FORCE_COLOR', undefined);
+  vi.stubEnv('NO_COLOR', '1');
+  expect(createFormatter({ ...EMPTY_STYLE_OPTIONS, wikiLink: ['underline'] }, true).wikiLink('[[x]]')).toBe('\x1b[4m[[x]]\x1b[24m');
+  vi.unstubAllEnvs();
 });
 
 // @lat: [[tests/cli-core#Colored findings#Styled message pieces]]

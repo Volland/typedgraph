@@ -36,25 +36,49 @@ The system SHALL export a vault subset to a lat-conformant folder, flattening ty
 - **THEN** `lat check` and `tg check` both pass on the output
 
 ### Requirement: Loss report
-The system SHALL report every construct dropped or flattened by export as a count per kind with examples, and SHALL state that round trip is not guaranteed.
+The system SHALL report every construct dropped or flattened by export as a count per kind with examples, and SHALL state that round trip is not guaranteed. `.adoc` notes are not exported, and the report SHALL count them as left out.
 
 #### Scenario: Report shown
 - **WHEN** a subset containing property blocks and embeds is exported
 - **THEN** the report counts each dropped construct by kind
 
+#### Scenario: AsciiDoc notes left out
+- **WHEN** a vault with `a.md` and `book/ch03.adoc` is exported
+- **THEN** only `a.md` is exported and the report lists `book/ch03.adoc` as left out
+
 ### Requirement: Safe export target
-The system SHALL refuse to overwrite a non-empty export target unless `--force` is given.
+The system SHALL refuse to overwrite a non-empty export target unless `--force` is given. An export target or import destination that is an existing file SHALL be refused with a message that says so, also with `--force`.
 
 #### Scenario: Non-empty target
 - **WHEN** the target folder already contains files
 - **THEN** export exits with code 2 and changes nothing
 
+#### Scenario: Target is a file
+- **WHEN** `tg export notes.txt` or `tg import ../project --into notes.txt` runs and `notes.txt` is a file
+- **THEN** it says that the path is a file, not a folder, exits 2 and leaves the file as it is
+
 ### Requirement: Import
-The system SHALL adopt an existing `lat.md/` into a vault by copy, or by mount when requested, and SHALL never move or delete the source.
+The system SHALL adopt an existing `lat.md/` into a vault by copy, or by mount when requested, and SHALL never move or delete the source. The path SHALL be a docs folder or a project that holds one, by the names and rules of project root discovery: a folder named `lat.md` or `tg.md` that is not itself a git repository. Any other path SHALL be refused with exit code 2 and nothing copied. Without `--into`, the destination SHALL be the docs folder the project uses, or `lat.md/` when it has none, and a destination that is not empty SHALL be refused. An empty destination folder SHALL be filled by a copy and replaced by the link of a mount. The output SHALL point to `tg check` only when the destination lies in the docs folder that `tg check` reads, and otherwise say that it does not read it.
 
 #### Scenario: Copy
 - **WHEN** `tg import ../project/lat.md` runs
 - **THEN** the files are copied into the vault and the source is unchanged
+
+#### Scenario: Not a docs folder
+- **WHEN** `tg import ../app` runs and `../app` has no `lat.md/` and no `tg.md/`, or does not exist
+- **THEN** it says that the path is not a docs folder and holds none, exits 2 and creates nothing
+
+#### Scenario: Project with tg.md
+- **WHEN** `tg import ../project` runs without `--into` in a project whose docs are in `tg.md/`
+- **THEN** it refuses because `tg.md/` is not empty, exits 2 and creates no `lat.md/`
+
+#### Scenario: Into another folder
+- **WHEN** `tg import ../project --into notes` runs
+- **THEN** the files are copied into `notes/` and the output says that `tg check` reads them only when a `notes` entry in `.tg/config.json` names them
+
+#### Scenario: Mount onto an empty folder
+- **WHEN** `tg import ../project --mount` runs in a project whose `lat.md/` is empty
+- **THEN** `lat.md` becomes a link to the source and the command exits 0
 
 ### Requirement: Ambiguous lat links
 When a lat link's short id matches several sections, the plugin SHALL list the candidates to the user and SHALL NOT open any of them.

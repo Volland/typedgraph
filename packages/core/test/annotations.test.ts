@@ -63,6 +63,13 @@ it('attaches to a member declared within three lines, skipping a comment run', (
   expect(a.source).toMatchObject({ kind: 'symbol', name: 'handle', parent: 'Api', symbolPath: 'Api#handle' });
 });
 
+it('attaches to the declaration after a line with nested template strings', () => {
+  const src = "const w = (s) => `'${s.replace(/'/g, `'\\\\''`)}'`;\n" + `// ${TG} implements:: [[x]]\nexport function g() {}\n`;
+  const { annotations, diagnostics } = scanAnnotations('a.ts', src);
+  expect(diagnostics).toEqual([]);
+  expect(annotations[0]!.source).toMatchObject({ kind: 'symbol', symbolPath: 'g', line: 3 });
+});
+
 // @tg: verifies:: [[tests/tg-annotations#Edge source#File fallback]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/tg-annotations#Edge source#File fallback]]
 // @tg: verifies:: [[openspec:tg-annotations#Edge source#File fallback]]

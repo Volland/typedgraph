@@ -28,6 +28,10 @@ When a newer version exists, the command SHALL offer to install it (`npm install
 - **WHEN** the person picks the newer version of `tg init --agent claude`
 - **THEN** it is installed, `tg init --agent claude --no-update-check` runs, its exit code is returned and the older version writes nothing
 
+#### Scenario: Same options again
+- **WHEN** the person picks the newer version of `tg upgrade --no-color` or `tg init --agent claude,cursor`
+- **THEN** `tg upgrade --no-color --no-update-check` or `tg init --agent claude,cursor --no-update-check` runs, with no word added that could be read as the project folder
+
 ### Requirement: Project refresh
 `tg upgrade` SHALL detect what an earlier `tg init` set up (agents whose instruction file holds the tg block or whose skills folder holds tg skills, hooks and MCP entry, spec frameworks, ontology) and plan with init's planner, keeping changes to existing files, the tg skills of those agents (also skills added since) and the spec ontology, and nothing else.
 
@@ -43,11 +47,15 @@ The project's `Types/code-types.md` SHALL never be overwritten: each type and ed
 - **THEN** enrichment adds Decision's description, elements and property descriptions, keeps the values, the comment and Risk, adds no Concept, and a second enrichment adds nothing
 
 ### Requirement: Upgrade command
-`tg upgrade` SHALL list the files it would change, ask before writing in a terminal (with the diff on request), write without asking with `--yes` or outside a terminal, print the diff and write nothing with `--dry-run`, print one JSON document with `--json`, and say so when there is no tg setup or nothing to change.
+`tg upgrade` SHALL list the files it would change, ask before writing in a terminal (with the diff on request), write without asking with `--yes` or outside a terminal, print the diff and write nothing with `--dry-run`, print one JSON document with `--json`, and say so when there is no tg setup or nothing to change. A folder that does not exist SHALL be a usage error, before any update is looked for.
 
 #### Scenario: Asked before writing
 - **WHEN** `tg upgrade --dry-run` runs and then `tg upgrade` runs in a terminal
 - **THEN** the dry run prints the diff and changes nothing, and the second run asks before it writes
+
+#### Scenario: Folder that does not exist
+- **WHEN** `tg upgrade nosuch` runs and there is no folder `nosuch`
+- **THEN** stderr says that it is not a directory and the exit code is 2
 
 ### Requirement: Introduced edge properties
 Ontology enrichment SHALL add to a shared edge type in the project's `Types/code-types.md` each property a newer tg lists as introduced on it (`reviewed` on `implements`), with its declaration from the bundled ontology, when the project's declaration lacks it. No other property SHALL be added back.

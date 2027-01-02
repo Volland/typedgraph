@@ -1,9 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { run } from './cli.mjs';
+import { allowClosedPipe } from './closed-pipe.mjs';
 import { askLine, checklist, select, type ChoiceItem } from './tui.mjs';
 import { fetchLatestVersion } from './update.mjs';
 import './commands/index.mjs';
+
+allowClosedPipe(process.stdout);
+allowClosedPipe(process.stderr);
 
 const code = await run(process.argv.slice(2), {
   cwd: process.cwd(),

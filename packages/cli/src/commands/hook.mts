@@ -1,16 +1,25 @@
-import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { buildSearchDocs, checkLattice, exactMatches, LexicalIndex, rankSections, SOURCE_EXTENSIONS } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_OK, register, run, type Ctx, type Io } from '../cli.mjs';
+import { changedLineCounts } from '../git.mjs';
+import { writeTgCache } from '../config.mjs';
 import { Project } from '../project.mjs';
 import { guardReason } from '../read-guard.mjs';
-import { existingDocsDir, findRoot } from '../root.mjs';
+import { existingDocsDir, findRoot, hasProject } from '../root.mjs';
 import { detectIntegrations } from '../integrations.mjs';
 import { computeContext, contextMarkdown } from '../context.mjs';
 import { st } from '../cli/styling.mjs';
 import { sessionEnd, sessionStart } from '../session-hooks.mjs';
+
+/** The project of a hook call: the folder of `--dir`, else the nearest project from `start` or the working folder, or null. */
+// @tg: implements:: [[openspec:tg-agent-integration#Agent hooks]]
+function hookRoot(ctx: Ctx, start?: string): string | null {
+  if (!ctx.dir) return findRoot(start || ctx.cwd);
+  if (!hasProject(ctx.dir)) throw new Error(`${ctx.dir} has no lat.md/, tg.md/ or .tg/; correct --dir or run tg init there`);
+  return ctx.dir;
+}
 
 /** The session capture events, the same for Claude Code and Codex; each does nothing unless sessions are enabled. */
 const sessionEvents = (agent: 'claude' | 'codex') => ({
@@ -20,7 +29,7 @@ const sessionEvents = (agent: 'claude' | 'codex') => ({
     exitCodes: { [EXIT_OK]: 'always, so a hook never blocks the agent', [EXIT_ERROR]: 'usage error in the hook command line' },
     run: async (ctx: Ctx) => {
       try {
-        sessionEnd(ctx, findRoot(ctx.cwd), agent);
+        sessionEnd(ctx, hookRoot(ctx), agent);
       } catch {
         // A session end is never slowed or reported by a failing hook.
       }
@@ -33,7 +42,7 @@ const sessionEvents = (agent: 'claude' | 'codex') => ({
     exitCodes: { [EXIT_OK]: 'always, so a hook never blocks the agent', [EXIT_ERROR]: 'usage error in the hook command line' },
     run: async (ctx: Ctx) => {
       try {
-        sessionStart(ctx, findRoot(ctx.cwd), agent);
+        sessionStart(ctx, hookRoot(ctx), agent);
       } catch {
         // Silent.
       }
@@ -75,7 +84,7 @@ async function promptSubmit(ctx: Ctx, root: string | null): Promise<string> {
   if (root && prompt) {
     if (/\[\[[^\]]+\]\]/.test(prompt)) {
       const c = capture({ ...ctx, cwd: root });
-      const code = await run(['expand', prompt], c.io);
+      const code = await run(['expand', '--', prompt], c.io);
       parts.push('', code === 0 ? `Expanded user prompt with resolved [[refs]]:\n${c.text()}` : 'NOTE: The user prompt contains [[refs]] but they could not be resolved. Ask the user to correct them.');
     }
     try {
@@ -95,7 +104,7 @@ async function promptSubmit(ctx: Ctx, root: string | null): Promise<string> {
 /** Tools whose edits get the edited file's context. */
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit']);
 const EDIT_BUDGET = 600;
-const HOOK_CACHE = '.tg/cache/hook-context.json';
+const HOOK_CACHE = 'hook-context.json';
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A hook that runs longer than this gives up silently rather than slow the agent down. */
 const HOOK_GIVE_UP_MS = 2000;
@@ -104,7 +113,7 @@ type HookCache = Record<string, Record<string, { hash: string; at: number }>>;
 
 function readCache(root: string): HookCache {
   try {
-    const c = JSON.parse(readFileSync(join(root, HOOK_CACHE), 'utf8')) as unknown;
+    const c = JSON.parse(readFileSync(join(root, '.tg/cache', HOOK_CACHE), 'utf8')) as unknown;
     return c && typeof c === 'object' && !Array.isArray(c) ? (c as HookCache) : {};
   } catch {
     return {};
@@ -113,10 +122,7 @@ function readCache(root: string): HookCache {
 
 function writeCache(root: string, cache: HookCache): void {
   try {
-    mkdirSync(join(root, '.tg/cache'), { recursive: true });
-    const tmp = join(root, `${HOOK_CACHE}.${process.pid}.tmp`);
-    writeFileSync(tmp, JSON.stringify(cache));
-    renameSync(tmp, join(root, HOOK_CACHE));
+    writeTgCache(root, HOOK_CACHE, JSON.stringify(cache));
   } catch {
     // Without a cache the context is only sent again.
   }
@@ -170,20 +176,17 @@ export function preToolUse(ctx: Ctx, root: string | null, now: number = Date.now
 }
 
 function diffLines(root: string, docs: string): { code: number; latmd: number } {
-  let out: string;
+  let files: ReturnType<typeof changedLineCounts>;
   try {
-    out = execSync('git diff HEAD --numstat', { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    files = changedLineCounts(root);
   } catch {
     return { code: 0, latmd: 0 };
   }
   let code = 0;
   let latmd = 0;
-  for (const line of out.split('\n')) {
-    const [a, d, file] = line.split('\t');
-    if (!file) continue;
-    const n = (parseInt(a!, 10) || 0) + (parseInt(d!, 10) || 0);
-    if (file.startsWith(`${docs}/`)) latmd += n;
-    else if (SOURCE_EXTENSIONS.has(file.slice(file.lastIndexOf('.')))) code += n;
+  for (const { path, lines } of files) {
+    if (path.startsWith(`${docs}/`)) latmd += lines;
+    else if (SOURCE_EXTENSIONS.has(path.slice(path.lastIndexOf('.')))) code += lines;
   }
   return { code, latmd };
 }
@@ -267,7 +270,7 @@ export const hook = command({
             if (role !== undefined) return guard(ctx, String(role));
             // Silent on every path: no stderr, exit 0, no permission decision.
             try {
-              const out = preToolUse(ctx, findRoot(ctx.cwd));
+              const out = preToolUse(ctx, hookRoot(ctx));
               if (out) ctx.out(out);
             } catch {
               // An edit is never blocked or slowed by a failing hook.
@@ -327,13 +330,14 @@ export const hook = command({
     }),
   },
   noProject: true,
+  ignoresExtraArgs: true,
 });
 
 /** The read guard of a role: exit 2 is how a Claude Code hook blocks a call, and the message goes to the agent. */
 function guard(ctx: Ctx, role: string): number {
   let reason: string | null;
   try {
-    const root = findRoot(ctx.env.CLAUDE_PROJECT_DIR || ctx.cwd);
+    const root = hookRoot(ctx, ctx.env.CLAUDE_PROJECT_DIR);
     if (!root) throw new Error('no project found');
     reason = guardReason(root, ctx.cwd, role, ctx.stdin?.() ?? '');
   } catch (e) {
@@ -348,7 +352,7 @@ function guard(ctx: Ctx, role: string): number {
 function hookEvent(handle: (ctx: Ctx, root: string | null) => Promise<void> | void): (ctx: Ctx) => Promise<number> {
   return async (ctx) => {
     try {
-      await handle(ctx, findRoot(ctx.cwd));
+      await handle(ctx, hookRoot(ctx));
     } catch (e) {
       ctx.err(`tg hook: ${(e as Error).message}\n`);
     }

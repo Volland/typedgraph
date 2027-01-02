@@ -1,4 +1,4 @@
-import { PROMPT_CHARS, type Episode, type SessionMeta, type Turn } from './model.js';
+import { PROMPT_CHARS, startsEpisode, type Episode, type SessionMeta, type Turn } from './model.js';
 import { CLAUDE_EDIT_TOOLS } from './claude.js';
 import { bareTool } from './paths.js';
 
@@ -16,17 +16,19 @@ const COMMIT = /\[[^\]\s]+(?: \([^)]*\))? ([0-9a-f]{7,40})\]/g;
 
 /**
  * Cut a session's turns into episodes: each starts at a `prompt` turn of the main thread and runs to the turn before
- * the next one. Commands, interrupts, summaries, tool results and subagent turns never start one, so a compaction
- * inside one prompt's work does not split it. Turns before the first prompt belong to no episode.
+ * the next one. Commands, interrupts, summaries, tool results, answers, subagent turns and prompts sent while the agent
+ * was working never start one, so neither a compaction nor a message inside one prompt's work splits it. Turns before the first prompt belong to no episode.
  */
 // @tg: implements:: [[openspec:tg-sessions#Episodes]]
 export function toEpisodes(turns: readonly Turn[], meta: Pick<SessionMeta, 'branch'> | null = null): Episode[] {
-  const starts = turns.filter((t) => t.kind === 'prompt' && !t.sidechain).map((t) => t.n);
+  // Positions in `turns`, so each episode is a slice: filtering all turns per episode is quadratic in a long session.
+  const starts = turns.flatMap((t, i) => (startsEpisode(t) ? [i] : []));
   const episodes: Episode[] = [];
-  starts.forEach((from, i) => {
-    const to = i + 1 < starts.length ? starts[i + 1]! - 1 : turns.length ? turns[turns.length - 1]!.n : from;
-    const slice = turns.filter((t) => t.n >= from && t.n <= to);
+  starts.forEach((start, i) => {
+    const slice = turns.slice(start, starts[i + 1]);
     const opening = slice[0]!;
+    const from = opening.n;
+    const to = slice.at(-1)!.n;
     const files = new Set<string>();
     const commands: Episode['commands'] = [];
     const records: Episode['records'] = [];

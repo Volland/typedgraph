@@ -64,7 +64,10 @@ export const dashboard = command({
       const schemas = project.schemas();
       const { graph } = buildLatGraph(project.index(), { code: { mode: 'annotated', files: project.codeSources() }, specs: project.specIndex(), schemas, notes: project.noteInputs(), parseYaml, sessions: null });
       const result = parseResult(resultToJson(new BuiltinEngine(graph, () => ({ timeoutMs: 10_000, schemas })).run(query)));
-      const title = (flags.get('title') as string | undefined) ?? basename(path).replace(/(\.excalidraw)?\.md$/, '');
+      const named = flags.get('title') as string | undefined;
+      const heading = state && elements.find((e) => e.id === state.id)?.text;
+      if (state && named !== undefined && named !== heading) ctx.err(`--title only names a new dashboard; this one keeps the heading ${JSON.stringify(heading)}; unlock and edit it in the drawing to change it\n`);
+      const title = named ?? basename(path).replace(/(\.excalidraw)?\.md$/, '');
       const patch = refreshPatch(elements, query, title, result);
 
       const base = sha256(before);

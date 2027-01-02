@@ -1,12 +1,12 @@
 # ontology-gallery Specification
 
 ## Purpose
-Ships ready-made Typed Graph ontologies (`zettelkasten`, `library`, `manuscript`, `techbook`, `code`, `requirements`, `team`, `agents`, `okf` and the shared `core`) as plain Markdown vaults that load on their own, compose with each other and are offered for download on the website.
+Ships ready-made Typed Graph ontologies (`zettelkasten`, `library`, `manuscript`, `techbook`, `code`, `requirements`, `team`, `agents`, `okf`, `schema` and the shared `core`) as plain Markdown vaults that load on their own, compose with each other and are offered for download on the website.
 
 ## Requirements
 
 ### Requirement: Each ontology stands alone
-Every ontology in `ontologies/` SHALL read without schema diagnostics, SHALL validate its own example notes without diagnostics, SHALL pass the TGS JSON Schema and SHALL export to SHACL, and `core` SHALL declare only the edge types several ontologies share.
+Every ontology in `ontologies/`, except `builtin`, which describes tg's own node types and is not part of the gallery, SHALL read without schema diagnostics, SHALL validate its own example notes without diagnostics, SHALL pass the TGS JSON Schema and SHALL export to SHACL, and `core` SHALL declare only the edge types several ontologies share.
 
 #### Scenario: Ontology checked alone
 - **WHEN** the `library` ontology's `Types/` and `Examples/` are loaded with `core`

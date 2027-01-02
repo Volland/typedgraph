@@ -47,6 +47,14 @@ A link to a nonexistent heading in an existing file resolves to `missing` with t
 
 Every section link in this repository's own `lat.md/` resolves and every section passes the leading-paragraph rule, which anchors the resolver to a real lat.md project.
 
+### Suggestions only when read
+
+Building the graph of a project whose links name spec requirements never runs the fuzzy search, while a `missing` result still suggests the closest section when asked.
+
+### Bounded edit distance
+
+With a limit, the edit distance is exact up to it and larger than it otherwise, so cutting the work short never changes a match.
+
 ## Leading paragraph rule
 
 The overview sentence every section must have.

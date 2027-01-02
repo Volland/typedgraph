@@ -3,7 +3,7 @@ import { statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { insideRoot, type AgentId } from '@typedgraph/core';
 import type { Ctx } from './cli.mjs';
-import { headCwd, MANIFEST, sessionsSettings } from './sessions-cache.mjs';
+import { headCwd, isPruned, MANIFEST, sessionsSettings } from './sessions-cache.mjs';
 
 /** Starts `tg <args>` detached in `cwd`, without waiting; replaced in tests. */
 export type Spawner = (args: string[], cwd: string) => void;
@@ -29,10 +29,11 @@ export function setSpawner(s: Spawner): Spawner {
 
 /**
  * `SessionEnd`: index the ending session from the hook input's `transcript_path`, when sessions are enabled and the
- * transcript is one of the project's, by starting a detached `tg sessions index` that gives up after 30 seconds.
- * Reads only the head of the transcript, prints nothing and never waits.
+ * transcript is one of the project's and not of a pruned session, by starting a detached `tg sessions index` that gives up after 30 seconds.
+ * Reads only the head of the transcript and the manifest, prints nothing and never waits.
  */
 // @tg: implements:: [[openspec:tg-sessions#Session capture hook]]
+// @tg: implements:: [[openspec:tg-sessions#Pruned sessions stay out]]
 export function sessionEnd(ctx: Ctx, root: string | null, agent: AgentId): void {
   if (!root) return;
   const s = sessionsSettings(root, ctx.env);
@@ -46,6 +47,8 @@ export function sessionEnd(ctx: Ctx, root: string | null, agent: AgentId): void 
   if (typeof input.transcript_path !== 'string' || !input.transcript_path.endsWith('.jsonl')) return;
   const path = resolve(ctx.cwd, input.transcript_path);
   if (!insideRoot(headCwd(agent, path), s.root)) return;
+  // `--source` names the session, which would bring a pruned one back.
+  if (isPruned(s, { agent, path })) return;
   spawner(['sessions', 'index', '--source', path, '--give-up', String(GIVE_UP_SECONDS)], s.root);
 }
 

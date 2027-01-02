@@ -12,6 +12,10 @@ Test specifications for `tg harvest`, its detectors, the `tg_harvest` MCP tool, 
 
 A correction after an edit becomes a candidate that cites the user turn and the file it edited.
 
+## More candidates than the limit
+
+A list cut by `--limit` says how many candidates were found, in the text and as `total` in JSON, and a limit below 1 is a usage error.
+
 ## Correction becomes a constraint
 
 A correction holding "never" is a Constraint, and its suggestion is a dry-run `tg record` with a quoted `evidenced_by` edge.
@@ -43,6 +47,10 @@ A dismissed candidate is left out, and listed marked with `--include-dismissed`.
 ## Recorded through evidence
 
 A candidate whose turn a section already cites as evidence is left out.
+
+## Recorded revert
+
+Recording a reverted approach with the evidence its suggestion prints, the quoted prompt, leaves the candidate out; evidence on the prompt before an unapplied dry run does not hide that one.
 
 ## Read-only on docs
 

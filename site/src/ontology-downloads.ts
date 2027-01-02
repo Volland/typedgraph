@@ -22,7 +22,8 @@ const prefixed = (files: Files, prefix: string): Files => Object.fromEntries(Obj
 
 /** What each download holds, by its path below `ontologies/` on the website. A zip has its files, a schema note only itself. */
 function downloads(folder: string): Map<string, Files> {
-  const ids = readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith('.')).map((entry) => entry.name).sort();
+  // `builtin` describes tg's own node types; it is not part of the gallery and is not packaged.
+  const ids = readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'builtin').map((entry) => entry.name).sort();
   const ontologies = Object.fromEntries(ids.map((id) => [id, read(join(folder, id))]));
   const requires = JSON.parse(readFileSync(join(folder, 'requires.json'), 'utf8')) as Record<string, string[]>;
   const core = { [CORE]: ontologies.core![CORE]! };

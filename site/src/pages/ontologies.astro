@@ -47,6 +47,7 @@ import Text from '../layouts/Text.astro';
     <button type="button" role="tab" data-onto="team" aria-selected="false">Team</button>
     <button type="button" role="tab" data-onto="agents" aria-selected="false">Prompts and agents</button>
     <button type="button" role="tab" data-onto="okf" aria-selected="false">OKF</button>
+    <button type="button" role="tab" data-onto="schema" aria-selected="false">Schema</button>
   </div>
   <div class="map-canvas" id="map-canvas" role="img" aria-label="Map of the types of the selected ontology and the links allowed between them"></div>
   <p class="map-note" id="map-note"></p>
@@ -158,6 +159,19 @@ import Text from '../layouts/Text.astro';
         <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/okf">GitHub</a>
       </div>
     </div>
+    <div class="card onto" id="schema">
+      <h3>Schema</h3>
+      <p>The ontology itself as a graph: every type, edge type, property, element, section and edge rule a schema note declares is a node. <code>tg ontology cypher</code> queries it, and <code>tg cypher --ontology</code> joins it to your notes with a <code>tgs:instance_of</code> edge from each note to its type.</p>
+      <p class="chips"><strong>8 types</strong> <span class="tag">tgs:SchemaDeclaration</span> <span class="tag">tgs:SchemaType</span> <span class="tag">tgs:SchemaEdgeType</span> <span class="tag">tgs:SchemaProperty</span> <span class="tag">tgs:SchemaElement</span> <span class="tag">tgs:SchemaSection</span> <span class="tag">tgs:SchemaEdgeRule</span> <span class="tag">tgs:SchemaFile</span></p>
+      <p class="chips"><strong>14 edge types</strong> <span class="tag">tgs:subtype_of</span> <span class="tag">tgs:has_property</span> <span class="tag">tgs:has_attribute</span> <span class="tag">tgs:has_element</span> <span class="tag">tgs:has_section</span> <span class="tag">tgs:element_type</span> <span class="tag">tgs:allows_edge</span> <span class="tag">tgs:rule_edge_type</span> <span class="tag">tgs:rule_target</span> <span class="tag">tgs:edge_from</span> <span class="tag">tgs:edge_to</span> <span class="tag">tgs:inverse_of</span> <span class="tag">tgs:declared_by</span> <span class="tag">tgs:instance_of</span></p>
+      <p class="asks"><em>It answers:</em> Which types require an owner? What may a Decision link to? Which notes lack an edge their type requires?</p>
+      <p><a href="#map-canvas" data-map="schema">See its map ↑</a></p>
+      <div class="buttons">
+        <a class="btn primary" href="ontologies/schema.zip" download>Download vault (.zip)</a>
+        <a class="btn" href="ontologies/schema/schema-types.md" download>Schema note (.md)</a>
+        <a class="btn" href="https://github.com/Volland/typedgraph/tree/main/ontologies/schema">GitHub</a>
+      </div>
+    </div>
   </div>
   <p>Several of them use the same edge words: <code>contradicts</code> in Zettelkasten and Code, <code>derived_from</code> in Prompts and agents and OKF. Each is declared once in a small shared <a href="ontologies/core/core-types.md" download><code>core</code></a> note that every download already contains and that <code>tg init</code> writes too, which is what lets them be combined. <a href="blog-composable-ontologies.html">The article</a> explains why.</p>
 
@@ -173,7 +187,7 @@ import Text from '../layouts/Text.astro';
   <p>Copy the <code>.md</code> files from the ontology's <code>Types/</code> folder into your vault's schema folder. Nothing else changes: notes with no <code>type:</code> are untouched, and notes whose type matches a schema are validated against it. Validation is advisory, so a missing property or a disallowed edge is a warning on the note and never removes anything from the graph.</p>
 
   <h2>Combine several</h2>
-  <p>Put the schema notes of every ontology you want into the same <code>Types/</code> folder, with <code>core-types.md</code>. One note can then carry labels from two ontologies, for example <code>type: [Book, BookSource]</code> for a book that is also a source in your Zettelkasten, or <code>type: [Person, Member]</code> for a data owner in OKF who is also on your team. <code>all.zip</code> is exactly that: all eight ontologies composed in one vault, and a test keeps it free of conflicts.</p>
+  <p>Put the schema notes of every ontology you want into the same <code>Types/</code> folder, with <code>core-types.md</code>. One note can then carry labels from two ontologies, for example <code>type: [Book, BookSource]</code> for a book that is also a source in your Zettelkasten, or <code>type: [Person, Member]</code> for a data owner in OKF who is also on your team. <code>all.zip</code> is exactly that: all ten ontologies composed in one vault, and a test keeps it free of conflicts.</p>
   <p>The rules that keep it that way: each type and edge type is declared by one ontology only (the reader reports a duplicate and uses the first by path). An ontology that needs another's types builds on it and ships it in its download, as Requirements and Team build on Code. A type that others build on leaves its outgoing edges open, so their edge types can start at it. In a project set up with <code>tg init</code>, <code>core-types.md</code> and <code>code-types.md</code> are already there under the same names, so copying a download's <code>Types/</code> folder replaces them instead of declaring anything twice.</p>
 
   <h2>Use it from a project or another tool</h2>

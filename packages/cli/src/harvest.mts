@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { readConfig } from './config.mjs';
 import { computeContext, fence } from './context.mjs';
 import type { Project } from './project.mjs';
-import { anchorSessions, readManifest, readTurns, SESSIONS_DIR, type ManifestEntry } from './sessions-cache.mjs';
+import { anchorSessions, ignoreCache, readManifest, readTurns, SESSIONS_DIR, type ManifestEntry } from './sessions-cache.mjs';
 import { SESSION_HEADER } from './sessions-view.mjs';
 
 export const HARVEST_STATE = `${SESSIONS_DIR}/harvest.json`;
@@ -35,9 +35,10 @@ export type Candidate = z.infer<typeof candidate>;
 export const harvestShape = {
   version: z.literal(1),
   episodes: z.number(),
+  total: z.number().describe('candidates found, of which `candidates` holds the first `limit`'),
   candidates: z.array(candidate),
 };
-export type Harvest = { version: 1; episodes: number; candidates: Candidate[] };
+export type Harvest = { version: 1; episodes: number; total: number; candidates: Candidate[] };
 
 export interface HarvestOptions {
   since?: string;
@@ -68,13 +69,14 @@ export function readHarvestState(root: string): HarvestState {
   }
 }
 
-/** Record dismissed ids in `.tg/sessions/harvest.json`, the one file harvest writes. */
+/** Record dismissed ids in `.tg/sessions/harvest.json`, the one file harvest writes, once git ignores it. */
 // @tg: implements:: [[openspec:tg-harvest#Dismiss and recorded state]]
 export function dismiss(root: string, ids: string[], reason: string | undefined, now = new Date()): string[] {
   const bad = ids.filter((id) => !/^h-[0-9a-f]{12}$/.test(id));
   if (bad.length) throw new HarvestInputError(`not a candidate id: ${bad.join(', ')}; ids look like h-3fa9c2d01b7e`);
   const state = readHarvestState(root);
   for (const id of ids) state.dismissed[id] = { at: now.toISOString(), ...(reason ? { reason } : {}) };
+  ignoreCache(root);
   const path = join(root, HARVEST_STATE);
   mkdirSync(join(root, SESSIONS_DIR), { recursive: true });
   writeFileSync(`${path}.tmp`, `${JSON.stringify(state, null, 1)}\n`);
@@ -139,7 +141,7 @@ const OUTCOME_RANK = { kept: 0, changed: 1, null: 1, gone: 2 } as const;
 /**
  * Candidates from the cached episodes the options select (the last 30 days by default), with what already binds
  * their files, similar sections, what became of their code and a suggested dry-run `tg record` or `tg link`. Left out:
- * dismissed candidates (unless asked) and those whose cited turn an `evidenced_by` edge in the docs already covers.
+ * dismissed candidates (unless asked) and those whose cited or quoted turn an `evidenced_by` edge in the docs already covers.
  * Reads only; never writes a file.
  */
 // @tg: implements:: [[openspec:tg-harvest#Harvest command]]
@@ -150,6 +152,7 @@ export function harvest(project: Project, o: HarvestOptions = {}): Harvest {
   const now = o.now ?? Date.now();
   const since = o.since ? new Date(o.since) : new Date(now - 30 * DAY_MS);
   if (Number.isNaN(since.getTime())) throw new HarvestInputError(`--since: "${o.since}" is not a date`);
+  if (o.limit !== undefined && o.limit < 1) throw new HarvestInputError(`--limit must be 1 or more; got ${o.limit}`);
   const config = readConfig(root).config.harvest ?? {};
   const proposedBy = o.proposedBy ?? config.proposedBy;
   const sessions = anchorSessions(readManifest(root));
@@ -159,7 +162,7 @@ export function harvest(project: Project, o: HarvestOptions = {}): Harvest {
     const r = resolveAnchor(o.session.startsWith('session:') ? o.session : `session:${o.session}`, sessions);
     if (r.kind !== 'ok') throw new HarvestInputError(r.message);
     selected = [r.session];
-    if (r.from !== 1 || r.to !== r.session.turns) turnRange = { from: r.from, to: r.to };
+    if (o.session.includes('#')) turnRange = { from: r.from, to: r.to };
   }
 
   // Docs: section titles, edges, and the evidence that already records a turn.
@@ -197,7 +200,10 @@ export function harvest(project: Project, o: HarvestOptions = {}): Harvest {
     for (const d of found) {
       if (!epNums.has(d.episode)) continue;
       if (turnRange && !d.turns.some((n) => n >= turnRange!.from && n <= turnRange!.to)) continue;
-      if (d.turns.some((n) => recorded(s.agent, s.id, n))) continue;
+      // A revert cites its edits but quotes, and suggests as evidence, the prompt about them. The prompt before an unapplied
+      // dry run may have led to several, so evidence on it says nothing about this one; its title or edge in the docs does.
+      const evidenceTurns = d.detector === 'unapplied-record' ? d.turns : [...d.turns, d.quoteTurn];
+      if (evidenceTurns.some((n) => recorded(s.agent, s.id, n))) continue;
       out.push(build(project, s, turns, d, { proposedBy, dismissed, labelsOf }));
     }
   }
@@ -207,7 +213,7 @@ export function harvest(project: Project, o: HarvestOptions = {}): Harvest {
     .filter((c) => !o.kind || c.kind.toLowerCase() === o.kind.toLowerCase())
     .sort((a, b) => a._strength - b._strength || a._outcome - b._outcome || (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || a.id.localeCompare(b.id));
   const limited = filtered.slice(0, o.limit ?? 20).map(({ _strength: _s, _outcome: _o, ...c }) => c);
-  return { version: 1, episodes, candidates: limited };
+  return { version: 1, episodes, total: filtered.length, candidates: limited };
 }
 
 function build(
@@ -296,7 +302,7 @@ function build(
 
 export function harvestMarkdown(h: Harvest): string {
   if (!h.candidates.length) return `No candidates found in ${h.episodes} episode${h.episodes === 1 ? '' : 's'}.\n`;
-  const lines = [`${SESSION_HEADER}\n`, `${h.candidates.length} candidate${h.candidates.length === 1 ? '' : 's'} from ${h.episodes} episode${h.episodes === 1 ? '' : 's'}. Read each with tg sessions show before proposing it; record nothing without a quote.\n`];
+  const lines = [`${SESSION_HEADER}\n`, `${h.candidates.length < h.total ? `${h.candidates.length} of ` : ''}${h.total} candidate${h.total === 1 ? '' : 's'} from ${h.episodes} episode${h.episodes === 1 ? '' : 's'}. Read each with tg sessions show before proposing it; record nothing without a quote.\n`];
   for (const c of h.candidates) {
     const tags = [c.detector, c.outcome ? `outcome ${c.outcome}${c.outcome === 'gone' ? ', possibly stale' : ''}` : '', c.possibleDuplicate ? 'possible-duplicate' : '', c.dismissed ? 'dismissed' : ''].filter(Boolean).join(', ');
     const f = fence(c.quote);

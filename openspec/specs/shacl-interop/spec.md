@@ -83,6 +83,24 @@ The system SHALL import a SHACL Turtle file into the schema folder from the CLI 
 - **WHEN** a file exported from a vault where `Person` and `Company` were declared in `Types/Org.md` is imported into an empty vault with the default layout
 - **THEN** both types are written under `schemas:` in `Types/Org.md`
 
+### Requirement: Import format must match the file
+`tg ontology import` SHALL refuse a Turtle file that holds nothing in the format it was told to read, `shacl` by default, with exit code 2 and no note written. A file holds SHACL when it has a node shape, and OWL when it declares an OWL or RDFS class or property. When the file holds the other format, the message SHALL name the `--format` that reads it. A file that holds both SHALL be read in the chosen format.
+
+#### Scenario: OWL file without the format option
+- **WHEN** the user exports with `--format owl` and runs `tg ontology import ontology.ttl`
+- **THEN** it says that the file has an OWL ontology and to import it with `--format owl`, exits 2 and writes nothing
+
+#### Scenario: SHACL file read as OWL
+- **WHEN** the user imports a SHACL export with `--format owl`
+- **THEN** it says to import it with `--format shacl`, exits 2 and writes nothing
+
+### Requirement: IRI options are absolute IRIs
+`tg ontology export` and `tg ontology import` SHALL refuse a `--base` that is not an absolute IRI, and `tg ontology export --format owl` also such an `--ontology-iri` or `--ontology-version-iri`, with exit code 2, naming the option and writing nothing.
+
+#### Scenario: Invalid base IRI
+- **WHEN** the user runs `tg ontology export shapes.ttl --base "not an iri"`
+- **THEN** it says that `--base` must be an absolute IRI, exits 2 and does not write `shapes.ttl`
+
 ### Requirement: Reverse mapping
 The system SHALL read a node shape with `sh:targetClass` as a type named by `sh:name` or the class IRI's local name, a property shape with `sh:datatype` or `sh:nodeKind sh:IRI` as a property, a property shape with `sh:class` or `sh:node` as an edge, and a shape constraining `rdf:predicate` with `sh:hasValue` as an edge type, writing a `uri` whenever the IRI differs from the base IRI plus the name.
 
@@ -105,11 +123,19 @@ The system SHALL reproduce, for schemas written in the Typed Graph Schema format
 - **THEN** both Turtle files are byte-identical
 
 ### Requirement: Imports never clobber silently
-The system SHALL refuse to change a schema note that declares types not present in the import, unless `--force` is given, and SHALL never delete schema notes.
+The system SHALL refuse to change a schema note that declares types not present in the import, unless `--force` is given, and SHALL never delete schema notes. The CLI SHALL write only notes directly in the schema folder: `--into` SHALL be a note name, with or without `.md`, and a path in `--into` or a type name that leads elsewhere SHALL be refused with exit code 2 and no note written.
 
 #### Scenario: Mixed note protected
 - **WHEN** `Types/Org.md` declares `Person` and `Team` and the import contains only `Person`
 - **THEN** the import reports the conflict and leaves `Types/Org.md` unchanged
+
+#### Scenario: Path outside the schema folder
+- **WHEN** the user runs `tg ontology import shapes.ttl --layout single --into ../../Org`, or the file names a type `../../Org`
+- **THEN** the command exits 2 and writes nothing
+
+#### Scenario: Note name with extension
+- **WHEN** the user runs `tg ontology import shapes.ttl --layout single --into Org.md`
+- **THEN** the types are written to `Types/Org.md`
 
 ### Requirement: Layouts that cannot keep a template are reported
 The system SHALL report each template body that the chosen layout cannot keep, because a note declaring several types has no template body, and SHALL name the per-type layout as the way to keep it.

@@ -55,7 +55,8 @@ export const mcp = command({
     const { StdioServerTransport } = await import('@modelcontextprotocol/sdk/server/stdio.js');
     const server = scope ? createRoleMcpServer(ctx.root, ctx, scope) : createTgMcpServer(ctx.root, ctx, { proposedBy: proposedBy === undefined ? undefined : `[[${bareTarget(proposedBy)}]]` });
     await server.connect(new StdioServerTransport());
-    await new Promise<void>((resolve) => process.stdin.once('close', resolve));
+    // A file or /dev/null as stdin ends without a close.
+    await new Promise<void>((resolve) => process.stdin.once('end', resolve).once('close', resolve));
     return 0;
   },
 });

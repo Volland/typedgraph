@@ -31,7 +31,7 @@ export function impactText(fmt: Formatter<StyleOptions>, r: Impact): string {
     for (const c of u.contradictions) lines.push(`  ${fmt.warning(`${c.sign < 0 ? '-' : ''}contradicts`)} ${c.direction === 'in' ? 'from' : 'to'} ${c.id}${propText(c.props)}`);
   }
   for (const c of r.changedIntent) {
-    lines.push(`${fmt.heading(c.id)}  changed ${c.kind}${where(fmt, c)}`);
+    lines.push(`${fmt.heading(c.id)}  ${c.removed ? 'removed' : 'changed'} ${c.kind}${where(fmt, c)}`);
     if (!c.implementedBy.length && !c.verifiedBy.length) lines.push(`  ${fmt.muted('no code points at it')}`);
     for (const x of c.implementedBy) lines.push(`  implemented by  ${at(fmt, x)}`);
     for (const x of c.verifiedBy) lines.push(`  verified by  ${at(fmt, x)}`);
@@ -46,19 +46,19 @@ export function impactText(fmt: Formatter<StyleOptions>, r: Impact): string {
   if (r.tests.length) lines.push(fmt.heading('Tests to run'), ...r.tests.map((t) => `  ${t}`));
   const hidden = r.units.length - shown.length;
   if (hidden) lines.push(fmt.muted(`${hidden} changed declaration${hidden === 1 ? '' : 's'} and file${hidden === 1 ? '' : 's'} with no typed intent (--json lists them)`));
-  if (!lines.length) lines.push('No changes with typed intent.');
+  if (!lines.length) lines.push(r.mode === 'targets' ? 'No typed intent in the targets.' : 'No changes with typed intent.');
   return `${lines.join('\n')}\n`;
 }
 
-// @tg: implements:: [[openspec:tg-impact#Impact command]] {reviewed: "fp:651f348eacf1"}
-// @tg: implements:: [[openspec:tg-impact#Stable JSON output]] {reviewed: "fp:651f348eacf1"}
+// @tg: implements:: [[openspec:tg-impact#Impact command]] {reviewed: "fp:209dea5d07da"}
+// @tg: implements:: [[openspec:tg-impact#Stable JSON output]] {reviewed: "fp:209dea5d07da"}
 export const impact = command({
   name: 'impact',
   group: TRACEABILITY_GROUP,
   summary: 'Show the requirements, decisions, constraints, tests and docs that code or a diff touches, and the coverage a diff removes',
   description: st`Needs a target, ${st.flag('--since')} or ${st.flag('--staged')}. Only typed edges count: ${st.code('@tg')} comments such as ${st.edge('implements')} and ${st.edge('verifies')}, and the edges in docs. Plain links and callers of the code do not, so an empty answer does not mean that nothing depends on it.`,
   seeAlso: [{ type: 'command', target: ['context'] }, { type: 'command', target: ['review'] }],
-  args: [{ name: 'target', kind: 'string', variadic: true, complete: 'file', description: st`a file or ${st.value('path#symbol')}, from the project root (a docs or spec file means its sections or requirements); added to the diff with ${st.flag('--since')} or ${st.flag('--staged')}` }],
+  args: [{ name: 'target', kind: 'string', variadic: true, complete: ['file', 'section'], description: st`a file, a folder, ${st.value('path#symbol')}, a docs section or a spec requirement; paths from the project root or the current folder (a docs or spec file means its sections or requirements); added to the diff with ${st.flag('--since')} or ${st.flag('--staged')}` }],
   flags: {
     json: jsonFlag('pretty'),
     since: { kind: 'string', placeholder: 'ref', description: st`diff the merge base of ${st.placeholder('<ref>')} and HEAD against the working tree, untracked files included (${st.value('HEAD')}: only uncommitted changes)` },
@@ -87,7 +87,7 @@ export const impact = command({
     }
     let r: Impact;
     try {
-      r = computeImpact(project, { targets: args, since: typeof since === 'string' ? since : undefined, staged: flags.get('staged') === true });
+      r = computeImpact(project, { targets: args, cwd: ctx.cwd, since: typeof since === 'string' ? since : undefined, staged: flags.get('staged') === true });
     } catch (e) {
       if (e instanceof ImpactInputError) {
         ctx.err(`${e.message}\n`);

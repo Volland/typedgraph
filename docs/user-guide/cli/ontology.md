@@ -39,6 +39,20 @@ tg ontology types
 tg ontology edgeTypes
 ```
 
+### tg ontology cypher
+
+```tg-help
+tg ontology cypher
+```
+
+Each type, edge type, property and rule of your ontology is a node, with a name that starts with `tgs:`, so the query needs backticks around it and single quotes in the shell. This lists the required properties of each type, inherited ones included:
+
+```bash
+tg ontology cypher 'MATCH (t:`tgs:SchemaType`)-[:`tgs:subtype_of`*0..]->()-[:`tgs:has_property`]->(p {required: true}) RETURN t.name, p.name'
+```
+
+To ask about the ontology together with your docs, use [`tg cypher --ontology`](query.md#tg-cypher).
+
 ### tg ontology export
 
 ```tg-help

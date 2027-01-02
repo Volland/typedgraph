@@ -12,9 +12,13 @@ export type TurnRole = 'user' | 'assistant' | 'tool';
 
 /**
  * What a turn is: a `prompt` the person typed, a slash `command`, an `interrupt` marker, a compaction `summary` the
- * agent wrote, assistant `text`, a `tool_call` or a `tool_result`.
+ * agent wrote, assistant `text`, a `tool_call`, a `tool_result`, or an `answer`: a tool result that holds what the
+ * person replied to the agent's question.
  */
-export type TurnKind = 'prompt' | 'command' | 'interrupt' | 'summary' | 'text' | 'tool_call' | 'tool_result';
+export type TurnKind = 'prompt' | 'command' | 'interrupt' | 'summary' | 'text' | 'tool_call' | 'tool_result' | 'answer';
+
+/** True for a turn that closes a tool call: its result, or the person's answer to it. */
+export const closesCall = (t: Turn): boolean => t.kind === 'tool_result' || t.kind === 'answer';
 
 /** One file edit a turn made: the file and the SHA-256 of its text before and after, when the record holds them. */
 export interface TurnEdit {
@@ -34,12 +38,28 @@ export interface TurnRecordCall {
   target?: string;
 }
 
-/** One turn of a session, numbered from 1. */
+/**
+ * The number of the `k`-th turn added after turn `n`: 42.01, 42.02, and so on. Turns a reader learned to read later are
+ * numbered this way, so the turns around them keep the numbers that anchors already name. The digits come in pairs,
+ * with 42.9901 after 42.99, so the order holds however many there are.
+ */
+// @tg: implements:: [[openspec:tg-sessions#Session anchors]] {confidence: partial}
+export const numberBetween = (n: number, k: number): number => Number(`${n}.${'99'.repeat(Math.floor((k - 1) / 99))}${String(((k - 1) % 99) + 1).padStart(2, '0')}`);
+
+/** A turn number as anchors write it: `42`, or `42.10`, which as a plain number would print as 42.1. */
+export function turnNumber(n: number): string {
+  const [whole, part] = String(n).split('.');
+  return part === undefined ? whole! : `${whole}.${part.length % 2 ? `${part}0` : part}`;
+}
+
+/** One turn of a session, numbered from 1; a `queued` one lies between two whole numbers. */
 // @tg: implements:: [[openspec:tg-sessions#Normalized turns]]
 export interface Turn {
   n: number;
   role: TurnRole;
   kind: TurnKind;
+  /** Sent while the agent was working: it belongs to the episode under way and never starts one. */
+  queued?: boolean;
   /** A subagent's turn. */
   sidechain?: boolean;
   /** Tool name, for tool calls and results. */
@@ -69,6 +89,9 @@ export interface Turn {
   /** True when the person marked the episode `tg:private`: the text is `[private]`. */
   private?: boolean;
 }
+
+/** True for a turn that starts an episode: a prompt of the main thread, sent while the agent was idle. */
+export const startsEpisode = (t: Turn): boolean => t.kind === 'prompt' && !t.sidechain && !t.queued;
 
 /** What a session is, apart from its turns. */
 export interface SessionMeta {

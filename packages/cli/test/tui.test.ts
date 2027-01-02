@@ -1,7 +1,9 @@
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
+import { stripVTControlCharacters } from 'node:util';
 import { expect, it } from 'vitest';
 import { run, type Io } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
@@ -159,4 +161,15 @@ it('turns color off when NO_COLOR has a value', async () => {
 // @tg: verifies:: [[openspec:tg-cli#Color opt-out#NO_COLOR empty]] {level: unit}
 it('turns color off when NO_COLOR is empty', async () => {
   expect(await pickerColor([], { NO_COLOR: '' })).toBe(false);
+});
+
+// @lat: [[tests/cli-core#Color opt-out#Picker frame in the color preview]]
+it.skipIf(!process.allowedNodeEnvironmentFlags.has('--experimental-strip-types'))('draws the checklist frame of the color preview page', () => {
+  const root = join(import.meta.dirname, '..', '..', '..');
+  const args = ['--experimental-strip-types', '--no-warnings', join(root, 'scripts/color-preview/picker.mjs'), join(root, 'packages/cli/src/tui.mts')];
+  const r = spawnSync(process.execPath, args, { encoding: 'utf8' });
+  expect(r.stderr).toBe('');
+  expect(r.status).toBe(0);
+  expect(SGR.test(r.stdout)).toBe(true);
+  expect(stripVTControlCharacters(r.stdout)).toContain('  ◉ Claude Code\n❯ ◯ Cursor\n  ◉ Codex\n  ◯ OpenCode');
 });

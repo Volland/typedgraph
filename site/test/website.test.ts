@@ -143,7 +143,10 @@ describe('website', () => {
     expect(Object.keys(unzip('zettelkasten'))).toContain('Types/core-types.md');
     expect(Object.keys(unzip('requirements'))).toEqual(expect.arrayContaining(['Types/core-types.md', 'Types/code-types.md', 'Types/Requirements.md', 'README.md']));
     const all = Object.keys(unzip('all'));
-    const ids = readdirSync(join(REPO, 'ontologies'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+    // tg's own node types are not part of the gallery.
+    expect(all.filter((path) => path.includes('builtin'))).toEqual([]);
+    expect(existsSync(join(DIST, 'ontologies/builtin.zip'))).toBe(false);
+    const ids = readdirSync(join(REPO, 'ontologies'), { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== 'builtin').map((entry) => entry.name);
     for (const id of ids) {
       if (id !== 'core') expect(all).toContain(`Examples/${id}/README.md`);
       for (const note of readdirSync(join(REPO, 'ontologies', id, 'Types'))) {

@@ -11,9 +11,9 @@ const fence = (text) => `\`\`\`text\n${text.trimEnd()}\n\`\`\``;
  * Run the checks for one pull request and publish the result. `env` holds the inputs (`TG_*`) and the GitHub
  * variables; `tg(cwd, args)` runs the CLI and resolves to `{ code, out, err }`. Returns the outputs it wrote.
  */
-// @tg: implements:: [[openspec:tg-action#Checks run]]
-// @tg: implements:: [[openspec:tg-action#Forks and missing permissions]]
-// @tg: implements:: [[openspec:tg-action#Code scanning upload]]
+// @tg: implements:: [[openspec:tg-action#Checks run]] {reviewed: "fp:72107bc29030"}
+// @tg: implements:: [[openspec:tg-action#Forks and missing permissions]] {reviewed: "fp:72107bc29030"}
+// @tg: implements:: [[openspec:tg-action#Code scanning upload]] {reviewed: "fp:72107bc29030"}
 export async function runAction(env, { tg, fetchImpl = fetch, log = console.log }) {
   const flag = (name, fallback) => {
     const v = (env[name] ?? '').trim().toLowerCase();
@@ -45,8 +45,20 @@ export async function runAction(env, { tg, fetchImpl = fetch, log = console.log 
   const { ref, fetched } = ensureMergeBase(gitIn(cwd), base, env.TG_FETCH === 'merge-base' ? 'merge-base' : 'full');
   log(`Merge base with ${ref} is reachable (fetched: ${fetched}).`);
 
-  // 2. tg check, and tg validate when there is a schema folder.
-  const check = await tg(cwd, ['check']);
+  // 2. tg check alone, so that npx installs the CLI once, and the approvers for the review meanwhile.
+  const readApprovers = async () => {
+    if (!api || !pr || !repo) return null;
+    try {
+      return await fetchApprovers(api, repo, pr.number);
+    } catch (e) {
+      warn(`Could not read the pull request reviews, so decided_by is checked without approvers: ${e.message}`);
+      return null;
+    }
+  };
+  const [check, approvers] = await Promise.all([tg(cwd, ['check']), readApprovers()]);
+
+  // 3. The other commands only read the checkout, so they run at the same time: tg validate when there is a schema
+  // folder, drift as SARIF for code scanning, and the review in JSON and Markdown.
   const config = join(cwd, '.tg/config.json');
   let folder = 'Types';
   try {
@@ -54,25 +66,20 @@ export async function runAction(env, { tg, fetchImpl = fetch, log = console.log 
   } catch {
     // no config: the default folder
   }
-  const validate = existsSync(join(cwd, folder)) ? await tg(cwd, ['validate', '--format', 'sarif']) : null;
+  const reviewArgs = ['review', '--since', ref, ...(approvers ? ['--approvers', approvers.join(',')] : [])];
+  const head = env.TG_HEAD_SHA || event.pull_request?.head?.sha || env.GITHUB_SHA || '';
+  const repoUrl = repo ? `${env.GITHUB_SERVER_URL || 'https://github.com'}/${repo}` : '';
+  const [validate, drift, json, md] = await Promise.all([
+    existsSync(join(cwd, folder)) ? tg(cwd, ['validate', '--format', 'sarif']) : null,
+    tg(cwd, ['drift', '--since', ref, '--format', 'sarif']),
+    tg(cwd, [...reviewArgs, '--format', 'json']),
+    tg(cwd, [...reviewArgs, '--format', 'markdown', '--max-bytes', String(REVIEW_MAX_BYTES), ...(repoUrl && /^[0-9a-f]{7,64}$/i.test(head) ? ['--repo-url', repoUrl, '--head', head] : [])]),
+  ]);
+
+  // 4. The report files.
   if (validate) writeFileSync(join(out, 'validate.sarif'), validate.out);
   else notice(`No schema folder (${folder}/): tg validate skipped.`);
-
-  // 3. Drift as SARIF for code scanning.
-  const drift = await tg(cwd, ['drift', '--since', ref, '--format', 'sarif']);
   writeFileSync(join(out, 'drift.sarif'), drift.out);
-
-  // 4. Approvers, then the review in JSON and Markdown.
-  let approvers = null;
-  if (api && pr && repo) {
-    try {
-      approvers = await fetchApprovers(api, repo, pr.number);
-    } catch (e) {
-      warn(`Could not read the pull request reviews, so decided_by is checked without approvers: ${e.message}`);
-    }
-  }
-  const reviewArgs = ['review', '--since', ref, ...(approvers ? ['--approvers', approvers.join(',')] : [])];
-  const json = await tg(cwd, [...reviewArgs, '--format', 'json']);
   writeFileSync(join(out, 'report.json'), json.out);
   let report = null;
   try {
@@ -80,9 +87,6 @@ export async function runAction(env, { tg, fetchImpl = fetch, log = console.log 
   } catch {
     // the error is in json.err and shows in the comment
   }
-  const head = env.TG_HEAD_SHA || event.pull_request?.head?.sha || env.GITHUB_SHA || '';
-  const repoUrl = repo ? `${env.GITHUB_SERVER_URL || 'https://github.com'}/${repo}` : '';
-  const md = await tg(cwd, [...reviewArgs, '--format', 'markdown', '--max-bytes', String(REVIEW_MAX_BYTES), ...(repoUrl && /^[0-9a-f]{7,64}$/i.test(head) ? ['--repo-url', repoUrl, '--head', head] : [])]);
 
   // 5. The comment: the review, then what the other checks found.
   const extra = [];
