@@ -12,6 +12,8 @@ const REGEX_PREV = new Set(['(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}
 /** Characters that can open a comment, string, raw string or regex; everything between them is copied as it is. */
 const OPENERS = /["'`/]/g;
 const RUST_OPENERS = /["'`/rb]/g;
+/** Inside `${}` the braces count too: they tell where the interpolation ends. */
+const INTERPOLATION_OPENERS = /["'`/{}]/g;
 
 /** The masked text, built from copied and blanked stretches of the source; ranges arrive in order. */
 class Mask {
@@ -69,18 +71,46 @@ export function maskCode(src: string, lang: Lang): Masked {
     return { text: out.text(), ok };
   }
 
-  const openers = lang === 'rust' ? RUST_OPENERS : OPENERS;
+  const script = lang === 'typescript' || lang === 'javascript';
+  /** Start of the outermost open template string, or -1 outside one. */
+  let templateStart = -1;
+  /** Open braces in each `${}` interpolation around the current position, innermost last. */
+  const interpolations: number[] = [];
+  /** Blank a range, unless a template string is open: that one is blanked as a whole, and ranges must arrive in order. */
+  const blank = (from: number, to: number): void => {
+    if (templateStart === -1) out.blank(from, to);
+  };
   while (i < n) {
+    const openers = lang === 'rust' ? RUST_OPENERS : interpolations.length ? INTERPOLATION_OPENERS : OPENERS;
     openers.lastIndex = i;
     const at = openers.exec(src)?.index;
     if (at === undefined) break;
     i = at;
     const c = src[i]!;
     const next = src[i + 1];
+    // An interpolation is code, which may hold strings, regexes and further templates, so it goes through
+    // this loop like any other code. The outermost template is blanked as a whole once it closes.
+    if (script && (c === '`' || (c === '}' && interpolations.at(-1) === 0))) {
+      if (c === '}') interpolations.pop();
+      else if (templateStart === -1) templateStart = i;
+      let j = i + 1;
+      while (j < n && src[j] !== '`' && !(src[j] === '$' && src[j + 1] === '{')) j += src[j] === '\\' ? 2 : 1;
+      if (src[j] === '$') {
+        interpolations.push(0);
+        i = j + 2;
+        continue;
+      }
+      if (j < n && interpolations.length === 0) {
+        out.blank(templateStart + 1, j);
+        templateStart = -1;
+      }
+      i = Math.min(j + 1, n);
+      continue;
+    }
     if (c === '/' && next === '/') {
       const e = src.indexOf('\n', i);
       const end = e === -1 ? n : e;
-      out.blank(i, end);
+      blank(i, end);
       i = end;
       continue;
     }
@@ -88,10 +118,10 @@ export function maskCode(src: string, lang: Lang): Masked {
       const e = src.indexOf('*/', i + 2);
       if (e === -1) {
         ok = false;
-        out.blank(i, n);
+        blank(i, n);
         i = n;
       } else {
-        out.blank(i, e + 2);
+        blank(i, e + 2);
         i = e + 2;
       }
       continue;
@@ -103,11 +133,11 @@ export function maskCode(src: string, lang: Lang): Masked {
       const e = src.indexOf(close, start);
       const end = e === -1 ? n : e + close.length;
       if (e === -1) ok = false;
-      out.blank(start, e === -1 ? n : e);
+      blank(start, e === -1 ? n : e);
       i = end;
       continue;
     }
-    if (c === '"' || (c === '`' && (lang === 'typescript' || lang === 'javascript' || lang === 'go'))) {
+    if (c === '"' || (c === '`' && lang === 'go')) {
       let j = i + 1;
       let closed = false;
       while (j < n) {
@@ -123,7 +153,7 @@ export function maskCode(src: string, lang: Lang): Masked {
         j++;
       }
       if (!closed && (c === '`' || lang === 'rust')) ok = false;
-      out.blank(i + 1, Math.min(j, n));
+      blank(i + 1, Math.min(j, n));
       i = closed ? j + 1 : Math.min(j, n);
       continue;
     }
@@ -132,18 +162,18 @@ export function maskCode(src: string, lang: Lang): Masked {
         // Char literal `'x'` or `'\n'`; anything else is a lifetime.
         const m = /^'(?:\\.[^']*|[^'\\])'/.exec(src.slice(i, i + 12));
         if (m) {
-          out.blank(i + 1, i + m[0].length - 1);
+          blank(i + 1, i + m[0].length - 1);
           i += m[0].length;
         } else i++;
         continue;
       }
       let j = i + 1;
       while (j < n && src[j] !== "'" && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1;
-      out.blank(i + 1, Math.min(j, n));
+      blank(i + 1, Math.min(j, n));
       i = src[j] === "'" ? j + 1 : Math.min(j, n);
       continue;
     }
-    if (c === '/' && (lang === 'typescript' || lang === 'javascript')) {
+    if (c === '/' && script) {
       const before = src.slice(Math.max(0, i - 8), i).trimEnd();
       const last = before.slice(-1);
       if (before === '' || REGEX_PREV.has(last) || /(?:^|[^\w$])(?:return|typeof|case|in|of)$/.test(before)) {
@@ -164,13 +194,18 @@ export function maskCode(src: string, lang: Lang): Masked {
           j++;
         }
         if (closed) {
-          out.blank(i + 1, j);
+          blank(i + 1, j);
           i = j + 1;
           continue;
         }
       }
     }
+    if (interpolations.length && (c === '{' || c === '}')) interpolations[interpolations.length - 1]! += c === '{' ? 1 : -1;
     i++;
+  }
+  if (templateStart !== -1) {
+    ok = false;
+    out.blank(templateStart + 1, n);
   }
   return { text: out.text(), ok };
 }

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 const { checklist } = await import(pathToFileURL(resolve(process.argv[2])).href);
-const input = Object.assign(new PassThrough(), { isRaw: false, setRawMode(on) { this.isRaw = on; return this; } });
+const input = Object.assign(new PassThrough(), { isRaw: false, isTTY: true, setRawMode(on) { this.isRaw = on; return this; } });
 const output = new PassThrough();
 let drawn = '';
 output.on('data', (d) => (drawn += d));
