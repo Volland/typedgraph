@@ -18,6 +18,7 @@
   --soft: light-dark(#ece7ff, #2b2450);
   --on: light-dark(#ddd5fb, #3a3068);
   --mark: light-dark(#e8e1ff, #352b61);
+  --about: light-dark(#fff6d8, #2f2a1a);
   --code: light-dark(#f9f7ff, #131020);
   --ok: light-dark(#0b6b60, #5fd3c2);
   --gap: light-dark(#a33c0a, #ff9d6b);
@@ -419,6 +420,8 @@ aside .about-source { padding: 20px calc(20px - var(--bar)) 14px 20px; }
 .lines .text { max-width: none; white-space: pre; padding-right: 20px; overflow-wrap: normal; }
 .lines.prose > div { width: auto; }
 .lines.prose .text { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* What the shown place is about; a mark on one of its lines wins. */
+.lines .about { background: var(--about); }
 .lines .marked { background: var(--mark); }
 /* A whole file scrolls in its own box, which fills the pane below the heading. */
 .filled { display: flex; flex-direction: column; height: 100%; }

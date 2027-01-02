@@ -183,6 +183,15 @@ Source is colored on the server by highlight.js, bundled with only the languages
 
 Shiki was rejected: its grammars and engine are many times larger. `highlightLines` in `packages/explorer/src/highlight.mts` closes and reopens the tags of comments and strings that span lines.
 
+## Links of comments only
+
+A `[[link]]` in shown source is clickable only inside a comment, because `[[` also starts a nested list or a test's sample text. An annotation's link works in every file.
+
+- motivated_by:: [[explorer#Colors by highlight.js]] {weight: primary, note: "the coloring tells what a comment is"}
+- motivated_by:: [[explorer#Project text never runs]] {weight: secondary, note: "the links are added to text that is already escaped"}
+
+`linkComments` in `packages/explorer/src/highlight.mts` finds its targets as the Markdown view does, so that a link leads to the same page in both and gets the same preview. In a whole file the declaration that is shown has a yellow background, from the lines `tg` scans for it. A test has none, as its end is not known. Linked lines keep their purple mark.
+
 ## Data files instead of pages
 
 `build` writes the server's answers as JSON files next to the same browser app, so a static site needs no second renderer.

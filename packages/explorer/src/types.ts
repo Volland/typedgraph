@@ -247,6 +247,8 @@ export interface Declared {
   kind: string;
   /** The first paragraph of the comment above it, as plain text. */
   about: string;
+  /** Its first and last line; null for a test, whose end is not known. */
+  lines: [number, number] | null;
 }
 
 type SourceLinks = Source['links'];

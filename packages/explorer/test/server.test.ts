@@ -7,7 +7,7 @@ import { run } from '../../cli/src/cli.mjs';
 import '../../cli/src/commands/index.mjs';
 import { hitIcon, sectionIcon, symbolIcon, typeIcon } from '../src/icons.js';
 import { links, parseOptions, start } from '../src/command.mjs';
-import { highlightLines, markdownLines } from '../src/highlight.mjs';
+import { highlightLines, linkComments, markdownLines } from '../src/highlight.mjs';
 import { LiveProject } from '../src/live.mjs';
 import { renderMarkdown, type LinkTargets } from '../src/markdown.js';
 import { kindWord, NameSearch } from '../src/search.js';
@@ -542,6 +542,21 @@ describe('text of the project', () => {
     expect(part).toMatchObject({ title: 'out', more: true, marked: [201], links: [{ kind: 'requirement', title: 'Log out' }] });
     expect(part.lines.length).toBeLessThan(60);
     expect(part.lines.some((l) => l.line === 203 && l.html.includes('return'))).toBe(true);
-    expect((await s.get<Source>('/api/source?at=src/long.ts:201&whole=1')).lines).toHaveLength(404);
+    const all = await s.get<Source>('/api/source?at=src/long.ts:201&whole=1');
+    expect(all.lines).toHaveLength(404);
+    for (const at of ['201', '202']) expect((await s.get<Source>(`/api/source?at=src/long.ts:${at}&whole=1`)).declares?.lines).toEqual([202, 204]);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Links in comments#Link in an annotation]]
+  // @lat: [[tests/tg-explorer#Text#Links in comments]]
+  it('links the targets in comments and leaves code alone', () => {
+    const source = `// ${TG} implements:: [[known]] {note: "it's"}\n/* see\n * [[known|this]] and [[gone]] */\nconst a = m[[known]], b = '[[known]]';\n/** ${TG} [[known]] */`;
+    const lines = linkComments(highlightLines(source, 'a.ts'), targets, new Set([1]));
+    expect(lines.map((l) => [...l.matchAll(/\[\[<a href="([^"]*)">([^<]*)<\/a>\]\]/g)].map((m) => `${m[1]} ${m[2]}`))).toEqual([['/docs?id=known known'], [], ['/docs?id=known known|this'], [], ['/docs?id=known known']]);
+    const plain = linkComments(highlightLines(`-- ${TG} [[known]]\nx [[known]]`, 'a.unknown'), targets, new Set([1]));
+    expect(plain.map((l) => l.includes('<a '))).toEqual([true, false]);
+    // A target that holds markup stays text, and one with an apostrophe is found.
+    const odd: LinkTargets = { ...targets, wiki: (t) => (t === "it's" ? { href: '/docs?id=a"b', title: '', code: false, icon: { icon: 'split', label: 'Decision' } } : null) };
+    expect(linkComments(highlightLines("// [[it's]] [[<img src=x>]]", 'a.ts'), odd, new Set()).join('')).toMatch(/\[\[<a href="\/docs\?id=a&quot;b">it(&#x27;|&#39;)s<\/a>\]\] \[\[&lt;img src=x&gt;\]\]/);
   });
 });

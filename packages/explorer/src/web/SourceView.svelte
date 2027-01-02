@@ -20,6 +20,9 @@
     const left = place;
     return () => showWhole(left, false);
   });
+  // @tg: implements:: [[openspec:explorer#Shown declaration]]
+  /** In a whole file, the lines of what the place is about. A part shows little else. */
+  const about = (s: Source, line: number): boolean => whole && !!s.declares?.lines && line >= s.declares.lines[0] && line <= s.declares.lines[1];
   const r = answerOf<Source>(() => `/api/source?at=${encodeURIComponent(place)}${whole ? '&whole=1' : ''}`);
 </script>
 
@@ -33,7 +36,7 @@
     <svelte:element this={page ? 'h1' : 'h2'} tabindex={page ? -1 : undefined}>{s.title}</svelte:element>
     <p class="path"><FilePath file={s.file} line={s.line} at={place} shown eye={!page && (s.more || whole)} /></p>
   </div>
-  <Lines lines={s.lines} marked={(l) => s.marked.includes(l)} label={`Source of ${s.file}`} prose={s.prose} scrollTo={`${place} ${whole}`} />
+  <Lines lines={s.lines} marked={(l) => s.marked.includes(l)} about={(l) => about(s, l)} label={`Source of ${s.file}`} prose={s.prose} scrollTo={`${place} ${whole}`} />
   {#if links.length}
     <div class="pad">
       <h3>{whole ? 'Linked from this file' : 'Also linked from here'}</h3>

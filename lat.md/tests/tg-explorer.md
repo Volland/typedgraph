@@ -233,7 +233,11 @@ A word shows its section, the requirements that use it and the other sections th
 
 ### Source excerpt
 
-Source comes as an excerpt around its declaration with the marked line, or whole when asked for.
+Source comes as an excerpt around its declaration with the marked line, or whole when asked for, and names the lines of the declaration.
+
+### Links in comments
+
+Targets in comments become links, also in files without coloring where they are annotations. Code, unknown targets and markup stay text.
 
 ## Static build
 
@@ -438,6 +442,14 @@ Tab brings up the buttons of the path it reaches. On a touch screen they always 
 ### Whole file from the right pane
 
 The eye of an entry in the right pane shows its whole file there, and paths in the middle of the page have no eye.
+
+### Declaration in the whole file
+
+In a whole file the lines of the shown function have a color of their own, and a linked line inside it keeps its mark. The part alone shows no such color.
+
+### Link in shown code
+
+A link in an annotation beside a requirement shows what it leads to and opens it.
 
 ### Version in the same view
 

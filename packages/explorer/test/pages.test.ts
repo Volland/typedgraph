@@ -612,7 +612,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     expect(await side.locator('.hljs-keyword').count()).toBeGreaterThan(0);
     expect(await side.locator('.pairs a').allInnerTexts()).toEqual(expect.arrayContaining(['Refusals logged', 'Sessions']));
     await heading(page, 'Check token');
-    await side.getByRole('link', { name: 'Refusals logged' }).click();
+    await side.locator('.pairs').getByRole('link', { name: 'Refusals logged' }).click();
     await heading(page, 'Refusals logged');
   });
 
@@ -631,6 +631,37 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await expect.poll(() => page.locator('main .line').count()).toBeGreaterThan(200);
     expect(await page.getByRole('button', { name: /^Show (whole|only)/ }).count()).toBe(0);
     await expect.poll(() => page.locator('main .marked').first().evaluate((l) => l.getBoundingClientRect().top < innerHeight)).toBe(true);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Shown declaration#Function in a whole file]]
+  // @lat: [[tests/tg-explorer#Pages#Declaration in the whole file]]
+  it('marks the declaration in the whole file, below the marks of links', async () => {
+    const note = `// ${TG} implements:: [[openspec:auth#Log out]]\n`;
+    const url = await site(makeProject({ 'src/two.ts': `${note}export function one() {\n  ${note}  return 1;\n}\n\nexport function two() {}\n${'// filler\n'.repeat(90)}` }));
+    const page = await openPage(`${url}${LOG_OUT}&src=src/two.ts:1`);
+    const side = page.getByRole('complementary');
+    const colors = () => side.locator('.line').evaluateAll((all) => all.map((l) => getComputedStyle(l).backgroundColor));
+    await side.locator('.marked').waitFor();
+    expect(new Set((await colors()).slice(1)).size).toBe(1);
+    await side.getByRole('button', { name: 'Show whole file' }).click();
+    await side.locator('.about').first().waitFor();
+    const [link, head, inner, body, end, gap, other] = await colors();
+    expect(new Set([head, body, end]).size).toBe(1);
+    expect(new Set([gap, other]).size).toBe(1);
+    expect(inner).toBe(link);
+    expect(new Set([link, head, gap]).size).toBe(3);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Links in comments#Preview of an annotation's link]]
+  // @lat: [[tests/tg-explorer#Pages#Link in shown code]]
+  it('follows a link in shown code and previews it', async () => {
+    const page = await openPage(`${base}${CHECK}&src=src/auth.ts:3`);
+    const link = page.getByRole('complementary').locator('.line a').first();
+    await link.hover();
+    await page.locator('#link-pop').getByText(/^Requirement in /).waitFor();
+    const name = (await link.innerText()).split('#')[1]!;
+    await link.click();
+    await page.getByRole('heading', { level: 1, name }).waitFor();
   });
 
   // @tg: verifies:: [[openspec:explorer#Pending requirements#Version in the same view]]

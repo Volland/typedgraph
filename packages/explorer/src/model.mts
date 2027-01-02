@@ -7,7 +7,7 @@ import {
 import { Project } from '../../cli/src/project.mjs';
 import { capabilityId, capabilityOf, docHref, requirementHref, sourceHref } from './links.js';
 import { edgeLabel, linkedBy } from './edges.js';
-import { highlightLines, markdownLines } from './highlight.mjs';
+import { highlightLines, linkComments, markdownLines } from './highlight.mjs';
 import { sectionIcon, symbolIcon, typeIcon } from './icons.js';
 import { renderMarkdown, type LinkTargets } from './markdown.js';
 import { quoteAt } from './quote.js';
@@ -431,7 +431,7 @@ export class Model {
     const raw = text.split(/\r?\n/);
     const runs = this.runs.get(file) ?? [];
     const symbols = scanFile(file, text)?.symbols ?? [];
-    const declared = (s: (typeof symbols)[number]): Declared => ({ kind: s.kind, about: commentAbove(raw, s.startLine) });
+    const declared = (s: (typeof symbols)[number]): Declared => ({ kind: s.kind, about: commentAbove(raw, s.startLine), lines: [s.startLine, s.endLine] });
     const linksOf = (list: Run[]): Source['links'] => this.linkTargets(list.flatMap((r) => r.annotations).flatMap((a) => a.edges.map((e) => ({ type: edgeLabel(e.sign, e.type), target: e.target }))));
     const refs = this.project.index().files.get(file)?.refs ?? [];
     const markup = /\.(md|adoc)$/i.test(file);
@@ -443,7 +443,7 @@ export class Model {
         places: runs.map((r) => {
           const below = symbols.find((s) => s.startLine > r.lines[r.lines.length - 1]! && (s.parent ? `${s.parent}#${s.name}` : s.name) === r.symbol);
           const { title, test } = this.runPlace(r);
-          return { lines: r.lines, end: below?.endLine ?? 0, title, links: linksOf([r]), declares: below ? declared(below) : test ? { kind: 'test', about: '' } : null };
+          return { lines: r.lines, end: below?.endLine ?? 0, title, links: linksOf([r]), declares: below ? declared(below) : test ? { kind: 'test', about: '', lines: null } : null };
         }),
         symbols: Object.fromEntries(symbols.map((s) => [s.startLine, declared(s)])),
         sections: this.project.index().sections().filter((s) => s.filePath === file).sort((a, b) => a.startLine - b.startLine).map((s) => ({
@@ -464,9 +464,11 @@ export class Model {
     return 'ok' in view ? { ok: excerpt(view.ok, line, whole) } : view;
   }
 
-  /** A file's lines as HTML; Markdown keeps its links, and its words are linked. */
+  /** A file's lines as HTML; Markdown and comments keep their links, and the words of Markdown are linked. */
   private lines(file: string, text: string): string[] {
-    const all = /\.md$/i.test(file) ? markdownLines(text, this.targets(file)).map((l) => linkWords(l, this.words)) : highlightLines(text, file);
+    const targets = this.targets(file);
+    const annotated = new Set((this.runs.get(file) ?? []).flatMap((r) => r.lines));
+    const all = /\.md$/i.test(file) ? markdownLines(text, targets).map((l) => linkWords(l, this.words)) : linkComments(highlightLines(text, file), targets, annotated);
     if (all.length > 1 && all[all.length - 1] === '') all.pop();
     return all;
   }

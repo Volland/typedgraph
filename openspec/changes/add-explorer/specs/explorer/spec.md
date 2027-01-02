@@ -329,6 +329,24 @@ Choosing a code, test or docs link on a requirement's page SHALL show the source
 - **WHEN** the reader chooses "Show whole file" beside the path of a source shown in part
 - **THEN** all lines of the file are shown, and the same button shows only the part again
 
+### Requirement: Shown declaration
+Where a whole file is shown for a function, class or other declaration, the lines of the declaration SHALL have a subtle yellow background. The marks of linked lines SHALL take precedence over it.
+
+#### Scenario: Function in a whole file
+- **WHEN** the reader shows the whole file of an implementing function that has a linked line in its body
+- **THEN** the function's lines are yellow, the linked lines keep their own mark, and the lines of other functions have none
+
+### Requirement: Links in comments
+In shown source, each `[[link]]` in a comment SHALL lead to the page of its target and have that target's preview, as in a docs file. Links that lead nowhere and `[[` in code SHALL stay plain text. In a language without coloring, the links of annotations SHALL work.
+
+#### Scenario: Link in an annotation
+- **WHEN** source has the same link in an annotation, in a comment over several lines and in a string
+- **THEN** the first two are links and the string is not
+
+#### Scenario: Preview of an annotation's link
+- **WHEN** the pointer rests on the link of an annotation beside a requirement
+- **THEN** the preview of the linked requirement is shown, and choosing the link opens it
+
 ### Requirement: Colored code
 Source SHALL be shown with its syntax colored for the languages `tg` scans, and as plain text when the language is not known. The annotation that a page offers to copy SHALL be colored too.
 

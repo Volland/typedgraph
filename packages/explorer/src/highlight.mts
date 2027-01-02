@@ -13,7 +13,7 @@ import sql from 'highlight.js/lib/languages/sql';
 import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
-import { escapeHtml } from './escape.js';
+import { escapeHtml, unescapeHtml } from './escape.js';
 import type { LinkTargets } from './markdown.js';
 
 for (const [name, language] of Object.entries({ bash, c, cpp, css, go, java, javascript, json, python, rust, sql, typescript, xml, yaml })) hljs.registerLanguage(name, language);
@@ -39,6 +39,29 @@ export function highlightLines(text: string, path: string): string[] {
       else open.push(tag);
     }
     return start + line + '</span>'.repeat(open.length);
+  });
+}
+
+/**
+ * The `[[links]]` in the comments of source lines, which come as HTML. Code is left alone, as `[[` has other meanings there.
+ * Where a language is not known there are no comments to see, so that only the `annotated` lines have links.
+ */
+// @tg: implements:: [[openspec:explorer#Links in comments]]
+// @tg: implements:: [[explorer#Links of comments only]]
+// @lat: [[explorer#Links of comments only]]
+export function linkComments(lines: string[], targets: LinkTargets, annotated: ReadonlySet<number>): string[] {
+  return lines.map((line, i) => {
+    if (!line.includes('[[')) return line;
+    const open: boolean[] = [];
+    return line.replace(/<span class="([^"]*)">|<\/span>|\[\[([^[\]|<>]+)((?:\|[^[\]<>]+)?)\]\]/g, (all, kind: string | undefined, target: string | undefined, alias: string) => {
+      if (target === undefined) {
+        if (kind === undefined) open.pop();
+        else open.push(kind.includes('comment'));
+        return all;
+      }
+      const href = open.includes(true) || annotated.has(i + 1) ? targets.wiki(unescapeHtml(target).trim())?.href : null;
+      return href ? `[[<a href="${escapeHtml(href)}">${target}${alias}</a>]]` : all;
+    });
   });
 }
 
