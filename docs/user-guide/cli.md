@@ -6,7 +6,29 @@ icon: square-terminal
 
 *Check, search and query a project's docs from the command line with `tg`.*
 
-`tg` works on a `lat.md/` folder, the same format as [lat.md](../../articles/tg-and-lat-md-compared.md). Sections can carry typed edges as well as plain links: a line `- motivated_by:: [[constraints#GDPR]] {since: 2}` after a section's leading paragraph is a named edge with properties in `tg cypher`, and an ordinary wiki link for lat.md. Install with `npm install -g @typedgraph/cli`. It finds the project by walking up to the nearest `lat.md/`, `tg.md/` or `.tg/` folder; `--dir` overrides. `--json` prints machine-readable output on read commands.
+`tg` reads and checks the docs in a project's `lat.md/` folder, in the same format as [lat.md](../../articles/tg-and-lat-md-compared.md). Install it with npm:
+
+```bash
+npm install -g @typedgraph/cli
+```
+
+Besides plain links, a section can have typed edges. They are list items after its first paragraph:
+
+```markdown title="lat.md/decisions.md"
+## Short-lived access tokens
+
+Access tokens expire after 15 minutes.
+
+- motivated_by:: [[constraints#GDPR]] {since: 2}
+```
+
+In `tg cypher` this is an edge with a name and properties. For lat.md it stays an ordinary wiki link.
+
+`tg` finds the project by itself, from any folder inside it: it goes up to the nearest folder with a `lat.md/`, a `tg.md/` or a `.tg/` in it. Use `--dir` to name another one.
+
+Commands that read the graph print JSON for scripts with `--json`.
+
+## Available commands
 
 | Commands | What they do |
 | --- | --- |
@@ -40,7 +62,18 @@ Scripts and CI can tell from the exit code how a command ended. The help of each
 
 ## The ontology folder {#schema-folder}
 
-The commands `cypher`, `gen`, `init`, `migrate`, `ontology`, `sync`, `upgrade` and `validate` take `--schema-folder dir`. Without it tg reads `schemaFolder` from the committed `.tg/config.json` (`{"schemaFolder": "Ontology"}`), else `Types/`. `tg init --schema-folder Ontology` writes the ontology notes there and records the folder in the config, so later commands, the plugin's *Sync settings with .tg/config.json* setting and the VS Code extension (unless `typegraph.schemaFolder` overrides it) follow it.
+The ontology is in `Types/` unless you choose another folder. To set a project up with a folder of your own, run:
+
+```bash
+tg init --schema-folder Ontology
+```
+
+This writes the ontology notes there and records the folder as `schemaFolder` in the committed [`.tg/config.json`](#config-file). Later commands use it, and so do:
+
+- the Obsidian plugin, with its setting *Sync settings with .tg/config.json*
+- the VS Code extension, unless its setting `typegraph.schemaFolder` names another folder
+
+To use another folder just once, give `--schema-folder` to `cypher`, `gen`, `init`, `migrate`, `ontology`, `sync`, `upgrade` or `validate`.
 
 ## Config file
 
