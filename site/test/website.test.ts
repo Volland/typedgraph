@@ -224,6 +224,43 @@ describe('website', () => {
     expect(attributes(neighbors, 'href', 'a').slice(0, 2)).toEqual(['../docs/install.html', '../docs/schemas.html']);
   });
 
+  // @tg: verifies:: [[openspec:website#Documentation navigation#Sidebar keeps its place]]
+  // @lat: [[tests/website#Sidebar keeps its place]]
+  it('keeps the page that was followed at its height in the sidebar', () => {
+    const ROW = 30;
+    /** The list on a page after its script ran, with rows of one height and room for ten of them. */
+    const open = (path: string, stored?: string) => {
+      const { window, document } = openPage(path);
+      const list = document.querySelector<HTMLElement>('.docs-pages')!;
+      const rows = [...list.querySelectorAll<HTMLElement>('a')].filter((link) => !link.closest('[hidden]'));
+      for (const link of list.querySelectorAll('a')) {
+        const row = rows.indexOf(link);
+        Object.defineProperties(link, { offsetParent: { value: row < 0 ? null : list }, offsetTop: { value: Math.max(row, 0) * ROW }, offsetHeight: { value: row < 0 ? 0 : ROW } });
+      }
+      Object.defineProperty(list, 'clientHeight', { value: 10 * ROW });
+      if (stored) window.sessionStorage.setItem('typedgraph-docs-nav', stored);
+      window.eval(document.querySelector('.docs-nav > script')!.textContent!);
+      const height = (title: string) => rows.find((link) => link.textContent === title)!.offsetTop - list.scrollTop;
+      const leave = () => {
+        window.dispatchEvent(new window.Event('pagehide'));
+        return window.sessionStorage.getItem('typedgraph-docs-nav') ?? undefined;
+      };
+      return { list, height, leave };
+    };
+    const first = open('docs/cli.html');
+    first.list.scrollTop = 16 * ROW;
+    const clicked = first.height('Set up and migrate');
+    expect(clicked).toBeGreaterThan(0);
+    const second = open('docs/cli/setup.html', first.leave());
+    expect([second.height('Set up and migrate'), second.list.scrollTop < first.list.scrollTop]).toEqual([clicked, true]);
+
+    const far = open('docs/install.html', second.leave());
+    expect([far.list.scrollTop, far.height('Install and quick start')]).toEqual([ROW, 0]);
+    far.list.scrollTop = 0;
+    expect(far.leave()).toBeUndefined();
+    expect(open('docs/faq.html').height('FAQ')).toBe(9 * ROW);
+  });
+
   // @tg: verifies:: [[openspec:website#Documentation navigation#Edit link]]
   // @lat: [[tests/website#Edit link]]
   it('links each topic page to its source on GitHub, above its neighbors', () => {

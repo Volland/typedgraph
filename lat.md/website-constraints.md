@@ -15,7 +15,7 @@ READMEs on npm, articles elsewhere and bookmarks link to pages and anchors of ty
 
 ## Nothing leaves the reader's browser
 
-The privacy policy (`datenschutz.html`) says the website loads nothing from third parties, sets no cookies and stores only the theme choice. A feature that breaks this needs a new policy first.
+The privacy policy (`datenschutz.html`) says the website loads nothing from third parties, sets no cookies and stores only a few display settings, which it lists. A feature that breaks this needs a new policy first.
 
 - constrains:: [[website-build#Generated files stay out of Git]] {strength: should, note: "requirement One build for the website in the website spec"}
 

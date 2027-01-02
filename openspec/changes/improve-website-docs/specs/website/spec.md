@@ -66,11 +66,15 @@ The documentation SHALL consist of an overview at `docs.html` and one page per t
 - **THEN** every topic page is linked with a short description, each topic with an icon, grouped as in the sidebar
 
 ### Requirement: Documentation navigation
-Every documentation page SHALL show a sidebar with all pages in their groups, with the current page marked and its sections listed beneath it, the one being read marked as the reader scrolls, and every topic page SHALL show a breadcrumb, a link to edit the page on GitHub and links to the previous and the next page. On a narrow screen the page list SHALL be folded. Sub-pages SHALL be listed beneath the page they belong to, unfolded while that page or one of them is open, and a button SHALL fold and unfold them; without JavaScript they SHALL stay visible.
+Every documentation page SHALL show a sidebar with all pages in their groups, with the current page marked and its sections listed beneath it, the one being read marked as the reader scrolls, and every topic page SHALL show a breadcrumb, a link to edit the page on GitHub and links to the previous and the next page. On a narrow screen the page list SHALL be folded. Sub-pages SHALL be listed beneath the page they belong to, unfolded while that page or one of them is open, and a button SHALL fold and unfold them; without JavaScript they SHALL stay visible. The list of pages SHALL keep its scroll position from page to page, with the page that was followed at the same height, and SHALL show the current page.
 
 #### Scenario: Current page marked
 - **WHEN** a reader opens `docs/edges.html`
 - **THEN** the sidebar marks that page, lists its sections, and the page links to the one before and the one after it
+
+#### Scenario: Sidebar keeps its place
+- **WHEN** a reader scrolls the list of pages and follows a page in it
+- **THEN** that page is at the same height in the list on the page that opens, without a visible jump
 
 #### Scenario: Edit link
 - **WHEN** a reader follows *Edit this page on GitHub* at the end of a topic page

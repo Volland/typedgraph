@@ -42,7 +42,7 @@ Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse lieg
 
 ## 4. Lokale Speicherung von Einstellungen
 
-Wenn Sie über die Schaltfläche ☾/☀ zwischen hellem und dunklem Farbschema wechseln, wird Ihre Wahl im lokalen Speicher Ihres Browsers (`localStorage`, Schlüssel `obsigraph-theme`) abgelegt. Wenn Sie in der Dokumentation das Inhaltsverzeichnis „On this page“ lösen, sodass es beim Scrollen nicht mehr sichtbar bleibt, wird auch diese Wahl dort abgelegt (Schlüssel `typedgraph-docs-contents`) und beim erneuten Anheften wieder gelöscht. Diese Informationen verlassen Ihr Gerät nicht und werden nicht an mich oder Dritte übertragen.
+Wenn Sie über die Schaltfläche ☾/☀ zwischen hellem und dunklem Farbschema wechseln, wird Ihre Wahl im lokalen Speicher Ihres Browsers (`localStorage`, Schlüssel `obsigraph-theme`) abgelegt. Wenn Sie in der Dokumentation das Inhaltsverzeichnis „On this page“ lösen, sodass es beim Scrollen nicht mehr sichtbar bleibt, wird auch diese Wahl dort abgelegt (Schlüssel `typedgraph-docs-contents`) und beim erneuten Anheften wieder gelöscht. Wie weit Sie dort die Liste der Seiten gescrollt haben, merkt sich Ihr Browser im `sessionStorage` (Schlüssel `typedgraph-docs-nav`), damit die Liste auf der nächsten Seite an derselben Stelle steht; dieser Eintrag wird gelöscht, wenn Sie den Tab schließen. Diese Informationen verlassen Ihr Gerät nicht und werden nicht an mich oder Dritte übertragen.
 
 Die Speicherung ist für den von Ihnen ausdrücklich gewünschten Dienst unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Sie können die Einträge jederzeit über die Einstellungen Ihres Browsers löschen.
 

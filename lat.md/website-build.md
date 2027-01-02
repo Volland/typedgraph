@@ -64,6 +64,8 @@ Each topic names its overview icon in its frontmatter (`icon: download`). The ic
 
 `site/src/layouts/Docs.astro` shows the list of pages with the sections of the current one beneath it. A bar on the line beside them marks the section being read; it is one element that slides from section to section, and jumps when the reader asks for reduced motion. On phones the list is folded behind *All pages*; without scripts it stays open. `site/src/docs-page.ts` holds what the pages do in the browser. `site/build.mjs` bundles it rather than Astro, because Astro would load it from an absolute address and the site's links are relative.
 
+The list keeps its place from page to page: the page that was clicked stays under the mouse. The number of pixels alone would not do, as the sections of the page before are gone from the list. So a page leaves the height of every link in `sessionStorage`, unless the list is at its top, and the next one puts its own link there. A page that is out of view, for example after a search, is scrolled into it. The script is in `Docs.astro`, right after the list, so that the list never jumps.
+
 ## Cheat sheet boxes come from headings
 
 `query-cheatsheet.html` is made from `docs/query-cheatsheet/cheatsheet.md`: each `##` section is a box, and a class on its heading, `.full-width` or `.half-width`, sets how wide it is.

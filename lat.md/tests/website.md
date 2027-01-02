@@ -59,6 +59,10 @@ Every anchor in `site/src/former-docs-anchors.json`, the headings of the former 
 
 On `docs/edges.html` the sidebar marks that page alone and lists its sections; the breadcrumb names its group, and the links lead to the pages before and after it.
 
+## Sidebar keeps its place
+
+After scrolling the sidebar, a followed link is as high as before, although the sections above it are gone. One that is out of view is scrolled into it, and an unscrolled sidebar stores nothing.
+
 ## Edit link
 
 Every topic page and sub-page links to its own Markdown file in GitHub's editor, right above the previous and next links, and that file exists in the repository.
