@@ -66,6 +66,14 @@ The demo bundles the real core engine, schema styling and the plugin's pure rend
 
 German legal pages (`impressum.html`, `datenschutz.html`, `agb.html`, in German, `noindex`, written in `site/src/content/pages/`) are linked from every footer. The privacy policy relies on the site loading nothing from third parties, setting no cookies and storing only the theme choice and an unpinned phone contents button in `localStorage`; adding analytics, fonts or embeds from another origin requires updating it.
 
+### Published branch
+
+The repository variable `BRANCH_TO_PUBLISH_TO_GITHUB_PAGES` names the branch whose pushes publish the website; without it, `main` is published. This lets a fork publish its own branch without editing the workflow.
+
+- motivated_by:: [[publishing#Website]]
+
+GitHub reserves the `GITHUB_` prefix, so the name cannot start with it. A workflow trigger cannot read variables: `pages.yml` starts on a push to any branch, skips its jobs on the others, and gives those runs their own concurrency group so they never cancel a publish. A manual run publishes the branch it is started on, and a pull request is only built, whatever the variable says. The `github-pages` environment must also allow the branch to deploy (Settings > Environments).
+
 ### Roles guides
 
 Roles are explained to users in three places: the reference in `docs/roles.html#roles`, and two articles with real output, one for agents and one for the Graph view.

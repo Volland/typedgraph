@@ -1,10 +1,17 @@
 name: Website
 
 # Builds the website in site/ with Astro and publishes it to GitHub Pages. A pull request only builds it.
+#
+# The branch to publish is the repository variable BRANCH_TO_PUBLISH_TO_GITHUB_PAGES (Settings > Secrets and
+# variables > Actions > Variables), or `main` when it is not set. GitHub does not allow variable
+# names that start with GITHUB_. The trigger cannot read variables, so a push to any branch starts the
+# workflow and the build job skips the ones that are not published. A manual run publishes the
+# branch it is started on.
+#
 # @tg: implements:: [[openspec:website#One build for the website]]
 on:
   push:
-    branches: [main]
+    branches: ['**']
     # Everything the website and its requirement trace are made from.
     paths: &sources ['site/**', 'spec/**', 'articles/**', 'ontologies/**', 'package.json', 'package-lock.json', 'tsconfig.base.json', 'packages/**', 'openspec/**', 'docs/adr/**', 'docs/user-guide/**', 'docs/query-cheatsheet/**', 'lat.md/**', '.github/workflows/pages.yml']
   pull_request:
@@ -14,13 +21,14 @@ on:
 permissions:
   contents: read
 
-# A pull request has a group of its own, so it never cancels a deployment.
+# A pull request and a push to a branch that is not published have groups of their own, so they never cancel a deployment.
 concurrency:
-  group: pages${{ github.event_name == 'pull_request' && format('-{0}', github.event.number) || '' }}
+  group: pages${{ github.event_name == 'pull_request' && format('-{0}', github.event.number) || github.event_name == 'push' && github.ref_name != (vars.BRANCH_TO_PUBLISH_TO_GITHUB_PAGES || 'main') && format('-skipped-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
   build:
+    if: github.event_name != 'push' || github.ref_name == (vars.BRANCH_TO_PUBLISH_TO_GITHUB_PAGES || 'main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
