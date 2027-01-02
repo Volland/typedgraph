@@ -375,6 +375,10 @@ The preview of a capability, requirement, function, section, quoted section and 
 
 Links to a section, a word, a capability, a requirement and a change, and the name of a capability in the list, show what they lead to without covering the link; the preview can be pointed at, Esc closes it, and the top bar has none.
 
+### On the way to the preview
+
+A slow way from a link in either side pane to its preview, across other links, keeps that preview, also after a click on it. Resting on another link on the way shows that link's preview, and turning away closes it.
+
 ### Capability page
 
 It opens from the list, the title line and the table, has figures, requirements and docs, and each entry acts as its link.

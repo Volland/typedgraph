@@ -291,6 +291,44 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await overview.locator('#link-pop').filter({ hasText: /^\s*Pending change · add-x\s*Adds Remember me\. Changes Check token\.\s*2 requirements/ }).waitFor();
   });
 
+  // @tg: verifies:: [[openspec:explorer#Link previews#On the way to the preview]]
+  // @lat: [[tests/tg-explorer#Pages#On the way to the preview]]
+  it('keeps a preview while the pointer moves to it, across other links', async () => {
+    const page = await openPage(`${base}${CHECK}&src=src/auth.ts:3`);
+    const pop = page.locator('#link-pop');
+    const open = async (link: Locator): Promise<{ text: string; from: { x: number; y: number }; to: { x: number; y: number } }> => {
+      const a = (await link.boundingBox())!;
+      const from = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
+      await page.mouse.move(from.x, from.y);
+      await pop.waitFor();
+      const b = (await pop.boundingBox())!;
+      return { text: await pop.innerText(), from, to: { x: b.x + b.width / 2, y: b.y + b.height - 12 } };
+    };
+    const go = async (from: { x: number; y: number }, to: { x: number; y: number }, steps: number): Promise<void> => {
+      for (let i = 1; i <= steps; i++) {
+        await page.mouse.move(from.x + ((to.x - from.x) * i) / steps, from.y + ((to.y - from.y) * i) / steps);
+        await page.waitForTimeout(40);
+      }
+    };
+    const list = page.getByRole('navigation', { name: 'Requirements' });
+    for (const link of [list.getByRole('link', { name: 'Overview of auth' }), page.locator('aside .links a, aside .pairs a').first()]) {
+      const { text, from, to } = await open(link);
+      await go(from, to, 30);
+      await page.waitForTimeout(700);
+      expect(await pop.innerText()).toBe(text);
+      await page.mouse.click(to.x, to.y);
+      expect(await pop.count()).toBe(1);
+      await page.mouse.move(700, 880);
+      await pop.waitFor({ state: 'detached' });
+    }
+    // Toward the preview, but resting on the next link.
+    const { text, from } = await open(list.getByRole('link', { name: 'Overview of auth' }));
+    const next = (await list.getByRole('link', { name: /Check token/ }).boundingBox())!;
+    await go(from, { x: next.x + next.width - 10, y: next.y + next.height / 2 }, 6);
+    await pop.filter({ hasText: 'Requirement in auth' }).waitFor();
+    expect(await pop.innerText()).not.toBe(text);
+  });
+
   // @tg: verifies:: [[openspec:explorer#Link previews#First line]]
   // @lat: [[tests/tg-explorer#Pages#First line of a preview]]
   it('starts each preview with what the link leads to and where that is', async () => {

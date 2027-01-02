@@ -1,7 +1,7 @@
 <!-- What a link leads to, shown beside it after resting on it, and at once for the keyboard. One for all links of a page. -->
 <script lang="ts">
   // @tg: implements:: [[openspec:explorer#Link previews]]
-  // @tg: implements:: [[openspec:explorer#Entries of the right pane]] {reviewed: "fp:302adcdeb2b3"}
+  // @tg: implements:: [[openspec:explorer#Entries of the right pane]] {reviewed: "fp:1b9bde5db39b"}
   // @tg: implements:: [[explorer#Previews from the answers]]
   // @lat: [[explorer#Previews from the answers]]
   import { tick } from 'svelte';
@@ -23,6 +23,8 @@
   let over: HTMLElement | null = null;
   let showing: ReturnType<typeof setTimeout> | undefined;
   let hiding: ReturnType<typeof setTimeout> | undefined;
+  /** Where the pointer was last while a preview is shown, and how far from it. */
+  let from: { x: number; y: number; far: number } | null = null;
 
   const linkAt = (target: EventTarget | null): HTMLElement | null =>
     target instanceof Element ? target.closest<HTMLElement>(PREVIEWED) : null;
@@ -110,6 +112,31 @@
       void show(link, e.clientY);
     }, SHOW_MS);
   }
+  /** On its way to the preview the pointer may cross other links: the preview stays until the pointer turns away or rests. */
+  function toward(e: PointerEvent): void {
+    if (e.pointerType === 'touch' || !shown || !pop) {
+      from = null;
+      return;
+    }
+    const [r, x, y, before] = [pop.getBoundingClientRect(), e.clientX, e.clientY, from];
+    const far = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+    from = { x, y, far };
+    const link = linkAt(e.target);
+    if (!before || pop.contains(e.target as Node) || link === shown.link) return;
+    if (before.far - far <= Math.hypot(x - before.x, y - before.y) / 2) return;
+    clearTimeout(showing);
+    clearTimeout(hiding);
+    over = shown.link;
+    hiding = setTimeout(() => {
+      close();
+      over = link;
+      if (link) showing = setTimeout(() => void show(link, y), SHOW_MS - HIDE_MS);
+    }, HIDE_MS);
+  }
+  /** A press closes it, except one on the preview itself, whose words can be selected. */
+  function pressed(e: MouseEvent): void {
+    if (!pop?.contains(e.target as Node)) hide();
+  }
   function focus(e: FocusEvent): void {
     const link = linkAt(e.target);
     if (!link?.matches(':focus-visible')) return;
@@ -119,7 +146,7 @@
   }
 </script>
 
-<svelte:document onpointerover={pointer} onfocusin={focus} onfocusout={hide} onclickcapture={hide} />
+<svelte:document onpointerover={pointer} onpointermove={toward} onfocusin={focus} onfocusout={hide} onclickcapture={pressed} />
 <svelte:window onwheel={hide} onscrollcapture={scrolled} onblur={hide} onkeydown={(e) => { if (e.key === 'Escape') hide(); }} />
 
 {#if shown}

@@ -443,11 +443,15 @@ A kind and a colon before the words SHALL limit the search to that kind, in full
 - **THEN** the first two find only functions, and the third also classes, constants and code files
 
 ### Requirement: Link previews
-Resting on a link of a page or a capability in the list, or moving to it with the keyboard, SHALL show what it leads to beside it: first its type with its parent or its name, then the start of its text and its figures. It SHALL open and close after a brief wait for the pointer, at once for the keyboard. It SHALL point at its link without covering it, SHALL open toward the middle of the page from a side pane that leaves room for it, SHALL stay while the pointer is on it, and SHALL close with Esc.
+Resting on a link of a page or a capability in the list, or moving to it with the keyboard, SHALL show what it leads to beside it: first its type with its parent or its name, then the start of its text and its figures. It SHALL open and close after a brief wait, at once for the keyboard. It SHALL point at its link without covering it, SHALL open toward the middle of the page from a side pane that leaves room, SHALL stay while the pointer is on it or moves toward it, and SHALL close with Esc.
 
 #### Scenario: Resting on a link
 - **WHEN** the reader rests on a link to a requirement without code
 - **THEN** its capability, the first paragraph of its text and "No code linked" are shown
+
+#### Scenario: On the way to the preview
+- **WHEN** the reader moves the pointer slowly from a link in a side pane to its preview, across other links
+- **THEN** the same preview stays open, and no other is shown
 
 #### Scenario: First line
 - **WHEN** the reader rests on a link to a requirement, a section or a capability
