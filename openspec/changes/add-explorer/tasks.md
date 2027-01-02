@@ -68,3 +68,7 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 - [x] 10.3 `local:` and `url:` forms of `--editor`, with links to VS Code, GitHub and files; tests for Editor option, Editor links and Editor warning
 - [x] 10.4 Buttons beside every path, on its line only, and the whole file from the right pane; browser tests for Buttons beside a path
 - [x] 10.5 `--editor-title` and its defaults; test for Editor title
+
+## 11. Width of tooltips
+
+- [x] 11.1 Text of a tooltip at most 240 px wide, beside the filter it explains; browser test for Width of a tooltip

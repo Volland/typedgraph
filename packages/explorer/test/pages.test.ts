@@ -907,6 +907,34 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     }
   });
 
+  // @tg: verifies:: [[openspec:explorer#Tooltips#Width of a tooltip]]
+  // @lat: [[tests/tg-explorer#Pages#Tooltip width]]
+  it('keeps the tooltip of a filter narrow and at its button in a wide list', async () => {
+    const page = await openPage(`${base}/requirements`);
+    const filters = page.getByRole('group', { name: 'Filter' });
+    const grip = (await page.getByRole('separator', { name: 'Width of the list' }).boundingBox())!;
+    await page.mouse.move(grip.x + 4, 500);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + 340, 500, { steps: 4 });
+    await page.mouse.up();
+    const pane = (await filters.boundingBox())!;
+    expect(pane.width).toBeGreaterThan(500);
+    for (const name of ['All', 'Gaps', 'Pending']) {
+      const button = filters.getByRole('button', { name });
+      await button.hover();
+      const tip = button.locator('+ .tip');
+      await tip.waitFor();
+      const [b, r] = [(await button.boundingBox())!, (await tip.boundingBox())!];
+      const text = await tip.evaluate((e) => { const s = getComputedStyle(e); return e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); });
+      expect(text).toBeLessThanOrEqual(240);
+      const middle = b.x + b.width / 2;
+      expect(r.x).toBeLessThan(middle - 10);
+      expect(r.x + r.width).toBeGreaterThan(middle + 10);
+      expect(r.x).toBeGreaterThanOrEqual(pane.x - 1);
+      expect(r.x + r.width).toBeLessThanOrEqual(pane.x + pane.width + 1);
+    }
+  });
+
   // @tg: verifies:: [[openspec:explorer#Tooltips#Handle of a pane]]
   // @lat: [[tests/tg-explorer#Pages#Handle explained]]
   it('explains the handle of a pane beside the pointer', async () => {

@@ -182,11 +182,15 @@ aside > .part { padding-right: calc(24px - var(--bar)); }
 .bubble { position: fixed; z-index: 30; width: max-content; max-width: min(260px, 100% - 12px); overflow-wrap: anywhere; pointer-events: none; }
 .tree .tip, .switch .tip { position: absolute; right: 0; top: calc(100% + 8px); z-index: 6; width: 210px; }
 .tree .tip { --tip-at: calc(100% - 48px); display: none; }
-.switch .tip { --tip-at: 50%; left: 0; width: auto; visibility: hidden; }
-.switch .tip:first-of-type { --tip-at: 16.7%; }
-.switch .tip:last-of-type { --tip-at: 83.3%; }
-.switch button:hover + .tip { visibility: visible; transition: visibility 0s .5s; }
-.switch button:focus-visible + .tip { visibility: visible; transition: none; }
+/* On the side of its button, whose own corner points from the middle of it however wide the pane is. */
+.switch .tip { left: 0; width: min(260px, 100%); margin: 0 auto; visibility: hidden; }
+.switch .tip:first-of-type { margin-left: 0; }
+.switch .tip:last-of-type { margin-right: 0; }
+.switch .tip::before { content: none; }
+.switch button:has(+ .tip) { position: relative; }
+.switch button:has(+ .tip)::after { content: ''; position: absolute; z-index: 6; top: calc(100% + 6px); left: calc(50% - 5px); width: 10px; height: 10px; border-radius: 2px 0 0; background: var(--tip); transform: rotate(45deg); visibility: hidden; pointer-events: none; }
+.switch button:hover + .tip, .switch button:hover::after { visibility: visible; transition: visibility 0s .5s; }
+.switch button:focus-visible + .tip, .switch button:focus-visible::after { visibility: visible; transition: none; }
 .count:hover + .tip, .group:focus-visible ~ .tip { display: block; }
 .chevron { flex: none; pointer-events: none; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .group[aria-expanded=true] ~ .chevron { transform: rotate(90deg); }

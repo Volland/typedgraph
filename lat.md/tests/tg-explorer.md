@@ -503,6 +503,10 @@ A section's requirements and code are listed before the sections that link to it
 
 Resting on a button without text, or reaching it by keyboard, shows its name in a bubble inside the window; Esc, a press and leaving close it, and nothing on the page has a `title`.
 
+### Tooltip width
+
+In a list made wide, the text of each filter's tooltip is at most 240 px wide, and the box lies inside the list and below the middle of its button.
+
 ### Handle explained
 
 The drag handle shows how to use it beside the pointer, and keeps its name for screen readers.

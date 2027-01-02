@@ -141,6 +141,8 @@ A control without text has one set of words: its `aria-label` names it to screen
 
 One bubble in `Tooltip.svelte` serves the whole page. Where the use is not plain from the name, as on a drag handle, `aria-description` holds the hint and is shown instead. Only buttons, links and icons show their label; on regions, lists, groups, fields and the overview's bar it is for screen readers alone. A dead link is a disabled link with a description, because a plain `span` may not have a label.
 
+The text of a tooltip is at most 240 px wide, so it stays easy to read in a wide pane. The tooltips of the filters sit on the side of their button, and the button draws the corner, so it points at the right one at every width.
+
 ## Kinds in search
 
 `kind:` before the words searches one kind, as it is named in the hits. `code:`, `symbol:` and `design:` stand for several kinds, because nobody wants to name every kind of declaration.

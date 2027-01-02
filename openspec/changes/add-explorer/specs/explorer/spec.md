@@ -445,6 +445,10 @@ A button, icon or handle that shows no text SHALL say what it is or does in a to
 - **WHEN** the reader rests on a button that shows only an icon, or moves to it with the keyboard
 - **THEN** its name is shown beside it, and is gone after Esc or when the reader leaves it
 
+#### Scenario: Width of a tooltip
+- **WHEN** the reader rests on a filter of the list while the list is wide
+- **THEN** the text of the tooltip is at most 240 px wide, and the tooltip points at that filter
+
 #### Scenario: Handle of a pane
 - **WHEN** the reader rests on the drag handle of a side pane
 - **THEN** the tooltip says how to use it, at the height of the pointer and within the window
