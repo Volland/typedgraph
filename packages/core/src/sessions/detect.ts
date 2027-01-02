@@ -1,4 +1,4 @@
-import type { Episode, SessionMeta, Turn } from './model.js';
+import { closesCall, type Episode, type SessionMeta, type Turn } from './model.js';
 import { isEditCall } from './episodes.js';
 
 /** The detectors of `tg harvest`, strongest first: the order candidates are listed in. */
@@ -114,13 +114,13 @@ export function detectCandidates(meta: SessionMeta, turns: readonly Turn[], epis
   if (on('rejected')) {
     const seen = new Set<number>();
     for (const t of main) {
-      const refused = (t.kind === 'tool_result' && t.rejected) || t.kind === 'interrupt';
+      const refused = (closesCall(t) && t.rejected) || t.kind === 'interrupt';
       if (!refused) continue;
       const prompt = nextPrompt(t.n);
       if (!prompt || seen.has(prompt.n) || NO_REASON.test(prompt.text) || wordsOf(prompt.text).size < 3) continue;
-      const call = t.kind === 'tool_result' ? callOf(t) : [...main].reverse().find((x) => x.n < t.n && x.kind === 'tool_call');
+      const call = closesCall(t) ? callOf(t) : [...main].reverse().find((x) => x.n < t.n && x.kind === 'tool_call');
       // An interrupt right after a refused call is the same refusal.
-      if (t.kind === 'interrupt' && main.some((x) => x.n < t.n && x.n > (call?.n ?? 0) && x.kind === 'tool_result' && x.rejected)) continue;
+      if (t.kind === 'interrupt' && main.some((x) => x.n < t.n && x.n > (call?.n ?? 0) && closesCall(x) && x.rejected)) continue;
       seen.add(prompt.n);
       out.push(make('rejected', 'Constraint', [call?.n ?? t.n, prompt.n], prompt, call?.files ?? []));
     }
