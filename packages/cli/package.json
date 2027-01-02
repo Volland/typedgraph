@@ -41,7 +41,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "node esbuild.config.mjs"
+    "build": "node esbuild.config.mjs",
+    "cli": "npm run build && node dist/tg.mjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",

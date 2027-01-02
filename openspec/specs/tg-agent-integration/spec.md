@@ -43,7 +43,7 @@ The system SHALL print agent instruction text for `agents.md`, `claude.md` and `
 - **THEN** it prints instructions telling the agent to run `tg search` before work and `tg check` after
 
 ### Requirement: Agent hooks
-The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 even when an internal error occurs, printing a note instead. `tg init` SHALL install hooks for Claude Code only; for Cursor it SHALL write rules and skills, and `tg hook cursor stop` SHALL stay available for users who add it to their Cursor hook configuration themselves.
+The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 even when an internal error occurs, printing a note instead, and SHALL ignore arguments it does not declare rather than refuse them, since exit 2 would block the agent. An event SHALL be handled for the project of `--dir` when it is given, else for the nearest project from the working folder. `tg init` SHALL install hooks for Claude Code only; for Cursor it SHALL write rules and skills, and `tg hook cursor stop` SHALL stay available for users who add it to their Cursor hook configuration themselves. The stop hook SHALL compare the code and docs lines changed since `HEAD` in the project folder only, also when it is a subfolder of the git repository.
 
 #### Scenario: Prompt hook
 - **WHEN** a prompt-submit event arrives
@@ -53,20 +53,44 @@ The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 eve
 - **WHEN** the project cannot be read
 - **THEN** the hook exits 0 with a note and does not block the agent
 
+#### Scenario: Project named with --dir
+- **WHEN** `tg hook claude Stop --dir ../app` runs outside `../app`, whose `tg check` fails
+- **THEN** the hook asks to fix the errors of `../app`; when `../app` holds no project, it prints a note and exits 0
+
+#### Scenario: Prompt that starts with a dash
+- **WHEN** a prompt such as `--watch is broken, see [[auth#Login]]` arrives
+- **THEN** its `[[refs]]` are expanded like those of any other prompt, and no word of it is read as an option
+
+#### Scenario: Unexpected argument
+- **WHEN** a hook command line carries an extra word, such as `tg hook claude Stop x`
+- **THEN** the hook handles the event as without it and exits 0
+
 #### Scenario: Cursor init
 - **WHEN** `tg init --agent cursor --write` runs
 - **THEN** `.cursor/rules/tg.mdc` and the tg skills under `.cursor/skills/` are written and no Cursor hook configuration is created
 
+#### Scenario: Stop hook in a monorepo
+- **WHEN** the project is a subfolder of a git repository, its code and its docs both changed, and so did code in a sibling folder
+- **THEN** `tg hook claude Stop` counts the project's docs changes, ignores the sibling folder and prints nothing
+
 ### Requirement: MCP server
-The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges` over stdio MCP with `tg mcp`. Each SHALL share its implementation with the CLI command of the same name and be marked read-only unless it writes files. The server SHALL report the server name `tg` and the installed CLI version. Tools added by other capabilities, such as `tg_trace`, SHALL follow the same `tg_` naming. Tools that read the session cache (`tg_sessions_search`, `tg_sessions_show` and `tg_harvest`) SHALL be listed only when sessions are enabled.
+The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges` over stdio MCP with `tg mcp`. Each SHALL share its implementation with the CLI command of the same name and be marked read-only unless it writes files. Text an agent passes to a tool SHALL never be read as an option of that command. The server SHALL report the server name `tg` and the installed CLI version, and SHALL end with exit code 0 when its input ends. Tools added by other capabilities, such as `tg_trace`, SHALL follow the same `tg_` naming. Tools that read the session cache (`tg_sessions_search`, `tg_sessions_show` and `tg_harvest`) SHALL be listed only when sessions are enabled.
 
 #### Scenario: Cypher over docs and code
 - **WHEN** an agent calls `tg_cypher` with a query over `Section` and `CodeSymbol` nodes
 - **THEN** it receives the same `_type`-tagged result contract as the sidecar
 
+#### Scenario: Text that starts with a dash
+- **WHEN** an agent calls `tg_search` with the query `--json output` or `tg_expand` with `--force and [[auth#Login]]`
+- **THEN** the words are searched for and the reference is expanded, as for any other text
+
 #### Scenario: Tool names
 - **WHEN** an MCP client lists the tools of `tg mcp`
 - **THEN** every tool name starts with `tg_` and the list includes `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges`
+
+#### Scenario: End of input
+- **WHEN** `tg mcp` reads its requests from a file, or from `/dev/null`
+- **THEN** it answers each of them, prints no warning and exits 0
 
 #### Scenario: Write tools marked
 - **WHEN** an MCP client lists the tools of `tg mcp`
@@ -215,11 +239,15 @@ When OpenSpec skills exist in a selected agent's skills folder, or OpenSpec comm
 - `ontology`.
 - `roles`: default roles in `.tg/config.json` and their agent files, see Default roles.
 
-`--only` and `--skip` SHALL take comma-separated part names. `--no-ontology` and `--no-openspec` SHALL skip the `ontology` and `specs` parts. `--skills-only` SHALL mean `skills` and `specs`. Without any of these flags, an interactive setup SHALL show a checklist of the parts with all ticked; otherwise every part SHALL be set up. An unknown part name SHALL be an error.
+`--only` and `--skip` SHALL take comma-separated part names. `--no-ontology` and `--no-openspec` SHALL skip the `ontology` and `specs` parts. `--skills-only` SHALL mean `skills` and `specs`. Without any of these flags, an interactive setup SHALL show a checklist of the parts with all ticked; otherwise every part SHALL be set up. An unknown part name SHALL be an error. When the chosen parts have no file for the chosen agents, the output SHALL say so instead of reporting the project as already set up.
 
 #### Scenario: Only the OpenSpec config
 - **WHEN** a project has `openspec/config.yaml` and `tg init --only openspec --write` runs
 - **THEN** only OpenSpec files change and `CLAUDE.md` and `AGENTS.md` are not created
+
+#### Scenario: Nothing for the agent
+- **WHEN** `tg init --agent cursor --only hooks` runs in an empty folder
+- **THEN** it says that the chosen parts write nothing for Cursor, does not say that the folder is already set up, and exits 0
 
 #### Scenario: Skip instructions
 - **WHEN** `tg init --skip instructions --write` runs
@@ -386,6 +414,17 @@ The agent instruction block, the Cursor rules, the bundled skills and the OpenSp
 - **WHEN** `tg init --yes --templates-folder Blueprints` runs in an empty project
 - **THEN** `Blueprints/` holds a note per code ontology type, no `Templates/` exists, `Types/code-types.md` links `[[Blueprints/Decision]]`, `.tg/config.json` is `{"templatesFolder": "Blueprints"}`, and a later `tg init` or `tg upgrade` without the flag changes nothing
 
+### Requirement: Unreadable settings files kept
+`tg init`, `tg upgrade`, `tg migrate` and `tg sessions enable` SHALL leave a `.claude/settings.json`, `.mcp.json` or `.codex/hooks.json` that is not a JSON object exactly as it is, print a note that names the file and says that it was not changed, and carry on with the other files. A missing or blank file SHALL count as an empty object.
+
+#### Scenario: Comment and trailing comma
+- **WHEN** `.claude/settings.json` holds a comment and `.mcp.json` a trailing comma, and `tg init --only hooks` runs
+- **THEN** both files are unchanged, a note names each, and the command exits 0
+
+#### Scenario: Sessions enable with a broken hooks file
+- **WHEN** `.claude/settings.json` and `.codex/hooks.json` do not parse and `tg sessions enable` or `tg sessions enable --off` runs
+- **THEN** `.tg/config.json` is updated, both files are unchanged, and a note names each
+
 ### Requirement: Codex session hooks
 When Codex is a selected agent and `sessions.enabled` is true, `tg init --write`, `tg upgrade` and `tg sessions enable` SHALL register `tg hook codex SessionEnd` and `tg hook codex SessionStart` in the project's `.codex/hooks.json`, preserving every other hook. `tg sessions enable --off` SHALL remove them. The output SHALL say that Codex runs project hooks only in a trusted project.
 
@@ -431,7 +470,7 @@ The server SHALL refuse to start with exit code 2 when the role is unknown or br
 - **THEN** the next call can show it
 
 ### Requirement: Role results
-`tg_locate`, `tg_section`, `tg_refs`, `tg_search` and `tg_expand` SHALL return only visible content, with links redacted as the role requires. Hidden matches SHALL follow `outside`: with `title` their type and title, with `marker` a count per type, with `silent` nothing. Asking for a hidden section by its exact id SHALL give its marker, its title or, with `silent`, the same answer as for a section that does not exist.
+`tg_locate`, `tg_section`, `tg_refs`, `tg_search` and `tg_expand` SHALL return only visible content, with links redacted as the role requires. A link inside an element the role hides SHALL NOT count as a reference. Hidden matches SHALL follow `outside`: with `title` their type and title, with `marker` a count per type, with `silent` nothing. Asking for a hidden section by its exact id SHALL give its marker, its title or, with `silent`, the same answer as for a section that does not exist.
 
 #### Scenario: Hidden section by id
 - **WHEN** an agent behind a `marker` role calls `tg_section` with the id of a hidden Decision
@@ -440,6 +479,10 @@ The server SHALL refuse to start with exit code 2 when the role is unknown or br
 #### Scenario: Hidden section behind a silent role
 - **WHEN** the same call is made behind a `silent` role
 - **THEN** the answer is the one an unknown id gets
+
+#### Scenario: Link in a hidden element
+- **WHEN** the one link from a visible section to another is inside an element the role hides, and an agent calls `tg_refs` or `tg_section` with either section
+- **THEN** neither is listed as a reference of the other
 
 #### Scenario: Search with hidden matches
 - **WHEN** a search matches two visible sections and three hidden Decisions behind a `marker` role

@@ -1,3 +1,13 @@
+---
+page: blog-explainable-blocks
+pageTitle: "Explainable Blocks"
+description: "Typed Graph 0.26 lets a type declare and explain the XML blocks inside its sections. Blocks with an id become graph nodes that code can point at, the rest stays prose, and tg checks both."
+date: "11 November 2026"
+summary: "A type can now declare and explain the XML blocks its sections hold, such as a decision's options, a requirement's rules or a runbook's rollback. Blocks with an id become graph nodes that code can point at, the rest stays prose, and tg checks both."
+tags: [Developers]
+order: 2
+related: {page: blog-declaring-elements.html, title: "Declaring document elements: one shape, one reading"}
+---
 # Explainable blocks: an ontology for the inside of your documents
 
 *Until now, `tg` stopped at the heading. Typed Graph 0.26 lets a type say what goes inside its sections: XML blocks such as `<option>`, `<rule>` or `<rollback>`, each with a description an agent can read before writing one. Blocks you give an id become graph nodes that code can point at. The rest stays prose, and `tg` checks it all.*

@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { expect, it, vi } from 'vitest';
@@ -114,6 +116,47 @@ it('replaces the lat block, hooks and MCP entry with --write --migrate', async (
   expect(Object.keys(mcp.mcpServers).sort()).toEqual(['other', 'tg']);
 });
 
+// @tg: verifies:: [[tests/tg-agent#Safe init#Unreadable settings files kept]] {level: unit}
+// @lat: [[tests/tg-agent#Safe init#Unreadable settings files kept]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Unreadable settings files kept#Comment and trailing comma]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Unreadable settings files kept#Sessions enable with a broken hooks file]]
+it('leaves settings files that are not a JSON object alone and prints a note', async () => {
+  const dir = project();
+  const files = {
+    '.claude/settings.json': '{\n  // mine\n  "permissions": {"deny": ["Read(.env)"]},\n}\n',
+    '.mcp.json': '{"mcpServers": {"mine": {"command": "m"}},}\n',
+    '.codex/hooks.json': '["not an object"]\n',
+  };
+  for (const [rel, text] of Object.entries({ ...files, 'lat.md/lat.md': '# Docs\n\nIndex.\n' })) {
+    mkdirSync(join(dir, rel, '..'), { recursive: true });
+    writeFileSync(join(dir, rel), text);
+  }
+  const kept = (out: string, ...paths: string[]) => {
+    for (const [rel, text] of Object.entries(files)) expect(read(dir, rel)).toBe(text);
+    for (const rel of paths) expect(out).toContain(`Note: ${rel} is not a JSON object`);
+  };
+  const first = await tg(dir, ['init', '--only', 'hooks']);
+  expect(first.code).toBe(0);
+  expect(first.out).toContain('No files to change.');
+  kept(first.out, '.claude/settings.json', '.mcp.json');
+  for (const off of [[], ['--off']]) {
+    const r = await tg(dir, ['sessions', 'enable', ...off]);
+    expect(r.code).toBe(0);
+    expect((JSON.parse(read(dir, '.tg/config.json')) as { sessions: { enabled: boolean } }).sessions.enabled).toBe(!off.length);
+    kept(r.out, '.claude/settings.json', '.codex/hooks.json');
+  }
+  await tg(dir, ['sessions', 'enable']);
+  kept((await tg(dir, ['init', '--agent', 'claude,codex'])).out, '.claude/settings.json', '.mcp.json', '.codex/hooks.json');
+  kept((await tg(dir, ['migrate', '--force'])).out, '.claude/settings.json', '.mcp.json');
+  writeFileSync(join(dir, '.claude/settings.json'), (files['.claude/settings.json'] = '{"hooks": "tg hook claude",}'));
+  kept((await tg(dir, ['upgrade', '--yes'])).out, '.claude/settings.json', '.mcp.json');
+
+  const blank = project();
+  writeFileSync(join(blank, '.mcp.json'), '\n');
+  expect((await tg(blank, ['init', '--only', 'hooks'])).code).toBe(0);
+  expect(JSON.parse(read(blank, '.mcp.json'))).toHaveProperty('mcpServers.tg');
+});
+
 // @tg: verifies:: [[tests/tg-agent#Instruction generation#Generate]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/tg-agent#Instruction generation#Generate]]
 // @tg: verifies:: [[openspec:tg-agent-integration#Instruction generation#Generate]]
@@ -170,6 +213,77 @@ it('a hook outside any project exits 0 without blocking', async () => {
   expect(bad.out).toContain('run `tg search`');
 });
 
+// @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Stop hook in a monorepo]]
+// @lat: [[tests/tg-agent#Agent hooks#Stop hook in a monorepo]]
+it('the stop hook counts only the project folder of a monorepo, docs as docs', async () => {
+  const top = mkdtempSync(join(tmpdir(), 'tg-mono-'));
+  const dir = join(top, 'sub');
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => `export const v${i} = ${i};\n`).join('');
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: top, stdio: 'ignore' });
+  for (const p of ['sub/lat.md', 'sub/src', 'other']) mkdirSync(join(top, p), { recursive: true });
+  writeFileSync(join(dir, 'lat.md', 'lat.md'), '# Lat\n\nIndex.\n');
+  writeFileSync(join(dir, 'src/auth.ts'), '');
+  writeFileSync(join(top, 'other/a.ts'), '');
+  git('init', '-q');
+  git('add', '-A');
+  git('-c', 'user.email=test@example.com', '-c', 'user.name=Test', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'base');
+  writeFileSync(join(top, 'other/a.ts'), lines(50));
+  expect((await tg(dir, ['hook', 'claude', 'Stop'], '{}')).out).toBe('');
+  writeFileSync(join(dir, 'src/auth.ts'), lines(6));
+  expect((await tg(dir, ['hook', 'claude', 'Stop'], '{}')).out).toContain('has changes (6 lines)');
+  writeFileSync(join(dir, 'lat.md', 'lat.md'), '# Lat\n\nIndex.\n\nMore about sign-in.\n');
+  expect((await tg(dir, ['hook', 'claude', 'Stop'], '{}')).out).toBe('');
+});
+
+// @tg: verifies:: [[tests/tg-agent#Agent hooks#Project named with --dir]] {level: unit}
+// @lat: [[tests/tg-agent#Agent hooks#Project named with --dir]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Project named with --dir]]
+it('a hook works on the project --dir names', async () => {
+  const empty = mkdtempSync(join(tmpdir(), 'tg-nohook-'));
+  const broken = project();
+  writeFileSync(join(broken, 'lat.md', 'auth.md'), '# Auth\n\nSee [[nowhere]].\n');
+  const asked = JSON.parse((await tg(empty, ['hook', 'claude', 'Stop', '--dir', broken], '{}')).out) as { decision: string; reason: string };
+  expect(asked.decision).toBe('block');
+  expect(asked.reason).toContain('tg check');
+  // --dir also wins over the project of the working folder.
+  expect((await tg(broken, ['hook', 'claude', 'Stop', '--dir', project()], '{}')).out).toBe('');
+
+  const noProject = await tg(broken, ['hook', 'claude', 'Stop', '--dir', empty], '{}');
+  expect(noProject).toMatchObject({ code: 0, out: '' });
+  expect(noProject.err).toContain(`${empty} has no lat.md/`);
+
+  writeFileSync(join(broken, 'lat.md', 'auth.md'), '# Auth\n\nHow login works.\n');
+  mkdirSync(join(broken, '.tg'));
+  writeFileSync(join(broken, '.tg', 'config.json'), JSON.stringify({ roles: { reviewer: { purpose: 'Reviews' } } }));
+  const call = JSON.stringify({ tool_name: 'Read', tool_input: { file_path: join(broken, 'lat.md/auth.md') }, cwd: empty });
+  const guarded = (dir: string) => tg(empty, ['hook', 'claude', 'PreToolUse', '--role', 'reviewer', '--dir', dir], call);
+  expect((await guarded(broken)).err).toContain('tg_section');
+  expect(await guarded(empty)).toMatchObject({ code: 2, err: expect.stringContaining('has no lat.md/') as string });
+});
+
+// @lat: [[tests/tg-agent#Agent hooks#Prompt that starts with a dash]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Prompt that starts with a dash]] {level: unit}
+it('the prompt hook expands a prompt that starts with a dash', async () => {
+  const dir = project();
+  for (const prompt of ['- fix [[auth#Login]]', '--watch is broken, see [[auth#Login]]', '--help with [[auth#Login]]']) {
+    const r = await tg(dir, ['hook', 'claude', 'UserPromptSubmit'], JSON.stringify({ prompt }));
+    expect(r.out, prompt).toContain('Expanded user prompt');
+    expect(r.out, prompt).toContain(prompt.slice(0, 7));
+    expect(r.out, prompt).not.toContain('could not be resolved');
+  }
+});
+
+// @lat: [[tests/tg-agent#Agent hooks#Unexpected argument]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Unexpected argument]] {level: unit}
+it('a hook given an argument it does not declare still runs and exits 0', async () => {
+  const dir = project();
+  for (const args of [['claude', 'Stop', 'x'], ['claude', 'PreToolUse', 'x'], ['cursor', 'stop', 'x'], ['codex', 'SessionEnd', 'x'], ['claude', 'NoSuchEvent', 'x']]) {
+    expect((await tg(dir, ['hook', ...args], '{}')).code, args.join(' ')).toBe(0);
+  }
+  const prompt = await tg(dir, ['hook', 'claude', 'UserPromptSubmit', 'x'], JSON.stringify({ prompt: 'fix [[auth#Login]]' }));
+  expect(prompt).toMatchObject({ code: 0, out: expect.stringContaining('Expanded user prompt') });
+});
+
 // @tg: verifies:: [[tests/tg-agent#Agent hooks#Cursor init]] {since: "2026-10-08", level: unit}
 // @lat: [[tests/tg-agent#Agent hooks#Cursor init]]
 // @tg: verifies:: [[openspec:tg-agent-integration#Agent hooks#Cursor init]]
@@ -222,6 +336,50 @@ it('serves the tools over MCP and tg_cypher returns the tagged result contract',
   const missing = (await bareClient.callTool({ name: 'tg_ontology', arguments: {} })) as { content: { text: string }[]; isError?: boolean };
   expect(missing.isError).toBe(true);
   expect(missing.content[0]!.text).toContain('No ontology declared: Types/ has no schema notes.');
+});
+
+// @lat: [[tests/tg-agent#MCP server#Input from a file]]
+// @tg: verifies:: [[openspec:tg-agent-integration#MCP server#End of input]] {level: unit}
+it('ends tg mcp with exit code 0 when its input ends without a close, as a file or /dev/null does', async () => {
+  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin')!;
+  const input = new Readable({ autoDestroy: false, read() { this.push(null); } });
+  Object.defineProperty(process, 'stdin', { ...stdin, get: () => input });
+  try {
+    expect((await tg(project(), ['mcp'])).code).toBe(0);
+  } finally {
+    Object.defineProperty(process, 'stdin', stdin);
+  }
+});
+
+// @lat: [[tests/tg-agent#MCP server#Text that starts with a dash]]
+// @tg: verifies:: [[openspec:tg-agent-integration#MCP server#Text that starts with a dash]] {level: unit}
+it('reads text that starts with a dash as text in every MCP tool, never as an option', async () => {
+  const dir = project();
+  const server = createTgMcpServer(dir, { cwd: dir, out: () => undefined, err: () => undefined, env: {}, interactive: false });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 't', version: '0' });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const calls: Record<string, Record<string, unknown>> = {
+    tg_locate: { query: '--nope' },
+    tg_section: { query: '--nope' },
+    tg_refs: { query: '--nope' },
+    tg_search: { query: '--nope token expiry' },
+    tg_expand: { text: '--nope [[auth#Login]]' },
+    tg_cypher: { query: '--nope' },
+    tg_trace: { capabilities: ['--nope'] },
+    tg_impact: { targets: ['--nope'] },
+    tg_context: { targets: ['--nope'] },
+    tg_record: { type: '--nope', title: 'T', summary: 'S.' },
+    tg_link: { section: '--nope', edgeType: 'refines', target: 'auth#Login' },
+  };
+  const texts: Record<string, string> = {};
+  for (const [name, args] of Object.entries(calls)) {
+    const r = (await client.callTool({ name, arguments: args })) as { content: { text: string }[] };
+    texts[name] = r.content[0]!.text;
+    expect(texts[name], name).not.toMatch(/unknown option/i);
+  }
+  expect(texts.tg_search).toContain('Tokens');
+  expect(texts.tg_expand).toContain('--nope [[');
 });
 
 // @tg: verifies:: [[tests/tg-agent#Bundled skills#Skills installed]] {since: "2026-10-04", level: unit}

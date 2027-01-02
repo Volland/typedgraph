@@ -222,7 +222,7 @@ export function createFormatter(styleOptions: StyleOptions, color: boolean): For
   for (const key in resolved) {
     const styles = resolved[key as StyleKey];
     formatter[key as keyof StyleOptions] = (styles.length == 0 || !color ? (text: string | null) => text : (text: string | null) => {
-      return text ? styleText(styles as InspectColor[], text) : text;
+      return text ? styleText(styles as InspectColor[], text, { validateStream: false }) : text;
     }) as {
       (text: string): string;
       (text: string | null): string | null;

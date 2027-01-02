@@ -1,4 +1,4 @@
-// Usage: node scripts/move-action-tag.mjs [version]   (npm run action:release)
+// Usage: node scripts/move-action-tag.mjs [version]   (npm run release:action)
 // Moves the action's major tag (v1) to the release tag, once @typedgraph/cli at that version is on npm: the action runs
 // that version through npx, so moving the tag earlier would break every workflow that uses @v1.
 import { execFileSync } from 'node:child_process';

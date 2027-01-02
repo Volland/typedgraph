@@ -19,6 +19,10 @@ Dry run and repeat behavior.
 
 After a migration the project passes `tg check` and `tg ontology check`, and a second run has nothing to migrate.
 
+### Project named with --dir
+
+`tg migrate --dir ../other` migrates that project and leaves the one in the current directory alone; a folder argument wins over `--dir`.
+
 ## File typing
 
 Types from paths and content.

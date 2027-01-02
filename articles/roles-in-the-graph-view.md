@@ -1,3 +1,13 @@
+---
+page: blog-graph-view-roles
+pageTitle: "Roles in the Graph View"
+description: "Name the questions you ask your Obsidian vault as roles and switch between them in the Typed Graph view: three roles for the demo vault, how they work with filters and queries, and what happens when one breaks."
+date: "26 December 2026"
+summary: "Name the questions you ask your vault, such as who works with whom or what a paper is about, and switch between them in the Graph view. Three roles for the demo vault, how they work with filters and queries, and what happens when one breaks. New in 0.43."
+tags: [Obsidian, Guide]
+order: 2
+related: {page: blog-agent-roles.html, title: "Give your reviewer less to read: roles for agents"}
+---
 # One graph, several readers: roles in the Graph view
 
 *A vault that grows for a year answers many questions, and its graph shows all of them at once. Typed Graph 0.43 lets you name the questions as roles and switch between them in the Obsidian Graph view. The examples use the demo vault, so you can follow along.*
@@ -115,4 +125,4 @@ If you use a filter once, set it by hand. If you set the same filter a third tim
 
 ## Try it
 
-Update the Typed Graph plugin to 0.43 or later, or open the [demo vault](example.html), add the file above and follow Alice. The details are in the docs under [Graph view](docs.html#graph-view) and [Roles](docs.html#roles).
+Update the Typed Graph plugin to 0.43 or later, or open the [demo vault](example.html), add the file above and follow Alice. The details are in the docs under [Graph view](docs/graph-view.html#graph-view) and [Roles](docs/roles.html#roles).

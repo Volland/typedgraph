@@ -104,11 +104,15 @@ An `implements` edge to a decision that another decision `supersedes` SHALL be r
 - **THEN** `tg drift` reports `implements-superseded` naming `Short-lived access tokens`
 
 ### Requirement: Shallow history
-In a shallow clone, an edge whose newest line on either side comes from a boundary commit SHALL be skipped for `stale-intent` and `stale-doc`, with a single hint that full history (`fetch-depth: 0`) is needed. Outside a git work tree only the checks that need no history SHALL run.
+In a shallow clone, an edge whose newest line on either side comes from a boundary commit SHALL be skipped for `stale-intent` and `stale-doc`, with a single hint that full history (`fetch-depth: 0`) is needed, and the text summary SHALL NOT count it as checked. Outside a git work tree only the checks that need no history SHALL run.
 
 #### Scenario: Shallow CI checkout
 - **WHEN** `tg drift` runs in a clone made with depth 1
 - **THEN** it reports expired contradictions and reviewed-marker results, skips history checks and prints the `fetch-depth: 0` hint once
+
+#### Scenario: Summary of a shallow clone
+- **WHEN** `tg drift` runs in a clone made with depth 1, finds nothing and had to skip both of its two edges
+- **THEN** the last line says that 0 of 2 edges were checked
 
 #### Scenario: No repository
 - **WHEN** `tg drift` runs outside a git work tree

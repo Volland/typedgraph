@@ -8,27 +8,28 @@ import { st } from '../cli/styling.mjs';
 
 const SCOPES: Record<string, CheckScope> = { md: 'md', 'code-refs': 'code-refs', index: 'index', sections: 'sections' };
 
-// @tg: implements:: [[openspec:tg-annotations#Annotation validation]] {reviewed: "fp:a4b652d84fdd"}
-// @tg: implements:: [[openspec:tg-check#Check]] {reviewed: "fp:a4b652d84fdd"}
-// @tg: implements:: [[openspec:tg-check#Colored check output]] {reviewed: "fp:a4b652d84fdd"}
+// @tg: implements:: [[openspec:tg-annotations#Annotation validation]] {reviewed: "fp:85d115aec2c8"}
+// @tg: implements:: [[openspec:tg-check#Check]] {reviewed: "fp:85d115aec2c8"}
+// @tg: implements:: [[openspec:tg-check#Colored check output]] {reviewed: "fp:85d115aec2c8"}
 export const check = command({
   name: 'check',
   group: VALIDATION_GROUP,
   summary: 'Validate links, code references, index files and section structure',
-  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
+  description: st`Checks the docs folder (${st.loc('lat.md/')} or ${st.loc('tg.md/')}), the ${st.code('@lat')} and ${st.code('@tg')} comments in code, and the notes that ${st.prop('notes')} in ${st.loc('.tg/config.json')} names. Whether typed edges fit the ontology is only checked by ${st.cmd('tg ontology check')}, not by ${st.cmd('tg check')}. Warnings do not fail the check; those about where a ${st.code('@tg')} comment stands show only with ${st.flag('--verbose')} or ${st.flag('--json')}.`,
+  seeAlso: [{ type: 'command', target: ['ontology', 'check'] }, { type: 'command', target: ['trace'] }, { type: 'topic', target: ['diagnostics'] }],
   args: [
     {
       name: 'scope',
       kind: 'choice',
       choices: Object.keys(SCOPES),
-      description: st`run one check only: links (${st.value('md')}), code references and coverage (${st.value('code-refs')}), index files (${st.value('index')}) or leading paragraphs (${st.value('sections')}); default: ${st.default('all')}`,
+      description: st`run one check only: links in docs and notes, also to source files (${st.value('md')}), ${st.code('@lat')} and ${st.code('@tg')} comments in code and the sections that require one (${st.value('code-refs')}), index files (${st.value('index')}), or leading paragraphs and duplicate element ids (${st.value('sections')}); default: ${st.default('all')}`,
     },
   ],
   flags: { json: jsonFlag('pretty') },
   exitCodes: {
-    [EXIT_OK]: 'no errors found',
+    [EXIT_OK]: 'no errors found; warnings may be listed',
     [EXIT_FINDINGS]: 'errors found in links, code refs, indexes or sections',
-    [EXIT_ERROR]: 'usage error, unknown check or unreadable docs folder',
+    [EXIT_ERROR]: 'usage error, unknown check or no docs folder',
   },
   run(ctx, args) {
     const started = Date.now();

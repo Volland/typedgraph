@@ -210,7 +210,7 @@ describe('Trace across frameworks', () => {
   it('names the folders it looks for when there is no framework', async () => {
     const r = await tg(project(LAT), ['trace']);
     expect(r.code).toBe(2);
-    for (const f of ['openspec/', '.kiro/specs/', 'docs/adr/']) expect(r.err).toContain(f);
+    for (const f of ['openspec/', '.kiro/specs/', 'docs/current/', 'docs/adr/']) expect(r.err).toContain(f);
   });
 });
 
@@ -433,6 +433,19 @@ describe('Skills follow the frameworks', () => {
     expect(skill).toContain('speckit:<feature>#FR-001');
     expect(skill).not.toContain('### Kiro specs');
     expect(skill).not.toContain('{{');
+  });
+
+  // @lat: [[tests/spec-frameworks#Skills follow the frameworks#Generated for the project]]
+  // @tg: verifies:: [[openspec:spec-frameworks#Skills follow the frameworks#Generated for the project]] {level: integration}
+  it('generates for the project root, also from a subfolder and with --dir', async () => {
+    const dir = project({ '.tg/config.json': '{"schemaFolder": "Schemas"}', '.kiro/specs/login/requirements.md': '# Requirements\n', 'sub/x.txt': '' });
+    for (const target of ['claude.md', 'skill.md', 'spec-ontology.md']) {
+      const inRoot = (await tg(dir, ['gen', target])).out;
+      expect(inRoot, target).toMatch(/kiro/i);
+      expect((await tg(join(dir, 'sub'), ['gen', target])).out, target).toBe(inRoot);
+      expect((await tg(tmpdir(), ['gen', target, '--dir', dir])).out, target).toBe(inRoot);
+    }
+    expect((await tg(tmpdir(), ['gen', 'claude.md', '--dir', dir])).out).toContain('Schemas/');
   });
 
   // @lat: [[tests/spec-frameworks#Skills follow the frameworks#Instructions name the frameworks]]

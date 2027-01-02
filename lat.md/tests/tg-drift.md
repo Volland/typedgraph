@@ -42,6 +42,10 @@ Code implementing a decision another one supersedes is warned, naming the supers
 
 A depth-1 clone skips history checks at the cut with one `fetch-depth: 0` hint and keeps deadline and marker checks; outside git the same checks run and `--since` exits 2.
 
+### Shallow summary
+
+With every edge skipped in a depth-1 clone, the last line says `0 of 1 edge` was checked, not that one was.
+
 ## Drift MCP tool
 
 `tg_drift` is listed read-only and closed-world with an output schema, and returns the findings as structured content.

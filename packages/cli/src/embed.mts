@@ -96,6 +96,8 @@ export class VectorCache {
       const meta = JSON.parse(readFileSync(this.meta, 'utf8')) as Meta;
       if (meta.label !== label) return null;
       const buf = readFileSync(this.bin);
+      // An interrupted write leaves the two files apart; the vectors cannot be told then.
+      if (buf.byteLength !== Object.keys(meta.items).length * meta.dimension * 4) return null;
       return { meta, floats: new Float32Array(buf.buffer, buf.byteOffset, Math.floor(buf.byteLength / 4)) };
     } catch {
       return null;

@@ -182,6 +182,10 @@ A marker taken from the content resolves to the id, type, file and line of the h
 
 A marker of a section that was renamed exits 1 and says so.
 
+### Marker of an undeclared role
+
+A marker whose role name is mistyped exits 1 and names the nearest declared role instead of a renamed section.
+
 ## Ontology check
 
 The findings on roles in `tg ontology check`.
@@ -249,6 +253,14 @@ Behind a silent role a hidden section or requirement gets the same answer from e
 ### References of a requirement
 
 `tg_refs` and `tg_expand` answer the id of a visible requirement with its references and location, and a hidden one with its marker.
+
+### Link in a hidden element
+
+A link written inside an element the role hides is in neither section's references from `tg_refs` or `tg_section`; a role that sees the element gets it.
+
+### Hidden element by id
+
+The id of a hidden element gets its marker, or behind a silent role the answer of an unknown id, and links to it do not count as references of its section.
 
 ### Markdown notes
 

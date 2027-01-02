@@ -11,7 +11,7 @@ Runs the `tg` commands that print colored output on small fixtures and renders t
 
 ## Usage
 
-From the repository root, after `npm run build:cli`, `npm run cli-color-preview` builds the fixtures in `.color-preview/fixtures/` and writes `.color-preview/tg-colors.html` (the folder is git-ignored). The steps it runs, with paths of your choice:
+From the repository root, after `npm run build:cli`, `npm run build:cli:color-preview` builds the fixtures in `.color-preview/fixtures/` and writes `.color-preview/tg-colors.html` (the folder is git-ignored). The steps it runs, with paths of your choice:
 
 ```bash
 scripts/color-preview/make-fixtures.sh . /tmp/tg-color-preview

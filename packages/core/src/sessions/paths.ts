@@ -4,6 +4,8 @@ import type { TurnRecordCall } from './model.js';
 export interface ReadContext {
   root: string;
   home?: string;
+  /** Called before each record; a caller that runs out of time throws from it to stop the read. */
+  tick?: () => void;
 }
 
 const trimSlash = (p: string): string => (p.length > 1 ? p.replace(/\/+$/, '') : p);

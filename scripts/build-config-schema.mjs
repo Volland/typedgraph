@@ -1,5 +1,5 @@
 // Generate spec/tg-config.schema.json, the JSON Schema of `.tg/config.json`, from the `TgConfigFile` type in
-// packages/core/src/config.ts with ts-json-schema-generator. Run `npm run config-schema` after changing the type;
+// packages/core/src/config.ts with ts-json-schema-generator. Run `npm run build:config-schema` after changing the type;
 // packages/core/test/config-schema.test.ts fails while the committed file is stale.
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

@@ -7,7 +7,7 @@ Finds the decisions, constraints and concepts made in past agent sessions that t
 ## Requirements
 
 ### Requirement: Harvest command
-The system SHALL provide `tg harvest [--since <date>] [--session <anchor>] [--file <path>] [--kind <Type>] [--include-dismissed] [--limit <n>] [--format md|json]`. It lists candidates from the cached episodes selected by the options, by default those of the last 30 days. Candidates are ordered by detector strength (`rejected`, `correction`, `unapplied-record`, `revert`, `phrase`, `term`), then newest first, then id. The command SHALL exit 0 with or without candidates, and 2 when sessions are not enabled.
+The system SHALL provide `tg harvest [--since <date>] [--session <anchor>] [--file <path>] [--kind <Type>] [--include-dismissed] [--limit <n>] [--format md|json]`. It lists candidates from the cached episodes selected by the options, by default those of the last 30 days. Candidates are ordered by detector strength (`rejected`, `correction`, `unapplied-record`, `revert`, `phrase`, `term`), then newest first, then id. When `--limit` (default 20) leaves candidates out, the output SHALL give both the number listed and the number found, the latter as `total` in JSON. The command SHALL exit 0 with or without candidates, and 2 when sessions are not enabled or `--limit` is below 1.
 
 #### Scenario: Candidates listed
 - **WHEN** the cache holds an episode in which the user wrote "no, don't store tokens on disk, keep them in memory" after an `Edit` of `src/auth/token.ts`
@@ -16,6 +16,14 @@ The system SHALL provide `tg harvest [--since <date>] [--session <anchor>] [--fi
 #### Scenario: No candidates
 - **WHEN** the selected episodes yield no candidates
 - **THEN** it prints that no candidates were found in the given number of episodes and exits 0
+
+#### Scenario: More candidates than the limit
+- **WHEN** the selected episodes yield 6 candidates and `tg harvest --limit 1` runs
+- **THEN** it lists the first one under "1 of 6 candidates", and `--format json` has `total: 6`
+
+#### Scenario: Limit below 1
+- **WHEN** `tg harvest --limit 0` runs
+- **THEN** it reports that `--limit` must be 1 or more and exits 2
 
 #### Scenario: Restricted to a file
 - **WHEN** `tg harvest --file src/auth/token.ts` runs
@@ -111,7 +119,7 @@ A candidate marked `possible-duplicate` SHALL instead carry a suggested `tg link
 - **THEN** its suggested command includes `--edge 'evidenced_by:: [[session:claude/5f1c2a9e#t42]] {quote: "never log the refresh token", at: 2026-12-10}'` and no `--write`
 
 ### Requirement: Dismiss and recorded state
-`tg harvest dismiss <id>... [--reason <text>]` SHALL record the ids in `.tg/sessions/harvest.json`. Dismissed candidates SHALL be left out unless `--include-dismissed` is given. A candidate SHALL count as recorded, and be left out, when a section of the docs holds an `evidenced_by` edge to an anchor that equals or contains a turn the candidate cites: the same turn, a range holding it, its episode or its session.
+`tg harvest dismiss <id>... [--reason <text>]` SHALL record the ids in `.tg/sessions/harvest.json`. Dismissed candidates SHALL be left out unless `--include-dismissed` is given. A candidate SHALL count as recorded, and be left out, when a section of the docs holds an `evidenced_by` edge to an anchor that equals or contains a turn the candidate cites: the same turn, a range holding it, its episode or its session. The turn it quotes counts like a cited one, so that recording a suggestion as printed removes its candidate. It does not count for `unapplied-record`, where one prompt can precede several dry runs and the recorded title or edge tells them apart.
 
 #### Scenario: Dismissed
 - **WHEN** `tg harvest dismiss h-3fa9c2d01b7e` runs and then `tg harvest` runs
@@ -121,8 +129,12 @@ A candidate marked `possible-duplicate` SHALL instead carry a suggested `tg link
 - **WHEN** a decision's evidence block cites `session:claude/5f1c2a9e#t42`, which is the anchor a candidate cites
 - **THEN** `tg harvest` does not list that candidate
 
+#### Scenario: Recorded revert
+- **WHEN** a decision's evidence block cites the turn a `revert` candidate quotes, as its suggested `tg record` does, and not the edits the candidate cites
+- **THEN** `tg harvest` does not list that candidate
+
 ### Requirement: Harvest never writes docs
-`tg harvest` and `tg_harvest` SHALL NOT modify any file other than `.tg/sessions/harvest.json`. Turning a candidate into intent SHALL go through `tg record` or `tg link`, with their validation, dry run and provenance.
+`tg harvest` and `tg_harvest` SHALL NOT modify any file other than `.tg/sessions/harvest.json`, and `.tg/.gitignore` when it does not ignore that folder yet. Turning a candidate into intent SHALL go through `tg record` or `tg link`, with their validation, dry run and provenance.
 
 #### Scenario: Read-only on docs
 - **WHEN** `tg harvest` runs with candidates

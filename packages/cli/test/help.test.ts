@@ -143,6 +143,31 @@ describe('helpText', () => {
     for (const line of text.split('\n')) expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);
   });
 
+  // @lat: [[tests/cli-core#Help#Command description]]
+  // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Description below the summary]] {level: unit}
+  it('prints the description as a wrapped paragraph between the summary and the sections, and leaves it out of command lists', () => {
+    const description = 'Reads every note below the folder and compares its types, properties and edges with the ones the schema notes declare.';
+    const check = command('check', { description, flags: { limit: { kind: 'int', placeholder: 'n', description: 'results' } } });
+    expect(commandHelpText(check, {})).toBe(
+      [
+        'Usage: tg check [--limit <n>]',
+        '',
+        'check things',
+        '',
+        'Reads every note below the folder and compares its types, properties and edges',
+        'with the ones the schema notes declare.',
+        '',
+        'Options:',
+        '   --limit <n>  results',
+        '',
+      ].join('\n'),
+    );
+    expect(helpText([check], {})).not.toContain('Reads every note');
+    const parent = (main: object) => command('ontology', { description: 'Of the parent.', subCommands: { '': command('', main), check } });
+    expect(commandHelpText(parent({}), {})).toContain('\n\nOf the parent.\n\n');
+    expect(commandHelpText(parent({ description: 'Of the main command.' }), {})).not.toContain('Of the parent.');
+  });
+
   // @lat: [[tests/cli-core#Help#Command groups]]
   // @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Command groups in help]] {level: unit}
   it('lists grouped commands after the ungrouped ones, a section per group headed by its summary in ALL_GROUPS order, commands sorted by name', () => {

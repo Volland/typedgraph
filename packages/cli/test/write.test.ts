@@ -137,6 +137,18 @@ describe('tg record and tg link', () => {
       await clean(dir);
     });
 
+    // @tg: verifies:: [[openspec:tg-write#Section placement#File given by its absolute path]]
+    it('takes --file as an absolute path', async () => {
+      const dir = project();
+      const { code, r } = await json(dir, ...RECORD, '--file', join(dir, 'lat.md/decisions.md'), '--write');
+      expect(code).toBe(0);
+      expect(r.files.map((f) => [f.path, f.created])).toEqual([['lat.md/decisions.md', false]]);
+      expect(read(dir, 'lat.md/decisions.md')).toContain('## Cache tokens in memory');
+      const outside = await tg(dir, ...RECORD, '--file', join(dir, '../decisions.md'));
+      expect(outside.code).toBe(2);
+      expect(outside.err).toContain('writes are limited to the docs folder');
+    });
+
     it('names the plural file of a type', async () => {
       const { pluralFileStem } = await import('@typedgraph/core');
       expect(['Decision', 'Policy', 'Day', 'Process', 'Box', 'Batch'].map(pluralFileStem)).toEqual(['decisions', 'policies', 'days', 'processes', 'boxes', 'batches']);
@@ -174,6 +186,19 @@ describe('tg record and tg link', () => {
       expect(x.code).toBe(0);
       expect(x.out).toContain('already has supersedes:: [[decisions#Long-lived sessions]]; nothing to write.');
       expect(read(dir, 'lat.md/decisions.md')).toBe(before);
+    });
+
+    // @tg: verifies:: [[openspec:tg-write#Link command#Edge already there under another spelling]]
+    it('reports an edge whose target is spelled another way as a no-op, and tells code symbols apart by case', async () => {
+      const dir = project({ 'src/token.ts': 'export class Token {}\nexport function token() {}\n' });
+      const source = 'constraints#Session limit';
+      await json(dir, 'link', source, 'contradicts', 'decisions#Long-lived sessions', '--negative', '--write');
+      for (const target of ['lat.md/decisions#Decisions#Long-lived sessions', 'decisions#long-lived sessions']) {
+        const { code, r } = await json(dir, 'link', source, 'contradicts', target, '--negative', '--write');
+        expect([code, r.applied, r.noop?.includes('already has')], target).toEqual([0, false, true]);
+      }
+      await json(dir, 'link', source, 'constrains', 'src/token.ts#Token', '--write');
+      expect((await json(dir, 'link', source, 'constrains', 'src/token.ts#token', '--write')).r.applied).toBe(true);
     });
 
     it('keeps a new edge out of an element and writes a negative edge', async () => {

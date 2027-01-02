@@ -1,7 +1,7 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@typedgraph/core';
-import { existingDocsDir } from '../root.mjs';
+import { checkLattice, checkOkf, exportLattice, exportOkf, LOSS_DESCRIPTIONS, noteFormat, OKF_CHANGE_DESCRIPTIONS, type ExportFile, type Finding } from '@typedgraph/core';
+import { existingDocsDir, isDocsFolder, targetFolder } from '../root.mjs';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, register, type Ctx, type ParsedFlags, toJson, SETUP_GROUP, jsonFlag } from '../cli.mjs';
 import { formatFinding } from '../colors.mjs';
 import { usageText } from '../cli/help.mjs';
@@ -19,6 +19,9 @@ const isEmptyDir = (p: string): boolean => {
   }
 };
 
+/** True for a path that exists and is not a folder, so nothing can be written below it. */
+const isFile = (p: string): boolean => existsSync(p) && !statSync(p).isDirectory();
+
 const inside = (child: string, parent: string): boolean => child === parent || child.startsWith(parent.endsWith(sep) ? parent : parent + sep);
 
 function verify(out: string): Finding[] {
@@ -35,12 +38,13 @@ function verify(out: string): Finding[] {
 
 
 /** Write an OKF v0.2 bundle into `out`, copy embedded attachments, then verify it with the OKF check. */
-// @tg: implements:: [[okf#Export]] {since: "2026-10-06", reviewed: "fp:82cd03d89003"}
+// @tg: implements:: [[okf#Export]] {since: "2026-10-06", reviewed: "fp:d209de3cba1d"}
 // @lat: [[okf#Export]]
-// @tg: implements:: [[openspec:okf-compat#OKF change report]] {reviewed: "fp:82cd03d89003"}
+// @tg: implements:: [[openspec:okf-compat#OKF change report]] {reviewed: "fp:d209de3cba1d"}
 function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags<typeof EXPORT_FLAGS>): number {
-  const { notes, others } = readOkfNotes(base);
-  if (!notes.length) {
+  const { notes, others } = readOkfNotes(base, { asciidoc: true });
+  const exported = notes.filter((n) => noteFormat(n.path) !== 'adoc').length;
+  if (!exported) {
     ctx.err(`no markdown notes found under ${base}\n`);
     return EXIT_ERROR;
   }
@@ -59,7 +63,7 @@ function exportOkfBundle(ctx: Ctx, base: string, out: string, flags: ParsedFlags
     ctx.out(`${toJson({ out, format: 'okf', files: files.length, attachments: attachments.length, report, errors }, ctx.jsonFormat)}\n`);
     return errors.length ? EXIT_FINDINGS : EXIT_OK;
   }
-  const lines = [`Exported ${notes.length} notes to ${relative(ctx.cwd, out) || '.'} as an OKF v0.2 bundle (${files.length} files${attachments.length ? `, ${attachments.length} attachments` : ''}).`, ''];
+  const lines = [`Exported ${exported} notes to ${relative(ctx.cwd, out) || '.'} as an OKF v0.2 bundle (${files.length} files${attachments.length ? `, ${attachments.length} attachments` : ''}).`, ''];
   lines.push(report.length ? 'Change report:' : 'Change report: nothing was added or changed.');
   for (const e of report) lines.push(`  ${String(e.count).padStart(4)}  ${OKF_CHANGE_DESCRIPTIONS[e.kind]}${e.examples.length ? ` (e.g. ${e.examples.join(', ')})` : ''}`);
   if (errors.length) {
@@ -78,19 +82,20 @@ const EXPORT_FLAGS = flags({
   format: { kind: 'choice', choices: ['lat', 'okf'], default: 'lat', description: st`a lat.md folder or an OKF bundle (default: ${st.default('lat')})`, errorMessage: (v) => `unknown format "${v}"; expected lat or okf` },
   vault: VAULT_FLAG,
   folder: { kind: 'string', placeholder: 'sub', description: 'export only this subfolder of the vault' },
-  force: { kind: 'bool', description: 'write into a target directory that is not empty' },
-  'default-type': { kind: 'string', placeholder: 'type', description: st`${st.value('okf')}: type for notes that declare none` },
-  title: { kind: 'string', placeholder: 'title', description: st`${st.value('okf')}: title of the bundle` },
+  force: { kind: 'bool', description: st`write into an ${st.placeholder('<outDir>')} that is not empty: files of the same name are overwritten, others stay` },
+  'default-type': { kind: 'string', placeholder: 'type', description: st`${st.value('okf')}: type for notes that declare none (default: ${st.default('Note')})` },
+  title: { kind: 'string', placeholder: 'title', description: st`${st.value('okf')}: heading of the bundle's ${st.loc('index.md')} (default: ${st.default('Knowledge bundle')})` },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:baf9ae8ee56d"}
-// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:baf9ae8ee56d"}
+// @tg: implements:: [[openspec:lat-vault-integration#Export projection]] {reviewed: "fp:2963d844e5a3"}
+// @tg: implements:: [[openspec:lat-vault-integration#Safe export target]] {reviewed: "fp:2963d844e5a3"}
 export const exportCmd = command({
   name: 'export',
   group: SETUP_GROUP,
-  summary: 'Project vault notes into a lat.md folder (lossy) or an OKF bundle, with a report',
-  seeAlso: [{ type: 'command', target: ['import'] }, { type: 'topic', target: ['diagnostics'] }],
-  args: [{ name: 'outDir', kind: 'string', required: true, complete: 'dir', description: 'folder to write the export into' }],
+  summary: 'Export vault notes as a lat.md folder or an Open Knowledge Format (OKF) bundle, and report what changed',
+  description: st`The ${st.value('lat')} format turns typed edges into plain links; the ${st.value('okf')} format keeps them. The output is checked after it is written.`,
+  seeAlso: [{ type: 'command', target: ['import'] }, { type: 'command', target: ['okf', 'check'] }, { type: 'topic', target: ['diagnostics'] }],
+  args: [{ name: 'outDir', kind: 'string', required: true, complete: 'dir', description: st`folder to write into, outside the exported notes, such as ${st.loc('../export')}; ${st.value('lat')} writes into its ${st.loc('lat.md/')} subfolder` }],
   flags: EXPORT_FLAGS,
   noProject: true,
   exitCodes: {
@@ -106,7 +111,7 @@ export const exportCmd = command({
     }
     const format = flags.get('format');
     const out = resolve(ctx.cwd, outArg);
-    const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
+    const vault = targetFolder(ctx, flags.get('vault'));
     const relativeFolder = flags.get('folder');
     const base = relativeFolder ? join(vault, relativeFolder) : vault;
     if (!existsSync(base) || !statSync(base).isDirectory()) {
@@ -117,15 +122,20 @@ export const exportCmd = command({
       ctx.err(`refusing to export into ${out}: it is inside the notes being exported (${base})\n`);
       return EXIT_ERROR;
     }
+    if (isFile(out)) {
+      ctx.err(`${out} is a file, not a folder; give a folder to write the export into\n`);
+      return EXIT_ERROR;
+    }
     if (!isEmptyDir(out) && !flags.get('force')) {
       ctx.err(`refusing to overwrite ${out}: it is not empty (use --force to write into it)\n`);
       return EXIT_ERROR;
     }
     if (format === 'okf') return exportOkfBundle(ctx, base, out, flags);
     const notes = walkProject(base)
-      .filter((p) => p.endsWith('.md'))
+      .filter((p) => p.endsWith('.md') || noteFormat(p) === 'adoc')
       .map((p) => ({ path: p, text: readFileSync(join(base, p), 'utf8') }));
-    if (!notes.length) {
+    const exported = notes.filter((n) => noteFormat(n.path) !== 'adoc').length;
+    if (!exported) {
       ctx.err(`no markdown notes found under ${base}\n`);
       return EXIT_ERROR;
     }
@@ -140,7 +150,7 @@ export const exportCmd = command({
       ctx.out(`${toJson({ out, files: files.length, report, findings }, ctx.jsonFormat)}\n`);
       return findings.length ? EXIT_FINDINGS : EXIT_OK;
     }
-    const lines = [`Exported ${notes.length} notes to ${relative(ctx.cwd, join(out, 'lat.md')) || 'lat.md'} (${files.length} files).`, ''];
+    const lines = [`Exported ${exported} notes to ${relative(ctx.cwd, join(out, 'lat.md')) || 'lat.md'} (${files.length} files).`, ''];
     lines.push(report.length ? 'Loss report (export is a lossy projection; a round trip is not guaranteed):' : 'Loss report: nothing was dropped or changed.');
     for (const e of report) lines.push(`  ${String(e.count).padStart(4)}  ${LOSS_DESCRIPTIONS[e.kind]}${e.examples.length ? ` (e.g. ${e.examples.join(', ')})` : ''}`);
     if (findings.length) {
@@ -153,15 +163,15 @@ export const exportCmd = command({
   },
 });
 
-// @tg: implements:: [[openspec:lat-vault-integration#Import]] {reviewed: "fp:cac698651e04"}
+// @tg: implements:: [[openspec:lat-vault-integration#Import]] {reviewed: "fp:3b1b1bfc8394"}
 export const importCmd = command({
   name: 'import',
   group: SETUP_GROUP,
   summary: st`Adopt an existing ${st.loc('lat.md/')} folder into the current vault or project, by copy or mount`,
-  args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', complete: 'dir', description: st`a ${st.loc('lat.md/')} folder, or a project that has one` }],
+  args: [{ name: 'path', kind: 'string', required: true, placeholder: 'path-to-lat.md-or-project', complete: 'dir', description: st`a ${st.loc('lat.md/')} or ${st.loc('tg.md/')} folder, or a project that has one` }],
   flags: {
-    mount: { kind: 'bool', description: 'symlink the folder instead of copying it' },
-    into: { kind: 'string', placeholder: 'dir', complete: 'dir', description: 'destination folder in the current vault or project' },
+    mount: { kind: 'bool', description: 'symlink the folder instead of copying it; edits here then change the source' },
+    into: { kind: 'string', placeholder: 'dir', complete: 'dir', description: st`destination folder, from the project root, or from the current directory when there is no project (default: ${st.default('lat.md')})` },
   },
   noProject: true,
   seeAlso: [{ type: 'command', target: ['export'] }],
@@ -179,13 +189,18 @@ export const importCmd = command({
     // A project directory stands for its docs folder: `lat.md/`, else `tg.md/`.
     const docs = existingDocsDir(src);
     if (docs) src = join(src, docs);
-    if (!existsSync(src) || !statSync(src).isDirectory()) {
-      ctx.err(`${src} is not a lat.md directory\n`);
+    else if (!isDocsFolder(src)) {
+      ctx.err(`${src} is not a docs folder and holds none; give a folder named lat.md/ or tg.md/ that is not a git repository of its own, or a project that has one\n`);
       return EXIT_ERROR;
     }
-    const dest = join(ctx.root, flags.get('into') ?? 'lat.md');
+    // A project that keeps its docs in `tg.md/` must not get a `lat.md/` beside it, which would win over its own docs.
+    const dest = join(ctx.root, flags.get('into') ?? existingDocsDir(ctx.root) ?? 'lat.md');
     if (inside(dest, src) || inside(src, dest)) {
       ctx.err('source and destination overlap\n');
+      return EXIT_ERROR;
+    }
+    if (isFile(dest)) {
+      ctx.err(`${dest} is a file, not a folder; give another folder with --into\n`);
       return EXIT_ERROR;
     }
     if (existsSync(dest) && !isEmptyDir(dest)) {
@@ -193,9 +208,14 @@ export const importCmd = command({
       return EXIT_ERROR;
     }
     mkdirSync(dirname(dest), { recursive: true });
+    // The link or copy takes the place of an empty folder, onto which newer Node versions refuse to copy; rmdir refuses one that is not.
+    if (existsSync(dest)) rmdirSync(dest);
     if (flags.get('mount')) symlinkSync(src, dest, 'dir');
     else cpSync(src, dest, { recursive: true, errorOnExist: true, force: false });
-    ctx.out(`${flags.get('mount') ? 'Mounted' : 'Copied'} ${src} -> ${dest}. The source is unchanged. Run tg check to validate it here.\n`);
+    const docsDir = existingDocsDir(ctx.root);
+    const checked = docsDir !== null && inside(dest, join(ctx.root, docsDir));
+    const next = checked ? 'Run tg check to validate it here.' : 'It is outside the docs folder, so tg check reads it only when a notes entry in .tg/config.json names it.';
+    ctx.out(`${flags.get('mount') ? 'Mounted' : 'Copied'} ${src} -> ${dest}. The source is unchanged. ${next}\n`);
     return EXIT_OK;
   },
 });

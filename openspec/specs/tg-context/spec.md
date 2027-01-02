@@ -7,7 +7,7 @@ Gives agents and people the intent that binds a piece of code (requirements, dec
 ## Requirements
 
 ### Requirement: Context command
-The system SHALL provide `tg context <target ...> [--since <ref>] [--budget <tokens>] [--format md|json]`, where a target is a file, `path#symbol`, a lat.md section or a spec requirement, and `--since` takes the changed symbols of a diff. It SHALL NOT modify any file and SHALL exit 0 on success and 2 on an unknown target.
+The system SHALL provide `tg context <target ...> [--since <ref>] [--budget <tokens>] [--format md|json]`, where a target is a file, `path#symbol`, a lat.md section (by id, short id or `lat.md/file.md#Heading`) or a spec requirement, and `--since` takes the changed symbols of a diff. It SHALL NOT modify any file and SHALL exit 0 on success and 2 on an unknown target.
 
 #### Scenario: Context of a symbol
 - **WHEN** `tg context src/auth/token.ts#refresh` runs and `refresh` implements `openspec:auth#Token expiry`
@@ -20,6 +20,17 @@ The system SHALL provide `tg context <target ...> [--since <ref>] [--budget <tok
 #### Scenario: Nothing binds the target
 - **WHEN** `tg context src/util/strings.ts` runs and the file has no annotations and nothing constrains it
 - **THEN** it prints that no intent binds the target and exits 0
+
+### Requirement: Target paths
+A target path SHALL mean the same file or folder however it is written: with `./` or `..`, absolute inside the project, or relative to the current folder when that lies inside the project. A plain path that exists both below the project root and below the current folder SHALL mean the one below the root; a path starting with `./` or `../` SHALL be read from the current folder first. A path that names nothing in the project SHALL exit 2, never report that nothing binds it.
+
+#### Scenario: Same file, other spelling
+- **WHEN** `src/auth/token.ts` implements a requirement and `tg context` runs with `./src/auth/token.ts`, `src/../src/auth/token.ts` or the absolute path
+- **THEN** it reports the same intent as for `src/auth/token.ts`
+
+#### Scenario: Path from a subfolder
+- **WHEN** `tg context token.ts` runs in `src/auth` and the project root has no `token.ts`
+- **THEN** it reports the intent of `src/auth/token.ts`
 
 ### Requirement: Intent walk
 From each target the system SHALL follow `implements` and `verifies` out, `constrains` in to the target or what it implements, `motivated_by` and `supersedes` out from decisions reached, `contradicts` both ways, and scenarios to their verifying tests, at most two hops from the code. When the ontology declares `owns`, `decided_by` or `knows_about`, it SHALL follow them to people and teams.
@@ -105,7 +116,7 @@ The project SHALL keep a labelled set of targets with the items each context mus
 - **THEN** the list includes `tg_context`, marked read-only, with an output schema
 
 ### Requirement: Edit hook
-`tg hook claude PreToolUse` SHALL, for `Edit`, `Write` and `MultiEdit` whose `tool_input.file_path` is in the project, return that file's context with a budget of 600 as `additionalContext`, at most once per file and `session_id` unless its sources changed. It SHALL return no permission decision, make no network call, stay silent when nothing binds the file, and exit 0.
+`tg hook claude PreToolUse` SHALL, for `Edit`, `Write` and `MultiEdit` whose `tool_input.file_path` is in the project, return that file's context with a budget of 600 as `additionalContext`, at most once per file and `session_id` unless its sources changed. It SHALL return no permission decision, make no network call, stay silent when nothing binds the file, and exit 0. What it remembers in `.tg/cache/` SHALL stay out of git without an entry in the project's ignore files.
 
 #### Scenario: First edit of a bound file
 - **WHEN** an agent's first `Edit` of `src/auth/token.ts` in a session triggers the hook and a constraint binds that file
@@ -126,6 +137,10 @@ The project SHALL keep a labelled set of targets with the items each context mus
 #### Scenario: File outside the project
 - **WHEN** the edit's `file_path` is outside the project root
 - **THEN** the hook returns nothing and exits 0
+
+#### Scenario: Cache not committed
+- **WHEN** the hook returned context in a git repository that ignores nothing of `.tg/`
+- **THEN** `git status` shows no file of `.tg/cache/`
 
 #### Scenario: Hook installed
 - **WHEN** `tg init` installs Claude Code hooks

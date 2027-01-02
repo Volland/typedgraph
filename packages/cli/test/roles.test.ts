@@ -295,6 +295,16 @@ describe('tg role resolve', () => {
     expect([r.code, r.out]).toEqual([1, '']);
     expect(r.err).toContain('may have been renamed or removed');
   });
+
+  // @lat: [[tests/tg-roles#Command#Marker of an undeclared role]]
+  // @tg: verifies:: [[openspec:tg-roles#Marker resolution#Undeclared role]] {level: integration}
+  it('names a role that is not declared when the marker stands for nothing', async () => {
+    const root = project({ reviewer: REVIEWER });
+    const r = await tg(root, 'role', 'resolve', markerOf('reviewer', HIDDEN).replace('reviewer', 'reviwer'));
+    expect([r.code, r.out]).toEqual([1, '']);
+    expect(r.err).toContain('no role "reviwer"; did you mean "reviewer"?');
+    expect(r.err).not.toContain('renamed');
+  });
 });
 
 describe('roles in tg ontology check', () => {

@@ -115,6 +115,10 @@ The index is disposable.
 
 Reindexing twice reuses unchanged vectors, and after deleting `.tg/` the next search works and recreates the cache.
 
+### Cache damaged
+
+A vector file shorter or longer than the cache's index implies is not reused: `tg reindex` embeds everything again and writes the file whole.
+
 ### Edit one paragraph
 
 After one paragraph of a long section changes, the next search embeds the one chunk that holds it and reuses the others.

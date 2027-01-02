@@ -13,7 +13,7 @@ The list of keys and one built-in scheme per predefined theme (`themes()` in `co
 
 ## Usage
 
-From the repository root, after `npm install`, `npm run cli-color-schemes` writes `.color-preview/tg-color-schemes.html`. It bundles the CLI from source, so it needs no `npm run build:cli` first. The step it runs, with a path of your choice:
+From the repository root, after `npm install`, `npm run build:cli:color-schemes` writes `.color-preview/tg-color-schemes.html`. It bundles the CLI from source, so it needs no `npm run build:cli` first. The step it runs, with a path of your choice:
 
 ```bash
 node scripts/color-schemes/generate.mjs . /tmp/tg-color-schemes.html

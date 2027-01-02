@@ -91,7 +91,7 @@ it('runs tg schema and its sub-commands as tg ontology', async () => {
   expect(readFileSync(join(v, 'a.ttl'), 'utf8')).toBe(readFileSync(join(v, 'b.ttl'), 'utf8'));
   const usage = await tg(v, 'schema', 'export');
   expect(usage.code).toBe(2);
-  expect(usage.err).toMatch(/^usage: tg ontology export <out\.ttl>/);
+  expect(usage.err).toMatch(/^missing argument <out\.ttl>: .*\nusage: tg ontology export <out\.ttl>/);
   const help = await tg(v, 'help', 'schema', '--no-color');
   expect(help.out).toMatch(/\nSubcommands:\n {3}ontology +.*\n(?: .*\n)* {3}ontology check +.*\n(?: .*\n)*\nImport and export:\n {3}ontology export +.*\n(?: .*\n)* {3}ontology import +/);
   const aliases = await tg(v, 'help', 'aliases', '--no-color');
@@ -166,4 +166,69 @@ it('imports an OWL ontology into schema notes with a loss report', async () => {
   const j = await tg(target, 'ontology', 'import', 'pizza.ttl', '--format', 'owl', '--json');
   expect(JSON.parse(j.out).losses).toEqual([{ code: 'owl-unsupported', subject: 'Pizza', message: 'owl:disjointWith has no TGS counterpart and is not imported' }]);
   expect((await tg(target, 'ontology', 'import', 'pizza.ttl', '--format', 'rdfxml')).code).toBe(2);
+});
+
+// @tg: verifies:: [[tests/shacl-interop#Import format must match the file]] {level: unit}
+// @lat: [[tests/shacl-interop#Import format must match the file]]
+// @tg: verifies:: [[openspec:shacl-interop#Import format must match the file#OWL file without the format option]]
+// @tg: verifies:: [[openspec:shacl-interop#Import format must match the file#SHACL file read as OWL]]
+it('refuses an import in a format that the file does not use', async () => {
+  const v = folder({ 'Types/Person.md': '---\nschema:\n  is: Agent\n---\n', 'Types/Agent.md': '---\nschema: {}\n---\n' });
+  await tg(v, 'ontology', 'export', 'shapes.ttl');
+  await tg(v, 'ontology', 'export', 'ontology.ttl', '--format', 'owl');
+  const target = folder({ 'data.ttl': '<urn:x:a> <urn:x:b> <urn:x:c> .\n' });
+  for (const f of ['shapes.ttl', 'ontology.ttl']) writeFileSync(join(target, f), readFileSync(join(v, f)));
+  const refused = async (...args: string[]) => {
+    const r = await tg(target, 'ontology', 'import', ...args);
+    expect([r.code, r.out]).toEqual([2, '']);
+    return r.err;
+  };
+  expect(await refused('ontology.ttl')).toBe('ontology.ttl has no SHACL shapes but an OWL ontology; import it with --format owl\n');
+  expect(await refused('shapes.ttl', '--format', 'owl')).toBe('shapes.ttl has no OWL ontology but SHACL shapes; import it with --format shacl\n');
+  expect(await refused('data.ttl')).toBe('data.ttl has no SHACL shapes; nothing was imported\n');
+  expect(existsSync(join(target, 'Types'))).toBe(false);
+  writeFileSync(join(target, 'both.ttl'), `${readFileSync(join(v, 'shapes.ttl'), 'utf8')}\n${readFileSync(join(v, 'ontology.ttl'), 'utf8')}`);
+  for (const format of ['shacl', 'owl']) expect((await tg(target, 'ontology', 'import', 'both.ttl', '--format', format)).code).toBe(0);
+});
+
+// @tg: verifies:: [[tests/shacl-interop#Imports stay in the schema folder]] {level: unit}
+// @lat: [[tests/shacl-interop#Imports stay in the schema folder]]
+// @tg: verifies:: [[openspec:shacl-interop#Imports never clobber silently#Path outside the schema folder]]
+// @tg: verifies:: [[openspec:shacl-interop#Imports never clobber silently#Note name with extension]]
+it('writes imported types only to notes in the schema folder', async () => {
+  const shape = (name: string) => `@prefix sh: <http://www.w3.org/ns/shacl#> .\n<urn:x:S> a sh:NodeShape ; sh:targetClass <urn:tgs:Org> ; sh:name "${name}" .\n`;
+  const root = folder({ 'vault/org.ttl': shape('Org'), 'vault/odd.ttl': shape('../../Org') });
+  const vault = join(root, 'vault');
+  for (const into of ['../../Org', 'sub/Org', join(root, 'Org'), '..\\Org', '', '.md']) {
+    const r = await tg(vault, 'ontology', 'import', 'org.ttl', '--layout', 'single', `--into=${into}`);
+    expect([into, r.code, r.out]).toEqual([into, 2, '']);
+    expect(r.err).toContain('--into must be the name of a note in Types/');
+  }
+  const odd = await tg(vault, 'ontology', 'import', 'odd.ttl');
+  expect([odd.code, odd.out]).toEqual([2, '']);
+  expect(odd.err).toContain('is not a note in Types/; import with --layout single');
+  expect([existsSync(join(vault, 'Types')), existsSync(join(root, 'Org.md'))]).toEqual([false, false]);
+  expect((await tg(vault, 'ontology', 'import', 'odd.ttl', '--layout', 'single', '--into', 'Odd')).code).toBe(0);
+  const named = await tg(vault, 'ontology', 'import', 'org.ttl', '--layout', 'single', '--into', 'Org.md');
+  expect(named.out).toContain('created Types/Org.md (Org)');
+});
+
+// @tg: verifies:: [[tests/shacl-interop#IRI options are absolute IRIs]] {level: unit}
+// @lat: [[tests/shacl-interop#IRI options are absolute IRIs]]
+// @tg: verifies:: [[openspec:shacl-interop#IRI options are absolute IRIs#Invalid base IRI]]
+it('refuses IRI options that are not absolute IRIs', async () => {
+  const v = folder({ 'Types/Person.md': '---\nschema: {}\n---\n' });
+  const cases = [
+    ...['not an iri', 'urn:a>b', 'people#', ''].flatMap((iri) => [['base', iri, 'shacl'], ['base', iri, 'owl']]),
+    ['ontology-iri', 'my ontology', 'owl'],
+    ['ontology-version-iri', '1.0', 'owl'],
+  ] as const;
+  for (const [option, iri, format] of cases) {
+    const r = await tg(v, 'ontology', 'export', 'o.ttl', '--format', format, `--${option}=${iri}`);
+    expect(r).toEqual({ code: 2, out: '', err: `--${option} must be an absolute IRI such as https://example.org/schema#, not "${iri}"\n` });
+  }
+  expect(existsSync(join(v, 'o.ttl'))).toBe(false);
+  expect((await tg(v, 'ontology', 'export', 'o.ttl', '--ontology-iri', 'my ontology', '--base', 'https://example.org/é#')).code).toBe(0);
+  expect((await tg(v, 'ontology', 'import', 'o.ttl', '--base', 'not an iri')).code).toBe(2);
+  expect((await tg(v, 'ontology', 'import', 'o.ttl', '--base', 'https://example.org/é#')).code).toBe(0);
 });

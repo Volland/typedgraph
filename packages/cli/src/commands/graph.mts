@@ -1,9 +1,11 @@
-import { BuiltinEngine, buildLatGraph, CypherError, isSpecTarget, joinSchemaGraph, resultToJson, schemaGraph, type CodeMode, type Graph, type GraphSession, type GraphView, type QueryResult, type SchemaSet, type Value } from '@typedgraph/core';
+import { relative, resolve, sep } from 'node:path';
+import { BuiltinEngine, buildLatGraph, CypherError, joinSchemaGraph, NodeRef, PathRef, RelRef, resultToJson, schemaGraph, type CodeMode, type Graph, type GraphSession, type GraphView, type QueryResult, type SchemaSet, type Value } from '@typedgraph/core';
 import { anchorSessions, mayRead, NOT_ENABLED, readManifest, sessionsSettings } from '../sessions-cache.mjs';
 import { parseYaml } from '@typedgraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register, toJson, jsonFlag, type Ctx } from '../cli.mjs';
 import type { RoleLens } from '../roles.mjs';
 import { usageText } from '../cli/help.mjs';
+import { resolveAnnotationTarget } from '../intent.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
@@ -18,31 +20,39 @@ function codeMode(flag: string | true | undefined, env: string | undefined): Cod
   return 'annotated';
 }
 
+/** A value in the table: a node by its id, an edge as `tg edges` prints one, a path by both; the whole objects are in `--json`. */
 function cell(v: Value): string {
   if (v === null || v === undefined) return 'null';
-  if (typeof v === 'object' && 'props' in (v as object)) {
-    const n = v as { id?: string; props?: Record<string, unknown> };
-    return String(n.props?.section ?? n.props?.requirement ?? n.props?.scenario ?? n.props?.element ?? n.props?.title ?? n.id ?? '?');
+  if (v instanceof NodeRef) return v.id;
+  if (v instanceof RelRef) return `${v.edge.sign < 0 ? '-' : ''}${v.edge.type}${Object.keys(v.edge.props).length ? ` ${JSON.stringify(v.edge.props)}` : ''}`;
+  if (v instanceof PathRef) {
+    return v.nodes.map((n, i) => {
+      const r = v.rels[i];
+      return r ? `${cell(n)} ${r.edge.source === n.id ? `-[${cell(r)}]->` : `<-[${cell(r)}]-`} ` : cell(n);
+    }).join('');
   }
-  return typeof v === 'string' ? v : JSON.stringify(v);
+  // Nodes and edges inside a list or map print the same way.
+  return typeof v === 'string' ? v : JSON.stringify(v, (_key, x: Value) => (x instanceof NodeRef || x instanceof RelRef || x instanceof PathRef ? cell(x) : x));
 }
 
 export const cypher = command({
   name: 'cypher',
   group: QUERY_GROUP,
-  summary: 'Run a read-only openCypher query over the section graph',
-  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query (words are joined)' }],
+  summary: 'Run a read-only openCypher query over the graph of docs, requirements and code',
+  description: st`The nodes are ${st.type('Section')}, ${st.type('Element')}, ${st.type('Requirement')}, ${st.type('Scenario')}, ${st.type('CodeFile')} and ${st.type('CodeSymbol')}, and the notes and types of your ontology; the edges are ${st.edge('contains')}, ${st.edge('references')} and every typed edge. ${st.cmd('tg cypher "MATCH (n) RETURN labels(n), count(*)"')} counts what is there. An unknown label gives no rows and an unknown property gives null, without an error.`,
+  seeAlso: [{ type: 'command', target: ['ontology'] }, { type: 'command', target: ['edges'] }, { type: 'command', target: ['dashboard'] }],
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query, in quotes' }],
   flags: {
     json: jsonFlag('minify'),
-    code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: st`code nodes to add to the graph (default: ${st.value('TG_CODE')}, else ${st.default('annotated')})` },
+    code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: st`code nodes to add to the graph: none, the files and symbols with an ${st.code('@lat')} or ${st.code('@tg')} comment and the code such comments point at, or all (default: ${st.value('TG_CODE')}, else ${st.default('annotated')})` },
     ontology: { kind: 'bool', description: st`join the ontology as a graph (${st.value('tgs:SchemaType')}, ${st.value('tgs:SchemaEdgeType')}, ...) with a ${st.value('tgs:instance_of')} edge from each typed node to its type` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     ignore: IGNORE_MISSING_ONTOLOGY_FLAG,
     sessions: { kind: 'bool', description: st`add the cached agent sessions as ${st.value('Session')} and ${st.value('Episode')} nodes (needs ${st.cmd('tg sessions enable')})` },
   },
   exitCodes: {
-    [EXIT_OK]: 'query ran',
-    [EXIT_ERROR]: 'usage error, query syntax error or a query the engine cannot run',
+    [EXIT_OK]: 'query ran, with or without rows',
+    [EXIT_ERROR]: 'usage error, no project or schema notes, sessions not enabled, or a query that has a syntax error, is not supported or runs longer than 10 seconds',
   },
   supportsRole: true,
   run(ctx, args, flags) {
@@ -159,11 +169,13 @@ export function runQuery(ctx: Ctx, view: GraphView, query: string, schemas: Sche
 export const edges = command({
   name: 'edges',
   group: QUERY_GROUP,
-  summary: 'List @lat and @tg annotation edges (code to section or requirement) with type, sign and properties',
+  summary: st`List the edges and links written in code as ${st.code('@lat')} and ${st.code('@tg')} comments`,
+  description: st`Each line gives the code, the edge type, the section or requirement it points at, and the properties. Edges written in the docs are not listed; query those with ${st.cmd('tg cypher')}.`,
+  seeAlso: [{ type: 'command', target: ['cypher'] }, { type: 'command', target: ['refs'] }, { type: 'command', target: ['ontology'] }],
   flags: {
     json: jsonFlag('minify'),
-    type: { kind: 'string', placeholder: 'type', description: 'only edges of this type' },
-    to: { kind: 'string', placeholder: 'section', complete: 'section', description: 'only edges whose target contains this text' },
+    type: { kind: 'string', placeholder: 'type', description: st`only edges of this type, such as ${st.edge('implements')}, without the minus sign of a negative edge; plain links have the type ${st.edge('references')}` },
+    to: { kind: 'string', placeholder: 'section', complete: 'section', description: 'only edges whose target, as printed, contains this text, in any case' },
     file: { kind: 'string', placeholder: 'path', complete: 'file', description: 'only edges written in files under this path' },
   },
   exitCodes: {
@@ -182,28 +194,23 @@ export const edges = command({
       }
       throw e;
     }
-    const index = project.index();
-    const specs = project.specIndex();
-    const resolveTarget = (t: string): string => {
-      if (!isSpecTarget(t)) return index.resolveRef(t).resolved;
-      const r = specs?.resolve(t);
-      return r?.kind === 'requirement' ? r.requirement.id : r?.kind === 'scenario' ? r.scenario.id : t;
-    };
     const type = flags.get('type');
     const to = flags.get('to');
     const file = flags.get('file');
+    // A file or folder from the project root, also given as `./path` or absolute; `file#symbol` narrows to a declaration.
+    const under = typeof file === 'string' ? relative(ctx.root, resolve(ctx.root, file)).split(sep).join('/') : '';
     const rows = project.annotations().annotations.flatMap((a) =>
       a.edges.map((e) => ({
         type: e.type,
         sign: e.sign,
         source: `${a.file}${a.source.kind === 'symbol' ? `#${a.source.symbolPath}` : ''}`,
         line: a.line,
-        target: resolveTarget(e.target),
+        target: resolveAnnotationTarget(project, e.target),
         props: e.props,
         kind: a.kind,
       })),
     );
-    const out = rows.filter((r) => (typeof type !== 'string' || r.type === type) && (typeof to !== 'string' || r.target.toLowerCase().includes(to.toLowerCase())) && (typeof file !== 'string' || r.source.startsWith(file)));
+    const out = rows.filter((r) => (typeof type !== 'string' || r.type === type) && (typeof to !== 'string' || r.target.toLowerCase().includes(to.toLowerCase())) && (!under || r.source === under || r.source.startsWith(`${under}/`) || r.source.startsWith(`${under}#`)));
     if (ctx.json) {
       ctx.out(`${toJson(out, ctx.jsonFormat)}\n`);
       return out.length ? EXIT_OK : EXIT_FINDINGS;

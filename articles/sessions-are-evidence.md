@@ -1,3 +1,12 @@
+---
+page: blog-session-harvest
+pageTitle: "Sessions Are Evidence"
+description: "tg sessions reads the transcripts Claude Code and Codex already write into a local, redacted cache, and tg harvest turns the decisions made in them into quoted, checked proposals that your team reviews in a pull request."
+date: "12 December 2026"
+summary: "tg sessions reads the Claude Code and Codex transcripts on your machine into a local, redacted cache. tg harvest finds the decisions made in them, and each becomes a quoted, checked proposal your team reviews in a pull request. New in 0.39."
+tags: [Agents, Teams, Guide]
+related: {page: blog-change-loop.html, title: "The change loop: context, impact, drift and review"}
+---
 # Your agent's sessions are evidence, not memory
 
 *Most decisions in agent-assisted work are made in a chat and lost when it ends. `tg sessions` reads the transcripts Claude Code and Codex already write, and `tg harvest` turns the decisions in them into proposals your team reviews. What it finds, how a quote becomes checked evidence, and what never leaves your machine. Every output below comes from tg 0.39.0, run on the synthetic transcripts in `eval/harvest/`.*

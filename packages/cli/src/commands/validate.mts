@@ -1,15 +1,16 @@
 import { existsSync, statSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { validateVault, type VaultFinding, type NoteInput } from '@typedgraph/core';
 import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, formatFlag, register, type Ctx, type ParsedFlags, outputFormat, toJson, VALIDATION_GROUP, jsonFlag } from '../cli.mjs';
 import { formatLocation, type Formatter, type StyleOptions, formatMessage } from '../colors.mjs';
-import { usageText } from '../cli/help.mjs';
 import { sarifLog } from '../sarif.mjs';
-import { FRONTMATTER_EDGES_FLAG, resolveFrontmatterEdges, resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
+import { CONFIG_FILE, configFindingMessage, FRONTMATTER_EDGES_FLAG, readConfig, resolveFrontmatterEdges, resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 import { VALIDATE_DIAGNOSTICS } from '../diagnostics.mjs';
+import { targetFolder } from '../root.mjs';
 import { st } from '../cli/styling.mjs';
-import { codeFilter, IGNORE_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
+import { codeFilter, hiddenOntologyWarning, IGNORE_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
+import { MISSING_ONTOLOGY } from '../schema-folder.mjs';
 
 
 const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
@@ -39,16 +40,17 @@ function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
   return sarifLog(findings.map((f) => ({ code: f.code, severity: f.severity, message: f.message, uri: f.path === null ? null : uri(f.path), line: f.line })), VALIDATE_DIAGNOSTICS);
 }
 
-// @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09", reviewed: "fp:09879a780d82"}
+// @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09", reviewed: "fp:8a8c9cb9bd4e"}
 // @lat: [[cli#Vault validation]]
-// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:09879a780d82"}
-// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:09879a780d82"}
-// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:09879a780d82"}
-// @tg: implements:: [[openspec:tg-validate#Missing ontology]] {reviewed: "fp:09879a780d82"}
+// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:166d5322b2c8"}
+// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:166d5322b2c8"}
+// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:166d5322b2c8"}
+// @tg: implements:: [[openspec:tg-validate#Missing ontology]] {reviewed: "fp:166d5322b2c8"}
 async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>): Promise<number> {
   const started = Date.now();
   const [format, jsonFormat] = outputFormat(ctx, flags.get('format'), 'text');
-  const vault = resolve(ctx.cwd, flags.get('vault') ?? '.');
+  const filter = codeFilter(flags.get('only'), flags.get('ignore'), VALIDATE_DIAGNOSTICS);
+  const vault = targetFolder(ctx, flags.get('vault'));
   if (!existsSync(vault) || !statSync(vault).isDirectory()) {
     ctx.err(`${vault} is not a directory\n`);
     return EXIT_ERROR;
@@ -59,13 +61,19 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
     return EXIT_ERROR;
   }
   const notes = await readVault(vault);
-  const filter = codeFilter(flags.get('only'), flags.get('ignore'));
-  const findings = validateVault(notes, {
+  // A broken config falls back to the defaults, so other folders and edges may have been checked than it asks for.
+  const { error: configError } = readConfig(vault);
+  const broken: VaultFinding[] = configError ? [{ code: 'invalid-config', severity: 'error', path: CONFIG_FILE, line: null, message: configFindingMessage(configError) }] : [];
+  const all = [...broken, ...validateVault(notes, {
     schemaFolder: schema.folder,
     schemaOnly: flags.get('schema-only'),
     frontmatterEdges: resolveFrontmatterEdges(vault, flags.get('frontmatter-edges')),
     parseYaml,
-  }).filter((f) => filter.keeps(f.code));
+  })];
+  const findings = all.filter((f) => filter.keeps(f.code));
+  const missing = all.find((f) => f.code === MISSING_ONTOLOGY);
+  const hidden = missing ? hiddenOntologyWarning(filter, missing.message, ctx.fmt) : null;
+  if (hidden) ctx.err(hidden);
   const errors = findings.filter((f) => f.severity === 'error').length;
   const warnings = findings.length - errors;
   const failed = errors > 0 || (flags.get('strict') && warnings > 0);
@@ -92,20 +100,17 @@ const VALIDATE_FLAGS = flags({
 export const validate = command({
   name: 'validate',
   group: VALIDATION_GROUP,
-  summary: 'Validate a vault against its schema notes: edge syntax, schema, style and embed findings',
-  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
+  summary: 'Check the notes of a vault, or of any folder, against its schema notes',
+  description: st`Reads every Markdown and AsciiDoc note, except in folders whose name starts with a dot, and checks its types, properties and edges against the schema notes, and the syntax of edges and embeds. It changes nothing and needs no docs folder. Broken links are found by ${st.cmd('tg check')}, undeclared edge types and edges in code by ${st.cmd('tg ontology check')}.`,
+  seeAlso: [{ type: 'command', target: ['check'] }, { type: 'command', target: ['ontology', 'check'] }, { type: 'topic', target: ['diagnostics'] }],
   flags: VALIDATE_FLAGS,
   noProject: true,
   exitCodes: {
-    [EXIT_OK]: st`no errors (and, with ${st.flag('--strict')}, no warnings)`,
-    [EXIT_FINDINGS]: st`errors found, or warnings with ${st.flag('--strict')}`,
+    [EXIT_OK]: st`no errors (and, with ${st.flag('--strict')}, no warnings); most findings in notes, such as a missing required property, are warnings`,
+    [EXIT_FINDINGS]: st`errors found, such as a broken schema note or no schema notes, or warnings with ${st.flag('--strict')}`,
     [EXIT_ERROR]: 'usage error, the vault is not a directory or the schema folder is bad',
   },
-  run(ctx, args, flags) {
-    if (args.length) {
-      ctx.err(`usage: ${usageText(validate)}\n`);
-      return EXIT_ERROR;
-    }
+  run(ctx, _args, flags) {
     return runValidate(ctx, flags);
   },
 });

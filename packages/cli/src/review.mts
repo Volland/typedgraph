@@ -205,7 +205,7 @@ export async function computeReview(project: Project, opts: ReviewOptions): Prom
       else touched.set(i.id, { id: i.id, title: i.title, kind: kindOf(locOf(graph, i.id).labels), via: 'code', file: i.file, line: i.line, tests: [...new Set(tests)].sort() });
     }
   for (const c of impact.changedIntent)
-    if (!touched.has(c.id)) touched.set(c.id, { id: c.id, title: c.title, kind: kindOf(locOf(graph, c.id).labels), via: 'doc', file: c.file, line: c.line, tests: [...new Set(c.verifiedBy.map((x) => x.file))].sort() });
+    if (!c.removed && !touched.has(c.id)) touched.set(c.id, { id: c.id, title: c.title, kind: kindOf(locOf(graph, c.id).labels), via: 'doc', file: c.file, line: c.line, tests: [...new Set(c.verifiedBy.map((x) => x.file))].sort() });
 
   const constraints = new Map<string, Review['constraints'][number]>();
   for (const u of impact.units)

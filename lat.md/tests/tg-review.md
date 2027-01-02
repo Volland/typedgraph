@@ -16,6 +16,10 @@ A branch that changed one annotated function prints the report and exits 0; with
 
 A scenario the diff adds without a test is listed as an unverified trace gap; gaps of untouched capabilities appear only in the project-wide count.
 
+### Shallow clone
+
+In a depth-1 clone with an annotated function edited, the text output counts the skipped edges and gives the `fetch-depth: 0` hint.
+
 ## Doc edges in the diff
 
 A `supersedes` edge written by hand is listed as added with its section and line; a deleted edge is listed as removed, and an edge that only moved is neither.

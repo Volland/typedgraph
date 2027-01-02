@@ -53,9 +53,15 @@ The system SHALL read block-level XML elements in Markdown: an opening tag at th
 ### Requirement: Addressing by id
 An element with an `id` attribute SHALL be addressable as `<file>#^<id>` in lat.md files, with the file as a full path or a unique short name, and as `<scheme><group>#^<id>` or `adr:<record>#^<id>` in spec files. `tg check` SHALL resolve such links in docs and in `@lat:` and `@tg:` comments, report a missing id with the nearest one, and report an id used twice in one file.
 
+Given the id of an element in a lat.md file, `tg locate` and `tg section` SHALL find the innermost section holding it and name the element, `tg refs` SHALL list what links to the element, and `tg expand` SHALL give its full id and its lines. Links to an element SHALL also count as references of that section. An element a role hides SHALL be answered as a hidden section is, and links to it SHALL NOT count. An id no element has SHALL match nothing.
+
 #### Scenario: Link to an element
 - **WHEN** a doc links `[[decisions#^redis]]` and `lat.md/decisions.md` has `<option id="redis">`
 - **THEN** `tg check` passes
+
+#### Scenario: Look up an element
+- **WHEN** `lat.md/decisions.md` has `<option id="redis">` in its section "Tokens", another section links to `[[decisions#^redis]]` and `tg section decisions#^redis` runs
+- **THEN** it prints the section "Tokens", names the element, and lists the other section among its references
 
 #### Scenario: Missing element id
 - **WHEN** a doc links `[[decisions#^redsi]]`

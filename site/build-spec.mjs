@@ -1,4 +1,4 @@
-// Publish the Typed Graph Schema specification from spec/tgs/ into the site:
+// Publish the Typed Graph Schema specification from spec/tgs/ into site/public/:
 // spec/tgs/v<version>/ (rendered page plus source files), spec/tgs/ (redirect
 // to the latest version) and ns/tgs/ (the namespace page for tgs: terms).
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ const VERSION = '0.8';
 // A draft is rendered at v<VERSION>/ with a notice; spec/tgs/ keeps pointing at the latest published version.
 const DRAFT = true;
 const src = 'spec/tgs';
-const out = `site/spec/tgs/v${VERSION}`;
+const out = `site/public/spec/tgs/v${VERSION}`;
 // Earlier versions are immutable copies kept in spec/tgs/archive/v<version>/.
 const archived = existsSync(`${src}/archive`) ? readdirSync(`${src}/archive`).sort() : [];
 /** The version `spec/tgs/` redirects to: the current one, or while it is a draft the newest archived one. */
@@ -61,8 +61,8 @@ ${body}
 `;
 }
 
-rmSync('site/spec', { recursive: true, force: true });
-rmSync('site/ns', { recursive: true, force: true });
+rmSync('site/public/spec', { recursive: true, force: true });
+rmSync('site/public/ns', { recursive: true, force: true });
 const renderer = new marked.Renderer();
 renderer.heading = ({ tokens, depth }) => {
   const html = marked.parser([{ type: 'paragraph', tokens, raw: '', text: '' }]).replace(/^<p>|<\/p>\n?$/g, '');
@@ -97,10 +97,10 @@ function publish(from, to, version, treeUrl, draft = false) {
 }
 
 publish(src, out, VERSION, 'https://github.com/Volland/typedgraph/tree/main/spec/tgs/examples', DRAFT);
-for (const v of archived) publish(`${src}/archive/${v}`, `site/spec/tgs/${v}`, v.replace(/^v/, ''), `https://github.com/Volland/typedgraph/tree/main/spec/tgs/archive/${v}/examples`);
+for (const v of archived) publish(`${src}/archive/${v}`, `site/public/spec/tgs/${v}`, v.replace(/^v/, ''), `https://github.com/Volland/typedgraph/tree/main/spec/tgs/archive/${v}/examples`);
 
 writeFileSync(
-  'site/spec/tgs/index.html',
+  'site/public/spec/tgs/index.html',
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Typed Graph Schema</title><meta http-equiv="refresh" content="0; url=v${LATEST}/"><link rel="canonical" href="v${LATEST}/"></head><body><a href="v${LATEST}/">Typed Graph Schema ${LATEST}</a></body></html>\n`,
 );
 
@@ -108,9 +108,9 @@ const ns = JSON.parse(readFileSync(`${src}/namespace.json`, 'utf8'));
 const rows = ns.terms
   .map((t) => `        <tr id="${t.term}"><td><code>tgs:${t.term}</code></td><td>${escape(t.on)}</td><td>${escape(t.range)}</td><td>${escape(t.comment)}</td></tr>`)
   .join('\n');
-mkdirSync('site/ns/tgs', { recursive: true });
+mkdirSync('site/public/ns/tgs', { recursive: true });
 writeFileSync(
-  'site/ns/tgs/index.html',
+  'site/public/ns/tgs/index.html',
   page({
     title: 'TGS namespace',
     description: `Terms of the Typed Graph Schema namespace ${ns.namespace}, used as annotations in SHACL exports.`,
@@ -127,4 +127,4 @@ ${rows}
     <p>Formerly ${(ns.formerly ?? []).map((f) => `<code>${escape(f)}</code>`).join(', ')}, used by TGS 0.1 to 0.5. Importers read terms in a former namespace as the same terms.</p>`,
   }),
 );
-console.log(`Published TGS ${VERSION}${DRAFT ? ' (draft)' : ''} to ${out}/ and site/ns/tgs/; spec/tgs/ points to ${LATEST}`);
+console.log(`Published TGS ${VERSION}${DRAFT ? ' (draft)' : ''} to ${out}/ and site/public/ns/tgs/; spec/tgs/ points to ${LATEST}`);

@@ -11,7 +11,7 @@ const validate = new Ajv({ strict: false }).compile(schema);
 
 describe('JSON Schema of .tg/config.json', () => {
   // @lat: [[tests/cli-core#Config file schema#Generated from TgConfigFile]]
-  it('is the one generated from TgConfigFile (run npm run config-schema)', () => {
+  it('is the one generated from TgConfigFile (run npm run build:config-schema)', () => {
     expect(readFileSync(CONFIG_SCHEMA_FILE, 'utf8')).toBe(configSchemaText());
   }, 60_000);
 

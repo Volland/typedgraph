@@ -145,6 +145,22 @@ it('recreates a deleted cache and reuses unchanged vectors on reindex', async ()
   expect(readdirSync(join(dir, '.tg'))).toContain('vectors.json');
 });
 
+// @lat: [[tests/tg-search#Derived cache#Cache damaged]]
+// @tg: verifies:: [[openspec:tg-search#Derived cache#Cache damaged]] {level: integration}
+it('embeds everything again when the vector file does not have the length the cache records', async () => {
+  const dir = project();
+  const env = { TG_EMBED_PROVIDER: 'ollama' };
+  const f = fakeFetch();
+  await tg(dir, env, f.impl, 'reindex');
+  const bin = join(dir, '.tg', 'vectors.f32');
+  const whole = readFileSync(bin);
+  for (const broken of [whole.subarray(0, 4), Buffer.concat([whole, whole])]) {
+    writeFileSync(bin, broken);
+    expect((await tg(dir, env, f.impl, 'reindex')).out).toMatch(/[1-9]\d* embedded, 0 reused/);
+    expect(readFileSync(bin)).toEqual(whole);
+  }
+});
+
 /** Sections that share words with identifier queries without containing the identifiers. */
 function identProject(): string {
   const dir = mkdtempSync(join(tmpdir(), 'tg-search-ident-'));

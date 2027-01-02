@@ -1,12 +1,15 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 import { expect, it } from 'vitest';
-import { command, flags, formatFlag, jsonFlag, outputFormat, register, run, toJson, type Command, type Io } from '../src/cli.mjs';
-import { parseArgs, type ParsedFlags } from '../src/cli/args.mjs';
+import { command, expandGlobalAlias, flags, formatFlag, jsonFlag, outputFormat, register, run, toJson, type Command, type Io } from '../src/cli.mjs';
+import { parseArgs, type ArgInfo, type ParsedFlags } from '../src/cli/args.mjs';
 import { findRoot } from '../src/root.mjs';
 import { globalRegistry } from '../src/cli/registry.mjs';
 import { help } from '../src/commands/help.mjs';
+import { allowClosedPipe } from '../src/closed-pipe.mjs';
+import '../src/commands/index.mjs';
 
 function project(): string {
   const dir = mkdtempSync(join(tmpdir(), 'tg-'));
@@ -21,9 +24,13 @@ function io(cwd: string): Io & { outs: string[]; errs: string[] } {
   return { cwd, out: (t) => void outs.push(t), err: (t) => void errs.push(t), env: {}, interactive: false, outs, errs };
 }
 
+/** Any words, for test commands that print the arguments they get. */
+const WORDS: ArgInfo[] = [{ name: 'word', kind: 'string', variadic: true }];
+
 const probe: Command = {
   name: 'probe',
   summary: 'test command',
+  args: WORDS,
   flags: { json: jsonFlag('pretty') },
   run: (ctx, args) => {
     ctx.out(ctx.json ? JSON.stringify({ root: ctx.root, args }) : `root ${ctx.root}\n`);
@@ -101,8 +108,8 @@ const fallback: Command = {
   summary: 'runs itself when no sub-command matches',
   noProject: true,
   subCommands: {
-    '': { name: '', summary: 'the main command', flags: { all: { kind: 'bool' } }, run: echo('fallback') },
-    group: { name: 'group', summary: 'only groups', subCommands: { leaf: { name: 'leaf', summary: 'a leaf', run: echo('leaf') } } },
+    '': { name: '', summary: 'the main command', args: WORDS, flags: { all: { kind: 'bool' } }, run: echo('fallback') },
+    group: { name: 'group', summary: 'only groups', subCommands: { leaf: { name: 'leaf', summary: 'a leaf', args: WORDS, run: echo('leaf') } } },
   },
 };
 const aliased: Command = {
@@ -111,7 +118,7 @@ const aliased: Command = {
   summary: 'command with aliases',
   noProject: true,
   subCommands: {
-    leaf: { name: 'leaf', aliases: ['lf'], summary: 'a leaf with an alias', run: echo('leaf') },
+    leaf: { name: 'leaf', aliases: ['lf'], summary: 'a leaf with an alias', args: WORDS, run: echo('leaf') },
     other: { name: 'other', summary: 'another leaf', run: echo('other') },
   },
 };
@@ -120,11 +127,11 @@ const shortcut: Command = {
   summary: 'command with global aliases',
   noProject: true,
   subCommands: {
-    '': { name: '', summary: 'the main command', globalAliases: ['scm'], run: echo('shortcut') },
+    '': { name: '', summary: 'the main command', globalAliases: ['scm'], args: WORDS, run: echo('shortcut') },
     deep: {
       name: 'deep',
       summary: 'only groups',
-      subCommands: { leaf: { name: 'leaf', summary: 'a deep leaf', globalAliases: ['deepleaf', 'al'], flags: { all: { kind: 'bool' } }, run: echo('deep leaf') } },
+      subCommands: { leaf: { name: 'leaf', summary: 'a deep leaf', globalAliases: ['deepleaf', 'al'], args: WORDS, flags: { all: { kind: 'bool' } }, run: echo('deep leaf') } },
     },
   },
 };
@@ -216,7 +223,7 @@ it('pretty-prints --json and --json=pretty, and prints --json=compact and --json
   expect((await out()).out).toBe('{\n  "json": false,\n  "format": "pretty",\n  "list": [\n    1,\n    2\n  ]\n}\n');
   expect((await out('--json', '--json=off')).out).toContain('"json": false');
   // `--json` alone never takes the next word, and an unknown format is a usage error.
-  expect(await out('--json', 'minify')).toMatchObject({ code: 0, out: pretty });
+  expect(await out('--json', 'minify')).toMatchObject({ code: 2, out: '', err: expect.stringContaining('unexpected argument "minify"') });
   expect(await out('--json=yaml')).toEqual({ code: 2, out: '', err: 'invalid value "yaml" for --json; expected one of pretty, compact, minify\n' });
 });
 
@@ -324,7 +331,7 @@ it('prints a command\'s options and the global options for --help and tg help', 
       '   --theme <name>      color theme: default, monochrome, bright, nocturne,',
       '                       daylight, pastel, signal (default: default), or the path',
       '                       of a theme file (./my-theme.json)',
-      '   --verbose           extra diagnostics',
+      '   --verbose           print more, such as every warning',
       '   -V, --version       print the version',
       '   -h, --help          show help',
       '',
@@ -369,6 +376,63 @@ it('reports an unknown command with the tg: prefix and exits 2', async () => {
   expect(await run(['frobnicate'], h)).toBe(2);
   expect(h.outs).toEqual([]);
   expect(h.errs.join('')).toBe('tg: unknown command "frobnicate"; run tg --help\n');
+});
+
+// @lat: [[tests/cli-core#Sub-command dispatch#Option value that repeats a command name]]
+// @tg: verifies:: [[openspec:tg-cli#Sub-command dispatch#Option value that repeats a command name]] {level: unit}
+it('finds the command after a --dir or --theme value of the same name', async () => {
+  const cwd = project();
+  mkdirSync(join(cwd, 'probe', 'lat.md'), { recursive: true });
+  const h = io(cwd);
+  expect(await run(['--dir', 'probe', 'probe'], h)).toBe(0);
+  expect(h.outs.join('')).toBe(`root ${join(cwd, 'probe')}\n`);
+  mkdirSync(join(cwd, 'scm', 'lat.md'), { recursive: true });
+  expect(expandGlobalAlias(['--dir', 'scm', 'scm'])).toEqual(['--dir', 'scm', 'shortcut']);
+});
+
+// @lat: [[tests/cli-core#Help#Unexpected argument]]
+// @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Unexpected argument]] {level: unit}
+it('refuses arguments a command does not declare with its usage and exits 2', async () => {
+  const dir = project();
+  const refused: [argv: string[], err: string][] = [
+    [['bare', 'x'], 'unexpected argument "x"\nusage: tg bare\n'],
+    [['parent', 'import', 'a', '--force', 'b'], 'unexpected arguments "a", "b"\nusage: tg parent import [--force]\n'],
+    [['parent', 'export', 'a.ttl', '--', '-b'], 'unexpected argument "-b"\nusage: tg parent export <out> [--base <value>]\n'],
+  ];
+  for (const [argv, err] of refused) {
+    const h = io(dir);
+    expect(await run(argv, h), argv.join(' ')).toBe(2);
+    expect(h.outs).toEqual([]);
+    expect(h.errs.join('')).toBe(err);
+  }
+  // Each of these dropped its last word without telling.
+  for (const argv of [['check', 'index', 'md'], ['drift', 'x'], ['edges', 'implements'], ['gen', 'claude.md', 'skill.md'], ['harvest', 'dismis', 'h-1'], ['import', 'a', 'b'], ['mcp', 'qa'], ['okf', 'check', '.', 'b'], ['ontology', 'check', 'x'], ['upgrade', 'a', 'b'], ['completion', 'bash', 'x']]) {
+    const h = io(dir);
+    expect(await run(argv, h), argv.join(' ')).toBe(2);
+    expect(h.errs.join(''), argv.join(' ')).toMatch(/^unexpected arguments? ".*"\nusage: tg /);
+  }
+});
+
+// @lat: [[tests/cli-core#Help#Missing argument]]
+// @tg: verifies:: [[openspec:tg-cli#Help, version and usage errors#Missing argument]] {level: unit}
+it('names a required argument that is missing or blank, with its description and the usage, and exits 2', async () => {
+  const dir = project();
+  const missing: [argv: string[], err: string][] = [
+    [['refs'], 'missing argument <query...>: '],
+    [['refs', ''], 'missing argument <query...>: '],
+    [['section', ' '], 'missing argument <query...>: '],
+    [['harvest', 'dismiss'], 'missing argument <id...>: '],
+    [['sessions', 'show'], 'missing argument <anchor>: '],
+    [['sessions', 'search'], 'missing argument <query...>: '],
+    [['link', 'a', 'refines'], 'missing argument <target>: '],
+  ];
+  for (const [argv, err] of missing) {
+    const h = io(dir);
+    expect(await run(argv, h), argv.join(' ')).toBe(2);
+    expect(h.outs).toEqual([]);
+    expect(h.errs.join('').startsWith(err), h.errs.join('')).toBe(true);
+    expect(h.errs.join('')).toContain(`\nusage: tg ${argv[0]} `);
+  }
 });
 
 // @lat: [[tests/cli-core#Help#Similar commands]]
@@ -467,7 +531,7 @@ it("runs subCommands[''] without a sub-command, lists it first in help with its 
   const h = io(project());
   expect(await run(['help', 'fallback'], h)).toBe(0);
   const text = h.outs.join('');
-  expect(text).toContain('Usage: tg fallback [--all]\n       tg fallback group leaf\n');
+  expect(text).toContain('Usage: tg fallback [<word...>] [--all]\n       tg fallback group leaf [<word...>]\n');
   expect(text).toMatch(/\nSubcommands:\n   fallback +the main command\n   fallback group +only groups\n/);
   expect(text).toMatch(/\nOptions:\n   --all\n/);
   expect(() => command({ name: 'both', summary: 'both', subCommands: {}, run: () => 0 })).toThrow(
@@ -483,13 +547,13 @@ it('runs and shows help for a command and a sub-command by their aliases, naming
   expect(ran.outs.join('')).toBe('leaf ["x"] []\n');
   const top = io(project());
   expect(await run(['help', 'a2'], top)).toBe(0);
-  expect(top.outs.join('')).toContain('Usage: tg aliased leaf\n       tg aliased other\nAliases: tg al, tg a2\n\ncommand with aliases\n\nSubcommands:\n');
+  expect(top.outs.join('')).toContain('Usage: tg aliased leaf [<word...>]\n       tg aliased other\nAliases: tg al, tg a2\n\ncommand with aliases\n\nSubcommands:\n');
   const leaf = io(project());
   expect(await run(['al', 'lf', '--help'], leaf)).toBe(0);
-  expect(leaf.outs.join('')).toContain('Usage: tg aliased leaf\nAliases: tg aliased lf\n\na leaf with an alias\n');
+  expect(leaf.outs.join('')).toContain('Usage: tg aliased leaf [<word...>]\nAliases: tg aliased lf\n\na leaf with an alias\n');
   const usage = io(project());
   expect(await run(['al'], usage)).toBe(2);
-  expect(usage.errs.join('')).toContain('usage: tg aliased leaf\n');
+  expect(usage.errs.join('')).toContain('usage: tg aliased leaf [<word...>]\n');
 });
 
 // @lat: [[tests/cli-core#Sub-command dispatch#Global aliases]]
@@ -504,7 +568,7 @@ it('runs and shows help for a sub-command by a global alias, naming it by its pa
   for (const argv of [['help', 'deepleaf'], ['deepleaf', '--help']]) {
     const help = io(project());
     expect(await run(argv, help)).toBe(0);
-    expect(help.outs.join('')).toContain('Usage: tg shortcut deep leaf [--all]\nAliases: tg deepleaf, tg al\n\na deep leaf\n');
+    expect(help.outs.join('')).toContain('Usage: tg shortcut deep leaf [<word...>] [--all]\nAliases: tg deepleaf, tg al\n\na deep leaf\n');
   }
   const parent = io(project());
   expect(await run(['help', 'shortcut'], parent)).toBe(0);
@@ -538,6 +602,7 @@ const parsing = command({
   name: 'parsing',
   summary: 'echoes its parsed options',
   noProject: true,
+  args: WORDS,
   flags: PARSING_FLAGS,
   run: (ctx, args, flags) => {
     const seen = Object.fromEntries(Object.keys(PARSING_FLAGS).filter((k) => flags.has(k as keyof typeof PARSING_FLAGS)).map((k) => [k, flags.get(k as keyof typeof PARSING_FLAGS)]));
@@ -547,6 +612,16 @@ const parsing = command({
 });
 const bare = command({ name: 'bare', summary: 'declares no arguments or options', noProject: true, run: () => 0 });
 register(parsing, bare);
+
+// @lat: [[tests/cli-core#Output and exit codes#Reader that stops early]]
+// @tg: verifies:: [[openspec:tg-cli#Output and exit codes#Reader that stops early]] {level: unit}
+it('ignores a closed pipe on an output stream, and throws any other write error', () => {
+  const stream = new PassThrough();
+  allowClosedPipe(stream);
+  const failure = (code: string) => Object.assign(new Error(`write ${code}`), { code });
+  expect(() => stream.emit('error', failure('EPIPE'))).not.toThrow();
+  expect(() => stream.emit('error', failure('ENOSPC'))).toThrow('write ENOSPC');
+});
 
 async function parse(...argv: string[]): Promise<{ code: number; got?: { args: string[]; flags: Record<string, unknown> }; err: string }> {
   const h = io(project());

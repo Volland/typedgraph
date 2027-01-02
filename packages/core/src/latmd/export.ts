@@ -2,12 +2,13 @@ import { edgeLine, parseEdges } from '../edges/parse.js';
 import { findEmbeds, parseEmbed, resolveEmbed, viewEmbed, EMBED_PATTERN } from '../embeds/embeds.js';
 import { Graph } from '../graph/graph.js';
 import { pathResolver } from '../graph/resolve.js';
+import { noteFormat } from '../notes.js';
 import { LatIndex } from './index.js';
 import { parseMarkdown } from './markdown.js';
 import { frontmatterClose } from '../schema/frontmatter.js';
 
 export interface ExportNote {
-  /** Path within the exported folder, posix, ending in `.md`. */
+  /** Path within the exported folder, posix. Only `.md` notes are exported; `.adoc` notes are reported as left out. */
   path: string;
   text: string;
 }
@@ -18,7 +19,7 @@ export interface ExportFile {
   text: string;
 }
 
-export type LossKind = 'typed-edge' | 'edge-properties' | 'negative-edge' | 'edge-embed' | 'unresolved-link' | 'added-heading' | 'generated-index' | 'index-entries';
+export type LossKind = 'typed-edge' | 'edge-properties' | 'negative-edge' | 'edge-embed' | 'unresolved-link' | 'added-heading' | 'generated-index' | 'index-entries' | 'skipped-asciidoc';
 
 export interface LossEntry {
   kind: LossKind;
@@ -43,6 +44,7 @@ export const LOSS_DESCRIPTIONS: Record<LossKind, string> = {
   'added-heading': 'notes without a level-1 heading given one from their file name',
   'generated-index': 'directory index files generated',
   'index-entries': 'entries appended to existing directory index notes',
+  'skipped-asciidoc': 'AsciiDoc notes left out (lat.md files are Markdown)',
 };
 
 const LINK_RUN = /^((?:\s*\[\[[^\]]*\]\]\s*,?)+)\s*(.*)$/;
@@ -222,8 +224,14 @@ function addIndexes(files: ExportFile[], report: Report): ExportFile[] {
 // @tg: implements:: [[cli#Vault integration]] {since: "2026-10-04"}
 // @lat: [[cli#Vault integration]]
 // @tg: implements:: [[openspec:lat-vault-integration#Export projection]]
-export function exportLattice(notes: ExportNote[]): ExportResult {
+// @tg: implements:: [[openspec:lat-vault-integration#Loss report]]
+export function exportLattice(allNotes: ExportNote[]): ExportResult {
   const report = new Report();
+  const notes: ExportNote[] = [];
+  for (const n of allNotes) {
+    if (noteFormat(n.path) === 'adoc') report.add('skipped-asciidoc', n.path);
+    else notes.push(n);
+  }
   const paths = notes.map((n) => n.path);
   const graph = new Graph(pathResolver(() => paths));
   for (const n of notes) graph.upsertNote({ path: n.path, text: n.text, frontmatter: null });

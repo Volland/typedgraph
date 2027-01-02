@@ -1,16 +1,52 @@
-import { isSpecTarget, type FindMatch, type SpecRequirement, type SpecScenario } from '@typedgraph/core';
+import { isSpecTarget, type ElementOccurrence, type FindMatch, type Section, type SpecRequirement, type SpecScenario } from '@typedgraph/core';
 import type { Project } from './project.mjs';
 import type { HiddenMatch, RoleLens } from './roles.mjs';
 import { suggestName } from './suggest-name.mjs';
 
 /** The one section a query names, the hidden ones it names instead, or neither with what a role says about hidden matches. */
-export type Pick = { match: FindMatch } | { hidden: string[] } | { none: HiddenMatch[] };
+export type Pick = { match: FindMatch; element?: ElementEntry } | { hidden: string[] } | { none: HiddenMatch[] };
+
+/** An element of a lat.md file that has an id, and the innermost section holding it. */
+export interface ElementEntry {
+  id: string;
+  section: Section;
+  element: ElementOccurrence;
+}
+
+/** The element a link such as `decisions#^redis` names, or null. */
+export function elementById(project: Project, target: string): ElementEntry | null {
+  if (!target.includes('#^') || isSpecTarget(target)) return null;
+  const index = project.index();
+  const r = index.resolve(target);
+  if (r.kind !== 'element') return null;
+  const { id, file, element } = r;
+  const inFile = index.sections().filter((s) => s.filePath === file);
+  const around = inFile.filter((s) => s.startLine <= element.line && element.line <= s.endLine).sort((a, b) => b.depth - a.depth);
+  const section = around[0] ?? inFile[0];
+  return section ? { id, section, element } : null;
+}
+
+/** Whether a role sees an element in the text of its section, which a hidden element around it takes away too. */
+export const seesElement = (lens: RoleLens | null, e: ElementEntry): boolean => !lens || (lens.sees(e.id) && !lens.isCut(e.section.filePath, e.element.line));
+
+/** The section holding the element an id names, or what hides it from a role; null when the query is not the id of an element. */
+// @tg: implements:: [[openspec:document-elements#Addressing by id]]
+export function pickElement(project: Project, lens: RoleLens | null, query: string): Pick | null {
+  if (!query.includes('#^') || isSpecTarget(query)) return null;
+  const e = elementById(project, query);
+  if (!e) return { none: [] };
+  if (seesElement(lens, e) && (!lens || lens.sees(e.section.id))) return { match: { section: e.section, reason: `holds <${e.element.tag} id="${e.element.attrs.id}"> at line ${e.element.line}` }, element: e };
+  const hidden = [e.id, e.section.id].find((id) => !lens!.sees(id));
+  return hidden !== undefined && lens!.hidden(hidden) ? { hidden: [hidden] } : { none: [] };
+}
 
 /** How sure a match is: by id or file, by name or path, or only similar. */
 const tierOf = (m: FindMatch): number => (/^(?:exact match|file stem)/.test(m.reason) ? 0 : m.reason.startsWith('fuzzy') ? 2 : 1);
 
 /** The best section for a query. Behind a role a hidden section wins only when it is named more exactly than any visible one. */
 export function pickSection(project: Project, lens: RoleLens | null, query: string): Pick {
+  const element = pickElement(project, lens, query);
+  if (element) return element;
   const index = project.index();
   const match = index.find(query, lens ? (s) => lens.sees(s.id) : undefined)[0];
   if (!lens) return match ? { match } : { none: [] };

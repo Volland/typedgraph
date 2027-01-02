@@ -1,3 +1,13 @@
+---
+page: blog-typed-graph-for-coders
+pageTitle: "Two Graphs in Your Codebase"
+description: "A deep dive into typed graphs for developers: what to model, what to leave to the machine, why specs are code now, and a small ontology for intent and code."
+date: "6 October 2026"
+summary: "Typed graphs for developers: what to model, what to leave to the machine, why specs are code now, and a small ontology for intent and code."
+tags: [Deep dive]
+order: 3
+related: {page: blog-code-ontology.html, title: "One vocabulary for the whole team: using the code ontology"}
+---
 # Your codebase has two graphs. You only maintain one.
 
 *A deep dive into typed graphs as a working tool for developers: what to model, what to leave to the machine, and where specs belong now that they live in the repo.*

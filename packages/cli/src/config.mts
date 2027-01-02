@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { flag } from './cli/args.mjs';
 import { TG_CONFIG_PATH, configFolder, DEFAULT_SCHEMA_FOLDER, DEFAULT_INVERSE_HEADING, DEFAULT_TEMPLATES_FOLDER, frontmatterEdgesOf, inverseEdgesOf, normalizeFolder, parseConfig, schemaFolderOf, schemaFolderProblem, templatesFolderOf, type DeletionPolicy, type InversePlacement, type SourceOfTruth, type CheckedConfig, type TgConfig } from '@typedgraph/core';
@@ -10,7 +10,7 @@ export { configFolder, schemaFolderProblem };
 export const VAULT_FLAG = flag({
   kind: 'string',
   placeholder: 'dir',
-  description: st`vault folder to read (default: the current directory)`,
+  description: st`the vault folder (default: ${st.flag('--dir')}, else the current directory)`,
 });
 
 /** `--schema-folder`, shared by every command that reads or writes the ontology. */
@@ -40,10 +40,10 @@ export const CONFIG_KEYS: Record<keyof TgConfig, StyledText> = {
   schemaFolder: st`The folder of the schema notes, relative to the project root, for every command that reads or writes the ontology; ${st.flag('--schema-folder')} overrides it (default: ${st.default('Types')})`,
   templatesFolder: st`The folder of the type template notes that ${st.cmd('tg init')}, ${st.cmd('tg upgrade')}, ${st.cmd('tg migrate')} and ${st.cmd('tg gen')} write; ${st.flag('--templates-folder')} overrides it (default: ${st.default('Templates')})`,
   parser: st`How notes are read into the graph, for the CLI, the Obsidian plugin and VS Code alike: ${st.value('frontmatterEdges')} (${st.value('true')} or ${st.value('false')}) reads links in frontmatter properties as edges; ${st.flag('--[no-]frontmatter-edges')} overrides it (default: ${st.default('false')})`,
-  sync: st`How ${st.cmd('tg sync')} and the editors keep notes consistent: ${st.value('inverseEdges')} holds the defaults of ${st.flag('--placement')}, ${st.flag('--heading')}, ${st.flag('--property-winner')} and ${st.flag('--deletion-winner')} (${st.value('placement')}, ${st.value('heading')}, ${st.value('propertyWinner')}, ${st.value('deletionWinner')}); a flag overrides each`,
-  sessions: st`Agent session transcripts read as evidence, off by default: ${st.value('enabled')} (set by ${st.cmd('tg sessions enable')}), ${st.value('agents')} (${st.value('claude')}, ${st.value('codex')}), ${st.value('claudeDir')} and ${st.value('codexDir')} in place of the agents' own folders, ${st.value('redact')} (regular expressions replaced before caching) and ${st.value('dropFiles')} (file globs whose reads are dropped); the cache in ${st.loc('.tg/sessions/')} never leaves the machine`,
-  harvest: st`How ${st.cmd('tg harvest')} finds candidates: ${st.value('phrases')} (extra phrases per detector), ${st.value('detectors')} (the detectors to run) and ${st.value('proposedBy')} (the ${st.edge('proposed_by')} target of suggested records)`,
-  roles: st`The kinds of agents and people that read the graph, by name, shown with ${st.cmd('tg role show')}: ${st.value('purpose')}, ${st.value('select')} (Cypher queries for what the role sees), ${st.value('exclude')} (${st.value('folders')} and ${st.value('types')} it never sees), ${st.value('outside')} (${st.value('title')}, ${st.value('marker')} or ${st.value('silent')}, default: ${st.default('marker')}) and ${st.value('budget')} (estimated tokens, default: ${st.default('1500')}); a role focuses its reader and is not access control`,
+  sync: st`How ${st.cmd('tg sync')} and the editors write both ends of inverse edges, as an object ${st.value('inverseEdges')} with ${st.value('placement')} (${st.value('heading')}, ${st.value('end')} or ${st.value('frontmatter')}, default: ${st.default('heading')}), ${st.value('heading')} (default: ${st.default('Relations')}), ${st.value('propertyWinner')} (${st.value('declared')} or ${st.value('last-edited')}, default: ${st.default('declared')}) and ${st.value('deletionWinner')} (${st.value('keep')}, ${st.value('declared')} or ${st.value('last-edited')}, default: ${st.default('keep')}); ${st.flag('--placement')}, ${st.flag('--heading')}, ${st.flag('--property-winner')} and ${st.flag('--deletion-winner')} override them`,
+  sessions: st`Agent session transcripts read as evidence, off by default: ${st.value('enabled')} (set by ${st.cmd('tg sessions enable')}), ${st.value('agents')} (${st.value('claude')}, ${st.value('codex')}, default: both), ${st.value('claudeDir')} and ${st.value('codexDir')} in place of the agents' own folders, ${st.value('redact')} (regular expressions replaced before caching) and ${st.value('dropFiles')} (more file globs whose reads are dropped, beside ${st.loc('.env')} and key files); the cache in ${st.loc('.tg/sessions/')} never leaves the machine`,
+  harvest: st`How ${st.cmd('tg harvest')} finds candidates: ${st.value('detectors')} (the ones to run of ${st.value('rejected')}, ${st.value('correction')}, ${st.value('unapplied-record')}, ${st.value('revert')}, ${st.value('phrase')} and ${st.value('term')}, default: all), ${st.value('phrases')} (an object with more phrases for ${st.value('correction')} and ${st.value('phrase')}, and regular expressions for ${st.value('term')}) and ${st.value('proposedBy')} (the ${st.edge('proposed_by')} target of suggested records)`,
+  roles: st`The kinds of agents and people that read the graph, by name, shown with ${st.cmd('tg role show')}: ${st.value('purpose')} (required), ${st.value('select')} (Cypher queries for what the role sees), ${st.value('exclude')} (${st.value('folders')} and ${st.value('types')} it never sees), ${st.value('outside')} (${st.value('title')}, ${st.value('marker')} or ${st.value('silent')}, default: ${st.default('marker')}) and ${st.value('budget')} (estimated tokens, 50 to 20000, default: ${st.default('1500')}); a role focuses its reader and is not access control`,
 };
 
 /** Where the committed config lives; the derived caches beside it are ignored. */
@@ -51,6 +51,23 @@ export const CONFIG_FILE = TG_CONFIG_PATH;
 
 /** Contents of the `.tg/.gitignore` that keeps derived files out of git but `config.json` in. */
 export const TG_GITIGNORE = 'vectors.json\nvectors.f32\nsessions/\n';
+
+/** Write a file in `.tg/cache/`, a folder that keeps itself out of git, whatever the project's `.tg/.gitignore` lists. */
+// @tg: implements:: [[openspec:tg-context#Edit hook]]
+// @tg: implements:: [[openspec:tg-context#Episodes in context]]
+export function writeTgCache(root: string, file: string, text: string): void {
+  const dir = join(root, '.tg/cache');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, '.gitignore'), '*\n');
+  const tmp = join(dir, `${file}.${process.pid}.tmp`);
+  writeFileSync(tmp, text);
+  renameSync(tmp, join(dir, file));
+}
+
+/** What is wrong with the config as the message of a finding on that file, which names it already. */
+export function configFindingMessage(error: string): string {
+  return error.replaceAll(`${TG_CONFIG_PATH}: `, '');
+}
 
 /** Read `.tg/config.json` under `root` and check it ({@link parseConfig}); a missing file is the empty config. */
 // @tg: implements:: [[openspec:tg-cli#Schema folder]]
@@ -64,6 +81,14 @@ export function readConfig(root: string): CheckedConfig {
     if (code !== 'ENOENT' && code !== 'ENOTDIR') return { ...parseConfig(null), rolesError: `${TG_CONFIG_PATH}: cannot be read (${code ?? String(e)})` };
   }
   return parseConfig(text);
+}
+
+/** Tell the person what is wrong with the config of `root`; the command carries on, with the default for each broken key. */
+// @tg: implements:: [[openspec:tg-cli#Parser options from the project config]]
+// @tg: implements:: [[openspec:tg-cli#Sync options from the project config]]
+export function reportConfigError(root: string, err: (text: string) => void): void {
+  const { error } = readConfig(root);
+  if (error) err(`${error}; the default is used instead\n`);
 }
 
 /**

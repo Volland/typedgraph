@@ -1,0 +1,18 @@
+---
+// The query cheat sheet, docs/query-cheatsheet/cheatsheet.md. `cheatSheet` in site/markdown.mjs makes its boxes.
+// @tg: implements:: [[openspec:website#Query cheat sheet from Markdown]] {confidence: partial, note: "the page; site/markdown.mjs makes the boxes"}
+import { getEntry, render } from 'astro:content';
+import Site from '../layouts/Site.astro';
+
+const entry = await getEntry('cheatsheet', 'cheatsheet');
+if (!entry) throw new Error('docs/query-cheatsheet/cheatsheet.md is missing');
+const { title, description, ogTitle, ogDescription, ogImage, twitterCard } = entry.data;
+const { Content } = await render(entry);
+const social = { title: ogTitle ?? title, description: ogDescription ?? description, image: ogImage, card: twitterCard };
+---
+<Site title={title} description={description} active="docs" social={social}>
+  <main class="wrap cheatsheet">
+    <div class="meta"><a href="docs/queries.html#blocks">Docs</a> · Querying · Cheat sheet</div>
+    <Content />
+  </main>
+</Site>

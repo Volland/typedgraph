@@ -202,7 +202,7 @@ tg role show security --content --subject add-login   # one prompt: the role's d
 tg role resolve hidden:security/3f9a2c1b              # the hidden section a review cites
 ```
 
-In 27 test reviews, agents that saw only a selection found as many planted flaws as agents that read all the docs, from 5% of the text ([the experiment and its limits](https://github.com/Volland/typedgraph/blob/main/docs/research/roles-experiment.md)). A role focuses its reader and is not access control. All keys are in the [roles reference](https://typedgraph.org/docs.html#roles).
+In 27 test reviews, agents that saw only a selection found as many planted flaws as agents that read all the docs, from 5% of the text ([the experiment and its limits](https://github.com/Volland/typedgraph/blob/main/docs/research/roles-experiment.md)). A role focuses its reader and is not access control. All keys are in the [roles reference](https://typedgraph.org/docs/roles.html#roles).
 
 ## Agent sessions and privacy
 

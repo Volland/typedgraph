@@ -169,7 +169,7 @@ export interface ListEntry {
 
 export interface ListOptions {
   agent?: AgentId;
-  since?: string;
+  since?: Date;
   file?: string;
 }
 
@@ -177,7 +177,7 @@ export interface ListOptions {
 export function listSessions(root: string, opts: ListOptions = {}): ListEntry[] {
   return anchorSessions(readManifest(root))
     .filter((s) => !opts.agent || s.agent === opts.agent)
-    .filter((s) => !opts.since || s.started >= opts.since)
+    .filter((s) => !opts.since || new Date(s.started) >= opts.since)
     .filter((s) => !opts.file || s.episodes.some((e: Episode) => e.files.includes(opts.file!.replace(/^\.\//, ''))))
     .map((s: ManifestEntry) => ({
       agent: s.agent,
@@ -223,6 +223,7 @@ export interface Status {
   bytes: number;
   agents: StatusAgent[];
   excluded: number;
+  pruned: number;
   warnings: { source: string; daysLeft: number }[];
 }
 
@@ -248,7 +249,7 @@ export function sessionsStatus(s: SessionsSettings, env: Record<string, string |
     };
   });
   const warnings = nearDeletion(s, env, now).map((u) => ({ source: u.path, daysLeft: u.daysLeft! }));
-  return { enabled: s.enabled, bytes: cacheBytes(s.root), agents, excluded: Object.values(m.excluded).filter((e) => e.reason === 'person').length, warnings };
+  return { enabled: s.enabled, bytes: cacheBytes(s.root), agents, excluded: Object.values(m.excluded).filter((e) => e.reason === 'person').length, pruned: m.pruned?.length ?? 0, warnings };
 }
 
 const kb = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
@@ -265,6 +266,7 @@ export function statusMarkdown(st: Status): string {
     );
   }
   if (st.excluded) lines.push(`kept out by tg:no-index: ${st.excluded}`);
+  if (st.pruned) lines.push(`pruned, left out of the index: ${st.pruned}`);
   for (const w of st.warnings) lines.push(`warning: ${w.source} is not indexed and will be deleted by the agent in about ${Math.max(0, w.daysLeft)} day${w.daysLeft === 1 ? '' : 's'}; run tg sessions index`);
   return `${lines.join('\n')}\n`;
 }

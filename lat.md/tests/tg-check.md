@@ -15,9 +15,21 @@ Reading sections from the command line.
 
 A misspelled name still finds the section and prints its id and file range, while a nonsense query exits 1.
 
+### Word inside a name
+
+A word that is only part of a section name is not located; the message names the exact and fuzzy match it tried and points to `tg search`.
+
 ### Incoming references
 
 `tg section` lists the sections and the code lines that reference the section being shown.
+
+### Outgoing references
+
+`tg section` lists each linked requirement, scenario, document element and code symbol once, and a link to a missing section or symbol as not found.
+
+### Text in the JSON
+
+`tg section --json` holds the section's markdown, heading included, as `text`, like the JSON of a requirement.
 
 ## Refs and expand
 

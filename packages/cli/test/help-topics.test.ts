@@ -139,7 +139,22 @@ describe('tg help config-file', () => {
       expect(keys).toEqual(Object.keys(CONFIG_KEYS));
       expect(keys).toEqual(['notes', 'schemaFolder', 'templatesFolder', 'parser', 'sync', 'sessions', 'harvest', 'roles']);
       expect(out).toContain('(default: Types)');
-      expect(out).toMatch(/Example:\n\n {3}\{ "schemaFolder": /);
+      const example = JSON.parse(out.split('Example:\n')[1]!) as Record<string, unknown>;
+      expect(example.schemaFolder).toBe('Ontology');
+    }
+  });
+});
+
+describe('tg help embeddings', () => {
+  // @lat: [[tests/cli-core#Help topics#Embeddings topic]]
+  // @tg: verifies:: [[openspec:tg-cli#Help topics#Embeddings topic]] {level: unit}
+  it('names each environment variable of the embeddings, by either name', async () => {
+    for (const name of ['embeddings', 'environment']) {
+      const { code, out } = await tgHelp(name);
+      expect(code).toBe(0);
+      expect(out).toMatch(/^Topic: embeddings\n/);
+      for (const v of ['TG_EMBED_PROVIDER', 'TG_EMBED_KEY', 'TG_EMBED_URL', 'TG_EMBED_MODEL', 'TG_SEARCH_MIN_SIMILARITY']) expect(out).toMatch(new RegExp(`\\n {3}${v}[ \\n]`));
+      expect(out).toContain('--lexical');
     }
   });
 });

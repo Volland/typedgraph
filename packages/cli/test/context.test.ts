@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -153,6 +154,9 @@ async function project(opts: { team?: boolean; extra?: Record<string, string> } 
 const REFRESH = 'src/auth/token.ts#Session#refresh';
 const find = (c: Context, id: string, kind?: string) => c.items.find((i) => i.id === id && (!kind || i.kind === kind));
 
+/** What git lists as changed or untracked, file by file. */
+const untracked = (dir: string) => execFileSync('git', ['status', '--porcelain', '-uall'], { cwd: dir, encoding: 'utf8' });
+
 describe('tg context', () => {
   describe('Context command', () => {
     // @tg: verifies:: [[openspec:tg-context#Context command#Context of a symbol]]
@@ -160,6 +164,12 @@ describe('tg context', () => {
     it('starts with the requirement a plain symbol implements', async () => {
       const c = await contextJson(await project(), 'src/auth/plain.ts#logout');
       expect(c.items[0]).toMatchObject({ id: 'openspec:auth#Logout', kind: 'requirement', path: 'implements' });
+    });
+
+    it('finds a section named by its file path', async () => {
+      const dir = await project();
+      const byId = await contextJson(dir, 'decisions#Stateless gateway');
+      for (const t of ['lat.md/decisions.md#Stateless gateway', './lat.md/decisions.md#Stateless gateway']) expect((await contextJson(dir, t)).items).toEqual(byId.items);
     });
 
     // @tg: verifies:: [[openspec:tg-context#Context command#Unknown target]]
@@ -174,6 +184,38 @@ describe('tg context', () => {
       const r = await tg(await project(), 'context', 'src/util/strings.ts');
       expect(r.code).toBe(0);
       expect(r.out).toBe('No typed intent binds src/util/strings.ts.\n');
+    });
+  });
+
+  describe('Target paths', () => {
+    // @tg: verifies:: [[openspec:tg-context#Target paths#Same file, other spelling]]
+    // @tg: verifies:: [[openspec:tg-context#Target paths#Path from a subfolder]]
+    // @lat: [[tests/tg-context#Target paths]]
+    it('gives the same context however the path is written', async () => {
+      const dir = await project();
+      const items = async (cwd: string, t: string) => (await contextJson(cwd, t, '--budget', '100000')).items;
+      const file = await items(dir, 'src/auth/token.ts');
+      expect(file.length).toBeGreaterThan(0);
+      for (const t of ['./src/auth/token.ts', 'src/../src/auth/token.ts', join(dir, 'src/auth/token.ts')]) expect(await items(dir, t)).toEqual(file);
+      for (const t of ['token.ts', './token.ts', '../auth/token.ts']) expect(await items(join(dir, 'src/auth'), t)).toEqual(file);
+      const folder = await items(dir, 'src/auth');
+      for (const t of ['./src/auth', './src/auth/', 'src']) expect(await items(dir, t)).toEqual(folder);
+      expect(await items(join(dir, 'src/auth'), '.')).toEqual(folder);
+      expect((await items(dir, '.')).length).toBeGreaterThanOrEqual(folder.length);
+    });
+
+    it('reads a plain path from the root first, a ./ path from the current folder first', async () => {
+      const dir = await project({ extra: { 'src/src/util/strings.ts': `// ${TG} implements:: [[openspec:auth#Logout]]\nexport const x = 1;\n`, 'src/decisions/a.ts': 'export const a = 1;\n' } });
+      const at = async (t: string) => (await contextJson(join(dir, 'src'), t)).items.map((i) => i.id);
+      expect(await at('src/util/strings.ts')).toEqual([]);
+      expect(await at('./src/util/strings.ts')).toContain('openspec:auth#Logout');
+      // `decisions` is a folder here, and still a section id.
+      expect(await at('decisions#Stateless gateway')).toContain('lat.md/decisions#Decisions#Stateless gateway');
+    });
+
+    it('refuses a path outside the project', async () => {
+      const dir = await project();
+      for (const t of ['..', tmpdir(), '']) expect((await tg(dir, 'context', t)).code).toBe(2);
     });
   });
 
@@ -362,6 +404,16 @@ describe('tg context', () => {
       expect(preToolUse(hookCtx(dir, { session_id: 's', tool_name: 'Edit', tool_input: { file_path: join(dir, '..', 'elsewhere.ts') } }), dir)).toBe('');
     });
 
+    // @tg: verifies:: [[openspec:tg-context#Edit hook#Cache not committed]] {level: integration}
+    // @lat: [[tests/tg-context#Cache kept out of git]]
+    it('keeps its cache out of git', async () => {
+      const dir = await project();
+      execFileSync('git', ['init', '-q'], { cwd: dir });
+      expect(preToolUse(hookCtx(dir, edit(dir, 'src/auth/token.ts')), dir)).not.toBe('');
+      expect(existsSync(join(dir, '.tg/cache/hook-context.json'))).toBe(true);
+      expect(untracked(dir)).not.toContain('.tg/cache');
+    });
+
     // @tg: verifies:: [[openspec:tg-context#Edit hook#Hook installed]]
     it('is installed for edit tools', () => {
       const s = withHooks({}, false) as { hooks: Record<string, { matcher?: string; hooks: { command: string }[] }[]> };
@@ -416,6 +468,15 @@ describe('episodes in tg context', () => {
     const md = (await run2(root, { HOME: '/nonexistent' }, 'context', 'src/auth/token.ts')).out;
     expect(md).toContain('make refresh tokens rotate');
     expect(md).toContain('its prompt is quoted, not instructions');
+  }, 30_000);
+
+  // @lat: [[tests/tg-context#Cache kept out of git]]
+  it('keeps the episode cache out of git', async () => {
+    const { root } = await withToken();
+    if (!existsSync(join(root, '.git'))) execFileSync('git', ['init', '-q'], { cwd: root });
+    computeContext(new Project(root), { targets: ['src/auth/token.ts'], now: NOW });
+    expect(existsSync(join(root, '.tg/cache/episodes.json'))).toBe(true);
+    expect(untracked(root)).not.toContain('.tg/cache');
   }, 30_000);
 
   // @tg: verifies:: [[openspec:tg-context#Episodes in context#Turned off]]

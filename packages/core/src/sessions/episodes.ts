@@ -21,6 +21,7 @@ const COMMIT = /\[[^\]\s]+(?: \([^)]*\))? ([0-9a-f]{7,40})\]/g;
  */
 // @tg: implements:: [[openspec:tg-sessions#Episodes]]
 export function toEpisodes(turns: readonly Turn[], meta: Pick<SessionMeta, 'branch'> | null = null): Episode[] {
+  // Positions in `turns`, so each episode is a slice: filtering all turns per episode is quadratic in a long session.
   const starts = turns.flatMap((t, i) => (startsEpisode(t) ? [i] : []));
   const episodes: Episode[] = [];
   starts.forEach((start, i) => {

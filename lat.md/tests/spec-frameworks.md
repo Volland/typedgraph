@@ -254,3 +254,7 @@ The trace skill explains Spec Kit ids, leaves out Kiro and keeps no placeholder.
 ### Instructions name the frameworks
 
 The instruction block has one line for OpenSpec and one for ADRs.
+
+### Generated for the project
+
+`tg gen` prints the same text in a project's root, in a subfolder and elsewhere with `--dir`: with the project's frameworks and its schema folder.

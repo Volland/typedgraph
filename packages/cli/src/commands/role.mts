@@ -7,7 +7,7 @@ import { unifiedDiff } from '../diff.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { agentFile, agentPath, CLAUDE_CODE_VERSION, isGenerated } from '../role-agent.mjs';
 import { servedRole } from '../role-scope.mjs';
-import { contentMarkdown, declaredRoles, ProjectRoles, reviewSubject, RoleInputError, type RoleNode, type RoleView } from '../roles.mjs';
+import { contentMarkdown, declaredRoles, ProjectRoles, reviewSubject, RoleInputError, unknownRole, type RoleNode, type RoleView } from '../roles.mjs';
 
 const NOT_ACCESS_CONTROL = 'A role focuses its reader and is not access control: whoever can open the files can read what it hides.';
 
@@ -93,7 +93,7 @@ function preview(ctx: Ctx, v: RoleView): string {
   ].join('\n')}\n`;
 }
 
-// @tg: implements:: [[openspec:tg-roles#Role preview]]
+// @tg: implements:: [[openspec:tg-roles#Role preview]] {reviewed: "fp:191915507a52"}
 const show = command({
   name: 'show',
   summary: st`Show what a role sees and hides by type, or with ${st.flag('--content')} the text itself`,
@@ -105,7 +105,7 @@ const show = command({
   },
   exitCodes: {
     [EXIT_OK]: 'role shown, whether or not it fits its budget',
-    [EXIT_ERROR]: 'usage error, or an unknown or broken role, or a change that is not active',
+    [EXIT_ERROR]: st`usage error, no docs folder, ${st.loc(TG_CONFIG_PATH)} cannot be read, an unknown or broken role, or a change that is not active`,
   },
   run: (ctx, args, flags) => {
     const [name] = args;
@@ -131,16 +131,16 @@ const show = command({
   },
 });
 
-// @tg: implements:: [[openspec:tg-roles#Marker resolution]]
+// @tg: implements:: [[openspec:tg-roles#Marker resolution]] {reviewed: "fp:74e35cf7f480"}
 const resolve = command({
   name: 'resolve',
-  summary: 'Print the section, requirement or scenario that a hidden marker stands for',
+  summary: 'Print the id, type, file and line of what a hidden marker stands for',
   args: [{ name: 'marker', kind: 'string', required: true, description: st`a marker an agent behind a role cites, such as ${st.value('hidden:reviewer/3f9a2c1b')}` }],
   flags: { json: jsonFlag('pretty') },
   exitCodes: {
     [EXIT_OK]: 'marker resolved',
     [EXIT_FINDINGS]: 'the marker stands for nothing in the project now',
-    [EXIT_ERROR]: 'usage error, or not a marker',
+    [EXIT_ERROR]: st`usage error, not a marker, no docs folder, or ${st.loc(TG_CONFIG_PATH)} cannot be read`,
   },
   run: (ctx, args) => {
     const parsed = args.length === 1 ? parseMarker(args[0]!) : null;
@@ -149,17 +149,18 @@ const resolve = command({
       return EXIT_ERROR;
     }
     return onProject(ctx, (project) => {
-      declaredRoles(project);
+      const { names } = declaredRoles(project);
       const nodes = new ProjectRoles(project).marked(parsed.role, parsed.marker).map(({ id, type, file, line }) => ({ id, type, file, line }));
       if (ctx.json) ctx.out(`${toJson({ marker: parsed.marker, nodes }, ctx.jsonFormat)}\n`);
       else if (nodes.length) ctx.out(nodes.map((n) => `${n.id}  (${n.type})${n.file ? `  ${n.file}${n.line ? `:${n.line}` : ''}` : ''}\n`).join(''));
-      if (!nodes.length) ctx.err(`${parsed.marker} stands for nothing in the project now; the section may have been renamed or removed\n`);
+      // The role is part of what a marker is made from, so a wrong name finds nothing. A removed role's old markers still resolve.
+      if (!nodes.length) ctx.err(`${parsed.marker} stands for nothing in the project now; ${names.includes(parsed.role) ? 'the section may have been renamed or removed' : unknownRole(parsed.role, names)}\n`);
       return nodes.length ? EXIT_OK : EXIT_FINDINGS;
     });
   },
 });
 
-// @tg: implements:: [[openspec:tg-agent-integration#Role agent file]]
+// @tg: implements:: [[openspec:tg-agent-integration#Role agent file]] {reviewed: "fp:abab9a5647b7"}
 const agent = command({
   name: 'agent',
   summary: 'Print a Claude Code agent that reads the project only through a role, for reviews by a subagent',
@@ -168,7 +169,7 @@ const agent = command({
   exitCodes: {
     [EXIT_OK]: 'agent file printed or written',
     [EXIT_FINDINGS]: 'the file there was not written by tg, or was changed since; the difference is shown and the file kept',
-    [EXIT_ERROR]: st`usage error, or a role that ${st.cmd('tg mcp --role')} refuses`,
+    [EXIT_ERROR]: st`usage error, or a role that is unknown, broken or has no ${st.value('select')}`,
   },
   run: (ctx, args, flags) => {
     const [name] = args;
@@ -209,6 +210,8 @@ export const role = command({
   name: 'role',
   group: AGENT_GROUP,
   summary: st`List and preview the roles of ${st.loc(TG_CONFIG_PATH)}: what each kind of agent or person that reads the graph sees`,
+  description: st`A role is declared under ${st.prop('roles')} in ${st.loc(TG_CONFIG_PATH)}; ${st.cmd('tg init')} can add the default ones. An agent uses one through ${st.cmd('tg mcp --role')}.`,
+  seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['mcp'] }, { type: 'topic', target: ['config-file'] }],
   subCommands: { list, show, resolve, agent },
 });
 

@@ -22,10 +22,10 @@ The system SHALL produce the findings the plugin's diagnostics list shows for th
 
 #### Scenario: Plugin and command agree
 - **WHEN** the example vault is validated by the command and by the plugin's diagnostics
-- **THEN** both report the same set of findings, apart from lat.md link findings that only the plugin lists
+- **THEN** both report the same set of findings, apart from lat.md link findings that only the plugin lists and a broken `.tg/config.json`, which only the command reports as a finding
 
 ### Requirement: Finding codes and severities
-Every finding SHALL carry a stable code, a severity of error or warning, a vault-relative path and a 1-based line when known. Codes SHALL be the TGS diagnostic names for schema findings, `edge-syntax` for malformed edge lines or property blocks, `style` for invalid visualization values, `embed` for edge embed problems, `missing-ontology` for a schema folder without schema notes, and `frontmatter-yaml` for Markdown frontmatter or an AsciiDoc leading block that is not a valid YAML mapping. Declaration problems (`invalid-declaration`, `unsupported-version`, `duplicate-declaration`) and `missing-ontology` SHALL be errors and all other findings warnings.
+Every finding SHALL carry a stable code, a severity of error or warning, a vault-relative path and a 1-based line when known. Codes SHALL be the TGS diagnostic names for schema findings, `edge-syntax` for malformed edge lines or property blocks, `style` for invalid visualization values, `embed` for edge embed problems, `missing-ontology` for a schema folder without schema notes, `invalid-config` for a broken `.tg/config.json`, and `frontmatter-yaml` for Markdown frontmatter or an AsciiDoc leading block that is not a valid YAML mapping. Declaration problems (`invalid-declaration`, `unsupported-version`, `duplicate-declaration`), `missing-ontology` and `invalid-config` SHALL be errors and all other findings warnings.
 
 #### Scenario: Code on every finding
 - **WHEN** a note has a disallowed edge
@@ -55,11 +55,15 @@ The command SHALL exit 0 when there are no errors, 1 when there is at least one 
 - **THEN** the command prints an error and exits 2
 
 ### Requirement: Selecting findings
-The command SHALL accept `--only` and `--ignore` with a comma-separated list of finding codes, and `--schema-only` to check just the schema notes' declarations.
+The command SHALL accept `--only` and `--ignore` with a comma-separated list of finding codes, and `--schema-only` to check just the schema notes' declarations. A code that `tg validate` never reports SHALL be a usage error that names it and suggests the most similar codes.
 
 #### Scenario: Ignore a code
 - **WHEN** `--ignore wrong-target-type` is given
 - **THEN** no finding with that code is reported or counted
+
+#### Scenario: Unknown code
+- **WHEN** `--only mising-edge` is given
+- **THEN** stderr says that the code is unknown and suggests `missing-edge`, nothing is validated, and the exit code is 2
 
 #### Scenario: Schema-only
 - **WHEN** `--schema-only` is given on a vault with a bad edge line in a data note and a duplicate type in two schema notes
@@ -76,8 +80,19 @@ The command SHALL print findings as text by default, as a single JSON document w
 - **WHEN** `--format sarif` is given
 - **THEN** stdout is a SARIF 2.1.0 log whose results have `ruleId`, a level of `error` or `warning` and a physical location with the note path and line
 
+### Requirement: Broken config
+When the vault's `.tg/config.json` is not valid JSON or has an invalid key, `tg validate` SHALL report one finding with code `invalid-config`, severity error, the file as its path and no line, before any other finding, and SHALL validate the vault with the defaults in place of what it could not read. `--only` and `--ignore` SHALL select it like any other code.
+
+#### Scenario: Config that is not JSON
+- **WHEN** `tg validate` runs on a clean vault whose `.tg/config.json` holds `{bad`
+- **THEN** it reports an `invalid-config` error on `.tg/config.json` and exits 1; with `--ignore invalid-config` it exits 0
+
 ### Requirement: Missing ontology
-With no schema notes, because the schema folder (`Types/` of the vault, or `--schema-folder`) is missing, is not a directory or holds no schema note (a markdown note directly inside it whose frontmatter parses as a YAML mapping), `tg validate` SHALL report one finding with code `missing-ontology`, severity error, the folder as its path and no line, and the "No ontology declared" message of `tg ontology` (`No ontology declared: Types/ has no schema notes. Run tg init to install one of the packaged ontologies, or add schema notes to Types/.`, or, when the folder holds markdown notes that are no schema notes, the message that names them, as [[openspec:tg-cli#Schema folder required]] describes). It SHALL be reported with `--schema-only` too, and `--only` and `--ignore` SHALL select it like any other code, so `--ignore missing-ontology` validates a vault without schemas.
+With no schema notes, because the schema folder (`Types/` of the vault, or `--schema-folder`) is missing, is not a directory or holds no schema note (a markdown note directly inside it whose frontmatter parses as a YAML mapping), `tg validate` SHALL report one finding with code `missing-ontology`, severity error, the folder as its path and no line, and the "No ontology declared" message of `tg ontology` (`No ontology declared: Types/ has no schema notes. Run tg init to install one of the packaged ontologies, or add schema notes to Types/.`, or, when the folder holds markdown notes that are no schema notes, the message that names them, as [[openspec:tg-cli#Schema folder required]] describes). It SHALL be reported with `--schema-only` too, and `--only` and `--ignore` SHALL select it like any other code, so `--ignore missing-ontology` validates a vault without schemas. When `--only` hides it and `--ignore` does not name it, stderr SHALL carry the warning of `tg ontology check`, which says how to report or skip it.
+
+#### Scenario: --only hides a missing ontology
+- **WHEN** `tg validate --schema-folder Typos --only edge-syntax` runs and there is no folder `Typos`
+- **THEN** stderr warns that no ontology is declared and suggests `--only edge-syntax,missing-ontology` and `--ignore missing-ontology`, and the exit code is 0 when no edge line is malformed
 
 #### Scenario: Vault without schemas
 - **WHEN** a vault has no schema notes

@@ -70,6 +70,8 @@ An element with an `id` is addressed as `file#^id`, from docs and from `@lat:` a
 
 [[packages/core/src/latmd/index.ts#LatIndex#element]] looks ids up per file, ignoring case; the file is a full path or a unique short name, as for sections. The `#^` form follows Obsidian block references and survives moving the element to another section. Ids are unique per file: [[packages/core/src/latmd/check.ts#checkLattice]] reports a repeat, and links reach the first. lat.md does not know `#^`, so only projects that write element links can differ from `lat check`, and only on those links.
 
+`tg locate`, `section`, `refs` and `expand` take an element id too, through `pickElement` in `packages/cli/src/lookup.mts`: the first two show the innermost section holding the element, and links to an element count as references of that section. Elements of spec files are not looked up this way yet.
+
 ## Elements in spec files
 
 Elements in OpenSpec, Spec Kit, Kiro, BMAD, GSD and ADR files belong to the requirement or scenario above them, or to the record for an ADR, and take their declarations from its labels.
