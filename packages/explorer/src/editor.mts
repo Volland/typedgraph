@@ -33,6 +33,13 @@ export function parseEditor(value: string): EditorOption | { problem: string } {
   return { problem: given.startsWith('github:') ? '--editor needs url:github:<owner>/<repository>, with :<branch> after it if wanted' : `--editor does not know url:${given}; it takes ${KINDS}` };
 }
 
+/** What the button says without `--editor-title`. */
+// @tg: implements:: [[openspec:explorer#Editor title]]
+export function editorTitle(option: EditorOption): string {
+  if (option.kind === 'local') return `Edit in ${option.script} (local)`;
+  return { vscode: 'Edit in VS Code', github: 'Edit on GitHub', file: 'Edit file' }[option.kind];
+}
+
 const git = (root: string, ...args: string[]): string | null => {
   try {
     return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).replace(/\r?\n$/, '');

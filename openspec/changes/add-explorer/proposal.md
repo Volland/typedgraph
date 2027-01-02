@@ -23,7 +23,7 @@ Existing tools cover parts of this, checked on 2026-12-31:
 - **Reading**: source with colored syntax, a switch from each page to its Markdown file, and links on the project's own words, given a list of them.
 - **Search** over requirements, sections, files and symbols.
 - Pages follow the files on disk without a restart.
-- `--editor "local:<command>"` adds a button beside each file path that runs that command with the file, at most once in 10 seconds, with a red warning about who can run it. `--editor url:vscode`, `url:github:<owner>/<repository>` and `url:file` make it a link instead, which needs no warning.
+- `--editor "local:<command>"` adds a button beside each file path that runs that command with the file, at most once in 10 seconds, with a red warning about who can run it. `--editor url:vscode`, `url:github:<owner>/<repository>` and `url:file` make it a link instead, which needs no warning. `--editor-title` changes what the button says.
 
 Out of scope: other spec frameworks (Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs), editing, test results, a graph drawing, hosting the explorer, and where the list of linked words comes from.
 

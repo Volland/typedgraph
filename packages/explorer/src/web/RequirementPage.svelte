@@ -9,7 +9,7 @@
   import { capabilityOf } from '../links.js';
   import CapabilityPage from './CapabilityPage.svelte';
   import Copy from './Copy.svelte';
-  import Edit from './Edit.svelte';
+  import FilePath from './FilePath.svelte';
   import Icon from './Icon.svelte';
   import Html from './Html.svelte';
   import IntentCard from './IntentCard.svelte';
@@ -85,7 +85,7 @@
 </script>
 
 {#snippet side()}
-  {#if word}<WordView {word} />{:else if src}<SourceView at={src} {relation} from={q!.id} />{:else}<p class="pad muted">Choose code, a test or a section to read it here.</p>{/if}
+  {#if word}<WordView {word} />{:else if src}<SourceView at={src} {relation} from={q?.id} />{:else}<p class="pad muted">Choose code, a test or a section to read it here.</p>{/if}
 {/snippet}
 
 {#snippet jump(text: string, to: string, there: boolean)}
@@ -112,7 +112,7 @@
     <CapabilityPage {spec} {markdown} docs={index.show.docs === 'full'} />
   {:else if q}
     <article class={{ filled: markdown }} bind:this={article} style:min-height={least && !markdown ? `${least}px` : undefined}>
-      <p class="crumbs"><Icon of={typeIcon('Capability')} /><a href={capabilityHref(q.capability)}>{q.capability}</a> &nbsp;/&nbsp; <code>{q.file}:{q.line}</code><Edit file={q.file} line={q.line} /></p>
+      <p class="crumbs"><Icon of={typeIcon('Capability')} /><a href={capabilityHref(q.capability)}>{q.capability}</a> &nbsp;/&nbsp; <FilePath file={q.file} line={q.line} /></p>
       <div class="heading"><h1 tabindex="-1">{q.name}</h1><ViewSwitch /></div>
       <ul class="types"><li><Icon of={typeIcon('Requirement')} quiet />Requirement</li></ul>
       <ul class="state">
@@ -166,4 +166,4 @@
   {/if}
 {/snippet}
 
-<Panes title={name} key={q ? `${q.id} ${q.change ?? ''}` : (id ?? '')} ready={!id || !!answer} open={(!!q && !!(chosen || word)) || (!!spec && !!word)} {wide} {drawer} {list} listLabel="Requirements" {main} side={(q && (readable || src || word)) || (spec && word) ? side : undefined} />
+<Panes title={name} key={q ? `${q.id} ${q.change ?? ''}` : (id ?? '')} ready={!id || !!answer} open={(!!q && !!(chosen || word)) || (!!spec && !!(chosen || word))} {wide} {drawer} {list} listLabel="Requirements" {main} side={(q && (readable || src || word)) || (spec && (src || word)) ? side : undefined} />

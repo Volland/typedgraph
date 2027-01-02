@@ -76,7 +76,7 @@ The command line alone names the command, since `.tg/explorer.json` comes with a
 
 - motivated_by:: [[explorer#Editor started on request]] {weight: primary, note: "a link opens the editor without the server running anything"}
 
-The server takes no request then, and the command prints no warning. `editorUrl` in `packages/explorer/src/editor.mts` gives an address with `${relativeFile}`, `${lineNumber}` and `${columnNumber}` left for the page to fill in by [[packages/explorer/src/links.ts#editHref]]. Addresses for VS Code and files hold the project's folder, so readers of the page can see where it lies. Values of `--editor` with variables of their own are refused until [[roadmap#Roadmap]] adds them.
+`editorTitle` names the button after what it opens, for a command with the command itself, which readers of the page see too; `--editor-title` says something else. The server takes no request then, and the command prints no warning. `editorUrl` in `packages/explorer/src/editor.mts` gives an address with `${relativeFile}`, `${lineNumber}` and `${columnNumber}` left for the page to fill in by [[packages/explorer/src/links.ts#editHref]]. Addresses for VS Code and files hold the project's folder, so readers of the page can see where it lies. Values of `--editor` with variables of their own are refused until [[roadmap#Roadmap]] adds them.
 
 ## Terminal output like astro dev
 
@@ -210,6 +210,12 @@ The marker also keeps a build that lies in the project out of the explorer and o
 - motivated_by:: [[explorer#Separate npm package]] {weight: primary, note: "a package of its own keeps its options apart from those of tg"}
 
 `readConfig` in `packages/explorer/src/config.mts` checks the file. It is not part of [[architecture#Shared project config]], which the editors read and whose schema refuses unknown keys. An unknown key stops the command, as a typo would otherwise build into another folder unnoticed. `out` must lie inside the project, because the file comes with a cloned repository, and is then checked as in [[explorer#Only an own folder is replaced]]. `dev` reads the levels again when the file changes, see [[explorer#Left out in the model]].
+
+## Buttons on the path's line
+
+Every file path has buttons to copy it and open it in an editor, seen only with the pointer on its line, as a page full of them would be hard to read. The eye for the whole file is in the right pane only, where the file is shown.
+
+They lie over the end of a long path instead of taking room from it, so that nothing moves when they appear. A card or an entry is a link as a whole, whose area covers the path, so `packages/explorer/src/web/FilePath.svelte` tells by the pointer's height whether it is on the line. A page that shows one file has room for all of it and needs no eye.
 
 ## Words come from outside
 

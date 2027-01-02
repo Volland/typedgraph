@@ -3,18 +3,23 @@
   import { sectionIcon, typeIcon } from '../icons.js';
   import type { Source } from '../types.js';
   import { answerOf } from './api.svelte.js';
-  import Copy from './Copy.svelte';
-  import Edit from './Edit.svelte';
+  import FilePath from './FilePath.svelte';
   import Icon from './Icon.svelte';
   import Lines from './Lines.svelte';
   import { docHref, requirementHref } from './site.js';
+  import { isWhole, showWhole } from './whole.svelte.js';
 
   /** `from` is the id of what is shown beside it, which needs no link. */
   const { at, relation, page = false, from }: { at: string; relation?: string; page?: boolean; from?: string } = $props();
   const HREF = { requirement: requirementHref, scenario: requirementHref, section: docHref };
   const place = $derived(at);
-  let wholeOf = $state<string | null>(null);
-  const whole = $derived(wholeOf === place);
+  /** A page of its own has the room for all of it. */
+  const whole = $derived(page || isWhole(place));
+  // The next visit starts with the part again.
+  $effect(() => {
+    const left = place;
+    return () => showWhole(left, false);
+  });
   const r = answerOf<Source>(() => `/api/source?at=${encodeURIComponent(place)}${whole ? '&whole=1' : ''}`);
 </script>
 
@@ -22,12 +27,11 @@
   <div class="pad"><h2>Source not shown</h2><p>{r.current.problem.error}</p></div>
 {:else if r.current}
   {const s = $derived(r.current.data)}
-  {const path = $derived(`${s.file}:${s.line}`)}
   {const links = $derived(s.links.filter((l) => !from || (l.id !== from && !l.id.startsWith(`${from}#`))))}
   <div class="pad about-source">
     {#if relation}<p class="muted">{relation}</p>{/if}
     <svelte:element this={page ? 'h1' : 'h2'} tabindex={page ? -1 : undefined}>{s.title}</svelte:element>
-    <p class="path"><code class="muted">{path}</code><Copy text={path} label="Copy path" />{#if s.more || whole}{const turn = $derived(whole ? 'Show only this part' : 'Show whole file')}<button type="button" class="copy-after" aria-label={turn} onclick={() => (wholeOf = whole ? null : place)}><Icon of={{ icon: whole ? 'eye-off' : 'eye', label: '' }} quiet /></button>{/if}<Edit file={s.file} line={s.line} /></p>
+    <p class="path"><FilePath file={s.file} line={s.line} at={place} shown eye={!page && (s.more || whole)} /></p>
   </div>
   <Lines lines={s.lines} marked={(l) => s.marked.includes(l)} label={`Source of ${s.file}`} prose={s.prose} scrollTo={`${place} ${whole}`} />
   {#if links.length}

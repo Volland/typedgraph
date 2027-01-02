@@ -10,7 +10,7 @@ import { buildSite, isBuild, mayWrite, writeSite } from './build.mjs';
 import { CONFIG_PATH, ConfigError, readConfig, type ExplorerConfig } from './config.mjs';
 import { LiveProject } from './live.mjs';
 import { Model } from './model.mjs';
-import { DEFAULT_COOLDOWN, Editor, editorUrl, parseEditor, type EditorOption } from './editor.mjs';
+import { DEFAULT_COOLDOWN, Editor, editorTitle, editorUrl, parseEditor, type EditorOption } from './editor.mjs';
 import { explorerServer, folderServer, type Assets } from './server.mjs';
 import { AREAS, LEVELS } from './show.js';
 import { banner, styledHelp, styles } from './style.mjs';
@@ -49,6 +49,9 @@ Options:
                       url:github:<owner>/<repository>[:<branch>]
                                        on GitHub, to edit it there (default: the checked-out branch)
                       url:file         by a file:// link, which most browsers block
+  --editor-title <text>
+                    dev: what that button says (default: "Edit in VS Code", "Edit on GitHub",
+                    "Edit file", or "Edit in <command> (local)")
   --editor-cooldown <seconds>
                     dev: how long local: waits before it runs again (default: ${DEFAULT_COOLDOWN}; 0: no wait)
   --version         print the version
@@ -57,7 +60,7 @@ Options:
 
 const COMMANDS = ['dev', 'build', 'preview'] as const;
 type Command = (typeof COMMANDS)[number];
-const ONLY: Record<string, Command[]> = { '--host': ['dev', 'preview'], '--port': ['dev', 'preview'], '--out': ['build', 'preview'], '--code': ['dev', 'build'], '--test': ['dev', 'build'], '--docs': ['dev', 'build'], '--editor': ['dev'], '--editor-cooldown': ['dev'] };
+const ONLY: Record<string, Command[]> = { '--host': ['dev', 'preview'], '--port': ['dev', 'preview'], '--out': ['build', 'preview'], '--code': ['dev', 'build'], '--test': ['dev', 'build'], '--docs': ['dev', 'build'], '--editor': ['dev'], '--editor-title': ['dev'], '--editor-cooldown': ['dev'] };
 
 export interface Options {
   command: Command;
@@ -70,6 +73,8 @@ export interface Options {
   show: Partial<Show>;
   /** How files open in an editor. Only the command line gives it: a file of the project must not choose what runs. */
   editor: EditorOption | null;
+  /** What the button for it says, other than the default. */
+  editorTitle: string | null;
   /** Seconds between two starts of it. */
   editorCooldown: number | null;
 }
@@ -80,7 +85,7 @@ class UsageError extends Failure {}
 
 export function parseOptions(argv: string[]): Options | 'help' | 'version' {
   const args = [...argv];
-  const out: Options = { command: 'dev', host: null, port: null, dir: null, out: null, show: {}, editor: null, editorCooldown: null };
+  const out: Options = { command: 'dev', host: null, port: null, dir: null, out: null, show: {}, editor: null, editorTitle: null, editorCooldown: null };
   if (args[0] !== undefined && !args[0].startsWith('-')) {
     const command = COMMANDS.find((c) => c === args[0]);
     if (!command) throw new UsageError(`unknown command ${args[0]}`);
@@ -108,6 +113,9 @@ export function parseOptions(argv: string[]): Options | 'help' | 'version' {
       const editor = parseEditor(value());
       if ('problem' in editor) throw new UsageError(editor.problem);
       out.editor = editor;
+    } else if (name === '--editor-title') {
+      out.editorTitle = value().trim();
+      if (!out.editorTitle) throw new UsageError('--editor-title needs a text');
     } else if (name === '--editor-cooldown') {
       const v = value();
       if (!/^\d+(\.\d+)?$/.test(v)) throw new UsageError(`--editor-cooldown needs a number of seconds, not ${v}`);
@@ -118,6 +126,7 @@ export function parseOptions(argv: string[]): Options | 'help' | 'version' {
       out.port = Number(v);
     } else throw new UsageError(arg.startsWith('-') ? `unknown option ${arg}` : `unexpected ${arg}`);
   }
+  if (out.editorTitle !== null && !out.editor) throw new UsageError('--editor-title needs --editor');
   if (out.editorCooldown !== null && out.editor?.kind !== 'local') throw new UsageError('--editor-cooldown needs --editor local:<command>');
   return out;
 }
@@ -235,11 +244,12 @@ const shown = (path: string, io: Io): string => {
 const many = (n: number, what: string): string => `${n} ${what}${n === 1 ? '' : 's'}`;
 const quoted = (s: string): string => (/^[\w./@:-]+$/.test(s) ? s : `'${s.replace(/'/g, "'\\''")}'`);
 
-function editorOf(option: EditorOption, { editorCooldown }: Options, root: string): Editor | { url: string } {
-  if (option.kind === 'local') return new Editor(option.script, editorCooldown ?? undefined);
+function editorOf(option: EditorOption, options: Options, root: string): { title: string; opens: Editor | string } {
+  const title = options.editorTitle ?? editorTitle(option);
+  if (option.kind === 'local') return { title, opens: new Editor(option.script, options.editorCooldown ?? undefined) };
   const url = editorUrl(option, root);
   if (!url) throw new Failure('No branch is checked out here. Name one: --editor url:github:<owner>/<repository>:<branch>');
-  return { url };
+  return { title, opens: url };
 }
 
 // @tg: implements:: [[openspec:explorer#Start command]]

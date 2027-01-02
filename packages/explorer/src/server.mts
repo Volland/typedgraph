@@ -88,8 +88,9 @@ export function folderServer(dir: string, host: string | null): Server {
 
 /** The explorer's web server for one project. `host` is the name given with `--host`, if any. */
 // @tg: implements:: [[openspec:explorer#Read only]]
-export function explorerServer(live: LiveProject, assets: Assets, host: string | null, editor: Editor | { url: string } | null = null): Server {
-  return readOnlyServer(host, answer, (e) => live.problem(e), editor instanceof Editor ? (req, res) => edit(editor, req, res) : undefined);
+export function explorerServer(live: LiveProject, assets: Assets, host: string | null, editor: { title: string; opens: Editor | string } | null = null): Server {
+  const local = editor?.opens instanceof Editor ? editor.opens : null;
+  return readOnlyServer(host, answer, (e) => live.problem(e), local ? (req, res) => edit(local, req, res) : undefined);
 
   /** Open a file in the editor. Only a page of this server may ask for it, and only for files the pages show. */
   // @tg: implements:: [[openspec:explorer#Open in an editor]]
@@ -130,7 +131,7 @@ export function explorerServer(live: LiveProject, assets: Assets, host: string |
     live.refresh();
     switch (url.pathname) {
       case '/api/index':
-        return json(res, 200, { ...live.model.index(live.stamp, live.error), editor: editor instanceof Editor ? 'local' : editor });
+        return json(res, 200, { ...live.model.index(live.stamp, live.error), editor: editor && { title: editor.title, url: typeof editor.opens === 'string' ? editor.opens : null } });
       case '/api/requirement':
         return reply(res, live.model.requirement(p('id'), p('change') || null));
       case '/api/capability':

@@ -64,16 +64,16 @@ describe.skipIf(!browser)('the pages in a browser', () => {
   // @lat: [[tests/tg-explorer#Editor#Button beside the path]]
   it('opens the file shown by a button beside its path, where there is an editor', async () => {
     const [root, editor] = [makeProject(), makeEditor()];
-    const own = await site(root, undefined, '', SHOW_ALL, new Editor(editor.command));
+    const own = await site(root, undefined, '', SHOW_ALL, { title: 'Edit in code (local)', opens: new Editor(editor.command) });
     const at = `${CHECK}&src=src/auth.ts:3`;
     const page = await openPage(own + at);
-    const pens = page.getByRole('button', { name: 'Open in editor' });
+    const pens = page.getByRole('button', { name: 'Edit in code (local)' });
     await page.locator('aside .path').waitFor();
-    expect(await pens.count()).toBe(2);
-    await page.locator('aside').getByRole('button', { name: 'Open in editor' }).click();
+    expect(await page.locator('.crumbs, aside .path').getByRole('button', { name: 'Edit in code (local)' }).count()).toBe(2);
+    await page.locator('aside').getByRole('button', { name: 'Edit in code (local)' }).click();
     await page.locator('aside').getByRole('button', { name: 'Opened' }).waitFor();
     await vi.waitFor(() => expect(editor.starts()).toEqual([['--wait', join(root, 'src/auth.ts')]]), 5000);
-    await page.locator('.crumbs').getByRole('button', { name: 'Open in editor' }).click();
+    await page.locator('.crumbs').getByRole('button', { name: 'Edit in code (local)' }).click();
     await page.locator('.crumbs').getByRole('status').filter({ hasText: /^Wait \d+ more seconds/ }).waitFor();
     expect(editor.starts()).toHaveLength(1);
     for (const other of ['/requirements?id=openspec:auth', '/docs', '/source?at=src/auth.ts:3']) {
@@ -82,7 +82,8 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     }
     const plain = await openPage(base + at);
     await plain.locator('aside .path').waitFor();
-    expect(await plain.getByLabel('Open in editor').count()).toBe(0);
+    expect(await plain.getByLabel(/^Edit /).count()).toBe(0);
+    expect(await plain.locator('aside .path .tools :is(a, button)').count()).toBe(1);
   });
 
   // @tg: verifies:: [[openspec:explorer#Editor links#Link at the line]]
@@ -90,10 +91,10 @@ describe.skipIf(!browser)('the pages in a browser', () => {
   it('links to the file at its line instead, where the editor is an address', async () => {
     const root = makeProject();
     const hrefs = async (url: string, at: string): Promise<(string | null)[]> => {
-      const page = await openPage((await site(root, undefined, '', SHOW_ALL, { url })) + at);
-      await page.getByRole('link', { name: 'Open in editor' }).first().waitFor();
-      expect(await page.getByRole('button', { name: 'Open in editor' }).count()).toBe(0);
-      return page.getByRole('link', { name: 'Open in editor' }).evaluateAll((all) => all.map((a) => `${a.getAttribute('href')} ${a.getAttribute('target')}`));
+      const page = await openPage((await site(root, undefined, '', SHOW_ALL, { title: 'Edit here', opens: url })) + at);
+      await page.getByRole('link', { name: 'Edit here' }).first().waitFor();
+      expect(await page.getByRole('button', { name: /^Edit / }).count()).toBe(0);
+      return page.getByRole('link', { name: 'Edit here' }).evaluateAll((all) => all.map((a) => `${a.getAttribute('href')} ${a.getAttribute('target')}`));
     };
     const code = editorUrl({ kind: 'vscode' }, root)!;
     expect(await hrefs(code, '/source?at=src/auth.ts:3')).toEqual([`vscode://file${root}/src/auth.ts:3:1 null`]);
@@ -302,7 +303,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await heading(page, 'auth');
     expect(new URL(page.url()).searchParams.get('id')).toBe('openspec:auth');
     expect(await entry.getAttribute('aria-current')).toBe('page');
-    expect(await main.locator('.crumbs').innerText()).toBe('openspec/specs/auth/spec.md');
+    expect(await main.locator('.crumbs code').innerText()).toBe('openspec/specs/auth/spec.md');
     expect(await main.locator('.state li').allInnerTexts()).toEqual(['Code linked for 1 of 2 requirements', '1 of 4 scenarios have a test', 'Explained in 1 section']);
     await main.getByText('Sign-in.').waitFor();
     expect(await main.locator('h2').allInnerTexts()).toEqual(['Requirements', 'Pending requirements', 'Design intent']);
@@ -460,8 +461,83 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await page.locator('.block').getByText('Copied').waitFor({ state: 'attached' });
     expect((await clipboard()).trim()).toBe('npx tg check\nnpx tg trace');
     await page.goto(new URL(`${CHECK}&src=src/auth.ts:3`, page.url()).href);
-    await page.getByRole('button', { name: 'Copy path' }).click();
+    await page.locator('aside .path').getByRole('button', { name: 'Copy path' }).click();
     await expect.poll(clipboard).toMatch(/^src\/auth\.ts/);
+  });
+
+  describe('the buttons beside a path', () => {
+    const seen = (line: Locator): Promise<string> => line.locator('.tools > span').evaluate((s) => getComputedStyle(s).opacity);
+    const names = (line: Locator): Promise<(string | null)[]> => line.locator('.tools :is(a, button)').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')));
+    let own: string;
+    beforeAll(async () => { 
+      const root = makeProject();
+      own = await site(root, undefined, '', SHOW_ALL, { title: 'Edit in VS Code', opens: editorUrl({ kind: 'vscode' }, root)! });
+    });
+
+    // @tg: verifies:: [[openspec:explorer#Buttons beside a path#Pointer on the line]]
+    // @lat: [[tests/tg-explorer#Pages#Pointer on the line]]
+    it('show on the line of the path only, and move nothing', async () => {
+      const page = await openPage(own + CHECK);
+      await page.locator('aside .path').waitFor();
+      const lines = page.locator('.at');
+      const all = await lines.count();
+      expect(all).toBeGreaterThan(3);
+      const heights = (): Promise<number[]> => page.locator('.at, .card, .crumbs').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+      const before = await heights();
+      await page.mouse.move(700, 5);
+      for (let i = 0; i < all; i++) await expect.poll(() => seen(lines.nth(i))).toBe('0');
+      for (let i = 0; i < all; i++) {
+        await lines.nth(i).locator('code').hover({ force: true });
+        for (let k = 0; k < all; k++) await expect.poll(() => seen(lines.nth(k))).toBe(k === i ? '1' : '0');
+      }
+      expect(await heights()).toEqual(before);
+      // The rest of a card is not the line of its path.
+      await page.locator('.card.place a').first().locator('code, strong').hover({ force: true });
+      for (let i = 0; i < all; i++) await expect.poll(() => seen(lines.nth(i))).toBe('0');
+    });
+
+    // @tg: verifies:: [[openspec:explorer#Buttons beside a path#Button on a card]]
+    // @lat: [[tests/tg-explorer#Pages#Button on a card]]
+    it('act on their own, and the rest of the card still opens the place', async () => {
+      const page = await openPage(own + CHECK, { permissions: ['clipboard-read', 'clipboard-write'] });
+      const card = page.locator('.card.place').filter({ hasText: 'verifyToken' });
+      const address = page.url();
+      await card.getByRole('button', { name: 'Copy path' }).click();
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('src/auth.ts:3');
+      expect(page.url()).toBe(address);
+      await card.locator('.at code').click({ force: true });
+      await expect.poll(() => new URL(page.url()).searchParams.get('src')).toBe('src/auth.ts:3');
+    });
+
+    // @tg: verifies:: [[openspec:explorer#Buttons beside a path#Keyboard and touch]]
+    // @lat: [[tests/tg-explorer#Pages#Keyboard and touch]]
+    it('show for the keyboard, and always on a touch screen', async () => {
+      const page = await openPage(own + CHECK);
+      const crumbs = page.locator('.crumbs');
+      await crumbs.getByRole('link').first().focus();
+      expect(await seen(crumbs)).toBe('0');
+      await page.keyboard.press('Tab');
+      await expect.poll(() => seen(crumbs)).toBe('1');
+      const phone = await openPage(own + CHECK, { viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+      const lines = phone.locator('main .at');
+      for (let i = 0; i < await lines.count(); i++) expect(await seen(lines.nth(i))).toBe('1');
+      expect(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    });
+
+    // @tg: verifies:: [[openspec:explorer#Buttons beside a path#Whole file from the right pane]]
+    // @lat: [[tests/tg-explorer#Pages#Whole file from the right pane]]
+    it('show the whole file in the right pane, and only there', async () => {
+      const page = await openPage(`${own}/docs?id=lat.md/auth%23Auth%23Sessions`);
+      const entry = page.locator('aside .entry').filter({ hasText: 'src/auth.ts' }).first();
+      expect(await names(entry)).toEqual(['Copy path', 'Show whole file', 'Edit in VS Code']);
+      await entry.getByRole('button', { name: 'Show whole file' }).click();
+      await page.locator('aside .path').getByRole('button', { name: 'Show only this part' }).waitFor();
+      await page.locator('aside .line .no').getByText('1', { exact: true }).waitFor();
+      await page.goto(own + CHECK);
+      await page.locator('aside .path').waitFor();
+      const lines = page.locator('main .at');
+      for (let i = 0; i < await lines.count(); i++) expect(await names(lines.nth(i))).toEqual(['Copy path', 'Edit in VS Code']);
+    });
   });
 
   // @tg: verifies:: [[openspec:explorer#Source view#Code beside the requirement]]
@@ -492,6 +568,10 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await side.getByRole('button', { name: 'Show only this part' }).click();
     await expect.poll(() => side.locator('.line').count()).toBeLessThan(60);
     await side.getByRole('button', { name: 'Show whole file' }).waitFor();
+    await page.goto(`${url}/source?at=src/long.ts:201`);
+    await expect.poll(() => page.locator('main .line').count()).toBeGreaterThan(200);
+    expect(await page.getByRole('button', { name: /^Show (whole|only)/ }).count()).toBe(0);
+    await expect.poll(() => page.locator('main .marked').first().evaluate((l) => l.getBoundingClientRect().top < innerHeight)).toBe(true);
   });
 
   // @tg: verifies:: [[openspec:explorer#Pending requirements#Version in the same view]]

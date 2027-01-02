@@ -10,7 +10,7 @@
   import Icon from './Icon.svelte';
   import { EDITOR } from './site.js';
 
-  const { file, line = 1 }: { file: string; line?: number } = $props();
+  let { file, line = 1, problem = $bindable(null) }: { file: string; line?: number; /** Why nothing opened, for a place where it can be read. */ problem?: string | null } = $props();
   const editor = getContext<() => Index['editor']>(EDITOR);
   const by = $derived(editor());
   /** Long enough to read why nothing opened. */
@@ -20,6 +20,7 @@
   // What was said about another file does not belong here.
   const said = $derived(asked?.file === file ? asked : null);
 
+  $effect(() => { problem = said?.problem ?? null; });
   $effect(() => {
     if (!asked) return;
     const t = setTimeout(() => (asked = null), asked.problem ? TOLD_MS : SHOWN_MS);
@@ -35,5 +36,5 @@
   }
 </script>
 
-{#if by === 'local'}<button type="button" class="copy-after" aria-label={said && !said.problem ? 'Opened' : 'Open in editor'} onclick={open}><Icon of={{ icon: said && !said.problem ? 'check' : 'pen', label: '' }} quiet /></button><span class={said?.problem ? 'refused' : 'unseen'} role="status">{said ? (said.problem ?? 'Opened') : ''}</span>
-{:else if by}<a class="copy-after" aria-label="Open in editor" href={editHref(by.url, file, line)} target={by.url.startsWith('https:') ? '_blank' : undefined} rel="noreferrer"><Icon of={{ icon: 'pen', label: '' }} quiet /></a>{/if}
+{#if by?.url === null}<button type="button" class="copy-after" aria-label={said && !said.problem ? 'Opened' : by.title} onclick={open}><Icon of={{ icon: said && !said.problem ? 'check' : 'pen', label: '' }} quiet /></button><span class="unseen" role="status">{said && !said.problem ? 'Opened' : ''}</span>
+{:else if by}<a class="copy-after" aria-label={by.title} href={editHref(by.url, file, line)} target={by.url.startsWith('https:') ? '_blank' : undefined} rel="noreferrer"><Icon of={{ icon: 'pen', label: '' }} quiet /></a>{/if}

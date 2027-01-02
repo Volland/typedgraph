@@ -41,7 +41,7 @@ A link says that code or a test names the requirement. It does not say that the 
 
 ## Open files in your editor
 
-`--editor` adds a pen beside each file path that opens the file. Its value says how:
+`--editor` adds a pen beside each file path that opens the file. It shows when you point at the path. Its value says how:
 
 | Value | What the pen does |
 |---|---|
@@ -52,6 +52,12 @@ A link says that code or a test names the requirement. It does not say that the 
 
 ```bash
 npx @typedgraph/explorer --editor "local:code"
+```
+
+The pen says "Edit in VS Code", "Edit on GitHub", "Edit file" or "Edit in <command> (local)". With `local:`, everyone who can open the page can therefore read your command. To say something else, add `--editor-title`:
+
+```bash
+npx @typedgraph/explorer --editor "local:code" --editor-title "Edit in VS Code"
 ```
 
 The `url:` values are plain links, so the explorer runs nothing. With `url:vscode` and `url:file`, the links show where the project lies on your machine.

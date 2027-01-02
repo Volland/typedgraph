@@ -136,7 +136,7 @@ header nav a[aria-current] { background: var(--soft); color: var(--deep); font-w
 .grip:hover::after, .grip.dragged::after, .grip:focus-visible::after { opacity: 1; }
 .grip:focus-visible { outline: none; }
 main { padding: 24px calc(32px - var(--bar)) 48px 32px; }
-aside { background: var(--pane); border-left: 1px solid var(--border); padding-bottom: 24px; }
+aside { --under: var(--pane); background: var(--pane); border-left: 1px solid var(--border); padding-bottom: 24px; }
 .pad { padding: 16px 20px; }
 .part { padding: 24px; }
 aside > .pad { padding-right: calc(20px - var(--bar)); }
@@ -310,16 +310,21 @@ a.word[aria-current] { background: var(--soft); text-decoration-color: var(--acc
 .steps > div { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; }
 .steps dt { color: var(--muted); }
 .steps dd { overflow-wrap: anywhere; }
-.card { display: block; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--card); border-radius: 8px; background: var(--pane); color: var(--text); font-size: 14px; overflow-wrap: anywhere; }
-.card:hover { border-color: var(--accent); background: var(--list); text-decoration: none; }
-.card[aria-current], .card[aria-current]:hover { background: var(--soft); border-color: var(--accent); }
+.card { --under: var(--pane); display: block; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--card); border-radius: 8px; background: var(--under); color: var(--text); font-size: 14px; overflow-wrap: anywhere; }
+.card:hover { --under: var(--list); border-color: var(--accent); text-decoration: none; }
+.card[aria-current], .card:has(> [aria-current]) { --under: var(--soft); border-color: var(--accent); }
 .card > * { display: block; }
+.card.place > a { color: inherit; text-decoration: none; }
+.card.place > a::after { content: ''; position: absolute; inset: 0; }
+.card.place > a:focus-visible { outline: 0; }
+.card.place:has(> a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .card .name, .card strong { font-weight: 600; }
 .card .icon { display: inline; color: var(--link); }
+.card .tools .icon { display: block; }
 .card.place { position: relative; padding-left: 33px; }
-.card.place .icon { position: absolute; left: 12px; top: 11px; }
+.card.place > a > .icon { position: absolute; left: 12px; top: 11px; }
 .card.place.test { padding-left: 36px; }
-.card.test .icon { width: 16px; height: 16px; }
+.card.test > a > .icon { width: 16px; height: 16px; }
 .card.test code { line-height: 21px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
 .cards .card { margin: 0; }
@@ -339,10 +344,25 @@ article > p.muted { font-size: 14px; }
 aside .about-source { padding: 20px calc(20px - var(--bar)) 14px 20px; }
 .about-source .muted { font-size: 13px; }
 .about-source h2 { margin: 2px 0; }
-.copy-after { display: inline-grid; place-items: center; width: 24px; height: 24px; margin: -4px 0 -4px 4px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--link); vertical-align: -3px; }
+/* The path of a file and its buttons, which show on its line only. They take no room from a long path but lie over its end. */
+.at { display: flex; align-items: flex-end; }
+.card > .at { display: flex; }
+.at > code { flex: 0 1 auto; min-width: 0; }
+.tools { flex: 1 1 0; min-width: 0; display: flex; flex-direction: row-reverse; }
+.tools > span { flex: none; display: flex; margin-right: auto; padding-left: 4px; position: relative; z-index: 1; background: var(--under, var(--bg)); opacity: 0; transition: opacity .12s; }
+.at:hover .tools > span, .at.over .tools > span, .crumbs:hover .tools > span, .at:has(:focus-visible) .tools > span { opacity: 1; }
+.tools .copy-after { margin: -2px 0; }
+.crumbs :is(.at, .tools) { display: inline; }
+.crumbs .tools > span { display: inline-flex; vertical-align: middle; background: none; }
+@media (hover: none) {
+  .tools { flex: none; }
+  .tools > span { opacity: 1; }
+}
+.copy-after { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--link); }
 .copy-after:hover { background: var(--soft); }
 .copy-after .icon { margin: 0; width: 16px; height: 16px; }
-.copy-after + .copy-after { margin-left: 0; }
+.refused:empty { display: none; }
+.card.place > .refused { position: relative; }
 .refused { display: block; color: var(--gap); font-size: 13px; }
 .copy { position: absolute; z-index: 1; top: 5px; right: 6px; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 6px; padding: 0; background: var(--pane); color: var(--link); opacity: 0; transition: opacity .12s; }
 .copy::after { content: ''; position: absolute; inset: -8px; }
@@ -360,6 +380,7 @@ aside .about-source { padding: 20px calc(20px - var(--bar)) 14px 20px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .links li { padding: 9px 0; border-top: 1px solid var(--border); font-size: 14px; overflow-wrap: anywhere; }
 .links li > .muted { display: block; font-size: 13px; }
+.links .at code { font-size: 13px; }
 .links li > a { font-weight: 600; }
 .links .how { display: block; margin-top: 2px; color: var(--second); }
 .links li > .relation { display: block; }

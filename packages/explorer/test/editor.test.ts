@@ -4,7 +4,7 @@ import type { Server } from 'node:http';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { start } from '../src/command.mjs';
-import { editorUrl, parseEditor } from '../src/editor.mjs';
+import { editorTitle, editorUrl, parseEditor } from '../src/editor.mjs';
 import { editHref } from '../src/links.js';
 import type { Index } from '../src/types.js';
 import { makeEditor } from './support/editor.js';
@@ -33,7 +33,7 @@ describe('the editor', () => {
     const name = 'src/a $(touch x) & "b".ts';
     write(root, name, 'export const a = 1;\n');
     const r = await explore(root, ['--editor', `local:${editor.command}`, '--editor-cooldown', '0']);
-    expect((JSON.parse((await ask(r.port, '/api/index')).text) as Index).editor).toBe('local');
+    expect((JSON.parse((await ask(r.port, '/api/index')).text) as Index).editor).toEqual({ title: `Edit in ${editor.command} (local)`, url: null });
     expect((await r.edit('src/auth.ts')).status).toBe(200);
     await vi.waitFor(() => expect(editor.starts()).toEqual([['--wait', join(root, 'src/auth.ts')]]), 5000);
     // The shell does not read the name.
@@ -146,7 +146,7 @@ describe('the editor', () => {
   it('runs nothing and warns of nothing where the editor is an address', async () => {
     const root = makeProject();
     const r = await explore(root, ['--editor', 'url:vscode'], true);
-    expect((JSON.parse((await ask(r.port, '/api/index')).text) as Index).editor).toEqual({ url: `vscode://file${root}/\${relativeFile}:\${lineNumber}:\${columnNumber}` });
+    expect((JSON.parse((await ask(r.port, '/api/index')).text) as Index).editor).toEqual({ title: 'Edit in VS Code', url: `vscode://file${root}/\${relativeFile}:\${lineNumber}:\${columnNumber}` });
     expect((await r.edit('src/auth.ts')).status).toBe(405);
     expect(r.out).not.toContain('Warning');
     expect((await explore(root, ['--host', '--editor', 'url:file'], true)).out).not.toContain('\x1b[31m');
@@ -170,6 +170,17 @@ describe('the editor', () => {
   it('escapes names in an address', () => {
     expect(editorUrl({ kind: 'file' }, '/a b/${relativeFile}#1')).toBe('file:///a%20b/$%7BrelativeFile%7D%231/${relativeFile}');
     expect(editHref('file:///p/${relativeFile}:${lineNumber}:${columnNumber}', 'src/a $& #?.ts', 7)).toBe('file:///p/src/a%20%24%26%20%23%3F.ts:7:1');
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Editor title#Said by default]] {level: unit}
+  // @tg: verifies:: [[openspec:explorer#Editor title#Chosen title]] {level: integration}
+  // @lat: [[tests/tg-explorer#Editor#Title of the button]]
+  it('names the button after the editor, or as the option says', async () => {
+    const said = ['local:code -n', 'url:vscode', 'url:github:a/b', 'url:file'].map((v) => editorTitle(parseEditor(v) as Parameters<typeof editorTitle>[0]));
+    expect(said).toEqual(['Edit in code -n (local)', 'Edit in VS Code', 'Edit on GitHub', 'Edit file']);
+    const r = await explore(makeProject(), ['--editor', 'url:github:a/b:main', '--editor-title', 'Propose a <b>change</b>']);
+    expect((JSON.parse((await ask(r.port, '/api/index')).text) as Index).editor?.title).toBe('Propose a <b>change</b>');
+    for (const argv of [['--editor-title', 'Edit'], ['--editor', 'url:file', '--editor-title', ' '], ['build', '--editor-title', 'Edit']]) expect(await explore(makeProject(), argv), argv.join(' ')).toMatchObject({ exit: 2, err: expect.stringContaining('--editor-title') as string });
   });
 
   // @tg: verifies:: [[openspec:explorer#Editor option#Forms]] {level: unit}

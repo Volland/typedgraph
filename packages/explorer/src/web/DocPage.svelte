@@ -8,7 +8,7 @@
   import type { Doc, Index } from '../types.js';
   import { answerOf } from './api.svelte.js';
   import DocList from './DocList.svelte';
-  import Edit from './Edit.svelte';
+  import FilePath from './FilePath.svelte';
   import Icon from './Icon.svelte';
   import Html from './Html.svelte';
   import MarkdownView from './MarkdownView.svelte';
@@ -56,7 +56,7 @@
 {/snippet}
 
 {#snippet backlinks(d: Doc)}
-  {#if d.backlinks.length}<h2>Sections that link here</h2><ul class="links">{#each d.backlinks as s (s.id)}<SectionItem {s} how={s.how} quote={s.quote} />{/each}</ul>{/if}
+  {#if d.backlinks.length}<h2>Sections that link here</h2><ul class="links">{#each d.backlinks as s (s.id)}<SectionItem {s} how={s.how} quote={s.quote} eye />{/each}</ul>{/if}
 {/snippet}
 
 {#snippet side()}
@@ -92,7 +92,7 @@
     <Trouble {problem} href={docHref} />
   {:else if d}
     <article class={{ filled: markdown }}>
-      <p class="crumbs">{#each d.parents as p (p.id)}<a href={docHref(p.id)}>{p.title}</a>{' \u00a0/\u00a0 '}{/each}<code>{d.section.file}:{d.section.line}</code><Edit file={d.section.file} line={d.section.line} /></p>
+      <p class="crumbs">{#each d.parents as p (p.id)}<a href={docHref(p.id)}>{p.title}</a>{' \u00a0/\u00a0 '}{/each}<FilePath file={d.section.file} line={d.section.line} /></p>
       <div class="heading"><h1 tabindex="-1">{d.section.title}</h1><ViewSwitch /></div>
       {#if d.section.types.length}<ul class="types">{#each d.section.types as t (t)}<li><Icon of={typeIcon(t)} quiet />{t}</li>{/each}</ul>{/if}
       {#if markdown}

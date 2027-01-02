@@ -90,6 +90,25 @@ The server SHALL serve source only from the files `tg` reads for the project: it
 - **WHEN** the value is `code`, `local:code ${file}` or `url:vscode://file/${file}`
 - **THEN** the command exits 2 and says what is wrong, for `code` with `local:code` as the way to write it
 
+### Requirement: Buttons beside a path
+Each file path that a page shows as a place SHALL be followed by buttons that copy it and, where there is an editor, open the file; in the right pane, and only there, also by one that shows the whole file. They SHALL show only for the pointer on that line or the keyboard on one of them, and always on touch, without moving anything. In a card or entry that is all link, they SHALL act without following it.
+
+#### Scenario: Pointer on the line
+- **WHEN** the pointer rests on the line with the path of a card
+- **THEN** the buttons of that path show and no others, and they are gone when it moves to the title above
+
+#### Scenario: Button on a card
+- **WHEN** the reader copies the path of a card with its button
+- **THEN** the clipboard holds the path and the page stays as it is, while choosing the path itself opens the place
+
+#### Scenario: Keyboard and touch
+- **WHEN** the keyboard reaches a button, or the screen is a touch screen
+- **THEN** the buttons of that path show without a pointer on them
+
+#### Scenario: Whole file from the right pane
+- **WHEN** the reader chooses "Show whole file" beside an entry of the right pane
+- **THEN** the right pane shows all lines of that file, and no path in the middle of the page has this button
+
 ### Requirement: Open in an editor
 With `--editor local:<command>`, every page SHALL show a pen button beside the path of each file it shows, which runs `<command> "<file>"` in the system's shell with the file's absolute path. The shell SHALL NOT read any part of that path as a command. Without `--editor`, in a static build and in its preview there SHALL be no pen and no such request.
 
@@ -127,6 +146,17 @@ With `--editor url:…`, the pen SHALL be a link to the file shown, and the serv
 #### Scenario: Nothing runs
 - **WHEN** a request to open a file arrives while the option is `url:vscode`
 - **THEN** the answer is 405
+
+### Requirement: Editor title
+The pen SHALL say where it opens the file: "Edit in VS Code" for `url:vscode`, "Edit on GitHub" for `url:github:…`, "Edit file" for `url:file` and "Edit in <command> (local)" for `local:<command>`. `--editor-title <text>` SHALL replace that text, and SHALL stop the command when it is empty or given without `--editor`.
+
+#### Scenario: Said by default
+- **WHEN** the explorer runs with `--editor "local:code -n"` and the reader rests on a pen
+- **THEN** it says "Edit in code -n (local)"
+
+#### Scenario: Chosen title
+- **WHEN** the option is `--editor-title "Propose a change"`
+- **THEN** every pen says "Propose a change"
 
 ### Requirement: Editor requests refused
 The server SHALL open only files that its pages show. It SHALL answer any other path as not found, and refuse a request that did not come from one of its own pages, without starting the editor.
@@ -285,7 +315,7 @@ A requirement's page SHALL list the docs sections that link to it, sections impl
 - **THEN** the page lists the file as explaining the whole capability
 
 ### Requirement: Source view
-Choosing a code, test or docs link on a requirement's page SHALL show the source beside the requirement, at the linked line and with it marked, together with the other requirements and sections linked from the same place. Where only a part of the file is shown, a button SHALL show the whole file and lead back to the part.
+Choosing a code, test or docs link on a requirement's page SHALL show the source beside the requirement, at the linked line and with it marked, together with the other requirements and sections linked from the same place. Where only a part of the file is shown, a button SHALL show the whole file and lead back to the part. A page that shows a file on its own SHALL show all of it, at the linked line, without such a button.
 
 #### Scenario: Code beside the requirement
 - **WHEN** the reader chooses an implementing function that also implements a second requirement
@@ -424,7 +454,7 @@ A button, icon or handle that shows no text SHALL say what it is or does in a to
 - **THEN** the tooltip says that there is no page for it
 
 ### Requirement: Copy text
-A block of code in rendered text, and the path of the shown source, SHALL have a button that copies it and says that it did. The button of a block SHALL appear while the pointer is on the block or the keyboard is on the button, always on touch, and SHALL change its look under the pointer.
+A block of code in rendered text, and each path of a file, SHALL have a button that copies it and says that it did. The button of a block SHALL appear while the pointer is on the block or the keyboard is on the button, always on touch, and SHALL change its look under the pointer.
 
 #### Scenario: Copied from the page
 - **WHEN** the reader chooses the button of a code block

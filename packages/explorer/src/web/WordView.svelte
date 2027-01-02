@@ -12,7 +12,7 @@
   const r = answerOf<WordUse>(() => `/api/word?word=${encodeURIComponent(word)}`);
 </script>
 
-{#snippet section(s: WordUse['titled'][number])}<SectionItem {s} />{/snippet}
+{#snippet section(s: WordUse['titled'][number])}<SectionItem {s} eye />{/snippet}
 {#snippet requirement(q: WordUse['requirements'][number])}<RequirementItem {q} />{/snippet}
 
 {#if r.current && 'problem' in r.current}

@@ -35,6 +35,7 @@
   const file = $derived(at.split('/').pop() || at);
   const title = $derived(!index ? '' : place.path === '/requirements' || place.path === '/docs' ? linked : place.path === '/source' ? file : 'Overview');
   const word = $derived(place.params.get('word'));
+  const src = $derived(place.params.get('src'));
   const views = $derived([['/', 'Overview'], ['/requirements', 'Requirements'], ...(index?.show.docs === 'full' ? [['/docs', 'Design docs']] : [])] as [string, string][]);
   const listed = $derived(place.path === '/requirements' || (place.path === '/docs' && index?.show.docs === 'full'));
 
@@ -51,7 +52,7 @@
 {#snippet unreachable()}<div class="empty"><h1>{built ? 'Not loaded' : 'Not connected'}</h1><p>{problem?.error}</p></div>{/snippet}
 {#snippet overview()}<Overview index={index!} />{/snippet}
 {#snippet source()}<article class="source-page"><SourceView {at} page /></article>{/snippet}
-{#snippet wordBeside()}<WordView word={word!} />{/snippet}
+{#snippet beside()}{#if word}<WordView {word} />{:else}<SourceView at={src!} />{/if}{/snippet}
 
 {@html SPRITE}
 <Tooltip />
@@ -73,7 +74,7 @@
   {:else if place.path === '/docs'}
     <DocPage {index} {wide} {drawer} bind:title={linked} />
   {:else if place.path === '/source'}
-    <Panes title={file} key={at} open={!!word} {wide} main={source} side={word ? wordBeside : undefined} />
+    <Panes title={file} key={at} open={!!(word || src)} {wide} main={source} side={word || src ? beside : undefined} />
   {:else}
     <Panes title="Overview" key="overview" {wide} main={overview} />
   {/if}

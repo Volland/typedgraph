@@ -123,6 +123,10 @@ Spaces, `#`, `?` and `$` in folders, branches and file names are escaped, and a 
 
 In a browser, the pen is a link to the file at the line shown, and there is no button.
 
+### Title of the button
+
+The button says "Edit in VS Code", "Edit on GitHub", "Edit file" or "Edit in <command> (local)", or what `--editor-title` gives. An empty title, one without `--editor` and one for `build` exit 2.
+
 ### Button beside the path
 
 In a browser, the pen opens the file and says so, tells how long to wait when used again, and is absent without an editor.
@@ -409,7 +413,23 @@ Choosing the code shows it beside the requirement, colored and marked, and leads
 
 ### Whole file
 
-The eye after the path shows every line of a long file, and then only the part again.
+The eye after the path shows every line of a long file, and then only the part again. The file's own page shows all of it at the line, without an eye.
+
+### Pointer on the line
+
+With the pointer on the line of a path, its buttons show and no others; nothing changes its height, and the rest of a card shows none.
+
+### Button on a card
+
+The copy button of a card copies the path and leaves the page as it is; choosing the path itself opens the place beside it.
+
+### Keyboard and touch
+
+Tab brings up the buttons of the path it reaches. On a touch screen they always show, and the page stays as wide as the screen.
+
+### Whole file from the right pane
+
+The eye of an entry in the right pane shows its whole file there, and paths in the middle of the page have no eye.
 
 ### Version in the same view
 

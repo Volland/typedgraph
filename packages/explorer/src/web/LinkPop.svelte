@@ -33,8 +33,8 @@
     const rects = [...link.getClientRects()];
     // A link over two lines has a box for each: take the one under the pointer.
     const r = rects.find((b) => y !== null && y >= b.top && y <= b.bottom) ?? rects[0] ?? link.getBoundingClientRect();
-    // An entry of the right pane is all link, so the box must leave all of it free.
-    const entry = link.closest('.links .entry, .pairs li');
+    // An entry of the right pane or a card is all link, so the box must leave all of it free.
+    const entry = link.closest('.links .entry, .pairs li, .card');
     const row = entry?.getBoundingClientRect() ?? r;
     const middle = (r.top + r.bottom) / 2;
     const edge = pane?.getBoundingClientRect();
