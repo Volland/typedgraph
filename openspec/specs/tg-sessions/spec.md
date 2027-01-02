@@ -232,11 +232,15 @@ The cache SHALL live in `.tg/sessions/`. It SHALL hold one file of normalized, r
 - **THEN** the session is cached again, and later indexes update it like any other
 
 ### Requirement: Incremental index
-`tg sessions index [--agent <id>] [--since <date>] [--session <id>] [--source <path>]` SHALL read only transcripts whose size or mtime differs from the manifest, or that are new. It SHALL rewrite a session's cache file only when its turns changed, and it SHALL report the sessions added, updated, unchanged and skipped. A cache written by an older reader version SHALL be rebuilt from its source when the source still exists, and kept as is otherwise. A `--source` that is not a file SHALL be a usage error, exit 2. Until then, `tg sessions status` SHALL count it as found but not indexed.
+`tg sessions index [--agent <id>] [--since <date>] [--session <id>] [--source <path>]` SHALL read only transcripts whose size or mtime differs from the manifest, or that are new. It SHALL rewrite a session's cache file only when its turns changed, and it SHALL report the sessions added, updated, unchanged and skipped. A cache written by an older reader version SHALL be rebuilt from its source when the source still exists, and kept as is otherwise. `--session` SHALL select the sessions whose id is the given text or starts with it, and no other part of the transcript's path SHALL count. A `--source` that is not a file SHALL be a usage error, exit 2. Until then, `tg sessions status` SHALL count it as found but not indexed.
 
 #### Scenario: Nothing changed
 - **WHEN** `tg sessions index` runs twice with no new transcript
 - **THEN** the second run reports every session unchanged and writes no file
+
+#### Scenario: Session by id prefix
+- **WHEN** `tg sessions index --session <text>` runs with the first 8 characters of a session's id, and then with text that only its folder or the middle of its id holds
+- **THEN** the first indexes that session alone, and the second indexes none
 
 #### Scenario: Source missing
 - **WHEN** `tg sessions index --source /nope.jsonl` runs and there is no such file

@@ -108,6 +108,10 @@ The cache is written only under `.tg/sessions/`, which the generated `.tg/.gitig
 
 An index with `--sessions-dir` adds `sessions/` to `.tg/.gitignore` before it writes the cache, also to an existing file, so `git status` lists no transcript.
 
+## Index by id prefix
+
+`--session` takes the start of a session id of either agent. The project's folder name, the middle of an id and the start of a Codex file name select nothing.
+
 ## Prune while off
 
 After `tg sessions enable --off` the note names `tg sessions prune --older-than 0`, which then empties the cache; in a project without a cache it removes nothing and creates no folder.

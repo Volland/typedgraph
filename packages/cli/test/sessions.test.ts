@@ -295,6 +295,16 @@ describe('tg sessions', () => {
     expect(Object.keys(readManifest(root).sessions)).toHaveLength(Object.keys(m.sessions).length - 1);
   });
 
+  // @tg: verifies:: [[openspec:tg-sessions#Incremental index#Session by id prefix]]
+  // @lat: [[tests/tg-sessions#Index by id prefix]]
+  it('indexes the sessions whose id starts with --session, whatever else their path holds', async () => {
+    const { root, env } = setup({ enabled: true });
+    const added = async (session: string) => JSON.parse((await tg(root, env, '--json', 'sessions', 'index', '--session', session)).out).added;
+    for (const text of ['work-app', '0000-4000', 'rollout', 'nope']) expect(await added(text), text).toEqual([]);
+    expect(await added('5f1c2a9e')).toEqual(['claude/5f1c2a9e-0000-4000-8000-000000000001']);
+    expect(await added('01a2479d-b22d-74d1-ad7b-000000000002')).toEqual(['codex/01a2479d-b22d-74d1-ad7b-000000000002']);
+  });
+
   // @tg: verifies:: [[openspec:tg-sessions#Sessions commands#Prune while off]]
   // @lat: [[tests/tg-sessions#Prune while off]]
   it('prunes while sessions are off, as the note of enable --off says', async () => {

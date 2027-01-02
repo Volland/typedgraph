@@ -1,6 +1,6 @@
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import {
   AGENT_IDS,
   compileIgnore,
@@ -382,9 +382,13 @@ export function indexSessions(s: SessionsSettings, options: IndexOptions = {}): 
     const bySource = new Map(Object.entries(manifest.sessions).map(([k, e]) => [e.source, k]));
     let sources = options.sourcePath ? [source(options.sourcePath.includes('/.codex/') || /rollout-/.test(options.sourcePath) ? 'codex' : 'claude', resolve(options.sourcePath))].filter((x): x is Source => x !== null) : discover(s, options.agents ?? s.agents);
     if (options.since) sources = sources.filter((x) => x.mtimeMs >= options.since!.getTime());
-    if (options.session) sources = sources.filter((x) => x.path.includes(options.session!));
     const pruned = new Set(manifest.pruned);
     const keptOut = (key: string | null): key is string => key !== null && pruned.has(key) && !options.sourcePath && !(options.session && key.slice(key.indexOf('/') + 1).startsWith(options.session));
+    // Transcripts are named after their session, but only what they say is its id.
+    const isNamed = (src: Source) => {
+      const key = bySource.get(src.path) ?? sourceKey(s, src);
+      return (key === null ? basename(src.path) : key.slice(key.indexOf('/') + 1)).startsWith(options.session!);
+    };
     const tick = () => {
       if (options.deadline !== undefined && Date.now() >= options.deadline) throw new GaveUp();
     };
@@ -393,6 +397,7 @@ export function indexSessions(s: SessionsSettings, options: IndexOptions = {}): 
     try {
       for (const src of sources) {
         tick();
+        if (options.session && !isNamed(src)) continue;
         const prevKey = bySource.get(src.path);
         const prev = prevKey ? manifest.sessions[prevKey] : undefined;
         const ex = manifest.excluded[src.path];
