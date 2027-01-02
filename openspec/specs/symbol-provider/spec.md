@@ -12,6 +12,10 @@ The system SHALL return, for a source file, its declared symbols with kind, name
 - **WHEN** a TypeScript file declares `class App { listen() {} }`
 - **THEN** symbols `App` and `App#listen` are returned with their line ranges
 
+#### Scenario: Nested template string
+- **WHEN** a TypeScript line holds a template string whose interpolation contains a quote regex and another template string with an escaped backslash, and `function g()` is declared below it
+- **THEN** symbol `g` is returned
+
 #### Scenario: Python function
 - **WHEN** a Python file defines `def parse_args():` at top level
 - **THEN** symbol `parse_args` of kind function is returned

@@ -30,6 +30,20 @@ The section tree and link resolver live in `core` with no heavy dependencies, be
 
 Markdown is read by [[packages/core/src/latmd/markdown.ts#parseMarkdown]], a line scanner (no remark) that yields the section tree, wiki links outside code and the `require-code-mention` option; [[packages/core/src/latmd/markdown.ts#leadingParagraphIssue]] applies the 250-character rule. Intentional differences from lat.md: `.mts`, `.cts`, `.mjs` and `.cjs` are accepted as source targets. Edge targets already drop `#subpath`, so nested-heading links never make stub nodes; code targets in edges arrive with the code layer.
 
+### Speed on large projects
+
+`tg` runs in agent checklists and on every pull request, so a command must take seconds on a project with hundreds of sections and over a thousand annotated edges.
+
+The suggestion of a `missing` result compares the target with every section, and a graph build resolves each `openspec:` link through [[packages/core/src/latmd/index.ts#LatIndex#resolve]] only to learn that it is no section. So `suggestion` is a getter, worked out when it is read, and the edit distance stops once it exceeds the best match. A file is scanned for symbols once however many links point into it ([[packages/core/src/code/symbols.ts#scanFile]]), and `tg drift` splits each file, and fingerprints each declaration in the diff, once. `tg review` reads the diff once and hands it to impact and drift.
+
+On a project with 732 sections and 979 such links, `tg drift --since` went from 84 s to 1.6 s and `tg review` from 251 s to 2.4 s, with the same output.
+
+<option id="go-rewrite" outcome="rejected">
+
+Rewriting the hot parts in Go. A port of the original section comparison took 23 s on one core where Node took 72 s, so the language alone would have left the commands slow. Not doing the comparison costs nothing in either language, and what is left is spread over starting git, reading files and parsing, with no single part worth a second toolchain and a binary per platform.
+
+</option>
+
 ## Commands
 
 `tg locate`, `section`, `refs`, `expand` and `check` (`packages/cli/src/commands/`) read the lattice through `Project` (`packages/cli/src/project.mts`) and validate with [[packages/core/src/latmd/check.ts#checkLattice]].
@@ -38,9 +52,9 @@ Markdown is read by [[packages/core/src/latmd/markdown.ts#parseMarkdown]], a lin
 
 ### Parity gate
 
-A vitest suite runs the pinned reference `lat check` (0.12.2, installed by the CI and release workflows) and `tg check` on this repository, a seeded fixture and a snapshot of the upstream lat.md project, and compares the normalized finding sets.
+A vitest suite runs the pinned reference `lat check` (0.12.2, an exact dev dependency) and `tg check` on this repository, a seeded fixture and a snapshot of the upstream lat.md project, and compares the normalized finding sets.
 
-The suite skips when `lat` is absent locally. The one intentional difference is that `.mjs`, `.cjs`, `.mts` and `.cts` links are source links for tg and unresolved for lat, so their message text is normalized. The upstream snapshot lives in `packages/cli/test/fixtures/upstream-lat-md` (MIT, with its license) and has over two hundred findings, so it exercises every message kind.
+The tests run the copy `npm install` puts in `node_modules` (`packages/cli/test/support/lat.ts`), never the `lat` on the PATH: other versions word findings differently, and 0.13 does. They never skip, so bumping the reference means changing that one version. The one intentional difference is that `.mjs`, `.cjs`, `.mts` and `.cts` links are source links for tg and unresolved for lat, so their message text is normalized. The upstream snapshot lives in `packages/cli/test/fixtures/upstream-lat-md` (MIT, with its license) and has over two hundred findings, so it exercises every message kind.
 
 ## Help
 
@@ -185,7 +199,7 @@ Only section ids, which depend on the project and change with every edit, are as
 
 `lookupSymbol` in `packages/core/src/code/symbols.ts` answers found, absent or unresolvable for `file#Class#method` paths using regex finders for TS/JS, Python, Go, Rust and C.
 
-The finders mask comments and strings first (`maskCode`), then track brace depth, so nesting survives braces in strings and regex literals. Absence is only reported when the file scanned cleanly: unbalanced input or a body written on its declaration line makes the answer `unresolvable`, never a false error. Like lat.md, only top-level symbols and one level of members are addressable. `registerProvider` swaps in another implementation per language, the hook for a later tree-sitter package. `packages/cli/src/walk.mts` enumerates files with nested `.gitignore` support through the pure matcher `compileIgnore`.
+The finders mask comments and strings first (`maskCode`), then track brace depth, so nesting survives braces in strings and regex literals. A TypeScript or JavaScript template string is followed through its `${}` interpolations, which are scanned as code, and blanked as a whole up to its own closing backtick. Absence is only reported when the file scanned cleanly: unbalanced input or a body written on its declaration line makes the answer `unresolvable`, never a false error. Like lat.md, only top-level symbols and one level of members are addressable. `registerProvider` swaps in another implementation per language, the hook for a later tree-sitter package. `packages/cli/src/walk.mts` enumerates files with nested `.gitignore` support through the pure matcher `compileIgnore`.
 
 ## Packaging
 
@@ -722,7 +736,7 @@ The refusal is a guard rail, not a boundary: an agent with file tools can still 
 
 `tg sessions` reads Claude Code and Codex transcripts into a local, redacted cache, so a section can cite the turn where its intent was said. Reading is opt-in per project.
 
-`packages/core/src/sessions/` reads both transcript formats into turns (`claude.ts`, `codex.ts`), cuts them into episodes at each prompt (`episodes.ts`), redacts them (`redact.ts`) and parses `session:<agent>/<id>[#e<n>|#t<n>|#t<n>-t<m>]` anchors (`anchor.ts`). The CLI side is `packages/cli/src/sessions-cache.mts` (settings, discovery, the `.tg/sessions/` manifest, turns, lock and prune), `sessions-view.mts` (show, search, list and status as quoted Markdown or JSON), `session-hooks.mts` and `commands/sessions.mts` with `enable`, `index`, `list`, `show`, `search`, `status` and `prune`. `tg sessions enable` sets `sessions.enabled` in `.tg/config.json`, ignores `sessions/` in `.tg/.gitignore` and registers `SessionEnd` and `SessionStart` hooks for Claude Code and Codex; `--ontology` writes `session-types.md` (`Session`, `Episode`, `evidenced_by`, `touched`, `episode_of`) to the schema folder; `episode_of` is named apart from the spec ontology's `part_of`, so the two compose. Evidence lives in a `<!-- tg:evidence ... -->` block after the leading paragraph: core `parseEdges` reads edge lines only from such comments (with `evidence: true`), `tg check` reports a `session:` link anywhere else and an evidence line without a quote of at most 200 characters, and `evidenceNotes` reports an uncached anchor as info. `tg cypher --sessions` turns `SessionRef` placeholders into `Session` and `Episode` nodes.
+`packages/core/src/sessions/` reads both transcript formats into turns (`claude.ts`, `codex.ts`), cuts them into episodes at each prompt sent while the agent was idle (`episodes.ts`), redacts them (`redact.ts`) and parses `session:<agent>/<id>[#e<n>|#t<n>|#t<n>-t<m>]` anchors (`anchor.ts`). The CLI side is `packages/cli/src/sessions-cache.mts` (settings, discovery, the `.tg/sessions/` manifest, turns, lock and prune), `sessions-view.mts` (show, search, list and status as quoted Markdown or JSON), `session-hooks.mts` and `commands/sessions.mts` with `enable`, `index`, `list`, `show`, `search`, `status` and `prune`. `tg sessions enable` sets `sessions.enabled` in `.tg/config.json`, ignores `sessions/` in `.tg/.gitignore` and registers `SessionEnd` and `SessionStart` hooks for Claude Code and Codex; `--ontology` writes `session-types.md` (`Session`, `Episode`, `evidenced_by`, `touched`, `episode_of`) to the schema folder; `episode_of` is named apart from the spec ontology's `part_of`, so the two compose. Evidence lives in a `<!-- tg:evidence ... -->` block after the leading paragraph: core `parseEdges` reads edge lines only from such comments (with `evidence: true`), `tg check` reports a `session:` link anywhere else and an evidence line without a quote of at most 200 characters, and `evidenceNotes` reports an uncached anchor as info. `tg cypher --sessions` turns `SessionRef` placeholders into `Session` and `Episode` nodes.
 
 ### Transcripts are evidence, never a source of truth
 
@@ -750,6 +764,23 @@ Session links go in a `tg:evidence` comment, so lat.md's own validator never see
 Each evidence edge carries the words it cites and their date, so a teammate without the transcript still reads the evidence. `tg record` and `tg link` check the quote against the cached turn.
 
 - motivated_by:: [[session-constraints#Claude Code deletes transcripts after 30 days]] {weight: primary, since: "0.39"}
+
+### Numbers between turns
+
+A message sent while the agent worked is numbered between the turns around it, as `#t42.01`, and starts no episode, so anchors already in the docs keep naming the same turns.
+
+`READER_VERSION` in `sessions-cache.mts` has older caches read again. Counting the new turns like the others would have moved every later anchor to another turn without a word.
+
+- motivated_by:: [[cli#Sessions#The quote travels with the edge]] {weight: primary, since: "0.48"}
+
+### One shape of attachment
+
+Claude Code keeps messages sent during its work in `attachment` records, next to account data. Only a `queued_command` that names a person as its sender is read.
+
+One with an unknown sender, or another attachment marked as a person's, is counted in `tg sessions status`, so a change of the format shows. The result of `AskUserQuestion` becomes an `answer` turn in place, still tied to the question.
+
+- motivated_by:: [[session-constraints#Transcripts hold secrets and personal data]] {weight: primary, since: "0.48"}
+- motivated_by:: [[session-constraints#Vendor transcript formats]] {weight: secondary, since: "0.48"}
 
 ### Session nodes only on request
 

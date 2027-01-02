@@ -14,6 +14,16 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
   - Obsidian: `graph-query` blocks take `ontology: off | join | only`, and the graph view has an Ontology selector.
   - VS Code: the graph panel has an Ontology scope and the command "Typed Graph: Open Ontology Graph".
 
+### Fixed
+
+- **`tg drift`, `tg review`, `tg ontology check` and `tg cypher` are fast on projects with many spec links.** They compared every `openspec:` or `adr:` link with every docs section to work out a spelling suggestion nobody saw. On a project with 732 sections and about 1,000 such links, `tg review` went from over 4 minutes to 2.4 s, with the same output.
+- **`tg check` reads a source file once**, however many links point into it: 3.3 s to 0.6 s on the same project.
+- **Code below a nested template string is found again.** After some template strings inside another one, or an escaped backtick, `tg` missed the declarations further down a TypeScript or JavaScript file. `@tg:` and `@lat:` comments there attached to the whole file, so `tg impact` and `tg review` reported false "Lost coverage" and `tg drift` compared the wrong fingerprint.
+
+### Changed
+
+- **The GitHub Action finishes sooner.** After `tg check`, it runs `tg validate`, `tg drift` and both `tg review` reports at the same time, and no longer waits for code scanning to process its uploads.
+
 ## 0.47.0 — 2026-12-26
 
 `tg` can now create and refresh dashboard drawings without an editor.

@@ -30,7 +30,7 @@ Candidates SHALL come only from these deterministic detectors, with no model cal
 - **`phrase`:** a user or assistant text turn with a decision phrase (`let's go with`, `we decided`, `we'll use`, `instead of`, `rather than`, `the reason is`, `going forward`) in an episode that edited files. The guessed kind is `Decision`.
 - **`term`:** a user turn that defines a term (`by X we mean`, `X means`, `call it X`) where X is not the title or alias of an existing section. The guessed kind is `Concept`.
 
-Detectors SHALL read only `prompt`, `interrupt`, `text`, `tool_call` and `tool_result` turns of the main thread. They SHALL NOT cite a `summary` turn, a subagent turn or text inside a tool result, because none of those were said by the person or decided in the session. The `phrase` detector SHALL cite an assistant turn only when a user prompt in the same episode agrees with it or the episode's edits follow it. The detector phrase lists MAY be extended in `.tg/config.json` under `harvest.phrases`, and `harvest.detectors` MAY turn detectors off.
+Detectors SHALL read only `prompt`, `interrupt`, `text`, `tool_call` and `tool_result` turns of the main thread, and whether the person refused the question of an `answer` turn, which counts as a refused tool call. They SHALL NOT cite a `summary` turn, a subagent turn or text inside a tool result, because none of those were said by the person or decided in the session, nor an `answer` turn, because its text mixes the agent's questions with the answers. The `phrase` detector SHALL cite an assistant turn only when a user prompt in the same episode agrees with it or the episode's edits follow it. The detector phrase lists MAY be extended in `.tg/config.json` under `harvest.phrases`, and `harvest.detectors` MAY turn detectors off.
 
 #### Scenario: Refused edit with a reason
 - **WHEN** the person rejects an `Edit` of `src/db.ts` and then writes "don't touch the schema, migrations are owned by the platform team"
@@ -55,6 +55,10 @@ Detectors SHALL read only `prompt`, `interrupt`, `text`, `tool_call` and `tool_r
 #### Scenario: Plain prompt is no candidate
 - **WHEN** a user prompt says "add a test for refresh" and no detector phrase appears
 - **THEN** no candidate is listed for it
+
+#### Scenario: Answer not cited
+- **WHEN** the person answers a question whose text holds "we decided to use Redis"
+- **THEN** no candidate is made from the answer turn
 
 ### Requirement: Candidate identity
 Each candidate SHALL have an id `h-<12 hex>`: the first 12 hex digits of the SHA-256 of its detector, agent, session id and the source record id (`uuid`) of its first cited turn, or that turn's number when the record has no id. Keying on the record id keeps an id, and its dismissal, stable when a newer reader renumbers turns. The same cache SHALL always yield the same candidates in the same order, in both formats.

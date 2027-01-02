@@ -15,6 +15,10 @@ What the built-in finders extract from a file.
 
 A TypeScript class yields the class and each method as `Class#method` with line ranges, alongside top-level functions, constants, types and interfaces, and braces inside strings, comments and regex literals do not confuse nesting.
 
+### Nested template string
+
+Declarations after a TypeScript or JavaScript template string are found whatever its interpolations hold: quotes, regexes, braces, comments, escaped characters or further template strings.
+
 ### Python function
 
 Python top-level `def`, `class` and class methods are found, while a `def` inside a docstring or a nested function is not a symbol.
@@ -50,3 +54,7 @@ A provider registered for a language replaces the built-in finder for it, which 
 ### Registered provider
 
 After registering a provider for `typescript`, lookups use its symbols and ignore the built-in scan.
+
+### One scan per text
+
+Looking up several symbols of one file scans it once; a changed text or another provider is scanned again.

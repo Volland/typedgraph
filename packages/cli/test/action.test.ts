@@ -191,6 +191,27 @@ describe('GitHub Action', () => {
     });
   });
 
+  describe('Commands run together', () => {
+    // @lat: [[tests/tg-action#Checks run#Commands run together]]
+    it('runs tg check alone, then the other commands at the same time', async () => {
+      const { clone } = shallowCheckout({ 'Types/thing.md': '# Thing\n' });
+      const events: string[] = [];
+      const waiting: (() => void)[] = [];
+      const tg = async (_cwd: string, args: string[]) => {
+        const name = args[0] === 'review' ? `review ${args[args.indexOf('--format') + 1]}` : args[0]!;
+        events.push(`start ${name}`);
+        // Hold every command after the check until all four have started; one after another would never get there.
+        if (name === 'check') await new Promise((done) => setTimeout(done, 20));
+        else await new Promise<void>((done) => (waiting.push(done), waiting.length === 4 && waiting.forEach((go) => go())));
+        events.push(`end ${name}`);
+        return { code: 0, out: '{}', err: '' };
+      };
+      await runAction({ TG_WORKING_DIRECTORY: clone, TG_BASE: 'main', TG_OUT_DIR: temp('tg-action-out-') }, { tg, log: () => undefined });
+      expect(events.slice(0, 2)).toEqual(['start check', 'end check']);
+      expect(events.slice(2, 6).sort()).toEqual(['start drift', 'start review json', 'start review markdown', 'start validate']);
+    });
+  });
+
   describe('One comment per pull request', () => {
     const bot = { login: 'github-actions[bot]', type: 'Bot' };
 

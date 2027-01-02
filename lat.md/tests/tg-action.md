@@ -20,6 +20,10 @@ A depth-1 clone gets its whole history by default, so `tg drift` skips nothing; 
 
 Without a schema folder `tg validate` is skipped with a notice; with `Types/` its SARIF is written; the JSON report and the drift SARIF are always written.
 
+### Commands run together
+
+`tg check` finishes before any other command starts, and validate, drift and both reviews are all running before the first of them finishes.
+
 ## One comment per pull request
 
 The action edits its own comment (marker and a bot author), creates one when there is none, makes no write when the text is the same, and never takes a person's comment for its own.

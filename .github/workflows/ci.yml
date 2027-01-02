@@ -1,7 +1,7 @@
 name: CI
 
 # Typecheck, tests and the lat.md parity gate on every push and pull request.
-# The reference lat.md version is pinned: bump it deliberately and re-run.
+# The reference lat.md version is pinned in package.json: bump it deliberately and re-run.
 on:
   push:
     branches: [main]
@@ -17,8 +17,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Install the reference lat.md for the parity suite
-        run: npm install -g lat.md@0.12.2
       - run: npm run verify
 
   workflows:
