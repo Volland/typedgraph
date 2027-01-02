@@ -682,7 +682,7 @@ In a shallow clone an edge whose newest line comes from the cut commit is skippe
 
 `tg record` adds a typed section, `tg link` one typed edge line and `tg unlink` takes one away, checked like `tg check` and `tg ontology check` before anything is written, and shown as a diff first.
 
-`tg record <Type> --title --summary [--body] [--edge]... [--file]` places the section at the end of the one file typed `<Type>` (or creates `<docs>/<plural>.md` and its docs index line) and shapes it from the type's template. `tg link <section> <edge-type> <target> [--props] [--negative]` adds the line after the section's last edge line, or after its leading paragraph. Without `--write` both print the diff and a SHA-256 base per file; `--write --base <hash>` refuses a file that changed since. The engine is `packages/cli/src/write.mts`; the text edits are [[packages/core/src/latmd/write.ts#edgeInsertion]] and its neighbours, which only ever insert lines.
+`tg record <Type> --title --summary [--body] [--edge]... [--file]` places the section at the end of the one file typed `<Type>` (or creates `<docs>/<plural>.md` and its docs index line) and shapes it from the type's template. `tg link <section> <edge-type> <target> [--props] [--negative]` adds the line after the section's last edge line, or after its leading paragraph, unless the section already has that edge under any spelling of its target. Without `--write` both print the diff and a SHA-256 base per file; `--write --base <hash>` refuses a file that changed since. The engine is `packages/cli/src/write.mts`; the text edits are [[packages/core/src/latmd/write.ts#edgeInsertion]] and its neighbours, which only ever insert lines.
 
 - motivated_by:: [[architecture#Source of truth]] {weight: primary, since: "0.38", note: "markdown stays the source; tools edit it"}
 
@@ -697,6 +697,20 @@ An `implements` edge starts at code, so without this the most common edge could 
 <option id="print-the-comment" outcome="rejected">
 
 Printing the comment for a person to paste, which leaves editors such as Vaultdraw to write code themselves.
+
+</option>
+
+### Unlink never guesses
+
+`tg unlink` removes one edge. When different edges match it removes none and lists them, and when only similar edges exist it lists those, so a wrong call costs a retry and not an edge.
+
+`--props` needs only the properties that tell the edge apart, such as a ticket; an exact match wins, `'{}'` is the edge without properties and `--all` takes every match. In trial runs agents wrote just these forms unprompted, while the earlier rules (no `--props` removes every match, `--props` must be complete) previewed the loss of a wanted edge and reported an existing one as gone. An edge that is absent, with nothing like it, stays a no-op. Evidence is removed like any other edge, and an evidence block goes with its last line.
+
+- motivated_by:: [[cli#Agent writes]] {weight: primary}
+
+<option id="match-mode" outcome="rejected">
+
+`--match one|exact|all`: in the trial runs `exact` was only added to properties already written in full, and `'{}'` says the one remaining case.
 
 </option>
 

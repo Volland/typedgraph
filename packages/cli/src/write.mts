@@ -7,9 +7,12 @@ import {
   checkDocuments,
   checkLattice,
   edgeInsertion,
+  EVIDENCE_BLOCK_CLOSE,
+  EVIDENCE_BLOCK_OPEN,
   evidenceBlock,
   evidenceInsertion,
   isSessionTarget,
+  isSpecTarget,
   resolveAnchor,
   formatProps,
   insertLines,
@@ -36,6 +39,7 @@ import { z } from 'zod';
 import { checkOntology } from './commands/ontology.mjs';
 import { resolveTemplatesFolder } from './config.mjs';
 import { unifiedDiff } from './diff.mjs';
+import { resolveAnnotationTarget } from './intent.mjs';
 import { Project } from './project.mjs';
 import { anchorSessions, readManifest, readTurns } from './sessions-cache.mjs';
 
@@ -215,7 +219,7 @@ const indexPath = (project: Project) => `${project.latDirName}/${project.latDirN
 // @tg: implements:: [[openspec:tg-write#Section placement]]
 function placeRecord(project: Project, type: string, file: string | undefined): string {
   if (file !== undefined) {
-    const rel = file.replace(/^\.\//, '');
+    const rel = relative(project.root, resolve(project.root, file)).split(sep).join('/');
     const text = project.text(rel);
     if (text !== null && !typesOf(rel, text).includes(type)) throw new WriteInputError(`${rel} is not typed ${type}; its type list must include it`);
     return rel;
@@ -283,6 +287,11 @@ export interface LinkOptions {
   negative?: boolean;
 }
 
+export interface UnlinkOptions extends LinkOptions {
+  /** Remove every matching edge instead of refusing when different ones match. */
+  all?: boolean;
+}
+
 // ---- code comments ------------------------------------------------------------------------------------------------
 
 type Edge = ReturnType<typeof parseEdges>['edges'][number];
@@ -297,9 +306,9 @@ function canonical(project: Project, target: string): string {
   return target.toLowerCase();
 }
 
-/** Whether a written edge is the wanted one; `--props` narrows the match only when given. */
-function sameEdge(project: Project, e: { type: string; sign: number; target: string; subpath?: string | null; props: Props }, wanted: Edge, props: boolean): boolean {
-  return e.type === wanted.type && e.sign === wanted.sign && canonical(project, written(e)) === canonical(project, written(wanted)) && (!props || JSON.stringify(e.props) === JSON.stringify(wanted.props));
+/** Whether a written edge has the wanted type and target, whatever its sign and properties. */
+function sameRelation(project: Project, e: { type: string; target: string; subpath?: string | null }, wanted: Edge): boolean {
+  return e.type === wanted.type && canonical(project, written(e)) === canonical(project, written(wanted));
 }
 
 interface CodeSource {
@@ -331,7 +340,7 @@ const annotationsOf = (c: CodeSource) => scanAnnotations(c.file, c.before).annot
 
 function planCodeLink(project: Project, c: CodeSource, wanted: Edge, line: string): Plan {
   const section = `${c.file}#${c.symbol}`;
-  if (annotationsOf(c).some((a) => a.edges.some((e) => sameEdge(project, e, wanted, true)))) {
+  if (annotationsOf(c).some((a) => a.edges.some((e) => e.sign === wanted.sign && sameRelation(project, e, wanted) && JSON.stringify(e.props) === JSON.stringify(wanted.props)))) {
     return { command: 'link', files: [], findings: [], noop: `${section} already has ${line}`, title: null, section };
   }
   const lines = c.before.split('\n');
@@ -363,25 +372,78 @@ function removeLine(text: string, n: number): string {
   return `${all.join('\n')}${hasFinal && all.length ? '\n' : ''}`;
 }
 
-function planCodeUnlink(project: Project, c: CodeSource, wanted: Edge, line: string, props: boolean): Plan {
-  const section = `${c.file}#${c.symbol}`;
-  for (const a of annotationsOf(c)) {
-    if (!a.edges.some((e) => sameEdge(project, e, wanted, props))) continue;
-    const lines = c.before.split('\n');
-    const text = lines[a.line - 1]!;
-    const parts = /^(.*?@tg:\s*)(.*?)(\s*(?:\*\/|-->)?\s*)$/.exec(text)!;
-    const segments = splitSegments(parts[2]!);
-    const keep = segments.filter((s) => !parseEdges(s.startsWith('[[') ? `references:: ${s}` : s).edges.some((e) => sameEdge(project, e, wanted, props)));
-    if (keep.length === segments.length) continue;
-    let after: string;
-    if (keep.length) {
-      lines[a.line - 1] = `${parts[1]}${keep.join(', ')}${parts[3]}`;
-      after = lines.join('\n');
-    } else if (/^\s*(?:\/\/+|#+|--)\s*@tg:/.test(text)) after = removeLine(c.before, a.line);
-    else throw new WriteInputError(`the edge is inside a block comment at ${c.file}:${a.line}; remove it by hand`);
-    return { command: 'unlink', files: [{ path: c.file, before: c.before, after }], findings: [], noop: null, title: null, section };
+/** The text without the evidence block around line `n` (1-based), when the removal of that line left the block empty. */
+function withoutEmptyEvidence(text: string, n: number): string {
+  const lines = text.split('\n');
+  const blank = (i: number) => i >= 0 && i < lines.length && !lines[i]!.trim();
+  let open = Math.min(n, lines.length) - 2;
+  while (blank(open)) open--;
+  let close = open + 1;
+  while (blank(close)) close++;
+  if (lines[open]?.trim() !== EVIDENCE_BLOCK_OPEN || lines[close]?.trim() !== EVIDENCE_BLOCK_CLOSE) return text;
+  for (let at = close + 1; at > open; at--) text = removeLine(text, at);
+  return text;
+}
+
+/** Properties as a key that does not depend on the order they are written in. */
+const propsKey = (props: Props) => JSON.stringify(Object.entries(props).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+
+interface Candidate {
+  type: string;
+  sign: number;
+  props: Props;
+  /** 1-based line of the edge. */
+  line: number;
+}
+
+/**
+ * The edges to remove of `edges`, those with the wanted type and target. Without `--props` every one with the wanted
+ * sign matches, with it those that have at least these properties; one with exactly these wins, and `{}` names only an
+ * edge without properties. Different matches are refused unless `all` is set; copies of one edge go together.
+ */
+function pickEdges<T extends Candidate>(edges: T[], wanted: Edge, o: UnlinkOptions, file: string): T[] {
+  const list = (of: T[]) => of.map((e) => `\n  ${file}:${e.line}  ${e.sign < 0 ? '-' : ''}${e.type}${Object.keys(e.props).length ? ` ${formatProps(e.props)}` : ' (no properties)'}`).join('');
+  const signed = edges.filter((e) => e.sign === wanted.sign);
+  let hits = signed;
+  if (o.props !== undefined) {
+    const given = Object.entries(wanted.props);
+    const exact = signed.filter((e) => propsKey(e.props) === propsKey(wanted.props));
+    const partial = given.length ? signed.filter((e) => given.every(([k, v]) => JSON.stringify(e.props[k]) === JSON.stringify(v))) : exact;
+    hits = exact.length && !o.all ? exact : partial;
   }
-  return { command: 'unlink', files: [], findings: [], noop: `${section} has no ${line}`, title: null, section };
+  if (!hits.length && edges.length) {
+    const hint = signed.length ? '' : wanted.sign < 0 ? '; leave out --negative to remove an edge without a minus' : '; add --negative to remove an edge with a leading minus';
+    throw new WriteInputError(`no such edge, but there ${edges.length === 1 ? 'is a similar one' : 'are similar ones'}${hint}:${list(edges)}`);
+  }
+  if (!o.all && new Set(hits.map((e) => propsKey(e.props))).size > 1) {
+    const plain = o.props === undefined && hits.some((e) => !Object.keys(e.props).length) ? ` (--props '{}' for the one without properties)` : '';
+    throw new WriteInputError(`${hits.length} different edges match; name one with --props${plain}, or remove them all with --all:${list(hits)}`);
+  }
+  return hits;
+}
+
+function planCodeUnlink(project: Project, c: CodeSource, wanted: Edge, line: string, o: UnlinkOptions): Plan {
+  const section = `${c.file}#${c.symbol}`;
+  const edges = annotationsOf(c).flatMap((a) => a.edges.filter((e) => sameRelation(project, e, wanted)).map((e) => ({ type: e.type, sign: e.sign, props: e.props, line: a.line })));
+  const hits = pickEdges(edges, wanted, o, c.file);
+  if (!hits.length) return { command: 'unlink', files: [], findings: [], noop: `${section} has no ${line}`, title: null, section };
+  const gone = new Set(hits.map((e) => propsKey(e.props)));
+  const goes = (segment: string) =>
+    parseEdges(segment.startsWith('[[') ? `references:: ${segment}` : segment).edges.some((e) => e.sign === wanted.sign && sameRelation(project, e, wanted) && gone.has(propsKey(e.props)));
+  let after = c.before;
+  // From the bottom up, so that the lines above keep their numbers.
+  for (const n of [...new Set(hits.map((e) => e.line))].sort((a, b) => b - a)) {
+    const lines = after.split('\n');
+    const text = lines[n - 1]!;
+    const parts = /^(.*?@tg:\s*)(.*?)(\s*(?:\*\/|-->)?\s*)$/.exec(text)!;
+    const keep = splitSegments(parts[2]!).filter((s) => !goes(s));
+    if (keep.length) {
+      lines[n - 1] = `${parts[1]}${keep.join(', ')}${parts[3]}`;
+      after = lines.join('\n');
+    } else if (/^\s*(?:\/\/+|#+|--)\s*@tg:/.test(text)) after = removeLine(after, n);
+    else throw new WriteInputError(`the edge is inside a block comment at ${c.file}:${n}; remove it by hand`);
+  }
+  return { command: 'unlink', files: [{ path: c.file, before: c.before, after }], findings: [], noop: null, title: null, section };
 }
 
 /** The lines a section owns: its heading to the line before its first child section. */
@@ -394,10 +456,16 @@ export function planLink(project: Project, o: LinkOptions): Plan {
   const found = section!;
   const before = project.text(found.filePath) ?? '';
 
-  // An identical edge in the section's own lines is a no-op.
+  // An identical edge in the section's own lines is a no-op, however its link spells the target. Unlike `canonical`
+  // this keeps the case of code symbols, where `Token` and `token` are two declarations.
+  const node = (target: string): string => {
+    const r = project.index().resolve(target);
+    if (r.kind === 'code') return `${r.file}#${r.symbol ?? ''}`;
+    return r.kind === 'section' || r.kind === 'element' || isSpecTarget(target) ? resolveAnnotationTarget(project, target) : target;
+  };
   const end = ownEnd(found);
   const own = before.split('\n').slice(found.startLine, end).join('\n');
-  const key = (e: { type: string; sign: number; target: string; subpath: string | null; props: Props }) => JSON.stringify([e.type, e.sign, e.target, e.subpath, e.props]);
+  const key = (e: { type: string; sign: number; target: string; subpath: string | null; props: Props }) => JSON.stringify([e.type, e.sign, node(written(e)), e.props]);
   if (parseEdges(own).edges.some((e) => key(e) === key(wanted))) {
     return { command: 'link', files: [], findings: [], noop: `${found.id} already has ${line.slice(2)}`, title: null, section: found.id };
   }
@@ -407,12 +475,11 @@ export function planLink(project: Project, o: LinkOptions): Plan {
   return { command: 'link', files: [{ path: found.filePath, before, after: insertLines(before, ins.after, ins.lines) }], findings: [], noop: null, title: null, section: found.id };
 }
 
-/** Remove one typed edge line from a section or a code comment: the mirror of {@link planLink}. */
-// @tg: implements:: [[openspec:tg-write#Unlink command]], implements:: [[openspec:tg-write#Unlink in a comment]]
-export function planUnlink(project: Project, o: LinkOptions): Plan {
+/** Remove one typed edge, or with `all` every matching one, from a section or a code comment: the mirror of {@link planLink}. */
+// @tg: implements:: [[openspec:tg-write#Unlink command]], implements:: [[openspec:tg-write#Unlink in a comment]], implements:: [[openspec:tg-write#Unlink evidence]]
+export function planUnlink(project: Project, o: UnlinkOptions): Plan {
   const { line, wanted, section, code } = linkInput(project, o);
-  const props = o.props !== undefined;
-  if (code) return planCodeUnlink(project, code, wanted, line.slice(2), props);
+  if (code) return planCodeUnlink(project, code, wanted, line.slice(2), o);
   const found = section!;
   const before = project.text(found.filePath) ?? '';
   const end = ownEnd(found);
@@ -421,14 +488,18 @@ export function planUnlink(project: Project, o: LinkOptions): Plan {
     const walk = (list: ReturnType<typeof scanElements>): boolean => list.some((e) => (e.line <= n && n <= e.endLine) || walk(e.children ?? []));
     return walk(scanElements(before));
   };
-  const hits = parseEdges(before).edges.filter((e) => !e.evidence && e.line + 1 > found.startLine && e.line + 1 <= end && !inElement(e.line + 1) && sameEdge(project, e, wanted, props));
+  const edges = parseEdges(before)
+    .edges.map((e) => ({ ...e, line: e.line + 1 }))
+    .filter((e) => e.line > found.startLine && e.line <= end && !inElement(e.line) && sameRelation(project, e, wanted));
+  const hits = pickEdges(edges, wanted, o, found.filePath);
   if (!hits.length) return { command: 'unlink', files: [], findings: [], noop: `${found.id} has no ${line.slice(2)}`, title: null, section: found.id };
   let after = before;
-  for (const n of [...new Set(hits.map((e) => e.line + 1))].sort((a, b) => b - a)) {
+  for (const n of [...new Set(hits.map((e) => e.line))].sort((a, b) => b - a)) {
     const text = before.split('\n')[n - 1]!;
     if (text.includes('<!--') !== text.includes('-->')) throw new WriteInputError(`line ${n} of ${found.filePath} opens or closes a comment; edit it by hand`);
     if (parseEdges(`${text}\n`).edges.length !== 1) throw new WriteInputError(`line ${n} of ${found.filePath} holds other edges too; edit it by hand`);
     after = removeLine(after, n);
+    if (hits.some((e) => e.evidence && e.line === n)) after = withoutEmptyEvidence(after, n);
   }
   return { command: 'unlink', files: [{ path: found.filePath, before, after }], findings: [], noop: null, title: null, section: found.id };
 }
