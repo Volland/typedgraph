@@ -1,18 +1,26 @@
 ---
-/** A page in the sidebar, with its sections beneath it while it is open. */
+/** A page in the sidebar. Beneath it are its sections while it is open, and its sub-pages, which an arrow folds. */
 import type { DocsPage } from '../docs';
 
 interface Props {
   item: DocsPage;
+  /** The pages of the group, among them the sub-pages. */
+  pages: DocsPage[];
   /** The topic page shown, and the way from it to the site's root. */
   page?: DocsPage;
   up: string;
 }
-const { item, page, up } = Astro.props;
+const { item, pages, page, up } = Astro.props;
 const here = item.slug === page?.slug;
+const children = pages.filter((child) => child.parent === item.slug);
+const open = here || !!page?.slug.startsWith(`${item.slug}/`);
+const id = `docs-pages-${item.slug}`;
 ---
 <div class="page">
   <a href={up + item.href} class={here ? 'current' : undefined} aria-current={here ? 'page' : undefined}>{item.title}</a>
-  <slot />
+  {children.length > 0 && (
+    <button type="button" aria-label={`Sub-pages of ${item.title}`} aria-expanded={String(open)} aria-controls={id}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5-5 5"></path></svg></button>
+  )}
 </div>
 {here && item.sections.map((s) => <a class="section" href={`#${s.slug}`}>{s.text}</a>)}
+{children.length > 0 && <div id={id} class="children" hidden={!open}>{children.map((child) => <Astro.self item={child} pages={pages} page={page} up={up} />)}</div>}

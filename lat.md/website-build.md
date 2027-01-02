@@ -58,7 +58,7 @@ The texts are in `docs/user-guide/`, next to the other documents of the reposito
 
 Below its text each topic page links to its Markdown file in GitHub's editor, on `main` of `Volland/typedgraph`. The overview has no such link, as it is put together from the pages.
 
-A topic that grows too long gets sub-pages in a folder with its name: `cli/check.md` becomes `docs/cli/check.html` and belongs to `cli.md`. They fold beneath it in the sidebar, are linked from its card on the overview, and follow it in reading order. *Commands* has them, with a section for each `tg` command.
+A topic that grows too long gets sub-pages in a folder with its name: `cli/check.md` becomes `docs/cli/check.html` and belongs to `cli.md`. They fold beneath it in the sidebar, are linked from its card on the overview, and follow it in reading order. *Commands* has them, with a section for each `tg` command. *Additional topics* among them is divided once more.
 
 Each topic names its overview icon in its frontmatter (`icon: download`). The icons are from Lucide; only the files in use are copied to `site/src/icons/`, with their license, because the package adds 70 MB to every install.
 
@@ -110,7 +110,7 @@ A `tg-help` block on a documentation page names a command, and the build puts th
 
 - motivated_by:: [[website-build#One documentation page per topic]] {weight: primary}
 
-The hand-written text had fallen behind: options were missing and no argument was described. `commandHelp` in `packages/cli/src/cli/help.mts` gathers what the help says, `tg help` lays it out for a terminal, and [[site/src/cli-help.ts#helpHtml]] as HTML. `site/build.mjs` bundles the latter to `site/.generated/`, because Astro's configuration cannot load the CLI's sources; restart `npm run site` after changing a command. The block also takes the help topics in `TOPICS` there, whose text is data (`TopicContent`). The build fails on a command `tg` does not have, and a test fails when one has no section. A `tg-exit-codes` block lists what each exit code means in general, in the table commands have for theirs.
+The hand-written text had fallen behind: options were missing and no argument was described. `commandHelp` in `packages/cli/src/cli/help.mts` gathers what the help says, `tg help` lays it out for a terminal, and [[site/src/cli-help.ts#helpHtml]] as HTML. `site/build.mjs` bundles the latter to `site/.generated/`, because Astro's configuration cannot load the CLI's sources; restart `npm run site` after changing a command. The block also takes the help topics in `TOPICS` there, whose text is data (`TopicContent`). Each has a page below *Additional topics*, where the sections of the topic are headings, and a mention such as `tg help themes` in any command's help links to that page. The build fails on a command `tg` does not have, and a test fails when one has no section. A `tg-exit-codes` block lists what each exit code means in general, in the table commands have for theirs.
 
 The sub-pages follow the groups of `tg --help`. A sub-command's section stands below its parent's, with a smaller heading, and is not in the sidebar. They are a reference; topic pages such as `docs/changes.html` explain when to use a command.
 

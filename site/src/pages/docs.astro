@@ -28,7 +28,7 @@ const moved = await movedSections();
             <h3><a href={page.href}>{page.title}</a></h3>
             <p>{page.description}</p>
             {group.pages.some((p) => p.parent === page.slug) && (
-              <ul>{group.pages.filter((p) => p.parent === page.slug).map((p) => <li><a href={p.href}>{p.title}</a></li>)}</ul>
+              <ul>{group.pages.filter((p) => p.slug.startsWith(`${page.slug}/`)).map((p) => <li><a href={p.href}>{p.title}</a></li>)}</ul>
             )}
           </div>
         ))}

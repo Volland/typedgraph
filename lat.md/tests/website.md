@@ -71,6 +71,8 @@ Every topic page and sub-page links to its own Markdown file in GitHub's editor,
 
 On `docs/cli/check.html` the sidebar shows the sub-pages of *Commands* and marks that one, and the breadcrumb leads to *Commands*. On `docs/edges.html` they are folded until the button is pressed.
 
+On `docs/cli/topics/theming.html` two levels are unfolded and in the breadcrumb.
+
 ## Old link to a section
 
 The script in `docs.html` sends every former anchor to the page that has it, for example `docs.html#roles` to `docs/roles.html#roles`.
@@ -169,9 +171,13 @@ Every argument and option in a usage line links to a table row that exists. A cl
 
 With the mouse over `--json` in the usage of `tg check`, only the name in the row of `--json` is marked, and no longer once the mouse leaves.
 
-## Config keys and finding codes
+## Help topics as pages
 
-*Config file* and *Finding codes* on *Commands* hold the introduction and every row that `tg help config-file` and `tg help diagnostics` print, and the same example file.
+*Configuration*, *Finding codes* and *Theming* hold the introduction and every row that `tg help config-file`, `tg help diagnostics` and `tg help themes` print, and the same example file. The sections of a topic are the sections of its page.
+
+## Links to help topics
+
+Each `tg help <topic>` that the help of a command names, and each such topic in the list of `tg help`, links to the page of that topic if it has one.
 
 ## Exit codes on Commands
 

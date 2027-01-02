@@ -3,13 +3,13 @@
 import { getCollection, render } from 'astro:content';
 import formerAnchors from './former-docs-anchors.json';
 
-/** A sub-page, such as `cli/check`, follows the page it belongs to. */
+/** A sub-page, such as `cli/check`, follows the page it belongs to, and can have sub-pages too. */
 const GROUPS: { title: string; pages: string[]; links?: { href: string; title: string }[] }[] = [
   { title: 'Start', pages: ['install'] },
   { title: 'Modelling', pages: ['edges', 'schemas', 'asciidoc'] },
   { title: 'Querying', pages: ['queries', 'graph-view'], links: [{ href: 'query-cheatsheet.html', title: 'Query cheat sheet' }] },
   { title: 'Sidecar', pages: ['sidecar'] },
-  { title: 'CLI (tg)', pages: ['cli', 'cli/search', 'cli/check', 'cli/query', 'cli/ontology', 'cli/trace', 'cli/edit', 'cli/agents', 'cli/setup', 'cli/help', 'ci', 'changes', 'roles', 'writes', 'code', 'agents', 'export'] },
+  { title: 'CLI (tg)', pages: ['cli', 'cli/search', 'cli/check', 'cli/query', 'cli/ontology', 'cli/trace', 'cli/edit', 'cli/agents', 'cli/setup', 'cli/help', 'cli/topics', 'cli/topics/configuration', 'cli/topics/finding-codes', 'cli/topics/theming', 'ci', 'changes', 'roles', 'writes', 'code', 'agents', 'export'] },
   { title: 'More', pages: ['settings', 'faq'] },
 ];
 

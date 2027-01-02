@@ -19,4 +19,4 @@ tg help ontology check    # one sub-command
 tg help diagnostics       # a help topic
 ```
 
-Two of the topics are also on this website: [the config file](../cli.md#config-file) and [the finding codes](../cli.md#finding-codes).
+The topics with a link below are also on this website, under [Additional topics](topics.md).

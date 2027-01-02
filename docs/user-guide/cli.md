@@ -40,7 +40,7 @@ Commands that read the graph print JSON for scripts with `--json`.
 | [`tg record`](cli/edit.md#tg-record), [`tg link`](cli/edit.md#tg-link), [`tg unlink`](cli/edit.md#tg-unlink), [`tg dashboard`](cli/edit.md#tg-dashboard), [`tg sync`](cli/edit.md#tg-sync) | Add sections, edges and dashboards. See [Agent writes](writes.md). |
 | [`tg mcp`](cli/agents.md#tg-mcp), [`tg hook`](cli/agents.md#tg-hook), [`tg role`](cli/agents.md#tg-role), [`tg sessions`](cli/agents.md#tg-sessions), [`tg harvest`](cli/agents.md#tg-harvest) | Connect agents and search their past sessions. See [Agents and hooks](agents.md) and [Roles](roles.md). |
 | [`tg init`](cli/setup.md#tg-init), [`tg upgrade`](cli/setup.md#tg-upgrade), [`tg migrate`](cli/setup.md#tg-migrate), [`tg export`](cli/setup.md#tg-export), [`tg import`](cli/setup.md#tg-import), [`tg completion`](cli/setup.md#tg-completion), [`tg gen`](cli/setup.md#tg-gen) | Set a project up, and move data in and out. See [Agents and hooks](agents.md) and [Export and import](export.md). |
-| [`tg help`](cli/help.md#tg-help) | Show the options of a command, or a help topic. |
+| [`tg help`](cli/help.md#tg-help) | Show the options of a command, or a help topic. See [Additional topics](cli/topics.md). |
 
 ## Global options
 
@@ -68,36 +68,9 @@ The ontology is in `Types/` unless you choose another folder. To set a project u
 tg init --schema-folder Ontology
 ```
 
-This writes the ontology notes there and records the folder as `schemaFolder` in the committed [`.tg/config.json`](#config-file). Later commands use it, and so do:
+This writes the ontology notes there and records the folder as `schemaFolder` in the committed [`.tg/config.json`](cli/topics/configuration.md). Later commands use it, and so do:
 
 - the Obsidian plugin, with its setting *Sync settings with .tg/config.json*
 - the VS Code extension, unless its setting `typegraph.schemaFolder` names another folder
 
 To use another folder just once, give `--schema-folder` to `cypher`, `gen`, `init`, `migrate`, `ontology`, `sync`, `upgrade` or `validate`.
-
-## Config file
-
-```tg-help
-tg help config-file
-```
-
-```json title=".tg/config.json"
-{
-  "schemaFolder": "Ontology",
-  "notes": ["manuscript", "!manuscript/drafts"],
-  "sync": { "inverseEdges": { "placement": "end" } },
-  "roles": {
-    "reviewer": { "purpose": "Review designs", "select": ["MATCH (d:Decision) RETURN d"] }
-  }
-}
-```
-
-See [Roles](roles.md) for the `roles` key. In a terminal, `tg help config-file` prints this.
-
-## Finding codes
-
-```tg-help
-tg help diagnostics
-```
-
-In a terminal, `tg help diagnostics` prints this.

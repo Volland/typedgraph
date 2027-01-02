@@ -27,7 +27,7 @@ See [Changes and review](../changes.md). Also the MCP tool `tg_impact`.
 tg drift
 ```
 
-[Changes and review](../changes.md) explains the main findings and how to record that someone has re-read the code; `tg help diagnostics` lists every code. Also the MCP tool `tg_drift`.
+[Changes and review](../changes.md) explains the main findings and how to record that someone has re-read the code; [`tg help diagnostics`](topics/finding-codes.md) lists every code. Also the MCP tool `tg_drift`.
 
 ## tg review
 

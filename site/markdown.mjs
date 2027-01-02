@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { satteri } from '@astrojs/markdown-satteri';
 import { parse } from 'yaml';
 import { exitCodesHtml, helpHtml } from './.generated/cli-help.mjs'; // made by build.mjs
@@ -56,12 +57,14 @@ const commandHelp = {
   code(node, ctx) {
     if (node.lang === 'tg-exit-codes') return { raw: exitCodesHtml(node.value) };
     if (node.lang !== 'tg-help') return;
-    const { intro, tables } = helpHtml(node.value);
+    const from = posix.dirname(fileURLToPath(ctx.fileURL).split(`/${GUIDE}`)[1]);
+    const withLinks = (html) => html.replace(/href="docs:([^"]+)"/g, (_, page) => `href="${posix.relative(from, page)}.html"`);
+    const { intro, tables } = Object.fromEntries(Object.entries(helpHtml(node.value)).map(([part, html]) => [part, withLinks(html)]));
     const { children } = ctx.parent(node);
-    const from = ctx.indexOf(node);
-    const heading = children.findIndex((child, i) => i > from && child.type === 'heading');
+    const at = ctx.indexOf(node);
+    const heading = children.findIndex((child, i) => i > at && child.type === 'heading');
     const last = children[(heading < 0 ? children.length : heading) - 1];
-    if (last === children[from]) return { raw: `${intro}\n\n${tables}` };
+    if (last === children[at]) return { raw: `${intro}\n\n${tables}` };
     ctx.insertAfter(last, { raw: tables });
     return { raw: intro };
   },

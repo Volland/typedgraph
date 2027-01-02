@@ -282,9 +282,13 @@ describe('website', () => {
   it('lists sub-pages beneath their page, unfolded while one of them is open', () => {
     const page = openPage('docs/cli/check.html');
     const children = page.document.querySelector<HTMLElement>('.docs-pages .children')!;
-    expect([...children.querySelectorAll('a:not(.section)')].map((a) => a.getAttribute('href'))).toEqual(['search', 'check', 'query', 'ontology', 'trace', 'edit', 'agents', 'setup', 'help'].map((name) => `../../docs/cli/${name}.html`));
+    expect([...children.querySelectorAll('a:not(.section)')].map((a) => a.getAttribute('href'))).toEqual(['search', 'check', 'query', 'ontology', 'trace', 'edit', 'agents', 'setup', 'help', 'topics', 'topics/configuration', 'topics/finding-codes', 'topics/theming'].map((name) => `../../docs/cli/${name}.html`));
     expect([children.hidden, children.querySelector('[aria-current="page"]')!.textContent]).toEqual([false, 'Check']);
     expect([...page.document.querySelectorAll('.docs-path a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Docs', '../../docs.html'], ['Commands', '../../docs/cli.html']]);
+
+    const deeper = openPage('docs/cli/topics/theming.html').document;
+    expect([...deeper.querySelectorAll<HTMLElement>('.docs-pages .children')].map((list) => list.hidden)).toEqual([false, false]);
+    expect([...deeper.querySelectorAll('.docs-path a')].map((a) => a.textContent)).toEqual(['Docs', 'Commands', 'Additional topics']);
 
     const other = openPage('docs/edges.html');
     const folded = other.document.querySelector<HTMLElement>('.docs-pages .children')!;
@@ -689,19 +693,39 @@ describe('command help', () => {
     }
   });
 
-  // @tg: verifies:: [[openspec:website#Command help from the command line#Config keys and finding codes]]
-  // @lat: [[tests/website#Config keys and finding codes]]
-  it('shows the config keys and finding codes that tg help prints', () => {
+  // @tg: verifies:: [[openspec:website#Command help from the command line#Help topics as pages]]
+  // @lat: [[tests/website#Help topics as pages]]
+  it('shows the help topics that have a page as tg help prints them', () => {
     const squeeze = (text: string) => text.replace(/\s/g, '');
-    for (const [anchor, topic] of [['config-file', 'config-file'], ['finding-codes', 'diagnostics']] as const) {
-      const section = readPage('docs/cli.html').split(`id="${anchor}"`)[1]!.split(/<h[2-4]/)[0]!;
+    for (const [page, topic] of [['configuration', 'config-file'], ['finding-codes', 'diagnostics'], ['theming', 'themes']] as const) {
+      const main = readPage(`docs/cli/topics/${page}.html`).split('<main')[1]!;
       const printed: string[] = [];
       expect(printHelp([topic], { out: (s) => void printed.push(s), err: (s) => void printed.push(s) })).toBe(0);
       const [listed, example] = printed.join('').split('Example:\n');
-      const text = squeeze(textOf(section));
-      for (const part of listed!.split('\n\n').slice(1).filter((part) => part.trim())) expect(text).toContain(squeeze(part.replace(/^(\S.*):\n(?= {3})/, '$1')));
-      if (example) expect(text).toContain(squeeze(example));
+      const text = squeeze(textOf(main)).toLowerCase();
+      const parts = listed!.split('\n\n').slice(1).filter((part) => part.trim());
+      // A title is a heading, and what it says in brackets a sentence below it.
+      for (const part of parts) expect(text).toContain(squeeze(part.replace(/^(.*) \((.*)\):\n(?= {3})/, '$1$2.').replace(/^(\S.*):\n(?= {3})/, '$1')).toLowerCase());
+      expect(main.match(/<h2/g)).toHaveLength(parts.filter((part) => /^\S.*:\n {3}/.test(part)).length);
+      if (example) expect(text).toContain(squeeze(example).toLowerCase());
     }
+  });
+
+  // @tg: verifies:: [[openspec:website#Command help from the command line#Links to help topics]]
+  // @lat: [[tests/website#Links to help topics]]
+  it('links each mention of a help topic to its page', () => {
+    const topics = { 'config-file': 'configuration', diagnostics: 'finding-codes', themes: 'theming' };
+    const links = new Set<string>();
+    for (const page of new Set(shownCommands().map((section) => section.page)).add('docs/cli.html')) {
+      for (const code of openPage(page).document.querySelectorAll('.command-help code')) {
+        const topic = /^tg help (\S+)$/.exec(code.textContent!)?.[1] ?? (page === 'docs/cli/help.html' ? code.textContent! : '');
+        if (!Object.hasOwn(topics, topic)) continue;
+        const href = code.parentElement!.getAttribute('href');
+        expect([page, topic, href && target(page, href)!.file]).toEqual([page, topic, `docs/cli/topics/${topics[topic as keyof typeof topics]}.html`]);
+        links.add(`${page} ${topic}`);
+      }
+    }
+    expect([...links]).toEqual(expect.arrayContaining(['docs/cli.html themes', 'docs/cli/check.html diagnostics', 'docs/cli/help.html config-file', 'docs/cli/help.html themes']));
   });
 
   // @tg: verifies:: [[openspec:website#Command help from the command line#Exit codes on Commands]]

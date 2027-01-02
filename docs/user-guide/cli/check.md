@@ -19,7 +19,7 @@ tg check
 tg validate
 ```
 
-This works without Obsidian and reports the same findings as the plugin's diagnostics list, each with a stable code: the [TGS diagnostic names](https://typedgraph.org/spec/tgs/v0.2/#9-validation), `edge-syntax`, `style` and `embed`; `tg help diagnostics` lists them. Errors are what makes the schema unusable, such as `missing-ontology`, `invalid-declaration` or `inheritance-cycle`, and a note typed with an abstract type (`abstract-type`). Most other findings, such as a missing required property, are warnings. `--format sarif` writes SARIF 2.1.0 for GitHub code scanning. See [CI](../ci.md#ci).
+This works without Obsidian and reports the same findings as the plugin's diagnostics list, each with a stable code: the [TGS diagnostic names](https://typedgraph.org/spec/tgs/v0.2/#9-validation), `edge-syntax`, `style` and `embed`; [`tg help diagnostics`](topics/finding-codes.md) lists them. Errors are what makes the schema unusable, such as `missing-ontology`, `invalid-declaration` or `inheritance-cycle`, and a note typed with an abstract type (`abstract-type`). Most other findings, such as a missing required property, are warnings. `--format sarif` writes SARIF 2.1.0 for GitHub code scanning. See [CI](../ci.md#ci).
 
 ## tg okf
 

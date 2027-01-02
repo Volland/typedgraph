@@ -55,7 +55,7 @@ The list on `blog.html` SHALL be made from the articles: each published article 
 - **THEN** `blog.html` has a card for it, placed by its date
 
 ### Requirement: Documentation split into pages
-The documentation SHALL consist of an overview at `docs.html` and one page per topic under `docs/`. A large topic MAY have sub-pages in a folder with its name, such as `docs/cli/check.html`. Each section SHALL be on exactly one page and SHALL keep the anchor it had on the single page. `docs/` SHALL lead to the overview.
+The documentation SHALL consist of an overview at `docs.html` and one page per topic under `docs/`. A large topic MAY have sub-pages in a folder with its name, such as `docs/cli/check.html`, and a sub-page MAY have its own. Each section SHALL be on exactly one page and SHALL keep the anchor it had on the single page. `docs/` SHALL lead to the overview.
 
 #### Scenario: No section lost
 - **WHEN** the anchors of the former single page are looked up in the topic pages
@@ -164,7 +164,7 @@ On a narrow screen every topic page with sections SHALL show a button that stays
 - **THEN** the button is hidden, because the sidebar lists the sections
 
 ### Requirement: Command help from the command line
-Every command and sub-command of `tg` SHALL have a section in the documentation, made from the same declarations as `tg help <command>`: its summary, description, usage, aliases, arguments, options, exit codes and related commands. Options that every command takes SHALL be listed once. *Commands* SHALL also have the sections *Config file* and *Finding codes*, made from the help topics `config-file` and `diagnostics`. It SHALL also have a section *Exit codes*, which lists what each exit code means in general. Its table of commands SHALL show each command in the color commands have in their help. Arguments and options in the usage SHALL lead to their descriptions and mark their names there while the mouse is over them, and usage lines SHALL wrap between them on narrow screens.
+Every command and sub-command of `tg` SHALL have a section in the documentation, made from the same declarations as `tg help <command>`: its summary, description, usage, aliases, arguments, options, exit codes and related commands. Options that every command takes SHALL be listed once. *Commands* SHALL have a sub-page *Additional topics* with the sub-pages *Configuration*, *Finding codes* and *Theming*, made from the help topics `config-file`, `diagnostics` and `themes`, and a help text that names one of these topics SHALL link to its page. *Commands* SHALL also have a section *Exit codes*, which lists what each exit code means in general. Its table of commands SHALL show each command in the color commands have in their help. Arguments and options in the usage SHALL lead to their descriptions and mark their names there while the mouse is over them, and usage lines SHALL wrap between them on narrow screens.
 
 #### Scenario: Order of the parts
 - **WHEN** a reader opens the section of a command
@@ -190,9 +190,13 @@ Every command and sub-command of `tg` SHALL have a section in the documentation,
 - **WHEN** a reader opens the section of a command
 - **THEN** it shows the arguments, options and exit codes that `tg help` prints for it, each with its description
 
-#### Scenario: Config keys and finding codes
-- **WHEN** a reader opens *Config file* or *Finding codes* on *Commands*
-- **THEN** it shows the text, the keys or codes and the example that `tg help config-file` or `tg help diagnostics` prints
+#### Scenario: Help topics as pages
+- **WHEN** a reader opens *Configuration*, *Finding codes* or *Theming* below *Additional topics*
+- **THEN** the page has the same introduction, rows and example as `tg help config-file`, `tg help diagnostics` or `tg help themes`, with a heading for each section
+
+#### Scenario: Links to help topics
+- **WHEN** a reader follows `tg help themes` in the description of `--theme`, or `themes` in the list of help topics
+- **THEN** the page *Theming* opens
 
 #### Scenario: Every command documented
 - **WHEN** the commands `tg` declares are compared with the sections below *Commands*

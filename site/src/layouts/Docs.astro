@@ -31,21 +31,7 @@ const current = (here: boolean) => (here ? ({ class: 'current', 'aria-current': 
           <>
             <div class="group">{group.title}</div>
             {i === 0 && <a href={`${up}docs.html`} {...current(!page)}>Overview</a>}
-            {group.pages.filter((p) => !p.parent).map((p) => {
-              const children = group.pages.filter((child) => child.parent === p.slug);
-              const open = [page?.slug, page?.parent].includes(p.slug);
-              const id = `docs-pages-${p.slug}`;
-              return (
-                <>
-                  <DocsNavItem item={p} page={page} up={up}>
-                    {children.length > 0 && (
-                      <button type="button" aria-label={`Sub-pages of ${p.title}`} aria-expanded={String(open)} aria-controls={id}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5-5 5"></path></svg></button>
-                    )}
-                  </DocsNavItem>
-                  {children.length > 0 && <div id={id} class="children" hidden={!open}>{children.map((child) => <DocsNavItem item={child} page={page} up={up} />)}</div>}
-                </>
-              );
-            })}
+            {group.pages.filter((p) => !p.parent).map((p) => <DocsNavItem item={p} pages={group.pages} page={page} up={up} />)}
             {group.links.map((link) => <a href={up + link.href}>{link.title} ↗</a>)}
           </>
         ))}

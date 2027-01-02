@@ -13,7 +13,7 @@ const plain = (html: string) =>
 
 export async function GET() {
   const pages = (await docsGroups).flatMap((group) => group.pages);
-  const path = (page: (typeof pages)[number]) => [page.group, pages.find((p) => p.slug === page.parent)?.title, page.title].filter(Boolean).join(' › ');
+  const path = (page: (typeof pages)[number]) => [page.group, ...pages.filter((p) => page.slug.startsWith(`${p.slug}/`)).map((p) => p.title), page.title].filter(Boolean).join(' › ');
   const sections: Section[] = pages.flatMap((page) =>
     page.html.split(/(?=<h[1-6][ >])/).flatMap((part) => {
       const [, level, id, title, text] = /^<h([1-6])[^>]*? id="([^"]+)"[^>]*>([^]*?)<\/h\1>([^]*)$/.exec(part) ?? [];
