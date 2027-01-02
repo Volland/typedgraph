@@ -5,7 +5,7 @@ import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register, toJ
 import type { RoleLens } from '../roles.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
-import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
+import { CODE_FLAG, resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
 import { MISSING_ONTOLOGY, missingOntology } from '../schema-folder.mjs';
 import { IGNORE_MISSING_ONTOLOGY_FLAG } from '../finding-flags.mjs';
@@ -30,19 +30,21 @@ function cell(v: Value): string {
 export const cypher = command({
   name: 'cypher',
   group: QUERY_GROUP,
-  summary: 'Run a read-only openCypher query over the section graph',
-  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query (words are joined)' }],
+  summary: 'Run a read-only openCypher query over the graph of docs, requirements and code',
+  description: st`The nodes are ${st.type('Section')}, ${st.type('Element')}, ${st.type('Requirement')}, ${st.type('Scenario')}, ${st.type('CodeFile')} and ${st.type('CodeSymbol')}, and the notes and types of your ontology; the edges are ${st.edge('contains')}, ${st.edge('references')} and every typed edge. ${st.cmd('tg cypher "MATCH (n) RETURN labels(n), count(*)"')} counts what is there. An unknown label gives no rows and an unknown property gives null, without an error.`,
+  seeAlso: [{ type: 'command', target: ['ontology'] }, { type: 'command', target: ['edges'] }, { type: 'command', target: ['dashboard'] }],
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query, in quotes' }],
   flags: {
     json: jsonFlag('minify'),
-    code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: st`code nodes to add to the graph (default: ${st.value('TG_CODE')}, else ${st.default('annotated')})` },
+    code: CODE_FLAG,
     ontology: { kind: 'bool', description: st`join the ontology as a graph (${st.value('tgs:SchemaType')}, ${st.value('tgs:SchemaEdgeType')}, ...) with a ${st.value('tgs:instance_of')} edge from each typed node to its type` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     ignore: IGNORE_MISSING_ONTOLOGY_FLAG,
     sessions: { kind: 'bool', description: st`add the cached agent sessions as ${st.value('Session')} and ${st.value('Episode')} nodes (needs ${st.cmd('tg sessions enable')})` },
   },
   exitCodes: {
-    [EXIT_OK]: 'query ran',
-    [EXIT_ERROR]: 'usage error, query syntax error or a query the engine cannot run',
+    [EXIT_OK]: 'query ran, with or without rows',
+    [EXIT_ERROR]: 'usage error, no project or schema notes, sessions not enabled, or a query that has a syntax error, is not supported or runs longer than 10 seconds',
   },
   supportsRole: true,
   run(ctx, args, flags) {
@@ -159,11 +161,13 @@ export function runQuery(ctx: Ctx, view: GraphView, query: string, schemas: Sche
 export const edges = command({
   name: 'edges',
   group: QUERY_GROUP,
-  summary: 'List @lat and @tg annotation edges (code to section or requirement) with type, sign and properties',
+  summary: st`List the edges and links written in code as ${st.code('@lat')} and ${st.code('@tg')} comments`,
+  description: st`Each line gives the code, the edge type, the section or requirement it points at, and the properties. Edges written in the docs are not listed; query those with ${st.cmd('tg cypher')}.`,
+  seeAlso: [{ type: 'command', target: ['cypher'] }, { type: 'command', target: ['refs'] }, { type: 'command', target: ['ontology'] }],
   flags: {
     json: jsonFlag('minify'),
-    type: { kind: 'string', placeholder: 'type', description: 'only edges of this type' },
-    to: { kind: 'string', placeholder: 'section', complete: 'section', description: 'only edges whose target contains this text' },
+    type: { kind: 'string', placeholder: 'type', description: st`only edges of this type, such as ${st.edge('implements')}, without the minus sign of a negative edge; plain links have the type ${st.edge('references')}` },
+    to: { kind: 'string', placeholder: 'section', complete: 'section', description: 'only edges whose target, as printed, contains this text, in any case' },
     file: { kind: 'string', placeholder: 'path', complete: 'file', description: 'only edges written in files under this path' },
   },
   exitCodes: {

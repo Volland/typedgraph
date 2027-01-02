@@ -1,6 +1,6 @@
 {
   "name": "Nocturne",
-  "description": "dark terminals, cool saturated colors",
+  "description": "Dark terminals, cool saturated colors",
   "styles": {
     "location": [ "#737aa2" ],
     "wikiLink": [ "underline", "#2ac3de" ],

@@ -92,13 +92,14 @@ const VALIDATE_FLAGS = flags({
 export const validate = command({
   name: 'validate',
   group: VALIDATION_GROUP,
-  summary: 'Validate a vault against its schema notes: edge syntax, schema, style and embed findings',
-  seeAlso: [{ type: 'topic', target: ['diagnostics'] }],
+  summary: 'Check the notes of a vault, or of any folder, against its schema notes',
+  description: st`Reads every Markdown and AsciiDoc note, except in folders whose name starts with a dot (${st.loc('node_modules')} is read too), and checks its types, properties and edges against the schema notes, and the syntax of edges and embeds. It changes nothing and needs no docs folder. Broken links are found by ${st.cmd('tg check')}, undeclared edge types and edges in code by ${st.cmd('tg ontology check')}.`,
+  seeAlso: [{ type: 'command', target: ['check'] }, { type: 'command', target: ['ontology', 'check'] }, { type: 'topic', target: ['diagnostics'] }],
   flags: VALIDATE_FLAGS,
   noProject: true,
   exitCodes: {
-    [EXIT_OK]: st`no errors (and, with ${st.flag('--strict')}, no warnings)`,
-    [EXIT_FINDINGS]: st`errors found, or warnings with ${st.flag('--strict')}`,
+    [EXIT_OK]: st`no errors (and, with ${st.flag('--strict')}, no warnings); most findings in notes, such as a missing required property, are warnings`,
+    [EXIT_FINDINGS]: st`errors found, such as a broken schema note or no schema notes, or warnings with ${st.flag('--strict')}`,
     [EXIT_ERROR]: 'usage error, the vault is not a directory or the schema folder is bad',
   },
   run(ctx, args, flags) {

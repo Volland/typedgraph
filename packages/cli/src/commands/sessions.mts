@@ -31,7 +31,7 @@ const dirFlag = {
     kind: 'string',
     repeatable: true,
     placeholder: 'agent=dir',
-    description: st`read ${st.placeholder('<agent>')} transcripts from ${st.placeholder('<dir>')} (${st.value('claude')} or ${st.value('codex')}); allowed without ${st.value('sessions.enabled')}`,
+    description: st`read ${st.placeholder('<agent>')} transcripts from ${st.placeholder('<dir>')} (${st.value('claude')} or ${st.value('codex')}), and only the agents named this way; works without ${st.value('sessions.enabled')} (default: ${st.value('sessions.claudeDir')} and ${st.value('sessions.codexDir')}, else ${st.loc('~/.claude/projects')} and ${st.loc('~/.codex/sessions')})`,
   },
 } as const;
 
@@ -104,14 +104,15 @@ export function planEnable(root: string, opts: { agents?: AgentId[]; ontology?: 
 const enable = command({
   name: 'enable',
   summary: 'Turn on reading this project\'s agent transcripts into the local cache, and register the capture hooks',
+  description: st`Sets ${st.value('sessions.enabled')} in ${st.loc('.tg/config.json')}, so it applies to everyone on the project; each machine reads only its own transcripts. The hooks index a session when it ends. They are added for an agent the project is set up for: one with ${st.loc('.claude/')} or ${st.loc('CLAUDE.md')}, or with ${st.loc('.codex/')}. Run ${st.cmd('tg sessions index')} once to read the transcripts that exist.`,
   flags: {
     json: jsonFlag('pretty'),
-    agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: st`comma-separated agents whose transcripts are read (default: ${st.default('claude,codex')})` },
+    agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: st`comma-separated agents whose transcripts are read (default: ${st.value('sessions.agents')}, else ${st.default('claude,codex')})` },
     ontology: { kind: 'bool', description: st`also save the session ontology as ${st.loc('Types/session-types.md')}` },
     'dry-run': { kind: 'bool', description: 'print the diff of each file and write nothing' },
-    off: { kind: 'bool', description: st`set ${st.value('sessions.enabled')} to false and remove the hooks; the cache is kept` },
+    off: { kind: 'bool', description: st`set ${st.value('sessions.enabled')} to false and remove the hooks; the cache is kept (${st.cmd('tg sessions prune --older-than 0')} empties it); ${st.flag('--agent')} and ${st.flag('--ontology')} are then ignored` },
   },
-  exitCodes: { [EXIT_OK]: 'enabled, disabled or already so', [EXIT_ERROR]: 'usage error' },
+  exitCodes: { [EXIT_OK]: 'enabled, disabled or already so', [EXIT_ERROR]: 'usage error, or .tg/config.json is not a JSON object' },
   run(ctx, _args, flags) {
     const agents = flags.get('agent') as AgentId[] | undefined;
     const { changes, notes } = planEnable(ctx.root, { agents: agents?.length ? agents : undefined, ontology: flags.get('ontology'), off: flags.get('off') });
@@ -183,7 +184,7 @@ const list = command({
     json: jsonFlag('pretty'),
     agent: { kind: 'choice', choices: AGENT_IDS, description: 'only this agent' },
     since: { kind: 'string', placeholder: 'date', description: 'only sessions started on or after this date' },
-    file: { kind: 'string', placeholder: 'path', complete: 'file', description: 'only sessions with an episode that edited this file' },
+    file: { kind: 'string', placeholder: 'path', complete: 'file', description: 'only sessions that edited this file, given from the project root' },
   },
   exitCodes: { [EXIT_OK]: 'listed', ...NOT_ENABLED_EXIT },
   run(ctx, _args, flags) {
@@ -197,7 +198,7 @@ const list = command({
 const show = command({
   name: 'show',
   summary: 'Show the turns a session anchor names, quoted as data',
-  args: [{ name: 'anchor', kind: 'string', description: 'session:<agent>/<id>[#e<n>|#t<n>|#t<n>-t<m>]' }],
+  args: [{ name: 'anchor', kind: 'string', required: true, description: 'session:<agent>/<id>, as list and search print it, for the whole session; add #e<n> for an episode, #t<n> for a turn or #t<n>-t<m> for a range of turns. The first 8 characters of the id are enough' }],
   flags: { json: jsonFlag('pretty'), context: { kind: 'int', placeholder: 'n', description: st`turns around a single turn (default: ${st.default('2')})` } },
   exitCodes: { [EXIT_OK]: 'shown', [EXIT_ERROR]: 'usage error, sessions not enabled, or an anchor that is unknown, ambiguous or out of range' },
   run(ctx, args, flags) {
@@ -221,8 +222,8 @@ const show = command({
 
 const search = command({
   name: 'search',
-  summary: 'Search cached turn text, deterministically',
-  args: [{ name: 'query', kind: 'string', variadic: true, description: 'words that must all occur in a turn' }],
+  summary: 'Search the text of cached turns by word, best match first',
+  args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'words that must all occur in one turn, in any order and case; a word of 4 or more letters also matches longer words that start with it' }],
   flags: { json: jsonFlag('pretty'), limit: { kind: 'int', placeholder: 'n', description: st`results to show (default: ${st.default('10')})` } },
   exitCodes: { [EXIT_OK]: 'searched', ...NOT_ENABLED_EXIT },
   run(ctx, args, flags) {
@@ -237,7 +238,7 @@ const status = command({
   name: 'status',
   summary: 'Show what the session cache holds, what it skipped and redacted, and what is not indexed yet',
   flags: { ...dirFlag, json: jsonFlag('pretty') },
-  exitCodes: { [EXIT_OK]: 'shown', [EXIT_FINDINGS]: 'a transcript that is not indexed will soon be deleted by its agent', ...NOT_ENABLED_EXIT },
+  exitCodes: { [EXIT_OK]: 'shown', [EXIT_FINDINGS]: 'Claude Code will delete a transcript that is not indexed within 7 days', ...NOT_ENABLED_EXIT },
   run(ctx, _args, flags) {
     const explicit = explicitDirs(ctx, flags.get('sessions-dir') as string[] | undefined);
     if (!explicit) return EXIT_ERROR;
@@ -252,12 +253,13 @@ const status = command({
 const prune = command({
   name: 'prune',
   summary: 'Delete cached sessions that ended more than some days ago',
+  description: st`Also works after ${st.cmd('tg sessions enable --off')}; ${st.flag('--older-than')} ${st.value('0')} deletes them all.`,
   flags: {
     json: jsonFlag('pretty'),
-    'older-than': { kind: 'int', placeholder: 'days', description: 'delete sessions that ended more than this many days ago' },
+    'older-than': { kind: 'int', placeholder: 'days', description: 'delete sessions that ended more than this many days ago (required)' },
     'dry-run': { kind: 'bool', description: 'list them and delete nothing' },
   },
-  exitCodes: { [EXIT_OK]: 'pruned', ...NOT_ENABLED_EXIT },
+  exitCodes: { [EXIT_OK]: 'pruned', [EXIT_ERROR]: 'usage error' },
   run(ctx, _args, flags) {
     if (!settingsOr(ctx)) return EXIT_ERROR;
     const days = flags.get('older-than');
@@ -276,11 +278,13 @@ const prune = command({
   },
 });
 
-// @tg: implements:: [[openspec:tg-sessions#Sessions commands]]
+// @tg: implements:: [[openspec:tg-sessions#Sessions commands]] {reviewed: "fp:034882c0fcc9"}
 export const sessions = command({
   name: 'sessions',
   group: AGENT_GROUP,
   summary: 'Read past agent sessions (Claude Code, Codex) into a local, redacted cache, and search them as evidence',
+  description: st`Off until ${st.cmd('tg sessions enable')}; then ${st.cmd('tg sessions index')} fills the cache in ${st.loc('.tg/sessions/')}, which stays on this machine and out of git. Known kinds of secrets are replaced, and reads of ${st.loc('.env')} and key files left out. Write ${st.value('tg:no-index')} in a prompt to keep its session out, or ${st.value('tg:private')} to keep only the tool names and files of what that prompt starts. A session is a list of turns; an episode is the turns from one prompt to the next.`,
+  seeAlso: [{ type: 'command', target: ['harvest'] }, { type: 'command', target: ['cypher'] }, { type: 'topic', target: ['config-file'] }],
   subCommands: { enable, index, list, show, search, status, prune },
 });
 

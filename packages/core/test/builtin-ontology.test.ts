@@ -106,6 +106,6 @@ describe('built-in ontology', () => {
     const merged = gallery.flatMap((id) => load(id).map((n) => ({ ...n, path: n.path.startsWith('Types/') ? n.path : `${id}/${n.path}` })));
     expect(check([...merged, ...builtin()]).diagnostics).toEqual([]);
     expect(Object.keys(JSON.parse(readFileSync(join(ROOT, 'requires.json'), 'utf8')) as Record<string, string[]>)).not.toContain('builtin');
-    expect(readFileSync(join(__dirname, '../../../scripts/build-ontologies.mjs'), 'utf8')).toContain("f !== 'builtin'");
+    expect(readFileSync(join(__dirname, '../../../site/src/ontology-downloads.ts'), 'utf8')).toContain("entry.name !== 'builtin'");
   });
 });

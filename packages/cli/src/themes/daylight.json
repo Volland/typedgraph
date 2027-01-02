@@ -1,6 +1,6 @@
 {
   "name": "Daylight",
-  "description": "light terminals, deep high-contrast colors that stay readable on white",
+  "description": "Light terminals, deep high-contrast colors that stay readable on white",
   "styles": {
     "location": [ "#6e7781" ],
     "wikiLink": [ "underline", "#0550ae" ],

@@ -1,0 +1,17 @@
+---
+/**
+ * A highlighted code block, colored like those of Markdown pages. The code goes inside, with `<` as `&lt;`.
+ * Code with braces needs `is:raw`, and `@tg:` is written `&#64;tg:` so that `tg check` does not read an example as an annotation.
+ */
+import { codeBlock } from '../../highlight.mjs';
+
+interface Props {
+  /** A Shiki language, or `session`: commands after `$`, with their output. */
+  lang: string;
+  style?: string;
+}
+const { lang, style } = Astro.props;
+const entities: Record<string, string> = { '&lt;': '<', '&gt;': '>', '&#64;': '@', '&amp;': '&' };
+const code = (await Astro.slots.render('default')).replace(/&(?:lt|gt|amp|#64);/g, (entity) => entities[entity]!);
+---
+<Fragment set:html={codeBlock(code, lang, style)} />

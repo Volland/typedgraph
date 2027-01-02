@@ -18,29 +18,31 @@ function gaps(r: RequirementTrace): string[] {
   return out;
 }
 
-// @tg: implements:: [[cli#Requirement trace]] {since: "2026-10-08", reviewed: "fp:ebc5f9d43cd1"}
+// @tg: implements:: [[cli#Requirement trace]] {since: "2026-10-08", reviewed: "fp:cc877e46a541"}
 // @lat: [[cli#Requirement trace]]
-// @tg: implements:: [[openspec:tg-trace#Trace command]] {reviewed: "fp:ebc5f9d43cd1"}
-// @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]] {reviewed: "fp:ebc5f9d43cd1"}
-// @tg: implements:: [[openspec:tg-trace#Colored trace output]] {reviewed: "fp:ebc5f9d43cd1"}
+// @tg: implements:: [[openspec:tg-trace#Trace command]] {reviewed: "fp:cc877e46a541"}
+// @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]] {reviewed: "fp:cc877e46a541"}
+// @tg: implements:: [[openspec:tg-trace#Colored trace output]] {reviewed: "fp:cc877e46a541"}
 export const trace = command({
   name: 'trace',
   group: TRACEABILITY_GROUP,
   summary: 'Show which code implements, which tests verify and which lat.md files explain each requirement of the project\'s spec frameworks (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs)',
-  args: [{ name: 'capability', kind: 'string', variadic: true, description: st`capabilities to trace (default: ${st.default('all')})` }],
+  description: st`The links come from ${st.code('@tg')} comments in code and tests, and from ${st.prop('openspec')} and ${st.prop('specs')} in the frontmatter of docs; no test is run. A requirement is implemented when an ${st.edge('implements')} link reaches it or one of its scenarios, and verified when each scenario has a ${st.edge('verifies')} link, or the requirement itself if it has no scenarios. Decision records need no test.`,
+  seeAlso: [{ type: 'command', target: ['check'] }, { type: 'command', target: ['edges'] }, { type: 'command', target: ['impact'] }],
+  args: [{ name: 'capability', kind: 'string', variadic: true, description: st`capabilities, features or specs to trace, such as ${st.value('auth')} (OpenSpec), ${st.value('speckit:001-auth')}, or ${st.value('adr')} for all decision records (default: ${st.default('all')})` }],
   flags: {
     json: jsonFlag('pretty'),
     gaps: { kind: 'bool', description: 'list only requirements that are unimplemented or unverified' },
-    strict: { kind: 'bool', description: st`exit ${st.value('1')} on any unimplemented or unverified requirement` },
-    html: { kind: 'string', placeholder: 'dir', complete: 'dir', description: 'write the trace as a static site, with trace.json, into this empty folder or one an earlier run wrote' },
+    strict: { kind: 'bool', description: st`exit ${st.value('1')} on any unimplemented or unverified requirement among those traced; those of open changes count, retired ones do not` },
+    html: { kind: 'string', placeholder: 'dir', complete: 'dir', description: st`write the trace as a static site, with ${st.loc('trace.json')}, into this empty folder or one an earlier run wrote; not with ${st.flag('--json')} or ${st.flag('--gaps')}` },
     'repo-url': { kind: 'string', placeholder: 'url', description: st`${st.flag('--html')}: link code and docs to this repository, such as ${st.value('https://github.com/owner/repo')}` },
-    ref: { kind: 'string', placeholder: 'ref', description: st`${st.flag('--html')}: commit, tag or branch in those links (default: ${st.default('HEAD')})` },
+    ref: { kind: 'string', placeholder: 'ref', description: st`${st.flag('--html')}: commit, tag or branch in those links (default: ${st.default('HEAD')}, the tip of the repository's default branch); a commit keeps line numbers right` },
     title: { kind: 'string', placeholder: 'text', description: st`${st.flag('--html')}: title of the site (default: ${st.default('Requirement trace')})` },
   },
   exitCodes: {
     [EXIT_OK]: st`traced (without ${st.flag('--strict')}, also when there are gaps)`,
     [EXIT_FINDINGS]: st`unimplemented or unverified requirements, with ${st.flag('--strict')}`,
-    [EXIT_ERROR]: 'usage error, no spec framework or unknown capability',
+    [EXIT_ERROR]: st`usage error, no docs folder or spec framework, an unknown capability, or a folder for ${st.flag('--html')} that holds other files`,
   },
   run(ctx, args, flags) {
     const html = flags.get('html');

@@ -1,0 +1,58 @@
+---
+// GitHub Pages shows this page at every address without a file.
+// @tg: implements:: [[openspec:website#Page for missing addresses]] {reviewed: "fp:2511bcce1010"}
+import DocsSearch from '../layouts/DocsSearch.astro';
+import Site from '../layouts/Site.astro';
+
+/** The website as a graph; `label` is the distance from the node to its name. */
+const home = { x: 170, y: 156 };
+const pages = [
+  { href: '/docs.html', title: 'Docs', x: 66, y: 74, label: -24 },
+  { href: '/guides.html', title: 'Guides', x: 206, y: 40, label: -24 },
+  { href: '/demo.html', title: 'Demo', x: 50, y: 212, label: 36 },
+  { href: '/blog.html', title: 'Blog', x: 172, y: 276, label: 36 },
+];
+const missing = { x: 306, y: 200 };
+---
+<Site title="Page not found — Typed Graph" description="There is no page at this address." noindex bare>
+  <main class="missing">
+    <div class="wrap">
+      <div>
+        <img class="logo" src="/assets/logo.svg" alt="">
+        <h1>This page is an <span>unresolved link</span>.</h1>
+        <p>Error 404: there is no page at <span id="address">this address</span>. It may have moved, or the link has a typo.</p>
+        <DocsSearch up="/" />
+        <div class="buttons">
+          <a class="btn primary" href="/docs.html">Read the docs →</a>
+          <a class="btn" href="/">Home page</a>
+        </div>
+      </div>
+      <svg class="site-graph" viewBox="0 0 360 320" role="group" aria-label="Pages of this website">
+        {pages.map(({ x, y }) => <line x1={home.x} y1={home.y} x2={x} y2={y} />)}
+        <g class="unresolved" aria-hidden="true">
+          <line x1={home.x} y1={home.y} x2={missing.x - 22} y2={missing.y - 7} />
+          <circle cx={missing.x} cy={missing.y} r="22" />
+          <text x={missing.x} y={missing.y + 44}>404</text>
+        </g>
+        <a class="home" href="/"><circle cx={home.x} cy={home.y} r="20" /><text x={home.x + 28} y={home.y - 14} style="text-anchor: start">Home</text></a>
+        {pages.map(({ href, title, x, y, label }) => <a href={href}><circle cx={x} cy={y} r="13" /><text x={x} y={y + label}>{title}</text></a>)}
+      </svg>
+    </div>
+  </main>
+  <script is:inline slot="scripts">
+    // Name the address that was asked for.
+    (() => {
+      let path = location.pathname;
+      if (path === '/404.html') return;
+      try {
+        path = decodeURIComponent(path);
+      } catch {
+        /* not valid UTF-8: shown as it is */
+      }
+      const code = document.createElement('code');
+      code.textContent = path;
+      document.getElementById('address').replaceChildren(code);
+    })();
+  </script>
+  <script is:inline src="/assets/docs.js" slot="scripts"></script>
+</Site>

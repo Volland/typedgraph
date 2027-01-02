@@ -31,6 +31,12 @@ export interface Command {
   /** One line on what the command does, in help and command lists; styled pieces follow the conventions of `st`. */
   summary: StyledText;
   /**
+   * A short paragraph below the summary in the command's own help, for what the summary has no room for: what the
+   * command reads and writes, and when to use it. Command lists leave it out. A command with a main command
+   * (`subCommands['']`) shows the main command's, else its own.
+   */
+  description?: StyledText;
+  /**
    * Help section that lists this command (`Search and read`); a command without one is listed under `Commands:`
    * (`Subcommands:` in its parent's help), and each group gets a section of its own after it, headed by the group's
    * summary and in the order of `ALL_GROUPS`; a group missing there is headed by its name and comes first.

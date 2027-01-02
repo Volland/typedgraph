@@ -5,6 +5,7 @@ import { buildLatGraph, BuiltinEngine, CypherError, resultToJson } from '@typedg
 import { parseYaml } from '@typedgraph/node-vault';
 import { command, EDIT_GROUP, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, jsonFlag, register, toJson } from '../cli.mjs';
 import { dashboardOf, parseResult, refreshPatch, apply } from '../dashboard.mjs';
+import { CODE_FLAG } from '../config.mjs';
 import { isDrawing, newDrawing, readDrawing } from '../drawing.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { sha256 } from '../write.mjs';
@@ -25,24 +26,26 @@ function target(root: string, cwd: string, file: string): string {
   return real;
 }
 
-// @tg: implements:: [[openspec:tg-dashboard#Dashboard command]]
+// @tg: implements:: [[openspec:tg-dashboard#Dashboard command]] {reviewed: "fp:447e63ceddb8"}
 export const dashboard = command({
   name: 'dashboard',
   group: EDIT_GROUP,
-  summary: st`Create or refresh a dashboard drawing from a query: a summary first, written with ${st.flag('--write')}`,
-  seeAlso: [{ type: 'command', target: ['cypher'] }],
-  args: [{ name: 'file', kind: 'string', required: true, complete: 'file', description: 'the drawing, such as tg.md/why.excalidraw.md' }],
+  summary: st`Draw what a query returns as an Excalidraw drawing, or refresh one: a dry run first, written with ${st.flag('--write')}`,
+  description: st`The nodes become boxes and the relations arrows, in a file that Obsidian opens with its Excalidraw plugin. Given alone, an existing dashboard is refreshed: your layout and additions stay, and what the query no longer returns is dashed. The drawing remembers the query but not ${st.flag('--code')}, so give a refresh the same one.`,
+  seeAlso: [{ type: 'command', target: ['cypher'] }, { type: 'command', target: ['ontology'] }],
+  args: [{ name: 'file', kind: 'string', required: true, complete: 'file', description: st`the drawing, a ${st.loc('.md')} file in an existing folder of the project, such as ${st.loc('tg.md/why.excalidraw.md')}` }],
   flags: {
     json: jsonFlag('pretty'),
-    query: { kind: 'string', placeholder: 'cypher', description: 'what to draw; needed for a new drawing, which then remembers it' },
+    query: { kind: 'string', placeholder: 'cypher', description: st`what to draw: a read-only openCypher query that returns whole nodes and relations (${st.value('RETURN a, r, b')}), at most 50 nodes; needed for a new drawing, which then remembers it. For another query, use a new file` },
     title: { kind: 'string', placeholder: 'text', description: 'the heading of a new drawing (default: the file name)' },
+    code: CODE_FLAG,
     write: { kind: 'bool', description: 'write the change; without it nothing is written' },
     base: { kind: 'string', placeholder: 'hash', description: st`with ${st.flag('--write')}, refuse when the file changed since the dry run that printed this base` },
   },
   exitCodes: {
     [EXIT_OK]: 'written, previewed, or already up to date',
     [EXIT_FINDINGS]: 'not written: the file changed since the dry run',
-    [EXIT_ERROR]: 'usage error, a query that cannot run or draws nothing, or a file that is not a dashboard',
+    [EXIT_ERROR]: 'usage error, a query that cannot run, draws nothing in a new drawing, draws more than 50 nodes or differs from the one the drawing remembers, or a file that is not a dashboard',
   },
   run(ctx, args, flags) {
     try {

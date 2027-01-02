@@ -213,10 +213,15 @@ function stopReason(root: string): { reason: string | null; errors: number } {
   return { reason, errors: findings.length };
 }
 
-// @tg: implements:: [[openspec:tg-agent-integration#Agent hooks]]
+/** What counts as stale docs for the stop hooks. */
+const STALE_DOCS = 'Docs count as stale when five or more lines of code changed since the last commit with little or no change in the docs folder. This needs git, and a new file counts once it is added.';
+
+// @tg: implements:: [[openspec:tg-agent-integration#Agent hooks]] {reviewed: "fp:0e06576c619c"}
 export const hook = command({
   name: 'hook',
   summary: 'Handle agent hook events (called by agent hooks, not directly)',
+  description: st`Each event reads the agent's JSON input from standard input. ${st.cmd('tg init')} registers the prompt, edit and stop hooks of Claude Code, and ${st.cmd('tg sessions enable')} the session hooks of Claude Code and Codex. Add the stop hook of Cursor to its hook configuration yourself.`,
+  seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['sessions', 'enable'] }, { type: 'command', target: ['role', 'agent'] }],
   group: 'Agent integration',
   subCommands: {
     // Words that name no hook event end up here.
@@ -240,7 +245,7 @@ export const hook = command({
       subCommands: {
         UserPromptSubmit: {
           name: 'UserPromptSubmit',
-          summary: 'Add the sections that match the prompt as context',
+          summary: st`Remind the agent to search first, expand ${st.link('[[refs]]')} in the prompt and add the three sections that match it best`,
           exitCodes: {
             [EXIT_OK]: 'always, so a hook never blocks the agent',
             [EXIT_ERROR]: 'usage error in the hook command line',
@@ -273,6 +278,7 @@ export const hook = command({
         Stop: {
           name: 'Stop',
           summary: st`Ask the agent to fix ${st.cmd('tg check')} errors and stale docs before it stops`,
+          description: STALE_DOCS,
           exitCodes: {
             [EXIT_OK]: 'always; a request to keep working is printed, not signaled by the exit code',
             [EXIT_ERROR]: 'usage error in the hook command line',
@@ -306,6 +312,7 @@ export const hook = command({
         stop: {
           name: 'stop',
           summary: st`Send a follow-up about ${st.cmd('tg check')} errors and stale docs`,
+          description: STALE_DOCS,
           exitCodes: {
             [EXIT_OK]: 'always; a follow-up is printed, not signaled by the exit code',
             [EXIT_ERROR]: 'usage error in the hook command line',

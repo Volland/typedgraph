@@ -1,6 +1,6 @@
 # Typed Graph on pull requests: one comment with the intent the change touches, drift and trace gaps, code scanning
 # alerts, and a check that fails only on blocking findings. Written by `tg init --integrations github-action`;
-# `tg upgrade` updates the version below. https://typedgraph.org/docs.html#github-action
+# `tg upgrade` updates the version below. https://typedgraph.org/docs/ci.html#github-action
 name: Typed Graph
 
 on:
