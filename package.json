@@ -3,19 +3,21 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "site"
   ],
   "scripts": {
     "build:cli": "npm run build -w @typedgraph/cli",
     "build:cli:color-preview": "npm run build:cli && scripts/color-preview/make-fixtures.sh . .color-preview/fixtures && node scripts/color-preview/render.mjs . .color-preview/fixtures .color-preview/tg-colors.html",
     "build:cli:color-schemes": "npm run build:cli && node scripts/color-schemes/generate.mjs . .color-preview/tg-color-schemes.html",
     "build:config-schema": "node scripts/build-config-schema.mjs",
-    "build:build": "npm run build -w @typedgraph/plugin",
+    "build:plugin": "npm run build -w @typedgraph/plugin",
     "build:sidecar": "npm run build -w @typedgraph/sidecar",
-    "build:site": "node site/build.mjs",
-    "build:site:ontologies": "node scripts/build-ontologies.mjs",
-    "build:site:articles": "node site/build-articles.mjs",
+    "build:site": "npm run build -w @typedgraph/site --",
     "build:vscode": "npm run build -w typegraph-vscode",
+    "site": "npm run dev -w @typedgraph/site --",
+    "site:generate": "npm run generate -w @typedgraph/site --",
+    "site:preview": "npm run preview -w @typedgraph/site --",
     "package:vscode": "npm run package -w typegraph-vscode",
     "cli": "npm run cli -w @typedgraph/cli",
     "version:bump": "node scripts/version-bump.mjs",
@@ -35,7 +37,7 @@
     "@types/n3": "^1.26.4",
     "@types/node": "^26.6.4",
     "ajv": "^8.20.0",
-    "marked": "^16.4.2",
+    "lat.md": "0.12.2",
     "ts-json-schema-generator": "^2.10.0",
     "typescript": "^7.0.2",
     "vitest": "^5.0.3"

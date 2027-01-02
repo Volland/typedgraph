@@ -223,12 +223,29 @@ const INDEX_ONTOLOGY = `
 - [[code-ontology]] — shared vocabulary of intent types and typed edges between intent and code
 `;
 
-function readJson(path: string): Record<string, unknown> {
+/** A JSON object from a file that other tools write too: empty for a missing or blank file, null for one that cannot be read as an object. */
+function readJson(path: string): Record<string, unknown> | null {
+  if (!existsSync(path)) return {};
+  const text = read(path);
+  if (text?.trim() === '') return {};
   try {
-    return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+    const v = JSON.parse(text ?? '') as unknown;
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
   } catch {
-    return {};
+    return null;
   }
+}
+
+/**
+ * Plan an edit of a JSON file the user and other tools share with tg, such as `.claude/settings.json`. A file that is
+ * not a JSON object (a comment or a trailing comma is enough) is left alone with a note: writing it back would lose
+ * everything in it.
+ */
+// @tg: implements:: [[openspec:tg-agent-integration#Unreadable settings files kept]]
+export function planJson(root: string, rel: string, edit: (json: Record<string, unknown>) => Record<string, unknown>, add: (rel: string, after: string) => void, notes: string[]): void {
+  const json = readJson(join(root, rel));
+  if (json === null) notes.push(`${rel} is not a JSON object (comments and trailing commas are not valid JSON); it was not changed. Fix it, then run this command again.`);
+  else add(rel, `${JSON.stringify(edit(json), null, 2)}\n`);
 }
 
 function read(path: string): string | null {
@@ -245,7 +262,7 @@ function read(path: string): string | null {
 // @tg: implements:: [[openspec:tg-agent-integration#Skills per agent]]
 // @tg: implements:: [[openspec:tg-agent-integration#OpenSpec skill patching]]
 // @tg: implements:: [[openspec:tg-agent-integration#Setup parts]]
-export function planInit(root: string, agents: readonly Agent[], migrate: boolean, options: InitOptions = {}): { changes: Change[]; notes: string[] } {
+export function planInit(root: string, agents: readonly Agent[], migrate: boolean, options: InitOptions = {}): { changes: Change[]; notes: string[]; empty: boolean } {
   const parts = new Set<Part>(options.parts ?? PART_IDS);
   const docs = existingDocsDir(root) ?? options.docs ?? 'lat.md';
   const specs = options.specs ?? detectSpecs(root);
@@ -255,7 +272,10 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   const text = (t: string) => forTemplates(forSchema(forIntegrations(forDocs(forSpecs(t, specs), docs), integrations), schemaFolder), templatesFolder);
   const changes: Change[] = [];
   const notes: string[] = [];
+  // Whether the chosen parts have no file for the chosen agents at all, rather than files that are up to date.
+  let empty = true;
   const add = (rel: string, after: string) => {
+    empty = false;
     const before = read(join(root, rel));
     if (before !== after) changes.push({ path: rel, before, after });
   };
@@ -283,12 +303,14 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   }
   const sessionsOn = readConfig(root).config.sessions?.enabled === true;
   if (parts.has('hooks') && ids.has('claude')) {
-    const settings = withHooks(readJson(join(root, '.claude/settings.json')), migrate);
-    add('.claude/settings.json', `${JSON.stringify(sessionsOn ? withSessionHooks(settings, 'claude', true) : settings, null, 2)}\n`);
-    add('.mcp.json', `${JSON.stringify(withMcp(readJson(join(root, '.mcp.json')), migrate, teamAgent(root, docs, schemaFolder)), null, 2)}\n`);
+    planJson(root, '.claude/settings.json', (json) => {
+      const settings = withHooks(json, migrate);
+      return sessionsOn ? withSessionHooks(settings, 'claude', true) : settings;
+    }, add, notes);
+    planJson(root, '.mcp.json', (json) => withMcp(json, migrate, teamAgent(root, docs, schemaFolder)), add, notes);
   }
   if (parts.has('hooks') && ids.has('codex') && sessionsOn) {
-    add('.codex/hooks.json', `${JSON.stringify(withSessionHooks(readJson(join(root, '.codex/hooks.json')), 'codex', true), null, 2)}\n`);
+    planJson(root, '.codex/hooks.json', (json) => withSessionHooks(json, 'codex', true), add, notes);
   }
   if (parts.has('skills')) {
     for (const dir of skillDirs) for (const [name, skill] of Object.entries(SKILLS)) add(`${dir}/${name}/SKILL.md`, text(skill));
@@ -315,7 +337,7 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   if (integrations.includes('github-action')) add(WORKFLOW_PATH, workflowText(read(join(root, WORKFLOW_PATH))));
   const roles = parts.has('roles') ? planRoles(root, options.roles ?? [], ids.has('claude'), add, notes) : {};
   planConfig(root, { schemaFolder: options.schemaFolder, templatesFolder: options.templatesFolder, roles }, add, notes);
-  return { changes, notes };
+  return { changes, notes, empty: empty && !notes.length };
 }
 
 /**
@@ -659,41 +681,42 @@ async function chooseDocs(ctx: Ctx, root: string, flag: string | undefined, ask:
 
 const INIT_FLAGS = flags({
   json: jsonFlag('minify'),
-  agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: st`comma-separated agents to set up (default: ${st.default('detected')})`, errorMessage: (v, f) => `unknown agent "${v}"; expected one or more of ${f.choices?.join(', ')}` },
-  only: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up only these comma-separated parts', errorMessage: (v) => `unknown part "${v}" for --only; expected ${PART_IDS.join(', ')}, comma-separated` },
+  agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: st`comma-separated agents to set up (default: ${st.default('detected')}, else ${st.default('claude')})`, errorMessage: (v, f) => `unknown agent "${v}"; expected one or more of ${f.choices?.join(', ')}` },
+  only: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up only these comma-separated parts (hooks: Claude Code hooks and the tg MCP server; roles needs ontology)', errorMessage: (v) => `unknown part "${v}" for --only; expected ${PART_IDS.join(', ')}, comma-separated` },
   skip: { kind: 'choice', separator: ',', choices: PART_IDS, hiddenChoices: PART_ALIAS_IDS, description: 'set up every part except these comma-separated ones', errorMessage: (v) => `unknown part "${v}" for --skip; expected ${PART_IDS.join(', ')}, comma-separated`  },
-  spec: { kind: 'choice', separator: ',', choices: [...SPEC_IDS, 'none'], description: st`comma-separated spec frameworks, or ${st.value('none')}`, errorMessage: (v) => `unknown spec framework "${v}"; expected one or more of ${SPEC_IDS.join(', ')}, comma-separated, or none` },
-  'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking' },
+  spec: { kind: 'choice', separator: ',', choices: [...SPEC_IDS, 'none'], description: st`comma-separated spec frameworks, or ${st.value('none')} (default: those in use); one the project lacks also needs its installer`, errorMessage: (v) => `unknown spec framework "${v}"; expected one or more of ${SPEC_IDS.join(', ')}, comma-separated, or none` },
+  'install-spec': { kind: 'bool', description: 'run the installer of a missing spec framework without asking; it may be downloaded with npx or uvx' },
   docs: { kind: 'choice', choices: DOCS_DIRS, description: st`docs folder to create when there is none (default: ${st.default('lat.md')})` },
   'schema-folder': SCHEMA_FOLDER_FLAG,
   'templates-folder': TEMPLATES_FOLDER_FLAG,
-  'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
+  'dry-run': { kind: 'bool', description: 'print the diff and write nothing, without asking' },
   write: { kind: 'bool', deprecated: true, description: st`no effect: ${st.cmd('tg init')} writes unless ${st.flag('--dry-run')} is given` },
-  yes: { kind: 'bool', description: 'write without asking, also in a terminal' },
+  yes: { kind: 'bool', description: 'take the defaults without asking, also in a terminal' },
   migrate: { kind: 'bool', description: st`replace an existing lat.md setup (${st.value('lat:begin')} block, lat hooks and MCP entry)` },
   'no-ontology': { kind: 'bool', deprecated: true, description: st`same as ${st.flag('--skip')} ${st.value('ontology')}` },
   'no-openspec': { kind: 'bool', deprecated: true, description: st`same as ${st.flag('--skip')} ${st.value('specs')}` },
   'skills-only': { kind: 'bool', deprecated: true, description: st`same as ${st.flag('--only')} ${st.value('skills,specs')}` },
-  integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: st`comma-separated integrations, or ${st.value('none')} (default: those in use)`, errorMessage: (v) => `unknown integration "${v}"` },
+  integrations: { kind: 'choice', separator: ',', choices: [...INTEGRATION_IDS, 'none'], description: st`comma-separated integrations, or ${st.value('none')} (default: those in use); ${st.value('lat')}: also require ${st.cmd('lat check')}, ${st.value('github-action')}: a workflow that reviews pull requests`, errorMessage: (v) => `unknown integration "${v}"` },
   roles: { kind: 'choice', separator: ',', choices: [...DEFAULT_ROLE_IDS, 'none'], description: st`comma-separated default roles to add, or ${st.value('none')} (default: all, unless the project has roles)`, errorMessage: (v) => `unknown role "${v}"; expected one or more of ${DEFAULT_ROLE_IDS.join(', ')}, comma-separated, or none` },
-  'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
+  'no-update-check': { kind: 'bool', description: 'do not look for a newer tg in the npm registry and offer to install it (skipped anyway with --yes, --json or --dry-run, in CI, and with TG_NO_UPDATE_CHECK=1)' },
 });
 
-// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:149bb4554083"}
-// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:149bb4554083"}
-// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:149bb4554083"}
-// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:149bb4554083"}
+// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:1419770fc0fd"}
+// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:1419770fc0fd"}
+// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:1419770fc0fd"}
+// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:1419770fc0fd"}
 export const init = command({
   name: 'init',
   group: SETUP_GROUP,
-  summary: st`Set up the docs folder (${st.loc('lat.md/')} or ${st.loc('tg.md/')}), the code ontology, agent instructions, hooks, MCP, skills, roles and your spec framework (OpenSpec, Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs) for your coding agents (asks in a terminal; ${st.flag('--dry-run')} only prints the diff)`,
-  seeAlso: [{ type: 'command', target: ['upgrade'] }, { type: 'command', target: ['gen'] }, { type: 'command', target: ['migrate'] }],
-  args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'folder to set up' }],
+  summary: st`Set up a project for your coding agents: docs folder, ontology, instructions, hooks, MCP server, skills, roles and spec framework`,
+  description: st`In a terminal it asks what to set up, then writes; elsewhere, and with ${st.flag('--json')}, it writes the defaults at once. ${st.flag('--dry-run')} only prints the diff. Running it again overwrites your edits to the tg skills and inside the ${st.value('tg:begin')} block, and keeps the text around that block.`,
+  seeAlso: [{ type: 'command', target: ['upgrade'] }, { type: 'command', target: ['gen'] }, { type: 'command', target: ['migrate'] }, { type: 'command', target: ['role'] }, { type: 'topic', target: ['config-file'] }],
+  args: [{ name: 'dir', kind: 'string', default: '.', complete: 'dir', description: 'folder to set up, created when missing; the current folder is taken as it is, also inside a project' }],
   flags: INIT_FLAGS,
   noProject: true,
   exitCodes: {
-    [EXIT_OK]: 'set up, or nothing selected',
-    [EXIT_ERROR]: 'usage error, an unknown agent, part, docs folder, spec framework or role, or a cancelled choice',
+    [EXIT_OK]: 'set up, previewed, or nothing to do, also when the installer of a spec framework failed',
+    [EXIT_ERROR]: 'usage error, or a bad schema or templates folder; a choice cancelled with Ctrl+C exits with 130',
   },
   async run(ctx, args, flags) {
     // Init sets up the folder it is pointed at, never a parent: a stray docs folder higher up must not capture it.
@@ -732,9 +755,11 @@ export const init = command({
     const roles = parts.includes('roles') && (roleTypes || flags.has('roles')) ? await chooseRoles(ctx, root, flags.get('roles'), interactive) : [];
     if (!roles) return EXIT_ERROR;
     const install = parts.includes('specs') ? await installSpecs(ctx, root, specs, agents, { interactive, run: flags.get('install-spec'), dryRun: flags.get('dry-run') }) : { notes: [], installed: [] };
-    const { changes, notes } = planInit(root, agents, flags.get('migrate'), { parts, integrations, docs: docs.dir, specs, roles: roleTypes ? roles : [], schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
+    const { changes, notes, empty } = planInit(root, agents, flags.get('migrate'), { parts, integrations, docs: docs.dir, specs, roles: roleTypes ? roles : [], schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
     notes.unshift(...update.notes, ...docs.notes, ...install.notes);
     if (roles.length && !roleTypes) notes.push(`The default roles need the types Constraint, Requirement and Scenario and the edge constrains of the code ontology, so none was added; run tg init --only ontology,roles.`);
+    // Roles the project already declares are set up, though they plan no file.
+    if (empty && !(parts.includes('roles') && rolesInConfig(root)?.length)) notes.push(`The chosen parts (${parts.join(', ')}) write nothing for ${agents.map((a) => a.name).join(', ')} in this project.`);
     // Writing is the default; `--dry-run` only prints the diff. `--write` is accepted for older scripts and changes nothing.
     const write = !flags.get('dry-run');
     const files = `${changes.length} file${changes.length === 1 ? '' : 's'}`;

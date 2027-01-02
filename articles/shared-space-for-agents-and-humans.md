@@ -1,3 +1,13 @@
+---
+page: blog-shared-space
+pageTitle: "A Shared Space for Agents and Humans"
+description: "Why coding agents need the same documented, checked knowledge as the people they work with, and how Typed Graph keeps it in plain Markdown with typed links, a check and agent hooks."
+date: "7 October 2026"
+summary: "Why coding agents need the same documented, checked knowledge as the people they work with, and what that looks like in plain files."
+tags: [Manifesto]
+order: 1
+related: {page: blog-claude-code-memory.html, title: "Give Claude Code a memory in five minutes"}
+---
 # A shared space for agents and humans
 
 *Why coding agents need the same documented, checked knowledge as the people they work with, and what that looks like in plain files.*

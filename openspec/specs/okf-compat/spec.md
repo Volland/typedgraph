@@ -50,7 +50,7 @@ The system SHALL report every added or changed construct by kind, and SHALL veri
 - **THEN** the report counts default types and expanded embeds, and the output passes `tg okf check`
 
 ### Requirement: OKF conformance check
-The system SHALL report as errors a non-reserved markdown file without parseable frontmatter, a missing, empty or non-string `type`, frontmatter in a non-root `index.md` or keys other than `okf_version` in the root one, and a `log.md` date heading that is not `YYYY-MM-DD`; it SHALL report as warnings only broken links, a missing or empty `description`, wikilinks (which OKF consumers do not follow) and an OKF v0.1 `timestamp` key without `generated`.
+The system SHALL report as errors a non-reserved markdown file without parseable frontmatter, a missing, empty or non-string `type`, frontmatter in a non-root `index.md` or keys other than `okf_version` in the root one, and a `log.md` date heading that is not `YYYY-MM-DD`; it SHALL report as warnings only broken links, a missing or empty `description`, wikilinks (which OKF consumers do not follow) and an OKF v0.1 `timestamp` key without `generated`. A folder in which it reads no markdown file SHALL NOT pass: `tg okf check` SHALL say so on stderr, write nothing to stdout even with `--json`, and exit 2.
 
 #### Scenario: Conformant bundle
 - **WHEN** every concept has a string `type`
@@ -63,6 +63,10 @@ The system SHALL report as errors a non-reserved markdown file without parseable
 #### Scenario: Frontmatter that is not a mapping
 - **WHEN** a concept's frontmatter is valid YAML but a list
 - **THEN** `tg okf check` reports `invalid-frontmatter` with `frontmatter is not a YAML mapping`, not `frontmatter is not valid YAML`, and exits 1
+
+#### Scenario: Nothing to check
+- **WHEN** `tg okf check` runs on a folder that is empty, holds no markdown file, or whose markdown files are all ignored by git
+- **THEN** it says on stderr that there are no markdown files to check in that folder and exits 2
 
 #### Scenario: Wikilink warned
 - **WHEN** a concept with a string `type` contains `[[Bob]]`

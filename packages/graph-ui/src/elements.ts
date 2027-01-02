@@ -1,4 +1,4 @@
-import { NodeRef, PathRef, RelRef, type GraphNode, type QueryResult, type Value } from '@typedgraph/core';
+import { NodeRef, notePathOf, PathRef, RelRef, type GraphNode, type QueryResult, type Value } from '@typedgraph/core';
 
 export interface NodeElement {
   id: string;
@@ -35,14 +35,14 @@ export function nodeCaption(n: GraphNode): string {
   return text ? `${title} — ${text}` : title;
 }
 
-// @tg: implements:: [[openspec:graph-view#Shared renderer]]
+// @tg: implements:: [[openspec:graph-view#Shared renderer]] {reviewed: "fp:4ba08fc50452"}
 export function nodeElement(n: GraphNode): NodeElement {
   return {
     id: n.id,
     label: nodeCaption(n),
     labels: [...n.labels],
     stub: n.stub,
-    path: n.stub ? null : n.id,
+    path: notePathOf(n),
     props: n.props,
   };
 }

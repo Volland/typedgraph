@@ -135,3 +135,22 @@ it('installs a code ontology that describes every type and edge type', async () 
   const check = await tg(dir, ['ontology', 'check']);
   expect(check.code).toBe(0);
 });
+
+// @lat: [[tests/document-elements#CLI#Element ids looked up]]
+// @tg: verifies:: [[openspec:document-elements#Addressing by id#Look up an element]] {level: integration}
+it('finds an element by its id in locate, section, refs and expand', async () => {
+  const dir = project({ ...FILES, 'lat.md/constraints.md': `${FILES['lat.md/constraints.md']}\n## Storage\n\nSee [[decisions#^redis]].\n` });
+  const json = async (...args: string[]) => JSON.parse((await tg(dir, [...args, '--json'])).out);
+  const holder = 'lat.md/decisions#Decisions#Tokens';
+  expect(await json('locate', 'decisions#^redis')).toMatchObject([{ id: holder, reason: 'holds <option id="redis"> at line 12' }]);
+  const shown = { id: holder, referencedBy: ['* [[lat.md/constraints#Constraints#Storage]] — See [[decisions#^redis]].'], referencedByCode: [{ file: 'src/store.ts', line: 3 }] };
+  expect(await json('section', 'decisions#^REDIS')).toMatchObject({ ...shown, element: { id: 'lat.md/decisions#^redis', startLine: 12, endLine: 18 } });
+  const whole = await json('section', holder);
+  expect(whole).toMatchObject(shown);
+  expect(whole.element).toBeUndefined();
+  for (const [query, id] of [['decisions#^redis', 'lat.md/decisions#^redis'], [holder, holder]] as const) {
+    expect(await json('refs', query)).toMatchObject({ id, sections: ['lat.md/constraints#Constraints#Storage'], code: [{ file: 'src/store.ts', line: 3 }] });
+  }
+  expect(await json('expand', 'see [[decisions#^redis]]')).toMatchObject({ text: 'see [[lat.md/decisions#^redis]]', refs: [{ location: 'lat.md/decisions.md:12-18' }] });
+  for (const cmd of ['locate', 'section', 'refs']) expect((await tg(dir, [cmd, 'decisions#^nope'])).code, cmd).toBe(1);
+});

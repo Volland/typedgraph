@@ -215,6 +215,43 @@ describe('commands behind a role', () => {
     const hidden = (await closed.call('tg_expand', { text: `see [[${login}]]` })).text;
     expect(hidden).toContain(`see ${marker}`);
     expect(hidden).not.toContain('spec.md');
+    // The section that links to it lists the marker.
+    const linking = (await closed.call('tg_section', { query: LIMIT })).text;
+    expect(linking.slice(linking.indexOf('## This section references:'))).toContain(`* ${marker}\n`);
+    expect(linking).not.toContain(login);
+  });
+
+  // @lat: [[tests/tg-roles#Role results#Link in a hidden element]]
+  // @tg: verifies:: [[openspec:tg-agent-integration#Role results#Link in a hidden element]] {level: integration}
+  it('does not count a link in a hidden element as a reference', async () => {
+    const files = { 'lat.md/constraints.md': FILES['lat.md/constraints.md']!.replace('Quaggatext was chosen.', 'Quaggatext was chosen, as [[constraints#Session limit]] allows.') };
+    const from = '[[lat.md/constraints#Constraints#Rate limit]]';
+    const text = async (reviewer: object, name: string, query: string) => (await (await connect(project(reviewer, files))).call(name, { query })).text;
+    const hiding = role({ exclude: { types: ['Decision'] } });
+    for (const query of ['openspec:auth#Login', LIMIT]) for (const name of ['tg_refs', 'tg_section']) expect(await text(hiding, name, query), `${name} ${query}`).not.toContain(from);
+    expect(await text(hiding, 'tg_section', 'constraints#Rate limit')).not.toContain('This section references');
+    const showing = role({ select: [...SELECT, 'MATCH (e:Element) RETURN e'] });
+    expect(await text(showing, 'tg_refs', LIMIT)).toContain(from);
+  });
+
+  // @lat: [[tests/tg-roles#Role results#Hidden element by id]]
+  it('answers the id of a hidden element like that of a hidden section, and does not count links to it', async () => {
+    const files = { 'lat.md/notes.md': `${FILES['lat.md/notes.md']}\nSee [[constraints#^quagga]].\n`, 'src/b.ts': `// ${TG} implements:: [[constraints#^quagga]]\nexport function b() {}\n` };
+    const id = 'lat.md/constraints#^quagga';
+    for (const outside of ['marker', 'silent']) {
+      const { call } = await connect(project(role({ outside, exclude: { types: ['Element'] } }), files));
+      for (const name of ['tg_locate', 'tg_section', 'tg_refs']) {
+        const { text } = await call(name, { query: id });
+        if (outside === 'marker') expect(text, name).toMatch(/^\[?hidden:.*\nHidden from the role "reviewer"\.\n$/);
+        else expect(text.replaceAll(id, 'X'), name).toBe((await call(name, { query: 'lat.md/constraints#^nope' })).text.replaceAll('lat.md/constraints#^nope', 'X'));
+      }
+      const refs = (await call('tg_refs', { query: 'constraints#Rate limit' })).text;
+      expect(refs).toContain('No references found.');
+    }
+    const open = await connect(project(role({ select: [...SELECT, 'MATCH (e:Element) RETURN e'] }), files));
+    const refs = (await open.call('tg_refs', { query: 'constraints#Rate limit' })).text;
+    expect(refs).toContain(`[[${CHILD}]]`);
+    expect(refs).toContain('* src/b.ts:1');
   });
 
   // @lat: [[tests/tg-roles#Role results#Markdown notes]]
@@ -550,5 +587,75 @@ describe('leaks', () => {
     if (!excluded) expect(all).toContain('Quaggatext');
     for (const seen of ['One hour', 'Ten calls a minute', 'the password is marmalade', 'Child text about tokens']) expect(all).toContain(seen);
     if (outside === 'title' && !excluded) expect(all).toContain('Hidden Decision: Zebratitle tokens');
+  });
+});
+
+describe('the ontology behind a role', () => {
+  // Decision is a kind of Record, so a join has an inferred tgs:instance_of to check.
+  const types = TYPES.replace('  Decision:\n', '  Record: {}\n  Decision:\n    is: Record\n');
+  const DUMP = ['MATCH (n) RETURN n', 'MATCH (a)-[r]->(b) RETURN a, r, b', 'MATCH (n) RETURN properties(n)'];
+  const joined = async (root: string, scope: RoleScope | undefined, query: string) => {
+    const r = await tg(root, ['cypher', '--ontology', '--json', query], scope ? { role: scope } : {});
+    expect([r.code, r.err], query).toEqual([0, '']);
+    return { text: r.out, rows: (JSON.parse(r.out) as { rows: unknown[][] }).rows };
+  };
+  const INSTANCES = "MATCH (n)-[i:`tgs:instance_of`]->(t:`tgs:SchemaType`) WHERE t.name IN ['Decision', 'Record'] RETURN t.name, i.inferred, n.title, n.hidden ORDER BY t.name";
+
+  // @lat: [[tests/tg-roles#Role results#Ontology join behind a role]]
+  // @tg: verifies:: [[openspec:schema-graph#Joined behind a role#Hidden nodes stay hidden]] {level: integration}
+  it.each(['silent', 'marker'] as const)('joins the ontology to the limited graph only, with outside %s', async (outside) => {
+    const root = project(role({ outside, exclude: { types: ['Decision'] } }), { 'Types/types.md': types });
+    const scope = servedRole(root, 'reviewer');
+    // Without the role the join does reach what the role hides, so finding none of it below means something.
+    expect((await joined(root, undefined, DUMP[0]!)).text).toMatch(/zebratext/i);
+    for (const query of DUMP) expect((await joined(root, scope, query)).text, query).not.toMatch(/zebratext|zebraticket|zebrareason|quagga/i);
+    const instances = (await joined(root, scope, INSTANCES)).rows;
+    if (outside === 'silent') expect(instances).toEqual([]);
+    else {
+      // A marker keeps its labels, so its tgs:instance_of says no more than they do.
+      expect(instances.length).toBeGreaterThan(0);
+      for (const [name, inferred, title, hidden] of instances) expect([name, inferred, title, hidden]).toEqual([name, name === 'Record', null, true]);
+    }
+    // The schema half is what `tg ontology` lists to a role: redacted texts and no template link.
+    const decision = (await joined(root, scope, "MATCH (t:`tgs:SchemaType` {name: 'Decision'}) RETURN t.description, t.template")).rows;
+    expect(decision[0]![1]).toBeNull();
+    expect(decision[0]![0]).toContain('A choice, as in');
+    expect(decision[0]![0]).not.toMatch(/zebra/i);
+  });
+
+  // @lat: [[tests/tg-roles#Role results#Ontology query behind a role]]
+  // @tg: verifies:: [[openspec:schema-graph#Ontology behind a role#Ontology alone behind a role]] {level: integration}
+  it('queries the whole ontology tg ontology lists, redacted the same way', async () => {
+    const root = project(role({ outside: 'marker', exclude: { types: ['Decision'] } }), { 'Types/types.md': types });
+    const scope = servedRole(root, 'reviewer');
+    const { client, call } = await connect(root, scope);
+    const rows = (text: string) => (JSON.parse(text) as { rows: unknown[][] }).rows;
+    const listed = JSON.parse((await call('tg_ontology')).text) as { types: { type: string; description: string | null }[]; edgeTypes: { type: string }[] };
+    const names = (label: string) => `MATCH (n:\`tgs:${label}\`) WHERE n.declared AND NOT coalesce(n.inverse, false) RETURN n.name, n.description, n.template ORDER BY n.name`;
+    const DECISION = "MATCH (t:`tgs:SchemaType` {name: 'Decision'}) RETURN t.description";
+
+    const only = async (query: string) => {
+      const r = await tg(root, ['ontology', 'cypher', '--json', query], { role: scope });
+      expect([r.code, r.err], query).toEqual([0, '']);
+      // The role server runs the same query.
+      expect(rows((await call('tg_cypher', { query, ontology: 'only' })).text), query).toEqual(rows(r.out));
+      return rows(r.out);
+    };
+    const found = await only(names('SchemaType'));
+    expect(found.map((r) => r[0])).toEqual(listed.types.map((t) => t.type).sort());
+    expect(found.map((r) => r[0])).toContain('Decision');
+    expect(found.map((r) => r[1])).toEqual([...listed.types].sort((a, b) => (a.type < b.type ? -1 : 1)).map((t) => t.description ?? null));
+    expect(found.every((r) => r[2] === null)).toBe(true);
+    expect((await only(names('SchemaEdgeType'))).map((r) => r[0])).toEqual(listed.edgeTypes.map((t) => t.type).sort());
+    expect(await only('MATCH (s:Section) RETURN count(s)')).toEqual([[0]]);
+    // Without the role the description does name the hidden section, so its absence means something.
+    expect((await tg(root, ['ontology', 'cypher', '--json', DECISION])).out).toMatch(/zebra/i);
+    for (const query of DUMP) expect(JSON.stringify(await only(query)), query).not.toMatch(/zebra|quagga/i);
+
+    // `join` is `tg cypher --ontology`, and without the argument there are no schema nodes.
+    expect(rows((await call('tg_cypher', { query: INSTANCES, ontology: 'join' })).text)).toEqual((await joined(root, scope, INSTANCES)).rows);
+    expect(rows((await call('tg_cypher', { query: 'MATCH (t:`tgs:SchemaType`) RETURN count(t)' })).text)).toEqual([[0]]);
+    const cypher = (await client.listTools()).tools.find((t) => t.name === 'tg_cypher')!;
+    expect(Object.keys(cypher.inputSchema.properties ?? {})).toEqual(['query', 'ontology']);
   });
 });

@@ -15,8 +15,8 @@ const day = (iso: string) => (iso ? iso.slice(0, 10) : '?');
 
 /** The label of a turn: who and what. */
 function turnLabel(t: Turn): string {
-  const what = t.kind === 'tool_call' ? `tool call ${t.tool ?? ''}`.trim() : t.kind === 'tool_result' ? `tool output${t.tool ? ` of ${t.tool}` : ''}` : t.kind;
-  const flags = [t.error ? 'failed' : '', t.exit !== undefined ? `exit ${t.exit}` : '', t.rejected ? 'refused by the person' : '', t.sidechain ? 'subagent' : '', t.files?.length ? `files ${t.files.join(', ')}` : ''].filter(Boolean);
+  const what = t.kind === 'tool_call' ? `tool call ${t.tool ?? ''}`.trim() : t.kind === 'tool_result' ? `tool output${t.tool ? ` of ${t.tool}` : ''}` : t.kind === 'answer' ? `answer to ${t.tool}` : t.kind;
+  const flags = [t.error ? 'failed' : '', t.exit !== undefined ? `exit ${t.exit}` : '', t.rejected ? 'refused by the person' : '', t.sidechain ? 'subagent' : '', t.queued ? 'sent while the agent was working' : '', t.files?.length ? `files ${t.files.join(', ')}` : ''].filter(Boolean);
   return `${t.role} ${what}${flags.length ? ` (${flags.join('; ')})` : ''}`;
 }
 
@@ -40,6 +40,7 @@ const turnShape = z.object({
   files: z.array(z.string()),
   error: z.boolean(),
   rejected: z.boolean(),
+  queued: z.boolean(),
   at: z.string(),
   text: z.string(),
 });
@@ -54,6 +55,7 @@ const turnOut = (agent: AgentId, id: string, t: Turn): TurnOut => ({
   files: t.files ?? [],
   error: t.error === true,
   rejected: t.rejected === true,
+  queued: t.queued === true,
   at: t.at,
   text: clean(t.text),
 });
@@ -85,9 +87,9 @@ export function showAnchor(root: string, anchor: string, context = 2): ShowResul
   if (res.kind !== 'ok') throw new SessionInputError(res.message);
   const s = res.session;
   const single = res.from === res.to;
-  const from = single ? Math.max(1, res.from - context) : res.from;
-  const to = single ? Math.min(s.turns, res.to + context) : res.to;
-  const turns = readTurns(root, s.agent, s.id).filter((t) => t.n >= from && t.n <= to);
+  const all = readTurns(root, s.agent, s.id);
+  const at = all.findIndex((t) => t.n === res.from);
+  const turns = single && at >= 0 ? all.slice(Math.max(0, at - context), at + context + 1) : all.filter((t) => t.n >= res.from && t.n <= res.to);
   return { anchor, session: { agent: s.agent, id: s.id, title: s.title ?? null, started: s.started, branch: s.branch ?? null }, episode: res.episode, turns: turns.map((t) => turnOut(s.agent, s.id, t)) };
 }
 
@@ -167,7 +169,7 @@ export interface ListEntry {
 
 export interface ListOptions {
   agent?: AgentId;
-  since?: string;
+  since?: Date;
   file?: string;
 }
 
@@ -175,7 +177,7 @@ export interface ListOptions {
 export function listSessions(root: string, opts: ListOptions = {}): ListEntry[] {
   return anchorSessions(readManifest(root))
     .filter((s) => !opts.agent || s.agent === opts.agent)
-    .filter((s) => !opts.since || s.started >= opts.since)
+    .filter((s) => !opts.since || new Date(s.started) >= opts.since)
     .filter((s) => !opts.file || s.episodes.some((e: Episode) => e.files.includes(opts.file!.replace(/^\.\//, ''))))
     .map((s: ManifestEntry) => ({
       agent: s.agent,
@@ -221,6 +223,7 @@ export interface Status {
   bytes: number;
   agents: StatusAgent[];
   excluded: number;
+  pruned: number;
   warnings: { source: string; daysLeft: number }[];
 }
 
@@ -246,7 +249,7 @@ export function sessionsStatus(s: SessionsSettings, env: Record<string, string |
     };
   });
   const warnings = nearDeletion(s, env, now).map((u) => ({ source: u.path, daysLeft: u.daysLeft! }));
-  return { enabled: s.enabled, bytes: cacheBytes(s.root), agents, excluded: Object.values(m.excluded).filter((e) => e.reason === 'person').length, warnings };
+  return { enabled: s.enabled, bytes: cacheBytes(s.root), agents, excluded: Object.values(m.excluded).filter((e) => e.reason === 'person').length, pruned: m.pruned?.length ?? 0, warnings };
 }
 
 const kb = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
@@ -263,6 +266,7 @@ export function statusMarkdown(st: Status): string {
     );
   }
   if (st.excluded) lines.push(`kept out by tg:no-index: ${st.excluded}`);
+  if (st.pruned) lines.push(`pruned, left out of the index: ${st.pruned}`);
   for (const w of st.warnings) lines.push(`warning: ${w.source} is not indexed and will be deleted by the agent in about ${Math.max(0, w.daysLeft)} day${w.daysLeft === 1 ? '' : 's'}; run tg sessions index`);
   return `${lines.join('\n')}\n`;
 }

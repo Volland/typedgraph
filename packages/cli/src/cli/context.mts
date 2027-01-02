@@ -12,8 +12,8 @@ export interface Io {
    * The host's guess whether a person is at a terminal to answer prompts (in `main.mts`: stdin and stdout are both terminals);
    * false for scripts, CI, hooks and hosts. `--interactive` and `--no-interactive` override it, and `run` sets the result on `Ctx`.
    */
-  // @tg: implements:: [[openspec:tg-cli#Interactive mode]] {reviewed: "fp:f8500b4e0b91"}
-  // @tg: implements:: [[cli#Interactive mode]] {reviewed: "fp:f8500b4e0b91"}
+  // @tg: implements:: [[openspec:tg-cli#Interactive mode]] {reviewed: "fp:e2b351edb74d"}
+  // @tg: implements:: [[cli#Interactive mode]] {reviewed: "fp:e2b351edb74d"}
   interactive: boolean;
   /** Network access for embeddings; injectable so tests never touch a real server. */
   fetch?: typeof fetch;
@@ -41,6 +41,8 @@ export interface Io {
 export interface Ctx extends Io {
   /** Project root; commands that need one never see null. */
   root: string;
+  /** The folder `--dir` names, absolute; null when it is not given. `targetFolder` and the hooks read it, everything else `root`. */
+  dir: string | null;
   /** Whether `--json` was given, in any of its formats. */
   json: boolean;
   /**

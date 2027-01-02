@@ -52,16 +52,18 @@ function rankFor(lens: RoleLens, docs: SearchDoc[], query: string, limit: number
   return { hits, hiddenIds: rank(docs, vector).map((h) => h.id).filter((id) => !lens.sees(id)) };
 }
 
-// @tg: implements:: [[openspec:tg-search#Hybrid ranking]] {reviewed: "fp:8945222484d1"}
+// @tg: implements:: [[openspec:tg-search#Hybrid ranking]] {reviewed: "fp:75be72e4355d"}
 export const search = command({
   name: 'search',
-  summary: 'Search sections: lexical by default, hybrid when embeddings are configured',
+  summary: 'Search docs and notes by words, and by meaning when embeddings are set up',
+  description: st`Searches the sections of the docs folder and of the notes that ${st.prop('notes')} in ${st.loc('.tg/config.json')} names, not requirements and scenarios, which ${st.cmd('tg locate')} finds. Without embeddings nothing leaves this machine.`,
+  seeAlso: [{ type: 'command', target: ['locate'] }, { type: 'command', target: ['section'] }, { type: 'command', target: ['reindex'] }, { type: 'topic', target: ['embeddings'] }],
   group: 'Search and read',
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'what to search for (words are joined)' }],
   flags: {
     json: jsonFlag('minify'),
-    limit: { kind: 'int', placeholder: 'N', description: 'number of results' },
-    lexical: { kind: 'bool', description: 'skip embeddings and rank lexically only' },
+    limit: { kind: 'int', placeholder: 'n', description: st`most results to show (default: ${st.default('5')})` },
+    lexical: { kind: 'bool', description: 'rank by words only, also when embeddings are set up' },
   },
   exitCodes: {
     [EXIT_OK]: 'matches found',
@@ -101,7 +103,7 @@ export const search = command({
     if (config) {
       try {
         // Every section is embedded, whoever searches: the cache is rewritten to hold exactly what it is given.
-        // @tg: implements:: [[openspec:tg-agent-integration#Role search cache]]
+        // @tg: implements:: [[openspec:tg-agent-integration#Role search cache]] {reviewed: "fp:0ed620ec9f12"}
         const cache = new VectorCache(join(ctx.root, '.tg'));
         const { vectors } = await cache.sectionVectors(docs, config);
         const [q] = await config.provider.embed([query]);
@@ -116,9 +118,9 @@ export const search = command({
     let requirements: RankedHit[] = [];
     let hidden: HiddenMatch[] = [];
     if (lens) {
-      // @tg: implements:: [[openspec:tg-agent-integration#Role results]]
+      // @tg: implements:: [[openspec:tg-agent-integration#Role results]] {reviewed: "fp:0ed620ec9f12"}
       const sections = rankFor(lens, docs, query, limit, ranked);
-      // @tg: implements:: [[openspec:tg-agent-integration#Role requirement lookup]]
+      // @tg: implements:: [[openspec:tg-agent-integration#Role requirement lookup]] {reviewed: "fp:0ed620ec9f12"}
       const specs = rankFor(lens, specDocs(project), query, limit, null);
       hits = sections.hits;
       requirements = specs.hits;
@@ -147,13 +149,15 @@ export const search = command({
   },
 });
 
-// @tg: implements:: [[openspec:tg-search#Derived cache]]
+// @tg: implements:: [[openspec:tg-search#Derived cache]] {reviewed: "fp:cbf9ac10cfd0"}
 export const reindex = command({
   name: 'reindex',
-  summary: st`Rebuild the derived embedding cache in ${st.loc('.tg/')}`,
+  summary: st`Update the embedding cache in ${st.loc('.tg/')} that ${st.cmd('tg search')} uses to rank by meaning`,
+  description: st`Embeds the sections that are new or changed since the last run. ${st.cmd('tg search')} does the same when it runs, so this command only fills the cache ahead of time. Without an embedding provider it does nothing; with one, the text of the sections is sent to it.`,
+  seeAlso: [{ type: 'command', target: ['search'] }, { type: 'topic', target: ['embeddings'] }],
   group: 'Search and read',
   exitCodes: {
-    [EXIT_OK]: 'index rebuilt or up to date',
+    [EXIT_OK]: 'cache up to date, or no embedding provider set up',
     [EXIT_ERROR]: 'usage error or embedding failed',
   },
   async run(ctx) {

@@ -140,13 +140,17 @@ function repo(extra: Record<string, string> = {}): string {
   const dir = mkdtempSync(join(tmpdir(), 'tg-impact-'));
   dirs.push(dir);
   write(dir, { ...FILES, ...extra });
+  commitAll(dir);
+  return dir;
+}
+
+function commitAll(dir: string): void {
   git(dir, 'init', '-q', '-b', 'main');
   git(dir, 'config', 'user.email', 'test@example.com');
   git(dir, 'config', 'user.name', 'Test');
   git(dir, 'config', 'commit.gpgsign', 'false');
   git(dir, 'add', '-A');
   git(dir, 'commit', '-q', '-m', 'base');
-  return dir;
 }
 
 const edit = (dir: string, path: string, from: string, to: string) => writeFileSync(join(dir, path), readFileSync(join(dir, path), 'utf8').replace(from, to));
@@ -174,6 +178,40 @@ describe('tg impact', () => {
       const r = await tg(dir, 'impact', '--since', 'main; touch pwned');
       expect(r.code).toBe(2);
       expect(existsSync(join(dir, 'pwned'))).toBe(false);
+    });
+  });
+
+  describe('Folder target', () => {
+    // @tg: verifies:: [[openspec:tg-impact#Impact command#Folder]]
+    // @lat: [[tests/tg-impact#Folder target]]
+    it('covers the annotated files, sections and requirements below it', async () => {
+      const dir = repo({ 'util/plain.ts': 'export const a = 1;\n' });
+      const src = await impactJson(dir, 'src');
+      expect(src.units).toEqual([...(await impactJson(dir, 'src/auth/token.ts')).units, ...(await impactJson(dir, 'src/docs.ts')).units]);
+      expect(src.tests).toEqual(['test/session.test.ts', 'test/token.test.ts']);
+      expect((await impactJson(dir, 'openspec')).changedIntent.map((c) => c.id)).toEqual(['openspec:auth#Logout', 'openspec:auth#Token expiry']);
+      const all = await impactJson(dir, '.');
+      expect(all.units.map((u) => u.file)).toContain('lib/auth.rb');
+      expect(all.changedIntent.map((c) => c.id)).toContain('lat.md/auth#Auth#Tokens');
+      const none = await tg(dir, 'impact', 'util');
+      expect([none.code, none.out]).toEqual([0, 'No typed intent in the targets.\n']);
+    });
+  });
+
+  describe('Target paths', () => {
+    // @tg: verifies:: [[openspec:tg-impact#Target paths#Same file, other spelling]]
+    // @tg: verifies:: [[openspec:tg-impact#Target paths#Path from a subfolder]]
+    // @lat: [[tests/tg-impact#Target paths]]
+    it('gives the same impact however the path is written', async () => {
+      const dir = repo();
+      const plain = await impactJson(dir, 'src/auth/token.ts');
+      expect(plain.units[0]!.intents).toHaveLength(1);
+      for (const t of ['./src/auth/token.ts', 'src/../src/auth/token.ts', join(dir, 'src/auth/token.ts')]) expect(await impactJson(dir, t)).toEqual(plain);
+      for (const t of ['token.ts', './token.ts', '../auth/token.ts', 'src/auth/token.ts']) expect(await impactJson(join(dir, 'src/auth'), t)).toEqual(plain);
+      expect((await impactJson(dir, './src/auth/token.ts#Session#refresh')).units.map((u) => u.id)).toEqual(['src/auth/token.ts#Session#refresh']);
+      const outside = await tg(join(dir, 'src'), 'impact', '../..');
+      expect(outside.code).toBe(2);
+      expect(outside.err).toContain('"../.." not found');
     });
   });
 
@@ -211,6 +249,52 @@ describe('tg impact', () => {
       const c = r.changedIntent.find((x) => x.id === 'lat.md/auth#Auth#Tokens')!;
       expect(c.kind).toBe('section');
       expect(c.implementedBy.map((x) => x.symbol)).toEqual(['tokenTtl', 'tokenAge']);
+    });
+  });
+
+  describe('Removed section', () => {
+    // @tg: verifies:: [[openspec:tg-impact#Intent to code#Removed docs section]]
+    // @lat: [[tests/tg-impact#Intent to code#Removed section]]
+    it('lists removed intent that code still points at', async () => {
+      const removed = async (dir: string, ...args: string[]) => (await impactJson(dir, ...args)).changedIntent.filter((c) => c.removed).map((c) => [c.id, c.implementedBy.map((x) => x.symbol)]);
+      const tokens = [['lat.md/auth#Auth#Tokens', ['tokenTtl', 'tokenAge']]];
+      const file = repo();
+      rmSync(join(file, 'lat.md/auth.md'));
+      expect(await removed(file, '--since', 'main')).toEqual(tokens);
+      expect((await tg(file, 'impact', '--since', 'main')).out).toContain('lat.md/auth#Auth#Tokens  removed section');
+      expect(await removed(file, '--staged')).toEqual([]);
+      git(file, 'add', '-A');
+      expect(await removed(file, '--staged')).toEqual(tokens);
+      edit(file, 'src/docs.ts', `// ${TG} implements:: [[auth#Tokens]]\n`, '');
+      edit(file, 'src/docs.ts', `// ${TG} implements:: [[auth#Tokens]]\n`, '');
+      expect(await removed(file, '--since', 'main')).toEqual([]);
+
+      const section = repo();
+      writeFileSync(join(section, 'lat.md/auth.md'), '# Auth\n\nHow sign-in works.\n');
+      edit(section, 'openspec/specs/auth/spec.md', 'Requirement: Token expiry', 'Requirement: Token lifetime');
+      expect(await removed(section, '--since', 'main')).toEqual([...tokens, ['openspec:auth#Token expiry', ['Session#refresh', 'legacyRefresh']]]);
+    });
+  });
+
+  describe('Named section or requirement', () => {
+    // @tg: verifies:: [[openspec:tg-impact#Intent to code#Named section or requirement]]
+    // @lat: [[tests/tg-impact#Intent to code#Named section or requirement]]
+    it('lists the code that points at it, and refuses an unknown one', async () => {
+      const dir = repo();
+      for (const t of ['lat.md/auth.md#Tokens', './lat.md/auth.md#Tokens', 'lat.md/auth#Auth#Tokens', 'auth#Tokens']) {
+        const r = await impactJson(dir, t);
+        expect(r.units).toEqual([]);
+        expect(r.changedIntent.map((c) => [c.id, c.implementedBy.map((x) => x.symbol)])).toEqual([['lat.md/auth#Auth#Tokens', ['tokenTtl', 'tokenAge']]]);
+      }
+      const req = await impactJson(dir, 'openspec:auth#Token expiry');
+      expect(req.changedIntent.map((c) => [c.id, c.kind])).toEqual([['openspec:auth#Token expiry', 'requirement']]);
+      expect(req.tests).toEqual(['test/session.test.ts', 'test/token.test.ts']);
+      expect((await impactJson(dir, 'openspec:auth#Token expiry#Expired token')).tests).toEqual(['test/token.test.ts']);
+      for (const [t, message] of [['lat.md/auth.md#Nope', 'section "Nope" not found in "lat.md/auth.md"'], ['auth#Nope', '"auth#Nope" not found'], ['openspec:auth#Nope', '"openspec:auth#Nope" not found']] as const) {
+        const r = await tg(dir, 'impact', t);
+        expect(r.code).toBe(2);
+        expect(r.err).toContain(message);
+      }
     });
   });
 
@@ -255,6 +339,49 @@ describe('tg impact', () => {
       const files = [...new Set(r.units.map((u) => u.file))];
       expect(files).toContain('src/auth/token.ts');
       expect(files).not.toContain('src/billing.ts');
+    });
+  });
+
+  describe('Staged changes', () => {
+    // @tg: verifies:: [[openspec:tg-impact#Changed symbols from a diff#Unstaged edits beside staged ones]]
+    // @lat: [[tests/tg-impact#Staged changes]]
+    it('reads the index, not the working tree', async () => {
+      const dir = repo();
+      edit(dir, 'src/auth/token.ts', 'return 1;', 'return 3;');
+      git(dir, 'add', '-A');
+      const clean = await impactJson(dir, '--staged');
+      expect(clean.units.map((u) => [u.id, u.intents.map((i) => i.id)])).toEqual([['src/auth/token.ts#Session#refresh', ['openspec:auth#Token expiry']]]);
+      edit(dir, 'src/auth/token.ts', `  // ${TG} implements:: [[openspec:auth#Token expiry]]\n`, '');
+      edit(dir, 'src/auth/token.ts', 'import', '// a\n// b\n// c\n// d\n// e\n// f\nimport');
+      edit(dir, 'lat.md/constraints.md', '- constrains::', '- refines::');
+      write(dir, { 'test/new.test.ts': `// ${TG} verifies:: [[openspec:auth#Token expiry]]\nexport const t = 1;\n` });
+      expect(await impactJson(dir, '--staged')).toEqual(clean);
+    });
+  });
+
+  describe('Project in a subfolder', () => {
+    // @tg: verifies:: [[openspec:tg-impact#Changed symbols from a diff#Project in a subfolder]]
+    // @lat: [[tests/tg-impact#Project in a subfolder]]
+    it('reads git paths relative to the project and leaves sibling folders out', async () => {
+      const top = mkdtempSync(join(tmpdir(), 'tg-impact-mono-'));
+      dirs.push(top);
+      const dir = join(top, 'pkg');
+      write(dir, FILES);
+      write(top, { 'other/a.ts': 'export const a = 1;\n' });
+      commitAll(top);
+      edit(dir, 'src/auth/token.ts', 'return 1;', 'return 3;');
+      edit(top, 'other/a.ts', '1', '2');
+      const ids = ['src/auth/token.ts#Session#refresh'];
+      const since = await impactJson(dir, '--since', 'main');
+      expect(since.units.map((u) => [u.id, u.status])).toEqual(ids.map((id) => [id, 'changed']));
+      expect(since.lost).toEqual([]);
+      const review = JSON.parse((await tg(dir, 'review', '--since', 'main', '--json')).out) as { lost: unknown[]; touched: { id: string }[] };
+      expect(review.lost).toEqual([]);
+      expect(review.touched.map((t) => t.id)).toEqual(['openspec:auth#Token expiry']);
+      git(top, 'add', '-A');
+      const staged = await impactJson(dir, '--staged');
+      expect(staged.units.map((u) => u.id)).toEqual(ids);
+      expect(staged.lost).toEqual([]);
     });
   });
 

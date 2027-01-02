@@ -32,8 +32,11 @@ tg refs "file#Section"        # what references a section
 tg expand "user prompt text"  # expand [[refs]] to resolved locations
 tg ontology                   # the project's types, edge types, endpoints and edge properties (from {{schema-folder}})
 tg ontology check             # typed edges in docs and code that the ontology does not allow
+tg ontology cypher 'MATCH (t:`tgs:SchemaType`)-[:`tgs:has_property`]->(p {required: true}) RETURN t.name, p.name'   # the ontology itself as a graph; tg cypher --ontology joins it to docs and code
 tg cypher "MATCH (d:Decision)-[r:motivated_by]->(c) RETURN d.title, c.title, r.since"   # query docs and code
 tg edges --type implements    # typed edges written from code
+tg link "file#A" refines "file#B"     # add a typed edge: shows the diff, writes with --write
+tg unlink "file#A" refines "file#B"   # remove one, in docs or from code ("src/a.ts#name")
 tg check                      # validate links, code refs, indexes and annotations
 tg migrate --dry-run          # from plain lat.md: type files, turn links into typed edges (see the tg-migrate skill)
 ```
@@ -81,6 +84,7 @@ Edges can point at sections (`[[file#Section]]`), at spec requirements and scena
 - **Section ids**: `lat.md/path/to/file#Heading#SubHeading` — full form uses the project-root-relative path. Short form uses the bare file name when unique (e.g. `search#RAG Replay Tests`).
 - **Wiki links**: `[[target]]` or `[[target|alias]]` — cross-references between sections. Can also reference source code: `[[src/foo.ts#myFunction]]`, `[[src/server.ts#App#listen]]` (class method).
 - **Typed doc edges**: `- type:: [[target]] {key: value}` on its own line in a section — a named edge from that section; `-type::` makes it negative.
+- **Hidden edges**: `<!-- @tg: type:: [[target]] {key: value} -->` on its own line in Markdown is a typed edge that the rendered page does not show; it starts where a visible edge line would.
 - **Element ids**: `[[decisions#^redis]]` reaches the element with `id="redis"` in that file; in spec files `[[adr:0003#^redis]]` or `[[openspec:auth#^lockout]]`.
 - **Typed code edges**: `// @tg: implements:: [[decisions#Short-lived access tokens]] {since: "2.3"}` — a named edge from the next declaration; a bare `// @tg: [[x]]` or `// @lat: [[x]]` is a plain link.
 - **Spec requirements** — `tg trace --gaps` shows what is unimplemented or unverified across every spec framework the project uses:

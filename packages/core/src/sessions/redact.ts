@@ -1,4 +1,4 @@
-import { tally, type Turn } from './model.js';
+import { startsEpisode, tally, type Turn } from './model.js';
 
 /** One built-in secret pattern: its kind, and the expression whose match (or `secret` group) is replaced. */
 interface Pattern {
@@ -46,6 +46,8 @@ export function isDroppedFile(path: string, extra: readonly string[] = []): bool
 export interface RedactOptions {
   patterns?: readonly string[];
   dropFiles?: readonly string[];
+  /** Called before each turn; a caller that runs out of time throws from it to stop. */
+  tick?: () => void;
 }
 
 /**
@@ -80,24 +82,33 @@ export function redactText(text: string, options: RedactOptions = {}, counts: Re
 export const PRIVATE_MARKER = 'tg:private';
 export const NO_INDEX_MARKER = 'tg:no-index';
 
+/**
+ * True when a person's prompt or answer holds a marker. An answer's text repeats the agent's question, so a marker in
+ * the question counts too: when in doubt, the conversation stays out.
+ */
+const marked = (t: Turn, marker: string): boolean => (t.kind === 'prompt' || t.kind === 'answer') && t.text.includes(marker);
+
 /** True when a person asked for the whole session to stay out of the cache. */
 export function excludedByPerson(turns: readonly Turn[]): boolean {
-  return turns.some((t) => t.kind === 'prompt' && t.text.includes(NO_INDEX_MARKER));
+  return turns.some((t) => marked(t, NO_INDEX_MARKER));
 }
 
 /**
  * Turns as the cache may hold them: secrets replaced, reads of secret files dropped whole (`[dropped:<path>]`), and
- * every turn of an episode whose prompt says `tg:private` reduced to `[private]` with its tools and files kept.
+ * every turn of an episode in which the person says `tg:private`, at its start or later, reduced to `[private]` with its tools and files kept.
  * Nothing redacted is returned or logged; only the counts per kind are.
  */
 // @tg: implements:: [[openspec:tg-sessions#Redaction before caching]]
 export function redactTurns(turns: readonly Turn[], options: RedactOptions = {}): { turns: Turn[]; counts: Record<string, number> } {
   const counts: Record<string, number> = {};
   const calls = new Map(turns.filter((t) => t.kind === 'tool_call' && t.callId).map((t) => [t.callId!, t]));
-  let isPrivate = false;
-  const out = turns.map((t): Turn => {
-    if (t.kind === 'prompt' && !t.sidechain) isPrivate = t.text.includes(PRIVATE_MARKER);
-    if (isPrivate) {
+  // The stretch each turn lies in: 0 before the first episode, then one per episode.
+  let stretch = 0;
+  const stretches = turns.map((t) => (startsEpisode(t) ? ++stretch : stretch));
+  const isPrivate = new Set(stretches.filter((_, i) => !turns[i]!.sidechain && marked(turns[i]!, PRIVATE_MARKER)));
+  const out = turns.map((t, i): Turn => {
+    options.tick?.();
+    if (isPrivate.has(stretches[i]!)) {
       const { command: _c, record: _r, ...rest } = t;
       return { ...rest, text: '[private]', private: true };
     }

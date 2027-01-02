@@ -14,7 +14,11 @@ The system SHALL provide `tg record <Type> --title <t> --summary <s> [--body <md
 - **THEN** the file typed `Decision` ends with a `## Cache tokens in memory` section holding the summary, the template's headings and the `motivated_by` line, and `tg check` and `tg ontology check` pass
 
 ### Requirement: Section placement
-A new section SHALL go at the end of the one lat.md file typed with `<Type>`, at the heading level of its other sections, shaped by the type's template with its title dropped and headings demoted. With several such files the command SHALL require `--file`; with none it SHALL create `<docs>/<plural>.md` typed `<Type>`, the plural being the type in lower case with `y` after a consonant turned into `ies`, `es` after `s`, `x`, `ch` or `sh`, and `s` otherwise.
+A new section SHALL go at the end of the one lat.md file typed with `<Type>`, at the heading level of its other sections, shaped by the type's template with its title dropped and headings demoted. With several such files the command SHALL require `--file`, a path from the project root or an absolute one; with none it SHALL create `<docs>/<plural>.md` typed `<Type>`, the plural being the type in lower case with `y` after a consonant turned into `ies`, `es` after `s`, `x`, `ch` or `sh`, and `s` otherwise.
+
+#### Scenario: File given by its absolute path
+- **WHEN** `tg record Decision` runs with `--file` and the absolute path of `lat.md/decisions.md`
+- **THEN** the section goes at the end of that file, as with the path from the project root
 
 #### Scenario: Several candidate files
 - **WHEN** two lat.md files are typed `Decision` and `tg record Decision` runs without `--file`
@@ -25,7 +29,7 @@ A new section SHALL go at the end of the one lat.md file typed with `<Type>`, at
 - **THEN** `lat.md/concepts.md` is created with `type: Concept`, a title heading and the new section
 
 ### Requirement: Link command
-The system SHALL provide `tg link <section> <edge-type> <target> [--props <yaml>] [--negative] [--write] [--base <hash>] [--json]`, which adds one line `- <edge-type>:: [[<target>]] {<props>}`, or `-<edge-type>::` with `--negative`, after the section's last edge line or, with none, after its leading paragraph. An identical edge already present SHALL be reported as a no-op.
+The system SHALL provide `tg link <section> <edge-type> <target> [--props <yaml>] [--negative] [--write] [--base <hash>] [--json]`, which adds one line `- <edge-type>:: [[<target>]] {<props>}`, or `-<edge-type>::` with `--negative`, after the section's last edge line or, with none, after its leading paragraph. An identical edge already present, its target compared by what it resolves to and not by its spelling, SHALL be reported as a no-op.
 
 #### Scenario: Add an edge
 - **WHEN** `tg link "decisions#Cache tokens in memory" supersedes "decisions#Long-lived sessions" --write` runs
@@ -33,6 +37,10 @@ The system SHALL provide `tg link <section> <edge-type> <target> [--props <yaml>
 
 #### Scenario: Edge already there
 - **WHEN** the same command runs again
+- **THEN** it reports that the edge exists, writes nothing and exits 0
+
+#### Scenario: Edge already there under another spelling
+- **WHEN** the section has `- supersedes:: [[decisions#Long-lived sessions]]` and `tg link` is given the target `lat.md/decisions#Decisions#Long-lived sessions`
 - **THEN** it reports that the edge exists, writes nothing and exits 0
 
 ### Requirement: Code comments
@@ -47,7 +55,9 @@ When `<section>` names a declaration as `file#Symbol` in a source file of the pr
 - **THEN** the finding is reported, the command exits 1 and writes nothing
 
 ### Requirement: Unlink command
-The system SHALL provide `tg unlink <section> <edge-type> <target> [--props <yaml>] [--negative] [--write] [--base <hash>] [--json]`, which removes the matching edge line from a docs section, or the matching edge from a declaration's `@tg:` comment, keeping any other edges on that line. A missing edge SHALL be reported as a no-op. The result SHALL be validated before writing, as for `tg link`.
+The system SHALL provide `tg unlink <section> <edge-type> <target> [--props <yaml>] [--negative] [--all] [--write] [--base <hash>] [--json]`, which removes the matching edge line from a docs section, or the matching edge from a declaration's `@tg:` comment, keeping any other edges on that line. The result SHALL be validated before writing, as for `tg link`.
+
+An edge SHALL match when it has the edge type, the target under any spelling, the sign and, with `--props`, at least the given properties with equal values, in any order. An edge with exactly the given properties SHALL win over one that has more, and `--props '{}'` SHALL match only an edge without properties. When edges with different properties match, the command SHALL remove nothing, list them and exit 2, unless `--all` is given, which removes every match; identical copies of one edge SHALL be removed together. When nothing matches but the source has an edge of that type to that target with other properties or the other sign, the command SHALL list those and exit 2. When it has none, the command SHALL report a no-op.
 
 #### Scenario: Link then unlink
 - **WHEN** an edge is added with `tg link --write` and removed with `tg unlink --write`
@@ -56,6 +66,22 @@ The system SHALL provide `tg unlink <section> <edge-type> <target> [--props <yam
 #### Scenario: Nothing to remove
 - **WHEN** the section has no such edge
 - **THEN** the command says so, writes nothing and exits 0
+
+#### Scenario: One edge named by some of its properties
+- **WHEN** a section has two `-contradicts` edges to one target with the tickets `A-1` and `A-2`, each with a reason, and `tg unlink ... --negative --props '{ticket: "A-1"}' --write` runs
+- **THEN** only the edge with `A-1` is removed
+
+#### Scenario: Different edges match
+- **WHEN** the same command runs without `--props`
+- **THEN** it lists both edges with their lines, writes nothing and exits 2, and with `--all` it removes both
+
+#### Scenario: The edge without properties
+- **WHEN** a section has the same edge once without and once with properties, and `--props '{}'` is given
+- **THEN** only the edge without properties is removed
+
+#### Scenario: Only similar edges
+- **WHEN** the only edge to the target has a leading minus and `--negative` is missing
+- **THEN** the command lists that edge, names `--negative`, writes nothing and exits 2
 
 ### Requirement: Hardened inputs
 The title SHALL be one line of at most 120 characters with no `[[`, `]]` or leading `#`; the summary SHALL be one paragraph with no line that parses as a heading or a typed edge; `--props` SHALL be a flat YAML mapping whose values are scalars or lists of scalars. Any other input SHALL exit 2 with nothing written.
@@ -159,3 +185,14 @@ With `--proposed-by <target>`, or when `tg mcp` was started with `--proposed-by`
 #### Scenario: Apply through MCP
 - **WHEN** the agent calls `tg_record` again with `apply: true` and that base
 - **THEN** the section is written and the result lists the changed file
+
+### Requirement: Unlink in a comment
+`tg unlink` SHALL remove an edge in a Markdown `@tg:` comment of one line together with the comment. It SHALL refuse, with exit 2, an edge whose line opens or closes a comment of several lines, since the rest of the comment would change its meaning.
+
+#### Scenario: Comment of one line
+- **WHEN** `tg unlink ... --write` names the edge of a comment of one line
+- **THEN** the line is gone and the rest of the file is unchanged
+
+#### Scenario: Line that opens the comment
+- **WHEN** a comment holds two edges on two lines and `tg unlink ... --write` names the one on its opening line
+- **THEN** it exits 2 and the file does not change

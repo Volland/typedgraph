@@ -1,0 +1,28 @@
+---
+/** A page of sections below a hero: a title, a lead and buttons (`slot="hero"`) beside the logo. */
+import type { ComponentProps } from 'astro/types';
+import Site from './Site.astro';
+
+interface Props extends Omit<ComponentProps<typeof Site>, 'social'> {
+  /** For link previews, where they differ from the title and the description. */
+  socialTitle?: string;
+  socialDescription?: string;
+  logoAlt?: string;
+}
+const { socialTitle, socialDescription, logoAlt = 'Typed Graph logo', ...site } = Astro.props;
+const social = { title: socialTitle ?? site.title, description: socialDescription ?? site.description, card: 'summary_large_image' };
+---
+<Site {...site} social={social}>
+  <slot name="head" slot="head" />
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <slot name="hero" />
+        </div>
+        <img class="hero-logo" src="assets/logo.svg" alt={logoAlt}>
+      </div>
+    </section>
+    <slot />
+  </main>
+</Site>

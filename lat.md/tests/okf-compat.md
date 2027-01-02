@@ -99,6 +99,10 @@ Frontmatter in a nested `index.md`, extra keys in the root one, and a non-ISO `l
 
 `tg okf check` exits 0 on a conformant folder, 1 with errors, and lists warnings without failing.
 
+### Nothing to check
+
+A folder without markdown files, or whose markdown files are all ignored by git, exits 2 with a message on stderr and nothing on stdout, also with `--json`.
+
 ### Export command verifies
 
 `tg export --format okf` writes the bundle at the target root, copies embedded attachments, prints the change report and passes its own check.

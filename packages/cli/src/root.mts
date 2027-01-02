@@ -1,5 +1,6 @@
 import { existsSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
+import type { Ctx } from './cli/context.mjs';
 
 /** Folders that hold a project's docs, in order of preference: an existing `lat.md/` always wins, for lat.md compatibility. */
 export const DOCS_DIRS = ['lat.md', 'tg.md'] as const;
@@ -14,6 +15,12 @@ const MARKERS = [...DOCS_DIRS, '.tg'];
  */
 function isDocsDir(p: string): boolean {
   return isDir(p) && !existsSync(join(p, '.git'));
+}
+
+/** True when `p` itself is a docs folder, by the same name and git rules that find one inside a project. */
+// @tg: implements:: [[openspec:lat-vault-integration#Import]]
+export function isDocsFolder(p: string): boolean {
+  return (DOCS_DIRS as readonly string[]).includes(basename(p)) && isDocsDir(p);
 }
 
 function isMarker(dir: string, m: string): boolean {
@@ -43,6 +50,16 @@ export function findRoot(start: string): string | null {
 // @tg: implements:: [[openspec:tg-cli#Project root discovery]]
 export function hasProject(dir: string): boolean {
   return existsSync(dir) && MARKERS.some((m) => isMarker(dir, m));
+}
+
+/**
+ * The folder a command works on that needs no project: `given` (its folder argument or `--vault`, relative to the
+ * current directory), else the folder of `--dir`, else the current directory. It never searches upward.
+ */
+// @tg: implements:: [[openspec:tg-cli#Project root discovery]]
+// @tg: implements:: [[cli#Project root]]
+export function targetFolder(ctx: Pick<Ctx, 'cwd' | 'dir'>, given: string | undefined): string {
+  return resolve(ctx.cwd, given ?? ctx.dir ?? '.');
 }
 
 /** The docs folder `root` uses: `lat.md` when it exists, else `tg.md` when that exists, else null. */

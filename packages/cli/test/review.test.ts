@@ -243,6 +243,21 @@ describe('tg review', () => {
     });
   });
 
+  describe('Shallow clone', () => {
+    // @tg: verifies:: [[openspec:tg-review#Review parts#Shallow clone]]
+    // @lat: [[tests/tg-review#Review parts#Shallow clone]]
+    it('says in text that edges were skipped', async () => {
+      const clone = mkdtempSync(join(tmpdir(), 'tg-review-clone-'));
+      dirs.push(clone);
+      execFileSync('git', ['clone', '-q', '--depth', '1', `file://${repo()}`, clone], { stdio: 'ignore' });
+      edit(clone, 'src/token.ts', 'return 1;', 'return 2;');
+      const r = await tg(clone, 'review', '--since', 'HEAD', '--as-of', '2026-12-08');
+      expect(r.code).toBe(0);
+      expect(r.out).toContain('2 edges skipped: this clone is shallow; fetch full history (fetch-depth: 0)');
+      expect(r.out).toContain('Nothing blocks');
+    });
+  });
+
   describe('Doc edges in the diff', () => {
     // @tg: verifies:: [[openspec:tg-review#Doc edges in the diff#Edge written by hand]]
     // @lat: [[tests/tg-review#Doc edges in the diff]]

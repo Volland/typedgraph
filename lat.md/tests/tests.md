@@ -17,6 +17,7 @@ Test specifications whose leaf sections must each be referenced by exactly one `
 - [[type-inheritance]] — `is` and `abstract`: inherited declarations, supertype labels, diagnostics and SHACL
 - [[inverse-edges]] — inverse and symmetric edge types, the canonical edge view and its checks
 - [[unknown-type]] — `unknown-type` for type names no schema declares, in declarations and notes
+- [[builtin-ontology]] — the schema note for tg's built-in node types reads, describes tg's nodes and composes
 - [[visualization-config]] — style precedence behaviors from the visualization-config spec
 - [[edge-embeds]] — embed behaviors from the edge-embeds spec
 - [[cypher-extensions]] — WITH, OPTIONAL MATCH, paths and aggregation behaviors
@@ -47,6 +48,7 @@ Test specifications whose leaf sections must each be referenced by exactly one `
 - [[graph-ui]] — shared renderer package behaviors
 - [[vscode-extension]] — VS Code indexer, backlinks, setup funnel, privacy and release behaviors
 - [[ontology-gallery]] — downloadable ontologies read, validate and compose
+- [[website]] — the built website: addresses, links, documentation pages and search
 - [[new-notes]] — identifier generators, the id key and template planning
 - [[plugin-install]] — Obsidian install: manifest, release assets, bundle load and live install check
 - [[tg-trace]] — OpenSpec requirement index, `openspec:` targets and frontmatter, `tg trace`

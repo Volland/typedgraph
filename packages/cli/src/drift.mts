@@ -1,6 +1,6 @@
 import { FINGERPRINT, formatProps, scanFile, sha256Hex, symbolFingerprint, type Annotation, type AnnotationEdge, type Graph } from '@typedgraph/core';
 import { z } from 'zod';
-import { blameFile, diffChanges, GitError, isWorkTree, mergeBase, shallowCommits, WORKING_TREE, type FileChange, type LineOrigin, type LineRange } from './git.mjs';
+import { blameFile, diffSince, GitError, isWorkTree, shallowCommits, WORKING_TREE, type Diff, type FileChange, type LineOrigin, type LineRange } from './git.mjs';
 import { annotationSymbol, intentGraph, isSection, resolveAnnotationTarget } from './intent.mjs';
 import type { Project } from './project.mjs';
 
@@ -11,9 +11,9 @@ export type DriftCode = (typeof DRIFT_CODES)[number];
 
 /** Short descriptions for SARIF rules. */
 export const DRIFT_RULES: Record<DriftCode, string> = {
-  'stale-intent': 'Code changed after the requirement or decision it implements',
-  'stale-doc': 'A code symbol changed after the lat.md section that describes it',
-  'reviewed-invalid': 'A reviewed marker is not of the form fp: and 12 hex digits',
+  'stale-intent': 'Code changed after the requirement or decision it implements; re-read both, then replace the @tg line with the one printed',
+  'stale-doc': 'A code symbol changed after the docs section that describes it; update the section',
+  'reviewed-invalid': 'A reviewed marker is not of the form fp: and 12 hex digits; use the one printed',
   'contradiction-expired': 'A known contradiction is past its until deadline',
   'until-unreadable': 'An until deadline is not a date, month or quarter',
   'implements-superseded': 'Code implements a decision another decision supersedes',
@@ -103,6 +103,9 @@ const span = ([a, b]: LineRange): number[] => Array.from({ length: Math.max(0, b
 class Sources {
   private scans = new Map<string, ReturnType<typeof scanFile>>();
   private annotationLines = new Map<string, Set<number>>();
+  private lineCache = new Map<string, string[]>();
+  private declarations = new Map<string, Side>();
+  private fingerprints = new Map<string, string>();
   constructor(private project: Project, annotations: Annotation[]) {
     for (const a of annotations) {
       const set = this.annotationLines.get(a.file) ?? new Set<number>();
@@ -113,8 +116,11 @@ class Sources {
   text(path: string): string | null {
     return this.project.text(path);
   }
-  lineCount(path: string): number {
-    return (this.text(path) ?? '').split('\n').length;
+  /** The lines of a file, split once: many edges end in the same few spec files. */
+  lines(path: string): string[] {
+    let l = this.lineCache.get(path);
+    if (!l) this.lineCache.set(path, (l = (this.text(path) ?? '').split('\n')));
+    return l;
   }
   /** Lines of a range without annotation comments, so recording a review does not change what it reviewed. */
   codeLines(path: string, range: LineRange): number[] {
@@ -125,33 +131,57 @@ class Sources {
   declaration(a: Annotation): Side {
     const symbol = annotationSymbol(a);
     const id = symbol ? `${a.file}#${symbol}` : a.file;
-    const whole: LineRange = [1, this.lineCount(a.file)];
+    let side = this.declarations.get(id);
+    if (!side) this.declarations.set(id, (side = this.declare(a, id, symbol)));
+    return side;
+  }
+  private declare(a: Annotation, id: string, symbol: string | null): Side {
+    const whole: LineRange = [1, this.lines(a.file).length];
     if (!symbol) return { id, file: a.file, lines: this.codeLines(a.file, whole) };
     if (!this.scans.has(a.file)) this.scans.set(a.file, scanFile(a.file, this.text(a.file)));
     const s = this.scans.get(a.file)?.symbols.find((x) => (x.parent ? `${x.parent}#${x.name}` : x.name) === symbol);
     return { id, file: a.file, lines: this.codeLines(a.file, s ? [s.startLine, s.endLine] : whole) };
   }
+  /** The fingerprint of a declaration this class returned. */
   fingerprint(side: Side): string {
-    const all = (this.text(side.file) ?? '').split('\n');
-    return symbolFingerprint(side.lines.map((l) => all[l - 1] ?? ''));
+    let fp = this.fingerprints.get(side.id);
+    if (fp === undefined) {
+      const all = this.lines(side.file);
+      this.fingerprints.set(side.id, (fp = symbolFingerprint(side.lines.map((l) => all[l - 1] ?? ''))));
+    }
+    return fp;
   }
 }
 
+/** The lines of every requirement's block, by id: up to the line before the next requirement of its file. */
+function requirementSpans(project: Project, sources: Sources): Map<string, { file: string; range: LineRange }> {
+  const byFile = new Map<string, { id: string; line: number }[]>();
+  for (const r of project.specIndex()?.requirements() ?? []) {
+    const list = byFile.get(r.file);
+    if (list) list.push(r);
+    else byFile.set(r.file, [r]);
+  }
+  const out = new Map<string, { file: string; range: LineRange }>();
+  for (const [file, reqs] of byFile) {
+    reqs.sort((a, b) => a.line - b.line);
+    for (const [i, r] of reqs.entries()) {
+      const next = reqs.slice(i + 1).find((q) => q.line > r.line);
+      if (!out.has(r.id)) out.set(r.id, { file, range: [r.line, next ? next.line - 1 : sources.lines(file).length] });
+    }
+  }
+  return out;
+}
+
 /** The lines of an intent: a section's span, an element's, or a requirement up to the next one in its file. */
-function intentSide(project: Project, graph: Graph, id: string): Side | null {
+function intentSide(sources: Sources, spans: ReturnType<typeof requirementSpans>, graph: Graph, id: string): Side | null {
   // Blank lines carry no intent: appending a section after this one adds a blank line inside its range.
   const written = (file: string, lines: number[]): number[] => {
-    const text = (project.text(file) ?? '').split('\n');
+    const text = sources.lines(file);
     return lines.filter((l) => (text[l - 1] ?? '').trim() !== '');
   };
   // Requirement nodes carry their heading line only; their block runs to the next requirement of the file.
-  const reqs = project.specIndex()?.requirements() ?? [];
-  const r = reqs.find((q) => q.id === id);
-  if (r) {
-    const next = reqs.filter((q) => q.file === r.file && q.line > r.line).sort((a, b) => a.line - b.line)[0];
-    const end = next ? next.line - 1 : (project.text(r.file) ?? '').split('\n').length;
-    return { id, file: r.file, lines: written(r.file, span([r.line, end])) };
-  }
+  const r = spans.get(id);
+  if (r) return { id, file: r.file, lines: written(r.file, span(r.range)) };
   const p = (graph.node(id)?.props ?? {}) as Record<string, unknown>;
   const num = (v: unknown) => (typeof v === 'number' ? v : null);
   const start = num(p.startLine) ?? num(p.line);
@@ -214,13 +244,13 @@ function reviewedAnnotation(e: AnnotationEdge, fp: string): string {
  * Typed relations that may no longer hold: code newer than its intent, symbols newer than their docs, contradictions
  * past their deadline, code on a superseded decision. Reads git history, never writes.
  */
-// @tg: implements:: [[openspec:tg-drift#Drift command]] {reviewed: "fp:c6f124750c48"}
-// @tg: implements:: [[openspec:tg-drift#Stale intent]]
-// @tg: implements:: [[openspec:tg-drift#Stale docs]] {reviewed: "fp:c6f124750c48"}
-// @tg: implements:: [[openspec:tg-drift#Reviewed marker]] {reviewed: "fp:c6f124750c48"}
-// @tg: implements:: [[openspec:tg-drift#Implements a superseded decision]] {reviewed: "fp:c6f124750c48"}
-// @tg: implements:: [[openspec:tg-drift#Shallow history]] {reviewed: "fp:c6f124750c48"}
-export async function computeDrift(project: Project, opts: { since?: string; asOf?: string } = {}, graph: Graph = intentGraph(project)): Promise<Drift> {
+// @tg: implements:: [[openspec:tg-drift#Drift command]] {reviewed: "fp:6d0b53e7888b"}
+// @tg: implements:: [[openspec:tg-drift#Stale intent]] {reviewed: "fp:6d0b53e7888b"}
+// @tg: implements:: [[openspec:tg-drift#Stale docs]] {reviewed: "fp:6d0b53e7888b"}
+// @tg: implements:: [[openspec:tg-drift#Reviewed marker]] {reviewed: "fp:6d0b53e7888b"}
+// @tg: implements:: [[openspec:tg-drift#Implements a superseded decision]] {reviewed: "fp:6d0b53e7888b"}
+// @tg: implements:: [[openspec:tg-drift#Shallow history]] {reviewed: "fp:6d0b53e7888b"}
+export async function computeDrift(project: Project, opts: { since?: string; asOf?: string; diff?: Diff } = {}, graph: Graph = intentGraph(project)): Promise<Drift> {
   const asOf = opts.asOf ?? todayUtc();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf) || untilEnd(asOf) === null) throw new DriftInputError(`--as-of needs a date as YYYY-MM-DD, not "${asOf}"`);
   const root = project.root;
@@ -233,8 +263,7 @@ export async function computeDrift(project: Project, opts: { since?: string; asO
   if (opts.since !== undefined) {
     if (!git) throw new DriftInputError('--since needs a git work tree');
     try {
-      base = mergeBase(root, opts.since);
-      changes = diffChanges(root, { base });
+      ({ base, changes } = opts.diff ?? diffSince(root, opts.since));
     } catch (e) {
       if (e instanceof GitError) throw new DriftInputError(e.message);
       throw e;
@@ -251,6 +280,13 @@ export async function computeDrift(project: Project, opts: { since?: string; asO
 
   const annotations = project.annotations().annotations.filter((a) => a.kind === 'tg');
   const sources = new Sources(project, project.annotations().annotations);
+  const spans = requirementSpans(project, sources);
+  const sides = new Map<string, Side | null>();
+  const intent = (id: string): Side | null => {
+    let side = sides.get(id);
+    if (side === undefined) sides.set(id, (side = intentSide(sources, spans, graph, id)));
+    return side;
+  };
   const findings: DriftFinding[] = [];
   const pairs: HistoryPair[] = [];
   const checked = { implements: 0, docLinks: 0, contradictions: 0 };
@@ -269,7 +305,7 @@ export async function computeDrift(project: Project, opts: { since?: string; asO
       const key = `${decl.id}|${targetId}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const target = intentSide(project, graph, targetId);
+      const target = intent(targetId);
       if (!target) continue;
       checked.implements++;
       const inScope = touched(decl) || touched(target);
@@ -281,16 +317,17 @@ export async function computeDrift(project: Project, opts: { since?: string; asO
         findings.push(blank('implements-superseded', { ...at, supersededBy: [...by].sort(), message: `${decl.id} implements ${targetId}, which ${names.join(' and ')} supersede${by.length === 1 ? 's' : ''}` }));
       }
 
-      const fp = sources.fingerprint(decl);
       const reviewed = e.props.reviewed;
+      if (!inScope) continue;
+      const fp = sources.fingerprint(decl);
       if (reviewed !== undefined) {
         if (typeof reviewed === 'string' && FINGERPRINT.test(reviewed)) {
           if (reviewed === fp) continue; // re-read against its intent and unchanged since: no history needed
-        } else if (inScope) {
+        } else {
           findings.push(blank('reviewed-invalid', { ...at, fingerprint: fp, suggestion: reviewedAnnotation(e, fp), message: `reviewed: ${JSON.stringify(reviewed)} is not a fingerprint (fp: and 12 hex digits); the current one is ${fp}` }));
         }
       }
-      if (inScope) pairs.push({ code: 'stale-intent', source: decl, target, file: a.file, line: a.line, fingerprint: fp, suggestion: reviewedAnnotation(e, fp) });
+      pairs.push({ code: 'stale-intent', source: decl, target, file: a.file, line: a.line, fingerprint: fp, suggestion: reviewedAnnotation(e, fp) });
     }
   }
 
@@ -300,7 +337,7 @@ export async function computeDrift(project: Project, opts: { since?: string; asO
     if (!isSection(graph, e.source) || !(graph.node(e.target)?.labels ?? []).includes('CodeSymbol')) continue;
     if (docSeen.has(`${e.source}|${e.target}`)) continue;
     docSeen.add(`${e.source}|${e.target}`);
-    const section = intentSide(project, graph, e.source);
+    const section = intent(e.source);
     const p = (graph.node(e.target)?.props ?? {}) as Record<string, unknown>;
     if (!section || typeof p.path !== 'string' || typeof p.startLine !== 'number' || typeof p.endLine !== 'number') continue;
     checked.docLinks++;

@@ -20,6 +20,10 @@ Running from `src/auth/` of a project whose root holds `lat.md/` finds that root
 
 `--dir` wins over the working directory, so a command can target another project without changing directory.
 
+### Folder of a command without a project
+
+`validate`, `sync`, `export`, `ontology export` and `import`, and `okf check` read the folder of `--dir`; `--vault` or a folder argument wins, and every typed path stays relative to the current directory.
+
 ### No project found
 
 With no `lat.md/` or `.tg/` above the working directory a command exits 2 and suggests `tg init`.
@@ -74,6 +78,10 @@ A command that prints no JSON (`import`, `gen`, `completion bash`) exits 2 under
 
 A command that declares `json: jsonFlag('minify')` reads `--json` alone, and no `--json`, as `minify`, still indents under `--json=pretty`, and lists `--json` among its own options.
 
+### Reader that stops early
+
+An EPIPE on stdout or stderr, as `tg trace | head` causes, is ignored, while any other write error is still thrown.
+
 ## Interactive mode
 
 How `--[no-]interactive` ([[cli#Interactive mode]]) overrides the host's guess whether a person is at the terminal, shown on the checklists of `tg init`.
@@ -108,6 +116,14 @@ Aliases share a line, and a string or choice option shows its raw placeholder, e
 
 `tg <unknown>` prints `tg: unknown command "<unknown>"; run tg --help` on stderr and exits 2.
 
+### Unexpected argument
+
+Arguments beyond the declared ones are named on stderr with the command's usage and exit 2, for a plain command, a sub-command, words after `--`, and every command that used to drop them.
+
+### Missing argument
+
+A required argument left out or given as a blank word is named on stderr with its description and the usage, and exits 2, before the command reads anything.
+
 ### Similar commands
 
 An unknown command is followed by the most similar commands, by prefix or by git's weighted edit distance, each indented on its own line by its path; nothing is listed when none is similar.
@@ -136,13 +152,17 @@ A command summary that would run past 80 columns in the main help wraps at word 
 
 The summary below the usage lines of `tg help <command>` wraps at `LINE_WIDTH` at word boundaries, each line starting in the first column.
 
+### Command description
+
+A command's description prints as a wrapped paragraph between its summary and the first section, a main command's wins over its parent's, and command lists leave it out.
+
 ### Command help layout
 
 `commandHelpText` aligns the command's options and the global options in one column, and leaves out the `Options:` section for a command without options.
 
 ### Option labels
 
-Aliases share a label with short names first; a string or choice option shows its `placeholderRaw` bare, else `<placeholder>`, else `choice|choice` bare, else its default bare, else `<value>`, plus `[,...]` with a separator; a bool shows none.
+Aliases share a label with short names first; a string, int or choice option shows its `placeholderRaw` bare, else `<placeholder>`, else `choice|choice` bare, else its default bare, else `<value>`, plus `[,...]` with a separator; a bool shows none.
 
 An option without a description is printed as its label alone.
 
@@ -266,6 +286,10 @@ The topics `tg help <topic>` prints, beyond the help of single commands, as [[cl
 
 `tg help config-file`, `tg help .tg/config.json` and `tg help config.json` describe the config file and list each of its keys with what it means.
 
+### Embeddings topic
+
+`tg help embeddings` and `tg help environment` name each environment variable that sets up embeddings for `tg search`, and `--lexical`, which leaves them out.
+
 ## Option parsing
 
 `parseArgs` and `run()` read options from the declarations of the command that runs, as [[cli#Typed options]] describes; a rejected option stops the run with exit 2.
@@ -327,6 +351,10 @@ An option's `errorMessage` replaces the default message for a rejected value, an
 ## Sub-command dispatch
 
 `run()` in `cli.mts` picks the sub-command from the declared `subCommands`, as described in [[cli#Sub-command dispatch]].
+
+### Option value that repeats a command name
+
+`--dir probe probe` runs `probe` in the folder `probe`, and a global alias is found after a `--dir` value spelled like it.
 
 ### Unique names and aliases
 
@@ -414,6 +442,10 @@ A `--json` typed out in full completes to `--json=`, and after it each shell off
 
 `--format` offers each command's visible choices (`text|json|sarif`, `md|json`, `text|markdown|json`), never the hidden `json:<format>` values. A `--format` that picks a file format (`lat|okf`, `shacl|owl`) offers no `json`.
 
+### Section ids of the project --dir names
+
+With `--dir folder` or `--dir=folder` before the cursor each script asks for the sections of that folder, the last one winning, also when it is quoted or starts with `~`; not behind `--` or as another option's value.
+
 ### PowerShell names that differ in case
 
 The PowerShell script loads when two names differ only in case, such as `edgeTypes` and its alias `edgetypes`, and offers both, because its tables compare keys exactly.
@@ -447,6 +479,10 @@ The terminal checklist and single choice draw their title, hint line and markers
 ### Pickers get the color setting
 
 `run` hands the pickers of `tg init` the same color setting as the command: off under `--no-color`, on without it.
+
+### Picker frame in the color preview
+
+`scripts/color-preview/picker.mjs` draws the checklist into a fake terminal and prints one colored frame with the cursor on the second agent, so the color preview page can be built.
 
 ### No-color flag
 
@@ -498,7 +534,7 @@ How `--[no-]color` overrides the environment and the terminal check, described i
 
 ### Color flag beats the environment
 
-`--color` colors even with `NO_COLOR` set, empty or not, or `FORCE_COLOR` set to `0` or `false`.
+`--color` colors even with `NO_COLOR` set, empty or not, or `FORCE_COLOR` set to `0` or `false`, in the decision and in the text that is written.
 
 ### Last color option wins
 
@@ -699,3 +735,19 @@ Neither is a `parser` with an unknown key or a `frontmatterEdges` that is not a 
 ### Folder pattern agrees with tg
 
 The `pattern` of `schemaFolder` and `templatesFolder` is `CONFIG_FOLDER_PATTERN` and accepts exactly the values [[packages/core/src/schema/schema.ts#schemaFolderProblem]] accepts, over relative, absolute, root, `..` and padded values.
+
+## Edge listing
+
+What `tg edges` prints and filters, on a project with sections, an element and annotated code.
+
+### Targets by their ids
+
+A short link to a section or a document element is listed with the full id in its written case, as `tg locate` and `tg cypher` name it.
+
+### Files under a path
+
+`--file` takes a file, a folder with or without a trailing slash, a leading `./` or an absolute path, and `file#symbol`; `src/auth` does not match `src/authority.ts`.
+
+## Cypher table
+
+`tg cypher` without `--json` prints a node as its id, an edge as its type, sign and properties, a path in arrow form, and the same inside lists and maps.

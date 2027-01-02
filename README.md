@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="site/assets/logo.svg" width="128" height="128" alt="Typed Graph logo">
+  <img src="site/public/assets/logo.svg" width="128" height="128" alt="Typed Graph logo">
 </p>
 
 <h1 align="center">Typed Graph</h1>
@@ -22,7 +22,7 @@
   <img alt="Obsidian 1.5+" src="https://img.shields.io/badge/Obsidian-1.5%2B-7c5cff">
 </p>
 
-![Typed Graph rendering a typed, signed graph](site/assets/screenshots/graph.png)
+![Typed Graph rendering a typed, signed graph](site/public/assets/screenshots/graph.png)
 
 ## Why
 
@@ -54,16 +54,16 @@ ORDER BY hours DESC
 - **openCypher queries.** `MATCH`, `OPTIONAL MATCH`, `WITH`, aggregates, variable-length paths and path variables. Queries are read-only and errors are clear.
 - **Note variables and built-in metadata.** A block can use the note it sits in: `{{path}}`, `{{title}}`, `{{folder}}` and frontmatter as `{{fm.status}}` become Cypher literals, so `MATCH (me {path: {{path}}})-[r]-(x) RETURN me, r, x` works in any note. Every node has `path`, `title`, `stub` and its frontmatter, and every edge has `r.sign`, `r.id` and its `{props}`, with no schema. The Graph view binds `$activeFile`. See the [query cheat sheet](https://typedgraph.org/query-cheatsheet.html).
 - **Graph or table, live.** Results render as a labeled, styled graph or a table, and refresh as you edit.
-- **Graph view.** A full-pane explorer that follows the active note, expands neighbors and explains where each style comes from. Frontmatter `subtitle: billing` draws `specs/billing/spec.md` as *spec — billing*, so notes that share a file name stay apart. It is a separate view. Obsidian's core Graph view is left unchanged, but you can color types there yourself with groups such as `[type:Person]` (see the [docs](https://typedgraph.org/docs.html#graph-view)).
+- **Graph view.** A full-pane explorer that follows the active note, expands neighbors and explains where each style comes from. Frontmatter `subtitle: billing` draws `specs/billing/spec.md` as *spec — billing*, so notes that share a file name stay apart. It is a separate view. Obsidian's core Graph view is left unchanged, but you can color types there yourself with groups such as `[type:Person]` (see the [docs](https://typedgraph.org/docs/graph-view.html#graph-view)).
 - **Roles in the Graph view.** Name a question you ask often as a role in `.tg/config.json`, such as people and companies only, and pick it as a filter in the view's controls. Agents can work behind the same roles (see [Roles](#roles)).
-- **AsciiDoc notes.** `.adoc` files are typed notes too: properties in a leading `////` block or `:tg-*:` attributes, edges in `// @tg: cites:: [[Source]]` comments, so Asciidoctor renders the file exactly as before. See the [docs](https://typedgraph.org/docs.html#asciidoc).
+- **AsciiDoc notes.** `.adoc` files are typed notes too: properties in a leading `////` block or `:tg-*:` attributes, edges in `// @tg: cites:: [[Source]]` comments, so Asciidoctor renders the file exactly as before. See the [docs](https://typedgraph.org/docs/asciidoc.html#asciidoc).
 - **Edge embeds.** `{{edge: Alice -knows-> Bob . since}}` shows an edge's property inside your prose.
 - **Optional sidecar.** A LadybugDB mirror for full Cypher, local vector search (Ollama), GraphRAG with citations, and an **MCP server** for agents.
 
 | | |
 |---|---|
-| ![Table result](site/assets/screenshots/table.png) | ![Variable-length paths](site/assets/screenshots/paths.png) |
-| ![Per-block styling](site/assets/screenshots/styled.png) | ![Dark theme](site/assets/screenshots/graph-dark.png) |
+| ![Table result](site/public/assets/screenshots/table.png) | ![Variable-length paths](site/public/assets/screenshots/paths.png) |
+| ![Per-block styling](site/public/assets/screenshots/styled.png) | ![Dark theme](site/public/assets/screenshots/graph-dark.png) |
 
 *The screenshots come from the [live demo](https://typedgraph.org/demo.html), which runs the plugin's own query engine, schema styling and renderer in your browser.*
 
@@ -112,7 +112,7 @@ Code points at docs with `// @lat: [[section]]` (a plain link) or a typed edge, 
 Tab completion for commands, sub-commands, options, their values and section ids, like git's: load the script your shell needs, and regenerate it after upgrading tg.
 
 ```bash
-source <(tg completion bash)                         # in ~/.bashrc
+eval "$(tg completion bash)"                         # in ~/.bashrc
 source <(tg completion zsh)                          # in ~/.zshrc, after compinit
 tg completion fish > ~/.config/fish/completions/tg.fish
 tg completion powershell | Out-String | Invoke-Expression   # in $PROFILE
@@ -143,7 +143,7 @@ tg role agent security --write  # a Claude Code agent that works behind the role
 tg mcp --role security          # the same for any MCP client
 ```
 
-In Obsidian, the Graph view offers the roles as filters. A role focuses its reader and is not access control: whoever can open the files can read what it hides. See the [docs](https://typedgraph.org/docs.html#roles), and [what our 27 test reviews showed](docs/research/roles-experiment.md).
+In Obsidian, the Graph view offers the roles as filters. A role focuses its reader and is not access control: whoever can open the files can read what it hides. See the [docs](https://typedgraph.org/docs/roles.html#roles), and [what our 27 test reviews showed](docs/research/roles-experiment.md).
 
 ## Pull requests: the GitHub Action
 
@@ -182,7 +182,7 @@ claude mcp add typed-graph \
   -- node packages/sidecar/dist/server.mjs --stdio
 ```
 
-The MCP tools are `cypher_query`, `vector_search` and `graphrag_retrieve`, all read-only. For REST endpoints, Docker and environment variables, see the [sidecar docs](https://typedgraph.org/docs.html#sidecar).
+The MCP tools are `cypher_query`, `vector_search` and `graphrag_retrieve`, all read-only. For REST endpoints, Docker and environment variables, see the [sidecar docs](https://typedgraph.org/docs/sidecar.html#sidecar).
 
 ## Development
 
@@ -190,7 +190,7 @@ The MCP tools are `cypher_query`, `vector_search` and `graphrag_retrieve`, all r
 packages/core     edge parser, graph model, schemas, styles, openCypher engine, embeddings (no Obsidian APIs)
 packages/plugin   the Obsidian plugin
 packages/sidecar  headless REST + MCP service, LadybugDB mirror, vector index, conformance suite
-site/             the website and live demo (GitHub Pages)
+site/             the website and live demo (Astro, GitHub Pages)
 lat.md/           architecture and test specs (lat.md)
 action/check/     the GitHub Action
 openspec/         specs and archived changes (OpenSpec)
@@ -198,9 +198,9 @@ openspec/         specs and archived changes (OpenSpec)
 
 ```bash
 npm install
-npm run verify  # typecheck + tests + lat check
-OBSIGRAPH_OUT="<vault>/.obsidian/plugins/typed-graph" npm run build:plugin  # build the plugin into a vault
-npm run build:site && npx serve site  # preview the website
+npm run verify                      # typecheck + tests + lat check
+OBSIGRAPH_OUT="<vault>/.obsidian/plugins/typed-graph" npm run build:plugin   # build the plugin into a vault
+npm run build:site && npm run site:preview                             # preview the website
 ```
 
 How to propose a change, what every pull request must pass and how to release: [CONTRIBUTING.md](CONTRIBUTING.md).

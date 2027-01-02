@@ -445,6 +445,17 @@ describe('names a Cypher query escapes', () => {
   });
 });
 
+describe('reserved names', () => {
+  // @lat: [[tests/schema-notes#Reserved names]]
+  // @tg: verifies:: [[openspec:schema-notes#Reserved names#Names of the schema ontology]] {level: unit}
+  it('reads tgs: names without a report, and reports any other name with a colon', () => {
+    const codes = (fm: Record<string, unknown>) => readSchemaNote('Types/R.md', fm).diagnostics.map((d) => d.code);
+    expect(codes({ schemas: { 'tgs:Thing': {} }, edgeTypes: { 'tgs:part_of': { inverseEdge: 'tgs:has_part' } } })).toEqual([]);
+    expect(codes({ schemas: { 'schema:Thing': {} }, edgeTypes: { 'tgs:a-b': { inverseEdge: 'tg:x' } } })).toEqual(['invalid-name', 'invalid-name', 'invalid-name']);
+    expect(codes({ schemas: { 'tgs:': {} } })).toEqual(['invalid-name']);
+  });
+});
+
 describe('templates', () => {
   // @tg: verifies:: [[tests/schema-notes#Template note used]] {since: "2026-10-06", level: unit}
   // @lat: [[tests/schema-notes#Template note used]]

@@ -1,3 +1,13 @@
+---
+page: blog-agent-roles
+pageTitle: "Roles for Agents"
+description: "A role in .tg/config.json says which part of your docs one kind of agent works from. How to declare one, how to put a Claude Code agent behind it, and what 27 test reviews did and did not show."
+date: "26 December 2026"
+summary: "A role gives an agent the part of your docs its job needs. How to declare one, how to put a Claude Code agent behind it, and what 27 test reviews showed: as many flaws found from 5% of the text, and no clear gain from hiding decisions."
+tags: [Agents, Teams, Guide]
+order: 3
+related: {page: blog-graph-view-roles.html, title: "One graph, several readers: roles in the Graph view"}
+---
 # Give your reviewer less to read
 
 *A role in `.tg/config.json` says which part of your docs one kind of agent works from. A security reviewer gets the constraints and the requirements still pending, not the whole folder. How to declare one, how to put a Claude Code agent behind it, and what 27 test reviews did and did not show. The output below is from tg 0.43.0 on a small auth project, shortened where you see `…`.*
@@ -232,4 +242,4 @@ tg role show security
 tg role agent security --write
 ```
 
-People can use the same roles: Obsidian's Typed Graph view offers them as filters, which is the subject of [One graph, several readers](roles-in-the-graph-view.md). Every key and command is in the [roles reference](docs.html#roles).
+People can use the same roles: Obsidian's Typed Graph view offers them as filters, which is the subject of [One graph, several readers](roles-in-the-graph-view.md). Every key and command is in the [roles reference](docs/roles.html#roles).

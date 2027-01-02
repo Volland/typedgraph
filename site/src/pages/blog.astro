@@ -1,0 +1,45 @@
+---
+// The blog's list: every article with a page but the practical guides, and the pages that have a summary.
+// @tg: implements:: [[openspec:website#Blog list from the articles]]
+import { getCollection, render } from 'astro:content';
+import Text from '../layouts/Text.astro';
+
+const entries = [...(await getCollection('articles', ({ data }) => Boolean(data.page) && !data.guide)), ...(await getCollection('pages', ({ data }) => Boolean(data.summary)))];
+const posts = await Promise.all(
+  entries.map(async (entry) => {
+    const { headings } = await render(entry);
+    const { page, summary, tags } = entry.data;
+    const { date, order } = entry.collection === 'articles' ? entry.data : {};
+    return { page, title: headings.find((h) => h.depth === 1)?.text, summary, tags, date, order };
+  }),
+);
+// The guides have a page of their own, with one entry here.
+posts.push({
+  page: 'guides',
+  title: 'Practical guides: what to do on Monday',
+  summary: 'Five guides that each take one job from start to finish, with real output from one small shop project: a shared memory for agents and people, building the graph with your agent, a coding loop, decisions that stay decided, and product decisions next to the code.',
+  tags: ['Guides'],
+  date: '26 December 2026',
+  order: 1,
+});
+/** Newest first, and pages without a date last. */
+const time = (date?: string) => (date ? Date.parse(date) : 0);
+posts.sort((a, b) => time(b.date) - time(a.date) || (a.order ?? 0) - (b.order ?? 0));
+---
+<Text
+  title="Typed Graph Blog"
+  description="Articles about Typed Graph: property graphs in Obsidian, openCypher, the tg CLI for developers, a comparison with lat.md, Open Knowledge Format export, and using a vault as RAG storage for AI agents."
+  active="blog"
+>
+  <h1>Blog</h1>
+  <p class="standfirst">Notes on typed graphs, openCypher and turning a vault into storage that agents can use.</p>
+  <div class="post-list">
+    {posts.map(({ page, title, summary, tags, date }) => (
+      <a class="post-card" href={`${page}.html`}>
+        <div class="meta">{[date, ...tags].filter(Boolean).join(' · ')}</div>
+        <h2>{title}</h2>
+        <p>{summary}</p>
+      </a>
+    ))}
+  </div>
+</Text>

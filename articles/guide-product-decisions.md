@@ -1,3 +1,11 @@
+---
+page: guide-product
+pageTitle: "Product Decisions Next to the Code"
+description: "A practical guide for product managers: where a product decision lives so code and agents follow it, how to see what is built and tested, a role for product, and how to stay the one who decides."
+date: "26 December 2026"
+guide: true
+related: {page: guide-shared-memory.html, title: "One memory for your agents and your team"}
+---
 # Product decisions next to the code
 
 *A practical guide for product managers and the engineers who work with them: where a product decision lives so that code and agents follow it, how to see what is built and tested without asking, and how to stay the one who decides when an agent changes a number. The output is from tg 0.45.0 on a small shop project.*

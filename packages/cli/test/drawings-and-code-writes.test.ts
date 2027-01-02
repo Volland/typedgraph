@@ -199,4 +199,99 @@ describe('unlink', () => {
     expect(r.code).toBe(0);
     expect(r.out).toContain('has no');
   });
+
+  // @lat: [[tg-write#Drawings and code sources#Unlink in a comment]]
+  // @tg: verifies:: [[openspec:tg-write#Unlink in a comment#Comment of one line]] {level: integration}
+  // @tg: verifies:: [[openspec:tg-write#Unlink in a comment#Line that opens the comment]] {level: integration}
+  it('removes a hidden edge with its comment, and refuses to break a comment open', async () => {
+    const args = ['unlink', 'decisions#Other', 'cites', 'reqs#Refresh', '--write'];
+    const one = project({ 'lat.md/decisions.md': `${DEC}\n<!-- ${TG} cites:: [[reqs#Refresh]] {since: "1"} -->\nAfter.\n` });
+    expect((await tg(one, ...args)).code).toBe(0);
+    expect(read(one, 'lat.md/decisions.md')).toBe(`${DEC}\nAfter.\n`);
+    for (const comment of [`<!-- ${TG} cites:: [[reqs#Refresh]]\ncites:: [[reqs#Token expiry]] -->`, `<!-- ${TG} cites:: [[reqs#Token expiry]]\ncites:: [[reqs#Refresh]] -->`]) {
+      const text = `${DEC}\n${comment}\n`;
+      const several = project({ 'lat.md/decisions.md': text });
+      const r = await tg(several, ...args);
+      expect(r.code).toBe(2);
+      expect(r.err).toContain('opens or closes a comment');
+      expect(read(several, 'lat.md/decisions.md')).toBe(text);
+    }
+  });
+});
+
+describe('unlink among similar edges', () => {
+  const A = `- -contradicts:: [[reqs#Refresh]] {reason: "x", ticket: "A-1"}\n`;
+  const B = `- -contradicts:: [[reqs#Refresh]] {reason: "y", ticket: "A-2"}\n`;
+  const PLAIN = '- cites:: [[reqs#Refresh]]\n';
+  const FULL = '- cites:: [[reqs#Refresh]] {page: "1", intent: cites}\n';
+  const docs = (lines: string) => ({ 'lat.md/decisions.md': DEC.replace(/\n*$/, `\n\n## Many\n\nA section with similar edges.\n\n${lines}`) });
+  const rest = (dir: string) => read(dir, 'lat.md/decisions.md').split('similar edges.\n\n')[1];
+  const unlink = (dir: string, type: string, ...more: string[]) => tg(dir, 'unlink', 'decisions#Many', type, 'reqs#Refresh', '--write', ...more);
+
+  // @tg: verifies:: [[openspec:tg-write#Unlink command#One edge named by some of its properties]] {level: unit}
+  // @tg: verifies:: [[openspec:tg-write#Unlink command#Different edges match]] {level: unit}
+  // @lat: [[tg-write#Drawings and code sources#Unlink picks the edge]]
+  it('names one edge by some of its properties and refuses to guess', async () => {
+    const dir = project(docs(A + B));
+    const r = await unlink(dir, 'contradicts', '--negative');
+    expect(r.code).toBe(2);
+    expect(r.err).toContain('2 different edges match');
+    expect(r.err).toContain('A-1');
+    expect(r.err).toContain('--all');
+    expect(rest(dir)).toBe(A + B);
+    await unlink(dir, 'contradicts', '--negative', '--props', '{ticket: "A-1"}');
+    expect(rest(dir)).toBe(B);
+    const both = project(docs(A + B));
+    await unlink(both, 'contradicts', '--negative', '--all');
+    expect(read(both, 'lat.md/decisions.md')).not.toContain('contradicts');
+  });
+
+  // @tg: verifies:: [[openspec:tg-write#Unlink command#The edge without properties]] {level: unit}
+  it('takes the plain edge for {} and prefers an exact match, in any order', async () => {
+    const dir = project(docs(PLAIN + FULL));
+    const r = await unlink(dir, 'cites');
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("--props '{}'");
+    await unlink(dir, 'cites', '--props', '{}');
+    expect(rest(dir)).toBe(FULL);
+    const short = '- cites:: [[reqs#Refresh]] {page: "1"}\n';
+    const two = project(docs(short + FULL));
+    await unlink(two, 'cites', '--props', '{page: "1"}');
+    expect(rest(two)).toBe(FULL);
+    await unlink(two, 'cites', '--props', '{intent: cites, page: "1"}');
+    expect(read(two, 'lat.md/decisions.md')).not.toContain('intent: cites');
+  });
+
+  it('removes identical copies together', async () => {
+    const dir = project(docs(FULL + PLAIN + FULL));
+    await unlink(dir, 'cites', '--props', '{page: "1"}');
+    expect(rest(dir)).toBe(PLAIN);
+  });
+
+  it('follows the same rules in code', async () => {
+    const one = `  // ${TG} implements:: [[reqs#Refresh]] {since: "1", confidence: partial}\n`;
+    const two = `  // ${TG} implements:: [[reqs#Token expiry]], implements:: [[reqs#Refresh]] {since: "2"}\n`;
+    const source = SERVER.replace('  listen() {', `${one}${two}  listen() {`);
+    const dir = project({ 'src/server.ts': source });
+    const call = (...more: string[]) => tg(dir, 'unlink', 'src/server.ts#App#listen', 'implements', 'reqs#Refresh', ...more);
+    expect((await call('--write')).code).toBe(2);
+    expect(read(dir, 'src/server.ts')).toBe(source);
+    expect((await call('--all')).out).toContain(`+  // ${TG} implements:: [[reqs#Token expiry]]\n`);
+    expect((await call('--write', '--props', '{since: "1"}')).code).toBe(0);
+    expect(read(dir, 'src/server.ts')).toBe(source.replace(one, ''));
+  });
+
+  // @tg: verifies:: [[openspec:tg-write#Unlink command#Only similar edges]] {level: unit}
+  // @lat: [[tg-write#Drawings and code sources#Unlink lists similar edges]]
+  it('lists similar edges instead of saying there is nothing to do', async () => {
+    const dir = project(docs(A));
+    const sign = await unlink(dir, 'contradicts');
+    expect(sign.code).toBe(2);
+    expect(sign.err).toContain('--negative');
+    const props = await unlink(dir, 'contradicts', '--negative', '--props', '{ticket: "A-9"}');
+    expect(props.code).toBe(2);
+    expect(props.err).toContain('ticket: "A-1"');
+    expect((await unlink(dir, 'contradicts', '--negative', '--props', '{}')).code).toBe(2);
+    expect(rest(dir)).toBe(A);
+  });
 });

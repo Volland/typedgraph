@@ -1,0 +1,18 @@
+---
+/** A page in the sidebar, with its sections beneath it while it is open. */
+import type { DocsPage } from '../docs';
+
+interface Props {
+  item: DocsPage;
+  /** The topic page shown, and the way from it to the site's root. */
+  page?: DocsPage;
+  up: string;
+}
+const { item, page, up } = Astro.props;
+const here = item.slug === page?.slug;
+---
+<div class="page">
+  <a href={up + item.href} class={here ? 'current' : undefined} aria-current={here ? 'page' : undefined}>{item.title}</a>
+  <slot />
+</div>
+{here && item.sections.map((s) => <a class="section" href={`#${s.slug}`}>{s.text}</a>)}

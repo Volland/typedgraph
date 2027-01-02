@@ -1,7 +1,8 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { run } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -86,6 +87,21 @@ describe('tg sessions', () => {
     expect(existsSync(join(root, '.tg/config.json'))).toBe(false);
   });
 
+  // @tg: verifies:: [[openspec:tg-sessions#Sessions opt-in#Config not an object]]
+  // @lat: [[tests/tg-sessions#Enable with an unusable config]]
+  it.each(['[]', '{"sessions":'])('fails to enable sessions when the config is %s', async (config) => {
+    const { root, env } = setup();
+    mkdirSync(join(root, '.tg'));
+    writeFileSync(join(root, '.tg/config.json'), config);
+    for (const args of [[], ['--off'], ['--json']]) {
+      const r = await tg(root, env, 'sessions', 'enable', ...args);
+      expect(r).toMatchObject({ code: 2, out: '' });
+      expect(r.err).toContain('.tg/config.json is not a JSON object');
+    }
+    expect(readFileSync(join(root, '.tg/config.json'), 'utf8')).toBe(config);
+    expect(readdirSync(join(root, '.tg'))).toEqual(['config.json']);
+  });
+
   // @tg: verifies:: [[openspec:tg-sessions#Sessions opt-in#Turn off]]
   it('turns sessions off, removing the hooks and keeping the cache', async () => {
     const { root, env } = setup();
@@ -157,6 +173,15 @@ describe('tg sessions', () => {
     expect(readManifest(root).sessions['claude/5f1c2a9e-0000-4000-8000-000000000001']).toBeTruthy();
   });
 
+  // @tg: verifies:: [[openspec:tg-sessions#Incremental index#Source missing]]
+  // @lat: [[tests/tg-sessions#Missing source]]
+  it.each(['nope.jsonl', 'lat.md'])('refuses a --source that is no file (%s)', async (path) => {
+    const { root, env } = setup({ enabled: true });
+    const r = await tg(root, env, 'sessions', 'index', '--source', path);
+    expect(r).toMatchObject({ code: 2, out: '' });
+    expect(r.err).toContain(join(root, path));
+  });
+
   // @tg: verifies:: [[openspec:tg-sessions#Session anchors#Short id]]
   // @tg: verifies:: [[openspec:tg-sessions#Session anchors#Out of range]]
   // @lat: [[tests/tg-sessions#Anchors]]
@@ -197,6 +222,21 @@ describe('tg sessions', () => {
     const found = JSON.parse((await tg(root, env, '--json', 'sessions', 'search', 'store', 'tokens', 'disk')).out).results;
     expect(found[0].anchor).toMatch(/^session:claude\/5f1c2a9e#t\d+$/);
     expect(found[0].snippet).toContain("don't store tokens on disk");
+  });
+
+  // @tg: verifies:: [[openspec:tg-sessions#Sessions commands#Sessions since a date]]
+  // @lat: [[tests/tg-sessions#Sessions since a date]]
+  it('reads --since of list as a date, and refuses one that is not', async () => {
+    const { root, env } = setup({ enabled: true });
+    await tg(root, env, 'sessions', 'index');
+    const since = async (date: string) => JSON.parse((await tg(root, env, '--json', 'sessions', 'list', '--since', date)).out).sessions.map((s: { agent: string }) => s.agent);
+    expect(await since('2026-12-11')).toEqual(['codex']);
+    expect(await since('Dec 11 2026 UTC')).toEqual(['codex']);
+    for (const sub of ['list', 'index']) {
+      const r = await tg(root, env, 'sessions', sub, '--since', 'nonsense');
+      expect(r).toMatchObject({ code: 2, out: '' });
+      expect(r.err).toBe('--since: "nonsense" is not a date; write it as YYYY-MM-DD\n');
+    }
   });
 
   // @lat: [[tests/cli-core#Output and exit codes#JSON formats]]
@@ -277,6 +317,23 @@ describe('tg sessions', () => {
     expect(readdirSync(join(root, '.tg')).sort()).toEqual(['.gitignore', 'config.json', 'sessions']);
   });
 
+  // @tg: verifies:: [[openspec:tg-sessions#Local cache#Ignored without enable]]
+  // @lat: [[tests/tg-sessions#Cache ignored without enable]]
+  it.each([null, 'vectors.json', 'sessions/\n!sessions/\n'])('makes git ignore the cache that --sessions-dir fills without enable (.tg/.gitignore: %j)', async (before) => {
+    const { root, env, home } = setup();
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    if (before !== null) {
+      mkdirSync(join(root, '.tg'));
+      writeFileSync(join(root, '.tg/.gitignore'), before);
+    }
+    expect((await tg(root, env, 'sessions', 'index', '--sessions-dir', `claude=${join(home, '.claude/projects')}`)).code).toBe(0);
+    expect(Object.keys(readManifest(root).sessions)).not.toHaveLength(0);
+    const status = execFileSync('git', ['status', '--porcelain', '-uall'], { cwd: root, encoding: 'utf8' });
+    expect(status).toContain('.tg/.gitignore');
+    expect(status).not.toContain('.tg/sessions');
+    if (before !== null) expect(readFileSync(join(root, '.tg/.gitignore'), 'utf8').startsWith(before)).toBe(true);
+  });
+
   /** Run a hook event with stdin, recording what it would start detached. */
   async function hookRun(root: string, env: Record<string, string>, agent: string, event: string, input: object) {
     const started: { args: string[]; cwd: string }[] = [];
@@ -302,6 +359,47 @@ describe('tg sessions', () => {
     // What the detached process then runs:
     expect((await tg(root, env, 'sessions', ...r.started[0]!.args.slice(1))).code).toBe(0);
     expect(Object.keys(readManifest(root).sessions)).toEqual(['claude/5f1c2a9e-0000-4000-8000-000000000001']);
+  });
+
+  // @tg: verifies:: [[openspec:tg-sessions#Pruned sessions stay out#Index after prune]]
+  // @tg: verifies:: [[openspec:tg-sessions#Pruned sessions stay out#Hook after prune]]
+  // @tg: verifies:: [[openspec:tg-sessions#Pruned sessions stay out#Asked for by name]]
+  // @lat: [[tests/tg-sessions#Pruned sessions stay out]]
+  it('keeps a pruned session out of later indexes and hook runs until it is asked for by name', async () => {
+    const { root, env, home } = setup({ enabled: true });
+    const id = '5f1c2a9e-0000-4000-8000-000000000001';
+    const key = `claude/${id}`;
+    const dir = join(home, '.claude/projects', claudeSlug(root));
+    const path = join(dir, `${id}.jsonl`);
+    renameSync(join(dir, 'basic.jsonl'), path);
+    await tg(root, env, 'sessions', 'index');
+    const all = Object.keys(readManifest(root).sessions).sort();
+    expect(all).toContain(key);
+    await tg(root, env, 'sessions', 'prune', '--older-than', '0');
+    const manifest = JSON.parse(readFileSync(join(root, '.tg/sessions/index.json'), 'utf8'));
+    expect(manifest).toEqual({ version: 1, sessions: {}, excluded: {}, pruned: all });
+
+    // Close to its deletion by the agent, and changed since, as after a resumed session.
+    writeFileSync(path, `${readFileSync(path, 'utf8')}${JSON.stringify({ type: 'user', sessionId: id, cwd: root, uuid: 'u99', timestamp: '2026-12-10T11:00:00.000Z', message: { content: 'one more prompt' } })}\n`);
+    const t = (Date.now() - 25 * 86_400_000) / 1000;
+    utimesSync(path, t, t);
+    const status = await tg(root, env, 'sessions', 'status');
+    expect(status.code).toBe(0);
+    expect(status.out).not.toMatch(/not indexed: [1-9]/);
+    expect(status.out).toContain('pruned, left out of the index: 3');
+    expect((await hookRun(root, env, 'claude', 'SessionEnd', { session_id: id, transcript_path: path })).started).toEqual([]);
+    for (const args of [[], ['--give-up', '30'], ['--session', 'nope']]) expect((await tg(root, env, 'sessions', 'index', ...args)).code).toBe(0);
+    expect(readManifest(root).sessions).toEqual({});
+    expect(readdirSync(join(root, '.tg/sessions/claude'))).toEqual([]);
+    expect((await tg(root, env, 'sessions', 'index')).out).toContain('Left out because pruned: 3');
+
+    for (const named of [['--session', '5f1c2a9e'], ['--source', path]]) {
+      expect(JSON.parse((await tg(root, env, '--json', 'sessions', 'index', ...named)).out).added).toEqual([key]);
+      expect(readManifest(root).pruned).toEqual(all.filter((k) => k !== key));
+      expect((await hookRun(root, env, 'claude', 'SessionEnd', { transcript_path: path })).started).toHaveLength(1);
+      await tg(root, env, 'sessions', 'prune', '--older-than', '0');
+      expect(readManifest(root).pruned).toEqual(all);
+    }
   });
 
   // @tg: verifies:: [[openspec:tg-sessions#Session capture hook#Codex session end]]
@@ -337,6 +435,25 @@ describe('tg sessions', () => {
     const old = (Date.now() - 2 * 86_400_000) / 1000;
     utimesSync(join(root, '.tg/sessions/index.json'), old, old);
     expect((await hookRun(root, env, 'claude', 'SessionStart', {})).started).toHaveLength(1);
+  });
+
+  // @tg: verifies:: [[openspec:tg-sessions#Session capture hook#Index gives up]]
+  // @lat: [[tests/tg-sessions#Index gives up]]
+  it('gives up in the middle of a long transcript, keeping what it read and releasing the lock', async () => {
+    const { root, env, home } = setup({ enabled: true });
+    const line = (i: number) => JSON.stringify({ type: 'user', sessionId: 'eeeeeeee-0000-4000-8000-000000000007', cwd: root, uuid: `u${i}`, timestamp: '2026-12-10T10:00:00Z', message: { content: `prompt ${i}` } });
+    // Named to be found before the others.
+    writeFileSync(join(home, '.claude/projects', claudeSlug(root), 'a-long.jsonl'), `${Array.from({ length: 5000 }, (_, i) => line(i)).join('\n')}\n`);
+    // A clock that moves a millisecond each time it is read, so the second is over while the long transcript is read.
+    let now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now++);
+    const r = await tg(root, env, 'sessions', 'index', '--give-up', '1');
+    clock.mockRestore();
+    expect(r).toEqual({ code: 0, out: '', err: '' });
+    expect(Object.keys(readManifest(root).sessions)).toHaveLength(3);
+    expect(readdirSync(join(root, '.tg/sessions/claude'))).toHaveLength(2);
+    expect(existsSync(join(root, '.tg/sessions/.lock'))).toBe(false);
+    expect((await tg(root, env, 'sessions', 'index')).out).toContain('Indexed 1 new');
   });
 
   it('never writes a session twice when two index runs overlap', async () => {

@@ -16,9 +16,13 @@ A recorded decision ends its file with the summary, the edge and the template's 
 
 Two files of the type need `--file`; a type without a file gets `<docs>/<plural>.md` with its frontmatter and title; plurals follow the y, s, x, ch and sh rules.
 
+An absolute `--file` names the same file as its path from the project root, and one outside the docs folder exits 2.
+
 ## Link command
 
 An edge goes after the leading paragraph, a second one after the first, a negative edge stays outside an element, and the same edge again is a no-op that writes nothing.
+
+It is also one with the target spelled as a full id or in another case; code symbols that differ in case stay two targets.
 
 ## Hardened inputs
 
@@ -71,3 +75,15 @@ A drawing's text makes no edge, its broken links are reported, and `tg link` ref
 ### Unlink restores the file
 
 Removing what link added gives the original bytes back, in docs and in code, and a shared comment line keeps its other edges.
+
+### Unlink picks the edge
+
+Some of its properties name an edge, an exact match wins and `{}` is the plain edge; different matches are refused without `--all`, in docs and in code.
+
+### Unlink lists similar edges
+
+When only an edge with other properties or the other sign exists, `tg unlink` lists it and exits 2 instead of saying there is nothing to do.
+
+### Unlink in a comment
+
+`tg unlink` removes a hidden edge with its comment, and refuses a line that opens or closes a comment of several lines.

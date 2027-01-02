@@ -202,14 +202,14 @@ tg role show security --content --subject add-login   # one prompt: the role's d
 tg role resolve hidden:security/3f9a2c1b              # the hidden section a review cites
 ```
 
-In 27 test reviews, agents that saw only a selection found as many planted flaws as agents that read all the docs, from 5% of the text ([the experiment and its limits](https://github.com/Volland/typedgraph/blob/main/docs/research/roles-experiment.md)). A role focuses its reader and is not access control. All keys are in the [roles reference](https://typedgraph.org/docs.html#roles).
+In 27 test reviews, agents that saw only a selection found as many planted flaws as agents that read all the docs, from 5% of the text ([the experiment and its limits](https://github.com/Volland/typedgraph/blob/main/docs/research/roles-experiment.md)). A role focuses its reader and is not access control. All keys are in the [roles reference](https://typedgraph.org/docs/roles.html#roles).
 
 ## Agent sessions and privacy
 
 Reading agent transcripts is off until you run `tg sessions enable` in a project.
 
-- **What is read:** the Claude Code transcripts in `~/.claude/projects/` and the Codex rollouts in `~/.codex/sessions/` whose working folder is this project, and nothing else.
-- **Where it is stored:** a redacted copy in `.tg/sessions/`, which `tg sessions enable` adds to `.tg/.gitignore`. Tokens, keys, passwords in URLs, reads of `.env` files and the output of commands that print them are removed before anything is written. Put `tg:no-index` in a prompt to keep a session out, or `tg:private` to keep only an episode's tool names and files.
+- **What is read:** the Claude Code transcripts in `~/.claude/projects/` and the Codex rollouts in `~/.codex/sessions/` whose working folder is this project, and nothing else. This includes messages you send while Claude Code is working and your answers to its questions. `tg sessions status` counts records that may hold a message it could not read.
+- **Where it is stored:** a redacted copy in `.tg/sessions/`, which `tg sessions enable` adds to `.tg/.gitignore`. Tokens, keys, passwords in URLs, reads of `.env` files and the output of commands that print them are removed before anything is written. Put `tg:no-index` in any message to keep a session out, or `tg:private` to keep only an episode's tool names and files.
 - **What never leaves the machine:** the cache and the transcripts. No command uploads them, no export or embedding includes them, and the graph holds session nodes only when you ask with `tg cypher --sessions`. What reaches git is the quote a person chose to record in an evidence block.
 - **Turning it off:** `tg sessions enable --off` removes the setting and the hooks. `rm -rf .tg/sessions` deletes the cache, and `tg sessions prune --older-than <days>` deletes the sessions that ended before then.
 

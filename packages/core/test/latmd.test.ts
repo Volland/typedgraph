@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { expect, it } from 'vitest';
-import { LatIndex, leadingParagraphIssue, parseMarkdown } from '../src/latmd.js';
+import { expect, it, vi } from 'vitest';
+import { SpecIndex } from '../src/index.js';
+import { buildLatGraph, LatIndex, leadingParagraphIssue, parseMarkdown } from '../src/latmd.js';
+import { levenshtein } from '../src/latmd/index.js';
 
 const idx = (files: Record<string, string>) => new LatIndex(Object.entries(files).map(([path, text]) => ({ path, text })));
 
@@ -105,4 +107,32 @@ it("resolves every section link in this repository's lat.md", () => {
   });
   expect(bad.map((r) => `${r.file}:${r.line} ${r.target}`)).toEqual([]);
   expect(i.sections().every((s) => leadingParagraphIssue(s) === null)).toBe(true);
+});
+
+// @lat: [[tests/lat-resolver#Link resolution#Suggestions only when read]]
+it('works out a suggestion only when it is read', () => {
+  const i = idx({ 'lat.md/a.md': '# A\n\nSee [[openspec:auth#Login]].\n\n## Tokens\n\nShort.\n\n- refines:: [[openspec:auth#Login]]\n' });
+  const specs = new SpecIndex([{ path: 'openspec/specs/auth/spec.md', text: '# auth\n\n## Requirements\n\n### Requirement: Login\nThe system SHALL log in.\n' }]);
+  const find = vi.spyOn(i, 'find');
+  const { graph } = buildLatGraph(i, { specs });
+  expect([...graph.edges()].filter((e) => e.target === 'openspec:auth#Login').map((e) => e.type).sort()).toEqual(['references', 'refines']);
+  expect(find).not.toHaveBeenCalled();
+  const r = i.resolve('a#Tokns');
+  expect(find).not.toHaveBeenCalled();
+  expect(r).toEqual({ kind: 'missing', reason: 'no-section', suggestion: 'lat.md/a#A#Tokens' });
+  expect(find).toHaveBeenCalledTimes(1);
+});
+
+// @lat: [[tests/lat-resolver#Link resolution#Bounded edit distance]]
+it('stops the edit distance at a limit without changing it below', () => {
+  const words = ['', 'a', 'kitten', 'sitting', 'mitten', 'Requirement', 'requirements', 'nothing alike'];
+  expect(levenshtein('kitten', 'sitting')).toBe(3);
+  for (const a of words)
+    for (const b of words) {
+      const d = levenshtein(a, b);
+      for (let max = 0; max < 14; max++) {
+        if (d <= max) expect(levenshtein(a, b, max)).toBe(d);
+        else expect(levenshtein(a, b, max)).toBeGreaterThan(max);
+      }
+    }
 });
