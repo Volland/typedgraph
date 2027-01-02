@@ -1,6 +1,6 @@
 import type { StyledText, StyleKey } from '@typedgraph/core';
 import { command } from '../../cli.mjs';
-import { topicText, type Row } from '../../cli/help.mjs';
+import { topicContentText, type Row, type TopicContent } from '../../cli/help.mjs';
 import { st } from '../../cli/styling.mjs';
 import { themes } from '../../colors.mjs';
 
@@ -68,6 +68,20 @@ const SECTIONS = [['Style keys', GENERAL], ['Style keys of tg ontology', ONTOLOG
 
 const rows = (keys: Keys): Row[] => Object.entries(keys).map(([key, description]) => ({ label: key, pieces: [['cliEnum', key]], description: description! }));
 
+/** What the topic says, which the website shows too. */
+export const THEMES_HELP: TopicContent = {
+  intro: [
+    st`${st.flag('--theme')} takes the name of a theme below or the path of a theme file. The path needs a slash, as in ${st.loc('./my-theme.json')}.`,
+    st`A theme file is a JSON object with ${st.value('styles')} and, if you like, ${st.value('name')} and ${st.value('description')}. In ${st.value('styles')}, each style key takes a format, another style key, whose look it then shares, or a list of these.`,
+    st`A format is one of those of ${st.value('util.styleText')} in Node.js: a color such as ${st.value('red')} or ${st.value('cyanBright')}, a background such as ${st.value('bgBlue')}, ${st.value('bold')}, ${st.value('dim')}, ${st.value('italic')} or ${st.value('underline')}, and from Node.js 26.1 also ${st.value('#ff8800')}.`,
+    st`Keys you leave out are plain, except that headings and diff lines follow ${st.value('header')}, ${st.value('subHeader')}, ${st.value('success')} and ${st.value('error')}.`,
+  ],
+  sections: [
+    ['Themes', themes().map(({ key, description }): Row => ({ label: key, pieces: [['cliEnum', key]], description: description ?? '' }))],
+    ...SECTIONS.map(([title, keys]): [string, Row[]] => [title, rows(keys)]),
+  ],
+};
+
 /** `tg help themes`: the predefined color themes, and how to write a theme file. */
 // @tg: implements:: [[openspec:tg-cli#Help topics]]
 export const themesTopic = command({
@@ -75,27 +89,19 @@ export const themesTopic = command({
   aliases: ['theme'],
   summary: st`The color themes, and the format of a file for ${st.flag('--theme')}`,
   help: (fmt) =>
-    topicText(
-      st`${st.flag('--theme')} takes the name of a theme below or the path of a theme file. The path needs a slash, as in ${st.loc('./my-theme.json')}. A theme file is a JSON object with ${st.value('styles')} and, if you like, ${st.value('name')} and ${st.value('description')}. In ${st.value('styles')}, each style key takes a format, another style key, whose look it then shares, or a list of these. A format is one of those of ${st.value('util.styleText')} in Node.js: a color such as ${st.value('red')} or ${st.value('cyanBright')}, a background such as ${st.value('bgBlue')}, ${st.value('bold')}, ${st.value('dim')}, ${st.value('italic')} or ${st.value('underline')}, and from Node.js 26.1 also ${st.value('#ff8800')}. Keys you leave out are plain, except that headings and diff lines follow ${st.value('header')}, ${st.value('subHeader')}, ${st.value('success')} and ${st.value('error')}.`,
-      [
-        ['Themes', themes().map(({ key, description }): Row => ({ label: key, pieces: [['cliEnum', key]], description: description ?? '' }))],
-        ...SECTIONS.map(([title, keys]): [string, Row[]] => [title, rows(keys)]),
-      ],
-      fmt,
-      [
-        'Example:',
-        '',
-        '   {',
-        '     "name": "Mine",',
-        '     "styles": {',
-        '       "error": ["bold", "red"],',
-        '       "warning": "yellow",',
-        '       "wikiLink": ["underline", "cyan"],',
-        '       "header": "bold",',
-        '       "nodeTypeRef": "nodeType",',
-        '       "nodeType": "magenta"',
-        '     }',
-        '   }',
-      ],
-    ),
+    topicContentText(THEMES_HELP, fmt, [
+      'Example:',
+      '',
+      '   {',
+      '     "name": "Mine",',
+      '     "styles": {',
+      '       "error": ["bold", "red"],',
+      '       "warning": "yellow",',
+      '       "wikiLink": ["underline", "cyan"],',
+      '       "header": "bold",',
+      '       "nodeTypeRef": "nodeType",',
+      '       "nodeType": "magenta"',
+      '     }',
+      '   }',
+    ]),
 });
