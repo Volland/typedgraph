@@ -3,7 +3,7 @@ export const LAT_SOURCE_EXTENSIONS: ReadonlySet<string> = new Set(['.ts', '.tsx'
 
 /** Extensions tg adds on top of lat.md; recorded as intentional differences. */
 // @tg: implements:: [[openspec:tg-check#Parity with lat.md]]
-export const TG_SOURCE_EXTENSIONS: ReadonlySet<string> = new Set(['.mts', '.cts', '.mjs', '.cjs']);
+export const TG_SOURCE_EXTENSIONS: ReadonlySet<string> = new Set(['.mts', '.cts', '.mjs', '.cjs', '.mdx']);
 
 export const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([...LAT_SOURCE_EXTENSIONS, ...TG_SOURCE_EXTENSIONS]);
 

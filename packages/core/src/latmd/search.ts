@@ -1,3 +1,4 @@
+import { noteMarkdown } from '../mdx.js';
 import { cosine, DEFAULT_CHUNK_CHARS, packText } from '../embed/chunk.js';
 import type { LatIndex } from './index.js';
 
@@ -99,7 +100,7 @@ export function exactMatches(docs: SearchDoc[], query: string): SearchDoc[] {
 export function buildSearchDocs(index: LatIndex, readText: (filePath: string) => string | null): SearchDoc[] {
   const cache = new Map<string, string[]>();
   const linesOf = (p: string): string[] => {
-    if (!cache.has(p)) cache.set(p, (readText(p) ?? '').split('\n'));
+    if (!cache.has(p)) cache.set(p, noteMarkdown(p, readText(p) ?? '').split('\n'));
     return cache.get(p)!;
   };
   return index.searchSections().map((s) => {

@@ -52,7 +52,7 @@ const LINK = /!?\[\[([^\]|\r\n]+)(?:\|[^\]\r\n]*)?\]\]|!?\[(?:[^[\]]|\[[^\]]*\])
 /** A reference link, `[text][label]`, `[label][]` or `[label]`, whose destination is elsewhere in the file. */
 const REFERENCE = /!?\[((?:[^[\]]|\[[^\]]*\])*)\](?:\[([^\]\n]*)\])?(?![[(:])/g;
 const DEFINITION = /^ {0,3}\[([^\]\n]+)\]:[ \t]*(<[^>\n]*>|\S+).*$/;
-const HTML_LINK = /<a\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>(?:[^]*?<\/a\s*>)?/gi;
+const HTML_LINK = /<([A-Za-z][\w.]*)\b[^>]*?\s(?:href|to)\s*=\s*\{?\s*(?:"([^"]*)"|'([^']*)'|([^\s>{}]+))[^>]*?(?:\/>|>(?:[^]*?<\/\1\s*>)?)/gi;
 /** The start of a source comment that carries typed edges, before the edge itself. */
 const COMMENT_EDGE = /^\s*(?:\/\/+|\/?\*+|#+|--|;+|<!--)?\s*@tg:\s*/;
 
@@ -124,7 +124,7 @@ export function redactLinks(text: string, r: LinkRedaction): string {
     .join('\n')
     // `replace` passes the match, its two groups, the offset and the text.
     .replace(LINK, (...args) => shown(args[0], hiddenTarget(args.slice(0, 3) as unknown as RegExpMatchArray, r)))
-    .replace(HTML_LINK, (all: string, double?: string, single?: string, bare?: string) => shown(all, hiddenAt(double ?? single ?? bare ?? '', 'markdown', r)))
+    .replace(HTML_LINK, (all: string, _tag: string, double?: string, single?: string, bare?: string) => shown(all, hiddenAt(double ?? single ?? bare ?? '', 'markdown', r)))
     .replace(REFERENCE, (all: string, words: string, label?: string) => {
       const dest = r.definition?.(labelOf(label || words));
       return dest === undefined ? all : shown(all, hiddenAt(dest, 'markdown', r));

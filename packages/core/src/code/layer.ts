@@ -24,7 +24,12 @@ export interface CodeLayer {
   nodes: CodeNode[];
   /** Annotation targets that resolved to nothing, with where they were written. */
   unresolved: { file: string; line: number; target: string }[];
+  /** Annotation edges the layer holds, by file, line, type and the target as written. */
+  resolved: ReadonlySet<string>;
 }
+
+/** Key of an annotation edge in {@link CodeLayer.resolved}; `line` is 1-based. */
+export const annotationKey = (file: string, line: number, type: string, target: string): string => JSON.stringify([file, line, type, target]);
 
 /** Node key of a symbol: `path#Class#method`, the same text a `[[path#symbol]]` link carries. */
 // @tg: implements:: [[openspec:code-layer#Link and node identity agree]]
@@ -48,14 +53,17 @@ function edge(type: string, sign: 1 | -1, target: string, props: ParsedEdge['pro
 // @tg: implements:: [[openspec:code-layer#Code mode setting]]
 // @tg: implements:: [[openspec:code-layer#Derived code nodes]]
 // @tg: implements:: [[openspec:code-layer#Queryable code nodes]]
+// @tg: implements:: [[openspec:code-layer#Contains edges]]
 export function buildCodeLayer(
   files: CodeSource[],
   mode: CodeMode,
   resolveTarget: (target: string, sourceFile: string) => string | null,
   /** Links written outside source files (`src/a.ts`, `src/a.ts#login`), such as an AsciiDoc include; their files and symbols get nodes too. */
   extraTargets: readonly string[] = [],
+  /** MDX pages among `files` that are notes too; the caller joins their `CodeFile` node with the note. */
+  pages: ReadonlySet<string> = new Set(),
 ): CodeLayer {
-  if (mode === 'off') return { nodes: [], unresolved: [] };
+  if (mode === 'off') return { nodes: [], unresolved: [], resolved: new Set() };
   interface Scanned {
     file: CodeSource;
     /** Scanned on first use: in `annotated` mode most files carry no annotation and are never asked for symbols. */
@@ -81,6 +89,8 @@ export function buildCodeLayer(
   const codeTarget = (target: string): { file: string; symbol: string } | null => {
     if (!isSourceTarget(target)) return null;
     const { file, rest } = splitTarget(target);
+    // An MDX page that is a note is one node, and a link to a part of it ends there.
+    if (pages.has(file)) return null;
     return rest && scanned.has(file) ? { file, symbol: rest } : null;
   };
   for (const [path, sc] of scanned) {
@@ -111,8 +121,9 @@ export function buildCodeLayer(
     }
   }
 
-  // A wanted member brings its class along, so `contains` edges always have a source.
-  for (const key of [...wantSymbol]) {
+  // A wanted member brings its class or section along, so `contains` edges always have a source. A Set visits what is
+  // added while it is walked, so this reaches every level.
+  for (const key of wantSymbol) {
     const { file, rest } = splitTarget(key);
     const sym = scanned.get(file)?.symbols.find((s) => pathOf(s) === rest);
     if (sym?.parent) wantSymbol.add(symbolKey(file, sym.parent));
@@ -135,12 +146,17 @@ export function buildCodeLayer(
       frontmatter: { type: 'CodeSymbol', name: sym.name, kind: sym.kind, lang: langOfFile(file), path: file, symbol: rest, lines: `${sym.startLine}-${sym.endLine}`, startLine: sym.startLine, endLine: sym.endLine, signature: sym.signature },
       edges: [],
     });
-    // The file contains top-level symbols, a class its members.
-    const parent = sym.parent ? symbolKey(file, sym.parent) : file;
-    nodes.get(parent)?.edges.push(edge('contains', 1, key, {}, sym.startLine));
+  }
+  // The file contains top-level symbols, a class its members and a section its subsections. A parent may come after its member above.
+  for (const { path: key, frontmatter: f } of nodes.values()) {
+    if (f.type !== 'CodeSymbol') continue;
+    const file = String(f.path);
+    const parent = scanned.get(file)?.symbols.find((s) => pathOf(s) === f.symbol)?.parent;
+    nodes.get(parent ? symbolKey(file, parent) : file)?.edges.push(edge('contains', 1, key, {}, Number(f.startLine)));
   }
 
   // Annotation edges.
+  const resolved = new Set<string>();
   for (const sc of scanned.values()) {
     for (const a of sc.annotations) {
       const from = a.source.kind === 'symbol' ? symbolKey(a.file, a.source.symbolPath) : a.file;
@@ -154,10 +170,11 @@ export function buildCodeLayer(
           continue;
         }
         node.edges.push(edge(e.type, e.sign, target, e.props, a.line));
+        resolved.add(annotationKey(a.file, a.line, e.type, e.target));
       }
     }
   }
-  return { nodes: [...nodes.values()], unresolved };
+  return { nodes: [...nodes.values()], unresolved, resolved };
 }
 
 /** Add one derived node to a graph; node `path` is the code file (the graph key is the node id) and `title` the symbol or file name. */

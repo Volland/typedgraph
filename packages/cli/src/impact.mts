@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { lookupSymbol, scanAnnotations, type Annotation, type Graph, type GraphEdge } from '@typedgraph/core';
 import { z } from 'zod';
 import { diffChanges, diffSince, isWorkTree, showFile, type Diff, type FileChange, type LineRange } from './git.mjs';
-import { annotationSymbol, byId, codeLoc, intentGraph, isCode, isSection, locOf, resolveAnnotationTarget, symbolRanges, uniqBy } from './intent.mjs';
+import { annotationSymbol, byId, codeLoc, intentGraph, fromCode, isSection, locOf, resolveAnnotationTarget, symbolRanges, uniqBy } from './intent.mjs';
 import type { Project } from './project.mjs';
 
 // ---- output schema ------------------------------------------------------------------------------------------------
@@ -151,7 +151,7 @@ function unitEdges(graph: Graph, project: Project, seed: UnitSeed): { out: Graph
 }
 
 function testsOf(graph: Graph, id: string) {
-  return graph.inEdges(id).filter((e) => e.type === 'verifies' && e.sign > 0 && isCode(graph, e.source)).map((e) => codeLoc(graph, e));
+  return graph.inEdges(id).filter((e) => e.type === 'verifies' && e.sign > 0 && fromCode(graph, e)).map((e) => codeLoc(graph, e));
 }
 
 const sortCode = <T extends { file: string; line: number }>(xs: T[]): T[] => xs.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
@@ -209,7 +209,7 @@ function describeIntent(graph: Graph, id: string): z.infer<typeof changedIntent>
   const node = graph.node(id);
   const reqLike = (node?.labels ?? []).includes('Requirement') || id.includes(':');
   const scenarios = graph.outEdges(id).filter((c) => c.type === 'contains' && (graph.node(c.target)?.labels ?? []).includes('Scenario')).map((c) => c.target);
-  const implementedBy = graph.inEdges(id).filter((e) => e.type === 'implements' && e.sign > 0 && isCode(graph, e.source)).map((e) => codeLoc(graph, e));
+  const implementedBy = graph.inEdges(id).filter((e) => e.type === 'implements' && e.sign > 0 && fromCode(graph, e)).map((e) => codeLoc(graph, e));
   const verifiedBy = [id, ...scenarios].flatMap((x) => testsOf(graph, x));
   return {
     ...plainRef(graph, id),
@@ -226,7 +226,7 @@ function lostCoverage(graph: Graph, project: Project, base: string, changes: Fil
   const out: z.infer<typeof lost>[] = [];
   for (const c of changes) {
     // Docs are not code: an annotation quoted in markdown prose is an example, not an edge.
-    if (c.status === 'added' || /\.(md|adoc)$/i.test(c.oldPath)) continue;
+    if (c.status === 'added' || !project.isCodePath(c.oldPath)) continue;
     const baseText = showFile(project.root, base, c.oldPath);
     if (baseText === null || (!baseText.includes('@tg:') && !baseText.includes('@lat:'))) continue;
     const before = scanAnnotations(c.oldPath, baseText).annotations;
@@ -237,7 +237,7 @@ function lostCoverage(graph: Graph, project: Project, base: string, changes: Fil
         if ((e.type !== 'implements' && e.type !== 'verifies') || e.sign < 0) continue;
         const target = resolveAnnotationTarget(project, e.target);
         if (nowKeys.has(key(e.type, target, c.path, annotationSymbol(a), e.props.test))) continue;
-        const remaining = graph.inEdges(target).filter((x) => x.type === e.type && x.sign > 0 && isCode(graph, x.source));
+        const remaining = graph.inEdges(target).filter((x) => x.type === e.type && x.sign > 0 && fromCode(graph, x));
         out.push({ file: c.oldPath, symbol: annotationSymbol(a), line: a.line, type: e.type, target, test: typeof e.props.test === 'string' ? e.props.test : null, nowUncovered: remaining.length === 0 });
       }
     }
@@ -285,7 +285,7 @@ export function computeImpact(project: Project, opts: ImpactOptions, graph: Grap
         for (const id of changedIntentIds(project, c)) intentIds.add(id);
         continue;
       }
-      if (c.path.endsWith('.md') || c.path.toLowerCase().endsWith('.adoc')) continue;
+      if (!project.isCodePath(c.path)) continue;
       if (c.status !== 'deleted') seeds.push(...unitsOfRanges(project, c.path, c.newRanges, c.status === 'added' ? 'added' : 'changed'));
       if (c.status !== 'added' && base) {
         const baseText = showFile(project.root, base, c.oldPath);

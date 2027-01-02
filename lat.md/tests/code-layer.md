@@ -31,6 +31,10 @@ With the mode off the graph has no code nodes and annotations produce no edges.
 
 In annotated mode only annotated symbols, the symbols annotations point at, and their files become nodes, while all mode adds every symbol with `contains` edges from file or class.
 
+### Class of an annotated method
+
+When only a method is annotated, its class becomes a node too, joined to the file and to the method by `contains` edges.
+
 ## Queryable code nodes
 
 Cypher over code.

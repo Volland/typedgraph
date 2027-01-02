@@ -1,7 +1,7 @@
 import { FINGERPRINT, formatProps, scanFile, sha256Hex, symbolFingerprint, type Annotation, type AnnotationEdge, type Graph } from '@typedgraph/core';
 import { z } from 'zod';
 import { blameFile, diffSince, GitError, isWorkTree, shallowCommits, WORKING_TREE, type Diff, type FileChange, type LineOrigin, type LineRange } from './git.mjs';
-import { annotationSymbol, intentGraph, isSection, resolveAnnotationTarget } from './intent.mjs';
+import { annotationSymbol, fromCode, intentGraph, isSection, resolveAnnotationTarget } from './intent.mjs';
 import type { Project } from './project.mjs';
 
 // ---- output schema ------------------------------------------------------------------------------------------------
@@ -388,7 +388,7 @@ export async function computeDrift(project: Project, opts: { since?: string; asO
   // 4. Contradictions with a deadline, from docs and from code. Expired debt is an error, so `--since` keeps it.
   const contradictions: { file: string; line: number; source: string; target: string; props: Record<string, unknown> }[] = [];
   for (const e of graph.edges()) {
-    if (e.type !== 'contradicts' || (graph.node(e.source)?.labels ?? []).some((l) => l === 'CodeFile' || l === 'CodeSymbol')) continue;
+    if (e.type !== 'contradicts' || fromCode(graph, e)) continue;
     const p = (graph.node(e.source)?.props ?? {}) as Record<string, unknown>;
     contradictions.push({ file: typeof p.file === 'string' ? p.file : e.source.split('#')[0]!, line: e.line, source: e.source, target: e.target, props: e.props });
   }

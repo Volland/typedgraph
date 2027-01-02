@@ -22,7 +22,17 @@ export interface RoleVisibilityOptions {
 
 const QUERY_TIMEOUT_MS = 10_000;
 
-const isCodeNode = (n: GraphNode): boolean => n.labels.includes('CodeFile') || n.labels.includes('CodeSymbol');
+/** A page that is a note and holds annotations too: a `CodeFile` that tg did not derive from code alone. */
+const isPage = (n: GraphNode | undefined): boolean => n !== undefined && n.labels.includes('CodeFile') && n.props.type !== 'CodeFile';
+
+/** The note a part of an MDX page belongs to, when that page is one; null for every other node. */
+// @tg: implements:: [[openspec:tg-roles#Annotated MDX notes behind a role]]
+function pageOf(graph: Graph, n: GraphNode): string | null {
+  return n.labels.includes('CodeSymbol') && typeof n.props.path === 'string' && isPage(graph.node(n.props.path)) ? n.props.path : null;
+}
+
+/** Whether a node is code and nothing else: a role never hides it. */
+export const isCodeOnly = (graph: Graph, n: GraphNode): boolean => (n.labels.includes('CodeFile') && !isPage(n)) || (n.labels.includes('CodeSymbol') && pageOf(graph, n) === null);
 const isElementNode = (n: GraphNode): boolean => n.labels.includes(ELEMENT_LABEL);
 
 /** The nodes in one returned value; anything but nodes, paths, lists of these and null is an error. */
@@ -59,8 +69,11 @@ function runQueries(graph: Graph, queries: readonly string[], schemas: SchemaSet
   return out;
 }
 
-/** The section, requirement or scenario that holds an element node; any other node is its own holder. */
+/** The section, requirement or scenario that holds an element node, or the note a page part is in; any other node is its own holder. */
 function holderOf(graph: Graph, id: string): string {
+  const node = graph.node(id);
+  const page = node ? pageOf(graph, node) : null;
+  if (page) return page;
   let at = id;
   for (const seen = new Set<string>(); !seen.has(at); ) {
     seen.add(at);
@@ -96,7 +109,7 @@ function excludedIds(graph: Graph, role: RoleConfig, schemas: SchemaSet | undefi
   const out = new Set<string>();
   if (!folders.length && !types.size) return out;
   for (const n of graph.nodes()) {
-    if (isCodeNode(n)) continue;
+    if (isCodeOnly(graph, n)) continue;
     // A note's id is its path; a section, requirement or element names its file.
     const paths = [n.id, n.props.file].filter((p): p is string => typeof p === 'string').map((p) => p.toLowerCase());
     const labels = schemas ? withSupertypes(n.labels, schemas) : n.labels;
@@ -119,8 +132,8 @@ export function roleVisibility(graph: Graph, role: RoleConfig, schemas?: SchemaS
   const out = new Map<string, Appearance>();
   for (const n of graph.nodes()) {
     // @tg: implements:: [[openspec:tg-roles#Code stays visible]]
-    if (isCodeNode(n)) out.set(n.id, 'visible');
-    else if (excluded.has(n.id)) out.set(n.id, outside === 'silent' ? 'silent' : 'marker');
+    if (isCodeOnly(graph, n)) out.set(n.id, 'visible');
+    else if (excluded.has(holderOf(graph, n.id)) || excluded.has(n.id)) out.set(n.id, outside === 'silent' ? 'silent' : 'marker');
     else out.set(n.id, !selected || selected.has(holderOf(graph, n.id)) ? 'visible' : outside);
   }
   return out;

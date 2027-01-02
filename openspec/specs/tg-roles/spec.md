@@ -63,7 +63,7 @@ A node SHALL be hidden when it lies in an excluded folder or has an excluded typ
 - **THEN** the scenarios of every requirement are hidden too
 
 ### Requirement: Code stays visible
-Code files and symbols SHALL always be visible to a role, since roles choose which intent is shown and not which code can be read.
+Code files and symbols SHALL always be visible to a role, except an `.mdx` page that is a note, since roles choose which intent is shown and not which code can be read.
 
 #### Scenario: Selecting intent only
 - **WHEN** a role selects only Constraints
@@ -88,7 +88,7 @@ The id of a visible node SHALL be shown whole, so it may name a section above it
 - **THEN** the id is shown with the heading `Agent writes`, and the parent's text is not shown
 
 ### Requirement: Hidden links in visible text
-Where visible text links to a hidden node, the link SHALL be redacted along with its alias: with `marker` it becomes the marker, with `title` it stays unless the node is excluded, and with `silent` a typed edge line is dropped and an inline link becomes `another section`. This SHALL apply to wiki links, Markdown links, inline or by reference, and HTML links, also in quoted code comments.
+Where visible text links to a hidden node, the link SHALL be redacted along with its alias: with `marker` it becomes the marker, with `title` it stays unless the node is excluded, and with `silent` a typed edge line is dropped and an inline link becomes `another section`. This SHALL apply to wiki links, Markdown links, inline or by reference, and HTML links and components with `href` or `to`, also in quoted code comments.
 
 #### Scenario: Typed edge line to a hidden decision
 - **WHEN** a visible Constraint has the line `- constrains:: [[decisions#Token rotation]]` and that Decision is hidden with `marker`
@@ -97,6 +97,10 @@ Where visible text links to a hidden node, the link SHALL be redacted along with
 #### Scenario: Alias of a hidden link
 - **WHEN** visible prose holds `[[decisions#Token rotation|rotating tokens]]` and the target is hidden with `silent`
 - **THEN** the prose shows `another section`, and neither the title nor the alias
+
+#### Scenario: Component that links a hidden note
+- **WHEN** a visible MDX page holds `<Card title="Token rotation" href="./rotation" />` and `rotation.mdx` is hidden with `marker`
+- **THEN** the marker stands in place of the whole component, and `Token rotation` appears nowhere
 
 ### Requirement: Role listing
 `tg role list` SHALL list each role with its purpose, the number of visible sections, requirements and scenarios, and its estimated size against its budget. With no roles declared it SHALL say so and exit 0. It SHALL support `--json`.
@@ -175,3 +179,10 @@ Where visible text links to a hidden node, the link SHALL be redacted along with
 #### Scenario: Nothing of the type yet
 - **WHEN** a role selects `(:Scenario)` and the project has no scenario
 - **THEN** no `role-empty` is reported
+
+### Requirement: Annotated MDX notes behind a role
+A role that hides an `.mdx` note SHALL hide its parts and the annotations in it too, although the page is also a code node. A page that is no note SHALL stay visible as code.
+
+#### Scenario: Hidden page with annotations
+- **WHEN** a role excludes `Guide`, and a `Guide` page has an annotated section that implements a visible requirement
+- **THEN** queries, references and context for that requirement name neither the page nor the section

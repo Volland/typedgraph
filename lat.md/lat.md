@@ -11,6 +11,7 @@ This directory defines the high-level concepts, business logic, and architecture
 - [[embedded-search]] — planned: embedded Ladybug graph store, bundled local model and hybrid ranking on every host
 - [[cli]] — `tg` CLI: lat.md replacement, annotations, code layer, OpenSpec trace, vault integration
 - [[asciidoc]] — AsciiDoc notes: properties in comments, typed edges, sections, links and host support
+- [[mdx]] — MDX notes: conversion to Markdown, edge properties, comments and links
 - [[okf]] — Open Knowledge Format: reading bundles, OKF export and conformance check
 - [[rdf]] — RDF interop: the open Typed Graph Schema spec, identifiers and `tgs:` annotations shared by both exports, `tg ontology export` and `tg ontology import` commands
 - [[shacl]] — SHACL export and import of schema notes

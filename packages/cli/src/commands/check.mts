@@ -1,4 +1,4 @@
-import { checkLattice, type CheckScope } from '@typedgraph/core';
+import { checkLattice, noteFormat, pathResolver, type CheckScope } from '@typedgraph/core';
 import { evidenceNotes } from '../sessions-cache.mjs';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, toJson, VALIDATION_GROUP, jsonFlag } from '../cli.mjs';
 import { formatFinding, formatLocation, highlightLinks } from '../colors.mjs';
@@ -51,10 +51,13 @@ export const check = command({
     const scopes = scope ? [SCOPES[scope]!] : undefined;
     const needsCode = !scope || scope === 'code-refs';
     const annotations = needsCode ? project.annotations() : { annotations: [], diagnostics: [] };
+    const isMdxNote = (path: string) => noteFormat(path) === 'mdx' && project.noteFiles().includes(path);
+    const reach = pathResolver(() => project.noteFiles());
     const lattice = checkLattice(
       {
         index: project.index(),
         annotations: annotations.annotations,
+        reachesNote: (from, target) => isMdxNote(from) && reach(target, from) !== null,
         latEntries: project.latEntries(),
         latDirName: project.latDirName,
         readLatFile: (rel) => project.text(`${project.latDirName}/${rel}`),
@@ -66,7 +69,7 @@ export const check = command({
     // Notes and `.adoc` files in the docs folder are checked with the links.
     const notes = !scope || scope === 'md' ? checkNotes(project) : { findings: [], warnings: [] };
     const findings = [...lattice, ...notes.findings];
-    const files = countByExt([...project.mdFiles(), ...project.noteFiles(), ...(needsCode ? project.sourceFiles() : [])]);
+    const files = countByExt([...new Set([...project.mdFiles(), ...project.noteFiles(), ...(needsCode ? project.sourceFiles() : [])])]);
     const elapsed = Date.now() - started;
     const evidence = !scope || scope === 'md' ? evidenceNotes(project.root, project.index().files, ctx.env) : [];
     const info = evidence.filter((e) => e.severity === 'info');

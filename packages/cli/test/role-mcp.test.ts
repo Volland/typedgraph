@@ -259,6 +259,25 @@ describe('commands behind a role', () => {
     expect(content).not.toMatch(/zebra/i);
   });
 
+  // @tg: verifies:: [[openspec:tg-roles#Hidden links in visible text#Component that links a hidden note]] {level: integration}
+  // @lat: [[tests/mdx-notes#Hidden links]]
+  it('hides the names of hidden notes in an MDX page', async () => {
+    const root = project({ ...role(), select: ['MATCH (c:Chapter) RETURN c'] }, {
+      '.tg/config.json': JSON.stringify({ notes: ['book/*.mdx'], roles: { reviewer: { ...role(), select: ['MATCH (c:Chapter) RETURN c'] } } }),
+      'book/intro.mdx': '---\ntype: Chapter\n---\n# Intro\n\nOpening about walrus, see [[Zebranote|zebraalias]].\n\n<Note>\n  - relies_on:: [[Zebranote]]\n  <Card title="Zebraheading" href="./Zebranote" />\n  <Card title="Zebraheading" href="./Zebranote.mdx">\n    Zebratext\n  </Card>\n</Note>\n\nClosing.\n',
+      'book/Zebranote.mdx': '---\ntype: Idea\n---\n# Zebraheading\n\nZebratext walrus.\n',
+    });
+    const { call } = await connect(root);
+    const seen = [
+      await call('tg_section', { query: 'book/intro.mdx#Intro' }),
+      await call('tg_search', { query: 'walrus' }),
+      await call('tg_context', { targets: ['book/intro.mdx'] }),
+    ].map((r) => r.text);
+    expect(seen[0]).toContain('Opening about walrus');
+    expect(seen[0]).toContain('Closing.');
+    for (const text of seen) expect(text).not.toMatch(/zebra/i);
+  });
+
   // @lat: [[tests/tg-roles#Role results#Search with hidden matches]]
   // @tg: verifies:: [[openspec:tg-agent-integration#Role results#Search with hidden matches]] {level: integration}
   it('returns the visible matches of a search and counts the hidden ones by type', async () => {

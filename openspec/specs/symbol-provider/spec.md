@@ -36,7 +36,7 @@ The system SHALL distinguish a symbol that is found, a symbol absent from a succ
 - **THEN** lookup reports `unresolvable`, not `absent`
 
 ### Requirement: Source walker
-The system SHALL enumerate files under the project root, always skipping `.git/`, `node_modules/` and every dot entry at the top level (which includes the `.tg/` cache), and skipping paths matched by any `.gitignore` in the root or a subdirectory, with standard precedence and negation.
+The system SHALL enumerate files under the project root, always skipping `.git/`, `node_modules/` and every dot entry at the top level (which includes the `.tg/` cache), and skipping paths matched by any `.gitignore` in the root or a subdirectory, with standard precedence and negation. The files read as notes and code SHALL be enumerated by the rules of [[openspec:tg-cli#Excluded files]] instead.
 
 #### Scenario: Ignored folder
 - **WHEN** `node_modules/` exists and is listed in `.gitignore`
@@ -59,3 +59,10 @@ The built-in symbol finders SHALL blank comments and string literals before scan
 #### Scenario: Brace in a string
 - **WHEN** a class body contains a string literal `"}"` before its method `save()`
 - **THEN** `save` is still found as a member of that class
+
+### Requirement: MDX page parts
+For an `.mdx` file the system SHALL return as symbols its sections, named by their heading path and reaching to the next heading of their level; the JSX elements that start a line and have a plain string `id`, named `^id`; and what its `export` blocks declare. Headings and tags inside code, expressions and comments SHALL be no symbols.
+
+#### Scenario: Parts of a page
+- **WHEN** an MDX page holds `## Sign in` below `# Login`, `<Form id="form">` and `export function Demo()`
+- **THEN** the symbols `Login`, `Login#Sign in`, `^form` and `Demo` are returned with their line ranges

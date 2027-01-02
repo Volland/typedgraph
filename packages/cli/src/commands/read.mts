@@ -97,8 +97,11 @@ function linkingSections({ project, lens }: Reader, hit: (target: string) => boo
   return [...out];
 }
 
+/** The annotations a reader may know of: none in an MDX page that is a note hidden from the role. */
+const annotationsFor = ({ project, lens }: Reader): Annotation[] => project.annotations().annotations.filter((a) => !lens || lens.seesFile(a.file));
+
 /** Annotations with an edge to a node, by its id. */
-const annotationsTo = (project: Project, id: string): Annotation[] => project.annotations().annotations.filter((a) => a.edges.some((e) => resolveAnnotationTarget(project, e.target) === id));
+const annotationsTo = (reader: Reader, id: string): Annotation[] => annotationsFor(reader).filter((a) => a.edges.some((e) => resolveAnnotationTarget(reader.project, e.target) === id));
 
 /** Sections with a link to a requirement or scenario, by its id. */
 const linkingToSpec = (reader: Reader, id: string): Section[] => linkingSections(reader, (target) => isSpecTarget(target) && resolveAnnotationTarget(reader.project, target) === id);
@@ -120,7 +123,7 @@ function specSection(ctx: Ctx, reader: Reader, e: SpecEntry): number {
   const at = (x: SpecEntry): string => `${x.file}:${x.startLine}-${describeSpec(project, lens, x).endLine}`;
   const scenarios = e.scenario ? [] : specEntries(project).filter((x) => x.scenario && x.requirement === e.requirement);
   const from = linkingToSpec(reader, e.id).flatMap((s) => mention(lens, s));
-  const code = annotationsTo(project, e.id);
+  const code = annotationsTo(reader, e.id);
   if (ctx.json) {
     const json = (x: SpecEntry) => ({ id: x.id, file: x.file, startLine: x.startLine, endLine: describeSpec(project, lens, x).endLine, text: textOf(x) });
     ctx.out(`${toJson({ ...json(e), scenarios: scenarios.flatMap((x): object[] => (!lens || lens.sees(x.id) ? [json(x)] : [lens.hidden(x.id)].filter((h) => h !== null))), referencedBy: from, referencedByCode: code.map((a) => ({ file: a.file, line: a.line, kind: a.kind })) }, ctx.jsonFormat)}\n`);
@@ -236,6 +239,9 @@ export const section = command({
           out.push(res.section);
           outgoing.push(...mention(lens, res.section));
         }
+      } else if (res.kind === 'code' && lens && !lens.seesFile(res.file)) {
+        const label = lens.label(res.file);
+        if (label !== null) outgoing.push(`* ${label}`);
       } else if (res.kind === 'code') {
         const snip = snippetOf(project, res.file, res.symbol);
         outgoing.push(`* [[${r.target}]] (${snip?.range ?? res.file})`, ...redacted(lens, snip?.lines ?? [], res.file).map((l) => `  | ${l}`));
@@ -245,9 +251,7 @@ export const section = command({
       const res = index.resolve(target);
       return res.kind === 'section' && res.section === s;
     }, s.id).flatMap((from) => mention(lens, from));
-    const codeRefs = project
-      .annotations()
-      .annotations.flatMap((a) => a.edges.filter((e) => index.resolveRef(e.target).resolved.toLowerCase() === s.id.toLowerCase()).map(() => a));
+    const codeRefs = annotationsFor(reader).flatMap((a) => a.edges.filter((e) => index.resolveRef(e.target).resolved.toLowerCase() === s.id.toLowerCase()).map(() => a));
     const codeLines = codeRefs.flatMap((a) => [`* ${a.file}:${a.line}`, ...around(reader, a.file, a.line)]);
     if (ctx.json) {
       ctx.out(`${toJson({ id: s.id, file: s.filePath, startLine: s.startLine, endLine: s.endLine, outgoing, referencedBy: mdLines, referencedByCode: codeRefs.map((a) => ({ file: a.file, line: a.line, kind: a.kind })) }, ctx.jsonFormat)}\n`);
@@ -298,7 +302,7 @@ export const refs = command({
       if ('unknown' in spec) return noMatch(ctx, query, spec.unknown);
       id = spec.entry.id;
       if (scope !== 'code') all = linkingToSpec(reader, id);
-      if (scope !== 'md') codeFrom = annotationsTo(project, id);
+      if (scope !== 'md') codeFrom = annotationsTo(reader, id);
     } else {
       const pick = pickSection(project, lens, query);
       if ('hidden' in pick) return hiddenMatch(ctx, lens!, query, pick.hidden);
@@ -309,7 +313,7 @@ export const refs = command({
         const res = index.resolve(target);
         return res.kind === 'section' && res.section === s;
       });
-      if (scope !== 'md') codeFrom = project.annotations().annotations.filter((a) => a.edges.some((e) => index.resolveRef(e.target).resolved.toLowerCase() === s.id.toLowerCase()));
+      if (scope !== 'md') codeFrom = annotationsFor(reader).filter((a) => a.edges.some((e) => index.resolveRef(e.target).resolved.toLowerCase() === s.id.toLowerCase()));
     }
     const mdFrom = lens ? all.filter((f) => lens.sees(f.id)) : all;
     const hidden = lens ? all.flatMap((f) => lens.hidden(f.id) ?? []) : [];

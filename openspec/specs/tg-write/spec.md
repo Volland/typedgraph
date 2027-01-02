@@ -170,3 +170,10 @@ With `--proposed-by <target>`, or when `tg mcp` was started with `--proposed-by`
 #### Scenario: Line that opens the comment
 - **WHEN** a comment holds two edges on two lines and `tg unlink ... --write` names the one on its opening line
 - **THEN** it exits 2 and the file does not change
+
+### Requirement: Comments in MDX pages
+`tg link` and `tg unlink` SHALL accept a part of an `.mdx` page as the source, whether or not the page is a note, and SHALL write and remove `{/* @tg: … */}` comments there.
+
+#### Scenario: Link and unlink a page section
+- **WHEN** `tg link "docs/login.mdx#Login#Sign in" implements "reqs#Lockout" --write` and then the same `tg unlink` runs
+- **THEN** the first adds `{/* @tg: implements:: [[reqs#Lockout]] */}` above the heading, and the second restores the file byte for byte

@@ -207,6 +207,12 @@ export function parseMarkdown(filePath: string, text: string): ParsedMarkdown {
       while (i < lines.length && (blank(lines[i]!) || /^( {4}|\t)/.test(lines[i]!))) i++;
       continue;
     }
+    // An HTML comment ends where it closes, so a heading may follow on the next line.
+    if (/^ {0,3}<!--/.test(line)) {
+      while (i < lines.length && !lines[i]!.includes('-->')) i++;
+      i++;
+      continue;
+    }
     if (HTML.test(line)) {
       while (i < lines.length && !blank(lines[i]!)) i++;
       continue;
