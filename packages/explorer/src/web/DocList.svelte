@@ -1,16 +1,16 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import type { Index } from '../types.js';
   import { docHref } from './site.js';
 
   const { index, id }: { index: Index; id: string } = $props();
   const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
-  const current = $derived(id);
   const file = $derived(id.split('#')[0]!);
   const isOpen = (f: string): boolean => same(f, file) || same(f.replace(/\.md$/, ''), file);
   let nav: HTMLElement;
 
-  $effect(() => {
-    void current;
+  // Only when the list comes: opening another section leaves it where the reader has it.
+  onMount(() => {
     nav.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   });
 </script>

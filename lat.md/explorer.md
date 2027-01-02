@@ -181,6 +181,12 @@ The panes have `scroll-behavior: smooth`, so that a jump within a page is seen. 
 
 The property also holds for scrolling by script, so each new page would glide up from where the last one was left. It is set only without `prefers-reduced-motion`.
 
+## Panes scroll by themselves
+
+Only what a pane shows itself may move it: the middle pane follows the page's id and element, not the whole address, and the lists bring an entry into view only when they come or are filtered.
+
+The source that is shown stays until the next one is there, as an empty pane would lose its position. `SourceView.svelte` then sets the position again, because the browser's scroll anchoring would follow a line that both sources have by chance. The price is that the marked line of the new source can be out of view.
+
 ## Colors by highlight.js
 
 Source is colored on the server by highlight.js, bundled with only the languages needed. Markdown files get a small separate highlighter, because their links have to work.

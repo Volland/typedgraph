@@ -128,7 +128,7 @@ Resting on a figure of the overview that counts requirements by what they have o
 - **THEN** the 58 requirements are listed with a hint that a click keeps them, and afterwards the capabilities are back
 
 ### Requirement: Requirement list
-The requirements view SHALL list OpenSpec requirements, and none of other frameworks, by capability, each marked by shape and color as complete or with a gap, with filters for all, gaps and pending. Each capability SHALL open and close, with an arrow that shows its state. The one of the shown page SHALL be open, with its entry in view. An open one SHALL start with an "Overview" entry for its page. Each SHALL say on demand what its count means, and each filter what it shows.
+The requirements view SHALL list OpenSpec requirements, and none of other frameworks, by capability, each marked by shape and color as complete or with a gap, with filters for all, gaps and pending. Each capability SHALL open and close, with an arrow that shows its state. The one of the shown page SHALL be open, its entry in view when the list opens. An open one SHALL start with an "Overview" entry for its page. Each SHALL say on demand what its count means, and each filter what it shows.
 
 #### Scenario: Gaps filter
 - **WHEN** the reader chooses the gaps filter
@@ -513,6 +513,21 @@ A pane SHALL glide to another place of what it already shows, unless the reader'
 #### Scenario: Within a page and to another
 - **WHEN** the reader chooses "Code linked in 2 places" and then another requirement
 - **THEN** the page glides to its implementing code, and the other requirement is shown from its top without gliding
+
+### Requirement: Independent scrolling
+Another source in the right pane SHALL change neither the scroll position nor the state of the middle pane, such as its filter, and SHALL keep the scroll position of the right pane as far as the new source is long enough. What happens in the middle or right pane, opening another page included, SHALL NOT scroll the list on the left, and opening, closing or filtering parts of that list SHALL NOT scroll the other two.
+
+#### Scenario: Another source beside the page
+- **WHEN** the reader has scrolled all three panes, shows only the untested scenarios and then chooses another place that implements the requirement
+- **THEN** the right pane shows that place, all three panes are scrolled as before, and the filter is still on
+
+#### Scenario: List left alone
+- **WHEN** the reader has scrolled the list and follows a link in the page to another requirement or design doc
+- **THEN** the other page starts at its top, and the list stays where it is
+
+#### Scenario: Something else in the list
+- **WHEN** the reader opens another capability in the list or chooses the gaps filter
+- **THEN** the page and the source beside it stay where they are
 
 ### Requirement: Small screens and assistive use
 The pages SHALL work from a width of 360 pixels, with the keyboard alone, and in light and dark color schemes. Whatever can be chosen SHALL change its look under the pointer. On a phone, the links to the other pages SHALL stay in sight, and the search SHALL be a button that opens the field over the header.

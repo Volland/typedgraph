@@ -70,16 +70,13 @@
       else if (to && filter === 'pending') filter = 'all';
     });
   });
-  /** The entry that was brought into view last: another one is there at once, like its page. */
-  let seen = '';
+  // Only when the list comes or is filtered: opening another page leaves it where the reader has it.
+  // @tg: implements:: [[openspec:explorer#Independent scrolling]]
   $effect(() => {
-    void [id, filter, open];
+    void filter;
     // The group that an effect above opened is drawn only after this one.
     void tick().then(() => {
-      const entry = nav?.querySelector('[aria-current]');
-      if (!entry) return;
-      entry.scrollIntoView({ block: 'nearest', behavior: seen === id ? 'auto' : 'instant' });
-      seen = id;
+      nav?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     });
   });
 </script>

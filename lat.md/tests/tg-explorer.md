@@ -499,6 +499,18 @@ At 360 and 390 pixels nothing scrolls sideways, and list, requirement, source an
 
 At 360 pixels the header is one row, whose magnifier opens a field over it until the reader leaves that.
 
+### Another source moves nothing
+
+With all three panes scrolled and a filter on the scenarios, another implementing place replaces the source, and neither the positions nor the filter change.
+
+### List left alone
+
+The list of requirements or docs, once scrolled, stays so when the reader goes on to another page, which starts at its top.
+
+### List moves no other pane
+
+Opening a capability in the list and filtering it leave the page and the source beside it where they are.
+
 ### Side pane order
 
 A section's requirements and code are listed before the sections that link to it, and its code opens beside it.

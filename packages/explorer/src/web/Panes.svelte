@@ -5,10 +5,12 @@
 </script>
 
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Scrollbars]] {reviewed: "fp:77ae52b2024a"}
-  // @tg: implements:: [[explorer#Room for scrollbars]] {reviewed: "fp:77ae52b2024a"}
-  // @tg: implements:: [[openspec:explorer#Smooth scrolling]]
-  // @tg: implements:: [[explorer#Smooth only within a page]]
+  // @tg: implements:: [[openspec:explorer#Scrollbars]] {reviewed: "fp:c6d51632f311"}
+  // @tg: implements:: [[explorer#Room for scrollbars]] {reviewed: "fp:c6d51632f311"}
+  // @tg: implements:: [[openspec:explorer#Smooth scrolling]] {reviewed: "fp:c6d51632f311"}
+  // @tg: implements:: [[explorer#Smooth only within a page]] {reviewed: "fp:c6d51632f311"}
+  // @tg: implements:: [[openspec:explorer#Independent scrolling]]
+  // @tg: implements:: [[explorer#Panes scroll by themselves]]
   import { untrack, type Snippet } from 'svelte';
   import Grip from './Grip.svelte';
   import { here, takeScroll, withParams } from './router.svelte.js';
@@ -33,8 +35,14 @@
   const { title, key, ready = true, open = false, wide, drawer = false, list, main, side, below = false, listLabel }: Props = $props();
   let mainPane: HTMLElement;
   let sidePane = $state<HTMLElement>();
-  const page = $derived(`${key} ${here().params.get('id')} ${here().params.get('at')}`);
-  const beside = $derived(`${key} ${here().params.get('src')} ${here().params.get('word')}`);
+  /** Only what the middle pane shows: its effect must not hear of the rest of the address, or the right pane would move it. */
+  const place = $derived(`${key} ${here().params.get('id')}`);
+  const page = $derived(`${place} ${here().params.get('at')}`);
+  /** What starts at the top of the right pane. Another source does not, unless it takes the place of something else. */
+  const beside = $derived.by(() => {
+    const src = here().params.get('src');
+    return `${key} ${here().params.get('word')} ${narrowOpen ? src : below && !!src}`;
+  });
   const px = (n: number | undefined): string | undefined => (n === undefined ? undefined : `${n}px`);
   let whole = $state(0);
   let listWidth = $state(0);
@@ -49,11 +57,11 @@
   const narrowOpen = $derived(open && !wide);
 
   $effect(() => {
+    const now = place;
     void page;
     if (!ready) return;
     const back = takeScroll();
     const target = mainPane.querySelector('.target');
-    const now = `${key} ${here().params.get('id')}`;
     if (target && back === null) target.scrollIntoView({ block: 'start', behavior: now === scrolled ? 'auto' : 'instant' });
     else mainPane.scrollTo({ top: back ?? 0, behavior: 'instant' });
     scrolled = now;

@@ -1272,6 +1272,85 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     }
   });
 
+  /** A project whose three panes are all longer than the window. */
+  const long = (): Record<string, string> => {
+    const text = Array.from({ length: 40 }, (_, n) => `Paragraph ${n}.\n\n`).join('');
+    const code = (name: string, lines: number): string => `${'// filler\n'.repeat(lines)}// ${TG} implements:: [[openspec:auth#Log out]]\nexport function ${name}() {}\n${'// filler\n'.repeat(60)}`;
+    return {
+      ...Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`openspec/specs/b${i}/spec.md`, `# b${i} Specification\n\n## Purpose\nOne.\n\n## Requirements\n\n### Requirement: One\nIt SHALL be.\n\n#### Scenario: Is\n- **WHEN** seen\n- **THEN** it is\n`])),
+      ...Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`lat.md/more${i}.md`, `# More ${i}\n\nThis says more.\n${i ? '' : `\n${text}See [[more1#More 1]].\n`}`])),
+      'openspec/specs/auth/spec.md': PROJECT['openspec/specs/auth/spec.md']!.replace('SHALL end the session.', `SHALL end the session.\n\n${text}`),
+      'src/one.ts': code('one', 60),
+      'src/two.ts': code('two', 90),
+    };
+  };
+  const PANES = ['.list', 'main', 'aside'];
+  const placed = (page: Page): Promise<number[]> => page.evaluate((all) => all.map((p) => document.querySelector(p)!.scrollTop), PANES);
+  const scrollAll = async (page: Page, to: number[]): Promise<void> => {
+    await page.evaluate(([all, tops]) => all!.forEach((p, i) => document.querySelector(p as string)!.scrollTo({ top: tops![i] as number, behavior: 'instant' })), [PANES, to] as const);
+    expect(await placed(page)).toEqual(to);
+  };
+  /** Chosen by script, as a click scrolls to its target first. */
+  const choose = (what: Locator): Promise<void> => what.evaluate((e: HTMLElement) => e.click());
+
+  // @tg: verifies:: [[openspec:explorer#Independent scrolling#Another source beside the page]]
+  // @lat: [[tests/tg-explorer#Pages#Another source moves nothing]]
+  it('keeps every pane where it is when another source is chosen', async () => {
+    const page = await openPage((await site(makeProject(long()))) + LOG_OUT, { viewport: { width: 1400, height: 500 } });
+    const title = page.locator('aside h2').first();
+    const cards = page.getByRole('main').locator('.card.place > a');
+    await page.locator('aside .marked').waitFor();
+    await page.getByRole('button', { name: /^Untested\s*\d/ }).click();
+    await scrollAll(page, [150, 300, 80]);
+    for (const name of ['two', 'one', 'two']) {
+      await choose(cards.filter({ hasText: name }));
+      await title.filter({ hasText: name }).waitFor();
+      await page.waitForTimeout(200);
+      expect(await placed(page), name).toEqual([150, 300, 80]);
+    }
+    await page.getByRole('button', { name: 'Clear filter' }).waitFor();
+    await page.goBack();
+    await title.filter({ hasText: 'one' }).waitFor();
+    await page.waitForTimeout(200);
+    expect(await placed(page)).toEqual([150, 300, 80]);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Independent scrolling#List left alone]]
+  // @lat: [[tests/tg-explorer#Pages#List left alone]]
+  it('leaves the list where it is when a link opens another page', async () => {
+    const url = await site(makeProject(long()));
+    const small = { viewport: { width: 1400, height: 500 } };
+    const listed = (page: Page): Promise<number[]> => placed(page).then((p) => p.slice(0, 2));
+    const specs = await openPage(url + LOG_OUT, small);
+    await specs.locator('aside .marked').waitFor();
+    await scrollAll(specs, [900, 300, 0]);
+    await choose(specs.locator('main .crumbs a'));
+    await heading(specs, 'auth');
+    await specs.waitForTimeout(200);
+    expect(await specs.evaluate(() => [document.querySelector('.list')!.scrollTop, document.querySelector('main')!.scrollTop])).toEqual([900, 0]);
+
+    const docs = await openPage(`${url}/docs?id=lat.md/more0%23More+0`, small);
+    await docs.locator('aside').waitFor();
+    await docs.evaluate(() => ['.list', 'main'].forEach((p) => document.querySelector(p)!.scrollTo({ top: 200, behavior: 'instant' })));
+    await choose(docs.locator('main .text a').first());
+    await heading(docs, 'More 1');
+    await docs.waitForTimeout(200);
+    expect(await listed(docs)).toEqual([200, 0]);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Independent scrolling#Something else in the list]]
+  // @lat: [[tests/tg-explorer#Pages#List moves no other pane]]
+  it('leaves the page and its source where they are when the list changes', async () => {
+    const page = await openPage((await site(makeProject(long()))) + LOG_OUT, { viewport: { width: 1400, height: 500 } });
+    await page.locator('aside .marked').waitFor();
+    await scrollAll(page, [0, 300, 80]);
+    const list = page.getByRole('navigation', { name: 'Requirements' });
+    await list.getByRole('button', { name: /^b1\b/ }).click();
+    await list.getByRole('button', { name: 'Gaps' }).click();
+    await page.waitForTimeout(200);
+    expect((await placed(page)).slice(1)).toEqual([300, 80]);
+  });
+
   // @tg: verifies:: [[openspec:explorer#Resizable side panes#Drag]]
   // @lat: [[tests/tg-explorer#Pages#Dragged width]]
   it('resizes both side panes by dragging, and keeps room for the middle', async () => {

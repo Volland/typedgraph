@@ -6,7 +6,7 @@
   let box: HTMLElement;
   const target = $derived(scrollTo);
 
-  // Only when another place is shown, not when the file changed while it is read.
+  // Only when `scrollTo` changes, not when the lines do: the reader may be anywhere in them.
   $effect(() => {
     const first = target && box.querySelector('.marked');
     if (!first) return;

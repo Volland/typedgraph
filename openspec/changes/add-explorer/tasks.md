@@ -87,3 +87,7 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 - [x] 14.1 A line below the results that opens the help on search operators; browser tests for Search help
 - [x] 14.2 Operators of the help go into the search field; browser test for Operator from the help
 - [x] 14.3 `?` searches the help; tests for Search in the help
+
+## 15. Independent scrolling
+
+- [x] 15.1 Each pane keeps its scroll position when another one changes; browser tests for Independent scrolling
