@@ -207,11 +207,10 @@ export const importCmd = command({
       return EXIT_ERROR;
     }
     mkdirSync(dirname(dest), { recursive: true });
-    if (flags.get('mount')) {
-      // The link takes the place of an empty folder; rmdir refuses one that is not.
-      if (existsSync(dest)) rmdirSync(dest);
-      symlinkSync(src, dest, 'dir');
-    } else cpSync(src, dest, { recursive: true, errorOnExist: true, force: false });
+    // The link or copy takes the place of an empty folder, onto which newer Node versions refuse to copy; rmdir refuses one that is not.
+    if (existsSync(dest)) rmdirSync(dest);
+    if (flags.get('mount')) symlinkSync(src, dest, 'dir');
+    else cpSync(src, dest, { recursive: true, errorOnExist: true, force: false });
     const docsDir = existingDocsDir(ctx.root);
     const checked = docsDir !== null && inside(dest, join(ctx.root, docsDir));
     const next = checked ? 'Run tg check to validate it here.' : 'It is outside the docs folder, so tg check reads it only when a notes entry in .tg/config.json names it.';

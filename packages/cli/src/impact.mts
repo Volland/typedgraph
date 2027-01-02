@@ -1,6 +1,6 @@
 import { lookupSymbol, scanAnnotations, type Annotation, type Graph, type GraphEdge } from '@typedgraph/core';
 import { z } from 'zod';
-import { diffChanges, isWorkTree, mergeBase, showFile, unstagedFiles, type FileChange, type LineRange } from './git.mjs';
+import { diffChanges, diffSince, isWorkTree, showFile, unstagedFiles, type Diff, type FileChange, type LineRange } from './git.mjs';
 import { annotationSymbol, byId, codeLoc, inFolder, intentGraph, intentOfTarget, isCode, isSection, locOf, parseTarget, resolveAnnotationTarget, symbolRanges, uniqBy } from './intent.mjs';
 import { Project } from './project.mjs';
 
@@ -281,14 +281,16 @@ export interface ImpactOptions {
   cwd?: string;
   since?: string;
   staged?: boolean;
+  /** The diff `since` stands for, when the caller has it already. */
+  diff?: Diff;
 }
 
 /**
  * Compute the impact of named targets or of a diff. Throws `ImpactInputError` for a bad target or ref. `workingGraph`
  * is the graph of `working`, when the caller has it; `--staged` reads the index and builds its own.
  */
-// @tg: implements:: [[openspec:tg-impact#Impact without git]]
-// @tg: implements:: [[openspec:tg-impact#Test selection]]
+// @tg: implements:: [[openspec:tg-impact#Impact without git]] {reviewed: "fp:f3a9cf6d7018"}
+// @tg: implements:: [[openspec:tg-impact#Test selection]] {reviewed: "fp:f3a9cf6d7018"}
 export function computeImpact(working: Project, opts: ImpactOptions, workingGraph?: Graph): Impact {
   const seeds: UnitSeed[] = [];
   const intentIds = new Set<string>();
@@ -303,8 +305,7 @@ export function computeImpact(working: Project, opts: ImpactOptions, workingGrap
   if (mode !== 'targets') {
     try {
       if (mode === 'since') {
-        base = mergeBase(project.root, opts.since!);
-        changes = diffChanges(project.root, { base });
+        ({ base, changes } = opts.diff ?? diffSince(project.root, opts.since!));
       } else {
         base = 'HEAD';
         changes = diffChanges(project.root, { staged: true });

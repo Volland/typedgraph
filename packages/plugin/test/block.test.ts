@@ -32,7 +32,7 @@ describe('graph-query block', () => {
   // @tg: verifies:: [[openspec:graph-query-block#Block structure#Header and query]]
   it('splits the header from the query and maps the query start line', () => {
     const b = parseBlock('view: table\ncolumns: a, b\nheight: 500px\n\nMATCH (a)-->(b)\nRETURN a, b');
-    expect(b.options).toEqual({ view: 'table', columns: ['a', 'b'], height: 500, backend: null, code: 'show', forces: {}, display: {}, pin: ['self'], controls: 'show' });
+    expect(b.options).toEqual({ view: 'table', columns: ['a', 'b'], height: 500, backend: null, code: 'show', forces: {}, display: {}, pin: ['self'], controls: 'show', ontology: 'off' });
     expect(b.query).toBe('MATCH (a)-->(b)\nRETURN a, b');
     expect(b.queryLine).toBe(4);
     expect(b.errors).toEqual([]);
@@ -43,9 +43,19 @@ describe('graph-query block', () => {
   // @tg: verifies:: [[openspec:graph-query-block#Block structure#No header]]
   it('uses defaults when there is no header', () => {
     const b = parseBlock('MATCH (n:Person) RETURN n');
-    expect(b.options).toEqual({ view: 'auto', columns: null, height: 360, backend: null, code: 'show', forces: {}, display: {}, pin: ['self'], controls: 'show' });
+    expect(b.options).toEqual({ view: 'auto', columns: null, height: 360, backend: null, code: 'show', forces: {}, display: {}, pin: ['self'], controls: 'show', ontology: 'off' });
     expect(b.query).toBe('MATCH (n:Person) RETURN n');
     expect(b.queryLine).toBe(0);
+  });
+
+  // @tg: verifies:: [[tests/graph-query-block#Ontology option]] {level: unit}
+  // @lat: [[tests/graph-query-block#Ontology option]]
+  // @tg: verifies:: [[openspec:schema-graph#Ontology graph in Obsidian#Block option]]
+  it('reads the ontology option and refuses it on the Ladybug backend', () => {
+    expect(parseBlock('ontology: join\nMATCH (n) RETURN n').options.ontology).toBe('join');
+    expect(parseBlock('ontology: Only\nMATCH (n) RETURN n').options.ontology).toBe('only');
+    expect(parseBlock('ontology: maybe\nMATCH (n) RETURN n').errors[0]!.message).toMatch(/Invalid ontology 'maybe' \(expected off, join or only\)/);
+    expect(parseBlock('backend: ladybug\nontology: only\nMATCH (n) RETURN n').errors[0]!.message).toMatch(/needs the builtin backend/);
   });
 
   // @tg: verifies:: [[tests/graph-query-block#Header errors reported]] {since: "2026-10-03", level: unit}

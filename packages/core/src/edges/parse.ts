@@ -19,6 +19,8 @@ export interface ParsedEdge {
   heading: string | null;
   /** True for an edge read from a `<!-- tg:evidence` block. */
   evidence?: true;
+  /** True for an edge read from a Markdown comment that opens with `@tg:`, which rendered Markdown does not show. */
+  hidden?: true;
 }
 
 export interface Diagnostic {
@@ -111,11 +113,14 @@ const MD_LINK = /\[((?:[^[\]]|\[[^\]]*\])*)\]\(\s*(<[^>\n]*>|[^)\s]*)(?:\s+(?:"[
 const PROSE_LINK = /(!?)(?:\[\[([^\]|#\r\n]*)(?:#([^\]|\r\n]*))?(?:\|([^\]\r\n]*))?\]\]|\[((?:[^[\]\r\n]|\[[^\]\r\n]*\])*)\]\(\s*(<[^>\n]*>|[^)\s]*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\))/g;
 const INLINE_CODE = /(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g;
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
-const FENCE = /^\s*(```|~~~)/;
+// A fence opens with three or more backticks or tildes, a backtick one with no backtick after them.
+const FENCE = /^\s*(`{3,}(?=[^`]*$)|~{3,})(.*)$/;
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const COMMENT_OPEN = /^\s*<!--/;
 /** The HTML comment whose edge lines tg reads: `<!-- tg:evidence`, which `lat check` and Markdown renderers ignore. */
 export const EVIDENCE_OPEN = /^\s*<!--\s*tg:evidence\b/;
+/** A comment tg reads as if its edge lines stood in the text. */
+const HIDDEN_OPEN = /^ {0,3}<!--\s*@tg:/;
 
 /**
  * Extract typed, signed edges from a note body.
@@ -125,6 +130,7 @@ export const EVIDENCE_OPEN = /^\s*<!--\s*tg:evidence\b/;
  */
 // @lat: [[edge-syntax#Inline edge form]]
 // @tg: implements:: [[openspec:edge-parsing#Inline edge form]] {reviewed: "fp:15c924b04082"}
+// @tg: implements:: [[openspec:edge-parsing#Edges in tg comments]]
 // @tg: implements:: [[openspec:edge-parsing#Links in property values]] {reviewed: "fp:15c924b04082"}
 // @tg: implements:: [[openspec:edge-parsing#Malformed property blocks]] {reviewed: "fp:15c924b04082"}
 // @tg: implements:: [[openspec:edge-parsing#Markdown link targets]] {reviewed: "fp:15c924b04082"}
@@ -140,8 +146,9 @@ export function parseEdges(text: string, path: string | null = null, options: Pa
   let fence: string | null = null;
   let heading: string | null = null;
   let start = 0;
-  // Inside an HTML comment: 'evidence' for a `<!-- tg:evidence` block, whose edge lines are read; 'other' otherwise.
-  let comment: 'evidence' | 'other' | null = null;
+  // Inside an HTML comment: 'evidence' for a `<!-- tg:evidence` block and 'hidden' for a `<!-- @tg:` comment, whose
+  // edge lines are read; 'other' otherwise.
+  let comment: 'evidence' | 'hidden' | 'other' | null = null;
 
   // A drawing's text is drawn, not stated: nothing in it is an edge.
   if (isDrawingText(text)) return { edges, diagnostics: [] };
@@ -155,17 +162,19 @@ export function parseEdges(text: string, path: string | null = null, options: Pa
 
     const f = FENCE.exec(line);
     if (f) {
+      // Only a run of the same character, at least as long and with nothing after it, closes: a longer fence can show a shorter one.
       if (fence === null) fence = f[1]!;
-      else if (f[1] === fence) fence = null;
+      else if (f[1]![0] === fence[0] && f[1]!.length >= fence.length && !f[2]!.trim()) fence = null;
       continue;
     }
     if (fence !== null) continue;
 
-    // Links in HTML comments are ignored, as lat.md ignores them, except the edge lines of an evidence block.
+    // Links in HTML comments are ignored, as lat.md ignores them, except the edge lines of an evidence block or an `@tg:` comment.
     let body = line;
     if (comment === null && COMMENT_OPEN.test(line)) {
-      comment = EVIDENCE_OPEN.test(line) ? 'evidence' : 'other';
-      body = line.replace(comment === 'evidence' ? EVIDENCE_OPEN : COMMENT_OPEN, '');
+      const open = EVIDENCE_OPEN.test(line) ? EVIDENCE_OPEN : HIDDEN_OPEN.test(line) ? HIDDEN_OPEN : COMMENT_OPEN;
+      comment = open === EVIDENCE_OPEN ? 'evidence' : open === HIDDEN_OPEN ? 'hidden' : 'other';
+      body = line.replace(open, '');
     }
     if (comment !== null) {
       const close = body.indexOf('-->');
@@ -187,7 +196,7 @@ export function parseEdges(text: string, path: string | null = null, options: Pa
           diagnostics.push({ path, line: n, column: line.indexOf(rest) + err.offset, message: `Malformed edge property block: ${err.message}`, code: 'edge-syntax' });
         }
       }
-      for (const link of links.links) edges.push({ type: m.type, sign: m.sign === '-' ? -1 : 1, ...link, props: { ...props }, line: n, heading, evidence: true });
+      for (const link of links.links) edges.push({ type: m.type, sign: m.sign === '-' ? -1 : 1, ...link, props: { ...props }, line: n, heading, ...(kind === 'evidence' ? { evidence: true as const } : { hidden: true as const }) });
       continue;
     }
 

@@ -162,7 +162,7 @@ export function harvest(project: Project, o: HarvestOptions = {}): Harvest {
     const r = resolveAnchor(o.session.startsWith('session:') ? o.session : `session:${o.session}`, sessions);
     if (r.kind !== 'ok') throw new HarvestInputError(r.message);
     selected = [r.session];
-    if (r.from !== 1 || r.to !== r.session.turns) turnRange = { from: r.from, to: r.to };
+    if (o.session.includes('#')) turnRange = { from: r.from, to: r.to };
   }
 
   // Docs: section titles, edges, and the evidence that already records a turn.

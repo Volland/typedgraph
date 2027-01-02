@@ -73,7 +73,7 @@ With color on, a clean project's success line is green.
 
 ## Parity with lat.md
 
-Differential tests against the real `lat check`, skipped when `lat` is not installed and run in CI where it is.
+Differential tests against the real `lat check`, in the version `package.json` pins, whichever `lat` is on the PATH.
 
 ### This repository
 

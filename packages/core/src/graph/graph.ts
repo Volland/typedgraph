@@ -26,6 +26,11 @@ export interface GraphEdge {
   /** Path of the edge note that declares this edge; absent when `source` wrote it. */
   file?: string;
   /**
+   * Read exactly as written: the ontology's inverse and symmetric names do not apply. Set on the edges of the
+   * ontology's own graph, whose names are fixed by the schema ontology and may repeat a name the ontology declares.
+   */
+  literal?: boolean;
+  /**
    * Set only on edges of a canonical view (see `canonicalView`) whose type or direction differs from
    * what was written: the written type, and whether source and target were swapped.
    */

@@ -461,7 +461,7 @@ export function planLink(project: Project, o: LinkOptions): Plan {
 }
 
 /** Remove one typed edge, or with `all` every matching one, from a section or a code comment: the mirror of {@link planLink}. */
-// @tg: implements:: [[openspec:tg-write#Unlink command]]
+// @tg: implements:: [[openspec:tg-write#Unlink command]], implements:: [[openspec:tg-write#Unlink in a comment]]
 export function planUnlink(project: Project, o: UnlinkOptions): Plan {
   const { line, wanted, section, code } = linkInput(project, o);
   if (code) return planCodeUnlink(project, code, wanted, line.slice(2), o);
@@ -480,7 +480,9 @@ export function planUnlink(project: Project, o: UnlinkOptions): Plan {
   if (!hits.length) return { command: 'unlink', files: [], findings: [], noop: `${found.id} has no ${line.slice(2)}`, title: null, section: found.id };
   let after = before;
   for (const n of [...new Set(hits.map((e) => e.line))].sort((a, b) => b - a)) {
-    if (parseEdges(`${before.split('\n')[n - 1]}\n`).edges.length !== 1) throw new WriteInputError(`line ${n} of ${found.filePath} holds other edges too; edit it by hand`);
+    const text = before.split('\n')[n - 1]!;
+    if (text.includes('<!--') !== text.includes('-->')) throw new WriteInputError(`line ${n} of ${found.filePath} opens or closes a comment; edit it by hand`);
+    if (parseEdges(`${text}\n`).edges.length !== 1) throw new WriteInputError(`line ${n} of ${found.filePath} holds other edges too; edit it by hand`);
     after = removeLine(after, n);
   }
   return { command: 'unlink', files: [{ path: found.filePath, before, after }], findings: [], noop: null, title: null, section: found.id };

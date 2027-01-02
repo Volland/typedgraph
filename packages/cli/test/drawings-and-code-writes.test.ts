@@ -199,6 +199,24 @@ describe('unlink', () => {
     expect(r.code).toBe(0);
     expect(r.out).toContain('has no');
   });
+
+  // @lat: [[tg-write#Drawings and code sources#Unlink in a comment]]
+  // @tg: verifies:: [[openspec:tg-write#Unlink in a comment#Comment of one line]] {level: integration}
+  // @tg: verifies:: [[openspec:tg-write#Unlink in a comment#Line that opens the comment]] {level: integration}
+  it('removes a hidden edge with its comment, and refuses to break a comment open', async () => {
+    const args = ['unlink', 'decisions#Other', 'cites', 'reqs#Refresh', '--write'];
+    const one = project({ 'lat.md/decisions.md': `${DEC}\n<!-- ${TG} cites:: [[reqs#Refresh]] {since: "1"} -->\nAfter.\n` });
+    expect((await tg(one, ...args)).code).toBe(0);
+    expect(read(one, 'lat.md/decisions.md')).toBe(`${DEC}\nAfter.\n`);
+    for (const comment of [`<!-- ${TG} cites:: [[reqs#Refresh]]\ncites:: [[reqs#Token expiry]] -->`, `<!-- ${TG} cites:: [[reqs#Token expiry]]\ncites:: [[reqs#Refresh]] -->`]) {
+      const text = `${DEC}\n${comment}\n`;
+      const several = project({ 'lat.md/decisions.md': text });
+      const r = await tg(several, ...args);
+      expect(r.code).toBe(2);
+      expect(r.err).toContain('opens or closes a comment');
+      expect(read(several, 'lat.md/decisions.md')).toBe(text);
+    }
+  });
 });
 
 describe('unlink among similar edges', () => {

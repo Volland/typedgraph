@@ -15,8 +15,8 @@ const day = (iso: string) => (iso ? iso.slice(0, 10) : '?');
 
 /** The label of a turn: who and what. */
 function turnLabel(t: Turn): string {
-  const what = t.kind === 'tool_call' ? `tool call ${t.tool ?? ''}`.trim() : t.kind === 'tool_result' ? `tool output${t.tool ? ` of ${t.tool}` : ''}` : t.kind;
-  const flags = [t.error ? 'failed' : '', t.exit !== undefined ? `exit ${t.exit}` : '', t.rejected ? 'refused by the person' : '', t.sidechain ? 'subagent' : '', t.files?.length ? `files ${t.files.join(', ')}` : ''].filter(Boolean);
+  const what = t.kind === 'tool_call' ? `tool call ${t.tool ?? ''}`.trim() : t.kind === 'tool_result' ? `tool output${t.tool ? ` of ${t.tool}` : ''}` : t.kind === 'answer' ? `answer to ${t.tool}` : t.kind;
+  const flags = [t.error ? 'failed' : '', t.exit !== undefined ? `exit ${t.exit}` : '', t.rejected ? 'refused by the person' : '', t.sidechain ? 'subagent' : '', t.queued ? 'sent while the agent was working' : '', t.files?.length ? `files ${t.files.join(', ')}` : ''].filter(Boolean);
   return `${t.role} ${what}${flags.length ? ` (${flags.join('; ')})` : ''}`;
 }
 
@@ -40,6 +40,7 @@ const turnShape = z.object({
   files: z.array(z.string()),
   error: z.boolean(),
   rejected: z.boolean(),
+  queued: z.boolean(),
   at: z.string(),
   text: z.string(),
 });
@@ -54,6 +55,7 @@ const turnOut = (agent: AgentId, id: string, t: Turn): TurnOut => ({
   files: t.files ?? [],
   error: t.error === true,
   rejected: t.rejected === true,
+  queued: t.queued === true,
   at: t.at,
   text: clean(t.text),
 });
@@ -85,9 +87,9 @@ export function showAnchor(root: string, anchor: string, context = 2): ShowResul
   if (res.kind !== 'ok') throw new SessionInputError(res.message);
   const s = res.session;
   const single = res.from === res.to;
-  const from = single ? Math.max(1, res.from - context) : res.from;
-  const to = single ? Math.min(s.turns, res.to + context) : res.to;
-  const turns = readTurns(root, s.agent, s.id).filter((t) => t.n >= from && t.n <= to);
+  const all = readTurns(root, s.agent, s.id);
+  const at = all.findIndex((t) => t.n === res.from);
+  const turns = single && at >= 0 ? all.slice(Math.max(0, at - context), at + context + 1) : all.filter((t) => t.n >= res.from && t.n <= res.to);
   return { anchor, session: { agent: s.agent, id: s.id, title: s.title ?? null, started: s.started, branch: s.branch ?? null }, episode: res.episode, turns: turns.map((t) => turnOut(s.agent, s.id, t)) };
 }
 

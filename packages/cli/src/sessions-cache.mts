@@ -33,7 +33,7 @@ export const SESSIONS_DIR = '.tg/sessions';
 export const MANIFEST = `${SESSIONS_DIR}/index.json`;
 const LOCK = `${SESSIONS_DIR}/.lock`;
 /** Bumped when the readers change what they produce; a cache written by another version is rebuilt from its source. */
-export const READER_VERSION = 1;
+export const READER_VERSION = 2;
 /** A lock older than this is from a run that died; it is taken over. */
 const STALE_LOCK_MS = 120_000;
 const DAY_MS = 86_400_000;
@@ -198,6 +198,8 @@ export interface ManifestEntry extends SessionMeta {
   size: number;
   mtimeMs: number;
   turns: number;
+  /** The numbers of the turns between two whole ones, when there are any. */
+  between?: number[];
   episodes: Episode[];
   skipped: Record<string, number>;
   redacted: Record<string, number>;
@@ -445,6 +447,7 @@ export function indexSessions(s: SessionsSettings, options: IndexOptions = {}): 
         const { turns, counts } = redactTurns(read.turns, { patterns: s.redact, dropFiles: s.dropFiles, tick });
         const body = turns.map((t) => JSON.stringify(t)).join('\n') + (turns.length ? '\n' : '');
         const hash = sha256Hex(body);
+        const between = turns.map((t) => t.n).filter((n) => !Number.isInteger(n));
         const old = manifest.sessions[key];
         const entry: ManifestEntry = {
           ...read.meta,
@@ -452,6 +455,7 @@ export function indexSessions(s: SessionsSettings, options: IndexOptions = {}): 
           size: src.size,
           mtimeMs: src.mtimeMs,
           turns: turns.length,
+          ...(between.length ? { between } : {}),
           episodes: toEpisodes(turns, read.meta),
           skipped: read.skipped,
           redacted: counts,
@@ -495,7 +499,7 @@ export interface Unindexed extends Source {
   daysLeft: number | null;
 }
 
-/** Project transcripts that are new or changed since the manifest, without those of pruned sessions. */
+/** Project transcripts that are new, changed since the manifest or cached by another reader version, without those of pruned sessions. */
 export function unindexed(s: SessionsSettings, env: Record<string, string | undefined>, now = Date.now()): Unindexed[] {
   const m = readManifest(s.root);
   const known = new Map(Object.values(m.sessions).map((e) => [e.source, e]));
@@ -505,7 +509,7 @@ export function unindexed(s: SessionsSettings, env: Record<string, string | unde
       const e = known.get(src.path);
       const ex = m.excluded[src.path];
       if (ex && ex.size === src.size && ex.mtimeMs === src.mtimeMs) return false;
-      return e ? e.size !== src.size || e.mtimeMs !== src.mtimeMs : !isPruned(s, src, m);
+      return e ? e.size !== src.size || e.mtimeMs !== src.mtimeMs || e.reader !== READER_VERSION : !isPruned(s, src, m);
     })
     .map((src) => ({ ...src, daysLeft: src.agent === 'claude' ? Math.round(keep - (now - src.mtimeMs) / DAY_MS) : null }));
 }

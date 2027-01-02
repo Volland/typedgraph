@@ -83,3 +83,7 @@ Some of its properties name an edge, an exact match wins and `{}` is the plain e
 ### Unlink lists similar edges
 
 When only an edge with other properties or the other sign exists, `tg unlink` lists it and exits 2 instead of saying there is nothing to do.
+
+### Unlink in a comment
+
+`tg unlink` removes a hidden edge with its comment, and refuses a line that opens or closes a comment of several lines.

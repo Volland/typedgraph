@@ -1,13 +1,14 @@
 import { sha256Hex } from '../code/fingerprint.js';
-import { tally, type ReadResult, type SessionMeta, type Turn, type TurnEdit, type TurnKind } from './model.js';
+import { numberBetween, tally, type ReadResult, type SessionMeta, type Turn, type TurnEdit, type TurnKind } from './model.js';
 import { bareTool, localize, projectPath, recordCall, type ReadContext } from './paths.js';
 
 /**
  * Record types Claude Code writes that carry no conversation, or carry account and credential data. They are
- * ignored, not counted as skipped, so the skipped count shows format drift and not noise.
+ * ignored, not counted as skipped, so the skipped count shows format drift and not noise. `queue-operation` repeats the
+ * text of messages that an `attachment` record or a `user` record also holds.
  */
 const IGNORED_TYPES = new Set([
-  'attachment', 'data-flow-records', 'last-prompt', 'mode', 'permission-mode', 'session-owner', 'atis-latch', 'tools-used',
+  'data-flow-records', 'last-prompt', 'mode', 'permission-mode', 'session-owner', 'atis-latch', 'tools-used',
   'queue-operation', 'summary', 'custom-title', 'tag', 'agent-name', 'agent-setting', 'pr-link', 'progress', 'worktree-state',
 ]);
 const IGNORED_PREFIXES = ['api-request', 'file-history'];
@@ -28,6 +29,53 @@ const HARNESS_TEXT = /^\s*<(local-command-stdout|local-command-stderr|local-comm
 const COMMAND_TEXT = /<command-name>\s*([^<]*)<\/command-name>/;
 const INTERRUPT_TEXT = /^\s*\[Request interrupted by user/;
 const REJECTED_TEXT = /(The user doesn't want to proceed with this tool use|tool use was rejected)/i;
+
+/** The tool an agent asks the person with; its result holds their answers. */
+const QUESTION_TOOL = 'AskUserQuestion';
+
+/** The start of queued text that the harness wrote, when its record names no origin. */
+const QUEUED_HARNESS_TEXT = /^\s*<(artifact-view-context|agent-message)\b/;
+/** Origins of a queued message that are known not to be the person. */
+const OTHER_ORIGINS = new Set(['task-notification', 'peer']);
+
+/**
+ * What an `attachment` record is to the reader: a message the person sent while the agent was working, nothing of
+ * interest, or a shape to count as skipped because it may hold the person's words. Of any attachment but a queued
+ * message only the type and the two fields that mark a person's message are looked at, never its content.
+ */
+// @tg: implements:: [[openspec:tg-sessions#Queued messages]]
+// @tg: implements:: [[openspec:tg-sessions#Tolerant readers]] {confidence: partial}
+function readAttachment(attachment: unknown): { said: string } | { skipped: string } | null {
+  if (!attachment || typeof attachment !== 'object') return { skipped: 'attachment-missing-field' };
+  const a = attachment as Record<string, unknown>;
+  const origin = a.origin && typeof a.origin === 'object' ? (a.origin as { kind?: unknown }).kind : undefined;
+  const person = origin === 'human' || a.humanTurn === true;
+  if (a.type !== 'queued_command') return person ? { skipped: 'attachment-from-person' } : null;
+  if (OTHER_ORIGINS.has(origin as string)) return null;
+  const prompt = typeof a.prompt === 'string' || Array.isArray(a.prompt) ? resultText(a.prompt) : null;
+  if (!person) {
+    if (origin === undefined && (a.commandMode === 'task-notification' || (prompt !== null && (QUEUED_HARNESS_TEXT.test(prompt) || HARNESS_TEXT.test(prompt))))) return null;
+    return { skipped: 'queued_command-unknown-origin' };
+  }
+  return prompt === null ? { skipped: 'queued_command-missing-field' } : { said: prompt };
+}
+
+/**
+ * True when a question's result holds something the person said: at least one answer, or a refusal with words of their
+ * own. A bare refusal, a wish to talk first with no question answered, a failure or a timeout is not an answer.
+ */
+// @tg: implements:: [[openspec:tg-sessions#Answers to questions]]
+function isAnswer(body: string, result: Record<string, unknown> | null, failed: boolean): boolean {
+  if (REJECTED_TEXT.test(body)) {
+    const said = /\bthe user said:\s*(\S[\s\S]*)/i.exec(body)?.[1];
+    if (!said) return false;
+    return /^The user (?:wants to clarify these questions|has indicated)/.test(said) ? /^\s*Answer: \S/m.test(said) : true;
+  }
+  if (failed) return false;
+  const answers = result?.answers && typeof result.answers === 'object' ? Object.values(result.answers) : [];
+  // In the text, each answer is `"<question>"="<answer>"`, where an answer may itself start with a quote.
+  return answers.some((v) => String(v ?? '').trim()) || /"="(?!"(?:[.,\s]|$))/.test(body);
+}
 
 /** The kind of a user record's typed text, or null when it is not a turn. */
 function userTextKind(text: string, compactSummary: boolean): { kind: TurnKind; text: string } | null {
@@ -86,8 +134,8 @@ function editHashes(tool: string, input: Record<string, unknown>, result: Record
 
 /**
  * Read a Claude Code transcript (`~/.claude/projects/<slug>/<session>.jsonl`) into normalized turns. Only `user` and
- * `assistant` records and `compact_boundary` system records become turns; known records outside that allowlist are
- * ignored, and unknown types, broken lines and records missing a field are counted as skipped.
+ * `assistant` records, `compact_boundary` system records and the messages a person queued become turns; known records
+ * outside that allowlist are ignored, and unknown types, broken lines and records missing a field are counted as skipped.
  */
 // @tg: implements:: [[openspec:tg-sessions#Normalized turns]]
 // @tg: implements:: [[openspec:tg-sessions#Tolerant readers]] {confidence: partial}
@@ -97,8 +145,15 @@ export function readClaudeTranscript(text: string, ctx: ReadContext): ReadResult
   let recognized = 0;
   let meta: SessionMeta | null = null;
   const calls = new Map<string, { tool: string; input: Record<string, unknown>; files: string[]; turn: Turn }>();
+  let whole = 0;
+  let between = 0;
   const push = (t: Omit<Turn, 'n' | 'text'> & { text: string }): Turn => {
-    const turn: Turn = { n: turns.length + 1, ...t, text: localize(t.text, ctx) };
+    if (t.queued) between++;
+    else {
+      whole++;
+      between = 0;
+    }
+    const turn: Turn = { n: t.queued ? numberBetween(whole, between) : whole, ...t, text: localize(t.text, ctx) };
     if (turn.command !== undefined) turn.command = localize(turn.command, ctx);
     turns.push(turn);
     return turn;
@@ -125,7 +180,13 @@ export function readClaudeTranscript(text: string, ctx: ReadContext): ReadResult
       continue;
     }
     if (IGNORED_TYPES.has(type) || IGNORED_PREFIXES.some((p) => type.startsWith(p)) || type === 'ai-title') continue;
-    if (type === 'system') {
+    let queued: string | null = null;
+    if (type === 'attachment') {
+      const a = readAttachment(r.attachment);
+      if (a && 'skipped' in a) tally(skipped, a.skipped);
+      if (!a || !('said' in a)) continue;
+      queued = a.said;
+    } else if (type === 'system') {
       if (r.subtype !== 'compact_boundary') continue;
     } else if (type !== 'user' && type !== 'assistant') {
       tally(skipped, type || 'untyped');
@@ -134,12 +195,13 @@ export function readClaudeTranscript(text: string, ctx: ReadContext): ReadResult
     const at = typeof r.timestamp === 'string' ? r.timestamp : '';
     const id = typeof r.sessionId === 'string' ? r.sessionId : '';
     if (!at || !id) {
-      tally(skipped, `${type}-missing-field`);
+      tally(skipped, `${queued === null ? type : 'queued_command'}-missing-field`);
       continue;
     }
     recognized++;
     if (!meta) meta = { agent: 'claude', id, cwd: typeof r.cwd === 'string' ? r.cwd : null, started: at, ended: at };
-    meta.ended = at;
+    // A queued message carries the time it was sent, which can be before the turns already read.
+    if (at > meta.ended) meta.ended = at;
     if (!meta.cwd && typeof r.cwd === 'string') meta.cwd = r.cwd;
     if (typeof r.gitBranch === 'string' && r.gitBranch) meta.branch = r.gitBranch;
     if (typeof r.version === 'string') meta.version = r.version;
@@ -148,6 +210,11 @@ export function readClaudeTranscript(text: string, ctx: ReadContext): ReadResult
     const sidechain = r.isSidechain === true ? { sidechain: true } : {};
     if (type === 'system') {
       push({ role: 'assistant', kind: 'summary', text: 'conversation compacted', at, ...(uuid ? { uuid } : {}) });
+      continue;
+    }
+    if (queued !== null) {
+      const k = userTextKind(queued, false);
+      if (k) push({ role: 'user', kind: k.kind, text: k.text, at, ...(uuid ? { uuid } : {}), queued: true, ...sidechain });
       continue;
     }
     const message = (r.message && typeof r.message === 'object' ? r.message : null) as { content?: unknown; model?: unknown } | null;
@@ -173,7 +240,8 @@ export function readClaudeTranscript(text: string, ctx: ReadContext): ReadResult
         const call = callId ? calls.get(callId) : undefined;
         const body = resultText(b.content);
         const result = r.toolUseResult && typeof r.toolUseResult === 'object' && !Array.isArray(r.toolUseResult) ? (r.toolUseResult as Record<string, unknown>) : null;
-        const turn = push({ role: 'tool', kind: 'tool_result', text: body, at, ...(uuid ? { uuid } : {}), ...sidechain, ...(callId ? { callId } : {}) });
+        const answer = call?.tool === QUESTION_TOOL && isAnswer(body, result, b.is_error === true);
+        const turn = push({ role: answer ? 'user' : 'tool', kind: answer ? 'answer' : 'tool_result', text: body, at, ...(uuid ? { uuid } : {}), ...sidechain, ...(callId ? { callId } : {}) });
         if (call) {
           turn.tool = call.tool;
           if (call.files.length) turn.files = call.files;

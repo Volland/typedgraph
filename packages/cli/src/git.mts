@@ -151,6 +151,18 @@ export function changedLineCounts(root: string): { path: string; lines: number }
   });
 }
 
+/** What changed since a ref: the merge base it is compared with, and the changed files. */
+export interface Diff {
+  base: string;
+  changes: FileChange[];
+}
+
+/** The changes from the merge base of a ref and HEAD to the working tree. */
+export function diffSince(root: string, ref: string): Diff {
+  const base = mergeBase(root, ref);
+  return { base, changes: diffChanges(root, { base }) };
+}
+
 // ---- history for tg drift -------------------------------------------------------------------------------------------
 
 /** Commits a shallow clone cut its history at; empty for a full clone. */

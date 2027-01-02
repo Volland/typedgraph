@@ -472,6 +472,10 @@ The terminal checklist and single choice draw their title, hint line and markers
 
 `run` hands the pickers of `tg init` the same color setting as the command: off under `--no-color`, on without it.
 
+### Picker frame in the color preview
+
+`scripts/color-preview/picker.mjs` draws the checklist into a fake terminal and prints one colored frame with the cursor on the second agent, so the color preview page can be built.
+
 ### No-color flag
 
 `--no-color` turns color off, whatever the environment holds.

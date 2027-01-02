@@ -32,9 +32,37 @@ Indexing reads the project's Claude Code and Codex transcripts and skips other p
 
 An unknown record type is skipped and counted, never an error.
 
+## Queued messages
+
+A message sent while the agent was working is a prompt of the person, in the episode under way.
+
+## Other senders
+
+Queued task notifications, messages from other agents and viewer state are no turns and are not counted.
+
+## Other attachments stay out
+
+Attachments of any other type reach neither a turn nor the skipped counts.
+
+## Lost messages are counted
+
+A queued message of unknown origin, or another attachment marked as a person's, is counted without its text.
+
+## Answers to questions
+
+The answers to `AskUserQuestion` are the person's words, and a refusal without words stays a tool result.
+
+## Queued messages in the cache
+
+The cache holds queued messages and answers redacted, and no text of other attachments or senders.
+
+## Older caches are read again
+
+A session an older reader cached is reported as not indexed and read again, or kept when its transcript is gone.
+
 ## Episodes
 
-An episode starts at each user prompt and runs to the turn before the next one.
+An episode starts at each prompt sent while the agent was idle and runs to the turn before the next one.
 
 ## Long sessions
 
@@ -44,6 +72,10 @@ Cutting episodes reads each turn a fixed number of times, so the time to index a
 
 A GitHub token in a prompt is replaced by a typed marker before anything is cached.
 
+## Redaction of new turns
+
+A token in a queued message or an answer is replaced as well.
+
 ## Private episodes
 
 Every turn of a `tg:private` episode is reduced to `[private]`, keeping only tool names and files.
@@ -51,6 +83,10 @@ Every turn of a `tg:private` episode is reduced to `[private]`, keeping only too
 ## Anchors
 
 `tg sessions show` resolves a short anchor and reports a turn past the end of the session.
+
+## Anchors survive new turns
+
+Queued messages are numbered between whole turns, so the anchors of the turns and episodes around them do not move.
 
 ## Search
 

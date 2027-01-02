@@ -96,6 +96,10 @@ Types, edge types and properties named with spaces, dots, hyphens or backticks a
 
 A type name that is empty or padded with whitespace is reported as `invalid-name` because no note can have it, one that is not a plain name with its backtick form; both are still read.
 
+## Reserved names
+
+A type, edge type or inverse name of `tgs:` and a plain name raises nothing, while `schema:Thing`, `tgs:a-b` and `tg:x` are reported as `invalid-name`.
+
 ## Template note used
 
 A `template` link in a wikilink, markdown link or path form picks the template body ahead of the schema note's body.

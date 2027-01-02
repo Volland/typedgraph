@@ -12,6 +12,14 @@ An edge is a single line `type:: [[Target]] {props}` where the property block is
 
 Implemented by [[packages/core/src/edges/parse.ts#parseEdges]], with property blocks parsed by [[packages/core/src/edges/props.ts#parseProps]]. Example: `knows:: [[Bob]] {since: 2020, label: "met at conf"}`. List items, blockquotes and comma-separated links are accepted, and the type may be any Dataview inline field key ([[edge-syntax#Edge type names]]); YAML frontmatter and fenced code are skipped. Source heading is recorded as edge metadata so sub-note nodes can be added later without breaking edges.
 
+## Edges in comments
+
+An edge line in an HTML comment that opens with `@tg:` is an edge that rendered Markdown does not show: `<!-- @tg: knows:: [[Bob]] {since: 2020} -->`.
+
+The comment starts a line and holds one edge, or one per line. It starts at the same node as a visible edge line in its place: the element node around it, else the section, else the note. In a spec file, as for visible lines, only comments inside element nodes make edges.
+
+[[packages/core/src/edges/parse.ts#parseEdges]] marks such an edge `hidden`. `tg check` follows its link, because nobody would notice a broken one in the page. Other comments hold no edges, so a commented-out edge line stays out of the graph, and [[packages/core/src/latmd/comments.ts#withoutTgComments]] keeps the comment out of requirement and element text.
+
 ## Edge type names
 
 An edge line's type is any key Dataview accepts for a full-line inline field, so `Works for:: [[Acme]]`, `**knows**:: [[Bob]]` and `due 📅:: [[Day]]` are edges.

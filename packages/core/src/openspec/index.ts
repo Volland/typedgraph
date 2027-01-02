@@ -1,4 +1,5 @@
 import { levenshtein } from '../latmd/index.js';
+import { withoutTgComments } from '../latmd/comments.js';
 import { scanElements, type ElementOccurrence } from '../elements/scan.js';
 import { frameworkOfTarget, locateSpecFile, parseSpecFile, SPEC_FRAMEWORKS, specFramework, type SpecFrameworkId, type SpecFrameworkInfo, type SpecLocation } from './frameworks.js';
 
@@ -202,7 +203,7 @@ export class SpecIndex {
     for (const f of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
       const at = f.at ?? locateSpecFile(f.path);
       if (!at) continue;
-      const p = parseSpecFile(f.path, f.text, at);
+      const p = parseSpecFile(f.path, withoutTgComments(f.text), at);
       (at.change ? pending : main).push(...p.requirements);
       for (const name of p.removed) removed.push({ capability: at.group, name, change: at.change! });
       parsedFiles.push({ path: f.path, text: f.text, at, requirements: p.requirements });
@@ -253,7 +254,7 @@ export class SpecIndex {
         walk(element.children, e);
       }
     };
-    walk(scanElements(text), null);
+    walk(scanElements(withoutTgComments(text)), null);
   }
 
   /** Text of a spec file, for reading the elements, headings and typed edge lines inside it. */
@@ -365,8 +366,8 @@ export class SpecIndex {
     const fw = frameworkOfTarget(target) ?? specFramework('openspec')!;
     const body = frameworkOfTarget(target) ? target.slice(fw.scheme.length) : target;
     const parts = body.split('#');
-    const fwReqs = this.all.filter((r) => fwOf(r) === fw);
-    if (!fwReqs.length) return { kind: 'missing', message: `no ${fw.name} ${fw.flat ? 'records' : 'specs'} in this project`, suggestion: null };
+    const fwReqs = () => this.all.filter((r) => fwOf(r) === fw);
+    if (!this.all.some((r) => fwOf(r) === fw)) return { kind: 'missing', message: `no ${fw.name} ${fw.flat ? 'records' : 'specs'} in this project`, suggestion: null };
     let r: SpecRequirement | undefined;
     let rest: string[];
     if (fw.flat) {
@@ -374,7 +375,7 @@ export class SpecIndex {
       r = this.byKey.get(this.key(fw, '', req));
       rest = more;
       if (!r) {
-        const near = closest(req, fwReqs.flatMap((x) => [x.name, ...(x.aliases ?? [])]));
+        const near = closest(req, fwReqs().flatMap((x) => [x.name, ...(x.aliases ?? [])]));
         return { kind: 'missing', message: `no ${fw.name.toLowerCase()} "${req}"`, suggestion: near ? `${fw.scheme}${near}` : null };
       }
     } else {
@@ -382,7 +383,7 @@ export class SpecIndex {
       const g = this.caps.get(`${fw.scheme}${norm(cap)}`);
       const label = fw.id === 'openspec' ? 'OpenSpec capability' : `${fw.name} group`;
       if (!g) {
-        const near = closest(cap, [...new Set(fwReqs.map((x) => x.capability))]);
+        const near = closest(cap, [...new Set(fwReqs().map((x) => x.capability))]);
         return { kind: 'missing', message: `no ${label} "${cap}"`, suggestion: near ? `${fw.scheme}${near}` : null };
       }
       if (!req) return { kind: 'missing', message: `"${target}" names a ${fw.id === 'openspec' ? 'capability' : 'group'}; add #<requirement>`, suggestion: null };

@@ -232,7 +232,7 @@ describe('completion scripts in their shells', () => {
   }
 
   // `schema` is an alias of `ontology`, so both complete the same sub-commands and their aliases.
-  const ONTOLOGY_SUBS = ['check', 'files', 'types', 'edgeTypes', 'edgetypes', 'export', 'import'];
+  const ONTOLOGY_SUBS = ['check', 'files', 'types', 'edgeTypes', 'edgetypes', 'export', 'import', 'cypher'];
 
   // @lat: [[tests/cli-core#Shell completion#Bash script]]
   // @tg: verifies:: [[openspec:tg-cli#Shell completion#Commands and sub-commands]] {level: integration}

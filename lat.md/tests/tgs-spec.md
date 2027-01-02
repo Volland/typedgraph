@@ -21,7 +21,7 @@ Malformed declarations such as `edges: 5`, an unknown kind or an unknown key fai
 
 ## Namespace terms documented
 
-Every `tgs:` term the SHACL export or import uses is listed in `namespace.json`, and no listed term is unused.
+Every `tgs:` term the SHACL export or import uses, or the schema ontology has as a `uri`, is listed in `namespace.json`, and no listed term is unused.
 
 ## AsciiDoc example reads as documented
 
@@ -49,7 +49,7 @@ Archived 0.7 `SPEC.md` has section 4.10 Inheritance. Its JSON Schema `$id` is th
 
 ## Version 0.8 adds names
 
-`SPEC.md` is the 0.8 draft with section 2.2, which defines plain, edge line and quoted names, and lists `invalid-name` for type names; the archived 0.7 has neither.
+`SPEC.md` is the 0.8 draft with section 2.2, which defines plain, edge line, quoted and reserved names, and lists `invalid-name` for type names; the archived 0.7 has neither.
 
 ## Version 0.8 adds the OWL mapping
 

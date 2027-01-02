@@ -1,10 +1,10 @@
-import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { run } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
+import { latCheck } from './support/lat.js';
 
 function vault(): string {
   const dir = mkdtempSync(join(tmpdir(), 'tg-vault-'));
@@ -28,7 +28,6 @@ async function tg(cwd: string, ...args: string[]) {
 }
 
 const read = (...p: string[]) => readFileSync(join(...p), 'utf8');
-const hasLat = spawnSync('lat', ['--version'], { encoding: 'utf8' }).status === 0;
 
 // @tg: verifies:: [[tests/tg-vault#Export projection#Typed edge flattened]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/tg-vault#Export projection#Typed edge flattened]]
@@ -60,10 +59,7 @@ it('writes a project that tg check and lat check both accept', async () => {
   expect(existsSync(join(out, 'lat.md/People/People.md'))).toBe(true);
   expect(existsSync(join(out, 'lat.md/.obsidian'))).toBe(false);
   expect((await tg(out, 'check')).code).toBe(0);
-  if (hasLat) {
-    const lat = spawnSync('lat', ['check', '--no-color'], { cwd: out, encoding: 'utf8' });
-    expect(`${lat.stdout}${lat.stderr}`).toContain('All checks passed');
-  }
+  expect(latCheck(out).out).toContain('All checks passed');
 });
 
 // @tg: verifies:: [[tests/tg-vault#Loss report#Report shown]] {since: "2026-10-04", level: unit}
