@@ -43,7 +43,7 @@ The system SHALL print agent instruction text for `agents.md`, `claude.md` and `
 - **THEN** it prints instructions telling the agent to run `tg search` before work and `tg check` after
 
 ### Requirement: Agent hooks
-The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 even when an internal error occurs, printing a note instead. An event SHALL be handled for the project of `--dir` when it is given, else for the nearest project from the working folder. `tg init` SHALL install hooks for Claude Code only; for Cursor it SHALL write rules and skills, and `tg hook cursor stop` SHALL stay available for users who add it to their Cursor hook configuration themselves.
+The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 even when an internal error occurs, printing a note instead, and SHALL ignore arguments it does not declare rather than refuse them, since exit 2 would block the agent. An event SHALL be handled for the project of `--dir` when it is given, else for the nearest project from the working folder. `tg init` SHALL install hooks for Claude Code only; for Cursor it SHALL write rules and skills, and `tg hook cursor stop` SHALL stay available for users who add it to their Cursor hook configuration themselves.
 
 #### Scenario: Prompt hook
 - **WHEN** a prompt-submit event arrives
@@ -57,20 +57,36 @@ The system SHALL handle agent hook events through `tg hook` and SHALL exit 0 eve
 - **WHEN** `tg hook claude Stop --dir ../app` runs outside `../app`, whose `tg check` fails
 - **THEN** the hook asks to fix the errors of `../app`; when `../app` holds no project, it prints a note and exits 0
 
+#### Scenario: Prompt that starts with a dash
+- **WHEN** a prompt such as `--watch is broken, see [[auth#Login]]` arrives
+- **THEN** its `[[refs]]` are expanded like those of any other prompt, and no word of it is read as an option
+
+#### Scenario: Unexpected argument
+- **WHEN** a hook command line carries an extra word, such as `tg hook claude Stop x`
+- **THEN** the hook handles the event as without it and exits 0
+
 #### Scenario: Cursor init
 - **WHEN** `tg init --agent cursor --write` runs
 - **THEN** `.cursor/rules/tg.mdc` and the tg skills under `.cursor/skills/` are written and no Cursor hook configuration is created
 
 ### Requirement: MCP server
-The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges` over stdio MCP with `tg mcp`. Each SHALL share its implementation with the CLI command of the same name and be marked read-only unless it writes files. The server SHALL report the server name `tg` and the installed CLI version. Tools added by other capabilities, such as `tg_trace`, SHALL follow the same `tg_` naming. Tools that read the session cache (`tg_sessions_search`, `tg_sessions_show` and `tg_harvest`) SHALL be listed only when sessions are enabled.
+The system SHALL serve the tools `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges` over stdio MCP with `tg mcp`. Each SHALL share its implementation with the CLI command of the same name and be marked read-only unless it writes files. Text an agent passes to a tool SHALL never be read as an option of that command. The server SHALL report the server name `tg` and the installed CLI version, and SHALL end with exit code 0 when its input ends. Tools added by other capabilities, such as `tg_trace`, SHALL follow the same `tg_` naming. Tools that read the session cache (`tg_sessions_search`, `tg_sessions_show` and `tg_harvest`) SHALL be listed only when sessions are enabled.
 
 #### Scenario: Cypher over docs and code
 - **WHEN** an agent calls `tg_cypher` with a query over `Section` and `CodeSymbol` nodes
 - **THEN** it receives the same `_type`-tagged result contract as the sidecar
 
+#### Scenario: Text that starts with a dash
+- **WHEN** an agent calls `tg_search` with the query `--json output` or `tg_expand` with `--force and [[auth#Login]]`
+- **THEN** the words are searched for and the reference is expanded, as for any other text
+
 #### Scenario: Tool names
 - **WHEN** an MCP client lists the tools of `tg mcp`
 - **THEN** every tool name starts with `tg_` and the list includes `tg_locate`, `tg_section`, `tg_refs`, `tg_search`, `tg_expand`, `tg_check`, `tg_cypher` and `tg_edges`
+
+#### Scenario: End of input
+- **WHEN** `tg mcp` reads its requests from a file, or from `/dev/null`
+- **THEN** it answers each of them, prints no warning and exits 0
 
 #### Scenario: Write tools marked
 - **WHEN** an MCP client lists the tools of `tg mcp`

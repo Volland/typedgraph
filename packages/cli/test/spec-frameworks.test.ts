@@ -210,7 +210,7 @@ describe('Trace across frameworks', () => {
   it('names the folders it looks for when there is no framework', async () => {
     const r = await tg(project(LAT), ['trace']);
     expect(r.code).toBe(2);
-    for (const f of ['openspec/', '.kiro/specs/', 'docs/adr/']) expect(r.err).toContain(f);
+    for (const f of ['openspec/', '.kiro/specs/', 'docs/current/', 'docs/adr/']) expect(r.err).toContain(f);
   });
 });
 

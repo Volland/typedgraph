@@ -78,6 +78,10 @@ A command that prints no JSON (`import`, `gen`, `completion bash`) exits 2 under
 
 A command that declares `json: jsonFlag('minify')` reads `--json` alone, and no `--json`, as `minify`, still indents under `--json=pretty`, and lists `--json` among its own options.
 
+### Reader that stops early
+
+An EPIPE on stdout or stderr, as `tg trace | head` causes, is ignored, while any other write error is still thrown.
+
 ## Interactive mode
 
 How `--[no-]interactive` ([[cli#Interactive mode]]) overrides the host's guess whether a person is at the terminal, shown on the checklists of `tg init`.
@@ -111,6 +115,14 @@ Aliases share a line, and a string or choice option shows its raw placeholder, e
 ### Unknown command
 
 `tg <unknown>` prints `tg: unknown command "<unknown>"; run tg --help` on stderr and exits 2.
+
+### Unexpected argument
+
+Arguments beyond the declared ones are named on stderr with the command's usage and exit 2, for a plain command, a sub-command, words after `--`, and every command that used to drop them.
+
+### Missing argument
+
+A required argument left out or given as a blank word is named on stderr with its description and the usage, and exits 2, before the command reads anything.
 
 ### Similar commands
 
@@ -332,6 +344,10 @@ An option's `errorMessage` replaces the default message for a rejected value, an
 
 `run()` in `cli.mts` picks the sub-command from the declared `subCommands`, as described in [[cli#Sub-command dispatch]].
 
+### Option value that repeats a command name
+
+`--dir probe probe` runs `probe` in the folder `probe`, and a global alias is found after a `--dir` value spelled like it.
+
 ### Unique names and aliases
 
 Among the registered top-level commands, and among the sub-commands of each command, no name or alias is claimed twice; the check flags an alias that repeats a name, another alias or its own name.
@@ -510,7 +526,7 @@ How `--[no-]color` overrides the environment and the terminal check, described i
 
 ### Color flag beats the environment
 
-`--color` colors even with `NO_COLOR` set, empty or not, or `FORCE_COLOR` set to `0` or `false`.
+`--color` colors even with `NO_COLOR` set, empty or not, or `FORCE_COLOR` set to `0` or `false`, in the decision and in the text that is written.
 
 ### Last color option wins
 

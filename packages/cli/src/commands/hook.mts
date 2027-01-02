@@ -83,7 +83,7 @@ async function promptSubmit(ctx: Ctx, root: string | null): Promise<string> {
   if (root && prompt) {
     if (/\[\[[^\]]+\]\]/.test(prompt)) {
       const c = capture({ ...ctx, cwd: root });
-      const code = await run(['expand', prompt], c.io);
+      const code = await run(['expand', '--', prompt], c.io);
       parts.push('', code === 0 ? `Expanded user prompt with resolved [[refs]]:\n${c.text()}` : 'NOTE: The user prompt contains [[refs]] but they could not be resolved. Ask the user to correct them.');
     }
     try {
@@ -328,6 +328,7 @@ export const hook = command({
     }),
   },
   noProject: true,
+  ignoresExtraArgs: true,
 });
 
 /** The read guard of a role: exit 2 is how a Claude Code hook blocks a call, and the message goes to the agent. */

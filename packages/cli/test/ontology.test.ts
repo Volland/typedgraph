@@ -322,6 +322,19 @@ it('selects check findings with --only and --ignore', async () => {
   expect((await tgSplit(dir, ['ontology', 'check', '--ignore', 'unknown-edge,unknown-type'])).code).toBe(0);
 });
 
+// @lat: [[tests/tg-ontology#Ontology check#Unknown finding code]]
+// @tg: verifies:: [[openspec:tg-cli#Ontology check#Unknown finding code]] {level: unit}
+it('refuses a finding code it does not know in --only and --ignore, and suggests similar ones', async () => {
+  const dir = project({ ...ONTOLOGY, ...DOCS });
+  expect(await tgSplit(dir, ['ontology', 'check', '--only', 'unknown_edge', '--ignore', 'role-empty,zzzzqqq'])).toEqual({
+    code: 2,
+    out: '',
+    err: 'unknown finding code "unknown_edge" for --only; did you mean unknown-edge?\nunknown finding code "zzzzqqq" for --ignore\ntg help diagnostics lists the codes\n',
+  });
+  // A code of tg validate that this check never reports.
+  expect((await tgSplit(dir, ['ontology', 'check', '--ignore', 'edge-syntax'])).code).toBe(2);
+});
+
 // @tg: verifies:: [[tests/tg-ontology#Ontology check#Only hides a missing ontology]] {since: "2026-12-09", level: unit}
 // @lat: [[tests/tg-ontology#Ontology check#Only hides a missing ontology]]
 // @tg: verifies:: [[openspec:tg-cli#Ontology check#--only hides a missing ontology]]

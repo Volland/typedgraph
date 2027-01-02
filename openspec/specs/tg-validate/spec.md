@@ -55,11 +55,15 @@ The command SHALL exit 0 when there are no errors, 1 when there is at least one 
 - **THEN** the command prints an error and exits 2
 
 ### Requirement: Selecting findings
-The command SHALL accept `--only` and `--ignore` with a comma-separated list of finding codes, and `--schema-only` to check just the schema notes' declarations.
+The command SHALL accept `--only` and `--ignore` with a comma-separated list of finding codes, and `--schema-only` to check just the schema notes' declarations. A code that `tg validate` never reports SHALL be a usage error that names it and suggests the most similar codes.
 
 #### Scenario: Ignore a code
 - **WHEN** `--ignore wrong-target-type` is given
 - **THEN** no finding with that code is reported or counted
+
+#### Scenario: Unknown code
+- **WHEN** `--only mising-edge` is given
+- **THEN** stderr says that the code is unknown and suggests `missing-edge`, nothing is validated, and the exit code is 2
 
 #### Scenario: Schema-only
 - **WHEN** `--schema-only` is given on a vault with a bad edge line in a data note and a duplicate type in two schema notes

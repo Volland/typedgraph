@@ -143,7 +143,7 @@ Where visible text links to a hidden node, the link SHALL be redacted along with
 - **THEN** the command exits 2 and lists the active changes
 
 ### Requirement: Marker resolution
-`tg role resolve <marker>` SHALL print the id, type, file and line of the node a marker stands for. A marker that stands for no current node SHALL exit 1, saying that the section may have been renamed or removed. A marker that fits more than one node SHALL list them all.
+`tg role resolve <marker>` SHALL print the id, type, file and line of the node a marker stands for. A marker that stands for no current node SHALL exit 1, saying that the section may have been renamed or removed, or, when its role is not declared, naming the role and the nearest declared one. A marker that fits more than one node SHALL list them all.
 
 #### Scenario: Cited marker
 - **WHEN** a review cites `hidden:reviewer/3f9a2c1b` and `tg role resolve hidden:reviewer/3f9a2c1b` runs
@@ -152,6 +152,10 @@ Where visible text links to a hidden node, the link SHALL be redacted along with
 #### Scenario: Renamed section
 - **WHEN** the section was renamed after the review
 - **THEN** the command exits 1 and says so
+
+#### Scenario: Undeclared role
+- **WHEN** `tg role resolve hidden:reviwer/3f9a2c1b` runs and only `reviewer` is declared
+- **THEN** it exits 1, says that there is no role `reviwer` and asks whether `reviewer` was meant
 
 ### Requirement: Roles checked against the ontology
 `tg ontology check` SHALL report, with the role's name, a broken role (`role-invalid`), a type or edge type in `select` or `exclude` that neither the ontology nor tg's own graph has (`role-unknown-name`), where type aliases, inverse edge names and the labels of spec frameworks count as known, and a role that sees no intent (`role-empty`), unless one of its queries names only types the project has nothing of yet. Each SHALL be a finding that `--only` and `--ignore` accept.

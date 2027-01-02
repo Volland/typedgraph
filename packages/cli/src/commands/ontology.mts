@@ -1,12 +1,12 @@
 import { schemaGraph, buildLatGraph, canonicalType, canonicalView, checkDocuments, edgeSemantics, isKnownType, isPlain, ELEMENT_LABEL, readSchemaNote, schemaSetFromNotes, isSchemaNote, noOntologyMessage, subtypesOf, withSupertypes, type EdgeTypeSchema, type ElementSchema, type Graph, type GraphNode, type PropertySchema, type SchemaSet, type SectionSchema, TypeSchema, st, styledMessage, type StyledPart, type StyledText } from '@typedgraph/core';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, register, type Ctx, toJson, jsonFlag, PLAIN_FLAG } from '../cli.mjs';
-import { usageText } from '../cli/help.mjs';
 import { parseYaml } from '@typedgraph/node-vault';
 import { ONTOLOGY_GROUP } from '../cli/groups.mjs';
 import { NoLatDir, Project } from '../project.mjs';
 import { exportCommand, importCommand, readSchemaNotes } from './schema.mjs';
 import { runQuery, schemaGraphForRole } from './graph.mjs';
 import { CONFIG_FILE, resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
+import { ONTOLOGY_DIAGNOSTICS } from '../diagnostics.mjs';
 import { codeFilter, IGNORE_FLAG, IGNORE_MISSING_ONTOLOGY_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
 import { MISSING_ONTOLOGY } from '../schema-folder.mjs';
 import { TypedMap } from '../cli/args.mjs';
@@ -472,9 +472,9 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
 }
 
 // @tg: implements:: [[openspec:tg-cli#Ontology check]] {reviewed: "fp:b468defc9656"}
-// @tg: implements:: [[openspec:document-elements#Document shape validation]] {reviewed: "fp:b468defc9656"}
+// @tg: implements:: [[openspec:document-elements#Document shape validation]] {reviewed: "fp:7733bab1602a"}
 function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; only?: string[]; ignore?: string[] }>): number {
-  const filter = codeFilter(flags.get('only'), flags.get('ignore'));
+  const filter = codeFilter(flags.get('only'), flags.get('ignore'), ONTOLOGY_DIAGNOSTICS);
   let project: Project;
   try {
     project = new Project(ctx.root, { schemaFolder: folder });
@@ -534,14 +534,7 @@ export const ontology = command({
         [EXIT_ERROR]: 'usage error, the schema folder cannot be loaded or no ontology declared',
       },
       supportsRole: true,
-      run(ctx, args, flags) {
-        // Words that name no sub-command end up here.
-        if (args.length) {
-          ctx.err(`usage: ${usageText(ontology)}\n`);
-          return EXIT_ERROR;
-        }
-        return withOntology(runList)(ctx, args, flags);
-      },
+      run: withOntology(runList),
     }),
     check: command({
       name: 'check',
@@ -572,10 +565,6 @@ export const ontology = command({
       supportsRole: true,
       run(ctx, args, flags) {
         const query = args.join(' ').trim();
-        if (!query) {
-          ctx.err(`usage: ${usageText(ontology.subCommands!.cypher!, ['ontology', 'cypher'])}\n`);
-          return EXIT_ERROR;
-        }
         return withOntology(runCypher(query))(ctx, args, flags);
       },
     }),

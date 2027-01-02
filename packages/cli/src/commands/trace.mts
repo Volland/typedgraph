@@ -18,11 +18,11 @@ function gaps(r: RequirementTrace): string[] {
   return out;
 }
 
-// @tg: implements:: [[cli#Requirement trace]] {since: "2026-10-08", reviewed: "fp:ebc5f9d43cd1"}
+// @tg: implements:: [[cli#Requirement trace]] {since: "2026-10-08", reviewed: "fp:17a67930ffab"}
 // @lat: [[cli#Requirement trace]]
-// @tg: implements:: [[openspec:tg-trace#Trace command]] {reviewed: "fp:ebc5f9d43cd1"}
-// @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]] {reviewed: "fp:ebc5f9d43cd1"}
-// @tg: implements:: [[openspec:tg-trace#Colored trace output]] {reviewed: "fp:ebc5f9d43cd1"}
+// @tg: implements:: [[openspec:tg-trace#Trace command]] {reviewed: "fp:17a67930ffab"}
+// @tg: implements:: [[openspec:spec-frameworks#Trace across frameworks]] {reviewed: "fp:17a67930ffab"}
+// @tg: implements:: [[openspec:tg-trace#Colored trace output]] {reviewed: "fp:17a67930ffab"}
 export const trace = command({
   name: 'trace',
   group: TRACEABILITY_GROUP,
@@ -49,6 +49,10 @@ export const trace = command({
       ctx.err(`--${forHtml[0]} needs --html <dir>\n`);
       return EXIT_ERROR;
     }
+    if (flags.get('ref') !== undefined && flags.get('repo-url') === undefined) {
+      ctx.err('--ref needs --repo-url <url>: it names the commit in the links to that repository\n');
+      return EXIT_ERROR;
+    }
     if (html !== undefined && (ctx.json || flags.get('gaps'))) {
       ctx.err(`--html writes the gaps page and trace.json itself; leave out ${ctx.json ? '--json' : '--gaps'}\n`);
       return EXIT_ERROR;
@@ -65,7 +69,7 @@ export const trace = command({
     }
     const specs = project.specIndex();
     if (!specs) {
-      ctx.err(`no spec framework in ${ctx.root}: tg reads openspec/, Spec Kit specs/ (with .specify/), .kiro/specs/, BMAD, .planning/REQUIREMENTS.md and docs/adr/; run tg init to set one up\n`);
+      ctx.err(`no spec framework in ${ctx.root}: tg reads openspec/, Spec Kit specs/ (with .specify/), .kiro/specs/, BMAD, .planning/REQUIREMENTS.md, OpenFlow docs/current/ and docs/adr/; run tg init to set one up\n`);
       return EXIT_ERROR;
     }
     const unknown = args.filter((c) => !specs.hasCapability(c));
