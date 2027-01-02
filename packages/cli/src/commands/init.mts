@@ -223,12 +223,29 @@ const INDEX_ONTOLOGY = `
 - [[code-ontology]] — shared vocabulary of intent types and typed edges between intent and code
 `;
 
-function readJson(path: string): Record<string, unknown> {
+/** A JSON object from a file that other tools write too: empty for a missing or blank file, null for one that cannot be read as an object. */
+function readJson(path: string): Record<string, unknown> | null {
+  if (!existsSync(path)) return {};
+  const text = read(path);
+  if (text?.trim() === '') return {};
   try {
-    return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+    const v = JSON.parse(text ?? '') as unknown;
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
   } catch {
-    return {};
+    return null;
   }
+}
+
+/**
+ * Plan an edit of a JSON file the user and other tools share with tg, such as `.claude/settings.json`. A file that is
+ * not a JSON object (a comment or a trailing comma is enough) is left alone with a note: writing it back would lose
+ * everything in it.
+ */
+// @tg: implements:: [[openspec:tg-agent-integration#Unreadable settings files kept]]
+export function planJson(root: string, rel: string, edit: (json: Record<string, unknown>) => Record<string, unknown>, add: (rel: string, after: string) => void, notes: string[]): void {
+  const json = readJson(join(root, rel));
+  if (json === null) notes.push(`${rel} is not a JSON object (comments and trailing commas are not valid JSON); it was not changed. Fix it, then run this command again.`);
+  else add(rel, `${JSON.stringify(edit(json), null, 2)}\n`);
 }
 
 function read(path: string): string | null {
@@ -245,7 +262,7 @@ function read(path: string): string | null {
 // @tg: implements:: [[openspec:tg-agent-integration#Skills per agent]]
 // @tg: implements:: [[openspec:tg-agent-integration#OpenSpec skill patching]]
 // @tg: implements:: [[openspec:tg-agent-integration#Setup parts]]
-export function planInit(root: string, agents: readonly Agent[], migrate: boolean, options: InitOptions = {}): { changes: Change[]; notes: string[] } {
+export function planInit(root: string, agents: readonly Agent[], migrate: boolean, options: InitOptions = {}): { changes: Change[]; notes: string[]; empty: boolean } {
   const parts = new Set<Part>(options.parts ?? PART_IDS);
   const docs = existingDocsDir(root) ?? options.docs ?? 'lat.md';
   const specs = options.specs ?? detectSpecs(root);
@@ -255,7 +272,10 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   const text = (t: string) => forTemplates(forSchema(forIntegrations(forDocs(forSpecs(t, specs), docs), integrations), schemaFolder), templatesFolder);
   const changes: Change[] = [];
   const notes: string[] = [];
+  // Whether the chosen parts have no file for the chosen agents at all, rather than files that are up to date.
+  let empty = true;
   const add = (rel: string, after: string) => {
+    empty = false;
     const before = read(join(root, rel));
     if (before !== after) changes.push({ path: rel, before, after });
   };
@@ -283,12 +303,14 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   }
   const sessionsOn = readConfig(root).config.sessions?.enabled === true;
   if (parts.has('hooks') && ids.has('claude')) {
-    const settings = withHooks(readJson(join(root, '.claude/settings.json')), migrate);
-    add('.claude/settings.json', `${JSON.stringify(sessionsOn ? withSessionHooks(settings, 'claude', true) : settings, null, 2)}\n`);
-    add('.mcp.json', `${JSON.stringify(withMcp(readJson(join(root, '.mcp.json')), migrate, teamAgent(root, docs, schemaFolder)), null, 2)}\n`);
+    planJson(root, '.claude/settings.json', (json) => {
+      const settings = withHooks(json, migrate);
+      return sessionsOn ? withSessionHooks(settings, 'claude', true) : settings;
+    }, add, notes);
+    planJson(root, '.mcp.json', (json) => withMcp(json, migrate, teamAgent(root, docs, schemaFolder)), add, notes);
   }
   if (parts.has('hooks') && ids.has('codex') && sessionsOn) {
-    add('.codex/hooks.json', `${JSON.stringify(withSessionHooks(readJson(join(root, '.codex/hooks.json')), 'codex', true), null, 2)}\n`);
+    planJson(root, '.codex/hooks.json', (json) => withSessionHooks(json, 'codex', true), add, notes);
   }
   if (parts.has('skills')) {
     for (const dir of skillDirs) for (const [name, skill] of Object.entries(SKILLS)) add(`${dir}/${name}/SKILL.md`, text(skill));
@@ -315,7 +337,7 @@ export function planInit(root: string, agents: readonly Agent[], migrate: boolea
   if (integrations.includes('github-action')) add(WORKFLOW_PATH, workflowText(read(join(root, WORKFLOW_PATH))));
   const roles = parts.has('roles') ? planRoles(root, options.roles ?? [], ids.has('claude'), add, notes) : {};
   planConfig(root, { schemaFolder: options.schemaFolder, templatesFolder: options.templatesFolder, roles }, add, notes);
-  return { changes, notes };
+  return { changes, notes, empty: empty && !notes.length };
 }
 
 /**
@@ -679,10 +701,10 @@ const INIT_FLAGS = flags({
   'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
 });
 
-// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:149bb4554083"}
-// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:149bb4554083"}
-// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:149bb4554083"}
-// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:149bb4554083"}
+// @tg: implements:: [[openspec:tg-agent-integration#Safe init]] {reviewed: "fp:1419770fc0fd"}
+// @tg: implements:: [[openspec:tg-agent-integration#Interactive setup]] {reviewed: "fp:1419770fc0fd"}
+// @tg: implements:: [[openspec:tg-agent-integration#Migration from lat]] {reviewed: "fp:1419770fc0fd"}
+// @tg: implements:: [[openspec:spec-frameworks#Framework choice]] {reviewed: "fp:1419770fc0fd"}
 export const init = command({
   name: 'init',
   group: SETUP_GROUP,
@@ -732,9 +754,11 @@ export const init = command({
     const roles = parts.includes('roles') && (roleTypes || flags.has('roles')) ? await chooseRoles(ctx, root, flags.get('roles'), interactive) : [];
     if (!roles) return EXIT_ERROR;
     const install = parts.includes('specs') ? await installSpecs(ctx, root, specs, agents, { interactive, run: flags.get('install-spec'), dryRun: flags.get('dry-run') }) : { notes: [], installed: [] };
-    const { changes, notes } = planInit(root, agents, flags.get('migrate'), { parts, integrations, docs: docs.dir, specs, roles: roleTypes ? roles : [], schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
+    const { changes, notes, empty } = planInit(root, agents, flags.get('migrate'), { parts, integrations, docs: docs.dir, specs, roles: roleTypes ? roles : [], schemaFolder: flags.has('schema-folder') ? schema.folder : undefined, templatesFolder: flags.has('templates-folder') ? templates.folder : undefined });
     notes.unshift(...update.notes, ...docs.notes, ...install.notes);
     if (roles.length && !roleTypes) notes.push(`The default roles need the types Constraint, Requirement and Scenario and the edge constrains of the code ontology, so none was added; run tg init --only ontology,roles.`);
+    // Roles the project already declares are set up, though they plan no file.
+    if (empty && !(parts.includes('roles') && rolesInConfig(root)?.length)) notes.push(`The chosen parts (${parts.join(', ')}) write nothing for ${agents.map((a) => a.name).join(', ')} in this project.`);
     // Writing is the default; `--dry-run` only prints the diff. `--write` is accepted for older scripts and changes nothing.
     const write = !flags.get('dry-run');
     const files = `${changes.length} file${changes.length === 1 ? '' : 's'}`;

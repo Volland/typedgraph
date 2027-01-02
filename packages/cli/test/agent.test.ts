@@ -114,6 +114,47 @@ it('replaces the lat block, hooks and MCP entry with --write --migrate', async (
   expect(Object.keys(mcp.mcpServers).sort()).toEqual(['other', 'tg']);
 });
 
+// @tg: verifies:: [[tests/tg-agent#Safe init#Unreadable settings files kept]] {level: unit}
+// @lat: [[tests/tg-agent#Safe init#Unreadable settings files kept]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Unreadable settings files kept#Comment and trailing comma]]
+// @tg: verifies:: [[openspec:tg-agent-integration#Unreadable settings files kept#Sessions enable with a broken hooks file]]
+it('leaves settings files that are not a JSON object alone and prints a note', async () => {
+  const dir = project();
+  const files = {
+    '.claude/settings.json': '{\n  // mine\n  "permissions": {"deny": ["Read(.env)"]},\n}\n',
+    '.mcp.json': '{"mcpServers": {"mine": {"command": "m"}},}\n',
+    '.codex/hooks.json': '["not an object"]\n',
+  };
+  for (const [rel, text] of Object.entries({ ...files, 'lat.md/lat.md': '# Docs\n\nIndex.\n' })) {
+    mkdirSync(join(dir, rel, '..'), { recursive: true });
+    writeFileSync(join(dir, rel), text);
+  }
+  const kept = (out: string, ...paths: string[]) => {
+    for (const [rel, text] of Object.entries(files)) expect(read(dir, rel)).toBe(text);
+    for (const rel of paths) expect(out).toContain(`Note: ${rel} is not a JSON object`);
+  };
+  const first = await tg(dir, ['init', '--only', 'hooks']);
+  expect(first.code).toBe(0);
+  expect(first.out).toContain('No files to change.');
+  kept(first.out, '.claude/settings.json', '.mcp.json');
+  for (const off of [[], ['--off']]) {
+    const r = await tg(dir, ['sessions', 'enable', ...off]);
+    expect(r.code).toBe(0);
+    expect((JSON.parse(read(dir, '.tg/config.json')) as { sessions: { enabled: boolean } }).sessions.enabled).toBe(!off.length);
+    kept(r.out, '.claude/settings.json', '.codex/hooks.json');
+  }
+  await tg(dir, ['sessions', 'enable']);
+  kept((await tg(dir, ['init', '--agent', 'claude,codex'])).out, '.claude/settings.json', '.mcp.json', '.codex/hooks.json');
+  kept((await tg(dir, ['migrate', '--force'])).out, '.claude/settings.json', '.mcp.json');
+  writeFileSync(join(dir, '.claude/settings.json'), (files['.claude/settings.json'] = '{"hooks": "tg hook claude",}'));
+  kept((await tg(dir, ['upgrade', '--yes'])).out, '.claude/settings.json', '.mcp.json');
+
+  const blank = project();
+  writeFileSync(join(blank, '.mcp.json'), '\n');
+  expect((await tg(blank, ['init', '--only', 'hooks'])).code).toBe(0);
+  expect(JSON.parse(read(blank, '.mcp.json'))).toHaveProperty('mcpServers.tg');
+});
+
 // @tg: verifies:: [[tests/tg-agent#Instruction generation#Generate]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/tg-agent#Instruction generation#Generate]]
 // @tg: verifies:: [[openspec:tg-agent-integration#Instruction generation#Generate]]

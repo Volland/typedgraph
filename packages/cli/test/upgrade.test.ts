@@ -108,6 +108,15 @@ describe('update check', () => {
     expect(existsSync(join(dir, 'CLAUDE.md'))).toBe(false);
   });
 
+  // @lat: [[tests/tg-upgrade#Update check#Same options again]]
+  // @tg: verifies:: [[openspec:tg-upgrade#Install with consent#Same options again]] {level: integration}
+  it('passes the newer version negated and list options as they were given', async () => {
+    const dir = project();
+    const update = { latest: '0.26.0', pick: 'update' } as const;
+    expect((await tg(dir, ['upgrade', '--no-color'], update)).execs[1]).toEqual(['tg', 'upgrade', '--no-color', '--no-update-check']);
+    expect((await tg(dir, ['init', '--agent', 'claude,cursor', '--yes=false', '--color'], update)).execs[1]).toEqual(['tg', 'init', '--agent', 'claude,cursor', '--color', '--no-update-check']);
+  });
+
   // @lat: [[tests/tg-upgrade#Update check#Under npx]]
   it('runs the newer version through npx when tg was started by npx', async () => {
     const dir = project();
@@ -182,6 +191,16 @@ describe('tg upgrade', () => {
   it('says so when the project has no tg setup', async () => {
     const r = await tg(project({ 'README.md': '# Hi\n' }), ['upgrade', '--yes']);
     expect(r.out).toContain('has no tg setup to upgrade; run tg init');
+  });
+
+  // @lat: [[tests/tg-upgrade#Upgrade#Folder that does not exist]]
+  // @tg: verifies:: [[openspec:tg-upgrade#Upgrade command#Folder that does not exist]] {level: integration}
+  it('refuses a folder that does not exist, or a file, with exit 2', async () => {
+    const dir = project({ 'README.md': '# Hi\n' });
+    for (const name of ['nosuch', 'README.md']) {
+      const r = await tg(dir, ['upgrade', name], { latest: '0.26.0', pick: 'update' });
+      expect(r).toMatchObject({ code: 2, out: `${join(dir, name)} is not a directory\n`, execs: [] });
+    }
   });
 
   // @lat: [[tests/tg-upgrade#Upgrade#Ontology edits kept]]

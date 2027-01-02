@@ -215,11 +215,15 @@ When OpenSpec skills exist in a selected agent's skills folder, or OpenSpec comm
 - `ontology`.
 - `roles`: default roles in `.tg/config.json` and their agent files, see Default roles.
 
-`--only` and `--skip` SHALL take comma-separated part names. `--no-ontology` and `--no-openspec` SHALL skip the `ontology` and `specs` parts. `--skills-only` SHALL mean `skills` and `specs`. Without any of these flags, an interactive setup SHALL show a checklist of the parts with all ticked; otherwise every part SHALL be set up. An unknown part name SHALL be an error.
+`--only` and `--skip` SHALL take comma-separated part names. `--no-ontology` and `--no-openspec` SHALL skip the `ontology` and `specs` parts. `--skills-only` SHALL mean `skills` and `specs`. Without any of these flags, an interactive setup SHALL show a checklist of the parts with all ticked; otherwise every part SHALL be set up. An unknown part name SHALL be an error. When the chosen parts have no file for the chosen agents, the output SHALL say so instead of reporting the project as already set up.
 
 #### Scenario: Only the OpenSpec config
 - **WHEN** a project has `openspec/config.yaml` and `tg init --only openspec --write` runs
 - **THEN** only OpenSpec files change and `CLAUDE.md` and `AGENTS.md` are not created
+
+#### Scenario: Nothing for the agent
+- **WHEN** `tg init --agent cursor --only hooks` runs in an empty folder
+- **THEN** it says that the chosen parts write nothing for Cursor, does not say that the folder is already set up, and exits 0
 
 #### Scenario: Skip instructions
 - **WHEN** `tg init --skip instructions --write` runs
@@ -385,6 +389,17 @@ The agent instruction block, the Cursor rules, the bundled skills and the OpenSp
 #### Scenario: Init writes templates into another folder
 - **WHEN** `tg init --yes --templates-folder Blueprints` runs in an empty project
 - **THEN** `Blueprints/` holds a note per code ontology type, no `Templates/` exists, `Types/code-types.md` links `[[Blueprints/Decision]]`, `.tg/config.json` is `{"templatesFolder": "Blueprints"}`, and a later `tg init` or `tg upgrade` without the flag changes nothing
+
+### Requirement: Unreadable settings files kept
+`tg init`, `tg upgrade`, `tg migrate` and `tg sessions enable` SHALL leave a `.claude/settings.json`, `.mcp.json` or `.codex/hooks.json` that is not a JSON object exactly as it is, print a note that names the file and says that it was not changed, and carry on with the other files. A missing or blank file SHALL count as an empty object.
+
+#### Scenario: Comment and trailing comma
+- **WHEN** `.claude/settings.json` holds a comment and `.mcp.json` a trailing comma, and `tg init --only hooks` runs
+- **THEN** both files are unchanged, a note names each, and the command exits 0
+
+#### Scenario: Sessions enable with a broken hooks file
+- **WHEN** `.claude/settings.json` and `.codex/hooks.json` do not parse and `tg sessions enable` or `tg sessions enable --off` runs
+- **THEN** `.tg/config.json` is updated, both files are unchanged, and a note names each
 
 ### Requirement: Codex session hooks
 When Codex is a selected agent and `sessions.enabled` is true, `tg init --write`, `tg upgrade` and `tg sessions enable` SHALL register `tg hook codex SessionEnd` and `tg hook codex SessionStart` in the project's `.codex/hooks.json`, preserving every other hook. `tg sessions enable --off` SHALL remove them. The output SHALL say that Codex runs project hooks only in a trusted project.
