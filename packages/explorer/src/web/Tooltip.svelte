@@ -1,7 +1,7 @@
 <!-- What a button, icon or handle without text is, in a bubble: after resting on it, and at once for the keyboard. One for the whole page. -->
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Tooltips]]
-  // @tg: implements:: [[explorer#Tooltips from labels]]
+  // @tg: implements:: [[openspec:explorer#Tooltips]] {reviewed: "fp:179eb91992e6"}
+  // @tg: implements:: [[explorer#Tooltips from labels]] {reviewed: "fp:179eb91992e6"}
   // @lat: [[explorer#Tooltips from labels]]
   import { tick } from 'svelte';
   import { PREVIEWED } from './preview.js';
@@ -47,6 +47,8 @@
     if (!text || !el.isConnected) return;
     shown = { text, box: null };
     await tick();
+    // In the top layer, so that it is not behind an open dialog.
+    bubble?.showPopover();
     if (shown && bubble && over === el) shown = { text, box: place(el.getBoundingClientRect(), bubble.offsetWidth, bubble.offsetHeight, at) };
   }
   function close(): void {
@@ -81,5 +83,5 @@
 {#if shown}
   {const { text, box } = $derived(shown)}
   <!-- Screen readers already have these words from the element itself. -->
-  <div bind:this={bubble} class={['bubble', box && `goes-${box.side}`]} aria-hidden="true" style:visibility={box ? null : 'hidden'} style:left={`${box?.left ?? 0}px`} style:top={`${box?.top ?? 0}px`} style:--tip-at={box && `${box.tip}px`}>{text}</div>
+  <div bind:this={bubble} popover="manual" class={['bubble', box && `goes-${box.side}`]} aria-hidden="true" style:visibility={box ? null : 'hidden'} style:left={`${box?.left ?? 0}px`} style:top={`${box?.top ?? 0}px`} style:--tip-at={box && `${box.tip}px`}>{text}</div>
 {/if}

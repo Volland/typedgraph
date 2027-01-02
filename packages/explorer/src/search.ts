@@ -6,7 +6,7 @@ const PARTS: readonly SearchPart[] = ['Design docs', 'Requirements', 'Code', 'Te
 export const KINDS: SearchHit['kind'][] = ['requirement', 'section', 'scenario', 'file', 'symbol', 'test'];
 
 /** The word for a hit: a section's type or what a symbol declares, else its kind. The search can be narrowed to it. */
-export const kindWord = (h: SearchHit): string => (h.of ?? h.kind).toLowerCase();
+export const kindWord = (h: { kind: string; of: string | null }): string => (h.of ?? h.kind).toLowerCase();
 
 const isCodeFile = (h: SearchHit): boolean => h.kind === 'file' && fileIcon(h.title).icon === 'file-code';
 /** Words that stand for several kinds. They have to be written in full, and a kind of that name comes first. */

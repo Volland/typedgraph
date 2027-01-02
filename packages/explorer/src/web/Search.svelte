@@ -1,24 +1,34 @@
 <!-- Names and text from every page: `/` to type, arrows to choose, Enter to open. -->
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Explorer search]] {reviewed: "fp:d37064081aa9"}
-  import { hitIcon } from '../icons.js';
+  // @tg: implements:: [[openspec:explorer#Explorer search]] {reviewed: "fp:4f73bb73da9a"}
+  // @tg: implements:: [[openspec:explorer#Operator from the help]]
+  // @tg: implements:: [[explorer#Help in the search]]
+  // @lat: [[explorer#Help in the search]]
+  import { tick } from 'svelte';
+  import { helpFor, withOperator, type HelpHit } from '../help.js';
+  import { HELP_ICON, hitIcon } from '../icons.js';
   import { kindWord } from '../search.js';
   import { IN_TEXT } from '../types.js';
-  import type { SearchGroup, SearchHit, Show } from '../types.js';
+  import type { SearchGroup, SearchHit, Show, TextHit } from '../types.js';
   import { get } from './api.svelte.js';
   import Icon from './Icon.svelte';
   import { navigate } from './router.svelte.js';
+  import SearchHelp from './SearchHelp.svelte';
   import { own } from './site.js';
 
+  type Hit = SearchHit | TextHit | HelpHit;
+  interface Group { name: string; found: number; hits: Hit[] }
   const { show }: { show: Show | undefined } = $props();
   let input: HTMLInputElement;
   let query = $state('');
-  let found = $state.raw<{ query: string; groups: SearchGroup[] } | null>(null);
+  let found = $state.raw<{ query: string; groups: Group[] } | null>(null);
   let at = $state(0);
   let open = $state(false);
   let list = $state<HTMLElement>();
   /** The results in the text are out of sight below. */
   let below = $state(false);
+  /** The help is open, at one of its sections if that was chosen in the results. */
+  let help = $state<{ section: number | null } | null>(null);
   const uid = $props.id();
   const groups = $derived(query.trim() && found ? found.groups : []);
   const hits = $derived(groups.flatMap((g) => g.hits));
@@ -29,10 +39,15 @@
   const showing = $derived(open && query.trim() !== '' && found !== null);
   const kinds = $derived(['requirement', ...(show?.docs === 'full' ? ['section'] : []), 'file', ...(show?.code === 'full' || show?.test === 'full' ? ['symbol'] : [])]);
 
-  async function look(q: string): Promise<SearchHit[]> {
-    if (!q.trim()) return [];
+  async function answer(q: string): Promise<Group[]> {
+    const sections = helpFor(q);
+    if (sections) return sections.length ? [{ name: 'Help', found: sections.length, hits: sections }] : [];
     const r = await get<SearchGroup[]>(`/api/search?q=${encodeURIComponent(q)}`);
-    const all = 'data' in r ? r.data : [];
+    return 'data' in r ? r.data : [];
+  }
+  async function look(q: string): Promise<Hit[]> {
+    if (!q.trim()) return [];
+    const all = await answer(q);
     if (query === q) {
       found = { query: q, groups: all };
       at = 0;
@@ -72,13 +87,23 @@
   }
 
   function slash(e: KeyboardEvent): void {
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest('input, textarea')) return;
+    if (help || e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest('input, textarea')) return;
     e.preventDefault();
     input.focus();
     input.select();
   }
-  function go(hit: SearchHit | undefined): void {
+  /** The field has the keyboard again after the help, and shows its results. */
+  async function helpClosed(): Promise<void> {
+    help = null;
+    await tick();
+    input.focus();
+  }
+  function go(hit: Hit | undefined): void {
     if (!hit) return;
+    if ('section' in hit) {
+      help = { section: hit.section };
+      return;
+    }
     open = false;
     query = '';
     input.blur();
@@ -97,8 +122,8 @@
       input.blur();
     }
   }
-  function click(e: MouseEvent, hit: SearchHit): void {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  function click(e: MouseEvent, hit: Hit): void {
+    if (!('section' in hit) && (e.metaKey || e.ctrlKey || e.shiftKey)) return;
     e.preventDefault();
     go(hit);
   }
@@ -113,18 +138,20 @@
     <button type="button" class="wipe" aria-label="Clear search" onmousedown={(e) => e.preventDefault()} onclick={() => { query = ''; input.focus(); }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" /><path d="m8 8 8 8M16 8l-8 8" /></svg></button>
   {:else}<kbd aria-hidden="true">/</kbd>{/if}
   <div class="hits" hidden={!showing}>
-    <div class="found" id="hits" bind:this={list} onscroll={measure} role="listbox" aria-label="Search results">
+    <div class="found" id="hits" bind:this={list} onscroll={measure} tabindex="-1" role="listbox" aria-label="Search results">
       {#each groups as g, n (g.name)}
         <div role="group" data-text={g.name === IN_TEXT || undefined} aria-labelledby={`${uid}-${n}`}>
           <p id={`${uid}-${n}`}>{g.name} <span class="muted">{g.found} found{g.found > g.hits.length ? `, first ${g.hits.length} shown` : ''}</span></p>
           {#each g.hits as h, k (k)}
             {const i = $derived(starts[n]! + k)}
-            <a id={`hit-${i}`} role="option" aria-selected={i === at} tabindex="-1" href={own(h.href)} onmousedown={(e) => e.preventDefault()} onclick={(e) => click(e, h)}><span class="kind"><Icon of={hitIcon(h)} quiet />{kindWord(h)}</span><span class="hit">{h.title}</span><span class="muted">{h.context}</span>{#if 'text' in h}<span class="snip">{#each h.text as t, j (j)}{#if t.found}<mark>{t.text}</mark>{:else}{t.text}{/if}{/each}</span>{/if}</a>
+            <a id={`hit-${i}`} role="option" aria-selected={i === at} tabindex="-1" href={'section' in h ? undefined : own(h.href)} onmousedown={(e) => e.preventDefault()} onclick={(e) => click(e, h)}><span class="kind"><Icon of={'section' in h ? HELP_ICON : hitIcon(h)} quiet />{kindWord(h)}</span><span class="hit">{h.title}</span><span class="muted">{h.context}</span>{#if 'text' in h}<span class="snip">{#each h.text as t, j (j)}{#if t.found}<mark>{t.text}</mark>{:else}{t.text}{/if}{/each}</span>{/if}</a>
           {/each}
         </div>
       {/each}
     </div>
     {#if hits.length === 0}<p class="none">Nothing matches.</p>{/if}
     {#if inText && below}<button type="button" class="below" tabindex="-1" onmousedown={(e) => e.preventDefault()} onclick={toText}>{IN_TEXT} <span class="muted">{inText.found} found</span><Icon of={{ icon: 'arrow-down', label: '' }} quiet /></button>{/if}
+    <button type="button" class="syntax" onmousedown={(e) => e.preventDefault()} onclick={() => (help = { section: null })}><span>Search one kind only, such as <code>function:</code> <span class="second">or <code>design:</code></span></span><span class="way">All operators</span></button>
   </div>
 </div>
+{#if help}<SearchHelp section={help.section} pick={(operator) => (query = withOperator(query, operator))} closed={helpClosed} />{/if}

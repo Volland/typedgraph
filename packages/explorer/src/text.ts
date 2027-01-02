@@ -31,8 +31,8 @@ const LENGTH = 150;
 
 /** The part of a text with the most words of the query, or with all of it in a row, and those words marked. */
 export function snippet(text: string, query: string, terms: string[]): TextPart[] {
-  const matches = [...text.matchAll(new RegExp([...terms].sort((a, b) => b.length - a.length).map(escaped).join('|'), 'giu'))];
-  const phrase = text.toLowerCase().indexOf(query);
+  const matches = !terms.length ? [] : [...text.matchAll(new RegExp([...terms].sort((a, b) => b.length - a.length).map(escaped).join('|'), 'giu'))];
+  const phrase = terms.length ? text.toLowerCase().indexOf(query) : -1;
   const near = (i: number): number => new Set(matches.filter((m) => m.index >= i && m.index + m[0].length <= i + LENGTH - LEAD).map((m) => m[0].toLowerCase())).size;
   let first = matches[0]?.index ?? 0;
   if (phrase >= 0) first = phrase;

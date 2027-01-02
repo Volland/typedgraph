@@ -12,6 +12,7 @@ import { LiveProject } from '../src/live.mjs';
 import { renderMarkdown, type LinkTargets } from '../src/markdown.js';
 import { kindWord, NameSearch } from '../src/search.js';
 import type { CapabilityView, Doc, Index, MarkdownFile, Requirement, SearchGroup, SearchHit, Source, TextHit, WordUse } from '../src/types.js';
+import { helpFor } from '../src/help.js';
 import { TextSearch, type Passage } from '../src/text.js';
 import { linkWords } from '../src/words.js';
 import { ask, makeProject, portOf, PROJECT, removeProjects, TG, write } from './support/project.js';
@@ -452,6 +453,20 @@ describe('what the pages show', () => {
     expect(search.find('c++', () => false).found).toBe(1);
     expect(search.find('c', () => false).found).toBe(0);
     expect(search.find('cold', (h) => h.title === 'Row').hits.map((h) => h.title)).toEqual(['Apart', 'Part']);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Search in the help#Words in any order]]
+  // @lat: [[tests/tg-explorer#Content#Words in the help]]
+  it('finds sections of the help by words in any order', () => {
+    const titles = (query: string): string[] | undefined => helpFor(query)?.map((h) => h.title);
+    const all = ['Type operators', 'Generic operators', 'Good to know'];
+    expect(titles('?')).toEqual(all);
+    for (const query of ['?search operators', '?operators search', ' ? OPERATORS']) expect(titles(query)).toEqual(all);
+    for (const query of ['?search type operators', '?operators type search']) expect(titles(query)).toEqual(['Type operators']);
+    expect(titles('?files')).toEqual(['Generic operators']);
+    expect(titles('?zzz')).toEqual([]);
+    expect(titles('what?')).toBeUndefined();
+    expect(helpFor('?letters first')![0]!.text.filter((t) => t.found).map((t) => t.text)).toEqual(['first', 'letters']);
   });
 
   // @tg: verifies:: [[openspec:explorer#Full-text search switch#Text search switched off]]

@@ -13,7 +13,7 @@ Run it in a project with a `lat.md/` or `tg.md/` folder ([`tg init`](https://www
 - **Overview**: how many requirements are linked to code and tests, the capabilities with the most gaps, and the pending changes. Choose a part of the bar to list its requirements.
 - **Requirements**: the text, each scenario with the tests that verify it, the implementing code, and the design docs with how each was found. Choose code, a test or a section to read it beside the requirement. For a requirement without code, copy the comment that links it. "Overview" below a capability shows its purpose, all its requirements in short, and its design docs.
 - **Design docs**: each section with the requirements it explains, the code and tests linked to it, and the sections that link to it.
-- **Search**: press `/` on any page to find requirements, scenarios, sections, files, symbols and tests by name. What is in the text of requirements and documents follows below. Put a kind and a colon first to look only there, such as `function: login` or `decision: token`. `code:` takes all code files and symbols, `symbol:` all symbols, `design:` all design docs and `file:` all files.
+- **Search**: press `/` on any page to find requirements, scenarios, sections, files, symbols and tests by name. What is in the text of requirements and documents follows below. Put a kind and a colon first to look only there, such as `function: login` or `decision: token`. `code:` takes all code files and symbols, `symbol:` all symbols, `design:` all design docs and `file:` all files. The line below the results lists them all: click one to use it. Start with `?` to search this help, such as `?operators`.
 
 Rest the pointer on a link to see what it leads to.
 

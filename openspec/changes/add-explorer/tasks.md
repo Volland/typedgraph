@@ -81,3 +81,9 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 
 - [x] 13.1 Search the text of requirements, docs sections and other documents, below the names; tests for Full-text search
 - [x] 13.2 `--full-text-search` and `fullTextSearch` with `off` and `docs`; tests for Full-text search switch
+
+## 14. Search help
+
+- [x] 14.1 A line below the results that opens the help on search operators; browser tests for Search help
+- [x] 14.2 Operators of the help go into the search field; browser test for Operator from the help
+- [x] 14.3 `?` searches the help; tests for Search in the help

@@ -378,6 +378,35 @@ Below the hits by name, the search of `dev` SHALL show those in the text of requ
 - **WHEN** `dev` starts with `code`, `all` or a word that does not exist
 - **THEN** the command names it with the values that can be used, and exits 2
 
+### Requirement: Search help
+The results, also when nothing matches, SHALL end with one line that names operators and opens the help, a dialog "Help: Search syntax" over the dimmed page. It SHALL say how to use an operator, then list type operators and generic operators with what each matches, `file:` last. A click beside it, its close button and Esc SHALL close it and lead back to the field. A centered line at its foot, as high as that of the results, SHALL say so with Esc drawn as a key, but not on touch devices.
+
+#### Scenario: Way to the help
+- **WHEN** the reader moves from the field to the line below the results, opens the help and presses Esc
+- **THEN** the page behind could not be used meanwhile, and the keyboard is in the field again with the same words
+
+#### Scenario: Touch screen
+- **WHEN** the help is opened on a phone
+- **THEN** it fits the screen and does not mention Esc
+
+### Requirement: Operator from the help
+Choosing an operator in the help SHALL close it and put the operator first in the search field, in place of the one that is there. The words SHALL stay, except those of a search in the help. The keyboard SHALL be in the field and the results SHALL follow.
+
+#### Scenario: Operator chosen
+- **WHEN** the reader chooses `requirement:` while the field holds `token` or `function: token`
+- **THEN** it holds `requirement: token` in both cases and shows requirements
+
+### Requirement: Search in the help
+A search that starts with `?` SHALL look only in the help, in `dev` and in a static site. A part "Help" SHALL list the sections of the help, with words after the `?` only those that have each word in their title, the help's title or their text, in any order. Sections with all words in the titles SHALL come first, and words found in the text SHALL be marked. Choosing a section SHALL open the help at its heading, set apart by color.
+
+#### Scenario: Words in any order
+- **WHEN** the reader types `?search type operators` or `?operators type search`
+- **THEN** both find the section "Type operators" alone, and `?operators search` finds the generic ones too
+
+#### Scenario: Section chosen
+- **WHEN** the reader types `?first letters` and presses Enter
+- **THEN** the help opens with the keyboard at the heading "Good to know"
+
 ### Requirement: Link previews
 Resting on a link of a page or a capability in the list, or moving to it with the keyboard, SHALL show what it leads to beside it: first its type with its parent or its name, then the start of its text and its figures. It SHALL open and close after a brief wait, at once for the keyboard. It SHALL point at its link without covering it, SHALL open toward the middle of the page from a side pane that leaves room, SHALL stay while the pointer is on it or moves toward it, and SHALL close with Esc.
 

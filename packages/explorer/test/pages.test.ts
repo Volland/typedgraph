@@ -853,6 +853,112 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await page.getByText('Nothing matches.').waitFor();
   });
 
+  // @tg: verifies:: [[openspec:explorer#Search help#Way to the help]]
+  // @lat: [[tests/tg-explorer#Pages#Way to the help]]
+  it('opens the search help from the results with the keyboard, and closes it in each way', async () => {
+    const page = await openPage(`${base}/docs`);
+    const field = page.getByRole('combobox');
+    const line = page.getByRole('button', { name: /^Search one kind only.*All operators$/ });
+    const help = page.getByRole('dialog', { name: 'Help: Search syntax' });
+    const closed = async (): Promise<void> => {
+      await help.waitFor({ state: 'detached' });
+      expect(await field.evaluate((e) => e === document.activeElement)).toBe(true);
+    };
+    await page.keyboard.press('/');
+    for (const words of ['zzz', 'token']) {
+      await field.fill(words);
+      await (words === 'zzz' ? page.getByText('Nothing matches.') : page.getByRole('option').first()).waitFor();
+      const [results, foot] = [await page.locator('.hits').boundingBox(), await line.boundingBox()];
+      expect(Math.abs(results!.y + results!.height - foot!.y - foot!.height)).toBeLessThan(2);
+    }
+    const height = (await line.boundingBox())!.height;
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await help.waitFor();
+    expect(await help.evaluate((e) => e.matches(':modal') && e.contains(document.activeElement))).toBe(true);
+    expect(await help.getByRole('heading').allInnerTexts()).toEqual(['Help: Search syntax', 'Type operators', 'Generic operators', 'Good to know']);
+    expect(await help.getByText('What it matches').count()).toBe(2);
+    expect(await help.locator('.op').last().innerText()).toMatch(/^file:\s+Files of any kind, by name$/);
+    const hint = help.getByText('Hint: press Esc to close this dialog');
+    expect(await hint.locator('kbd').innerText()).toBe('Esc');
+    expect((await hint.boundingBox())!.height).toBe(height);
+    // The name of the button is not hidden behind the dialog. A bubble lets the pointer through, so it is no hit by itself.
+    await help.getByRole('button', { name: 'Close' }).hover();
+    await page.locator('.bubble:popover-open').filter({ hasText: 'Close' }).waitFor();
+    await page.keyboard.press('Escape');
+    await closed();
+    await line.click();
+    await help.getByRole('button', { name: 'Close' }).click();
+    await closed();
+    await line.click();
+    await help.getByText('Good to know').click();
+    expect(await help.isVisible()).toBe(true);
+    await page.mouse.click(20, 400);
+    await closed();
+    expect(await field.inputValue()).toBe('token');
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Search help#Touch screen]]
+  // @lat: [[tests/tg-explorer#Pages#Help on a touch screen]]
+  it('leaves the hint on Esc out on a touch screen', async () => {
+    const page = await openPage(`${base}/docs`, { viewport: { width: 360, height: 700 }, isMobile: true, hasTouch: true });
+    await page.getByRole('combobox').tap();
+    await page.keyboard.type('token');
+    await page.getByRole('button', { name: /All operators$/ }).tap();
+    const help = page.getByRole('dialog');
+    await help.getByText('Good to know').waitFor();
+    expect(await help.getByText('Hint: press').isVisible()).toBe(false);
+    const box = (await help.boundingBox())!;
+    expect(box.x).toBeGreaterThan(0);
+    expect(box.x + box.width).toBeLessThan(360);
+    expect(box.y + box.height).toBeLessThanOrEqual(700);
+    await help.getByRole('button', { name: 'Close' }).tap();
+    await help.waitFor({ state: 'detached' });
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Operator from the help#Operator chosen]]
+  // @lat: [[tests/tg-explorer#Pages#Operator chosen]]
+  it('puts an operator from the help before the words, in place of another', async () => {
+    const page = await openPage(`${base}/docs`);
+    const field = page.getByRole('combobox');
+    await page.keyboard.press('/');
+    for (const [before, operator, after] of [['token', 'function:', 'function: token'], ['function: token', 'requirement:', 'requirement: token'], ['?generic', 'design:', 'design: ']] as const) {
+      await field.fill(before);
+      await page.getByRole('button', { name: /All operators$/ }).click();
+      await page.getByRole('dialog').getByRole('button', { name: operator }).click();
+      await page.getByRole('dialog').waitFor({ state: 'detached' });
+      expect(await field.inputValue()).toBe(after);
+      expect(await field.evaluate((e) => e === document.activeElement)).toBe(true);
+      const kind = { 'function:': 'function', 'requirement:': 'requirement', 'design:': 'decision' }[operator];
+      await expect.poll(async () => [...new Set(await page.getByRole('option').locator('.kind').allInnerTexts())]).toContain(kind);
+    }
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Search in the help#Section chosen]]
+  // @lat: [[tests/tg-explorer#Pages#Section of the help]]
+  it('finds a section of the help and opens the help there', async () => {
+    const page = await openPage(`${base}/docs`);
+    const asked: string[] = [];
+    page.on('request', (r) => { if (r.url().includes('/api/search')) asked.push(r.url()); });
+    await page.keyboard.press('/');
+    await page.keyboard.type('?');
+    const part = page.getByRole('group', { name: 'Help 3 found' });
+    await part.waitFor();
+    expect(await page.getByRole('listbox').getByRole('group').count()).toBe(1);
+    await page.keyboard.type('first letters');
+    await page.getByRole('group', { name: 'Help 1 found' }).waitFor();
+    expect(await page.getByRole('option').locator('mark').allInnerTexts()).toEqual(['first', 'letters']);
+    await page.keyboard.press('Enter');
+    const title = page.getByRole('dialog').getByRole('heading', { name: 'Good to know' });
+    await title.waitFor();
+    expect(await title.evaluate((e) => e === document.activeElement)).toBe(true);
+    await page.keyboard.press('Escape');
+    await page.getByRole('option', { name: /Good to know/ }).click();
+    await title.waitFor();
+    expect(asked).toEqual([]);
+  });
+
   // @tg: verifies:: [[openspec:explorer#Live files#Annotation added]]
   // @lat: [[tests/tg-explorer#Pages#Annotation added]]
   it('shows a new link without a reload and keeps the scroll position', async () => {
@@ -1247,6 +1353,10 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       await page.keyboard.press('Enter');
       await heading(page, 'Check token');
       expect(page.url()).toBe(`${top}/requirements/?id=openspec:auth%23Check+token`);
+      await page.keyboard.press('/');
+      await page.keyboard.type('?operators');
+      await page.getByRole('group', { name: 'Help 3 found' }).waitFor();
+      await page.keyboard.press('Escape');
       // A link in rendered text, a word and a card.
       const main = page.getByRole('main');
       expect(await main.getByRole('link', { name: 'Sessions', exact: true }).first().getAttribute('href')).toBe('/repo/docs/?id=lat.md/auth%23Auth%23Sessions');

@@ -131,6 +131,10 @@ A word is found in the text of a requirement, a docs section and a decision reco
 
 Words in a row come before words apart, a passage without all of them is not found, and a long text is cut around the place with the most words.
 
+### Words in the help
+
+After `?`, sections of the help are found by words in any order in their titles or text, and a question mark elsewhere is an ordinary search.
+
 ### Text search switched off
 
 The command line wins over the config file, and with `off` only names are found.
@@ -450,6 +454,22 @@ The icon before the title names a function, test, decision or file, and the path
 ### Search cleared
 
 Arrow keys go from one part to the next, clearing empties the field and keeps the keyboard in it, and a name that does not exist says so.
+
+### Way to the help
+
+The line below the results opens the help by keyboard and pointer; Esc, the close button and a click beside it lead back to the unchanged words, and the button's tooltip is above the dialog.
+
+### Help on a touch screen
+
+The help fits a narrow screen, and its line on Esc is hidden where there is only touch.
+
+### Operator chosen
+
+An operator from the help stands before the words, replaces another one, and drops what was searched in the help; its kind is then found.
+
+### Section of the help
+
+`?` lists the help's sections without asking the server, and Enter or a click opens the help with the focus on the chosen heading.
 
 ### Annotation added
 

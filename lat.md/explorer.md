@@ -146,6 +146,15 @@ Hits in the text of documents form the last part of the search, below the hits b
 
 Code is not searched yet. `--full-text-search` therefore takes a level, `off` or `docs`, and refuses `code` and `all` as planned instead of unknown. A static build searches names only, as it would have to publish and load all texts a second time.
 
+## Help in the search
+
+The help on search operators is a list in the browser's script, shown in a modal dialog and searched without a server, so that a static site has it too.
+
+- motivated_by:: [[explorer#Kinds in search]] {weight: primary, note: "nobody guesses that a kind can stand before the words"}
+- motivated_by:: [[explorer#Left out in the model]] {weight: secondary, note: "the help holds nothing of the project, so it may always be shown"}
+
+[[packages/explorer/src/help.ts#helpFor]] and the dialog `SearchHelp.svelte` read the same sections, so what is found is what is shown. The help's own title counts as part of each section's title: "search operators" finds the sections on operators although none has the word "search". The dialog is a native `<dialog>`, for which the browser blocks the page behind and handles Esc; tooltips are popovers because only those can lie above it. There is no shortcut for the help, as the line below the results and `?` lead there from the field. Whether Esc is mentioned depends on the pointer, since a browser does not tell whether there is a keyboard.
+
 ## Svelte in the browser
 
 Three panes that share a selection, live updates and search are drawn with Svelte 5, which is compiled and bundled with esbuild, so the published package has no dependencies.
