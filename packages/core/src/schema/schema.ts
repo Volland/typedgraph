@@ -748,7 +748,7 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
     }
   }
   // Aliases after every type is known, so a declared type name wins over an alias wherever it is declared.
-  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0", reviewed: "fp:1213adb5b35b"}
+  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0", reviewed: "fp:8c45652c4dff"}
   const clash = (alias: string, type: string, prev: StyledText, prevPath: string, path: string) =>
     set.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(st`Alias '${st.type(alias)}' of type '${st.type(type)}' clashes with the ${prev} in ${st.loc(prevPath)}; using ${prevPath === path ? 'the first declaration' : st.loc(prevPath)}`), code: 'duplicate-declaration' });
   for (const note of sorted) {
@@ -853,11 +853,11 @@ function resolveAliasReferences(set: SchemaSet): void {
 }
 
 /**
- * Labels Typed Graph gives the nodes it makes itself: lat.md sections and derived code files and
- * symbols. They count as declared types, so edge types and notes may name them without a schema.
+ * Labels Typed Graph gives the nodes it makes itself: lat.md sections, derived code files and
+ * symbols, and element nodes (`ELEMENT_LABEL`, written out here to avoid an import cycle). They count as declared types, so edge types and notes may name them without a schema.
  */
 // @tg: implements:: [[openspec:schema-notes#Unknown type names]]
-export const BUILTIN_TYPES: ReadonlySet<string> = new Set(['Section', 'CodeFile', 'CodeSymbol']);
+export const BUILTIN_TYPES: ReadonlySet<string> = new Set(['Section', 'CodeFile', 'CodeSymbol', 'Element']);
 
 /** True when a schema note declares `name`, or it is one of the {@link BUILTIN_TYPES}. */
 export function isKnownType(name: string, set: Pick<SchemaSet, 'declared'>): boolean {

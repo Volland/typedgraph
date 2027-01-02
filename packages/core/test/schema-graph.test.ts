@@ -84,7 +84,7 @@ describe('schema graph', () => {
     expect(rows(g, "MATCH (d)-[:`tgs:declared_by`]->(:`tgs:SchemaFile` {name: 'sample'}) RETURN d.name ORDER BY d.name")).toEqual([['Company'], ['Party'], ['Person'], ['employs'], ['knows'], ['works_at']]);
     expect(rows(g, "MATCH (:`tgs:SchemaType` {name: 'Robot'})-[:`tgs:declared_by`]->(n) RETURN n.file")).toEqual([['Types/extra.md']]);
     // Built-in and undeclared names have no note.
-    expect(rows(g, 'MATCH (t:`tgs:SchemaType`) OPTIONAL MATCH (t)-[d:`tgs:declared_by`]->() WITH t, count(d) AS n WHERE n = 0 RETURN t.name ORDER BY t.name')).toEqual([['CodeFile'], ['CodeSymbol'], ['Quote'], ['Section']]);
+    expect(rows(g, 'MATCH (t:`tgs:SchemaType`) OPTIONAL MATCH (t)-[d:`tgs:declared_by`]->() WITH t, count(d) AS n WHERE n = 0 RETURN t.name ORDER BY t.name')).toEqual([['CodeFile'], ['CodeSymbol'], ['Element'], ['Quote'], ['Section']]);
   });
 
   // @tg: verifies:: [[openspec:schema-graph#Schema graph from the ontology#Inverses and undeclared names]]
@@ -96,7 +96,7 @@ describe('schema graph', () => {
     ]);
     expect(rows(g, "MATCH (:`tgs:SchemaEdgeType` {name: 'employs'})-[:`tgs:edge_from`]->(f) MATCH (:`tgs:SchemaEdgeType` {name: 'employs'})-[:`tgs:edge_to`]->(t) RETURN f.name, t.name")).toEqual([['Company', 'Person']]);
     expect(rows(g, "MATCH (t:`tgs:SchemaType` {name: 'Robot'}) RETURN t.declared, t.builtin")).toEqual([[false, false]]);
-    expect(rows(g, 'MATCH (t:`tgs:SchemaType` {builtin: true}) RETURN t.name ORDER BY t.name')).toEqual([['CodeFile'], ['CodeSymbol'], ['Section']]);
+    expect(rows(g, 'MATCH (t:`tgs:SchemaType` {builtin: true}) RETURN t.name ORDER BY t.name')).toEqual([['CodeFile'], ['CodeSymbol'], ['Element'], ['Section']]);
     expect(rows(g, "MATCH (:`tgs:SchemaEdgeType` {name: 'works_at'})-[:`tgs:has_property`]->(p) RETURN p.name, p.kind")).toEqual([['since', 'date']]);
   });
 

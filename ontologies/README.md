@@ -16,6 +16,8 @@ Ready-made Typed Graph ontologies. Each one is a folder of plain Markdown (and, 
 | `schema/` | the ontology itself as a graph: types, edge types, properties, elements, sections and edge rules, which `tg ontology cypher` and `tg cypher --ontology` query |
 | `core/` | edge types shared by several ontologies, declared once so they can be combined (the same `core-types.md` `tg init` writes) |
 
+`builtin/` is not part of the gallery: it describes the `Section`, `CodeFile`, `CodeSymbol` and `Element` nodes and the `contains` and `references` edges of the section and code layers, for projects that want to read or export them. It has no examples and no download.
+
 ## Use one
 
 Open its folder as an Obsidian vault with the Typed Graph plugin, or copy its `Types/` notes into your own vault's schema folder (default `Types/`). Give a note `type: Book` in its frontmatter and write edges as `written_by:: [[Frank Herbert]]`.

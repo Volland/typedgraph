@@ -132,7 +132,7 @@ describe('MCP server', () => {
   it('queries the ontology as a graph, and refuses it on the Ladybug backend', async () => {
     const r = await call('cypher_query', { query: 'MATCH (t:`tgs:SchemaType` {builtin: true}) RETURN t.name ORDER BY t.name', ontology: 'only' });
     expect(r.isError).toBeFalsy();
-    expect(r.structuredContent.rows).toEqual([['CodeFile'], ['CodeSymbol'], ['Section']]);
+    expect(r.structuredContent.rows).toEqual([['CodeFile'], ['CodeSymbol'], ['Element'], ['Section']]);
     const joined = await call('cypher_query', { query: 'MATCH (n:Person) RETURN count(n) AS c', ontology: 'join' });
     expect(joined.structuredContent.rows).toEqual([[4]]);
     const lb = await call('cypher_query', { query: 'MATCH (t:`tgs:SchemaType`) RETURN t', ontology: 'only', backend: 'ladybug' });

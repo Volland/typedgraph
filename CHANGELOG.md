@@ -13,16 +13,18 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
   - MCP: `tg_cypher` takes `ontology: "only" | "join"`, also with `--role`; the sidecar's `cypher_query` and `POST /query` take `ontology: "off" | "join" | "only"`.
   - Obsidian: `graph-query` blocks take `ontology: off | join | only`, and the graph view has an Ontology selector.
   - VS Code: the graph panel has an Ontology scope and the command "Typed Graph: Open Ontology Graph".
+- **Built-in ontology.** `ontologies/builtin/Types/builtin-types.md` declares `Section`, `CodeFile`, `CodeSymbol` and `Element` with the properties tg sets on them (required where tg always sets them), and the derived `contains` and `references` edge types. Copy it into `Types/` to see them in `tg ontology`, export them to SHACL or check notes typed with them by hand. Session nodes and edges such as `links_to` are not described. It is not part of the ontology gallery.
+
+### Changed
+
+- **The GitHub Action finishes sooner.** After `tg check`, it runs `tg validate`, `tg drift` and both `tg review` reports at the same time, and no longer waits for code scanning to process its uploads.
 
 ### Fixed
 
 - **`tg drift`, `tg review`, `tg ontology check` and `tg cypher` are fast on projects with many spec links.** They compared every `openspec:` or `adr:` link with every docs section to work out a spelling suggestion nobody saw. On a project with 732 sections and about 1,000 such links, `tg review` went from over 4 minutes to 2.4 s, with the same output.
 - **`tg check` reads a source file once**, however many links point into it: 3.3 s to 0.6 s on the same project.
 - **Code below a nested template string is found again.** After some template strings inside another one, or an escaped backtick, `tg` missed the declarations further down a TypeScript or JavaScript file. `@tg:` and `@lat:` comments there attached to the whole file, so `tg impact` and `tg review` reported false "Lost coverage" and `tg drift` compared the wrong fingerprint.
-
-### Changed
-
-- **The GitHub Action finishes sooner.** After `tg check`, it runs `tg validate`, `tg drift` and both `tg review` reports at the same time, and no longer waits for code scanning to process its uploads.
+- **`Element` is a built-in type.** Like `Section`, `CodeFile` and `CodeSymbol`, the `Element` label tg gives element nodes no longer raises `unknown-type` when an ontology names it without declaring it.
 
 ## 0.47.0 — 2026-12-26
 

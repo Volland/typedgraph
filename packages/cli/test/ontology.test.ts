@@ -486,7 +486,7 @@ it('runs tg ontology cypher without schema notes as tg cypher does', async () =>
   expect([r.code, r.out, r.err]).toEqual([2, '', `${NO_ONTOLOGY}\n`]);
   expect((await tgSplit(dir, ['cypher', q])).err).toBe(r.err);
   const ignored = await tgSplit(dir, ['ontology', 'cypher', '--ignore', 'missing-ontology', '--json', q]);
-  expect([ignored.code, rows(ignored.out)]).toEqual([0, [['CodeFile'], ['CodeSymbol'], ['Section']]]);
+  expect([ignored.code, rows(ignored.out)]).toEqual([0, [['CodeFile'], ['CodeSymbol'], ['Element'], ['Section']]]);
   // --json takes a layout, as on every other command.
   const pretty = await tg(dir, ['ontology', 'cypher', '--ignore', 'missing-ontology', '--json=pretty', q]);
   expect(pretty.out).toContain('\n  "columns"');
