@@ -165,6 +165,10 @@ Every argument and option in a usage line links to a table row that exists. A cl
 
 With the mouse over `--json` in the usage of `tg check`, only the name in the row of `--json` is marked, and no longer once the mouse leaves.
 
+## Config keys and finding codes
+
+*Config file* and *Finding codes* on *Commands* hold the introduction and every row that `tg help config-file` and `tg help diagnostics` print, and the same example file.
+
 ## Every command documented
 
 The commands the CLI declares and the `tg-help` blocks on *Commands* and its sub-pages are the same list, without repeats.

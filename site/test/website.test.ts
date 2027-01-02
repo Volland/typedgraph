@@ -652,6 +652,21 @@ describe('command help', () => {
     }
   });
 
+  // @tg: verifies:: [[openspec:website#Command help from the command line#Config keys and finding codes]]
+  // @lat: [[tests/website#Config keys and finding codes]]
+  it('shows the config keys and finding codes that tg help prints', () => {
+    const squeeze = (text: string) => text.replace(/\s/g, '');
+    for (const [anchor, topic] of [['config-file', 'config-file'], ['finding-codes', 'diagnostics']] as const) {
+      const section = readPage('docs/cli.html').split(`id="${anchor}"`)[1]!.split(/<h[2-4]/)[0]!;
+      const printed: string[] = [];
+      expect(printHelp([topic], { out: (s) => void printed.push(s), err: (s) => void printed.push(s) })).toBe(0);
+      const [listed, example] = printed.join('').split('Example:\n');
+      const text = squeeze(textOf(section));
+      for (const part of listed!.split('\n\n').slice(1).filter((part) => part.trim())) expect(text).toContain(squeeze(part.replace(/^(\S.*):\n(?= {3})/, '$1')));
+      if (example) expect(text).toContain(squeeze(example));
+    }
+  });
+
   // @tg: verifies:: [[openspec:website#Command help from the command line#Order of the parts]]
   // @lat: [[tests/website#Order of the parts]]
   it('starts with the usage and ends with the folded exit codes', () => {

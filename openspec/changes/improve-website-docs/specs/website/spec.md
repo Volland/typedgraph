@@ -160,7 +160,7 @@ On a narrow screen every topic page with sections SHALL show a button that stays
 - **THEN** the button is hidden, because the sidebar lists the sections
 
 ### Requirement: Command help from the command line
-Every command and sub-command of `tg` SHALL have a section in the documentation, made from the same declarations as `tg help <command>`: its summary, description, usage, aliases, arguments, options, exit codes and related commands. Options that every command takes SHALL be listed once. Arguments and options in the usage SHALL lead to their descriptions and mark their names there while the mouse is over them, and usage lines SHALL wrap between them on narrow screens.
+Every command and sub-command of `tg` SHALL have a section in the documentation, made from the same declarations as `tg help <command>`: its summary, description, usage, aliases, arguments, options, exit codes and related commands. Options that every command takes SHALL be listed once. *Commands* SHALL also have the sections *Config file* and *Finding codes*, made from the help topics `config-file` and `diagnostics`. Arguments and options in the usage SHALL lead to their descriptions and mark their names there while the mouse is over them, and usage lines SHALL wrap between them on narrow screens.
 
 #### Scenario: Order of the parts
 - **WHEN** a reader opens the section of a command
@@ -177,6 +177,10 @@ Every command and sub-command of `tg` SHALL have a section in the documentation,
 #### Scenario: Same text as tg help
 - **WHEN** a reader opens the section of a command
 - **THEN** it shows the arguments, options and exit codes that `tg help` prints for it, each with its description
+
+#### Scenario: Config keys and finding codes
+- **WHEN** a reader opens *Config file* or *Finding codes* on *Commands*
+- **THEN** it shows the text, the keys or codes and the example that `tg help config-file` or `tg help diagnostics` prints
 
 #### Scenario: Every command documented
 - **WHEN** the commands `tg` declares are compared with the sections below *Commands*

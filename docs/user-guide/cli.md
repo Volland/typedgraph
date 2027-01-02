@@ -36,3 +36,30 @@ tg help
 ## The ontology folder {#schema-folder}
 
 The commands `cypher`, `gen`, `init`, `migrate`, `ontology`, `sync`, `upgrade` and `validate` take `--schema-folder dir`. Without it tg reads `schemaFolder` from the committed `.tg/config.json` (`{"schemaFolder": "Ontology"}`), else `Types/`. `tg init --schema-folder Ontology` writes the ontology notes there and records the folder in the config, so later commands, the plugin's *Sync settings with .tg/config.json* setting and the VS Code extension (unless `typegraph.schemaFolder` overrides it) follow it.
+
+## Config file
+
+```tg-help
+tg help config-file
+```
+
+```json title=".tg/config.json"
+{
+  "schemaFolder": "Ontology",
+  "notes": ["manuscript", "!manuscript/drafts"],
+  "sync": { "inverseEdges": { "placement": "end" } },
+  "roles": {
+    "reviewer": { "purpose": "Review designs", "select": ["MATCH (d:Decision) RETURN d"] }
+  }
+}
+```
+
+See [Roles](roles.md) for the `roles` key. In a terminal, `tg help config-file` prints this.
+
+## Finding codes
+
+```tg-help
+tg help diagnostics
+```
+
+In a terminal, `tg help diagnostics` prints this.

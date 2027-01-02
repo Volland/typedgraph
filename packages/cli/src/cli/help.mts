@@ -333,6 +333,12 @@ export function topicHelpText(topic: Command, fmt?: Formatter<StyleOptions>, res
   return `${render([['cliHeading', 'Topic:'], ' ', ['cliTopic', topic.name]], fmt)}\n\n${topic.help!(fmt)}${seeAlso}`;
 }
 
+/** What a help topic says before its example: an introduction, and sections with their rows. */
+export interface TopicContent {
+  intro: StyledText;
+  sections: readonly (readonly [string, readonly Row[]])[];
+}
+
 /**
  * The text of a help topic: its summary, wrapped like a command's, then its sections in one aligned column, each
  * heading in the heading style, then `closing` lines when given.

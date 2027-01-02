@@ -1,8 +1,13 @@
 // The help of a tg command as HTML, made from the declarations `tg help <command>` prints, so the two never differ.
 import { commands, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, GLOBAL_FLAGS, resolveHelpLink, type Command } from '../../packages/cli/src/cli.mjs';
-import { commandHelp, optionRows, type Row, type UsageToken } from '../../packages/cli/src/cli/help.mjs';
+import { commandHelp, optionRows, type Row, type TopicContent, type UsageToken } from '../../packages/cli/src/cli/help.mjs';
 import { parts, plain, type StyledPart, type StyledText } from '../../packages/cli/src/cli/styling.mjs';
 import '../../packages/cli/src/commands/index.mjs';
+import { CONFIG_FILE_HELP } from '../../packages/cli/src/commands/help-topics/config-file.mjs';
+import { DIAGNOSTICS_HELP } from '../../packages/cli/src/commands/help-topics/diagnostics.mjs';
+
+/** The help topics a page can show, by the command that prints them. */
+const TOPICS: Record<string, TopicContent> = { 'tg help config-file': CONFIG_FILE_HELP, 'tg help diagnostics': DIAGNOSTICS_HELP };
 
 const EXIT_NAMES: Record<string, string> = { [EXIT_OK]: 'EXIT_OK', [EXIT_FINDINGS]: 'EXIT_FINDINGS', [EXIT_ERROR]: 'EXIT_ERROR' };
 const CHEVRON = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5-5 5"></path></svg>';
@@ -47,13 +52,18 @@ function find(path: readonly string[]): Command | undefined {
   return rest.reduce<Command | undefined>((command, word) => command?.subCommands?.[word], commands().find((c) => c.name === name));
 }
 
+/** A title and its rows. */
+const titled = (title: string, rows: readonly Row[], path: readonly string[]) => `<p><strong>${escape(title)}</strong></p>\n${table(rows, path)}`;
+
 /**
- * The help of `tg <command>`, or the global options for a bare `tg`. Other help leaves the global options out, as they are
+ * The help of `tg <command>` or of a help topic, or the global options for a bare `tg`. Other help leaves the global options out, as they are
  * the same for every command. What a page adds about the command goes between the two parts.
  */
 // @tg: implements:: [[openspec:website#Command help from the command line]]
 export function helpHtml(line: string): { intro: string; tables: string } {
   const [tg, ...path] = line.trim().split(/\s+/);
+  const topic = TOPICS[line.trim()];
+  if (topic) return { intro: block(`<p>${text(topic.intro)}</p>`), tables: block(...topic.sections.map(([title, rows]) => titled(title, rows, path))) };
   const command = find(path);
   if (tg !== 'tg' || (path.length && !command)) throw new Error(`"${line}" is not a tg command`);
   if (!command) return { intro: '', tables: block(table(optionRows(GLOBAL_FLAGS), path)) };
@@ -71,7 +81,7 @@ export function helpHtml(line: string): { intro: string; tables: string } {
       ...(aliases.length ? [`<p>Also: ${aliases.map((alias) => code([['cliCommand', alias]])).join(', ')}</p>`] : []),
     ),
     tables: block(
-      ...shown.map(([title, own]) => `<p><strong>${escape(title)}</strong></p>\n${table(own, path)}`),
+      ...shown.map(([title, own]) => titled(title, own, path)),
       ...(exitCodes.length ? [`<details><summary><strong>Exit codes</strong>${CHEVRON}</summary>\n${table(exitCodes, path)}\n</details>`] : []),
     ),
   };
