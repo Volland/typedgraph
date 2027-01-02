@@ -1,10 +1,9 @@
-<!-- The path of a file, with buttons that copy it and open it in an editor, and in the right pane one that shows the whole file there. They show on its line only. -->
+<!-- The path of a file, with a button that copies it, and in the right pane one that shows the whole file there. They show on its line only. -->
 <script lang="ts">
   // @tg: implements:: [[openspec:explorer#Buttons beside a path]]
   // @tg: implements:: [[explorer#Buttons on the path's line]]
   // @lat: [[explorer#Buttons on the path's line]]
   import Copy from './Copy.svelte';
-  import Edit from './Edit.svelte';
   import Icon from './Icon.svelte';
   import { here, navigate, withParams } from './router.svelte.js';
   import { isWhole, showWhole } from './whole.svelte.js';
@@ -27,7 +26,6 @@
   const END = 7;
   const { file, line, text = line === undefined ? file : `${file}:${line}`, at = line === undefined ? file : `${file}:${line}`, shown = here().params.get('src') === at, eye = false, flows = false }: Props = $props();
   const whole = $derived(shown && isWhole(at));
-  let problem = $state<string | null>(null);
   let over = $state(false);
 
   function turn(): void {
@@ -53,6 +51,6 @@
   }
 </script>
 
-{#snippet tools()}<span class="tools"><span><Copy {text} label="Copy path" />{#if eye}<button type="button" class="copy-after" aria-label={whole ? 'Show only this part' : 'Show whole file'} onclick={turn}><Icon of={{ icon: whole ? 'eye-off' : 'eye', label: '' }} quiet /></button>{/if}<Edit {file} {line} bind:problem /></span></span>{/snippet}
+{#snippet tools()}<span class="tools"><span><Copy {text} label="Copy path" />{#if eye}<button type="button" class="copy-after" aria-label={whole ? 'Show only this part' : 'Show whole file'} onclick={turn}><Icon of={{ icon: whole ? 'eye-off' : 'eye', label: '' }} quiet /></button>{/if}</span></span>{/snippet}
 
-<span class={['at', { over }]} {@attach watch}>{#if flows}<code class="muted">{#each text.slice(0, -END).split(/(?<=\/)/) as part, i (i)}{#if i}<wbr />{/if}{part}{/each}</code><span class="end"><code class="muted">{text.slice(-END)}</code>{@render tools()}</span>{:else}<code class="muted">{text}</code>{@render tools()}{/if}</span><span class="refused" role="status">{problem ?? ''}</span>
+<span class={['at', { over }]} {@attach watch}>{#if flows}<code class="muted">{#each text.slice(0, -END).split(/(?<=\/)/) as part, i (i)}{#if i}<wbr />{/if}{part}{/each}</code><span class="end"><code class="muted">{text.slice(-END)}</code>{@render tools()}</span>{:else}<code class="muted">{text}</code>{@render tools()}{/if}</span>

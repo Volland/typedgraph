@@ -368,9 +368,6 @@ aside .about-source { padding: 20px calc(20px - var(--bar)) 14px 20px; }
 .copy-after { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--link); }
 .copy-after:hover { background: var(--soft); }
 .copy-after .icon { margin: 0; width: 16px; height: 16px; }
-.refused:empty { display: none; }
-.card.place > .refused { position: relative; }
-.refused { display: block; color: var(--gap); font-size: 13px; }
 .copy { position: absolute; z-index: 1; top: 5px; right: 6px; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 6px; padding: 0; background: var(--pane); color: var(--link); opacity: 0; transition: opacity .12s; }
 .copy::after { content: ''; position: absolute; inset: -8px; }
 .copy .icon { margin: 0; }

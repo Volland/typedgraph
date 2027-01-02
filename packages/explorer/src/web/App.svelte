@@ -1,7 +1,6 @@
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Addressable pages]] {reviewed: "fp:e5cd00dd9562"}
-  // @tg: implements:: [[openspec:explorer#Small screens and assistive use]] {reviewed: "fp:e5cd00dd9562"}
-  import { setContext } from 'svelte';
+  // @tg: implements:: [[openspec:explorer#Addressable pages]] {reviewed: "fp:6132cccb5cd7"}
+  // @tg: implements:: [[openspec:explorer#Small screens and assistive use]] {reviewed: "fp:6132cccb5cd7"}
   import { MediaQuery } from 'svelte/reactivity';
   import { SPRITE } from '../icons.js';
   import type { Index } from '../types.js';
@@ -16,7 +15,7 @@
   import RequirementPage from './RequirementPage.svelte';
   import { here } from './router.svelte.js';
   import Search from './Search.svelte';
-  import { built, EDITOR, own } from './site.js';
+  import { built, own } from './site.js';
   import SourceView from './SourceView.svelte';
   import Tooltip from './Tooltip.svelte';
   import WordView from './WordView.svelte';
@@ -26,7 +25,6 @@
   const wide = $derived(large.current);
   const loaded = answerOf<Index>(() => '/api/index');
   const index = $derived(loaded.current && 'data' in loaded.current ? loaded.current.data : null);
-  setContext(EDITOR, () => index?.editor ?? null);
   const problem = $derived(loaded.current && 'problem' in loaded.current ? loaded.current.problem : null);
   let filter = $state<Filter>('all');
   let drawer = $state(false);

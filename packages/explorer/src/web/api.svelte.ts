@@ -56,16 +56,6 @@ export async function get<T>(url: string): Promise<Loaded<T>> {
   }
 }
 
-/** Ask the server to open a file in its editor; gives what went wrong, or null. */
-export async function openInEditor(file: string): Promise<string | null> {
-  try {
-    const r = await fetch(`/api/edit?file=${encodeURIComponent(file)}`, { method: 'POST' });
-    return r.ok ? null : r.headers.get('content-type')?.startsWith('application/json') ? ((await r.json()) as Problem).error : 'The explorer no longer opens files.';
-  } catch {
-    return 'The explorer does not answer. It may have been stopped.';
-  }
-}
-
 /**
  * The answer for the address `url` gives, read again after every change of the files; the old answer stays until the
  * new one is here. Called while a component is set up.

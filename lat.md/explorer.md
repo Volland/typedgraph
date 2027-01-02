@@ -62,22 +62,6 @@ Code, tests and docs can each be shown in `full`, as `stats` or not at all (`off
 
 A token in the link protects little on plain http and breaks bookmarks at every restart.
 
-## Editor started on request
-
-`--editor local:<command>` lets the pages open their files with a command on the machine the explorer runs on. Each part of this is kept narrow, because it is the one thing that a page can set off.
-
-- motivated_by:: [[explorer#Shared without a password]] {weight: primary, note: "whoever can open the page can set it off"}
-
-The command line alone names the command, since `.tg/explorer.json` comes with a cloned repository. `packages/explorer/src/editor.mts` runs it in a shell with the file's path as an argument, which the shell never reads as a script, at most once in ten seconds for all pages together, and a failed start counts. The server takes the request only as a `POST` whose `Origin` is its own address, and only for a file that the pages show, as in [[explorer#Only files tg reads]]. An editor that runs in the terminal does not work, as it gets no input.
-
-## Editor links run nothing
-
-`--editor url:…` makes the pen a link to VS Code, GitHub or the file itself, for a browser on the machine that has the editor or for files on GitHub.
-
-- motivated_by:: [[explorer#Editor started on request]] {weight: primary, note: "a link opens the editor without the server running anything"}
-
-`editorTitle` names the button after what it opens, for a command with the command itself, which readers of the page see too; `--editor-title` says something else. The server takes no request then, and the command prints no warning. `editorUrl` in `packages/explorer/src/editor.mts` gives an address with `${relativeFile}`, `${lineNumber}` and `${columnNumber}` left for the page to fill in by [[packages/explorer/src/links.ts#editHref]]. Addresses for VS Code and files hold the project's folder, so readers of the page can see where it lies. Values of `--editor` with variables of their own are refused until [[roadmap#Roadmap]] adds them.
-
 ## Terminal output like astro dev
 
 The command's output follows `astro dev`: its name, `tg-explorer`, on green, a bar before each link, cyan links. Whether to color is decided by the same function as in `tg`.
@@ -224,7 +208,7 @@ The marker also keeps a build that lies in the project out of the explorer and o
 
 ## Buttons on the path's line
 
-Every file path has buttons to copy it and open it in an editor, seen only with the pointer on its line, as a page full of them would be hard to read. The eye for the whole file is in the right pane only, where the file is shown.
+Every file path has a button to copy it, seen only with the pointer on its line, as a page full of them would be hard to read. The eye for the whole file is in the right pane only, where the file is shown.
 
 They lie over the end of a long path instead of taking room from it, so that nothing moves when they appear. A card or an entry is a link as a whole, whose area covers the path, so `packages/explorer/src/web/FilePath.svelte` tells by the pointer's height whether it is on the line. A page that shows one file has room for all of it and needs no eye.
 

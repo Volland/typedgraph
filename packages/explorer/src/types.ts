@@ -108,8 +108,6 @@ export interface Index {
   changes: Change[];
   /** Empty unless docs are shown in full. */
   docs: DocFile[];
-  /** How files open in an editor, and what the button for it says; null for not at all. Without an address the server runs a command, and an address has variables for the page to fill in. */
-  editor: { title: string; url: string | null } | null;
 }
 
 export interface Scenario {

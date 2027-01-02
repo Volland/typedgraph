@@ -39,39 +39,6 @@ A link says that code or a test names the requirement. It does not say that the 
 | `build` | Writes a static site with the same pages |
 | `preview` | Serves the site that `build` wrote, to look at it before publishing |
 
-## Open files in your editor
-
-`--editor` adds a pen beside each file path that opens the file. It shows when you point at the path. Its value says how:
-
-| Value | What the pen does |
-|---|---|
-| `local:<command>` | Runs `<command> "<file>"` on the machine the explorer runs on |
-| `url:vscode` | Opens the file at its line in VS Code, on the machine the browser runs on |
-| `url:github:<owner>/<repository>[:<branch>]` | Opens GitHub's page for editing the file. Without a branch, it is the one checked out when the explorer starts |
-| `url:file` | Leads to the `file://` address. Most browsers do not follow such a link from a web page, but you can copy it |
-
-```bash
-npx @typedgraph/explorer --editor "local:code"
-```
-
-The pen says "Edit in VS Code", "Edit on GitHub", "Edit file" or "Edit in <command> (local)". With `local:`, everyone who can open the page can therefore read your command. To say something else, add `--editor-title`:
-
-```bash
-npx @typedgraph/explorer --editor "local:code" --editor-title "Edit in VS Code"
-```
-
-The `url:` values are plain links, so the explorer runs nothing. With `url:vscode` and `url:file`, the links show where the project lies on your machine.
-
-For `local:`:
-
-- The command is a shell script and may have options and quotes, as in `--editor 'local:"/opt/My Editor/edit" --new-window'`. The file comes last.
-- Use an editor with its own window. One that runs in the terminal, such as `vim`, gets no input.
-- The command runs at most once in 10 seconds. `--editor-cooldown <seconds>` changes that, and `0` turns the limit off.
-
-**With `local:`, whoever can open the page can run the command.** Only files that the pages show can be opened, and only the explorer's own pages can ask, but there is no password. With `--host`, that is everyone who can reach your machine, so use both together only in a network you trust. The option works on the command line only, so that a cloned repository cannot choose what runs.
-
-Variables such as `${file}` in a command or an address are planned. Until then the explorer refuses them.
-
 ## Publish a static site
 
 ```bash

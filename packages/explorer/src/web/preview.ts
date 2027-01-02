@@ -5,7 +5,7 @@ import { viewAt } from './site.js';
 import { capital, codeParts, linkedFacts, plural } from './text.js';
 
 /** The links that have a preview, and the names of capabilities in the list. Not those of an entry that says as much. */
-export const PREVIEWED = '.panes a[href]:not([target], .hash, .told, .copy-after), .group[data-capability]';
+export const PREVIEWED = '.panes a[href]:not([target], .hash, .told), .group[data-capability]';
 
 /** What a link leads to, in a few words. */
 export interface Preview {

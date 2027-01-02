@@ -44,7 +44,7 @@ The server SHALL accept connections from this machine only, unless `--host` is g
 - **THEN** it prints the local link, a link with that address, and the warning
 
 ### Requirement: Colored output
-In a terminal that shows color, the command SHALL print its name, `tg-explorer`, on a green background, links in cyan, warnings in yellow (that of [[openspec:explorer#Editor warning]] in red) and errors in red, as `astro dev` does. It SHALL decide on color as `tg` does without `--color` or `--no-color`, separately for standard output and standard error, and the text SHALL be the same with and without color.
+In a terminal that shows color, the command SHALL print its name, `tg-explorer`, on a green background, links in cyan, warnings in yellow and errors in red, as `astro dev` does. It SHALL decide on color as `tg` does without `--color` or `--no-color`, separately for standard output and standard error, and the text SHALL be the same with and without color.
 
 #### Scenario: Terminal with color
 - **WHEN** the command runs with `--host` in a terminal that shows color
@@ -62,10 +62,10 @@ The server SHALL refuse a request whose `Host` header is neither an IP address, 
 - **THEN** the answer is 403 and holds no project content
 
 ### Requirement: Read only
-The server SHALL NOT write to the project and SHALL answer only `GET` and `HEAD` requests, except for the request that opens a file in an editor while `--editor local:` is given.
+The server SHALL NOT write to the project and SHALL answer only `GET` and `HEAD` requests.
 
 #### Scenario: Write request
-- **WHEN** a `POST` request arrives and no editor command is given
+- **WHEN** a `POST` request arrives
 - **THEN** the answer is 405 and no file in the project changes
 
 ### Requirement: Served files
@@ -79,19 +79,8 @@ The server SHALL serve source only from the files `tg` reads for the project: it
 - **WHEN** a request asks for `../secret.txt`, or for a link in the project that leads outside it
 - **THEN** the answer is 404
 
-### Requirement: Editor option
-`--editor` SHALL take `local:<command>`, `url:vscode`, `url:github:<owner>/<repository>[:<branch>]` or `url:file`. Any other value, and a value with a template variable such as `${file}`, SHALL stop the command with a message that names what is accepted. Only the command line SHALL be able to set it, never a file of the project.
-
-#### Scenario: Forms
-- **WHEN** the command runs with `--editor "local:code --reuse-window"` or `--editor url:github:acme/app:main`
-- **THEN** the pages open files with that command, or on that branch of that repository
-
-#### Scenario: Not supported
-- **WHEN** the value is `code`, `local:code ${file}` or `url:vscode://file/${file}`
-- **THEN** the command exits 2 and says what is wrong, for `code` with `local:code` as the way to write it
-
 ### Requirement: Buttons beside a path
-Each file path that a page shows as a place SHALL be followed by buttons that copy it and, where there is an editor, open the file; in the right pane, and only there, also by one that shows the whole file. They SHALL show only for the pointer on that line or the keyboard on one of them, and always on touch, without moving anything. In a card or entry that is all link, they SHALL act without following it.
+Each file path that a page shows as a place SHALL be followed by a button that copies it and, in the right pane only, one that shows the whole file. They SHALL show only for the pointer on that line or the keyboard on one of them, and always on touch, without moving anything. In a card or entry that is all link, they SHALL act without following it.
 
 #### Scenario: Pointer on the line
 - **WHEN** the pointer rests on the line with the path of a card
@@ -112,92 +101,6 @@ Each file path that a page shows as a place SHALL be followed by buttons that co
 #### Scenario: Whole file from the right pane
 - **WHEN** the reader chooses "Show whole file" beside an entry of the right pane
 - **THEN** the right pane shows all lines of that file, and no path in the middle of the page has this button
-
-### Requirement: Open in an editor
-With `--editor local:<command>`, every page SHALL show a pen button beside the path of each file it shows, which runs `<command> "<file>"` in the system's shell with the file's absolute path. The shell SHALL NOT read any part of that path as a command. Without `--editor`, in a static build and in its preview there SHALL be no pen and no such request.
-
-#### Scenario: Button beside the path
-- **WHEN** the reader chooses the pen beside `src/auth.ts:3` and the explorer runs with `--editor local:code`
-- **THEN** the editor starts with that file and the button says "Opened"
-
-#### Scenario: File opened
-- **WHEN** a page asks for a file named `a $(touch x).ts`
-- **THEN** the command gets the whole path as one argument, and nothing else runs
-
-#### Scenario: Command of several words
-- **WHEN** the command is a shell script with variables, options or several commands
-- **THEN** it runs as in a shell, with the file as the last argument
-
-#### Scenario: No editor given
-- **WHEN** the explorer runs without `--editor`
-- **THEN** the request is answered with 405, and an `editor` key in `.tg/explorer.json` stops the command as an unknown key
-
-#### Scenario: Editor not found
-- **WHEN** the command names a program that is not installed
-- **THEN** the page says that it was not found
-
-### Requirement: Editor links
-With `--editor url:…`, the pen SHALL be a link to the file shown, and the server SHALL NOT run anything: `url:vscode` SHALL lead to `vscode://file/<path>:<line>:<column>`, `url:file` to the `file://` address, and `url:github:<owner>/<repository>[:<branch>]` to GitHub's page for editing the file, on the checked-out branch when none is given.
-
-#### Scenario: Link at the line
-- **WHEN** the explorer runs with `--editor url:vscode` and shows `src/auth.ts:3`
-- **THEN** the pen leads to `vscode://file/<project>/src/auth.ts:3:1`
-
-#### Scenario: GitHub
-- **WHEN** the option is `url:github:acme/app` and the branch `feat/x` is checked out
-- **THEN** the pen leads to `https://github.com/acme/app/edit/feat/x/src/auth.ts`, and without a branch the command exits 2 and asks for one
-
-#### Scenario: Nothing runs
-- **WHEN** a request to open a file arrives while the option is `url:vscode`
-- **THEN** the answer is 405
-
-### Requirement: Editor title
-The pen SHALL say where it opens the file: "Edit in VS Code" for `url:vscode`, "Edit on GitHub" for `url:github:…`, "Edit file" for `url:file` and "Edit in <command> (local)" for `local:<command>`. `--editor-title <text>` SHALL replace that text, and SHALL stop the command when it is empty or given without `--editor`.
-
-#### Scenario: Said by default
-- **WHEN** the explorer runs with `--editor "local:code -n"` and the reader rests on a pen
-- **THEN** it says "Edit in code -n (local)"
-
-#### Scenario: Chosen title
-- **WHEN** the option is `--editor-title "Propose a change"`
-- **THEN** every pen says "Propose a change"
-
-### Requirement: Editor requests refused
-The server SHALL open only files that its pages show. It SHALL answer any other path as not found, and refuse a request that did not come from one of its own pages, without starting the editor.
-
-#### Scenario: File not shown
-- **WHEN** a request asks to open `.env`, a path outside the project, a link that leads there, or a test while tests are only counted
-- **THEN** the answer is 404 and no editor starts
-
-#### Scenario: Page elsewhere
-- **WHEN** a request to open a file has the `Origin` of another site, or none
-- **THEN** the answer is 403 and no editor starts
-
-### Requirement: Editor cooldown
-The server SHALL start the editor at most once in 10 seconds, counted for all pages and readers together. A request that comes sooner SHALL be refused, and the page SHALL say how long to wait. `--editor-cooldown <seconds>` SHALL, with `local:` only, set another time, and 0 SHALL turn the limit off.
-
-#### Scenario: Opened again too soon
-- **WHEN** two files are opened right after each other
-- **THEN** the editor starts once, and the second answer is 429 and names the seconds left
-
-#### Scenario: Cooldown changed
-- **WHEN** the explorer runs with `--editor-cooldown 0`
-- **THEN** every request for a file that may be opened starts the editor
-
-### Requirement: Editor warning
-With `--editor local:`, the command SHALL print a red warning that names the command and tells who can run it on this machine. It SHALL stand below the yellow warning of `--host` when there is one, and then say that no password protects it.
-
-#### Scenario: Editor on the network
-- **WHEN** the command runs with `--host` and `--editor local:code`
-- **THEN** it prints the yellow warning that others can read the files, and below it the red one that they can start the editor
-
-#### Scenario: Editor on this machine
-- **WHEN** the command runs with `--editor local:code` alone
-- **THEN** it prints only the red warning
-
-#### Scenario: Links only
-- **WHEN** the command runs with `--editor url:vscode`
-- **THEN** it prints no red warning, with or without `--host`
 
 ### Requirement: Safe pages
 Pages SHALL show HTML in specs, docs and code as text, SHALL NOT run script from project content, and SHALL load nothing from other hosts, so that the explorer also works offline.

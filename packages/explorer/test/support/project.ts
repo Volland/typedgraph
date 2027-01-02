@@ -104,7 +104,8 @@ const made: string[] = [];
 
 /** Write a project into a new folder. Files given as null are left out. */
 export function makeProject(changes: Record<string, string | null> = {}): string {
-  const root = makeFolder('tg-explorer-');
+  const root = mkdtempSync(join(tmpdir(), 'tg-explorer-'));
+  made.push(root);
   for (const [path, text] of Object.entries({ ...PROJECT, ...changes })) if (text !== null) write(root, path, text);
   return root;
 }
@@ -114,21 +115,14 @@ export function write(root: string, path: string, text: string): void {
   writeFileSync(join(root, path), text);
 }
 
-/** A new folder that `removeProjects` removes too. */
-export function makeFolder(prefix: string): string {
-  const dir = mkdtempSync(join(tmpdir(), prefix));
-  made.push(dir);
-  return dir;
-}
-
 export const removeProjects = (): void => made.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }));
 
 export const portOf = (server: Server): number => (server.address() as AddressInfo).port;
 
 /** Ask a server on this machine, with any headers and method. */
-export function ask(port: number, path: string, options: { method?: string; host?: string; origin?: string } = {}): Promise<{ status: number; text: string; headers: Record<string, unknown> }> {
+export function ask(port: number, path: string, options: { method?: string; host?: string } = {}): Promise<{ status: number; text: string; headers: Record<string, unknown> }> {
   return new Promise((done, fail) => {
-    const req = request({ host: '127.0.0.1', port, path, method: options.method ?? 'GET', headers: { ...(options.host && { host: options.host }), ...(options.origin && { origin: options.origin }) }, agent: false }, (res) => {
+    const req = request({ host: '127.0.0.1', port, path, method: options.method ?? 'GET', headers: options.host ? { host: options.host } : {}, agent: false }, (res) => {
       let text = '';
       res.setEncoding('utf8').on('data', (d: string) => (text += d)).on('end', () => done({ status: res.statusCode!, text, headers: res.headers }));
     });
