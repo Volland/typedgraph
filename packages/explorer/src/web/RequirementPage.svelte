@@ -1,7 +1,7 @@
 <!-- One requirement: its text, each scenario with its tests, its code and its design intent. -->
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Requirement page]] {reviewed: "fp:075a85c5baed"}
-  // @tg: implements:: [[openspec:explorer#Links are not results]] {reviewed: "fp:075a85c5baed"}
+  // @tg: implements:: [[openspec:explorer#Requirement page]] {reviewed: "fp:8f251f9d5b84"}
+  // @tg: implements:: [[openspec:explorer#Links are not results]] {reviewed: "fp:8f251f9d5b84"}
   import type { Snippet } from 'svelte';
   import { typeIcon } from '../icons.js';
   import type { CapabilityView, Index, Requirement } from '../types.js';

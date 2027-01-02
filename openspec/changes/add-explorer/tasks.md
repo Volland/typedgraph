@@ -69,6 +69,7 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 
 - [x] 11.1 Text of a tooltip at most 240 px wide, beside the filter it explains; browser test for Width of a tooltip
 - [x] 11.2 Every preview starts with the type and the parent or name of what the link leads to; browser test for First line
+- [x] 11.3 The buttons of a path that fills its line lie over its end, also above a title; browser test for No room beside the path
 
 ## 12. Shown source
 

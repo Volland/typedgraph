@@ -80,11 +80,15 @@ The server SHALL serve source only from the files `tg` reads for the project: it
 - **THEN** the answer is 404
 
 ### Requirement: Buttons beside a path
-Each file path that a page shows as a place SHALL be followed by a button that copies it and, in the right pane only, one that shows the whole file. They SHALL show only for the pointer on that line or the keyboard on one of them, and always on touch, without moving anything. In a card or entry that is all link, they SHALL act without following it.
+Each file path that a page shows as a place SHALL be followed by a button that copies it and, in the right pane only, one that shows the whole file. They SHALL show only for the pointer on that line or the keyboard on one of them, and always on touch, without moving anything. Where a line has no room for both, they SHALL lie over the end of the path, and SHALL not cause a line break. In a card or entry that is all link, they SHALL act without following it.
 
 #### Scenario: Pointer on the line
 - **WHEN** the pointer rests on the line with the path of a card
 - **THEN** the buttons of that path show and no others, and they are gone when it moves to the title above
+
+#### Scenario: No room beside the path
+- **WHEN** a path fills its line, in a card, an entry or above the title of a page
+- **THEN** its lines break as they would without buttons, which lie over its end instead of on a line of their own
 
 #### Scenario: Button on a card
 - **WHEN** the reader copies the path of a card with its button

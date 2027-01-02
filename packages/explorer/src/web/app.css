@@ -373,6 +373,12 @@ aside .about-source { padding: 20px calc(20px - var(--bar)) 14px 20px; }
   .tools { flex: none; }
   .tools > span { opacity: 1; }
 }
+/* Above a title the path is part of a line of text. Its buttons take no width there, so that no line breaks for them, and where they
+   would pass its right end they stick there, over the path. Only a box that clips makes them stick; its padding keeps focus rings whole. */
+@media (hover: hover) {
+  .crumbs { overflow: hidden; margin: -4px -4px 0; padding: 4px; }
+  .crumbs .tools > span { position: sticky; right: 0; margin: -2px -100% -2px 0; background: var(--bg); }
+}
 .copy-after { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--link); }
 .copy-after:hover { background: var(--soft); }
 .copy-after .icon { margin: 0; width: 16px; height: 16px; }

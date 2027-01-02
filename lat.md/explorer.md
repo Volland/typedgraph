@@ -223,6 +223,8 @@ Every file path has a button to copy it, seen only with the pointer on its line,
 
 They lie over the end of a long path instead of taking room from it, so that nothing moves when they appear. A card or an entry is a link as a whole, whose area covers the path, so `packages/explorer/src/web/FilePath.svelte` tells by the pointer's height whether it is on the line. A page that shows one file has room for all of it and needs no eye.
 
+Above a title the path is part of a line of text. Its buttons take no width there and stick to the right end of the line when they would pass it, so they stand beside the path where there is room and over its end where not. Keeping them beside its last word, with breaks after slashes, was tried and dropped: the path then broke differently because of buttons that are mostly unseen. On a touch screen they always show, so there they take their room and cover nothing.
+
 ## Words come from outside
 
 Words of the project's own language, such as "annotation", are linked wherever they occur, from a list the server is given. Which words belong on it is decided elsewhere; without a list nothing is linked.

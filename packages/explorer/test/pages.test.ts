@@ -504,6 +504,42 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       for (let i = 0; i < all; i++) await expect.poll(() => seen(lines.nth(i))).toBe('0');
     });
 
+    // @tg: verifies:: [[openspec:explorer#Buttons beside a path#No room beside the path]]
+    // @lat: [[tests/tg-explorer#Pages#No room beside the path]]
+    it('lie over the end of a path that fills its line, and break no line', async () => {
+      const page = await openPage(`${base + CHECK}&src=src/auth.ts:3`);
+      await page.locator('aside .path').waitFor();
+      for (const [at, line, least] of [['.crumbs', '.crumbs', 130], ['.card.place', '.card.place .at', 130], ['aside .path', 'aside .path .at', 90]] as const) {
+        const seen = await page.evaluate(([at, line, least]) => {
+          const box = document.querySelector<HTMLElement>(at)!;
+          const row = document.querySelector<HTMLElement>(line)!;
+          const tools = row.querySelector<HTMLElement>('.tools')!;
+          const text = document.createRange();
+          text.selectNodeContents(row.querySelector('code')!);
+          const lines = (): string => [...text.getClientRects()].map((r) => `${r.left} ${r.width}`).join();
+          return [...Array(150).keys()].map((i) => {
+            box.style.width = `${least + 2 * i}px`;
+            const buttons = tools.firstElementChild!.getBoundingClientRect();
+            const last = [...text.getClientRects()].at(-1)!;
+            const seen = { width: box.style.width, lines: lines(), right: buttons.right - row.getBoundingClientRect().right, gap: buttons.left - last.right, down: Math.abs(buttons.top + buttons.bottom - last.top - last.bottom) / 2 };
+            tools.style.display = 'none';
+            const without = lines();
+            tools.style.display = '';
+            return { ...seen, without };
+          });
+        }, [at, line, least] as const);
+        expect(seen.some((s) => s.gap < -5), at).toBe(true);
+        expect(seen.some((s) => Math.abs(s.gap) < 1 && s.right < -5), at).toBe(true);
+        for (const s of seen) {
+          expect(s.lines, `${at} ${s.width}`).toBe(s.without);
+          expect(s.right).toBeLessThan(1);
+          // In a card, a path over two lines takes the whole width, and the buttons stand at its right.
+          if (at === '.crumbs' || !s.lines.includes(',')) expect(s.gap, `${at} ${s.width}`).toBeLessThan(1);
+          expect(s.down).toBeLessThan(8);
+        }
+      }
+    });
+
     // @tg: verifies:: [[openspec:explorer#Buttons beside a path#Button on a card]]
     // @lat: [[tests/tg-explorer#Pages#Button on a card]]
     it('act on their own, and the rest of the card still opens the place', async () => {

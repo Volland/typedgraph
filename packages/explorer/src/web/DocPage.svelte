@@ -1,7 +1,7 @@
 <!-- One section of the docs folder, with everything linked to it. -->
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Design doc pages]] {reviewed: "fp:361cb1d3c55c"}
-  // @tg: implements:: [[openspec:explorer#Links to elements]] {confidence: partial, reviewed: "fp:361cb1d3c55c"}
+  // @tg: implements:: [[openspec:explorer#Design doc pages]] {reviewed: "fp:04fa3147afd3"}
+  // @tg: implements:: [[openspec:explorer#Links to elements]] {confidence: partial, reviewed: "fp:04fa3147afd3"}
   import type { Snippet } from 'svelte';
   import { escapeHtml } from '../escape.js';
   import { sectionIcon, typeIcon } from '../icons.js';

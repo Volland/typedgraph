@@ -383,6 +383,10 @@ The eye after the path shows every line of a long file, and then only the part a
 
 With the pointer on the line of a path, its buttons show and no others; nothing changes its height, and the rest of a card shows none.
 
+### No room beside the path
+
+At every width, the path above a title, in a card and in an entry breaks as it does without buttons. They stand on its last line: right behind it above a title, and over its end where they do not fit.
+
 ### Button on a card
 
 The copy button of a card copies the path and leaves the page as it is; choosing the path itself opens the place beside it.
