@@ -783,15 +783,15 @@ The CLI SHALL scan for code annotations and symbols only the files matched by th
 - **THEN** `tg check` warns and names the entries
 
 ### Requirement: Excluded files
-The CLI SHALL leave out of `notes` and `code` the files that a `.gitignore` in the project ignores, unless `useGitignore` of that setting is `false`, and the files matched by its `exclude` entries, even when `include` names them. An `exclude` entry SHALL be a pattern with the meaning it has in the root `.gitignore`, also with `{a,b}`; one that matches a folder SHALL hold for everything below it, one starting with `!` SHALL bring files back, also ignored ones, and the last match SHALL win. Without `exclude`, dot files and folders at the top level SHALL be left out of both settings, and `lat.md/`, `tg.md/`, Markdown and AsciiDoc files also out of `code`; an `exclude` SHALL replace these defaults. `.git` and `node_modules` at any depth and `.tg` at the root SHALL be left out unless an entry is `!.git`, `!.tg` or `!node_modules`.
+The CLI SHALL leave out of `notes` and `code` the files that a `.gitignore` in the project ignores, unless `useGitignore` of that setting is `false`, and the files matched by its `exclude` entries, even when `include` names them. An `exclude` entry SHALL be a pattern with the meaning it has in the root `.gitignore`, also with `{a,b}`; one that matches a folder SHALL hold for everything below it, one starting with `!` SHALL bring files back, also ignored ones, and the last match SHALL win. Without `exclude`, dot files and folders at any depth SHALL be left out of both settings, and `lat.md/`, `tg.md/`, Markdown and AsciiDoc files also out of `code`; an `exclude` SHALL replace these defaults. `.git` and `node_modules` at any depth and `.tg` at the root SHALL be left out unless an entry is `!.git`, `!.tg` or `!node_modules`.
 
 #### Scenario: Default excludes
-- **WHEN** `code` is `["**", ".claude", "dist", "README.md"]` and annotations stand in `src/a.ts`, `.claude/hook.mjs`, `README.md` and the ignored `dist/out.js`
+- **WHEN** `code` is `["**", ".claude", "dist", "README.md"]` and annotations stand in `src/a.ts`, `.claude/hook.mjs`, `src/nested/.claude/h.js`, `README.md` and the ignored `dist/out.js`
 - **THEN** only `src/a.ts` is scanned
 
 #### Scenario: Nested dot files by default
 - **WHEN** the config has no `code` and annotations stand in `packages/a/.storybook/main.ts` and `packages/a/.tg/x.js`
-- **THEN** both are scanned
+- **THEN** neither is scanned
 
 #### Scenario: Everything as code
 - **WHEN** `code` is `{"include": ["src", "docs"], "exclude": [], "useGitignore": false}`

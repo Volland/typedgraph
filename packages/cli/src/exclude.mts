@@ -22,8 +22,10 @@ export interface FolderState {
 /** Folders skipped unless an entry says `!<name>`: `.tg`, which holds tg's own caches, at the root, the others at any depth. */
 const ALWAYS_SKIP = ['.git', '.tg', 'node_modules'];
 
-/** What `notes` leaves out without an `exclude` of its own, as does every walk that does not follow the config. */
-export const DEFAULT_EXCLUDE: readonly string[] = ['/.*'];
+/** What a walk leaves out that does not follow the project config. */
+const WALK_EXCLUDE = ['/.*'];
+/** What `notes` leaves out without an `exclude` of its own. */
+export const DEFAULT_EXCLUDE: readonly string[] = ['.*'];
 /** What `code` leaves out without an `exclude` of its own, next to the files that {@link isDocsFile} names. */
 export const DEFAULT_CODE_EXCLUDE: readonly string[] = [...DEFAULT_EXCLUDE, ...DOCS_DIRS.map((d) => `/${d}/`)];
 /** Markdown and AsciiDoc files; no pattern, because one like `*.md` would also match a folder of that name. */
@@ -59,7 +61,7 @@ export class Exclusion {
   private readonly rules: Rule[];
   private readonly skip: Set<string>;
 
-  constructor(private readonly root: string, exclude: readonly string[] = DEFAULT_EXCLUDE, useGitignore = true) {
+  constructor(private readonly root: string, exclude: readonly string[] = WALK_EXCLUDE, useGitignore = true) {
     const entries = exclude.map(parse).flatMap(({ negate, glob }) => expandBraces(glob).filter(Boolean).map((g) => ({ negate, glob: g })));
     const git: Rule[] = useGitignore ? [{ negate: false, rules: null, reaches: () => true }] : [];
     this.rules = [...git, ...entries.map(({ negate, glob }) => globRule(glob, negate))];

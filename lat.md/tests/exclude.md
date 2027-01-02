@@ -10,11 +10,11 @@ Test specifications for `exclude` and `useGitignore` in the `notes` and `code` o
 
 ## Default excludes
 
-Without `exclude`, top-level dot files and ignored files stay out of both lists, and Markdown, AsciiDoc and the docs folders out of `code`, even when `include` names them.
+Without `exclude`, dot files and folders at any depth and ignored files stay out of both lists, and Markdown, AsciiDoc and the docs folders out of `code`, even when `include` names them.
 
 ## Unchanged defaults
 
-Without the setting, `code` reads exactly what it read before: nested dot files, `.MD` in capitals and folders named `x.md` stay in, top-level dot files and `node_modules` stay out.
+Apart from nested dot files, `code` reads what it read before the setting: `.MD` in capitals and folders named `x.md` stay in, dot files and `node_modules` stay out.
 
 ## Own excludes
 

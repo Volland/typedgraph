@@ -22,6 +22,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 ### Changed
 
 - **The GitHub Action finishes sooner.** After `tg check`, it runs `tg validate`, `tg drift` and both `tg review` reports at the same time, and no longer waits for code scanning to process its uploads.
+- **Nested dot files and folders.** `notes` and `code` leave them out by default, as those at the top level were and as `lat check` does. To read them, give the setting an `exclude` of its own, which replaces the defaults.
 
 ### Fixed
 

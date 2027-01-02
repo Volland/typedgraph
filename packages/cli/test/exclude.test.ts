@@ -59,13 +59,13 @@ async function tg(cwd: string, ...args: string[]) {
   return { exit, out };
 }
 
-const SRC = ['src/.hidden.js', 'src/a.ts', 'src/generated/b.ts', 'src/generated/keep.ts', 'src/nested/.claude/h.js'];
+const SRC = ['src/a.ts', 'src/generated/b.ts', 'src/generated/keep.ts'];
 const IGNORED = ['dist/out.js', 'dist/types/t.ts'];
-const DOTS = ['.claude/hook.mjs', '.claude/skills/x/SKILL.md', '.eslintrc.js', '.github/ci.js'];
+const DOTS = ['.claude/hook.mjs', '.claude/skills/x/SKILL.md', '.eslintrc.js', '.github/ci.js', 'src/.hidden.js', 'src/nested/.claude/h.js'];
 
 // @tg: verifies:: [[openspec:tg-cli#Excluded files#Default excludes]] {level: integration}
 // @lat: [[tests/exclude#Default excludes]]
-it('leaves out Markdown, docs, top-level dot files and what git ignores by default', () => {
+it('leaves out Markdown, docs, dot files and what git ignores by default', () => {
   expect(new Project(project({})).sourceFiles().filter((f) => f in FILES && !f.endsWith('.gitignore')).sort()).toEqual(SRC);
   for (const c of [{}, { include: ['**'] }, ['**', '.claude', '.git', 'dist', 'lat.md', 'README.md'], { useGitignore: true }]) expect(code(c)).toEqual(SRC);
   for (const n of [['docs', '.claude/skills', '/lat.md'], { include: ['docs', '.claude/skills', '/lat.md'] }]) expect(notes(n)).toEqual(['docs/a.md', 'docs/b.adoc', 'docs/drafts/b.md']);
@@ -75,9 +75,9 @@ it('leaves out Markdown, docs, top-level dot files and what git ignores by defau
 // The files that tg read before the setting existed, some of them by accident: a changed default changes projects.
 // @tg: verifies:: [[openspec:tg-cli#Excluded files#Nested dot files by default]] {level: integration}
 // @lat: [[tests/exclude#Unchanged defaults]]
-it('reads the same files as before without a setting of its own', () => {
-  const read = ['GUIDE.MD', 'a/.git.js', 'a/.storybook/main.ts', 'a/.tg/x.js', 'a/x.md/y.ts', 'a/z.mdx'];
-  const left = ['.env.js', '.tg/x.js', 'a/.git/x.js', 'a/node_modules/x.js', 'a/x.md/y.md', 'b.ADOC', 'c.md'];
+it('leaves out no more than nested dot files compared to before', () => {
+  const read = ['GUIDE.MD', 'a/x.md/y.ts', 'a/z.mdx'];
+  const left = ['.env.js', '.tg/x.js', 'a/.git.js', 'a/.git/x.js', 'a/.storybook/main.ts', 'a/.tg/x.js', 'a/node_modules/x.js', 'a/x.md/y.md', 'b.ADOC', 'c.md'];
   const p = new Project(project({}, Object.fromEntries([...read, ...left].map((f) => [f, annotation]))));
   expect(p.sourceFiles().sort()).toEqual(read);
   expect([...read, ...left].filter((f) => p.isCodePath(f)).sort()).toEqual(read);

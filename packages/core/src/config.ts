@@ -24,7 +24,7 @@ export interface FileSelection {
   /**
    * Files that are left out even when `include` names them, as patterns with the meaning they have in a `.gitignore`.
    * An entry starting with `!` brings files back, also those that git ignores; the last match wins. The list replaces
-   * the default one: files and folders at the top level whose name starts with a dot and, for `code`, also Markdown and
+   * the default one: files and folders whose name starts with a dot and, for `code`, also Markdown and
    * AsciiDoc files, `lat.md/` and `tg.md/`. `.git`, `.tg` and `node_modules` are left out unless an entry is `!.git`,
    * `!.tg` or `!node_modules`.
    */
@@ -54,7 +54,7 @@ export interface TgConfig {
   /**
    * Files, folders or globs, relative to the project root, of the files scanned for code annotations and symbols. An
    * entry starting with `!` takes files back out; the last match wins. Absent means every file. Markdown and
-   * AsciiDoc files, `lat.md/`, `tg.md/`, top-level dot files and what git ignores are left out, unless an object with
+   * AsciiDoc files, `lat.md/`, `tg.md/`, dot files and folders and what git ignores are left out, unless an object with
    * `include`, `exclude` and `useGitignore` says otherwise.
    */
   code?: FileList;
