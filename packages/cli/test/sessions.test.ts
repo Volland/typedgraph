@@ -295,6 +295,22 @@ describe('tg sessions', () => {
     expect(Object.keys(readManifest(root).sessions)).toHaveLength(Object.keys(m.sessions).length - 1);
   });
 
+  // @tg: verifies:: [[openspec:tg-sessions#Sessions commands#Prune while off]]
+  // @lat: [[tests/tg-sessions#Prune while off]]
+  it('prunes while sessions are off, as the note of enable --off says', async () => {
+    const { root, env } = setup({ enabled: true });
+    await tg(root, env, 'sessions', 'index');
+    expect((await tg(root, env, 'sessions', 'enable', '--off')).out).toContain('tg sessions prune --older-than 0');
+    const r = await tg(root, env, 'sessions', 'prune', '--older-than', '0');
+    expect(r).toMatchObject({ code: 0, err: '' });
+    expect(r.out).toContain('- removed session:claude/5f1c2a9e');
+    expect(readManifest(root).sessions).toEqual({});
+
+    const bare = setup();
+    expect(await tg(bare.root, bare.env, 'sessions', 'prune', '--older-than', '0')).toMatchObject({ code: 0, out: '0 sessions removed.\n' });
+    expect(existsSync(join(bare.root, '.tg'))).toBe(false);
+  });
+
   // @tg: verifies:: [[openspec:tg-sessions#Capture backstop#Close to deletion]]
   it('warns about a transcript close to deletion that is not indexed', async () => {
     const { root, env, home } = setup({ enabled: true });
