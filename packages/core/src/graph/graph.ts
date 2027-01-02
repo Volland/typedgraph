@@ -26,6 +26,8 @@ export interface GraphEdge {
   line: number;
   /** Path of the edge note that declares this edge; absent when `source` wrote it. */
   file?: string;
+  /** True for an edge from a code annotation in a page that is a note too; its line counts from 1, as in code. */
+  code?: true;
   /**
    * Read exactly as written: the ontology's inverse and symmetric names do not apply. Set on the edges of the
    * ontology's own graph, whose names are fixed by the schema ontology and may repeat a name the ontology declares.
@@ -68,6 +70,10 @@ export interface NoteInput {
   frontmatterError?: string | null;
   /** Pre-parsed edges added to those parsed from `text`; their targets are resolved like written links. */
   edges?: ParsedEdge[];
+  /** Labels tg adds to those the note's `type` gives; its properties stay as written. */
+  extraLabels?: readonly string[];
+  /** True for an edge in the text that the graph already holds from elsewhere, such as from an `@tg:` comment read as code. */
+  skipEdge?: (edge: ParsedEdge) => boolean;
 }
 
 export interface GraphOptions extends ParseOptions {
@@ -318,7 +324,7 @@ export class Graph implements GraphView {
     else this.outlines.delete(note.path);
     // A host that cannot read AsciiDoc metadata hands none; the parsed properties stand in.
     const frontmatter = note.frontmatter ?? adoc?.meta ?? null;
-    const written = labelsOf(frontmatter);
+    const written = [...new Set([...labelsOf(frontmatter), ...(note.extraLabels ?? [])])];
     this.written.set(note.path, written);
     const types = writtenTypesOf(frontmatter);
     if (types) this.writtenTypes.set(note.path, types);
@@ -330,7 +336,8 @@ export class Graph implements GraphView {
       props: { ...(frontmatter ?? {}), ...canonicalTypeProps(types, this.typeAliases), path: note.path, title: frontmatterTitle(frontmatter) ?? adoc?.title ?? titleOf(note.path) },
       stub: false,
     });
-    const { edges: parsed, diagnostics: bodyDiagnostics } = adoc ? { edges: adoc.edges, diagnostics: adoc.warnings } : parseEdges(text, note.path, this.options);
+    const { edges: inText, diagnostics: bodyDiagnostics } = adoc ? { edges: adoc.edges, diagnostics: adoc.warnings } : parseEdges(text, note.path, this.options);
+    const parsed = note.skipEdge ? inText.filter((e) => !note.skipEdge!(e)) : inText;
     if (text !== note.text) bodyDiagnostics.push(...mdxPropsDiagnostics(note.path, note.text, text, parsed));
     if (!adoc) numberIncludes(parsed);
     const diagnostics = note.frontmatterError && !adoc?.metaError ? [frontmatterYaml(note.path, note.frontmatterError), ...bodyDiagnostics] : bodyDiagnostics;
@@ -467,6 +474,7 @@ export class Graph implements GraphView {
         line: p.line,
       };
       if (file.from) edge.file = path;
+      if (p.code) edge.code = true;
       if (this.edgeMap.has(id)) {
         file.diagnostics.push({ path, line: p.line, column: 0, ...styledMessage(st`Duplicate edge id '${st.propValue(id)}' ignored`), code: 'edge-syntax' });
         this.releaseEndpoint(target);

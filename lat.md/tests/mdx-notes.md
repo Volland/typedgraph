@@ -55,3 +55,35 @@ An `.mdx` file in the docs folder is reported as not Markdown.
 ## Hidden links
 
 A role that hides a note does not show its name in the section, search or context output of an MDX page that links it, also through a component such as `<Card href>`.
+
+## MDX parts
+
+Sections, elements with an `id` and exports are found with their ranges, and look-alikes in code, expressions and comments are not.
+
+## Comments attach to parts
+
+A comment attaches to the part below it, else to the innermost one around it, else to the file without a warning.
+
+## Heading below a comment
+
+A heading on the line after an HTML comment is still a heading.
+
+## Annotated MDX file in the graph
+
+An annotated file that is no note becomes code nodes joined by `contains` edges, and links to its parts are checked.
+
+## Annotated note in the graph
+
+An annotated note is one node with its own type and `CodeFile`; only its comments count as code in the ontology check.
+
+## Comment edge from note or code
+
+The edge of an `@tg:` comment in a note starts at the annotated part with the code layer on, and at the note when the layer is off or `code` leaves the page out.
+
+## Link and unlink in MDX
+
+`tg link` writes an MDX comment above a section of a note and `tg unlink` takes it out again, byte for byte.
+
+## Hidden MDX note with annotations
+
+A role that may not see the note learns neither its name nor its headings from queries, references or context, though its comments name a visible requirement.

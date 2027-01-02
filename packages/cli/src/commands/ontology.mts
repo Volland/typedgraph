@@ -433,7 +433,7 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
     if (STRUCTURAL.has(e.type)) continue;
     // Edges of a note count lines from 0, those of docs sections and code from 1.
     const source = graph.node(e.source);
-    const at = where(graph, e.source, source && isNote(source) ? e.line + 1 : e.line);
+    const at = where(graph, e.source, source && isNote(source) && !e.code ? e.line + 1 : e.line);
     const push = (kind: OntologyFinding['kind'], m: StyledText) => out.push({ kind, ...at, edge: e.type, ...styledMessage(m) });
     const types = (names: string[], separator?: string) => st.join(names.map(st.type), separator);
     if (!declared.has(e.type)) {
@@ -447,7 +447,9 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
     if (!et) continue;
     // A node of a subtype is a node of each of its supertypes, so `from: LegalEntity` accepts a Person.
     const [starts, ends] = canonical.reversed ? [et.to, et.from] : [et.from, et.to];
-    const from = writtenTypesOf(graph, graph.node(e.source));
+    // An edge line of a note is no code, also when the page holds annotations.
+    const written = writtenTypesOf(graph, source);
+    const from = source && isNote(source) && !e.code ? written.filter((t) => t !== 'CodeFile') : written;
     // A session anchor not cached here ends at a `SessionRef` placeholder, which stands for the Session or Episode it names.
     const writtenTo = writtenTypesOf(graph, graph.node(e.target));
     const to = writtenTo.includes('SessionRef') ? [/#e\d+|#t\d+/.test(e.target) ? 'Episode' : 'Session'] : writtenTo;

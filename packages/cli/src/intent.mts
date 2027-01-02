@@ -59,6 +59,9 @@ export const isCode = (graph: Graph, id: string): boolean => {
   return l.includes('CodeSymbol') || l.includes('CodeFile');
 };
 
+/** Whether code wrote an edge; an edge line of an MDX note is none, though its page can hold annotations as well. */
+export const fromCode = (graph: Graph, e: GraphEdge): boolean => isCode(graph, e.source) && (e.code === true || !graph.node(e.source)?.labels.includes('CodeFile') || graph.node(e.source)?.props.type === 'CodeFile');
+
 export const isSection = (graph: Graph, id: string): boolean => (graph.node(id)?.labels ?? []).includes('Section');
 
 /** Code location of an edge's source: the file, the symbol path when it is a symbol node, and the edge's line. */

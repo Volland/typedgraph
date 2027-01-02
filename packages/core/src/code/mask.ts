@@ -1,4 +1,4 @@
-export type Lang = 'typescript' | 'javascript' | 'python' | 'go' | 'rust' | 'c';
+export type Lang = 'typescript' | 'javascript' | 'python' | 'go' | 'rust' | 'c' | 'mdx';
 
 export interface Masked {
   /** Same length and line structure as the input, with comments and string contents blanked. */

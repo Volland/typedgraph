@@ -1,13 +1,14 @@
 import { maskCode, type Lang } from './mask.js';
+import { scanMdx } from './mdx-parts.js';
 
 export type { Lang } from './mask.js';
 
-export type SymbolKind = 'function' | 'class' | 'method' | 'const' | 'variable' | 'type' | 'interface' | 'enum' | 'struct' | 'trait' | 'module' | 'macro' | 'field' | 'constant';
+export type SymbolKind = 'function' | 'class' | 'method' | 'const' | 'variable' | 'type' | 'interface' | 'enum' | 'struct' | 'trait' | 'module' | 'macro' | 'field' | 'constant' | 'section' | 'element';
 
 export interface CodeSymbol {
   name: string;
   kind: SymbolKind;
-  /** Enclosing class, struct, impl type or trait; null for top-level symbols. */
+  /** Enclosing class, struct, impl type or trait, or the path of the enclosing section in MDX; null for top-level symbols. */
   parent: string | null;
   /** 1-based, inclusive. */
   startLine: number;
@@ -29,7 +30,7 @@ export interface SymbolProvider {
 const EXT_LANG: Record<string, Lang> = {
   '.ts': 'typescript', '.tsx': 'typescript', '.mts': 'typescript', '.cts': 'typescript',
   '.js': 'javascript', '.jsx': 'javascript', '.mjs': 'javascript', '.cjs': 'javascript',
-  '.py': 'python', '.go': 'go', '.rs': 'rust', '.c': 'c', '.h': 'c',
+  '.py': 'python', '.go': 'go', '.rs': 'rust', '.c': 'c', '.h': 'c', '.mdx': 'mdx',
 };
 
 export function langOfFile(path: string): Lang | null {
@@ -352,6 +353,8 @@ export const builtinProvider: SymbolProvider = {
           return scanRust(text);
         case 'c':
           return scanC(text);
+        case 'mdx':
+          return scanMdx(text, (script) => providerFor('typescript').scan(script, 'typescript'));
       }
     } catch {
       return { symbols: [], reliable: false };
@@ -417,7 +420,7 @@ export function scanFile(path: string, text: string | null): ScanResult | null {
 }
 
 /**
- * Look a symbol path up in a file: `name` for a top-level symbol, `Parent#name` for a member.
+ * Look a symbol path up in a file: `name` for a top-level symbol, `Parent#name` for a member, with more levels in MDX.
  * Absence is only reported for a file that scanned cleanly; otherwise the answer is `unresolvable`.
  */
 // @tg: implements:: [[openspec:symbol-provider#Honest lookup]]
@@ -425,13 +428,7 @@ export function lookupSymbol(path: string, text: string | null, symbolPath: stri
   if (!langOfFile(path)) return { status: 'unresolvable', reason: 'unsupported-language' };
   const scan = scanFile(path, text);
   if (!scan) return { status: 'unresolvable', reason: 'unreadable' };
-  const parts = symbolPath.split('#');
-  const hit =
-    parts.length === 1
-      ? scan.symbols.find((s) => s.name === parts[0] && s.parent === null)
-      : parts.length === 2
-        ? scan.symbols.find((s) => s.name === parts[1] && s.parent === parts[0])
-        : undefined;
+  const hit = scan.symbols.find((s) => (s.parent ? `${s.parent}#${s.name}` : s.name) === symbolPath);
   if (hit) return { status: 'found', symbol: hit };
   return scan.reliable ? { status: 'absent' } : { status: 'unresolvable', reason: 'uncertain' };
 }

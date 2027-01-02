@@ -7,6 +7,25 @@ interface Tag {
   end: number;
   name: string;
   kind: 'open' | 'close' | 'single';
+  /** Its `id` attribute, when that is a plain string. */
+  id: string | null;
+}
+
+/** A JSX element with an `id` that starts its line; lines are 1-based and inclusive. */
+export interface MdxElement {
+  id: string;
+  name: string;
+  startLine: number;
+  endLine: number;
+}
+
+/** What an MDX page holds besides its Markdown. */
+export interface MdxParts {
+  /** The Markdown of the page without any comment, lines kept. */
+  markdown: string;
+  /** Line ranges of the `import` and `export` blocks, 1-based and inclusive. */
+  esm: [number, number][];
+  elements: MdxElement[];
 }
 
 const TAG_START = /<(\/?)\s*((?:[\p{L}_$][\p{L}\p{N}_$.:-]*)?)/uy;
@@ -74,18 +93,25 @@ function readTag(text: string, i: number): Tag | null {
   const m = TAG_START.exec(text);
   if (!m) return null;
   const name = m[2]!;
+  let id: string | null = null;
+  const attrs = TAG_START.lastIndex;
+  const isId = (at: number) => /\sid\s*=\s*$/.test(text.slice(attrs, at));
   for (let j = TAG_START.lastIndex; j < text.length; ) {
     const c = text[j]!;
-    if (c === '>') return { end: j + 1, name, kind: m[1] ? 'close' : 'open' };
+    if (c === '>') return { end: j + 1, name, kind: m[1] ? 'close' : 'open', id };
     // `<>` and `</>` have no name and take no attributes.
     if (!name) return null;
-    if (c === '/' && text[j + 1] === '>') return { end: j + 2, name, kind: 'single' };
+    if (c === '/' && text[j + 1] === '>') return { end: j + 2, name, kind: 'single', id };
     if (c === '{') {
+      const from = j;
       j = skipBraces(text, j);
       if (j === -1) return null;
+      if (isId(from)) id = /^\{\s*(["'`])([^"'`$\\\n]+)\1\s*\}$/.exec(text.slice(from, j))?.[2] ?? null;
     } else if (c === '"' || c === "'") {
+      const from = j;
       j = text.indexOf(c, j + 1) + 1;
       if (j === 0) return null;
+      if (isId(from)) id = text.slice(from + 1, j - 1).trim() || null;
     } else if (/[\s\p{L}\p{N}_$:.=-]/u.test(c)) j++;
     else return null;
   }
@@ -128,13 +154,24 @@ function skipEsm(text: string, i: number): number {
 // @tg: implements:: [[openspec:tg-cli#MDX syntax in notes]] {confidence: partial}
 // @tg: implements:: [[openspec:tg-cli#Edge properties and comments in MDX notes]] {confidence: partial}
 export function mdxToMarkdown(text: string): string {
+  return convert(text, null);
+}
+
+/** The parts of an MDX page an annotation can belong to, found by the same reader as its Markdown. */
+export function mdxParts(text: string): MdxParts {
+  const parts: MdxParts = { markdown: '', esm: [], elements: [] };
+  parts.markdown = convert(text, parts);
+  return parts;
+}
+
+function convert(text: string, parts: MdxParts | null): string {
   const lines = text.split('\n');
   const close = frontmatterClose(lines);
   const out: string[] = lines.slice(0, close + 1);
   const n = text.length;
   let i = out.reduce((sum, l) => sum + l.length + 1, 0);
   /** Open JSX elements, with the indentation of what they wrap. */
-  const open: { name: string; indent: number | null }[] = [];
+  const open: { name: string; indent: number | null; element: MdxElement | null }[] = [];
   let fence: string | null = null;
   let buf = '';
   /** Length of `buf` when the first tag or expression was taken out of the line, or -1. */
@@ -167,9 +204,11 @@ export function mdxToMarkdown(text: string): string {
   while (i < n) {
     // At the start of a line: `import` and `export` open a block where a paragraph could start.
     const prev = out[out.length - 1];
-    if (fence === null && ESM.test(text.slice(i, i + 8)) && (out.length === close + 1 || !prev!.trim() || /^#{1,6}\s/.test(prev!))) {
+    if (fence === null && ESM.test(text.slice(i, i + 8)) && (out.length === close + 1 || !prev!.trim() || /^#{1,6}\s|-->\s*$/.test(prev!))) {
       const end = skipEsm(text, i);
+      const from = out.length + 1;
       drop(i, end);
+      parts?.esm.push([from, out.length + 1]);
       i = end;
     }
     let eol = text.indexOf('\n', i);
@@ -216,7 +255,7 @@ export function mdxToMarkdown(text: string): string {
         const end = skipBraces(text, i);
         if (end !== -1) {
           const comment = /^\{\s*\/\*([\s\S]*?)\*\/\s*\}$/.exec(text.slice(i, end));
-          if (comment && TG_COMMENT.test(comment[1]!)) {
+          if (!parts && comment && TG_COMMENT.test(comment[1]!)) {
             for (const [k, part] of `<!--${comment[1]!}-->`.split('\n').entries()) {
               if (k > 0) flush();
               buf += part;
@@ -230,6 +269,11 @@ export function mdxToMarkdown(text: string): string {
         const end = text.startsWith('<!--', i) ? text.indexOf('-->', i) : -1;
         if (end !== -1) {
           // Not MDX, but Docusaurus accepts HTML comments in its pages.
+          if (parts) {
+            drop(i, end + 3);
+            i = end + 3;
+            continue;
+          }
           for (const [k, part] of text.slice(i, end + 3).split('\n').entries()) {
             if (k > 0) flush();
             buf += part;
@@ -239,9 +283,15 @@ export function mdxToMarkdown(text: string): string {
         }
         const tag = readTag(text, i);
         if (tag) {
-          if (tag.kind === 'open') open.push({ name: tag.name, indent: null });
+          const line = out.length + 1;
+          const starts = !text.slice(text.lastIndexOf('\n', i - 1) + 1, i).trim();
+          const element = tag.id !== null && starts ? { id: tag.id, name: tag.name, startLine: line, endLine: line + (text.slice(i, tag.end).match(/\n/g)?.length ?? 0) } : null;
+          if (element) parts?.elements.push(element);
+          if (tag.kind === 'open') open.push({ name: tag.name, indent: null, element });
           else if (tag.kind === 'close') {
             const at = open.map((o) => o.name).lastIndexOf(tag.name);
+            const closed = open[at]?.element;
+            if (closed) closed.endLine = line;
             if (at !== -1) open.length = at;
           }
           drop(i, tag.end, tag.kind === 'single' ? ' ' : '');

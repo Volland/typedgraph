@@ -217,8 +217,8 @@ import { Tabs, TabItem } from '../components'
         <tr><td><code>{/* @<span></span>tg: … */}</code></td><td>The MDX form of the HTML comment <code>&lt;!-- @<span></span>tg: … --&gt;</code>. An edge in it is not shown to readers, and its properties need no escaping. Other comments are left out.</td></tr>
         <tr><td><code>[[setup]]</code>, <code>[Setup](./setup)</code></td><td>Finds <code>setup.mdx</code>. With <code>setup.md</code> in the same folder, <code>[[setup]]</code> is reported as ambiguous and <code>[Setup](./setup)</code> finds <code>setup.md</code>; write <code>setup.mdx</code> to name the MDX page.</td></tr>
       </table>
-      <p>Not read: links in component attributes such as <code>&lt;Card href="/setup"&gt;</code>, text from imported snippets, and a heading or edge that follows a tag on the same line. Obsidian, VS Code and the sidecar do not index <code>.mdx</code> files, and the docs folder holds Markdown files only.</p>
-      <p>An <code>.mdx</code> file is also scanned for code annotations, note or not.</p>
+      <p>Not read: links in component attributes such as <code>&lt;Card href="/setup"&gt;</code>, text from imported snippets, and a heading or edge that follows a tag on the same line. Obsidian, VS Code and the sidecar do not read <code>.mdx</code> files as notes, and the docs folder holds Markdown files only.</p>
+      <p>An <code>.mdx</code> file is also scanned for code annotations, note or not. <code>{/* <span>@</span>tg: implements:: [[reqs#Lockout]] */}</code> belongs to the section, the component with an <code>id</code> or the <code>export</code> right below it; else to the innermost one around it; else to the page. In <code>tg cypher</code> these parts are <code>CodeSymbol</code> nodes, such as <code>docs/login.mdx#Login#Sign in</code> and <code>docs/login.mdx#^form</code>, and a page that is also a note is one node with its own type and <code>CodeFile</code>. <code>tg link</code> and <code>tg unlink</code> write and remove these comments.</p>
 
       <h2 id="embeds">Edge property embeds</h2>
 <pre>We met in {{edge: Alice -knows-> Bob . since}}.

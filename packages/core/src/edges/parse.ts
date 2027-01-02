@@ -21,6 +21,8 @@ export interface ParsedEdge {
   evidence?: true;
   /** True for an edge read from a Markdown comment that opens with `@tg:`, which rendered Markdown does not show. */
   hidden?: true;
+  /** True for an edge from a code annotation in a page that is a note too; its line counts from 1, as in code. */
+  code?: true;
 }
 
 export interface Diagnostic {

@@ -30,6 +30,7 @@ import {
   type Graph,
   type Props,
   type Section,
+  type SymbolKind,
 } from '@typedgraph/core';
 import { parseYaml } from '@typedgraph/node-vault';
 import { z } from 'zod';
@@ -308,6 +309,7 @@ interface CodeSource {
   before: string;
   /** 1-based line the declaration starts on. */
   line: number;
+  kind: SymbolKind;
 }
 
 /** A `file#Symbol` in a source file of this project, or null when the name is not one. */
@@ -323,12 +325,13 @@ function codeSource(project: Project, name: string): CodeSource | null {
   const before = project.text(file);
   if (before === null) return null;
   const found = scanFile(file, before)?.symbols.find((s) => (s.parent ? `${s.parent}#${s.name}` : s.name) === symbol);
-  return found ? { file, symbol, before, line: found.startLine } : null;
+  return found ? { file, symbol, before, line: found.startLine, kind: found.kind } : null;
 }
 
 /** The `@tg:` annotations of one declaration. */
 const annotationsOf = (c: CodeSource) => scanAnnotations(c.file, c.before).annotations.filter((a) => a.kind === 'tg' && a.source.kind === 'symbol' && a.source.symbolPath === c.symbol);
 
+// @tg: implements:: [[openspec:tg-write#Comments in MDX pages]]
 function planCodeLink(project: Project, c: CodeSource, wanted: Edge, line: string): Plan {
   const section = `${c.file}#${c.symbol}`;
   if (annotationsOf(c).some((a) => a.edges.some((e) => sameEdge(project, e, wanted, true)))) {
@@ -340,8 +343,10 @@ function planCodeLink(project: Project, c: CodeSource, wanted: Edge, line: strin
   let top = declaration;
   while (top > 0 && /^\s*(@|#\[)/.test(lines[top - 1]!)) top--;
   const indent = /^[ \t]*/.exec(lines[declaration]!)![0];
-  const mark = c.file.endsWith('.py') ? '#' : '//';
-  const comment = `${indent}${mark} @tg: ${line}${c.before.includes('\r\n') ? '\r' : ''}`;
+  // In MDX a comment is an expression, except inside an `export`.
+  const jsx = /\.mdx$/i.test(c.file) && c.kind !== 'method';
+  const text = jsx ? `{/* @tg: ${line} */}` : `${c.file.endsWith('.py') ? '#' : '//'} @tg: ${line}`;
+  const comment = `${indent}${text}${c.before.includes('\r\n') ? '\r' : ''}`;
   for (const at of [top, declaration]) {
     const after = insertLines(c.before, at, [comment]);
     const attached = annotationsOf({ ...c, before: after }).some((a) => a.line === at + 1);
@@ -369,7 +374,7 @@ function planCodeUnlink(project: Project, c: CodeSource, wanted: Edge, line: str
     if (!a.edges.some((e) => sameEdge(project, e, wanted, props))) continue;
     const lines = c.before.split('\n');
     const text = lines[a.line - 1]!;
-    const parts = /^(.*?@tg:\s*)(.*?)(\s*(?:\*\/|-->)?\s*)$/.exec(text)!;
+    const parts = /^(.*?@tg:\s*)(.*?)(\s*(?:\*\/\s*\}?|-->)?\s*)$/.exec(text)!;
     const segments = splitSegments(parts[2]!);
     const keep = segments.filter((s) => !parseEdges(s.startsWith('[[') ? `references:: ${s}` : s).edges.some((e) => sameEdge(project, e, wanted, props)));
     if (keep.length === segments.length) continue;
@@ -377,7 +382,7 @@ function planCodeUnlink(project: Project, c: CodeSource, wanted: Edge, line: str
     if (keep.length) {
       lines[a.line - 1] = `${parts[1]}${keep.join(', ')}${parts[3]}`;
       after = lines.join('\n');
-    } else if (/^\s*(?:\/\/+|#+|--)\s*@tg:/.test(text)) after = removeLine(c.before, a.line);
+    } else if (/^\s*(?:(?:\/\/+|#+|--)\s*@tg:|\{\/\*\s*@tg:.*\*\/\}\s*$)/.test(text)) after = removeLine(c.before, a.line);
     else throw new WriteInputError(`the edge is inside a block comment at ${c.file}:${a.line}; remove it by hand`);
     return { command: 'unlink', files: [{ path: c.file, before: c.before, after }], findings: [], noop: null, title: null, section };
   }
@@ -444,8 +449,10 @@ function linkInput(project: Project, o: LinkOptions) {
   const wanted = parseEdges(`${line}\n`).edges[0]!;
   const name = bareTarget(o.section);
   const r = project.index().resolve(name);
-  if (r.kind === 'code') {
-    const code = codeSource(project, name);
+  // A part of an MDX page takes a comment, also when the page is a note.
+  const page = /\.mdx#/i.test(name) ? codeSource(project, name) : null;
+  if (r.kind === 'code' || page) {
+    const code = page ?? codeSource(project, name);
     if (!code) throw new WriteInputError(`no declaration ${JSON.stringify(o.section)} in a source file of this project`);
     return { line, wanted, section: null, code };
   }

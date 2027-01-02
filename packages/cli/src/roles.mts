@@ -1,11 +1,11 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  cutElements, CypherError, DEFAULT_ROLE_BUDGET, DEFAULT_ROLE_OUTSIDE, edgeNames, ELEMENT_LABEL, GRAPH_EDGE_TYPES, GRAPH_LABELS, hiddenLabel, isSessionTarget, isSpecTarget, limitGraph, linkDefinitions, markdownTarget, markerOf, nodeTypeOf,
+  cutElements, CypherError, DEFAULT_ROLE_BUDGET, DEFAULT_ROLE_OUTSIDE, edgeNames, ELEMENT_LABEL, GRAPH_EDGE_TYPES, GRAPH_LABELS, hiddenLabel, isCodeOnly, isSessionTarget, isSpecTarget, limitGraph, linkDefinitions, markdownTarget, markerOf, nodeTypeOf,
   parseQuery, queryNames, redactLinks, RoleError, roleVisibility, TG_CONFIG_PATH, type Appearance, type Graph, type GraphNode, type GraphView, type LinkRedaction, type RoleConfig, type SchemaSet, type SourceLine,
 } from '@typedgraph/core';
 import { fence, HEADER } from './context.mjs';
-import { intentGraph, isCode, locOf } from './intent.mjs';
+import { intentGraph, locOf } from './intent.mjs';
 import type { Project } from './project.mjs';
 import { suggestName } from './suggest-name.mjs';
 
@@ -22,7 +22,7 @@ type Kind = 'section' | 'requirement' | 'scenario' | 'note';
 
 /** What a node counts as, or null when it is no intent of its own: code, an element inside a section, a session or a stub. */
 function kindOf(graph: Graph, n: GraphNode): Kind | null {
-  if (n.stub || isCode(graph, n.id) || n.labels.some((l) => NOT_INTENT.includes(l))) return null;
+  if (n.stub || isCodeOnly(graph, n) || n.labels.includes('CodeSymbol') || n.labels.some((l) => NOT_INTENT.includes(l))) return null;
   if (n.labels.includes('Section')) return 'section';
   if (typeof n.props.scenario === 'string' && n.props.scenario === n.id) return 'scenario';
   if (typeof n.props.requirement === 'string' && n.props.requirement === n.id) return 'requirement';
@@ -129,7 +129,7 @@ export class ProjectRoles {
   marked(role: string, marker: string): RoleNode[] {
     const out: RoleNode[] = [];
     for (const n of this.graph.nodes()) {
-      if (n.stub || isCode(this.graph, n.id) || markerOf(role, n.id) !== marker) continue;
+      if (n.stub || isCodeOnly(this.graph, n) || markerOf(role, n.id) !== marker) continue;
       const { file, line } = locOf(this.graph, n.id);
       out.push({ id: n.id, type: nodeTypeOf(this.graph, n.id), kind: kindOf(this.graph, n) ?? 'section', file, line });
     }
@@ -165,6 +165,8 @@ export class ProjectRoles {
     const nodeOf = (id: string) => nodeIdOf(this.project, this.graph, id);
     if (r.kind === 'section' || r.kind === 'element') return [nodeOf(r.id)];
     if (r.kind === 'ambiguous') return r.candidates.flatMap((c) => { const s = index.resolve(c); return s.kind === 'section' || s.kind === 'element' ? [nodeOf(s.id)] : []; });
+    // A part of an MDX page stands for the page.
+    if (r.kind === 'code') return this.notesNamed(r.file);
     if (r.kind !== 'missing') return [];
     return target.includes('#') ? above() : this.notesNamed(target);
   }
@@ -247,6 +249,11 @@ export class RoleLens {
     return this.appearance(id) === 'visible';
   }
 
+  /** Whether the role may know of a source file: every one, but an MDX page that is a note only when it sees that note. */
+  seesFile(file: string): boolean {
+    return !this.project.noteFiles().includes(file) || this.sees(file);
+  }
+
   /** What stands in place of a hidden node, or null when the role hides it silently. */
   label(id: string): string | null {
     const appearance = this.appearance(id);
@@ -327,7 +334,7 @@ export class RoleLens {
   limited(): GraphView {
     return (this.limitedGraph ??= limitGraph(this.graph, this.seen, this.name, (text, node, property) => {
       if (property === 'summary' || (property === 'text' && node.labels.includes('Requirement'))) return this.lead(node.id, text);
-      const file = typeof node.props.file === 'string' ? node.props.file : node.id;
+      const file = typeof node.props.file === 'string' ? node.props.file : typeof node.props.path === 'string' ? node.props.path : node.id;
       return this.redact(text, file);
     }));
   }

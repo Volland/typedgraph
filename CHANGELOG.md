@@ -21,6 +21,7 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 - **MDX notes.** `.mdx` files are read like `.md` notes: properties, sections, links and typed edges. `import` and `export` blocks, JSX tags and `{expressions}` are left out; Markdown between tags is read. Name them in `notes` with an entry that ends in `.mdx`, such as `docs/**/*.{md,mdx}`.
 - **Edge properties in MDX.** Write them with escaped braces, `- rel:: [[X]] \{since: "2.3"\}`, because MDX reads `{…}` as JavaScript. `tg check` warns about unescaped ones.
 - **Links to MDX pages.** A link without an extension, or one that ends in `.md`, finds the `.mdx` page.
+- **Code edges from parts of an MDX page.** `{/* @tg: implements:: [[X]] */}` above or inside a section, a component with an `id` or an `export` belongs to that part. Annotated pages and parts are nodes in `tg cypher`, `[[docs/login.mdx#^form]]` links to one, and `tg link` and `tg unlink` write these comments. The code layers of Obsidian and VS Code show them too.
 
 ### Changed
 
@@ -34,6 +35,8 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 - **Code below a nested template string is found again.** After some template strings inside another one, or an escaped backtick, `tg` missed the declarations further down a TypeScript or JavaScript file. `@tg:` and `@lat:` comments there attached to the whole file, so `tg impact` and `tg review` reported false "Lost coverage" and `tg drift` compared the wrong fingerprint.
 - **`Element` is a built-in type.** Like `Section`, `CodeFile` and `CodeSymbol`, the `Element` label tg gives element nodes no longer raises `unknown-type` when an ontology names it without declaring it.
 - **Edges shown in code blocks.** An edge line or `@tg:` comment in a fenced block that is itself shown inside a longer fence (four backticks around three) is no longer read as an edge, and the edges after such a block are no longer skipped.
+- **Heading right below an HTML comment.** It was dropped without a blank line between them.
+- **Class of an annotated method.** With only the method annotated, the graph lacked the `contains` edge from its class.
 
 ## 0.47.0 — 2026-12-26
 

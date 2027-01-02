@@ -57,6 +57,16 @@ describe('code layer', () => {
     expect(contains).toEqual(['src/auth.ts#Session#start', 'src/auth.ts#Session#stop']);
   });
 
+  // @lat: [[tests/code-layer#Code mode setting#Class of an annotated method]]
+  // @tg: verifies:: [[openspec:code-layer#Contains edges#Annotated method]]
+  it('joins an annotated method to its class and file', () => {
+    const { graph: g } = graph('annotated', [{ path: 'src/a.ts', text: `export class Auth {\n  // ${TG} implements:: [[auth#Login]]\n  login() {}\n}\n` }]);
+    expect([...g.edges()].filter((e) => e.type === 'contains' && e.source.startsWith('src/')).map((e) => [e.source, e.target]).sort()).toEqual([
+      ['src/a.ts#Auth', 'src/a.ts#Auth#login'],
+      ['src/a.ts', 'src/a.ts#Auth'],
+    ]);
+  });
+
   // @tg: verifies:: [[tests/code-layer#Queryable code nodes#Match code symbols]] {since: "2026-10-04", level: unit}
   // @lat: [[tests/code-layer#Queryable code nodes#Match code symbols]]
   // @tg: verifies:: [[openspec:code-layer#Queryable code nodes#Match code symbols]]

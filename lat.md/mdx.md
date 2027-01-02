@@ -1,12 +1,12 @@
 ---
 type: Decision
-openspec: [tg-cli]
+openspec: [tg-cli, symbol-provider, tg-annotations, code-layer, tg-write, tg-roles]
 ---
 # MDX Notes
 
 `.mdx` files matched by a `notes` entry that ends in `.mdx` are read like Markdown notes. These are the choices behind which MDX syntax tg reads and what it leaves out.
 
-The CLI is the only host: the Obsidian plugin, VS Code and the sidecar do not index `.mdx`, and the docs folder stays Markdown-only because `lat check` rejects other files there. See [[cli#Markdown notes]] and the specs in [[tests/mdx-notes]].
+The CLI is the only host: the Obsidian plugin, VS Code and the sidecar do not read `.mdx` as notes, though the code layers of the plugin and VS Code read its annotations, and the docs folder stays Markdown-only because `lat check` rejects other files there. See [[cli#Markdown notes]] and the specs in [[tests/mdx-notes]].
 
 ## Converted before reading
 
@@ -60,8 +60,24 @@ A bare wiki link that matches both in one folder is ambiguous; in different fold
 
 An `.mdx` file is scanned for code annotations whether or not it is a note, as `lat check` does. An edge in an `@tg:` comment counts once.
 
-The code layer holds no MDX file, so the graph has the note's edge. `tg check` reports the link of such a comment once, and accepts one that ends at a whole note.
+With the code layer on, [[packages/core/src/latmd/graph.ts#buildLatGraph]] takes it from the annotation. It stays an edge of the note when the layer is off, when `code` leaves the page out, when the comment spans lines the scan does not read, or when it links a whole note, which no annotation reaches; so no comment loses its edge. `tg check` reports the link of such a comment once, and accepts one that ends at a whole note.
 
-[[packages/core/src/code/annotations.ts#scanAnnotations]] passes over `@tg: {…}` in MDX, which holds properties for readers of the note and is no edge. MDX has no symbols, so an annotation there belongs to the file; like a YAML file it is listed by `tg edges` and `tg trace` but gets no code node in `tg cypher`. The `code` setting ([[cli#Code files]]) leaves pages out of the scan.
+[[packages/core/src/code/annotations.ts#scanAnnotations]] passes over `@tg: {…}` in MDX, which holds properties for readers of the note and is no edge. The `code` setting ([[cli#Code files]]) leaves pages out of the scan.
 
 - motivated_by:: [[cli#Code files]] {since: "0.48"}
+
+## MDX parts as code
+
+Sections, elements with an `id` and exports of an `.mdx` file are code symbols, so an `@tg:` comment can say that one of them implements a requirement.
+
+[[packages/core/src/code/mdx-parts.ts#scanMdx]] finds them with the reader that converts the file, so `docs/login.mdx#Login#Sign in` and `docs/login.mdx#^form` are the ids links already use. A comment attaches to the part right below it, else to the innermost part around it, else to the file. The file-level fallback warns in other languages, but not here, where a whole document is a sensible source.
+
+- motivated_by:: [[mdx#Notes that hold annotations]] {since: "0.48"}
+
+## Annotated note is one node
+
+An `.mdx` note that holds annotations keeps its node, title and types, gains the label `CodeFile` and contains its annotated parts. Two nodes with one path would split its edges.
+
+Edges from its annotations carry `code` on the graph edge, so the ontology check judges an edge line by the note's type and only a comment as code. A link to any part ends at the note. Roles treat it as a note: when it is hidden, [[packages/core/src/roles/visibility.ts#roleVisibility]] hides its parts, and `tg refs` and `tg section` leave its annotations out.
+
+- motivated_by:: [[mdx#MDX parts as code]] {since: "0.48"}

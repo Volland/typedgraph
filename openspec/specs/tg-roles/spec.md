@@ -63,7 +63,7 @@ A node SHALL be hidden when it lies in an excluded folder or has an excluded typ
 - **THEN** the scenarios of every requirement are hidden too
 
 ### Requirement: Code stays visible
-Code files and symbols SHALL always be visible to a role, since roles choose which intent is shown and not which code can be read.
+Code files and symbols SHALL always be visible to a role, except an `.mdx` page that is a note, since roles choose which intent is shown and not which code can be read.
 
 #### Scenario: Selecting intent only
 - **WHEN** a role selects only Constraints
@@ -179,3 +179,10 @@ Where visible text links to a hidden node, the link SHALL be redacted along with
 #### Scenario: Nothing of the type yet
 - **WHEN** a role selects `(:Scenario)` and the project has no scenario
 - **THEN** no `role-empty` is reported
+
+### Requirement: Annotated MDX notes behind a role
+A role that hides an `.mdx` note SHALL hide its parts and the annotations in it too, although the page is also a code node. A page that is no note SHALL stay visible as code.
+
+#### Scenario: Hidden page with annotations
+- **WHEN** a role excludes `Guide`, and a `Guide` page has an annotated section that implements a visible requirement
+- **THEN** queries, references and context for that requirement name neither the page nor the section

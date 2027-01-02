@@ -38,6 +38,8 @@ export const ATTACH_WINDOW = 3;
 const LAT_REF = /(?:\/\/|#)\s*@lat:\s*\[\[([^\]]+)\]\]/g;
 const TG_REF = /(?:\/\/+|#+|--|\/\*+|\*+|<!--|;+)\s*@tg:\s*(.*)$/;
 const MDX_FILE = /\.mdx$/i;
+const MDX_COMMENT_START = /^\s*(?:\{?\s*\/\*|\*|\/\/|<!--)/;
+const MDX_COMMENT_LINE = /^\s*(?:\{\s*\/\*.*\*\/\s*\}|\/\/.*|<!--.*-->)\s*$/;
 const COMMENT_LINE = /^\s*(?:\/\/|#|\*|\/\*|\*\/|--|<!--)/;
 const SEGMENT_SPLIT = /,\s*(?=[+-]?[\p{L}_][\p{L}\p{N}_-]*::)/u;
 
@@ -63,7 +65,7 @@ export function splitSegments(payload: string): string[] {
 function parsePayload(payload: string, path: string, line: number): { edges: AnnotationEdge[]; diagnostics: Diagnostic[] } {
   const edges: AnnotationEdge[] = [];
   const diagnostics: Diagnostic[] = [];
-  for (const raw of splitSegments(payload.replace(/\s*(?:\*\/|-->)\s*$/, ''))) {
+  for (const raw of splitSegments(payload.replace(/\s*(?:\*\/\s*\}?|-->)\s*$/, ''))) {
     const seg = raw.startsWith('[[') ? `references:: ${raw}` : raw;
     const r = parseEdges(seg, path);
     for (const e of r.edges) edges.push({ type: e.type, sign: e.sign, target: e.subpath ? `${e.target}#${e.subpath}` : e.target, props: e.props });
@@ -90,7 +92,33 @@ function attach(symbols: CodeSymbol[] | null, runEnd1: number): AnnotationSource
     if (s.startLine > runEnd1 && s.startLine <= runEnd1 + ATTACH_WINDOW && (!best || s.startLine < best.startLine)) best = s;
   }
   if (!best) return { kind: 'file' };
-  return { kind: 'symbol', name: best.name, parent: best.parent, symbolPath: best.parent ? `${best.parent}#${best.name}` : best.name, line: best.startLine };
+  return symbolSource(best);
+}
+
+const symbolSource = (s: CodeSymbol): AnnotationSource => ({ kind: 'symbol', name: s.name, parent: s.parent, symbolPath: s.parent ? `${s.parent}#${s.name}` : s.name, line: s.startLine });
+
+/**
+ * The part of an MDX page a comment on line `idx` (0-based) belongs to: the section, element or export right below it,
+ * with only blank lines and other comments between; else the innermost part around it; else the page.
+ */
+// @tg: implements:: [[openspec:tg-annotations#Edge source in MDX pages]]
+function attachMdx(symbols: CodeSymbol[], lines: string[], idx: number): AnnotationSource {
+  if (MDX_COMMENT_START.test(lines[idx]!)) {
+    let end = idx;
+    if (!MDX_COMMENT_LINE.test(lines[idx]!)) while (end + 1 < lines.length && !/\*\/|-->/.test(lines[end]!)) end++;
+    for (let j = end + 1, blank = 0; j < lines.length && blank < ATTACH_WINDOW; j++) {
+      if (MDX_COMMENT_LINE.test(lines[j]!)) blank = 0;
+      else if (!lines[j]!.trim()) blank++;
+      else {
+        const below = symbols.find((s) => s.startLine === j + 1);
+        if (below) return symbolSource(below);
+        break;
+      }
+    }
+  }
+  let around: CodeSymbol | null = null;
+  for (const s of symbols) if (s.startLine <= idx + 1 && idx + 1 <= s.endLine && (!around || s.endLine - s.startLine < around.endLine - around.startLine)) around = s;
+  return around ? symbolSource(around) : { kind: 'file' };
 }
 
 const TEST_CALL = /^\s*(?:it|test|describe)(?:\.(?:each|skip|only|todo|concurrent|fails)\b)*\s*\(\s*(?:(['"`])((?:\\.|(?!\1).)*)\1)?/;
@@ -113,7 +141,8 @@ function testCallAfter(lines: string[], runEnd1: number): string | null {
 /**
  * Find `@lat:` and `@tg:` annotations in one source file. `path` is
  * project-relative. Annotations attach to the declaration that follows the
- * comment within {@link ATTACH_WINDOW} lines, else to the file with a warning.
+ * comment within {@link ATTACH_WINDOW} lines, else to the file with a warning; in an MDX page also to the part around
+ * the comment, and to the page without a warning.
  */
 // @tg: implements:: [[cli#Annotations]] {since: "2026-10-04"}
 // @lat: [[cli#Annotations]]
@@ -127,17 +156,20 @@ export function scanAnnotations(path: string, text: string): AnnotationScan {
   let symbols: CodeSymbol[] | null | undefined;
   const symbolsOf = (): CodeSymbol[] | null => (symbols === undefined ? (symbols = scanFile(path, text)?.symbols ?? null) : symbols);
 
+  const mdx = MDX_FILE.test(path);
+  const sourceAt = (i: number, runEnd1: number) => (mdx ? attachMdx(symbolsOf() ?? [], lines, i) : attach(symbolsOf(), runEnd1));
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
     if (!line.includes('@lat:') && !line.includes('@tg:')) continue;
     const runEnd1 = commentRunEnd(lines, i) + 1;
     LAT_REF.lastIndex = 0;
     for (let m = LAT_REF.exec(line); m; m = LAT_REF.exec(line)) {
-      annotations.push({ kind: 'lat', file: path, line: i + 1, edges: [{ type: 'references', sign: 1, target: m[1]!, props: {} }], source: attach(symbolsOf(), runEnd1) });
+      annotations.push({ kind: 'lat', file: path, line: i + 1, edges: [{ type: 'references', sign: 1, target: m[1]!, props: {} }], source: sourceAt(i, runEnd1) });
     }
     const tg = TG_REF.exec(line);
     // In an MDX page `@tg: {…}` sets properties for its readers as a note; it is no edge.
-    if (tg && !(MDX_FILE.test(path) && tg[1]!.startsWith('{'))) {
+    if (tg && !(mdx && tg[1]!.startsWith('{'))) {
       const { edges, diagnostics: d } = parsePayload(tg[1]!, path, i + 1);
       diagnostics.push(...d);
       if (edges.length) {
@@ -147,8 +179,8 @@ export function scanAnnotations(path: string, text: string): AnnotationScan {
           annotations.push({ kind: 'tg', file: path, line: i + 1, edges, source: { kind: 'file' } });
           continue;
         }
-        const source = attach(symbolsOf(), runEnd1);
-        if (source.kind === 'file') diagnostics.push({ path, line: i + 1, column: 0, message: `@tg: annotation is not followed by a declaration within ${ATTACH_WINDOW} lines; attached to the file`, code: 'annotation' });
+        const source = sourceAt(i, runEnd1);
+        if (source.kind === 'file' && !mdx) diagnostics.push({ path, line: i + 1, column: 0, message: `@tg: annotation is not followed by a declaration within ${ATTACH_WINDOW} lines; attached to the file`, code: 'annotation' });
         annotations.push({ kind: 'tg', file: path, line: i + 1, edges, source });
       }
     }

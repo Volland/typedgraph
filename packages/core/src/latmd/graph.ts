@@ -1,13 +1,13 @@
 import { parseEdges, type ParsedEdge } from '../edges/parse.js';
 import { latElementNodes, specElementNodes, type ElementNode } from '../elements/nodes.js';
 import type { SchemaSet } from '../schema/schema.js';
-import { buildCodeLayer, upsertCodeNode, type CodeLayer, type CodeMode, type CodeSource } from '../code/layer.js';
+import { annotationKey, buildCodeLayer, upsertCodeNode, type CodeLayer, type CodeMode, type CodeSource } from '../code/layer.js';
 import { noteFrontmatter, parseAsciidoc } from '../asciidoc/parse.js';
 import { noteFormat } from '../notes.js';
 import type { YamlParser } from '../asciidoc/meta.js';
 import { Graph } from '../graph/graph.js';
 import { pathResolver } from '../graph/resolve.js';
-import { isSourceTarget } from './links.js';
+import { isSourceTarget, splitTarget } from './links.js';
 import { isSpecTarget, type SpecIndex } from '../openspec/index.js';
 import { isSessionTarget, resolveAnchor, parseAnchor } from '../sessions/anchor.js';
 import type { Episode, SessionMeta } from '../sessions/model.js';
@@ -60,6 +60,7 @@ function edge(type: string, target: string, line: number): ParsedEdge {
 // @tg: implements:: [[cli#Agent integration]] {since: "2026-10-04"}
 // @lat: [[cli#Agent integration]]
 // @tg: implements:: [[openspec:code-layer#Link and node identity agree]]
+// @tg: implements:: [[openspec:code-layer#MDX pages in the code layer]]
 // @tg: implements:: [[openspec:tg-trace#Requirement nodes]]
 // @tg: implements:: [[openspec:tg-trace#Docs frontmatter]]
 // @tg: implements:: [[openspec:tg-cli#Typed edges in docs]]
@@ -88,7 +89,15 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
   const notePaths = new Set(notes.map((n) => n.path));
   // A note is one node, so a section of it stands for the note.
   const nodeOf = (s: Section): string => (notePaths.has(s.filePath) ? s.filePath : s.id);
+  // So does every other part of an MDX page that is a note, and its path.
+  const mdxNotes = new Set([...notePaths].filter((p) => noteFormat(p) === 'mdx'));
+  const mdxPage = (target: string): string | null => {
+    const { file } = splitTarget(target);
+    return mdxNotes.has(file) ? file : null;
+  };
   const resolveSection = (target: string): string | null => {
+    const page = mdxPage(target);
+    if (page) return page;
     if (target.includes('#^')) return resolveElement(target);
     if (isSpecTarget(target)) return resolveSpec(target);
     const r = index.resolve(target);
@@ -105,8 +114,8 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
     .filter((n) => noteFormat(n.path) === 'adoc')
     .map((n) => ({ ...n, parsed: parseAsciidoc(n.text, n.path, { parseYaml: options.parseYaml, linkEdges: true }) }));
   // Source files a note includes or links get code nodes, so an include ends at the file it names.
-  const noteCodeTargets = parsedNotes.flatMap((n) => n.parsed.edges.filter((e) => isSourceTarget(e.target)).map((e) => (e.subpath ? `${e.target}#${e.subpath}` : e.target)));
-  const code = options.code ? buildCodeLayer(options.code.files, options.code.mode, resolveSection, noteCodeTargets) : { nodes: [], unresolved: [] };
+  const noteCodeTargets = parsedNotes.flatMap((n) => n.parsed.edges.filter((e) => isSourceTarget(e.target) && !mdxNotes.has(e.target)).map((e) => (e.subpath ? `${e.target}#${e.subpath}` : e.target)));
+  const code = options.code ? buildCodeLayer(options.code.files, options.code.mode, resolveSection, noteCodeTargets, mdxNotes) : { nodes: [], unresolved: [], resolved: new Set<string>() };
   for (const n of code.nodes) known.add(n.path);
   // A note is reached by its path or its name, as in a vault.
   for (const n of notes) known.add(n.path);
@@ -146,7 +155,7 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
 
   const graph = new Graph(
     (link, source) => (known.has(link) ? link : notePaths.size ? (resolveNote(link, source) ?? resolveFromNote(link)) : null),
-    (link, sub) => (known.has(`${link}#${sub}`) ? `${link}#${sub}` : notePaths.size && !resolveNote(link, '') ? resolveFromNote(`${link}#${sub}`) : null),
+    (link, sub) => (known.has(`${link}#${sub}`) && !mdxNotes.has(link) ? `${link}#${sub}` : notePaths.size && !resolveNote(link, '') ? resolveFromNote(`${link}#${sub}`) : null),
     // A file typed with an alias gets the primary type's label.
     { linkEdges: true, parseYaml: options.parseYaml, typeAliases: options.schemas?.aliases },
   );
@@ -268,7 +277,9 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
     graph.node(n.id)!.props.title = n.props.title;
   }
 
-  for (const n of code.nodes) upsertCodeNode(graph, n);
+  // A page that is a note too is one node, joined below.
+  const pageNodes = new Map(code.nodes.filter((n) => mdxNotes.has(n.path)).map((n) => [n.path, n]));
+  for (const n of code.nodes) if (!pageNodes.has(n.path)) upsertCodeNode(graph, n);
   for (const s of sessions ?? []) {
     const id = sessionId(s);
     graph.upsertNote({ path: id, text: '', edges: [], frontmatter: { type: ['Session'], agent: s.agent, id: s.id, started: s.started, ended: s.ended, model: s.model ?? null, branch: s.branch ?? null, title: s.title ?? null } });
@@ -287,7 +298,10 @@ export function buildLatGraph(index: LatIndex, options: LatGraphOptions = {}): {
   // Notes last, so their includes and links end at the code and section nodes already there.
   for (const n of notes) {
     const { frontmatter, error } = noteFrontmatter(n.path, n.text, options.parseYaml);
-    graph.upsertNote({ path: n.path, text: n.text, frontmatter, ...(error ? { frontmatterError: error } : {}) });
+    // An `@tg:` comment of an MDX page is an annotation where the page is read as code, and an edge of the note where it is not.
+    const skipEdge = (e: ParsedEdge) => !!e.hidden && code.resolved.has(annotationKey(n.path, e.line + 1, e.type, e.subpath ? `${e.target}#${e.subpath}` : e.target));
+    const page = pageNodes.get(n.path);
+    graph.upsertNote({ path: n.path, text: n.text, skipEdge, frontmatter, ...(error ? { frontmatterError: error } : {}), ...(page ? { edges: page.edges.map((e) => ({ ...e, code: true as const })), extraLabels: ['CodeFile'] } : {}) });
   }
   // A section of a `Person` file also matches `(:LegalEntity)` when the ontology says `Person is LegalEntity`.
   if (options.schemas) graph.setTypeHierarchy(options.schemas.supertypes);

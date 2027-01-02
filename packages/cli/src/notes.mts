@@ -71,7 +71,8 @@ export function checkNotes(project: Project): NoteCheck {
         if (!existsSync(join(project.root, e.target))) {
           findings.push({ kind: 'link', file: path, line, target: e.target, message: `${e.type === 'includes' ? 'include' : 'cross reference'} target "${e.target}" not found` });
         }
-      } else if (isSourceTarget(e.target)) {
+      } else if (isSourceTarget(e.target) && !(noteFormat(e.target) === 'mdx' && (linksSomewhere(project, resolver, path, e.target, e.subpath) || !existsSync(join(project.root, e.target))))) {
+        // A page that is no note is code; one that does not exist may be planned, as a note may.
         const err = project.checkSourceLink(e.target, e.subpath);
         if (err) findings.push({ kind: 'link', file: path, line, target: e.target, message: `broken link [[${e.target}${e.subpath ? `#${e.subpath}` : ''}]] — ${err}` });
       } else if (!adoc && !linksSomewhere(project, resolver, path, e.target, e.subpath)) {
