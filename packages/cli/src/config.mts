@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { flag } from './cli/args.mjs';
-import { TG_CONFIG_PATH, configFolder, DEFAULT_SCHEMA_FOLDER, DEFAULT_INVERSE_HEADING, DEFAULT_TEMPLATES_FOLDER, frontmatterEdgesOf, inverseEdgesOf, normalizeFolder, parseConfig, schemaFolderOf, schemaFolderProblem, templatesFolderOf, type DeletionPolicy, type InversePlacement, type SourceOfTruth, type CheckedConfig, type TgConfig } from '@typedgraph/core';
+import { TG_CONFIG_PATH, configFolder, DEFAULT_SCHEMA_FOLDER, DEFAULT_INVERSE_HEADING, DEFAULT_TEMPLATES_FOLDER, frontmatterEdgesOf, inverseEdgesOf, normalizeFolder, parseConfig, schemaFolderOf, schemaFolderProblem, templatesFolderOf, type CodeMode, type DeletionPolicy, type InversePlacement, type SourceOfTruth, type CheckedConfig, type TgConfig } from '@typedgraph/core';
 import { st, type StyledText } from './cli/styling.mjs';
 
 export { configFolder, schemaFolderProblem };
@@ -26,6 +26,22 @@ export const TEMPLATES_FOLDER_FLAG = flag({
   placeholderRaw: [['cliDefault', 'Templates']],
   description: st`folder of the type template notes (else ${st.value('templatesFolder')} in ${st.loc('.tg/config.json')}, else ${st.loc('Templates/')})`,
 });
+
+/** `--code`, shared by the commands that query the graph (`cypher`, `dashboard`). */
+export const CODE_FLAG = flag({
+  kind: 'choice',
+  choices: ['off', 'annotated', 'all'],
+  description: st`code nodes to add to the graph (default: ${st.value('TG_CODE')}, else ${st.default('annotated')})`,
+});
+
+/** The code mode of a run: `--code`, else `TG_CODE`, else `annotated`. */
+// @tg: implements:: [[openspec:code-layer#Code mode setting]]
+export function codeMode(flag: string | true | undefined, env: string | undefined): CodeMode {
+  const v = typeof flag === 'string' ? flag : env;
+  if (v === 'off' || v === 'all' || v === 'annotated') return v;
+  if (v) throw new Error(`unknown code mode "${v}"; expected off, annotated or all`);
+  return 'annotated';
+}
 
 /** `--[no-]frontmatter-edges`, shared by every command that can read frontmatter links as edges (`validate`, `sync`). */
 export const FRONTMATTER_EDGES_FLAG = flag({
