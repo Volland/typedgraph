@@ -716,6 +716,16 @@ describe('command help', () => {
     expect(() => exitCodesHtml('0 success\n3 something else')).toThrow('"3 something else" does not start with an exit code of tg');
   });
 
+  // @tg: verifies:: [[openspec:website#Command help from the command line#Commands in tables]]
+  // @lat: [[tests/website#Commands in tables]]
+  it('shows the commands of a table of commands in their color', () => {
+    const marked = (path: string) => [...openPage(path).document.querySelectorAll('.doc td a code.cli-command')].map((code) => code.textContent);
+    expect(marked('docs/cli.html').sort()).toEqual(commands().map(({ name }) => `tg ${name}`).sort());
+    expect(marked('docs/writes.html')).toEqual([]);
+    const styles = readPage('assets/style.css');
+    for (const name of ['cli-command', 'diagnostic-code']) expect(styles).toMatch(new RegExp(`\\.${name} \\{ color: var\\(--code-`));
+  });
+
   // @tg: verifies:: [[openspec:website#Command help from the command line#Order of the parts]]
   // @lat: [[tests/website#Order of the parts]]
   it('starts with the usage and ends with the folded exit codes', () => {

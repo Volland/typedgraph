@@ -177,6 +177,10 @@ With the mouse over `--json` in the usage of `tg check`, only the name in the ro
 
 *Exit codes* on *Commands* lists each exit code of `tg` with its name and meaning, unfolded. A `tg-exit-codes` block with another code makes the build fail.
 
+## Commands in tables
+
+Each command in the table on *Commands* is marked as a command, and a command among other text in a table, as on *Agent writes*, is not. The style sheet has a color for commands and for finding codes.
+
 ## Every command documented
 
 The commands the CLI declares and the `tg-help` blocks on *Commands* and its sub-pages are the same list, without repeats.

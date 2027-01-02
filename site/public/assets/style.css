@@ -768,8 +768,9 @@ h2 {
 .command-help pre a:hover, .command-help td:first-child code.pointed { background: var(--accent-soft); }
 /* The colors of the command line's help, by the names of its styles (packages/core/src/styling.ts). */
 .cli-command { color: var(--code-name); font-weight: 600; }
+a .cli-command { white-space: nowrap; }
 .cli-flag { color: var(--code-link); font-weight: 600; white-space: nowrap; }
-.cli-enum, .cli-topic { color: var(--code-number); }
+.cli-enum, .cli-topic, .diagnostic-code { color: var(--code-number); }
 .cli-placeholder { color: var(--code-string); font-style: italic; }
 .cli-default { color: var(--code-string); }
 .cli-modifier { color: var(--muted); }

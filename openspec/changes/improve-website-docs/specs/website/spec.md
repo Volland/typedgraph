@@ -164,7 +164,7 @@ On a narrow screen every topic page with sections SHALL show a button that stays
 - **THEN** the button is hidden, because the sidebar lists the sections
 
 ### Requirement: Command help from the command line
-Every command and sub-command of `tg` SHALL have a section in the documentation, made from the same declarations as `tg help <command>`: its summary, description, usage, aliases, arguments, options, exit codes and related commands. Options that every command takes SHALL be listed once. *Commands* SHALL also have the sections *Config file* and *Finding codes*, made from the help topics `config-file` and `diagnostics`. It SHALL also have a section *Exit codes*, which lists what each exit code means in general. Arguments and options in the usage SHALL lead to their descriptions and mark their names there while the mouse is over them, and usage lines SHALL wrap between them on narrow screens.
+Every command and sub-command of `tg` SHALL have a section in the documentation, made from the same declarations as `tg help <command>`: its summary, description, usage, aliases, arguments, options, exit codes and related commands. Options that every command takes SHALL be listed once. *Commands* SHALL also have the sections *Config file* and *Finding codes*, made from the help topics `config-file` and `diagnostics`. It SHALL also have a section *Exit codes*, which lists what each exit code means in general. Its table of commands SHALL show each command in the color commands have in their help. Arguments and options in the usage SHALL lead to their descriptions and mark their names there while the mouse is over them, and usage lines SHALL wrap between them on narrow screens.
 
 #### Scenario: Order of the parts
 - **WHEN** a reader opens the section of a command
@@ -173,6 +173,10 @@ Every command and sub-command of `tg` SHALL have a section in the documentation,
 #### Scenario: Exit codes on Commands
 - **WHEN** a reader opens *Exit codes* on *Commands*
 - **THEN** every exit code is listed with its name and meaning, without unfolding anything
+
+#### Scenario: Commands in tables
+- **WHEN** a reader looks at the table of commands on *Commands*
+- **THEN** each command is a link in the color and weight commands have in their help
 
 #### Scenario: From the usage to an option
 - **WHEN** a reader clicks an argument or option in a usage line

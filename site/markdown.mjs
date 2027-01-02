@@ -92,6 +92,18 @@ const standfirstAndNote = () => ({
   },
 });
 
+/** In a table cell with nothing but links to commands, such as `tg check`, they look like the command does in its help. */
+const commandLinks = {
+  name: 'command-links',
+  element: {
+    filter: ['td'],
+    visit(node, ctx) {
+      if (!/^tg(?: [a-z-]+)+(?:, tg(?: [a-z-]+)+)*$/.test(ctx.textContent(node))) return;
+      for (const link of node.children) if (link.tagName === 'a' && link.children[0]?.tagName === 'code') ctx.setProperty(link.children[0], 'className', ['cli-command']);
+    },
+  },
+};
+
 const element = (tagName, className, children, properties = {}) => ({ type: 'element', tagName, properties: { ...(className && { className }), ...properties }, children });
 const isHeading = (node, tagName) => node.type === 'element' && node.tagName === tagName;
 
@@ -192,7 +204,7 @@ export const markdown = {
   shikiConfig,
   processor: satteri({
     mdastPlugins: [pageLinks, commandHelp],
-    hastPlugins: [standfirstAndNote, emptyTableHeads, cheatSheet],
+    hastPlugins: [standfirstAndNote, emptyTableHeads, commandLinks, cheatSheet],
     // `{#anchor .class}` after a heading. Not `attributes`, which would also read braces after code and emphasis in ordinary text.
     features: { smartPunctuation: false, headingAttributes: true },
   }),

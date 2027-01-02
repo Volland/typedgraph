@@ -122,7 +122,7 @@ Each command starts with its usage line, which readers look for first, then says
 
 - motivated_by:: [[website-build#Command help comes from the CLI]] {weight: primary}
 
-Arguments and options share one *Options* table, because in the usage line they stand side by side too. The colors follow the styles of the terminal (`cliFlag` becomes the class `cli-flag`) and use the colors of the code blocks. Exit codes carry the names the CLI's source gives them, such as `0 (EXIT_OK)`, only here and not in `tg help`.
+Arguments and options share one *Options* table, because in the usage line they stand side by side too. The colors follow the styles of the terminal (`cliFlag` becomes the class `cli-flag`) and use the colors of the code blocks. Exit codes carry the names the CLI's source gives them, such as `0 (EXIT_OK)`, only here and not in `tg help`. In a table cell with nothing but links to commands, as in the list on *Commands*, these have the color of commands too.
 
 Each argument and option of a usage line is a link to its row; `site/src/docs-page.ts` scrolls there only as far as needed and highlights the row for a moment. While the mouse is over the link, the name in that row has the link's background, only behind its text. Rows have ids like `tg-check--json` and `tg-check-arg-scope`, where `arg` keeps an argument apart from a sub-command's heading. The usage of a parent command also lists its sub-commands, whose links lead to their sections. The style sheet wraps usage lines like the terminal does, between options and with later lines below the first argument, so phones need no sideways scrolling.
 
