@@ -87,3 +87,7 @@ When only an edge with other properties or the other sign exists, `tg unlink` li
 ### Unlink in a comment
 
 `tg unlink` removes a hidden edge with its comment, and refuses a line that opens or closes a comment of several lines.
+
+### Unlink evidence
+
+`tg unlink` removes an edge to a session from the evidence block, and the block with its last line, which gives the bytes back that `tg link` started from. A block that holds a person's note stays.

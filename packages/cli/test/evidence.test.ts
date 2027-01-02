@@ -157,6 +157,32 @@ describe('evidence blocks', () => {
     expect(readFileSync(join(root, 'lat.md/decisions.md'), 'utf8')).toContain('{quote: "keep them in memory"}\n- evidenced_by:: [[session:claude/5f1c2a9e#t1]] {quote: "make refresh tokens rotate"}\n-->');
   });
 
+  // @tg: verifies:: [[openspec:tg-write#Unlink evidence#Last evidence of a section]], verifies:: [[openspec:tg-write#Unlink evidence#One of two quotes]]
+  // @lat: [[tests/tg-write#Drawings and code sources#Unlink evidence]]
+  it('removes evidence with tg unlink, and the block with its last line', async () => {
+    const { root, env } = await setup({ cached: true, evidence: '' });
+    const file = join(root, 'lat.md/decisions.md');
+    const text = () => readFileSync(file, 'utf8');
+    const edge = (command: string, turn: string, ...rest: string[]) => tg(root, env, command, 'decisions#Keep refresh tokens in memory', 'evidenced_by', `session:claude/5f1c2a9e#${turn}`, ...rest, '--write');
+    const before = text();
+    await edge('link', 't11', '--props', '{quote: "keep them in memory"}');
+    const one = text();
+    await edge('link', 't1', '--props', '{quote: "make refresh tokens rotate"}');
+
+    const first = await edge('unlink', 't1');
+    expect(first).toMatchObject({ code: 0, err: '' });
+    expect(text()).toBe(one);
+    expect(await edge('unlink', 't11', '--props', '{quote: "other words"}')).toMatchObject({ code: 2, err: expect.stringContaining('keep them in memory') });
+    expect(text()).toBe(one);
+    expect((await edge('unlink', 't11')).code).toBe(0);
+    expect(text()).toBe(before);
+
+    // A note of a person in the block keeps the block.
+    writeFileSync(file, one.replace('<!-- tg:evidence\n', '<!-- tg:evidence\nfrom the review\n'));
+    expect((await edge('unlink', 't11')).code).toBe(0);
+    expect(text()).toContain('<!-- tg:evidence\nfrom the review\n-->');
+  });
+
   // @lat: [[tests/tg-sessions#Plain edges stay out of the evidence block]]
   it('writes a plain edge after the leading paragraph, not inside the evidence block', async () => {
     const { root, env } = await setup({ evidence: `${BLOCK}\n\n## Cache tokens in Redis\n\nAn earlier choice.` });
