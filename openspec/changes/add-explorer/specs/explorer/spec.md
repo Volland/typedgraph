@@ -367,7 +367,7 @@ The explorer SHALL show each section of the project's docs folder, rendered with
 
 #### Scenario: Text around a link
 - **WHEN** the reader rests the pointer anywhere on the entry of a section that links here, or moves to its link with the keyboard
-- **THEN** the sentence that holds the link is shown, or for an edge the section's first sentence and the edge in words, with the link's name marked
+- **THEN** the sentence that holds the link is shown after the section's type and file, or for an edge the section's first sentence and the edge in words, with the link's name marked
 
 ### Requirement: Icons by kind
 The explorer SHALL show an icon for the type of a docs section, requirement, capability or change and for the kind of a code symbol, test or file wherever it lists or titles one, except for a capability in the list of requirements and above the title on a narrow screen. The name of the type or kind SHALL stand beside the icon or be its label. All kinds of code symbols SHALL share one icon, and so SHALL the types that the project adds.
@@ -421,11 +421,15 @@ A kind and a colon before the words SHALL limit the search to that kind, in full
 - **THEN** the first two find only functions, and the third also classes, constants and code files
 
 ### Requirement: Link previews
-Resting on a link of a page or a capability in the list, or moving to it with the keyboard, SHALL show what it leads to beside it: its type and where it is, the start of its text, and its figures. It SHALL open and close after a brief wait for the pointer and at once for the keyboard. The preview SHALL point at its link without covering it, SHALL open toward the middle of the page from a side pane that leaves room for it, SHALL stay while the pointer is on it, and SHALL close with Esc.
+Resting on a link of a page or a capability in the list, or moving to it with the keyboard, SHALL show what it leads to beside it: first its type with its parent or its name, then the start of its text and its figures. It SHALL open and close after a brief wait for the pointer, at once for the keyboard. It SHALL point at its link without covering it, SHALL open toward the middle of the page from a side pane that leaves room for it, SHALL stay while the pointer is on it, and SHALL close with Esc.
 
 #### Scenario: Resting on a link
 - **WHEN** the reader rests on a link to a requirement without code
 - **THEN** its capability, the first paragraph of its text and "No code linked" are shown
+
+#### Scenario: First line
+- **WHEN** the reader rests on a link to a requirement, a section or a capability
+- **THEN** the preview starts with "Requirement in" and its capability, the type of the section and its file, or "Capability ·" and its name
 
 #### Scenario: Code described
 - **WHEN** the reader rests on a link to a function that has a comment above it

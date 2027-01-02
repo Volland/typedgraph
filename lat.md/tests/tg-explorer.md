@@ -363,6 +363,10 @@ Each of the three filters explains itself on hover and on keyboard focus.
 
 Resting on the link of a section that links here shows the text around that link with its name marked, leaving hides it, and the keyboard shows it too.
 
+### First line of a preview
+
+The preview of a capability, requirement, function, section, quoted section and design doc starts with its type and its parent, or with its type and its name.
+
 ### Resting on a link
 
 Links to a section, a word, a capability, a requirement and a change, and the name of a capability in the list, show what they lead to without covering the link; the preview can be pointed at, Esc closes it, and the top bar has none.

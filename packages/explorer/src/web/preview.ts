@@ -1,16 +1,16 @@
 import { capabilityOf, kindOfPath, parseAt } from '../links.js';
-import type { Doc, Index, QuotePart, Requirement, RequirementItem, Source, WordUse } from '../types.js';
+import type { Doc, Index, QuotePart, Requirement, RequirementItem, SectionLink, Source, WordUse } from '../types.js';
 import { get } from './api.svelte.js';
 import { viewAt } from './site.js';
-import { codeParts, linkedFacts, plural } from './text.js';
+import { capital, codeParts, linkedFacts, plural } from './text.js';
 
 /** The links that have a preview, and the names of capabilities in the list. Not those of an entry that says as much. */
 export const PREVIEWED = '.panes a[href]:not([target], .hash, .told, .copy-after), .group[data-capability]';
 
 /** What a link leads to, in a few words. */
 export interface Preview {
-  /** What it is and where, such as `Decision in lat.md/cli.md`; null when the text says enough. */
-  kind: string | null;
+  /** What it is and where, such as `Decision in lat.md/cli.md`, or what it is and its name, such as `Capability · tg-check`. */
+  kind: string;
   text: QuotePart[];
   facts: string;
 }
@@ -18,10 +18,10 @@ export interface Preview {
 /** Longer texts are cut at a word. */
 const MAX = 320;
 
-const quotes = new WeakMap<Element, QuotePart[]>();
+const quotes = new WeakMap<Element, Pick<Preview, 'kind' | 'text'>>();
 /** The text around the link that a list row stands for. Its preview shows that instead of what the link leads to. */
-export const quoted = (row: Element, quote: QuotePart[] | undefined): void => {
-  if (quote) quotes.set(row, quote);
+export const quoted = (row: Element, s: SectionLink, quote: QuotePart[]): void => {
+  if (quote.length) quotes.set(row, { kind: kindOfSection(s), text: quote });
   else quotes.delete(row);
 };
 
@@ -72,22 +72,24 @@ async function requirement(id: string, change: string | null): Promise<Preview |
   return { kind: `Requirement in ${q.capability}${q.change ? `, pending in ${q.change}` : ''}`, text: cut(words(q.html)), facts: linkedFacts({ places: q.codeCount, scenarios: q.scenarios.length, testedScenarios: tested }) };
 }
 
+const kindOfSection = (s: Pick<SectionLink, 'types' | 'file'>): string => `${s.types[0] ?? 'Section'} in ${s.file}`;
+
 async function section(id: string, index: Index): Promise<Preview | null> {
   const d = await ask<Doc>(`/api/doc?id=${encodeURIComponent(id)}`);
   if (!d) return null;
   const s = d.section;
   const title = index.docs.some((f) => f.id === s.id);
-  return { kind: title ? `Design doc ${s.file}` : `${s.types[0] ?? 'Section'} in ${s.file}`, text: cut(words(d.html)), facts: '' };
+  return { kind: title ? `Design doc · ${s.file}` : kindOfSection(s), text: cut(words(d.html)), facts: '' };
 }
 
 async function source(at: string, index: Index): Promise<Preview | null> {
   const s = await ask<Source>(`/api/source?at=${encodeURIComponent(at)}`);
   if (!s) return null;
   const { file, line } = parseAt(at);
-  if (s.declares) return { kind: `${s.declares.kind} in ${file}`, text: plain(s.declares.about), facts: '' };
+  if (s.declares) return { kind: `${capital(s.declares.kind)} in ${file}`, text: plain(s.declares.about), facts: '' };
   // A card for a section opens its lines, which say less than the section does.
   const name = line === null ? null : index.docs.find((d) => d.file === file) && sectionAt(index, file, s.title);
-  return name ? section(name, index) : { kind: `${kindOfPath(file)} ${file}`, text: [], facts: '' };
+  return name ? section(name, index) : { kind: `${kindOfPath(file)} · ${file}`, text: [], facts: '' };
 }
 const sectionAt = (index: Index, file: string, title: string): string | undefined => {
   const d = index.docs.find((x) => x.file === file)!;
@@ -96,7 +98,7 @@ const sectionAt = (index: Index, file: string, title: string): string | undefine
 
 async function word(name: string): Promise<Preview | null> {
   const w = await ask<WordUse>(`/api/word?word=${encodeURIComponent(name)}`);
-  return w && { kind: 'A word this project uses', text: plain(w.explained?.summary ?? ''), facts: `Used in ${plural(w.requirements.length, 'requirement')}` };
+  return w && { kind: 'Word in this project', text: plain(w.explained?.summary ?? ''), facts: `Used in ${plural(w.requirements.length, 'requirement')}` };
 }
 
 function capability(name: string, index: Index): Preview | null {
@@ -105,8 +107,8 @@ function capability(name: string, index: Index): Preview | null {
   const known = index.show.code !== 'off' || index.show.test !== 'off';
   const { requirements: n } = c.totals;
   const text = plain(c.purpose);
-  if (!n) return { kind: 'Capability', text, facts: plural(c.items.length, 'pending requirement') };
-  return { kind: 'Capability', text, facts: known ? `${c.totals.complete} of ${plural(n, 'requirement')} ${c.totals.complete === 1 ? 'is' : 'are'} complete` : plural(n, 'requirement') };
+  if (!n) return { kind: `Pending capability · ${c.name}`, text, facts: plural(c.items.length, 'pending requirement') };
+  return { kind: `Capability · ${c.name}`, text, facts: known ? `${c.totals.complete} of ${plural(n, 'requirement')} ${c.totals.complete === 1 ? 'is' : 'are'} complete` : plural(n, 'requirement') };
 }
 
 function change(name: string, index: Index): Preview | null {
@@ -114,14 +116,14 @@ function change(name: string, index: Index): Preview | null {
   if (!c) return null;
   const names = (list: RequirementItem[]): string => list.slice(0, 3).map((r) => r.name).join(', ') + (list.length > 3 ? ` and ${list.length - 3} more` : '');
   const lines = [c.added.length && `Adds ${names(c.added)}.`, c.modified.length && `Changes ${names(c.modified)}.`, c.removed.length && `Removes or renames ${names(c.removed)}.`].filter(Boolean);
-  return { kind: 'Pending change', text: cut([text(lines.join(' '))]), facts: plural(c.added.length + c.modified.length + c.removed.length, 'requirement') };
+  return { kind: `Pending change · ${c.name}`, text: cut([text(lines.join(' '))]), facts: plural(c.added.length + c.modified.length + c.removed.length, 'requirement') };
 }
 
 /** What to show for a link of the page; null for one that needs no more words, such as the way back. */
 export async function previewOf(link: HTMLElement, index: Index): Promise<Preview | null> {
   const row = link.closest('li');
   const quote = row && quotes.get(row);
-  if (quote) return { kind: null, text: quote, facts: '' };
+  if (quote) return { ...quote, facts: '' };
   const { capability: of, change: pending } = link.dataset;
   if (of) return capability(of, index);
   if (pending) return change(pending, index);

@@ -126,7 +126,7 @@
   {const { preview: p, box } = $derived(shown)}
   <div bind:this={pop} class={['lp', box.side, { up: box.up }]} id="link-pop" role="tooltip" style:left={`${box.left}px`} style:top={box.top === null ? null : `${box.top}px`} style:bottom={box.bottom === null ? null : `${box.bottom}px`}>
     <span class="tipend" style:left={box.side === 'below' ? `${box.tip}px` : null}></span>
-    {#if p.kind}<b>{p.kind}</b>{/if}
+    <b>{p.kind}</b>
     {#each p.text as t}{#if t.as === 'link'}<mark>{t.text}</mark>{:else if t.as === 'code'}<code>{t.text}</code>{:else}{t.text}{/if}{/each}
     {#if p.facts}<i>{p.facts}</i>{/if}
   </div>

@@ -217,7 +217,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await link.hover();
     expect(await quote.count()).toBe(0);
     await quote.waitFor();
-    expect(await quote.innerText()).toMatch(/^A session is a token with an end, .* … Motivated by Audit/);
+    expect(await quote.innerText()).toMatch(/^\s*Decision in lat\.md\/auth\.md\s*A session is a token with an end, .* … Motivated by Audit/);
     expect(await quote.locator('mark').innerText()).toBe('Audit');
     await page.mouse.move(5, 400);
     await quote.waitFor({ state: 'hidden' });
@@ -266,17 +266,17 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= 1400 && b.y + b.height <= 900).toBe(true);
     };
     await shows(main.locator('.statement').getByRole('link', { name: 'Sessions', exact: true }), /^\s*Decision in lat\.md\/auth\.md\s*A session is a token/);
-    await shows(main.locator('.statement a.word').first(), /A word this project uses\s*A session is a token[\s\S]*Used in \d requirements/);
-    await shows(main.locator('.crumb a, .crumbs a').first(), /Capability\s*Sign-in\.\s*0 of 2 requirements are complete/);
+    await shows(main.locator('.statement a.word').first(), /^\s*Word in this project\s*A session is a token[\s\S]*Used in \d requirements/);
+    await shows(main.locator('.crumb a, .crumbs a').first(), /^\s*Capability · auth\s*Sign-in\.\s*0 of 2 requirements are complete/);
     await shows(page.getByRole('navigation', { name: 'Requirements' }).getByRole('link', { name: /Log out/ }), /Requirement in auth\s*The system SHALL end the session\.\s*No code linked, its scenario has no test/);
     // The name of a capability in the list keeps the explanation of its count.
     const list = page.getByRole('navigation', { name: 'Requirements' });
     const name = list.getByRole('button', { name: 'auth', exact: true });
-    await shows(name, /^\s*Capability\s*Sign-in\.\s*0 of 2 requirements are complete/);
+    await shows(name, /^\s*Capability · auth\s*Sign-in\.\s*0 of 2 requirements are complete/);
     await page.mouse.move(700, 880);
     await pop.waitFor({ state: 'detached' });
     expect(await name.getAttribute('aria-describedby')).toMatch(/^\S+-\d+$/);
-    await shows(list.getByRole('link', { name: 'Overview of auth' }), /^\s*Capability\s*Sign-in\./);
+    await shows(list.getByRole('link', { name: 'Overview of auth' }), /^\s*Capability · auth\s*Sign-in\./);
     // The pointer can go to the preview, and Esc closes it.
     await pop.hover();
     await page.waitForTimeout(400);
@@ -288,7 +288,27 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     expect(await pop.count()).toBe(0);
     const overview = await openPage(base);
     await overview.getByRole('link', { name: 'add-x' }).hover();
-    await overview.locator('#link-pop').filter({ hasText: /Pending change\s*Adds Remember me\. Changes Check token\.\s*2 requirements/ }).waitFor();
+    await overview.locator('#link-pop').filter({ hasText: /^\s*Pending change · add-x\s*Adds Remember me\. Changes Check token\.\s*2 requirements/ }).waitFor();
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Link previews#First line]]
+  // @lat: [[tests/tg-explorer#Pages#First line of a preview]]
+  it('starts each preview with what the link leads to and where that is', async () => {
+    const page = await openPage(`${base}${CHECK}`);
+    const first = async (link: Locator): Promise<string> => {
+      await page.mouse.move(700, 895);
+      await page.locator('#link-pop').waitFor({ state: 'detached' });
+      await link.hover();
+      return page.locator('#link-pop b').innerText();
+    };
+    const main = page.getByRole('main');
+    expect(await first(main.locator('.crumbs a').first())).toBe('Capability · auth');
+    expect(await first(page.getByRole('navigation', { name: 'Requirements' }).getByRole('link', { name: /Log out/ }))).toBe('Requirement in auth');
+    expect(await first(main.getByRole('link', { name: 'verifyToken' }).first())).toBe('Function in src/auth.ts');
+    await page.goto(`${base}/docs?id=lat.md/auth%23Auth%23Audit`);
+    await heading(page, 'Audit');
+    expect(await first(page.locator('.entry').filter({ hasText: 'Motivated by this section' }).getByRole('link'))).toBe('Decision in lat.md/auth.md');
+    expect(await first(page.getByRole('navigation', { name: 'Design docs' }).locator('a').first())).toMatch(/^Design doc · lat\.md\//);
   });
 
   // @tg: verifies:: [[openspec:explorer#Capability page#From the list]]
@@ -349,7 +369,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     const entry = list.getByRole('link', { name: 'Overview of mail' });
     expect(await entry.getAttribute('aria-current')).toBe('page');
     await entry.hover();
-    await page.locator('#link-pop').filter({ hasText: /Capability\s*Letters\.\s*1 pending requirement$/ }).waitFor();
+    await page.locator('#link-pop').filter({ hasText: /^\s*Pending capability · mail\s*Letters\.\s*1 pending requirement$/ }).waitFor();
   });
 
   // @tg: verifies:: [[openspec:explorer#Requirement list#Far down the list]]
@@ -1126,7 +1146,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
       const main = page.getByRole('main');
       expect(await main.getByRole('link', { name: 'Sessions', exact: true }).first().getAttribute('href')).toBe('/repo/docs/?id=lat.md/auth%23Auth%23Sessions');
       await main.locator('a.word').first().hover();
-      await page.locator('#link-pop').filter({ hasText: 'A word this project uses' }).waitFor();
+      await page.locator('#link-pop').filter({ hasText: 'Word in this project' }).waitFor();
       await main.locator('a.word').first().click();
       await page.getByRole('complementary').getByRole('heading', { name: 'token' }).waitFor();
       await main.getByRole('link', { name: /lets a valid token in/ }).click();
