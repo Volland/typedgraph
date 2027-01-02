@@ -282,7 +282,7 @@ describe('website', () => {
   it('lists sub-pages beneath their page, unfolded while one of them is open', () => {
     const page = openPage('docs/cli/check.html');
     const children = page.document.querySelector<HTMLElement>('.docs-pages .children')!;
-    expect([...children.querySelectorAll('a:not(.section)')].map((a) => a.getAttribute('href'))).toEqual(['search', 'check', 'query', 'ontology', 'trace', 'edit', 'agents', 'setup'].map((name) => `../../docs/cli/${name}.html`));
+    expect([...children.querySelectorAll('a:not(.section)')].map((a) => a.getAttribute('href'))).toEqual(['search', 'check', 'query', 'ontology', 'trace', 'edit', 'agents', 'setup', 'help'].map((name) => `../../docs/cli/${name}.html`));
     expect([children.hidden, children.querySelector('[aria-current="page"]')!.textContent]).toEqual([false, 'Check']);
     expect([...page.document.querySelectorAll('.docs-path a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Docs', '../../docs.html'], ['Commands', '../../docs/cli.html']]);
 

@@ -18,6 +18,7 @@ icon: square-terminal
 | [`tg record`](cli/edit.md#tg-record), [`tg link`](cli/edit.md#tg-link), [`tg unlink`](cli/edit.md#tg-unlink), [`tg dashboard`](cli/edit.md#tg-dashboard), [`tg sync`](cli/edit.md#tg-sync) | Add sections, edges and dashboards. See [Agent writes](writes.md). |
 | [`tg mcp`](cli/agents.md#tg-mcp), [`tg hook`](cli/agents.md#tg-hook), [`tg role`](cli/agents.md#tg-role), [`tg sessions`](cli/agents.md#tg-sessions), [`tg harvest`](cli/agents.md#tg-harvest) | Connect agents and search their past sessions. See [Agents and hooks](agents.md) and [Roles](roles.md). |
 | [`tg init`](cli/setup.md#tg-init), [`tg upgrade`](cli/setup.md#tg-upgrade), [`tg migrate`](cli/setup.md#tg-migrate), [`tg export`](cli/setup.md#tg-export), [`tg import`](cli/setup.md#tg-import), [`tg completion`](cli/setup.md#tg-completion), [`tg gen`](cli/setup.md#tg-gen) | Set a project up, and move data in and out. See [Agents and hooks](agents.md) and [Export and import](export.md). |
+| [`tg help`](cli/help.md#tg-help) | Show the options of a command, or a help topic. |
 
 ## Global options
 
@@ -25,12 +26,6 @@ Every command takes these, before or after its name.
 
 ```tg-help
 tg
-```
-
-## tg help
-
-```tg-help
-tg help
 ```
 
 ## The ontology folder {#schema-folder}

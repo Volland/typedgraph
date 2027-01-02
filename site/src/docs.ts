@@ -9,7 +9,7 @@ const GROUPS: { title: string; pages: string[]; links?: { href: string; title: s
   { title: 'Modelling', pages: ['edges', 'schemas', 'asciidoc'] },
   { title: 'Querying', pages: ['queries', 'graph-view'], links: [{ href: 'query-cheatsheet.html', title: 'Query cheat sheet' }] },
   { title: 'Sidecar', pages: ['sidecar'] },
-  { title: 'CLI (tg)', pages: ['cli', 'cli/search', 'cli/check', 'cli/query', 'cli/ontology', 'cli/trace', 'cli/edit', 'cli/agents', 'cli/setup', 'ci', 'changes', 'roles', 'writes', 'code', 'agents', 'export'] },
+  { title: 'CLI (tg)', pages: ['cli', 'cli/search', 'cli/check', 'cli/query', 'cli/ontology', 'cli/trace', 'cli/edit', 'cli/agents', 'cli/setup', 'cli/help', 'ci', 'changes', 'roles', 'writes', 'code', 'agents', 'export'] },
   { title: 'More', pages: ['settings', 'faq'] },
 ];
 
