@@ -37,6 +37,7 @@ export const ATTACH_WINDOW = 3;
 // @tg: implements:: [[openspec:tg-annotations#lat annotations]]
 const LAT_REF = /(?:\/\/|#)\s*@lat:\s*\[\[([^\]]+)\]\]/g;
 const TG_REF = /(?:\/\/+|#+|--|\/\*+|\*+|<!--|;+)\s*@tg:\s*(.*)$/;
+const MDX_FILE = /\.mdx$/i;
 const COMMENT_LINE = /^\s*(?:\/\/|#|\*|\/\*|\*\/|--|<!--)/;
 const SEGMENT_SPLIT = /,\s*(?=[+-]?[\p{L}_][\p{L}\p{N}_-]*::)/u;
 
@@ -135,7 +136,8 @@ export function scanAnnotations(path: string, text: string): AnnotationScan {
       annotations.push({ kind: 'lat', file: path, line: i + 1, edges: [{ type: 'references', sign: 1, target: m[1]!, props: {} }], source: attach(symbolsOf(), runEnd1) });
     }
     const tg = TG_REF.exec(line);
-    if (tg) {
+    // In an MDX page `@tg: {…}` sets properties for its readers as a note; it is no edge.
+    if (tg && !(MDX_FILE.test(path) && tg[1]!.startsWith('{'))) {
       const { edges, diagnostics: d } = parsePayload(tg[1]!, path, i + 1);
       diagnostics.push(...d);
       if (edges.length) {

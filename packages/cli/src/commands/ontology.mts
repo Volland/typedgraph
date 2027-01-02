@@ -392,7 +392,7 @@ function where(graph: Graph, sourceId: string, line: number): { file: string; li
 }
 
 /** A note outside the docs folder: its id is its file. */
-const isNote = (n: GraphNode) => !n.stub && n.props.path === n.id && /\.(md|adoc)$/i.test(n.id);
+const isNote = (n: GraphNode) => !n.stub && n.props.path === n.id && /\.(mdx?|adoc)$/i.test(n.id);
 
 /** Typed edges in docs, notes and code that the ontology does not allow. */
 // @tg: implements:: [[openspec:tg-cli#Ontology check]]

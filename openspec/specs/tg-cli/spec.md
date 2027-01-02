@@ -293,7 +293,7 @@ The CLI SHALL offer help topics, texts about something other than one command, a
 
 #### Scenario: Config file topic
 - **WHEN** `tg help config-file`, `tg help .tg/config.json` or `tg help config.json` runs
-- **THEN** it names `.tg/config.json` and lists the keys `notes`, `schemaFolder`, `templatesFolder`, `parser` and `sync` under `Keys:`, each with what it means and its default, followed by an example
+- **THEN** it names `.tg/config.json` and lists the keys `notes`, `code`, `schemaFolder`, `templatesFolder`, `parser` and `sync` under `Keys:`, each with what it means and its default, followed by an example
 
 ### Requirement: See also
 A command or help topic MAY declare related commands and help topics; its help SHALL then end with a `See also:` section that lists them in the order declared, each with the summary of what it names. A command SHALL be listed as `tg` and its path (`tg ontology check`) in the command style, a help topic as `tg help` in the command style and the topic's name in the topic style (`tg help aliases`). In a command's help the section SHALL come after `Exit codes:`, in the same column as the other sections, and a command with a main command SHALL show the main command's entries, else its own. In a help topic the section SHALL follow the topic's text. Without entries there SHALL be no such section. Every entry SHALL name a command or sub-command, by name or alias, or a help topic, by name or alias. An export command and the import command that is its inverse (`tg export` and `tg import`, `tg schema export` and `tg schema import`) SHALL each list the other. Every command that reports finding codes listed in `tg help diagnostics` SHALL list `tg help diagnostics`. No command or topic SHALL list `tg help topics`, and `tg help topics` SHALL list none.
@@ -734,7 +734,7 @@ The `parser` object of `.tg/config.json` SHALL hold only options for how notes a
 - **THEN** `tg sync --write` writes missing ends under `## Links` and removes lone ends written with the inverse name, while `--deletion-winner keep` completes them instead
 
 ### Requirement: Markdown notes outside the docs folder
-The CLI SHALL read the Markdown files matched by the `notes` entries of `.tg/config.json` as notes: one node per file, with its frontmatter as labels and properties and its typed edge lines and links as edges. An entry SHALL be a glob or a folder, an entry starting with `!` SHALL take files back out, and the last match SHALL win. Files in the docs, schema and templates folders SHALL NOT be notes.
+The CLI SHALL read the Markdown files matched by the `notes` entries of `.tg/config.json` as notes: one node per file, with its frontmatter as labels and properties and its typed edge lines and links as edges. Entries SHALL be written as [[openspec:tg-cli#File lists in the project config]] says. Files in the docs, schema and templates folders SHALL NOT be notes.
 
 #### Scenario: Typed note with properties
 - **WHEN** `notes` lists `manuscript` and `manuscript/01-intro.md` has `type: Chapter` and `status: outline`
@@ -759,3 +759,116 @@ The CLI SHALL read the Markdown files matched by the `notes` entries of `.tg/con
 #### Scenario: Entries that match nothing
 - **WHEN** the `notes` entries together match no file
 - **THEN** `tg check` warns and names the entries
+
+### Requirement: File lists in the project config
+The entries of `notes` and `code` in `.tg/config.json` SHALL each name a file, a folder with everything below it, or a glob of files or folders, relative to the project root, with `*`, `**`, `?`, `[…]` and `{a,b}`. An entry starting with `!` SHALL take files back out, and the last match SHALL win. Either setting MAY be an object with `include`, `exclude` and `useGitignore`; a list SHALL mean the same as an object with only that `include`. Without `include`, `code` SHALL match every file and `notes` none.
+
+#### Scenario: Files and folders
+- **WHEN** `notes` is `["README.md", "packages/*/docs", "guide/**/*.{adoc,md}"]`
+- **THEN** the notes are `README.md` files, the Markdown and AsciiDoc files below the `docs` folder of each package, and those below `guide/`
+
+### Requirement: Code files setting
+The CLI SHALL scan for code annotations and symbols only the files matched by the `code` entries of `.tg/config.json`; without them it SHALL scan every file, `.mdx` included. In both cases what [[openspec:tg-cli#Excluded files]] leaves out and nested projects with their own docs folder SHALL NOT be scanned. `tg check` SHALL warn when the entries together match no file.
+
+#### Scenario: Only listed files are code
+- **WHEN** `code` is `["src", "!src/generated"]` and annotations stand in `src/a.ts`, `src/generated/b.ts` and `docs/setup.mdx`
+- **THEN** `tg edges` lists only the one in `src/a.ts`, and `tg check` reports no broken link in the others
+
+#### Scenario: Diff outside the code files
+- **WHEN** a diff removes an `implements` annotation from a file that `code` does not match
+- **THEN** `tg impact` reports no lost coverage for it
+
+#### Scenario: Code entries that match nothing
+- **WHEN** the `code` entries together match no file
+- **THEN** `tg check` warns and names the entries
+
+### Requirement: Excluded files
+The CLI SHALL leave out of `notes` and `code` the files that a `.gitignore` in the project ignores, unless `useGitignore` of that setting is `false`, and the files matched by its `exclude` entries, even when `include` names them. An `exclude` entry SHALL be a pattern with the meaning it has in the root `.gitignore`, also with `{a,b}`; one that matches a folder SHALL hold for everything below it, one starting with `!` SHALL bring files back, also ignored ones, and the last match SHALL win. Without `exclude`, dot files and folders at any depth SHALL be left out of both settings, and `lat.md/`, `tg.md/`, Markdown and AsciiDoc files also out of `code`; an `exclude` SHALL replace these defaults. `.git` and `node_modules` at any depth and `.tg` at the root SHALL be left out unless an entry is `!.git`, `!.tg` or `!node_modules`.
+
+#### Scenario: Default excludes
+- **WHEN** `code` is `["**", ".claude", "dist", "README.md"]` and annotations stand in `src/a.ts`, `.claude/hook.mjs`, `src/nested/.claude/h.js`, `README.md` and the ignored `dist/out.js`
+- **THEN** only `src/a.ts` is scanned
+
+#### Scenario: Nested dot files by default
+- **WHEN** the config has no `code` and annotations stand in `packages/a/.storybook/main.ts` and `packages/a/.tg/x.js`
+- **THEN** neither is scanned
+
+#### Scenario: Everything as code
+- **WHEN** `code` is `{"include": ["src", "docs"], "exclude": [], "useGitignore": false}`
+- **THEN** every file below `src/` and `docs/` is scanned, Markdown, AsciiDoc and ignored files included
+
+#### Scenario: Files brought back
+- **WHEN** `dist/` is ignored and `exclude` is `["!dist/types"]`
+- **THEN** the files below `dist/types/` are read and the rest of `dist/` is not
+
+#### Scenario: Git folder
+- **WHEN** `include` lists `.git` and `exclude` is `[]`
+- **THEN** nothing in it is scanned, while with `["!.git"]` its files are
+
+#### Scenario: Diff of an excluded file
+- **WHEN** a diff deletes a file with an `implements` annotation that `code.exclude` matches
+- **THEN** `tg impact` reports no lost coverage for it
+
+#### Scenario: Unusable excludes
+- **WHEN** `include` or `exclude` is not a list of strings, or `useGitignore` is not a boolean
+- **THEN** `tg check` reports a config error that names the setting and the key
+
+### Requirement: MDX notes
+The CLI SHALL read an `.mdx` file as a note when a `notes` entry that ends in `.mdx` matches it; a folder or another glob SHALL NOT add it, and a `!` entry of any form SHALL take it out. It SHALL be read as a Markdown note is: one node per file, with its frontmatter, sections, links and typed edge lines, in every command that reads notes. `.mdx` files in the docs folder SHALL NOT be read as sections.
+
+#### Scenario: MDX page is a note
+- **WHEN** `notes` lists `docs/**/*.{md,mdx}` and `docs/setup.mdx` has `type: Guide`, a heading and the line `- explains:: [[limits]]`
+- **THEN** `tg cypher` returns the page as a `Guide` with its `explains` edge, and `tg section`, `tg locate` and `tg search` find its section
+
+#### Scenario: MDX needs its own entry
+- **WHEN** `notes` is `["docs/**"]`, and then `["docs/**/*.{adoc,md,mdx}"]`
+- **THEN** the first reads the `.md` and `.adoc` files below `docs/`, and only the second reads the `.mdx` files too
+
+#### Scenario: MDX in the docs folder
+- **WHEN** an `.mdx` file stands in the docs folder
+- **THEN** `tg check` reports it as not Markdown
+
+#### Scenario: MDX page with code annotations
+- **WHEN** an `.mdx` file holds `{/* @tg: implements:: [[openspec:auth#Login]] */}`, whether or not it is a note
+- **THEN** the annotation is read as in any code file, and a `{/* @tg: {audience: admins} */}` comment is reported as no broken edge
+
+### Requirement: Links to MDX notes
+A link without an extension SHALL find an `.mdx` note; when `.md` and `.mdx` notes of that name exist in one folder, a wiki link SHALL be ambiguous. A link that ends in `.md` SHALL find the `.mdx` note of that name when no `.md` note matches.
+
+#### Scenario: Links reach an MDX page
+- **WHEN** a note links `[[setup]]`, `[Setup](./setup)` or `[Setup](./setup.mdx)` and only `docs/setup.mdx` matches
+- **THEN** each link ends at `docs/setup.mdx`
+
+#### Scenario: Same name as Markdown and MDX
+- **WHEN** `docs/setup.md` and `docs/setup.mdx` both exist and a note links `[[setup]]`
+- **THEN** `tg check` reports the ambiguous link, and `[[setup.mdx]]` ends at the MDX page
+
+### Requirement: MDX syntax in notes
+The CLI SHALL leave ESM blocks, JSX tags with their attributes, and expressions out of what it reads from an `.mdx` note, so that none of them makes a heading, an edge, a link or a property, and SHALL report findings at the line in the file. Markdown between JSX tags SHALL be read at any indentation.
+
+#### Scenario: JavaScript makes no findings
+- **WHEN** an MDX page holds heading-like, link-like and edge-like text in an `export`, a multi-line JSX attribute, an expression and a comment
+- **THEN** the page has no section, link or edge from them
+
+#### Scenario: Markdown inside components
+- **WHEN** a heading and an edge line stand indented between `<TabItem>` and `</TabItem>`
+- **THEN** the heading is a section and the edge line an edge, at their lines in the file
+
+### Requirement: Edge properties and comments in MDX notes
+A property block after an edge SHALL be read when its braces are escaped as `\{` and `\}`; when they are not, the edge SHALL be read without properties and `tg check` SHALL warn. A `{/* @tg: … */}` comment SHALL be read as the HTML comment `<!-- @tg: … -->` is read in a Markdown note. An edge in such a comment SHALL be in the graph once, also when the page is scanned for code annotations.
+
+#### Scenario: Escaped property block
+- **WHEN** an MDX page has `- explains:: [[limits]] \{since: "2.3"\}`
+- **THEN** the edge has the property `since` with the value `2.3`
+
+#### Scenario: Unescaped property block
+- **WHEN** an MDX page has `- explains:: [[limits]] {since: "2.3"}`
+- **THEN** the edge has no properties and `tg check` warns at that line how to write them
+
+#### Scenario: MDX comment form
+- **WHEN** an MDX page has `{/* @tg: {audience: admins} */}`
+- **THEN** its readers get `<!-- @tg: {audience: admins} -->` on the same line, and other MDX comments are left out
+
+#### Scenario: Edge in a comment
+- **WHEN** an MDX note has `{/* @tg: explains:: [[limits]] */}`
+- **THEN** `tg cypher` has one such edge, with and without `--code`, and `tg check` reports a missing target once

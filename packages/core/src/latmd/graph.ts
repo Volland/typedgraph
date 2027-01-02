@@ -19,7 +19,7 @@ export interface LatGraphOptions {
   code?: { mode: CodeMode; files: CodeSource[] };
   /** OpenSpec requirements to add as `Requirement` and `Scenario` nodes. */
   specs?: SpecIndex | null;
-  /** Markdown and AsciiDoc notes (project-relative path and text): one node each with its properties, typed edges and links. */
+  /** Markdown, MDX and AsciiDoc notes (project-relative path and text): one node each with its properties, typed edges and links. */
   notes?: { path: string; text: string }[];
   /** YAML parser for the notes' property blocks. */
   parseYaml?: YamlParser;

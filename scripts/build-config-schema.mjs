@@ -27,6 +27,8 @@ export function configSchemaText() {
     for (const prop of Object.values(props ?? {})) {
       if (prop.description) prop.markdownDescription = prop.description;
       describe(prop.properties);
+      // A key with a short and a long form, such as `code`, describes the keys of the long one.
+      for (const form of prop.anyOf ?? []) describe(form.properties);
       // A map of named objects, such as `roles`, describes its values.
       describe(prop.additionalProperties?.properties);
     }

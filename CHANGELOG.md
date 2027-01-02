@@ -15,10 +15,17 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
   - VS Code: the graph panel has an Ontology scope and the command "Typed Graph: Open Ontology Graph".
 - **Built-in ontology.** `ontologies/builtin/Types/builtin-types.md` declares `Section`, `CodeFile`, `CodeSymbol` and `Element` with the properties tg sets on them (required where tg always sets them), and the derived `contains` and `references` edge types. Copy it into `Types/` to see them in `tg ontology`, export them to SHACL or check notes typed with them by hand. Session nodes and edges such as `links_to` are not described. It is not part of the ontology gallery.
 - **Edges in comments.** `<!-- @tg: motivated_by:: [[constraints#Session limit]] -->` in Markdown is an edge that readers of the page do not see. It works for every edge type, starts where a visible edge line in its place would, and `tg check` follows its link. `tg unlink` removes it with its comment.
+- **`code` setting.** A list in `.tg/config.json` of the files scanned for `@lat:` and `@tg:` annotations, such as `["src", "!src/generated"]`. Without it every file is scanned as before.
+- **`exclude` and `useGitignore`.** `code` and `notes` can be an object, such as `{ "include": ["src"], "exclude": [], "useGitignore": false }`. `exclude` replaces what is left out by default, so `[]` also reads Markdown and `lat.md/` as code. A plain list is the same as only `include`.
+- **Braces in `notes`.** An entry may name a file, a folder or a glob of either, with groups such as `guide/**/*.{adoc,md}`.
+- **MDX notes.** `.mdx` files are read like `.md` notes: properties, sections, links and typed edges. `import` and `export` blocks, JSX tags and `{expressions}` are left out; Markdown between tags is read. Name them in `notes` with an entry that ends in `.mdx`, such as `docs/**/*.{md,mdx}`.
+- **Edge properties in MDX.** Write them with escaped braces, `- rel:: [[X]] \{since: "2.3"\}`, because MDX reads `{…}` as JavaScript. `tg check` warns about unescaped ones.
+- **Links to MDX pages.** A link without an extension, or one that ends in `.md`, finds the `.mdx` page.
 
 ### Changed
 
 - **The GitHub Action finishes sooner.** After `tg check`, it runs `tg validate`, `tg drift` and both `tg review` reports at the same time, and no longer waits for code scanning to process its uploads.
+- **Nested dot files and folders.** `notes` and `code` leave them out by default, as those at the top level were and as `lat check` does. To read them, give the setting an `exclude` of its own, which replaces the defaults.
 
 ### Fixed
 

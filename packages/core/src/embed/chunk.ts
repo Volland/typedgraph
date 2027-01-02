@@ -1,4 +1,5 @@
 import { parseAsciidoc } from '../asciidoc/parse.js';
+import { noteMarkdown } from '../mdx.js';
 import { noteFormat } from '../notes.js';
 import { splitFrontmatter } from '../schema/frontmatter.js';
 import type { Graph, GraphEdge } from '../graph/graph.js';
@@ -109,7 +110,7 @@ export function chunkNote(note: ChunkInput, maxChars = DEFAULT_CHUNK_CHARS): Chu
   // AsciiDoc sections come with only their reader-visible text; Markdown is split on `#` headings here.
   const sections: { headingPath: string[]; lines: string[] }[] = adoc ? adoc.chunks.map((c) => ({ headingPath: c.headingPath, lines: [c.text] })) : [{ headingPath: [], lines: [] }];
   if (!adoc) {
-    const { body } = splitFrontmatter(note.text);
+    const { body } = splitFrontmatter(noteMarkdown(note.path, note.text));
     const stack: { level: number; text: string }[] = [];
     let fence: string | null = null;
     for (const line of body.split(/\r?\n/)) {

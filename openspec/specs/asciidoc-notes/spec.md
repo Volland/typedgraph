@@ -131,7 +131,7 @@ Each `include::<path>[attrs]` outside delimited blocks SHALL produce an `include
 - **THEN** its `includes` edges have `order` 1 for `b`, 2 for `a` and 3 for `c`, and an `order` written on a line is kept
 
 ### Requirement: Link resolution across formats
-A bare link target SHALL resolve to a note with either the `.md` or `.adoc` extension. When both exist, the link SHALL be reported as ambiguous and left unresolved; a target with an explicit extension SHALL resolve to that file only.
+A bare link target SHALL resolve to a note with either the `.md` or `.adoc` extension. When both exist, the link SHALL be reported as ambiguous and left unresolved; a target with an explicit extension SHALL resolve to that file only, except that a `.md` target with no such file may find an `.mdx` note ([[openspec:tg-cli#Links to MDX notes]]).
 
 #### Scenario: Markdown note links a chapter
 - **WHEN** `Concepts/Metagraph.md` has `appears_in:: [[ch03]]` and only `book/ch03.adoc` matches
