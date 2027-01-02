@@ -27,6 +27,13 @@ export const TEMPLATES_FOLDER_FLAG = flag({
   description: st`folder of the type template notes (else ${st.value('templatesFolder')} in ${st.loc('.tg/config.json')}, else ${st.loc('Templates/')})`,
 });
 
+/** `--code`, shared by the commands that query the graph (`cypher`, `dashboard`). */
+export const CODE_FLAG = flag({
+  kind: 'choice',
+  choices: ['off', 'annotated', 'all'],
+  description: st`code nodes to add to the graph: none, the files and symbols with an ${st.code('@lat')} or ${st.code('@tg')} comment and the code such comments point at, or all (default: ${st.value('TG_CODE')}, else ${st.default('annotated')})`,
+});
+
 /** `--[no-]frontmatter-edges`, shared by every command that can read frontmatter links as edges (`validate`, `sync`). */
 export const FRONTMATTER_EDGES_FLAG = flag({
   kind: 'optional-bool',

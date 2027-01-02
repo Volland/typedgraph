@@ -5,7 +5,7 @@ import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, QUERY_GROUP, register, toJ
 import type { RoleLens } from '../roles.mjs';
 import { usageText } from '../cli/help.mjs';
 import { NoLatDir, Project } from '../project.mjs';
-import { resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
+import { CODE_FLAG, resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { st } from '../cli/styling.mjs';
 import { MISSING_ONTOLOGY, missingOntology } from '../schema-folder.mjs';
 import { IGNORE_MISSING_ONTOLOGY_FLAG } from '../finding-flags.mjs';
@@ -36,7 +36,7 @@ export const cypher = command({
   args: [{ name: 'query', kind: 'string', required: true, variadic: true, description: 'read-only openCypher query, in quotes' }],
   flags: {
     json: jsonFlag('minify'),
-    code: { kind: 'choice', choices: ['off', 'annotated', 'all'], description: st`code nodes to add to the graph: none, the files and symbols with an ${st.code('@lat')} or ${st.code('@tg')} comment and the code such comments point at, or all (default: ${st.value('TG_CODE')}, else ${st.default('annotated')})` },
+    code: CODE_FLAG,
     ontology: { kind: 'bool', description: st`join the ontology as a graph (${st.value('tgs:SchemaType')}, ${st.value('tgs:SchemaEdgeType')}, ...) with a ${st.value('tgs:instance_of')} edge from each typed node to its type` },
     'schema-folder': SCHEMA_FOLDER_FLAG,
     ignore: IGNORE_MISSING_ONTOLOGY_FLAG,

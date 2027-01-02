@@ -21,7 +21,7 @@ export const record = command({
     file: { kind: 'string', placeholder: 'path', complete: 'file', description: st`the file to add it to, from the project root (${st.loc('lat.md/decisions.md')}); needed when several have this type, created when it does not exist` },
     'proposed-by': { kind: 'string', placeholder: 'target', complete: 'section', description: st`add ${st.edge('proposed_by')}:: ${st.link('[[target]]')} (${st.cmd('tg mcp')} sets it for agents)` },
     write: { kind: 'bool', description: 'write the change; without it nothing is written' },
-    base: { kind: 'string', placeholder: 'hash', description: st`with ${st.flag('--write')}, refuse when the file changed since the dry run that printed this base` },
+    base: { kind: 'string', placeholder: 'hash', description: st`with ${st.flag('--write')}, refuse when the file changed since the dry run that printed this base; the docs index, which a new file is added to, is not compared` },
     'no-decided-by': { kind: 'bool', description: st`refuse any ${st.edge('decided_by')} edge (${st.cmd('tg mcp')} sets it: only people decide)` },
   },
   exitCodes: {
