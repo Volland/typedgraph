@@ -274,6 +274,10 @@ The topics `tg help <topic>` prints, beyond the help of single commands, as [[cl
 
 `tg help embeddings` and `tg help environment` name each environment variable that sets up embeddings for `tg search`, and `--lexical`, which leaves them out.
 
+### Themes topic
+
+`tg help themes` and `tg help theme` list every predefined theme and every style key once, and their example is a theme file that loads.
+
 ## Option parsing
 
 `parseArgs` and `run()` read options from the declarations of the command that runs, as [[cli#Typed options]] describes; a rejected option stops the run with exit 2.

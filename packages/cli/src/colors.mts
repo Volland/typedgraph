@@ -73,7 +73,7 @@ export interface PartialThemeInfo {
 export const DEFAULT_STYLE_OPTIONS: StyleOptions = parseThemeFromJson(signalTheme).styles;
 
 const DEFAULT_THEMES: Record<string, Omit<ThemeInfo, "key">> = {
-  default: { styles: DEFAULT_STYLE_OPTIONS, name: "Default", description: `The default "Signal" theme.` },
+  default: { styles: DEFAULT_STYLE_OPTIONS, name: "Default", description: 'The theme tg uses without --theme, the same as signal' },
   monochrome: parseThemeFromJson(monochromeTheme),
   bright: parseThemeFromJson(brightTheme),
   nocturne: parseThemeFromJson(nocturneTheme),
@@ -144,7 +144,7 @@ function isTextStyle(style: string): boolean {
 /** Why `isTextStyle` rejected a format, for the error message. */
 function formatProblem(key: string, style: string): string {
   const hex = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(style);
-  return `style of "${key}": ${hex ? `hex colors such as "${style}" need Node 26.1 or later (this is ${process.version})` : `unknown format or style key "${style}"`}`;
+  return `style of "${key}": ${hex ? `hex colors such as "${style}" need Node 26.1 or later (this is ${process.version})` : `unknown format or style key "${style}"; tg help themes describes them`}`;
 }
 
 /**
@@ -167,7 +167,7 @@ export function loadThemeFile(path: string): Omit<ThemeInfo, "key"> {
   if (description !== undefined && typeof description !== "string") throw new Error(`"description" is not a string`);
   if (typeof styles !== "object" || styles === null || Array.isArray(styles)) throw new Error(`"styles" is missing or not an object`);
   for (const [key, value] of Object.entries(styles)) {
-    if (!Object.hasOwn(STYLE_KEYS, key)) throw new Error(`unknown style key "${key}"`);
+    if (!Object.hasOwn(STYLE_KEYS, key)) throw new Error(`unknown style key "${key}"; tg help themes lists them`);
     const parts: unknown[] = Array.isArray(value) ? value : [value];
     for (const part of parts) {
       if (typeof part !== "string") throw new Error(`style of "${key}" is not a string or an array of strings`);

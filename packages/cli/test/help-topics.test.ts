@@ -1,10 +1,10 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { helpTopics, run, type Io } from '../src/cli.mjs';
-import { createFormatter, EMPTY_STYLE_OPTIONS } from '../src/colors.mjs';
+import { createFormatter, EMPTY_STYLE_OPTIONS, loadThemeFile, STYLE_KEYS, THEME_NAMES } from '../src/colors.mjs';
 import { help } from '../src/commands/help.mjs';
 import { commandPaths } from '../src/commands/help-topics/commands.mjs';
 import { commandAliasRows } from '../src/commands/help-topics/aliases.mjs';
@@ -155,6 +155,23 @@ describe('tg help embeddings', () => {
       expect(out).toMatch(/^Topic: embeddings\n/);
       for (const v of ['TG_EMBED_PROVIDER', 'TG_EMBED_KEY', 'TG_EMBED_URL', 'TG_EMBED_MODEL', 'TG_SEARCH_MIN_SIMILARITY']) expect(out).toMatch(new RegExp(`\\n {3}${v}[ \\n]`));
       expect(out).toContain('--lexical');
+    }
+  });
+});
+
+describe('tg help themes', () => {
+  // @lat: [[tests/cli-core#Help topics#Themes topic]]
+  // @tg: verifies:: [[openspec:tg-cli#Help topics#Themes topic]] {level: unit}
+  it('lists every theme and every style key once, with an example that loads, by either name', async () => {
+    for (const name of ['themes', 'theme']) {
+      const { code, out } = await tgHelp(name);
+      expect(code).toBe(0);
+      const [listed, example] = out.split('Example:\n');
+      const labels = listed!.split('\n').flatMap((l) => /^ {3}(\S+) {2,}\S/.exec(l)?.[1] ?? []);
+      expect(labels.sort()).toEqual([...THEME_NAMES, ...Object.keys(STYLE_KEYS)].sort());
+      const file = join(mkdtempSync(join(tmpdir(), 'tg-topics-')), 'theme.json');
+      writeFileSync(file, example!);
+      expect(loadThemeFile(file).name).toBe('Mine');
     }
   });
 });

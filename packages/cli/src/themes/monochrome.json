@@ -1,6 +1,6 @@
 {
   "name": "Monochrome",
-  "description": "Any terminal, no colors; robust on any palette and for color-blind readers.",
+  "description": "Any terminal, no colors; robust on any palette and for color-blind readers",
   "styles": {
     "header": [ "bold", "underline" ],
     "subHeader": [ "bold", "dim", "italic" ],

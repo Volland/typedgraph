@@ -4,6 +4,7 @@ import { commandsTopic } from './help-topics/commands.mjs';
 import { configFileTopic } from './help-topics/config-file.mjs';
 import { diagnosticsTopic } from './help-topics/diagnostics.mjs';
 import { embeddingsTopic } from './help-topics/embeddings.mjs';
+import { themesTopic } from './help-topics/themes.mjs';
 import { topicsTopic } from './help-topics/topics.mjs';
 import { st } from '../cli/styling.mjs';
 
@@ -11,7 +12,7 @@ import { st } from '../cli/styling.mjs';
  * The help topics, `tg help <topic>`: sub-commands of `help` that declare `help` instead of `run`. `tg help` lists them
  * under `Additional help topics:`.
  */
-export const HELP_TOPICS: Command[] = [topicsTopic, commandsTopic, aliasesTopic, diagnosticsTopic, configFileTopic, embeddingsTopic];
+export const HELP_TOPICS: Command[] = [topicsTopic, commandsTopic, aliasesTopic, diagnosticsTopic, configFileTopic, embeddingsTopic, themesTopic];
 
 // @tg: implements:: [[openspec:tg-cli#Help, version and usage errors]] {reviewed: "fp:1d91dfaee4af"}
 // @tg: implements:: [[openspec:tg-cli#Help topics]] {reviewed: "fp:1d91dfaee4af"}
