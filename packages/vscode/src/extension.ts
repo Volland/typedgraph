@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { clearTimeout, setTimeout } from 'node:timers';
 import * as vscode from 'vscode';
-import { inverseEdgesOf, OnSaveSync, schemasFromGraph, TG_CONFIG_PATH, syncInverseEdges, syncSummary, type SyncFiles, type SyncResult } from '@typedgraph/core';
+import { inverseEdgesOf, OnSaveSync, schemaGraph, schemasFromGraph, TG_CONFIG_PATH, syncInverseEdges, syncSummary, type SyncFiles, type SyncResult } from '@typedgraph/core';
 import { panelRows, type ActiveFile, type BacklinkGroup, type BacklinkItem } from './backlinks';
 import { buildHtml, exportFileName } from './export';
 import { GraphSession, type GraphScope, type SessionView } from './graph-session';
@@ -21,16 +21,16 @@ const SOURCE_GLOB = '**/*.{md,adoc,ts,tsx,js,jsx,py,rs,go,c,h,mts,cts,mjs,cjs}';
 type Node = { kind: 'group'; group: BacklinkGroup } | { kind: 'item'; item: BacklinkItem; folder: string } | { kind: 'message'; text: string } | { kind: 'setup' };
 
 /** Thin VS Code adapter: everything it shows is computed by the pure modules next to it. */
-// @tg: implements:: [[openspec:vscode-extension#Empty and unsupported states]] {reviewed: "fp:2ddd839c3286"}
-// @tg: implements:: [[openspec:vscode-extension#Graph webview]] {reviewed: "fp:2ddd839c3286"}
-// @tg: implements:: [[openspec:vscode-extension#Index the workspace in process]] {reviewed: "fp:2ddd839c3286"}
-// @tg: implements:: [[openspec:vscode-extension#No telemetry]] {reviewed: "fp:2ddd839c3286"}
-// @tg: implements:: [[openspec:vscode-extension#Set up Typed Graph]] {reviewed: "fp:2ddd839c3286"}
-// @tg: implements:: [[openspec:vscode-extension#Whole project graph]] {reviewed: "fp:2ddd839c3286"}
-// @tg: implements:: [[openspec:vscode-extension#Write missing inverse edges]] {reviewed: "fp:2ddd839c3286"}
-// @tg: implements:: [[openspec:graph-export#Export commands from the editor and the panel]] {reviewed: "fp:2ddd839c3286"}
-// @tg: implements:: [[openspec:graph-export#Export the graph as standalone HTML]] {reviewed: "fp:2ddd839c3286"}
-// @tg: implements:: [[openspec:vscode-extension#Typed backlinks for notes]] {reviewed: "fp:2ddd839c3286"}
+// @tg: implements:: [[openspec:vscode-extension#Empty and unsupported states]] {reviewed: "fp:03c9053cbc0e"}
+// @tg: implements:: [[openspec:vscode-extension#Graph webview]] {reviewed: "fp:03c9053cbc0e"}
+// @tg: implements:: [[openspec:vscode-extension#Index the workspace in process]] {reviewed: "fp:03c9053cbc0e"}
+// @tg: implements:: [[openspec:vscode-extension#No telemetry]] {reviewed: "fp:03c9053cbc0e"}
+// @tg: implements:: [[openspec:vscode-extension#Set up Typed Graph]] {reviewed: "fp:03c9053cbc0e"}
+// @tg: implements:: [[openspec:vscode-extension#Whole project graph]] {reviewed: "fp:03c9053cbc0e"}
+// @tg: implements:: [[openspec:vscode-extension#Write missing inverse edges]] {reviewed: "fp:03c9053cbc0e"}
+// @tg: implements:: [[openspec:graph-export#Export commands from the editor and the panel]] {reviewed: "fp:03c9053cbc0e"}
+// @tg: implements:: [[openspec:graph-export#Export the graph as standalone HTML]] {reviewed: "fp:03c9053cbc0e"}
+// @tg: implements:: [[openspec:vscode-extension#Typed backlinks for notes]] {reviewed: "fp:03c9053cbc0e"}
 export function activate(context: vscode.ExtensionContext): void {
   const folder = vscode.workspace.workspaceFolders?.[0];
   const changed = new vscode.EventEmitter<void>();
@@ -40,7 +40,7 @@ export function activate(context: vscode.ExtensionContext): void {
   let lastView: SessionView | null = null;
   let readyWaiters: (() => void)[] = [];
   const fullGraphLimit = () => Math.max(10, vscode.workspace.getConfiguration('typegraph').get<number>('fullGraphLimit', 2000));
-  const session = new GraphSession(() => index!.graph, fullGraphLimit);
+  const session = new GraphSession(() => index!.graph, fullGraphLimit, () => (index ? schemaGraph(schemasFromGraph(index.graph, schemaFolder())) : null));
 
   // `.tg/config.json` is read again on every use; a typegraph.* setting the user set wins over it.
   const projectConfig = () => (folder ? workspaceConfig(folder.uri.fsPath).config : { notes: [] });
@@ -178,7 +178,7 @@ export function activate(context: vscode.ExtensionContext): void {
         const waiting = readyWaiters;
         readyWaiters = [];
         for (const w of waiting) w();
-      } else if (m.type === 'scope' && (m.scope === 'file' || m.scope === 'project')) {
+      } else if (m.type === 'scope' && (m.scope === 'file' || m.scope === 'project' || m.scope === 'ontology')) {
         session.setScope(m.scope);
         postGraph();
       } else if (m.type === 'export' && m.format) void writeExport(m.format, m);
@@ -378,6 +378,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('typegraph.syncInverseEdgesNote', () => syncInverses(true)),
     vscode.commands.registerCommand('typegraph.openGraph', () => openGraph('file')),
     vscode.commands.registerCommand('typegraph.openFullGraph', () => openGraph('project')),
+    vscode.commands.registerCommand('typegraph.openOntologyGraph', () => openGraph('ontology')),
     vscode.commands.registerCommand('typegraph.exportGraphHtml', () => exportGraph('html')),
     vscode.commands.registerCommand('typegraph.exportGraphPdf', () => exportGraph('pdf')),
     vscode.commands.registerCommand('typegraph.setup', setup),

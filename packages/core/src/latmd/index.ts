@@ -37,16 +37,31 @@ export interface FindMatch {
   reason: string;
 }
 
-export function levenshtein(a: string, b: string): number {
-  const dp: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
-  for (let i = 0; i <= a.length; i++) dp[i]![0] = i;
-  for (let j = 0; j <= b.length; j++) dp[0]![j] = j;
+/**
+ * The edit distance of two strings. With `max`, the work stops as soon as the distance is known to be larger, and the
+ * answer is then some number above `max`.
+ */
+export function levenshtein(a: string, b: string, max = Infinity): number {
+  if (Math.abs(a.length - b.length) > max) return Math.abs(a.length - b.length);
+  const row = new Uint32Array(b.length + 1);
+  for (let j = 0; j <= b.length; j++) row[j] = j;
   for (let i = 1; i <= a.length; i++) {
+    const ca = a.charCodeAt(i - 1);
+    let diagonal = row[0]!;
+    let left = i;
+    let lowest = i;
+    row[0] = i;
     for (let j = 1; j <= b.length; j++) {
-      dp[i]![j] = a[i - 1] === b[j - 1] ? dp[i - 1]![j - 1]! : 1 + Math.min(dp[i - 1]![j - 1]!, dp[i - 1]![j]!, dp[i]![j - 1]!);
+      const above = row[j]!;
+      left = ca === b.charCodeAt(j - 1) ? diagonal : 1 + Math.min(diagonal, above, left);
+      diagonal = above;
+      row[j] = left;
+      if (left < lowest) lowest = left;
     }
+    // Every later row is at least the lowest value of this one.
+    if (lowest > max) return lowest;
   }
-  return dp[a.length]![b.length]!;
+  return row[b.length]!;
 }
 
 /** Trailing segments of a section id: `a#b#c` gives `b#c` and `c`. */
@@ -105,6 +120,8 @@ export class LatIndex {
   private ids = new Set<string>();
   private byId = new Map<string, Section>();
   private fileIdx = new Map<string, string[]>();
+  /** Lower-cased file to the lower-cased headings of its root sections, in document order. */
+  private rootHeadingIdx = new Map<string, string[]>();
   private elementIdx = new Map<string, AddressedElement>();
   private elementDups: AddressedElement[] = [];
 
@@ -139,6 +156,15 @@ export class LatIndex {
     this.ids = new Set(this.allCache.map((s) => s.id.toLowerCase()));
     this.byId = new Map();
     for (const s of this.allCache) if (!this.byId.has(s.id.toLowerCase())) this.byId.set(s.id.toLowerCase(), s);
+    this.rootHeadingIdx = new Map();
+    for (const s of this.allCache) {
+      if (!isRootId(s)) continue;
+      const file = s.file.toLowerCase();
+      const heading = s.id.slice(file.length + 1).toLowerCase();
+      const headings = this.rootHeadingIdx.get(file);
+      if (headings) headings.push(heading);
+      else this.rootHeadingIdx.set(file, [heading]);
+    }
     // Index every trailing path suffix, so `lat.md/guides/setup` is also `guides/setup` and `setup`.
     // A name the lattice uses stays the lattice's, so adding notes never makes a docs link ambiguous.
     const index = new Map<string, Set<string>>();
@@ -232,10 +258,7 @@ export class LatIndex {
     const rest = restRaw === null ? '' : `#${restRaw}`;
     const lcFile = filePart.toLowerCase();
     const filePaths = this.fileIdx.get(lcFile) ?? [filePart];
-    const rootHeadings = (fp: string): string[] => {
-      const prefix = `${fp.toLowerCase()}#`;
-      return [...this.ids].filter((id) => id.startsWith(prefix) && !id.includes('#', prefix.length)).map((id) => id.slice(prefix.length));
-    };
+    const rootHeadings = (fp: string): string[] => this.rootHeadingIdx.get(fp.toLowerCase()) ?? [];
     const tryFile = (fp: string): string | null => {
       const expanded = fp + rest;
       if (this.ids.has(expanded.toLowerCase())) return expanded;
@@ -270,9 +293,13 @@ export class LatIndex {
     }
     const { file, rest } = splitTarget(target);
     const ext = extOf(file);
-    const suggestion = this.find(target)[0]?.section.id ?? null;
-    if (ext && rest !== null) return { kind: 'missing', reason: 'unsupported-extension', ext, suggestion };
-    return { kind: 'missing', reason: 'no-section', suggestion };
+    // The suggestion compares the target with every section, and most callers never read it: a graph build resolves
+    // each `openspec:` link here only to learn that it is not a section. So it is worked out when it is read.
+    const suggest = (): string | null => this.find(target)[0]?.section.id ?? null;
+    let suggestion: string | null | undefined;
+    const missing = { kind: 'missing' as const, get suggestion() { return suggestion === undefined ? (suggestion = suggest()) : suggestion; } };
+    if (ext && rest !== null) return Object.assign(missing, { reason: 'unsupported-extension' as const, ext });
+    return Object.assign(missing, { reason: 'no-section' as const });
   }
 
   /**
@@ -374,13 +401,15 @@ export class LatIndex {
         const ch = cl.indexOf('#');
         let d: number;
         let maxLen: number;
+        /** No distance above this can be a match or beat the best one so far. */
+        const limit = (len: number): number => Math.min(best - 1, Math.ceil(len * MAX_DISTANCE_RATIO));
         if (qFile && qHeading && ch !== -1 && cl.slice(0, ch) === qFile) {
           const cHeading = cl.slice(ch + 1);
-          d = levenshtein(cHeading, qHeading);
           maxLen = Math.max(cHeading.length, qHeading.length);
+          d = levenshtein(cHeading, qHeading, limit(maxLen));
         } else {
-          d = levenshtein(cl, q);
           maxLen = Math.max(c.length, q.length);
+          d = levenshtein(cl, q, limit(maxLen));
         }
         if (maxLen > 0 && d / maxLen <= MAX_DISTANCE_RATIO && d < best) {
           best = d;

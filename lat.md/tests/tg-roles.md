@@ -266,6 +266,14 @@ A word of a scenario's steps finds the scenario with its spec id, which `tg_sect
 
 A search behind a role embeds nothing but the query and leaves every section in the embedding cache.
 
+### Ontology join behind a role
+
+`tg cypher --ontology` behind a role returns no hidden text in any row, has no instances of an excluded type behind a silent role and marker-only ones behind a marker role, and gives redacted type descriptions without template links.
+
+### Ontology query behind a role
+
+`tg ontology cypher`, and `tg_cypher` with `ontology: "only"`, return every type and edge type `tg ontology` lists to the role, with redacted descriptions, no template links and no sections.
+
 ## Role context
 
 What `tg_context` gives behind a role.

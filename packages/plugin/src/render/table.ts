@@ -1,4 +1,4 @@
-import { NodeRef, PathRef, RelRef, type QueryResult, type Value } from '@typedgraph/core';
+import { NodeRef, notePathOf, PathRef, RelRef, type QueryResult, type Value } from '@typedgraph/core';
 
 /** Plain-text form of a value for table cells. */
 export function cellText(v: Value): string {
@@ -38,11 +38,13 @@ export function renderTable(
 }
 
 function appendValue(td: HTMLElement, v: Value, openNote: (path: string) => void): void {
-  if (v instanceof NodeRef && !v.node.stub) {
-    const a = td.createEl('a', { text: cellText(v), cls: 'internal-link', href: v.id });
+  // A schema node opens the note that declares it; one that no note declares is plain text.
+  const path = v instanceof NodeRef ? notePathOf(v.node) : null;
+  if (path !== null) {
+    const a = td.createEl('a', { text: cellText(v), cls: 'internal-link', href: path });
     a.addEventListener('click', (e) => {
       e.preventDefault();
-      openNote(v.id);
+      openNote(path);
     });
     return;
   }

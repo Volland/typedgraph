@@ -60,9 +60,10 @@ function prepare(text: string, lang: Lang): { doc: Doc; maskedOk: boolean } {
   for (const l of lines) {
     depth.push(Math.max(d, 0));
     offsets.push(off);
-    for (const c of l) {
-      if (c === '{') d++;
-      else if (c === '}') d--;
+    for (let i = 0; i < l.length; i++) {
+      const c = l.charCodeAt(i);
+      if (c === 123 /* { */) d++;
+      else if (c === 125 /* } */) d--;
     }
     off += l.length + 1;
   }
@@ -140,7 +141,9 @@ function scanScript(text: string, lang: Lang): ScanResult {
   let sawPartial = false;
   for (let i = 0; i < doc.lines.length; i++) {
     if (doc.depth[i] !== 0) continue;
-    const l = doc.lines[i]!;
+    // Masked comments are long runs of blanks, on which these patterns backtrack quadratically.
+    const l = doc.lines[i]!.trimEnd();
+    if (!l) continue;
     let m: RegExpExecArray | null;
     if ((m = TS_FN.exec(l))) push(m[1]!, 'function', null, i);
     else if ((m = TS_CLASS.exec(l))) {
@@ -149,7 +152,8 @@ function scanScript(text: string, lang: Lang): ScanResult {
       sawPartial = partial(i, end) || sawPartial;
       for (let j = i + 1; j <= end; j++) {
         if (doc.depth[j] !== doc.depth[i]! + 1) continue;
-        const ml = doc.lines[j]!;
+        const ml = doc.lines[j]!.trimEnd();
+        if (!ml) continue;
         const mm = TS_METHOD.exec(ml);
         if (mm && !NOT_METHOD.has(mm[1]!)) push(mm[1]!, 'method', m[1]!, j);
         else {
@@ -377,13 +381,39 @@ export type LookupResult =
   | { status: 'absent' }
   | { status: 'unresolvable'; reason: 'unsupported-language' | 'unreadable' | 'uncertain' };
 
+/**
+ * The latest scan of each file, so that many links into one file scan it once. An entry counts only for the same text
+ * and provider; the oldest entries go when the texts held grow past the budget.
+ */
+const scans = new Map<string, { text: string; provider: SymbolProvider; result: ScanResult }>();
+const MAX_SCANNED_CHARS = 16_000_000;
+let scannedChars = 0;
+
+function forget(path: string): void {
+  const old = scans.get(path);
+  if (!old) return;
+  scannedChars -= old.text.length;
+  scans.delete(path);
+}
+
 /** Scan a file's text with the registered provider for its language; null text means the file could not be read. */
 // @tg: implements:: [[openspec:symbol-provider#Honest lookup]]
 // @tg: implements:: [[openspec:symbol-provider#Symbol discovery]]
 export function scanFile(path: string, text: string | null): ScanResult | null {
   const lang = langOfFile(path);
   if (!lang || text === null) return null;
-  return providerFor(lang).scan(text, lang);
+  const provider = providerFor(lang);
+  const known = scans.get(path);
+  if (known && known.text === text && known.provider === provider) return known.result;
+  const result = provider.scan(text, lang);
+  forget(path);
+  scans.set(path, { text, provider, result });
+  scannedChars += text.length;
+  for (const oldest of scans.keys()) {
+    if (scannedChars <= MAX_SCANNED_CHARS) break;
+    forget(oldest);
+  }
+  return result;
 }
 
 /**

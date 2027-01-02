@@ -16,6 +16,18 @@
     { "term": "abstract", "on": "node shape", "range": "boolean", "comment": "True for an abstract type (TGS 0.7): a supertype that no note may have as its type. Its supertype links are rdfs:subClassOf statements on the target classes." },
     { "term": "inverseEdge", "on": "edge shape", "range": "blank node", "comment": "The edge type's inverse (TGS 0.7): the same edge read from its target, as a blank node with sh:path (its IRI), sh:name (its name) and, when declared, sh:description and tgs:visualization. For a symmetric edge type, sh:name is the edge type's own name. Importers also read a plain string as the inverse name." },
     { "term": "alias", "on": "node shape", "range": "string", "comment": "One alias of the type (TGS 0.8), repeated once per alias in declaration order." },
-    { "term": "edgeType", "on": "annotation property (OWL)", "range": "IRI", "comment": "The edge type an edge property belongs to (TGS 0.8). OWL has no properties on a property assertion, so the OWL export declares edge properties as annotation properties and links each to its edge types with this term." }
+    { "term": "edgeType", "on": "annotation property (OWL)", "range": "IRI", "comment": "The edge type an edge property belongs to (TGS 0.8). OWL has no properties on a property assertion, so the OWL export declares edge properties as annotation properties and links each to its edge types with this term." },
+    { "term": "SchemaDeclaration", "on": "schema graph node type", "range": "class", "comment": "Something a schema note declares. Write a note as a tgs:SchemaType, tgs:SchemaEdgeType, tgs:SchemaProperty, tgs:SchemaElement, tgs:SchemaSection or tgs:SchemaEdgeRule; each has a name and may say what it means. (TGS 0.8)" },
+    { "term": "SchemaElement", "on": "schema graph node type", "range": "class", "comment": "A block-level XML element a document of a type may hold; its name is the tag. (TGS 0.8)" },
+    { "term": "SchemaSection", "on": "schema graph node type", "range": "class", "comment": "A heading a document of a type has; its name is the heading text. (TGS 0.8)" },
+    { "term": "SchemaEdgeRule", "on": "schema graph node type", "range": "class", "comment": "One entry of a type's edges list: the edge type its notes may write, the types it may end at, and how many are allowed or required. (TGS 0.8)" },
+    { "term": "has_property", "on": "schema graph edge type", "range": "IRI", "comment": "A property the type or edge type declares itself; inherited ones are reached through tgs:subtype_of. (TGS 0.8)" },
+    { "term": "has_attribute", "on": "schema graph edge type", "range": "IRI", "comment": "An attribute the element declares. (TGS 0.8)" },
+    { "term": "has_element", "on": "schema graph edge type", "range": "IRI", "comment": "An element a document of the type, or the parent element, may hold. (TGS 0.8)" },
+    { "term": "has_section", "on": "schema graph edge type", "range": "IRI", "comment": "A heading a document of the type has. (TGS 0.8)" },
+    { "term": "element_type", "on": "schema graph edge type", "range": "IRI", "comment": "A label an element node gets besides Element. (TGS 0.8)" },
+    { "term": "allows_edge", "on": "schema graph edge type", "range": "IRI", "comment": "An entry of the type's own edges list; openEdges says whether it or a supertype has one. (TGS 0.8)" },
+    { "term": "rule_edge_type", "on": "schema graph edge type", "range": "IRI", "comment": "The edge type an edge rule allows. (TGS 0.8)" },
+    { "term": "rule_target", "on": "schema graph edge type", "range": "IRI", "comment": "A type the allowed edge may end at; a rule without one allows any target. (TGS 0.8)" }
   ]
 }

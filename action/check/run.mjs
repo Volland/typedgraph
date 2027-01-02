@@ -1,7 +1,7 @@
 // Entry point of the Typed Graph pull request action. Inputs arrive as environment variables (set from `with:` in
 // action.yml), never as text inside a shell command, and every command runs from an argument array.
 
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runAction } from './action.mjs';
@@ -17,12 +17,16 @@ export function tgCommand(env) {
   return ['npx', '--yes', `@typedgraph/cli@${version}`];
 }
 
-/** Run tg with arguments from an array; never throws on a non-zero exit. */
+/** Run tg with arguments from an array, without blocking other runs; never rejects on a non-zero exit. */
 async function tg(cwd, args) {
   const [cmd, ...pre] = tgCommand(env);
-  const r = spawnSync(cmd, [...pre, '--no-color', ...args], { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...env, TG_NO_UPDATE_CHECK: '1' } });
-  if (r.error) throw r.error;
-  return { code: r.status ?? 2, out: r.stdout ?? '', err: r.stderr ?? '' };
+  const child = spawn(cmd, [...pre, '--no-color', ...args], { cwd, stdio: ['ignore', 'pipe', 'pipe'], env: { ...env, TG_NO_UPDATE_CHECK: '1' } });
+  let out = '';
+  let err = '';
+  child.stdout.setEncoding('utf8').on('data', (t) => (out += t));
+  child.stderr.setEncoding('utf8').on('data', (t) => (err += t));
+  const code = await new Promise((done, fail) => child.on('error', fail).on('close', done));
+  return { code: code ?? 2, out, err };
 }
 
 runAction(env, { tg }).catch((e) => {

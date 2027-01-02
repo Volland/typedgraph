@@ -67,6 +67,7 @@ runs:
         TG_WORKING_DIRECTORY: .
       run: node "$GITHUB_ACTION_PATH/run.mjs"
 
+    # The uploads do not wait for GitHub to process them: nothing after them reads the result.
     - name: Upload drift findings to code scanning
       if: ${{ always() && steps.run.outputs.sarif == 'true' && steps.run.outputs.out-dir != '' }}
       continue-on-error: true
@@ -74,6 +75,7 @@ runs:
       with:
         sarif_file: ${{ steps.run.outputs.out-dir }}/drift.sarif
         category: tg-drift
+        wait-for-processing: false
 
     - name: Upload validate findings to code scanning
       if: ${{ always() && steps.run.outputs.sarif == 'true' && steps.run.outputs.validate-sarif != '' }}
@@ -82,6 +84,7 @@ runs:
       with:
         sarif_file: ${{ steps.run.outputs.validate-sarif }}
         category: tg-validate
+        wait-for-processing: false
 
     - name: Keep the report
       if: ${{ always() && steps.run.outputs.out-dir != '' }}

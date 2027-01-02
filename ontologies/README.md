@@ -13,6 +13,7 @@ Ready-made Typed Graph ontologies. Each one is a folder of plain Markdown (and, 
 | `team/` | the team map on top of `code/`: members, teams and agents, who owns, knows and decided what |
 | `agents/` | a catalogue of prompts, agents, tools, skills, knowledge and evals |
 | `okf/` | a data catalog (tables, metrics, dashboards, terms, runbooks) that exports as an Open Knowledge Format bundle |
+| `schema/` | the ontology itself as a graph: types, edge types, properties, elements, sections and edge rules, which `tg ontology cypher` and `tg cypher --ontology` query |
 | `core/` | edge types shared by several ontologies, declared once so they can be combined (the same `core-types.md` `tg init` writes) |
 
 `builtin/` is not part of the gallery: it describes the `Section`, `CodeFile`, `CodeSymbol` and `Element` nodes and the `contains` and `references` edges of the section and code layers, for projects that want to read or export them. It has no examples and no download.

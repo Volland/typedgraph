@@ -167,6 +167,13 @@ describe('TGS JSON Schema', () => {
     for (const name of ['works for', 'a/b', '2nd', 'due 📅', 'x-', 'größer_als', 'x_', 'schema:worksFor', '-x', '/x', 'x ', ' x', 'a.b', 'x*', '']) {
       expect(validateJson({ edgeTypes: { [name]: {} } }), JSON.stringify(name)).toBe(isEdgeTypeName(name));
     }
+    // Reserved names are the exception: no edge line carries them, but they may be declared.
+    for (const name of ['tgs:has_property', 'tgs:größe']) {
+      expect(isEdgeTypeName(name)).toBe(false);
+      expect(validateJson({ schemas: { [name]: {} }, edgeTypes: { [name]: { inverseEdge: name } } }), name).toBe(true);
+      expect(validateJson({ edgeTypes: { a: { inverseEdge: { name } } } }), name).toBe(true);
+    }
+    for (const name of ['tgs:', 'tgs:a-b', 'tgs:a:b', 'tg:a', 'xtgs:a']) expect(validateJson({ edgeTypes: { [name]: {} } }), name).toBe(false);
     for (const bad of [{ uri: 'x:y' }, { name: 'b', colour: 'red' }, { name: 'not.a.name' }, ['b'], 'has.employee', 'a:b', '-x', { name: '/a' }]) {
       expect(validateJson({ edgeTypes: { a: { inverseEdge: bad } } }), JSON.stringify(bad)).toBe(false);
     }
@@ -175,12 +182,15 @@ describe('TGS JSON Schema', () => {
   // @tg: verifies:: [[tests/tgs-spec#Namespace terms documented]] {since: "2026-10-06", level: unit}
   // @lat: [[tests/tgs-spec#Namespace terms documented]]
   // @tg: verifies:: [[openspec:tgs-spec#Namespace IRI#Namespace documented]]
-  it('documents every tgs: term the SHACL export uses', () => {
-    const ns = JSON.parse(readFileSync(join(SPEC, 'namespace.json'), 'utf8')) as { namespace: string; terms: { term: string }[] };
+  it('documents every tgs: term the RDF exports and the schema ontology use', () => {
+    const ns = JSON.parse(readFileSync(join(SPEC, 'namespace.json'), 'utf8')) as { namespace: string; terms: { term: string; on: string }[] };
     const used = new Set<string>();
     const src = ['shacl/export.ts', 'shacl/import.ts', 'owl/export.ts'].map((f) => readFileSync(join(__dirname, '../src', f), 'utf8')).join('\n');
     for (const m of src.matchAll(/\$\{TGS\}(\w+)|\btgs\('(\w+)'\)/g)) used.add((m[1] ?? m[2])!);
-    expect([...used].sort()).toEqual(ns.terms.map((t) => t.term).sort());
+    const terms = (schemaGraph: boolean) => ns.terms.filter((t) => t.on.startsWith('schema graph') === schemaGraph).map((t) => t.term).sort();
+    expect([...used].sort()).toEqual(terms(false));
+    const ontology = readFileSync(join(SPEC, '../../ontologies/schema/Types/schema-types.md'), 'utf8');
+    expect([...ontology.matchAll(/^ {4}uri: "tgs:(\w+)"$/gm)].map((m) => m[1]).sort()).toEqual(terms(true));
     expect(ns.namespace).toBe('https://typedgraph.org/ns/tgs#');
   });
 });
