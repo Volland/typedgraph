@@ -369,8 +369,6 @@ aside .about-source { padding: 20px calc(20px - var(--bar)) 14px 20px; }
 .tools .copy-after { margin: -2px 0; }
 .crumbs :is(.at, .tools) { display: inline; }
 .crumbs .tools > span { display: inline-flex; vertical-align: middle; background: none; }
-/* The end of the path and its buttons. A non-breaking space would not hold them together, as browsers break beside a box. */
-.at .end { white-space: nowrap; }
 @media (hover: none) {
   .tools { flex: none; }
   .tools > span { opacity: 1; }

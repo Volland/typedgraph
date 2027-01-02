@@ -44,7 +44,7 @@
 {/snippet}
 
 <article class={{ filled: markdown }}>
-  <p class="crumbs"><FilePath file={spec.file} flows /></p>
+  <p class="crumbs"><FilePath file={spec.file} /></p>
   <div class="heading"><h1 tabindex="-1">{spec.name}</h1><ViewSwitch /></div>
   <ul class="types"><li><Icon of={typeIcon('Capability')} quiet />Capability</li></ul>
   <ul class="state">

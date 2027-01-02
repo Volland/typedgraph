@@ -86,10 +86,6 @@ Each file path that a page shows as a place SHALL be followed by a button that c
 - **WHEN** the pointer rests on the line with the path of a card
 - **THEN** the buttons of that path show and no others, and they are gone when it moves to the title above
 
-#### Scenario: Path over two lines
-- **WHEN** the path above the title of a page does not fit on one line
-- **THEN** it breaks after a slash, and the buttons stand on the line of its last word
-
 #### Scenario: Button on a card
 - **WHEN** the reader copies the path of a card with its button
 - **THEN** the clipboard holds the path and the page stays as it is, while choosing the path itself opens the place

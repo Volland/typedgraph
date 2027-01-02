@@ -92,7 +92,7 @@
     <Trouble {problem} href={docHref} />
   {:else if d}
     <article class={{ filled: markdown }}>
-      <p class="crumbs">{#each d.parents as p (p.id)}<a href={docHref(p.id)}>{p.title}</a>{' \u00a0/\u00a0 '}{/each}<FilePath file={d.section.file} line={d.section.line} flows /></p>
+      <p class="crumbs">{#each d.parents as p (p.id)}<a href={docHref(p.id)}>{p.title}</a>{' \u00a0/\u00a0 '}{/each}<FilePath file={d.section.file} line={d.section.line} /></p>
       <div class="heading"><h1 tabindex="-1">{d.section.title}</h1><ViewSwitch /></div>
       {#if d.section.types.length}<ul class="types">{#each d.section.types as t (t)}<li><Icon of={typeIcon(t)} quiet />{t}</li>{/each}</ul>{/if}
       {#if markdown}
