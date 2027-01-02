@@ -13,7 +13,7 @@ Run it in a project with a `lat.md/` or `tg.md/` folder ([`tg init`](https://www
 - **Overview**: how many requirements are linked to code and tests, the capabilities with the most gaps, and the pending changes. Choose a part of the bar to list its requirements.
 - **Requirements**: the text, each scenario with the tests that verify it, the implementing code, and the design docs with how each was found. Choose code, a test or a section to read it beside the requirement. For a requirement without code, copy the comment that links it. "Overview" below a capability shows its purpose, all its requirements in short, and its design docs.
 - **Design docs**: each section with the requirements it explains, the code and tests linked to it, and the sections that link to it.
-- **Search**: press `/` on any page to find requirements, scenarios, sections, files, symbols and tests by name. Put a kind and a colon first to look only there, such as `function: login` or `decision: token`. `code:` takes all code files and symbols, `symbol:` all symbols, `design:` all design docs and `file:` all files.
+- **Search**: press `/` on any page to find requirements, scenarios, sections, files, symbols and tests by name. What is in the text of requirements and documents follows below. Put a kind and a colon first to look only there, such as `function: login` or `decision: token`. `code:` takes all code files and symbols, `symbol:` all symbols, `design:` all design docs and `file:` all files.
 
 Rest the pointer on a link to see what it leads to.
 
@@ -107,6 +107,7 @@ At `stats` and `off`, no path, name or text from those files is in the site, and
 | `--host [address]` | `dev`, `preview`: listen on the network: on every address, or on the given one |
 | `--port <port>` | `dev`, `preview`: use exactly this port. The default is 4830, or the next free one |
 | `--code`, `--test`, `--docs` `<level>` | `dev`, `build`: show this area in `full`, as `stats` or `off`. The default is the key of that name in the config file, else `full` |
+| `--full-text-search <where>` | `dev`: search the text of requirements and documents too with `docs`, or names only with `off`. The default is `fullTextSearch` in the config file, else `docs`. `code` and `all` are planned. A static site searches names only |
 | `--dir <path>` | The project's folder. The default is this folder or the nearest one above it |
 | `--out <path>` | `build`, `preview`: the site's folder. The default is `out` in the config file, else `.tg/dist/explorer` in the project |
 
@@ -129,6 +130,7 @@ The output is colored in a terminal. Set `NO_COLOR` to turn colors off, or `FORC
 |---|---|
 | `out` | The folder `build` writes the site to and `preview` serves, inside the project and relative to its folder. `--out` overrides it. Add the folder to `.gitignore` if you don't want to commit the site |
 | `code`, `test`, `docs` | `full`, `stats` or `off`, see [Leave out code, tests or docs](#leave-out-code-tests-or-docs). The option of the same name overrides it |
+| `fullTextSearch` | `docs` or `off`, what the search of `dev` reads besides names. `--full-text-search` overrides it |
 
 ## Safety
 

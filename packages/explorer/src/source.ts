@@ -9,7 +9,7 @@ const EXCERPT_LINES = 60;
 const numbered = (lines: string[], from: number, to: number): SourceLine[] => lines.slice(from - 1, to).map((html, i) => ({ line: from + i, html }));
 
 /** The source around a line, or the whole file. */
-// @tg: implements:: [[openspec:explorer#Source view]] {confidence: partial}
+// @tg: implements:: [[openspec:explorer#Source view]] {confidence: partial, reviewed: "fp:8c269a802331"}
 export function excerpt(v: FileView, line: number | null, whole: boolean): Source {
   const count = v.lines.length;
   const at = Math.min(Math.max(line ?? 1, 1), count);
@@ -26,6 +26,7 @@ export function excerpt(v: FileView, line: number | null, whole: boolean): Sourc
     file: v.file,
     line: at,
     title: place?.title ?? section?.title ?? v.file.split('/').pop()!,
+    what: place?.what ?? section?.what ?? { kind: 'file', of: null },
     lines: numbered(v.lines, from, to),
     more: from > 1 || to < count,
     prose: v.prose,

@@ -11,7 +11,8 @@ import { highlightLines, linkComments, markdownLines } from '../src/highlight.mj
 import { LiveProject } from '../src/live.mjs';
 import { renderMarkdown, type LinkTargets } from '../src/markdown.js';
 import { kindWord, NameSearch } from '../src/search.js';
-import type { CapabilityView, Doc, Index, MarkdownFile, Requirement, SearchGroup, SearchHit, Source, WordUse } from '../src/types.js';
+import type { CapabilityView, Doc, Index, MarkdownFile, Requirement, SearchGroup, SearchHit, Source, TextHit, WordUse } from '../src/types.js';
+import { TextSearch, type Passage } from '../src/text.js';
 import { linkWords } from '../src/words.js';
 import { ask, makeProject, portOf, PROJECT, removeProjects, TG, write } from './support/project.js';
 
@@ -69,8 +70,8 @@ describe('the command', () => {
 
   // @lat: [[tests/tg-explorer#Command#Options]]
   it('reads its options and names a wrong one', async () => {
-    expect(parseOptions(['--host', '--port', '5000'])).toEqual({ command: 'dev', host: '', port: 5000, dir: null, out: null, show: {} });
-    expect(parseOptions(['--host=0.0.0.0', '--dir', 'x'])).toEqual({ command: 'dev', host: '0.0.0.0', port: null, dir: 'x', out: null, show: {} });
+    expect(parseOptions(['--host', '--port', '5000'])).toEqual({ command: 'dev', host: '', port: 5000, dir: null, out: null, show: {}, fullText: null });
+    expect(parseOptions(['--host=0.0.0.0', '--dir', 'x'])).toEqual({ command: 'dev', host: '0.0.0.0', port: null, dir: 'x', out: null, show: {}, fullText: null });
     expect(parseOptions(['--host', '10.0.0.5'])).toMatchObject({ host: '10.0.0.5' });
     for (const argv of [['--port', 'x'], ['--port', '70000'], ['--port'], ['--nope']]) expect(await explore(tmpdir(), ...argv)).toMatchObject({ exit: 2 });
     expect(await explore(tmpdir(), '--version')).toMatchObject({ exit: 0, out: '1.2.3\n' });
@@ -372,8 +373,8 @@ describe('what the pages show', () => {
   it('groups what it finds by part, with how many there are', async () => {
     const s = await serve(makeProject(Object.fromEntries(Array.from({ length: 12 }, (_, n) => [`src/token${n}.ts`, ''])) ));
     const groups = await s.get<SearchGroup[]>('/api/search?q=token');
-    expect(groups.map((g) => g.name)).toEqual(['Design docs', 'Requirements', 'Code', 'Tests']);
-    for (const g of groups) expect(g.hits.every((h) => h.part === g.name)).toBe(true);
+    expect(groups.map((g) => g.name)).toEqual(['Design docs', 'Requirements', 'Code', 'Tests', 'In the text']);
+    for (const g of groups.slice(0, 4)) expect(g.hits.every((h) => h.part === g.name)).toBe(true);
     const code = groups[2]!;
     expect(code.found).toBeGreaterThan(12);
     expect(code.hits).toHaveLength(10);
@@ -411,6 +412,73 @@ describe('what the pages show', () => {
     const hit = (kind: SearchHit['kind'], title: string, of: string | null): SearchHit => ({ kind, title, context: '', href: '', of, part: 'Design docs' });
     const names = new NameSearch([hit('section', 'Own', 'Design'), hit('section', 'Other', 'Decision')]);
     expect(names.find('design:').flatMap((g) => g.hits.map((h) => h.title))).toEqual(['Own']);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Full-text search#Word in a text]]
+  // @lat: [[tests/tg-explorer#Content#Word in a text]]
+  it('finds words in the text of documents and not in code', async () => {
+    const s = await serve(makeProject({
+      'docs/adr/0002-look-back.md': '# 2. Look back\n\n## Status\n\nAccepted\n\n## Context\n\nAn **audit** of [[auth#Sessions|signing in]].\n',
+      'openspec/specs/audit/spec.md': '# audit Specification\n\n## Purpose\nLog.\n\n## Requirements\n\n### Requirement: Audit kept\nThe system SHALL keep the audit for a year.\n\n#### Scenario: Kept\n- **WHEN** a year has passed\n- **THEN** the log is there\n',
+      'src/note.ts': '// An audit in a comment.\n',
+    }));
+    const search = (q: string): Promise<SearchGroup[]> => s.get(`/api/search?q=${encodeURIComponent(q)}`);
+    const groups = await search('audit');
+    const text = groups.at(-1)!;
+    expect(text.name).toBe('In the text');
+    const hits = text.hits as TextHit[];
+    expect(text.found).toBe(hits.length);
+    expect(hits.map((h) => `${h.kind} ${h.title} ${h.context}`)).toEqual(['requirement Check token auth', 'section Sessions lat.md/auth.md', 'file 0002-look-back.md docs/adr/0002-look-back.md:7']);
+    expect(hits[2]!.text).toEqual([{ text: 'An ', found: false }, { text: 'audit', found: true }, { text: ' of signing in.', found: false }]);
+    expect(groups.find((g) => g.name === 'Requirements')!.hits.map((h) => h.title)).toContain('Audit kept');
+    // A section by its text, a kind, and the version of a change.
+    expect((await search('decision: refused log')).at(-1)).toMatchObject({ name: 'In the text', hits: [{ title: 'Audit' }] });
+    expect((await search('or was revoked')).at(-1)).toMatchObject({ hits: [{ title: 'Check token', context: 'auth, pending in add-x' }] });
+    expect(await search('zzz')).toEqual([]);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Full-text search#Words apart]]
+  // @lat: [[tests/tg-explorer#Content#Words apart]]
+  it('puts words in a row first and shows the place with the most words', () => {
+    const passage = (title: string, text: string): Passage => ({ text, hit: { kind: 'section', title, context: '', href: title, of: null, part: 'Design docs' } });
+    const filler = 'and so on '.repeat(40);
+    const search = new TextSearch([passage('Apart', `Cold at first, ${filler}a start that is cold (c++).`), passage('Row', 'A cold start.'), passage('Part', 'A cold day.')]);
+    const found = search.find('cold start', () => false);
+    expect(found.hits.map((h) => h.title)).toEqual(['Row', 'Apart']);
+    const shown = found.hits[1]!.text;
+    expect(shown.filter((t) => t.found).map((t) => t.text)).toEqual(['start', 'cold']);
+    expect(shown[0]!.text).toMatch(/^…/);
+    expect(shown.map((t) => t.text).join('').length).toBeLessThan(160);
+    expect(search.find('c++', () => false).found).toBe(1);
+    expect(search.find('c', () => false).found).toBe(0);
+    expect(search.find('cold', (h) => h.title === 'Row').hits.map((h) => h.title)).toEqual(['Apart', 'Part']);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Full-text search switch#Text search switched off]]
+  // @lat: [[tests/tg-explorer#Content#Text search switched off]]
+  it('searches names only when the text is switched off', async () => {
+    const root = makeProject();
+    const inText = async (...argv: string[]): Promise<boolean> => (await (await serve(root, ...argv)).get<SearchGroup[]>('/api/search?q=audit')).some((g) => g.name === 'In the text');
+    expect(await inText()).toBe(true);
+    expect(await inText('--full-text-search', 'off')).toBe(false);
+    write(root, '.tg/explorer.json', '{ "fullTextSearch": "off" }');
+    expect(await inText()).toBe(false);
+    expect(await inText('--full-text-search=docs')).toBe(true);
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Full-text search switch#Level not available yet]]
+  // @lat: [[tests/tg-explorer#Content#Level not available yet]]
+  it('refuses the levels to come and unknown ones', async () => {
+    const root = makeProject();
+    for (const [value, problem] of [['code', 'code is not available yet; use off or docs'], ['all', 'all is not available yet'], ['none', 'needs off or docs, not none']] as const) {
+      const r = await explore(root, '--full-text-search', value);
+      expect(r).toMatchObject({ exit: 2, out: '' });
+      expect(r.err).toContain(problem);
+    }
+    for (const [value, problem] of [['all', 'cannot be "all" yet'], ['none', 'must be "off" or "docs"']] as const) {
+      write(root, '.tg/explorer.json', JSON.stringify({ fullTextSearch: value }));
+      expect((await explore(root)).err).toContain(`"fullTextSearch" ${problem}`);
+    }
   });
 
   // @tg: verifies:: [[openspec:explorer#Link previews#Code described]]

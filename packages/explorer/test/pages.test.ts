@@ -799,6 +799,43 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     expect(words).not.toContain('section');
   });
 
+  // @tg: verifies:: [[openspec:explorer#Full-text search#Way to the text]]
+  // @lat: [[tests/tg-explorer#Pages#Way to the text]]
+  it('leads from the names to the results in the text', async () => {
+    const page = await openPage(`${await site(makeProject(Object.fromEntries(Array.from({ length: 12 }, (_, n) => [`src/audit${n}.ts`, '']))))}/docs`);
+    await page.keyboard.press('/');
+    await page.keyboard.type('audit');
+    const bar = page.getByRole('button', { name: /^In the text \d+ found/ });
+    await bar.click();
+    await bar.waitFor({ state: 'detached' });
+    const first = page.getByRole('group', { name: /^In the text/ }).getByRole('option').first();
+    expect(await first.getAttribute('aria-selected')).toBe('true');
+    expect(await first.locator('mark').first().innerText()).toBe('audit');
+    const [row, list] = [await first.boundingBox(), await page.locator('.hits').boundingBox()];
+    expect(row!.y).toBeGreaterThan(list!.y);
+    expect(row!.y + row!.height).toBeLessThanOrEqual(list!.y + list!.height);
+    await page.keyboard.press('Enter');
+    await heading(page, 'Check token');
+  });
+
+  // @tg: verifies:: [[openspec:explorer#Icon of what is shown#Title in the right pane]]
+  // @lat: [[tests/tg-explorer#Pages#Title in the right pane]]
+  it('puts the icon of what is shown before its title in the right pane', async () => {
+    const page = await openPage(base + CHECK);
+    const main = page.getByRole('main');
+    const head = page.locator('aside .about-source');
+    for (const [title, kind] of [['verifyToken', 'Function'], ['lets a valid token in', 'Test'], ['Sessions', 'Decision']] as const) {
+      await main.locator('a.card, .card a').filter({ hasText: title }).first().click();
+      await head.getByRole('heading', { name: title }).getByRole('img', { name: kind }).waitFor();
+      const left = await head.evaluate((e) => {
+        const text = document.createRange();
+        text.selectNodeContents([...e.querySelector('h2')!.childNodes].find((n) => n.nodeType === 3 && n.textContent!.trim())!);
+        return [text.getBoundingClientRect().left, e.querySelector('.path code')!.getBoundingClientRect().left];
+      });
+      expect(Math.abs(left[0]! - left[1]!)).toBeLessThan(1);
+    }
+  });
+
   // @tg: verifies:: [[openspec:explorer#Explorer search#Search cleared]]
   // @lat: [[tests/tg-explorer#Pages#Search cleared]]
   it('shows the hits in parts and empties the field', async () => {
@@ -816,7 +853,7 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     expect(await field.inputValue()).toBe('');
     expect(await field.evaluate((e) => e === document.activeElement)).toBe(true);
     await page.keyboard.type('zzz');
-    await page.getByText('No names match.').waitFor();
+    await page.getByText('Nothing matches.').waitFor();
   });
 
   // @tg: verifies:: [[openspec:explorer#Live files#Annotation added]]

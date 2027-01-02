@@ -33,7 +33,7 @@ Defines how `@typedgraph/explorer` writes its pages as a static site for hosts s
 - **THEN** git lists no new files, and the project's own `.gitignore` files are unchanged
 
 ### Requirement: Config file
-The explorer SHALL read the options of a project from `.tg/explorer.json`: `out`, the folder that `build` writes and `preview` serves, relative to the project's folder and inside it, and `code`, `test` and `docs`, which [[openspec:explorer-static-site#Areas left out]] describes. An option on the command line SHALL win over the file.
+The explorer SHALL read the options of a project from `.tg/explorer.json`: `out`, the folder that `build` writes and `preview` serves, relative to the project's folder and inside it, `code`, `test` and `docs`, which [[openspec:explorer-static-site#Areas left out]] describes, and `fullTextSearch`, which [[openspec:explorer#Full-text search switch]] describes. An option on the command line SHALL win over the file.
 
 #### Scenario: Folder configured
 - **WHEN** `out` is set, and `build` and `preview` run without `--out` anywhere in the project
@@ -44,7 +44,7 @@ The explorer SHALL read the options of a project from `.tg/explorer.json`: `out`
 - **THEN** the command names the file and the problem, writes nothing and exits 2
 
 ### Requirement: Same pages as dev
-The pages of a static site SHALL show what `dev` shows for the same files, including search, without a server that answers requests. They SHALL say that they are a static build.
+The pages of a static site SHALL show what `dev` shows for the same files, including the search by name but not that in the text, without a server that answers requests. They SHALL say that they are a static build.
 
 #### Scenario: Same answers
 - **WHEN** each requirement, pending version, section and file is opened in a build and in `dev`
@@ -52,7 +52,7 @@ The pages of a static site SHALL show what `dev` shows for the same files, inclu
 
 #### Scenario: Search in a build
 - **WHEN** the reader searches in a static site
-- **THEN** the hits are those of `dev`, and choosing one opens its page
+- **THEN** the hits are those that `dev` finds by name, and choosing one opens its page
 
 ### Requirement: Works in any folder
 A static site SHALL work on any host that serves files, in any folder of it, without an option for that folder or rules on the host. Its addresses SHALL be shareable, and its pages SHALL load nothing from other hosts.

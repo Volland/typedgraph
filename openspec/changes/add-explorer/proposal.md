@@ -21,7 +21,7 @@ Existing tools cover parts of this, checked on 2026-12-31:
 - **Requirements**: a list by capability with filters for gaps and pending changes; each requirement shows its text, each scenario with its tests, the implementing code and the design intent, with the source beside it. Each capability has a page with its purpose, its requirements in short and its design docs.
 - **Design docs**: each lat.md or tg.md section, rendered, with the requirements it explains, the code that implements it and the sections that link to it.
 - **Reading**: source with colored syntax, a switch from each page to its Markdown file, and links on the project's own words, given a list of them.
-- **Search** over requirements, sections, files and symbols.
+- **Search** over the names of requirements, sections, files and symbols, and over the text of requirements and documents. `--full-text-search off` leaves the text out; searching code is planned.
 - Pages follow the files on disk without a restart.
 
 Out of scope: other spec frameworks (Spec Kit, Kiro, BMAD, GSD, OpenFlow, ADRs), editing, test results, a graph drawing, hosting the explorer, and where the list of linked words comes from.

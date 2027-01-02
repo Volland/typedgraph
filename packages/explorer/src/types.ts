@@ -226,6 +226,8 @@ export interface Source {
   file: string;
   line: number;
   title: string;
+  /** What the title names, for its icon. */
+  what: What;
   /** Lines with their numbers; an excerpt, or the whole file when asked for. */
   lines: SourceLine[];
   /** True when the file has more lines than these. */
@@ -258,11 +260,11 @@ export interface FileView {
   /** Every line as HTML. */
   lines: string[];
   /** Comment runs with links: their lines, and the end of the declaration below (0 without one). */
-  places: { lines: number[]; end: number; title: string; links: SourceLinks; declares: Declared | null }[];
+  places: { lines: number[]; end: number; title: string; what: What; links: SourceLinks; declares: Declared | null }[];
   /** Every declaration by its first line. */
   symbols: Record<number, Declared>;
   /** Sections of a docs file, in order. */
-  sections: { from: number; to: number; title: string; links: SourceLinks }[];
+  sections: { from: number; to: number; title: string; what: What; links: SourceLinks }[];
   /** What the whole file links to. */
   links: SourceLinks;
   /** Last line of each heading's block in a Markdown or AsciiDoc file; null for other files. */
@@ -270,6 +272,9 @@ export interface FileView {
 }
 
 export type SearchPart = 'Design docs' | 'Requirements' | 'Code' | 'Tests';
+
+/** What something is, as in the search. */
+export type What = Pick<SearchHit, 'kind' | 'of'>;
 
 export interface SearchHit {
   part: SearchPart;
@@ -281,11 +286,25 @@ export interface SearchHit {
   href: string;
 }
 
+/** A piece of a passage; `found` when it is a word of the query. */
+export interface TextPart {
+  text: string;
+  found: boolean;
+}
+
+/** Found in the text, with the place around the words. */
+export interface TextHit extends SearchHit {
+  text: TextPart[];
+}
+
+/** The results in the text stand below those by name. */
+export const IN_TEXT = 'In the text';
+
 export interface SearchGroup {
-  name: SearchPart;
+  name: SearchPart | typeof IN_TEXT;
   /** How many match; `hits` are the best of them. */
   found: number;
-  hits: SearchHit[];
+  hits: (SearchHit | TextHit)[];
 }
 
 export interface Problem {

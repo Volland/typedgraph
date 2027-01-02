@@ -30,6 +30,7 @@ export const DRAWINGS = {
   'mouse-pointer': '<path d="M12.79 14.52a3 3 0 0 1 1.73-1.73l4.98-1.92a1 1 0 0 0-.13-1.8l-15-6a1 1 0 0 0-1.3 1.3l6 15a1 1 0 0 0 1.86-.01z"/><path d="M13.47 13.47 21 21"/>',
   hash: '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
   search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+  'arrow-down': '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
 } as const;
@@ -69,5 +70,5 @@ export function iconHtml(icon: IconName, label = ''): string {
 export const SPRITE = `<svg class="drawings" aria-hidden="true">${Object.entries(DRAWINGS).map(([name, drawing]) => `<symbol id="i-${name}" viewBox="0 0 24 24">${drawing}</symbol>`).join('')}</svg>`;
 
 /** What the search found. */
-export const hitIcon = (h: SearchHit): Meaning =>
+export const hitIcon = (h: Pick<SearchHit, 'kind' | 'of' | 'title'>): Meaning =>
   h.kind === 'section' ? sectionIcon(h.of ? [h.of] : []) : h.kind === 'symbol' ? symbolIcon(h.of) : h.kind === 'test' ? TEST_ICON : h.kind === 'file' ? fileIcon(h.title) : typeIcon(h.kind === 'scenario' ? 'Scenario' : 'Requirement');

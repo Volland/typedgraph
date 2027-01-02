@@ -1,8 +1,9 @@
-<!-- Names from every page: `/` to type, arrows to choose, Enter to open. -->
+<!-- Names and text from every page: `/` to type, arrows to choose, Enter to open. -->
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Explorer search]]
+  // @tg: implements:: [[openspec:explorer#Explorer search]] {reviewed: "fp:d37064081aa9"}
   import { hitIcon } from '../icons.js';
   import { kindWord } from '../search.js';
+  import { IN_TEXT } from '../types.js';
   import type { SearchGroup, SearchHit, Show } from '../types.js';
   import { get } from './api.svelte.js';
   import Icon from './Icon.svelte';
@@ -16,6 +17,8 @@
   let at = $state(0);
   let open = $state(false);
   let list = $state<HTMLElement>();
+  /** The results in the text are out of sight below. */
+  let below = $state(false);
   const uid = $props.id();
   const groups = $derived(query.trim() && found ? found.groups : []);
   const hits = $derived(groups.flatMap((g) => g.hits));
@@ -50,6 +53,23 @@
     else if (top < box.top + HEADING) list.scrollTop -= box.top + HEADING - top;
     else if (bottom > box.bottom) list.scrollTop += bottom - box.bottom;
   });
+  const inText = $derived(groups.find((g) => g.name === IN_TEXT));
+  const textPart = (): HTMLElement | null => list?.querySelector('[role=group][data-text]') ?? null;
+  function measure(): void {
+    const part = textPart();
+    below = !!part && part.getBoundingClientRect().top + HEADING > list!.getBoundingClientRect().bottom;
+  }
+  $effect(() => {
+    if (groups.length && showing) measure();
+  });
+  /** Shows the results in the text and chooses the first. */
+  function toText(): void {
+    const part = textPart();
+    if (!part || !list) return;
+    list.scrollTop += part.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    at = starts.at(-1)!;
+    input.focus();
+  }
 
   function slash(e: KeyboardEvent): void {
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest('input, textarea')) return;
@@ -92,18 +112,19 @@
   {#if query}
     <button type="button" class="wipe" aria-label="Clear search" onmousedown={(e) => e.preventDefault()} onclick={() => { query = ''; input.focus(); }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" /><path d="m8 8 8 8M16 8l-8 8" /></svg></button>
   {:else}<kbd aria-hidden="true">/</kbd>{/if}
-  <div class="hits" hidden={!showing} bind:this={list}>
-    <div id="hits" role="listbox" aria-label="Search results">
+  <div class="hits" hidden={!showing}>
+    <div class="found" id="hits" bind:this={list} onscroll={measure} role="listbox" aria-label="Search results">
       {#each groups as g, n (g.name)}
-        <div role="group" aria-labelledby={`${uid}-${n}`}>
+        <div role="group" data-text={g.name === IN_TEXT || undefined} aria-labelledby={`${uid}-${n}`}>
           <p id={`${uid}-${n}`}>{g.name} <span class="muted">{g.found} found{g.found > g.hits.length ? `, first ${g.hits.length} shown` : ''}</span></p>
           {#each g.hits as h, k (k)}
             {const i = $derived(starts[n]! + k)}
-            <a id={`hit-${i}`} role="option" aria-selected={i === at} tabindex="-1" href={own(h.href)} onmousedown={(e) => e.preventDefault()} onclick={(e) => click(e, h)}><span class="kind"><Icon of={hitIcon(h)} quiet />{kindWord(h)}</span><span class="hit">{h.title}</span><span class="muted">{h.context}</span></a>
+            <a id={`hit-${i}`} role="option" aria-selected={i === at} tabindex="-1" href={own(h.href)} onmousedown={(e) => e.preventDefault()} onclick={(e) => click(e, h)}><span class="kind"><Icon of={hitIcon(h)} quiet />{kindWord(h)}</span><span class="hit">{h.title}</span><span class="muted">{h.context}</span>{#if 'text' in h}<span class="snip">{#each h.text as t, j (j)}{#if t.found}<mark>{t.text}</mark>{:else}{t.text}{/if}{/each}</span>{/if}</a>
           {/each}
         </div>
       {/each}
     </div>
-    {#if hits.length === 0}<p class="none">No names match.</p>{/if}
+    {#if hits.length === 0}<p class="none">Nothing matches.</p>{/if}
+    {#if inText && below}<button type="button" class="below" tabindex="-1" onmousedown={(e) => e.preventDefault()} onclick={toText}>{IN_TEXT} <span class="muted">{inText.found} found</span><Icon of={{ icon: 'arrow-down', label: '' }} quiet /></button>{/if}
   </div>
 </div>

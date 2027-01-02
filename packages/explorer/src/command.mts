@@ -13,6 +13,7 @@ import { Model } from './model.mjs';
 import { explorerServer, folderServer, type Assets } from './server.mjs';
 import { AREAS, LEVELS } from './show.js';
 import { banner, styledHelp, styles } from './style.mjs';
+import { FULL_TEXT, FULL_TEXT_LATER, type FullText } from './text.js';
 import type { Area, Level, Show } from './types.js';
 
 export const DEFAULT_PORT = 4830;
@@ -39,6 +40,9 @@ Options:
                     are) or off (default: "code" in ${CONFIG_PATH}, else full)
   --test <level>    dev, build: the same for the tests
   --docs <level>    dev, build: the same for the design docs
+  --full-text-search <where>
+                    dev: docs, to search the text of requirements and documents too, or off
+                    (default: "fullTextSearch" in ${CONFIG_PATH}, else docs)
   --host [address]  dev, preview: listen on the network: on every address, or on this one
   --port <port>     dev, preview: use exactly this port (default: ${DEFAULT_PORT}, or the next free one)
   --version         print the version
@@ -47,7 +51,7 @@ Options:
 
 const COMMANDS = ['dev', 'build', 'preview'] as const;
 type Command = (typeof COMMANDS)[number];
-const ONLY: Record<string, Command[]> = { '--host': ['dev', 'preview'], '--port': ['dev', 'preview'], '--out': ['build', 'preview'], '--code': ['dev', 'build'], '--test': ['dev', 'build'], '--docs': ['dev', 'build'] };
+const ONLY: Record<string, Command[]> = { '--host': ['dev', 'preview'], '--port': ['dev', 'preview'], '--out': ['build', 'preview'], '--code': ['dev', 'build'], '--test': ['dev', 'build'], '--docs': ['dev', 'build'], '--full-text-search': ['dev'] };
 
 export interface Options {
   command: Command;
@@ -58,6 +62,7 @@ export interface Options {
   out: string | null;
   /** The levels given on the command line. */
   show: Partial<Show>;
+  fullText: FullText | null;
 }
 
 /** An error to print without a stack; the command exits 2. */
@@ -66,7 +71,7 @@ class UsageError extends Failure {}
 
 export function parseOptions(argv: string[]): Options | 'help' | 'version' {
   const args = [...argv];
-  const out: Options = { command: 'dev', host: null, port: null, dir: null, out: null, show: {} };
+  const out: Options = { command: 'dev', host: null, port: null, dir: null, out: null, show: {}, fullText: null };
   if (args[0] !== undefined && !args[0].startsWith('-')) {
     const command = COMMANDS.find((c) => c === args[0]);
     if (!command) throw new UsageError(`unknown command ${args[0]}`);
@@ -90,6 +95,11 @@ export function parseOptions(argv: string[]): Options | 'help' | 'version' {
       const v = value();
       if (!LEVELS.includes(v as Level)) throw new UsageError(`${name} needs off, stats or full, not ${v}`);
       out.show[name.slice(2) as Area] = v as Level;
+    } else if (name === '--full-text-search') {
+      const v = value();
+      if (FULL_TEXT_LATER.includes(v)) throw new UsageError(`${name} ${v} is not available yet; use ${FULL_TEXT.join(' or ')}`);
+      if (!FULL_TEXT.includes(v as FullText)) throw new UsageError(`${name} needs ${FULL_TEXT.join(' or ')}, not ${v}`);
+      out.fullText = v as FullText;
     } else if (name === '--port') {
       const v = value();
       if (!/^\d+$/.test(v) || Number(v) < 1 || Number(v) > 65535) throw new UsageError(`--port needs a number from 1 to 65535, not ${v}`);
@@ -201,6 +211,9 @@ function outOf(options: Options, io: Io): string {
 const showOf = ({ show }: Options, config: ExplorerConfig): Show =>
   ({ code: show.code ?? config.code ?? 'full', test: show.test ?? config.test ?? 'full', docs: show.docs ?? config.docs ?? 'full' });
 
+// @tg: implements:: [[openspec:explorer#Full-text search switch]]
+const fullTextOf = ({ fullText }: Options, config: ExplorerConfig): FullText => fullText ?? config.fullTextSearch ?? 'docs';
+
 const NAMES: Record<Area, string> = { docs: 'docs', code: 'code', test: 'tests' };
 const list = (words: string[]): string => words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 const named = (show: Show, level: Level): string[] => (Object.keys(NAMES) as Area[]).filter((a) => show[a] === level).map((a) => NAMES[a]);
@@ -212,11 +225,11 @@ const shown = (path: string, io: Io): string => {
 const many = (n: number, what: string): string => `${n} ${what}${n === 1 ? '' : 's'}`;
 const quoted = (s: string): string => (/^[\w./@:-]+$/.test(s) ? s : `'${s.replace(/'/g, "'\\''")}'`);
 
-// @tg: implements:: [[openspec:explorer#Start command]] {reviewed: "fp:5a206f5b2d7a"}
-// @tg: implements:: [[openspec:explorer-static-site#Commands]] {reviewed: "fp:5a206f5b2d7a"}
+// @tg: implements:: [[openspec:explorer#Start command]] {reviewed: "fp:e51f40d22975"}
+// @tg: implements:: [[openspec:explorer-static-site#Commands]] {reviewed: "fp:e51f40d22975"}
 async function dev(options: Options, io: Io): Promise<Outcome> {
   const root = rootOf(options, io);
-  const live = reading(() => new LiveProject(root, [], () => showOf(options, readConfig(root))));
+  const live = reading(() => new LiveProject(root, [], () => showOf(options, readConfig(root)), () => fullTextOf(options, readConfig(root))));
   return open(explorerServer(live, io.assets, options.host || null), `Exploring ${basename(root)}`, `the project's ${list(['specs', ...named(live.model.show, 'full')])}`, options, io);
 }
 

@@ -1,6 +1,6 @@
 <!-- The source at a place with what else is linked there. -->
 <script lang="ts">
-  import { sectionIcon, typeIcon } from '../icons.js';
+  import { hitIcon, sectionIcon, typeIcon } from '../icons.js';
   import type { Source } from '../types.js';
   import { answerOf } from './api.svelte.js';
   import FilePath from './FilePath.svelte';
@@ -20,7 +20,9 @@
     const left = place;
     return () => showWhole(left, false);
   });
-  // @tg: implements:: [[openspec:explorer#Shown declaration]]
+  // @tg: implements:: [[openspec:explorer#Icon of what is shown]]
+  const iconOf = (s: Source) => hitIcon({ ...s.what, title: s.file });
+  // @tg: implements:: [[openspec:explorer#Shown declaration]] {reviewed: "fp:be559c31cba0"}
   /** In a whole file, the lines of what the place is about. A part shows little else. */
   const about = (s: Source, line: number): boolean => whole && !!s.declares?.lines && line >= s.declares.lines[0] && line <= s.declares.lines[1];
   const r = answerOf<Source>(() => `/api/source?at=${encodeURIComponent(place)}${whole ? '&whole=1' : ''}`);
@@ -33,7 +35,7 @@
   {const links = $derived(s.links.filter((l) => !from || (l.id !== from && !l.id.startsWith(`${from}#`))))}
   <div class="pad about-source">
     {#if relation}<p class="muted">{relation}</p>{/if}
-    <svelte:element this={page ? 'h1' : 'h2'} tabindex={page ? -1 : undefined}>{s.title}</svelte:element>
+    <svelte:element this={page ? 'h1' : 'h2'} tabindex={page ? -1 : undefined}>{#if !page}<Icon of={iconOf(s)} />{/if}{s.title}</svelte:element>
     <p class="path"><FilePath file={s.file} line={s.line} at={place} shown eye={!page && (s.more || whole)} /></p>
   </div>
   <Lines lines={s.lines} marked={(l) => s.marked.includes(l)} about={(l) => about(s, l)} label={`Source of ${s.file}`} prose={s.prose} scrollTo={`${place} ${whole}`} />

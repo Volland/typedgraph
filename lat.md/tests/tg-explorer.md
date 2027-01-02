@@ -123,6 +123,22 @@ Hits stand in the parts docs, requirements, code and tests, at most ten of each 
 
 A kind before a colon, in full or shortened, limits the hits, `code:`, `symbol:`, `design:` and `file:` take several kinds together, and a type of that name comes first.
 
+### Word in a text
+
+A word is found in the text of a requirement, a docs section and a decision record, as plain text with the word marked; names are not repeated, and code is not read.
+
+### Words apart
+
+Words in a row come before words apart, a passage without all of them is not found, and a long text is cut around the place with the most words.
+
+### Text search switched off
+
+The command line wins over the config file, and with `off` only names are found.
+
+### Level not available yet
+
+`code` and `all` are refused as not available yet and other values as unknown, on the command line and in the config file.
+
 ### Code described
 
 A place that opens a declaration says what kind it is and has the comment above it; a whole file says nothing.
@@ -422,6 +438,14 @@ Slash, a few letters and Enter open a requirement, and the arrow keys choose ano
 ### Kind of a hit
 
 Hits for a function and a decision carry these words, and the key `/` is hidden while the search field has the focus.
+
+### Way to the text
+
+A bar shows how many hits are in the text while they are out of sight; choosing it scrolls there and chooses the first.
+
+### Title in the right pane
+
+The icon before the title names a function, test, decision or file, and the path starts below the title's first letter.
 
 ### Search cleared
 

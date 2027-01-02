@@ -135,6 +135,17 @@ The text of a tooltip is at most 240 px wide, so it stays easy to read in a wide
 
 [[packages/explorer/src/search.ts#NameSearch]] first looks for a kind of exactly that name, so a project's own type `Design` wins, then for the three words, then for kinds that start with it. The words must be written in full: `d:` means decisions, not all docs. `file:` holds docs files too, since "file" is what their hits are called. Hits stand in the fixed parts Design docs, Requirements, Code and Tests, ten of each at most, so that many files cannot push out the one requirement.
 
+## Text after names
+
+Hits in the text of documents form the last part of the search, below the hits by name. A name says more about what the reader looks for, and a common word is in hundreds of texts.
+
+- motivated_by:: [[explorer#Kinds in search]] {weight: secondary, note: "the parts by name keep their places, and a kind limits the text as well"}
+- motivated_by:: [[explorer#Left out in the model]] {weight: secondary, note: "only files that may be shown are read"}
+
+`packages/explorer/src/text.ts` searches passages, one below each heading: requirements, scenarios, docs sections and the parts of the other documents that [[explorer#Only files tg reads]] allows, such as decision records. Proposals and designs of a change are not among them. All words must be in a passage, its name or its place, at least one of them in the text. A passage whose name is found already is not repeated. No index is needed: the texts of this repository are read once per version of the files and then searched in a few milliseconds.
+
+Code is not searched yet. `--full-text-search` therefore takes a level, `off` or `docs`, and refuses `code` and `all` as planned instead of unknown. A static build searches names only, as it would have to publish and load all texts a second time.
+
 ## Svelte in the browser
 
 Three panes that share a selection, live updates and search are drawn with Svelte 5, which is compiled and bundled with esbuild, so the published package has no dependencies.
@@ -200,7 +211,7 @@ The marker also keeps a build that lies in the project out of the explorer and o
 
 ## A config file of its own
 
-`.tg/explorer.json` holds the explorer's options for a project: `out`, the folder of the static site, and the levels `code`, `test` and `docs`. Each key is named like the command line option that overrides it.
+`.tg/explorer.json` holds the explorer's options for a project: `out`, the folder of the static site, the levels `code`, `test` and `docs`, and `fullTextSearch`. Each key is named like the command line option that overrides it.
 
 - motivated_by:: [[explorer#Separate npm package]] {weight: primary, note: "a package of its own keeps its options apart from those of tg"}
 

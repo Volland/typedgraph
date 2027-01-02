@@ -5,6 +5,7 @@ import { walkProject } from '../../cli/src/walk.mjs';
 import { CONFIG_PATH } from './config.mjs';
 import { Model } from './model.mjs';
 import { limited, SHOW_ALL } from './show.js';
+import type { FullText } from './text.js';
 import type { Show } from './types.js';
 import type { Word } from './words.js';
 
@@ -18,8 +19,8 @@ const CHECK_MS = 1000;
  * The current model of a project. The files' times and sizes are compared once a second while a page listens, and
  * before an answer when nobody does; a change builds a new model, which replaces the old one only if that worked.
  */
-// @tg: implements:: [[openspec:explorer#Live files]]
-// @tg: implements:: [[explorer#Files checked, not watched]]
+// @tg: implements:: [[openspec:explorer#Live files]] {reviewed: "fp:f6cfdcd41271"}
+// @tg: implements:: [[explorer#Files checked, not watched]] {reviewed: "fp:f6cfdcd41271"}
 // @lat: [[explorer#Files checked, not watched]]
 export class LiveProject {
   model: Model;
@@ -33,9 +34,9 @@ export class LiveProject {
   private timer: NodeJS.Timeout | null = null;
 
   /** Throws when the project cannot be read at first. */
-  constructor(readonly root: string, private readonly words: Word[] = [], /** Asked with every reading. */ private readonly show: () => Show = () => SHOW_ALL) {
+  constructor(readonly root: string, private readonly words: Word[] = [], /** Asked with every reading. */ private readonly show: () => Show = () => SHOW_ALL, private readonly fullText: () => FullText = () => 'docs') {
     this.seen = this.signature();
-    this.model = new Model(new Project(root), words, show());
+    this.model = new Model(new Project(root), words, show(), fullText());
   }
 
   /** Every file a model reads, with its time and size. */
@@ -79,7 +80,7 @@ export class LiveProject {
     try {
       now = this.signature();
       if (now === this.seen) return;
-      model = new Model(new Project(this.root), this.words, this.show());
+      model = new Model(new Project(this.root), this.words, this.show(), this.fullText());
     } catch (e) {
       error = message(e);
       now = `error: ${error}`;

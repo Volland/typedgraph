@@ -301,6 +301,13 @@ The explorer SHALL show an icon for the type of a docs section, requirement, cap
 - **WHEN** a function, a decision and a section of a type of the project's own are listed
 - **THEN** each has another icon, labelled with "Function", "Decision" and the name of the own type
 
+### Requirement: Icon of what is shown
+The title in the right pane SHALL have the icon of what it names in front, a test, a declaration, a docs section or a file. The path below SHALL start at the title's text.
+
+#### Scenario: Title in the right pane
+- **WHEN** the right pane shows a function, a test, a decision or a file
+- **THEN** the icon of its kind stands before the title, and the path starts below the first letter of the title
+
 ### Requirement: Typed parts of a section
 The explorer SHALL show an edge line as a row with its relation in words, its target as a link and its properties, and an element that the project's types declare, or that has an `id`, as a part of its own with its name in words. Options of a decision that were not chosen SHALL stand below the heading "Alternatives". "Chosen" and "Rejected" SHALL each have an icon beside the word. Any other HTML SHALL stay text.
 
@@ -344,6 +351,32 @@ A kind and a colon before the words SHALL limit the search to that kind, in full
 #### Scenario: Only one kind
 - **WHEN** the reader types `function: trace`, `func: trace` or `code: trace`
 - **THEN** the first two find only functions, and the third also classes, constants and code files
+
+### Requirement: Full-text search
+Below the hits by name, the search of `dev` SHALL show those in the text of requirements, scenarios, docs sections and the other documents that the explorer shows, in a part "In the text" with their number. Each SHALL show the text around the words, with the words marked. Hits found by name SHALL not be repeated. A kind before the words SHALL limit this part too. While it is out of sight below, a bar with its number SHALL lead to it. Code and tests SHALL not be searched.
+
+#### Scenario: Word in a text
+- **WHEN** a word is in the text of a requirement, a docs section and a decision record, in the name of another requirement and in a code comment
+- **THEN** the first three are in "In the text" with the word marked, the other requirement stands only in Requirements, and the comment is not found
+
+#### Scenario: Words apart
+- **WHEN** the words of a query stand together in one text, apart in a second and only partly in a third
+- **THEN** the first comes before the second, and the third is not found
+
+#### Scenario: Way to the text
+- **WHEN** the hits by name fill the list and the reader chooses the bar "In the text"
+- **THEN** that part is in view with its first hit chosen, and the bar is gone
+
+### Requirement: Full-text search switch
+`dev` SHALL take `--full-text-search` with `docs`, the default, or `off`, which searches names only. The key `fullTextSearch` in `.tg/explorer.json` SHALL set the same for a project, and the option SHALL win over it. `code` and `all` SHALL be refused as not available yet, and any other value as unknown, each with exit code 2.
+
+#### Scenario: Text search switched off
+- **WHEN** it is set to `off` in the config file, on the command line or in both
+- **THEN** only names are found, and with `docs` on the command line the text is found again
+
+#### Scenario: Level not available yet
+- **WHEN** `dev` starts with `code`, `all` or a word that does not exist
+- **THEN** the command names it with the values that can be used, and exits 2
 
 ### Requirement: Link previews
 Resting on a link of a page or a capability in the list, or moving to it with the keyboard, SHALL show what it leads to beside it: first its type with its parent or its name, then the start of its text and its figures. It SHALL open and close after a brief wait, at once for the keyboard. It SHALL point at its link without covering it, SHALL open toward the middle of the page from a side pane that leaves room, SHALL stay while the pointer is on it or moves toward it, and SHALL close with Esc.

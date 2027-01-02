@@ -11,4 +11,4 @@ export const banner = (s: Style, version: string): string => `${s.bgGreen(s.bold
 
 /** The help text with its headings and the names of commands and options set apart. */
 export const styledHelp = (s: Style, help: string): string =>
-  help.replace(/^(Usage|Commands|Options):/gm, (t) => s.bold(t)).replace(/^ {2}(-{0,2}[a-z]+(?: [<[][a-z]+[>\]])?)(?= {2,})/gm, (_, name: string) => `  ${s.cyan(name)}`);
+  help.replace(/^(Usage|Commands|Options):/gm, (t) => s.bold(t)).replace(/^ {2}(-{0,2}[a-z]+(?:-[a-z]+)*(?: [<[][a-z]+[>\]])?)(?= {2,}|$)/gm, (_, name: string) => `  ${s.cyan(name)}`);

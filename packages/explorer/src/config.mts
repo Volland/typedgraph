@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { LEVELS } from './show.js';
+import { FULL_TEXT, FULL_TEXT_LATER, type FullText } from './text.js';
 import type { Level } from './types.js';
 
 /** The explorer's options for one project, committed with it. */
@@ -14,6 +15,8 @@ export interface ExplorerConfig {
   code?: Level;
   test?: Level;
   docs?: Level;
+  /** Which text the search of `dev` reads. */
+  fullTextSearch?: FullText;
 }
 
 /** A file that cannot be used, told with its path. */
@@ -23,6 +26,7 @@ export class ConfigError extends Error {
   }
 }
 
+const oneOf = (values: readonly string[]): string => values.map((v) => `"${v}"`).join(' or ');
 const level = (value: unknown): string | null => (LEVELS.includes(value as Level) ? null : `must be ${LEVELS.map((l) => `"${l}"`).join(', ')}`);
 
 /** What is wrong with a key's value, or null. */
@@ -36,6 +40,7 @@ const KEYS: Record<keyof ExplorerConfig, (value: unknown, root: string) => strin
   code: level,
   test: level,
   docs: level,
+  fullTextSearch: (value) => (FULL_TEXT.includes(value as FullText) ? null : FULL_TEXT_LATER.includes(value as string) ? `cannot be "${String(value)}" yet; use ${oneOf(FULL_TEXT)}` : `must be ${oneOf(FULL_TEXT)}`),
 };
 
 /** Read and check the file; without one every option has its default. */

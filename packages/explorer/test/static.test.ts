@@ -83,7 +83,8 @@ describe('a static build', () => {
       'src/a.bin.ts': 'a\0b',
     });
     const words = [{ word: 'token', section: 'auth#Sessions' }];
-    const live = new LiveProject(root, words);
+    // Its search is by name, as that of a build.
+    const live = new LiveProject(root, words, undefined, () => 'off');
     const server = explorerServer(live, ASSETS, null);
     open.push(server);
     await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));

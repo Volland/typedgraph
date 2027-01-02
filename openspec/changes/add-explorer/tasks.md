@@ -75,3 +75,9 @@ Each requirement's code carries `@tg: implements:: [[openspec:explorer#<Requirem
 
 - [x] 12.1 The declaration that is shown has its own color in a whole file; browser test for Shown declaration
 - [x] 12.2 Links in the comments of shown source, with their previews; tests for Links in comments
+- [x] 12.3 The icon of what is shown before its title in the right pane; browser test for Title in the right pane
+
+## 13. Full-text search
+
+- [x] 13.1 Search the text of requirements, docs sections and other documents, below the names; tests for Full-text search
+- [x] 13.2 `--full-text-search` and `fullTextSearch` with `off` and `docs`; tests for Full-text search switch

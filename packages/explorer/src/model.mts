@@ -12,10 +12,12 @@ import { sectionIcon, symbolIcon, typeIcon } from './icons.js';
 import { renderMarkdown, type LinkTargets } from './markdown.js';
 import { quoteAt } from './quote.js';
 import { NameSearch } from './search.js';
+import { runningText, TextSearch, type FullText, type Passage } from './text.js';
 import { closest, docsNotShown, excerpt, markdownAt, noCapability, noMarkdown, noRequirement, noSection, notShown, noWord } from './source.js';
 import { MARKER } from './folder.js';
 import { areasOf, limited, SHOW_ALL } from './show.js';
 import { linkWords, mentions, type Word } from './words.js';
+import { IN_TEXT } from './types.js';
 import type { Answer, Area, Capability, CapabilityView, Change, Doc, Declared, DocFile, FileView, Index, IntentLink, MarkdownFile, Place, QuotePart, Requirement, RequirementItem, Scenario, SearchGroup, SearchHit, SearchPart, SectionLink, Show, Source, Totals, WordUse } from './types.js';
 
 const MAX_SOURCE_BYTES = 1_500_000;
@@ -44,8 +46,8 @@ const changeOf = (file: string): string | null => /^openspec\/changes\/([^/]+)\/
  * One reading of a project's files, with everything the pages show. It never changes; a new reading replaces it.
  * What `show` leaves out is left out here, so that neither the server nor a static build can give it away.
  */
-// @tg: implements:: [[openspec:explorer-static-site#Areas left out]] {reviewed: "fp:7cacc40fbcc1"}
-// @tg: implements:: [[explorer#Left out in the model]] {reviewed: "fp:7cacc40fbcc1"}
+// @tg: implements:: [[openspec:explorer-static-site#Areas left out]] {reviewed: "fp:beba9d333b69"}
+// @tg: implements:: [[explorer#Left out in the model]] {reviewed: "fp:beba9d333b69"}
 // @lat: [[explorer#Left out in the model]]
 export class Model {
   private readonly specs: SpecIndex;
@@ -67,8 +69,9 @@ export class Model {
   private readonly changes: Change[];
   private readonly resolved = new Map<string, LinkResult>();
   private searchCache: NameSearch | null = null;
+  private textCache: TextSearch | null = null;
 
-  constructor(private readonly project: Project, private readonly words: Word[] = [], readonly show: Show = SHOW_ALL) {
+  constructor(private readonly project: Project, private readonly words: Word[] = [], readonly show: Show = SHOW_ALL, private readonly fullText: FullText = 'off') {
     this.specs = project.specIndex() ?? new SpecIndex();
     const index = project.index();
     // An unreadable docs or spec file would silently drop its requirements.
@@ -423,7 +426,7 @@ export class Model {
   }
 
   /** Everything the pages show of a file. */
-  // @tg: implements:: [[openspec:explorer#Source view]] {confidence: partial, reviewed: "fp:a9483396b5db"}
+  // @tg: implements:: [[openspec:explorer#Source view]] {confidence: partial, reviewed: "fp:5fadbb2cea3b"}
   fileView(file: string): Answer<FileView> {
     const text = this.read(file);
     if (text === null) return notShown(file);
@@ -442,14 +445,15 @@ export class Model {
         lines: this.lines(file, text),
         places: runs.map((r) => {
           const below = symbols.find((s) => s.startLine > r.lines[r.lines.length - 1]! && (s.parent ? `${s.parent}#${s.name}` : s.name) === r.symbol);
-          const { title, test } = this.runPlace(r);
-          return { lines: r.lines, end: below?.endLine ?? 0, title, links: linksOf([r]), declares: below ? declared(below) : test ? { kind: 'test', about: '', lines: null } : null };
+          const { title, test, kind } = this.runPlace(r);
+          return { lines: r.lines, end: below?.endLine ?? 0, title, what: { kind: test ? 'test' : kind ? 'symbol' : 'file', of: kind }, links: linksOf([r]), declares: below ? declared(below) : test ? { kind: 'test', about: '', lines: null } : null };
         }),
         symbols: Object.fromEntries(symbols.map((s) => [s.startLine, declared(s)])),
         sections: this.project.index().sections().filter((s) => s.filePath === file).sort((a, b) => a.startLine - b.startLine).map((s) => ({
           from: s.startLine,
           to: s.endLine,
           title: s.heading,
+          what: { kind: 'section', of: this.typesOf(s)[0] ?? null },
           links: this.linkTargets(refs.filter((r) => r.fromSection.toLowerCase() === s.id.toLowerCase()).map((r) => ({ type: 'links to', target: r.target }))),
         })),
         links: linksOf(runs),
@@ -547,7 +551,44 @@ export class Model {
 
   search(query: string): SearchGroup[] {
     this.searchCache ??= new NameSearch(this.names());
-    return this.searchCache.find(query);
+    const named = this.searchCache.find(query);
+    if (this.fullText === 'off') return named;
+    this.textCache ??= new TextSearch(this.passages());
+    // Also those beyond the first ten of a part: the reader finds them by typing more of the name.
+    const known = new Set(this.searchCache.find(query, Infinity).flatMap((g) => g.hits.map(hitKey)));
+    const { found, hits } = this.textCache.find(query, (h) => known.has(hitKey(h)));
+    return found ? [...named, { name: IN_TEXT, found, hits }] : named;
+  }
+
+  /** The documents by heading: requirements and scenarios, docs sections, and the parts of other Markdown files. */
+  // @tg: implements:: [[openspec:explorer#Full-text search]] {confidence: partial}
+  private passages(): Passage[] {
+    const at = new Map<string, SearchHit>();
+    const put = ({ file, line }: { file: string; line: number }, hit: SearchHit): void => void at.set(`${file}:${line}`, hit);
+    for (const { requirement: r } of this.rows.values()) for (const { place, hit } of specHits(r, r.change)) put(place, hit);
+    // Also as a change rewrites them.
+    for (const [change, list] of this.deltas) for (const [id, { requirement: r }] of list) for (const { place, hit } of specHits({ ...r, id }, change)) if (!at.has(`${place.file}:${place.line}`)) put(place, hit);
+    if (this.docsShown) for (const s of this.project.index().sections()) put({ file: s.filePath, line: s.startLine }, this.sectionHit(s));
+    const out: Passage[] = [];
+    const seen = new Set<string>();
+    for (const file of this.servable) {
+      if (!/\.(md|adoc)$/i.test(file)) continue;
+      for (const { line, heading, lines } of headed((this.read(file) ?? '').split(/\r?\n/))) {
+        const text = runningText(lines);
+        const hit = at.get(`${file}:${line}`);
+        // What a change removes has no page, and what it repeats is found already.
+        if (!text || (!hit && changeOf(file) && /^#+\s+(Requirement|Scenario):/i.test(heading))) continue;
+        const key = `${hit?.kind} ${hit?.title}\n${text}`;
+        if (hit && file.startsWith('openspec/') && seen.has(key)) continue;
+        seen.add(key);
+        out.push({ text, hit: hit ?? { part: this.part(file), kind: 'file', of: null, title: basename(file), context: `${file}:${line}`, href: sourceHref(file, line) } });
+      }
+    }
+    return out;
+  }
+
+  private sectionHit(s: Section): SearchHit {
+    return { part: this.part(s.filePath), kind: 'section', of: this.typesOf(s)[0] ?? null, title: s.heading, context: s.filePath, href: docHref(s.id) };
   }
 
   /** The files whose text the pages can show. */
@@ -571,13 +612,8 @@ export class Model {
   /** Everything the search finds. */
   names(): SearchHit[] {
     const out: SearchHit[] = [];
-    for (const { requirement: r } of this.rows.values()) {
-      const context = r.change ? `${r.capability}, pending in ${r.change}` : r.capability;
-      const href = requirementHref(r.id, r.change);
-      out.push({ part: 'Requirements', kind: 'requirement', of: null, title: r.name, context, href });
-      for (const s of r.scenarios) out.push({ part: 'Requirements', kind: 'scenario', of: null, title: s.name, context: `${r.capability}, ${r.name}`, href: requirementHref(s.id, r.change) });
-    }
-    if (this.docsShown) for (const s of this.project.index().sections()) out.push({ part: this.part(s.filePath), kind: 'section', of: this.typesOf(s)[0] ?? null, title: s.heading, context: s.filePath, href: docHref(s.id) });
+    for (const { requirement: r } of this.rows.values()) out.push(...specHits(r, r.change).map((h) => h.hit));
+    if (this.docsShown) out.push(...this.project.index().sections().map((s) => this.sectionHit(s)));
     for (const f of this.servable) out.push({ part: this.part(f), kind: 'file', of: null, title: basename(f), context: f, href: sourceHref(f) });
     for (const { path, text } of this.project.codeSources()) {
       if (!this.servable.has(path)) continue;
@@ -668,6 +704,32 @@ export class Model {
 
 const headingLevel = (l: string): number => /^(#{1,6}|={1,6})\s/.exec(l)?.[1]!.length ?? 0;
 
+const FENCE = /^\s*(```|~~~|----$)/;
+
+/** The lines below each heading, up to the next one of any level. */
+function headed(lines: string[]): { line: number; heading: string; lines: string[] }[] {
+  const out: { line: number; heading: string; lines: string[] }[] = [];
+  let fence = false;
+  for (const [i, l] of lines.entries()) {
+    if (FENCE.test(l)) fence = !fence;
+    if (!fence && headingLevel(l)) out.push({ line: i + 1, heading: l, lines: [] });
+    else out[out.length - 1]?.lines.push(l);
+  }
+  return out;
+}
+
+/** How a requirement and its scenarios are found, with their places. */
+function specHits(r: SpecRequirement, change: string | null): { place: { file: string; line: number }; hit: SearchHit }[] {
+  const hit = (kind: 'requirement' | 'scenario', title: string, context: string, id: string): SearchHit => ({ part: 'Requirements', kind, of: null, title, context, href: requirementHref(id, change) });
+  return [
+    { place: r, hit: hit('requirement', r.name, change ? `${r.capability}, pending in ${change}` : r.capability, r.id) },
+    ...r.scenarios.map((s) => ({ place: s, hit: hit('scenario', s.name, `${r.capability}, ${r.name}`, s.id) })),
+  ];
+}
+
+/** The same for a name and a passage of the same thing; a file's passages have their lines. */
+const hitKey = (h: SearchHit): string => (h.kind === 'file' ? `file ${h.context.replace(/:\d+$/, '')}` : h.href);
+
 /** The last line of the heading's block that starts at `from`: up to the next heading of its level or above. */
 function blockEnd(lines: string[], from: number): number {
   const own = headingLevel(lines[from - 1] ?? '');
@@ -676,7 +738,7 @@ function blockEnd(lines: string[], from: number): number {
   let fence = false;
   for (let i = from; i < lines.length; i++) {
     const l = lines[i]!;
-    if (/^\s*(```|~~~|----$)/.test(l)) fence = !fence;
+    if (FENCE.test(l)) fence = !fence;
     else if (!fence && headingLevel(l) && headingLevel(l) <= own) break;
     if (l.trim()) end = i + 1;
   }
