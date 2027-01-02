@@ -732,7 +732,7 @@ Printing the comment for a person to paste, which leaves editors such as Vaultdr
 
 `tg unlink` removes one edge. When different edges match it removes none and lists them, and when only similar edges exist it lists those, so a wrong call costs a retry and not an edge.
 
-`--props` needs only the properties that tell the edge apart, such as a ticket; an exact match wins, `'{}'` is the edge without properties and `--all` takes every match. In trial runs agents wrote just these forms unprompted, while the earlier rules (no `--props` removes every match, `--props` must be complete) previewed the loss of a wanted edge and reported an existing one as gone. An edge that is absent, with nothing like it, stays a no-op.
+`--props` needs only the properties that tell the edge apart, such as a ticket; an exact match wins, `'{}'` is the edge without properties and `--all` takes every match. In trial runs agents wrote just these forms unprompted, while the earlier rules (no `--props` removes every match, `--props` must be complete) previewed the loss of a wanted edge and reported an existing one as gone. An edge that is absent, with nothing like it, stays a no-op. Evidence is removed like any other edge, and an evidence block goes with its last line.
 
 - motivated_by:: [[cli#Agent writes]] {weight: primary}
 

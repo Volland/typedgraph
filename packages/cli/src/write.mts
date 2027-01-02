@@ -7,6 +7,8 @@ import {
   checkDocuments,
   checkLattice,
   edgeInsertion,
+  EVIDENCE_BLOCK_CLOSE,
+  EVIDENCE_BLOCK_OPEN,
   evidenceBlock,
   evidenceInsertion,
   isSessionTarget,
@@ -370,6 +372,19 @@ function removeLine(text: string, n: number): string {
   return `${all.join('\n')}${hasFinal && all.length ? '\n' : ''}`;
 }
 
+/** The text without the evidence block around line `n` (1-based), when the removal of that line left the block empty. */
+function withoutEmptyEvidence(text: string, n: number): string {
+  const lines = text.split('\n');
+  const blank = (i: number) => i >= 0 && i < lines.length && !lines[i]!.trim();
+  let open = Math.min(n, lines.length) - 2;
+  while (blank(open)) open--;
+  let close = open + 1;
+  while (blank(close)) close++;
+  if (lines[open]?.trim() !== EVIDENCE_BLOCK_OPEN || lines[close]?.trim() !== EVIDENCE_BLOCK_CLOSE) return text;
+  for (let at = close + 1; at > open; at--) text = removeLine(text, at);
+  return text;
+}
+
 /** Properties as a key that does not depend on the order they are written in. */
 const propsKey = (props: Props) => JSON.stringify(Object.entries(props).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 
@@ -461,7 +476,7 @@ export function planLink(project: Project, o: LinkOptions): Plan {
 }
 
 /** Remove one typed edge, or with `all` every matching one, from a section or a code comment: the mirror of {@link planLink}. */
-// @tg: implements:: [[openspec:tg-write#Unlink command]], implements:: [[openspec:tg-write#Unlink in a comment]]
+// @tg: implements:: [[openspec:tg-write#Unlink command]], implements:: [[openspec:tg-write#Unlink in a comment]], implements:: [[openspec:tg-write#Unlink evidence]]
 export function planUnlink(project: Project, o: UnlinkOptions): Plan {
   const { line, wanted, section, code } = linkInput(project, o);
   if (code) return planCodeUnlink(project, code, wanted, line.slice(2), o);
@@ -475,7 +490,7 @@ export function planUnlink(project: Project, o: UnlinkOptions): Plan {
   };
   const edges = parseEdges(before)
     .edges.map((e) => ({ ...e, line: e.line + 1 }))
-    .filter((e) => !e.evidence && e.line > found.startLine && e.line <= end && !inElement(e.line) && sameRelation(project, e, wanted));
+    .filter((e) => e.line > found.startLine && e.line <= end && !inElement(e.line) && sameRelation(project, e, wanted));
   const hits = pickEdges(edges, wanted, o, found.filePath);
   if (!hits.length) return { command: 'unlink', files: [], findings: [], noop: `${found.id} has no ${line.slice(2)}`, title: null, section: found.id };
   let after = before;
@@ -484,6 +499,7 @@ export function planUnlink(project: Project, o: UnlinkOptions): Plan {
     if (text.includes('<!--') !== text.includes('-->')) throw new WriteInputError(`line ${n} of ${found.filePath} opens or closes a comment; edit it by hand`);
     if (parseEdges(`${text}\n`).edges.length !== 1) throw new WriteInputError(`line ${n} of ${found.filePath} holds other edges too; edit it by hand`);
     after = removeLine(after, n);
+    if (hits.some((e) => e.evidence && e.line === n)) after = withoutEmptyEvidence(after, n);
   }
   return { command: 'unlink', files: [{ path: found.filePath, before, after }], findings: [], noop: null, title: null, section: found.id };
 }

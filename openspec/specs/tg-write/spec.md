@@ -196,3 +196,14 @@ With `--proposed-by <target>`, or when `tg mcp` was started with `--proposed-by`
 #### Scenario: Line that opens the comment
 - **WHEN** a comment holds two edges on two lines and `tg unlink ... --write` names the one on its opening line
 - **THEN** it exits 2 and the file does not change
+
+### Requirement: Unlink evidence
+`tg unlink` SHALL remove an edge to a `session:` anchor from a section's evidence block, chosen by the same arguments as any other edge. When the block that `tg link` wrote holds nothing else, the block SHALL go with its last line.
+
+#### Scenario: Last evidence of a section
+- **WHEN** evidence is added with `tg link --write` to a section without any, and removed with `tg unlink --write`
+- **THEN** the file has the same bytes as before
+
+#### Scenario: One of two quotes
+- **WHEN** a section cites two turns and `tg unlink ... --write` names one of them
+- **THEN** only that line is gone and the block keeps the other
