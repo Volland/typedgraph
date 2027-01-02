@@ -1,3 +1,12 @@
+---
+page: blog-change-loop
+pageTitle: "The Change Loop"
+description: "Before an edit, after it, over time and in the pull request: tg context, impact, drift, record, link and review, and a GitHub Action that keeps one comment per pull request. What each does, why a team with coding agents needs it, and how to use it."
+date: "10 December 2026"
+summary: "Six commands and a GitHub Action that read the typed graph from the side of a change. Context before the edit, impact after it, drift over time, record and link for agents that propose, and a pull request review that blocks a decision nobody approved. Real output from one branch."
+tags: [Developers, Teams, Guide]
+related: {page: blog-specs-that-know-their-code.html, title: "Specs that know where their code is"}
+---
 # The change loop: what binds this code, what did my change touch, did the intent keep up
 
 *Six new commands and a GitHub Action that read your typed graph from the side of a change: before an edit, after it, over time and in the pull request. What each one does, why a team that works with coding agents needs it, and how to use it. Every output below is a real run of tg 0.37.1 on a small shop project with one branch.*
@@ -224,4 +233,4 @@ tg drift --since main               # on a schedule, or in CI
 tg review --since main --format markdown
 ```
 
-Every command takes `--json` and has an MCP tool: `tg_context`, `tg_impact`, `tg_drift`, `tg_review`, `tg_record` and `tg_link`. The reference is in the [CLI docs](docs.html#changes), the agent view is on the [Agents page](agents.html#change-loop), and the action's inputs are in [its README](https://github.com/Volland/typedgraph/tree/main/action/check).
+Every command takes `--json` and has an MCP tool: `tg_context`, `tg_impact`, `tg_drift`, `tg_review`, `tg_record` and `tg_link`. The reference is in the [CLI docs](docs/changes.html#changes), the agent view is on the [Agents page](agents.html#change-loop), and the action's inputs are in [its README](https://github.com/Volland/typedgraph/tree/main/action/check).

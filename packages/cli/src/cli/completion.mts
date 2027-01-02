@@ -183,7 +183,7 @@ function bashScript(model: CompletionModel, version: string): string {
   const list = (words: string[]): string => `__tg_r=(${words.map(sq).join(' ')})`;
   return `${[
     ...header('bash', version),
-    '# Load it from ~/.bashrc with: source <(tg completion bash)',
+    '# Load it from ~/.bashrc with: eval "$(tg completion bash)"',
     '',
     '__tg_subs() {',
     '  case "$1" in',

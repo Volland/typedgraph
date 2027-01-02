@@ -116,7 +116,7 @@ function runImport(ctx: Ctx, fileArg: string, vault: string, folder: string, fla
   return code;
 }
 
-const BASE_FLAG = flag({ kind: 'string', placeholder: 'iri', description: st`base IRI for declarations without a uri (default: ${st.default('urn:tgs:')})` });
+const BASE_FLAG = flag({ kind: 'string', placeholder: 'iri', description: st`base IRI for declarations without a uri, ending in ${st.value('#')}, ${st.value('/')} or ${st.value(':')} because names are appended as they are (default: ${st.default('urn:tgs:')})` });
 
 const BASE_FLAGS = flags({
   vault: VAULT_FLAG,
@@ -139,9 +139,9 @@ const IMPORT_FLAGS = flags({
   format: { kind: 'choice', choices: ['shacl', 'owl'], default: 'shacl', description: st`import format: SHACL shapes or an OWL ontology (default: ${st.default('shacl')})`, errorMessage: (v) => `unknown format "${v}"; expected shacl or owl` },
   vault: VAULT_FLAG,
   'schema-folder': SCHEMA_FOLDER_FLAG,
-  layout: { kind: 'choice', choices: ['auto', 'per-type', 'single'], description: st`one schema note per type, a single note, or auto (default: ${st.default('auto')})` },
+  layout: { kind: 'choice', choices: ['auto', 'per-type', 'single'], description: st`where new types go: one note per type, a single note (see ${st.flag('--into')}), or ${st.value('auto')}, the notes that a file exported by tg names, else one per type (default: ${st.default('auto')})` },
   into: { kind: 'string', placeholder: 'name', description: st`note that receives new declarations with ${st.flag('--layout single')} (default: ${st.default('Shapes')}, or ${st.default('Ontology')} for ${st.flag('--format owl')})` },
-  force: { kind: 'bool', description: 'also rewrite notes that declare types missing from the import' },
+  force: { kind: 'bool', description: 'also update notes that declare types missing from the import; those types are kept' },
   base: BASE_FLAG,
 });
 
@@ -185,11 +185,11 @@ export const exportCommand: Command = {
   group: IMPORT_EXPORT_GROUP,
   summary: 'Export the schema notes as SHACL shapes or an OWL ontology',
   seeAlso: [{ type: 'command', target: ['ontology', 'import'] }],
-  args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, complete: 'file', description: 'Turtle file to write' }],
+  args: [{ name: 'out', kind: 'string', placeholder: 'out.ttl', required: true, complete: 'file', description: 'Turtle file to write; an existing file is overwritten' }],
   flags: EXPORT_FLAGS,
   exitCodes: {
     [EXIT_OK]: 'SHACL shapes or OWL ontology exported',
-    [EXIT_ERROR]: 'usage error, the vault is not a directory or the schema folder is bad',
+    [EXIT_ERROR]: 'usage error, no ontology declared, the vault is not a directory or the schema folder is bad',
   },
   run: inSchemaFolder(() => exportCommand, EXPORT_FLAGS, runExport),
 };
@@ -199,13 +199,14 @@ export const importCommand: Command = {
   name: 'import',
   group: IMPORT_EXPORT_GROUP,
   summary: 'Import SHACL shapes or an OWL ontology into schema notes',
+  description: 'Writes the notes at once, without a dry run. A type or edge type that the project already declares is replaced in the note that declares it; the text and other frontmatter of that note stay. Prints what was written and what the format could not carry over.',
   args: [{ name: 'file', kind: 'string', placeholder: 'file.ttl', required: true, complete: 'file', description: 'Turtle file to read' }],
   flags: IMPORT_FLAGS,
   seeAlso: [{ type: 'command', target: ['ontology', 'export'] }],
   exitCodes: {
     [EXIT_OK]: 'SHACL shapes or OWL ontology imported',
     [EXIT_FINDINGS]: st`some schema notes were left unchanged because they declare more than the import (use ${st.flag('--force')})`,
-    [EXIT_ERROR]: 'usage error, an unreadable Turtle file or a bad schema folder',
+    [EXIT_ERROR]: 'usage error, a missing or unreadable Turtle file, the vault is not a directory or the schema folder is bad',
   },
   run: inSchemaFolder(() => importCommand, IMPORT_FLAGS, runImport),
 };

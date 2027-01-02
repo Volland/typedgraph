@@ -136,13 +136,17 @@ A command summary that would run past 80 columns in the main help wraps at word 
 
 The summary below the usage lines of `tg help <command>` wraps at `LINE_WIDTH` at word boundaries, each line starting in the first column.
 
+### Command description
+
+A command's description prints as a wrapped paragraph between its summary and the first section, a main command's wins over its parent's, and command lists leave it out.
+
 ### Command help layout
 
 `commandHelpText` aligns the command's options and the global options in one column, and leaves out the `Options:` section for a command without options.
 
 ### Option labels
 
-Aliases share a label with short names first; a string or choice option shows its `placeholderRaw` bare, else `<placeholder>`, else `choice|choice` bare, else its default bare, else `<value>`, plus `[,...]` with a separator; a bool shows none.
+Aliases share a label with short names first; a string, int or choice option shows its `placeholderRaw` bare, else `<placeholder>`, else `choice|choice` bare, else its default bare, else `<value>`, plus `[,...]` with a separator; a bool shows none.
 
 An option without a description is printed as its label alone.
 
@@ -265,6 +269,14 @@ The topics `tg help <topic>` prints, beyond the help of single commands, as [[cl
 ### Config file topic
 
 `tg help config-file`, `tg help .tg/config.json` and `tg help config.json` describe the config file and list each of its keys with what it means.
+
+### Embeddings topic
+
+`tg help embeddings` and `tg help environment` name each environment variable that sets up embeddings for `tg search`, and `--lexical`, which leaves them out.
+
+### Themes topic
+
+`tg help themes` and `tg help theme` list every predefined theme and every style key once, and their example is a theme file that loads.
 
 ## Option parsing
 

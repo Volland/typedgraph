@@ -22,6 +22,8 @@ This directory defines the high-level concepts, business logic, and architecture
 - [[role-constraints]] — Claude Code rules that shape agents behind a role: trust, `omitClaudeMd`, tools per agent
 - [[tests]] — test specifications tied to test code
 - [[publishing]] — releases, store submission and the website
+- [[website-build]] — how typedgraph.org is built with Astro and where its text lives
+- [[website-constraints]] — outside rules on the website: privacy policy, static hosting, published links
 - [[code-ontology]] — shared vocabulary of intent types and typed edges between intent and code
 - [[schema-graph]] — the ontology itself as a graph: schema ontology, schema nodes, `tgs:instance_of` join and hosts
 - [[elements]] — document elements: schema descriptions, XML elements and headings, `#^id` addresses, element nodes and shape checks

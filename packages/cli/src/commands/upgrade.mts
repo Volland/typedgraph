@@ -204,7 +204,8 @@ export function planUpgrade(root: string, setup: Setup, options: { record?: bool
 export const upgrade = command({
   name: 'upgrade',
   group: SETUP_GROUP,
-  summary: st`Check for a newer tg, then refresh the instructions, skills, hooks, spec steps and ontology an earlier ${st.cmd('tg init')} set up (asks in a terminal; ${st.flag('--dry-run')} only prints the diff)`,
+  summary: st`Check for a newer tg, then refresh the instructions, skills, hooks, spec steps and ontology an earlier ${st.cmd('tg init')} set up`,
+  description: st`In a terminal it asks before it writes; elsewhere, and with ${st.flag('--json')}, it writes at once. ${st.flag('--dry-run')} only prints the diff. Your edits to the tg skills and inside the ${st.value('tg:begin')} block are overwritten, and deleted tg skills come back; other text stays. A folder given with ${st.flag('--schema-folder')} or ${st.flag('--templates-folder')} is recorded in ${st.loc('.tg/config.json')}, but the notes are not moved there: move them first. To add an agent or a part, run ${st.cmd('tg init')}.`,
   seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['gen'] }],
   args: [{ name: 'dir', kind: 'string', complete: 'dir', description: st`project to upgrade (default: the project root)` }],
   flags: {
@@ -213,14 +214,14 @@ export const upgrade = command({
     'templates-folder': TEMPLATES_FOLDER_FLAG,
     'dry-run': { kind: 'bool', description: 'print the diff and write nothing' },
     yes: { kind: 'bool', description: 'write without asking, also in a terminal' },
-    'no-update-check': { kind: 'bool', description: 'do not check the npm registry for a newer tg' },
+    'no-update-check': { kind: 'bool', description: 'do not look for a newer tg in the npm registry and offer to install it (skipped anyway with --yes, --json or --dry-run, in CI, and with TG_NO_UPDATE_CHECK=1)' },
   },
   noProject: true,
   exitCodes: {
-    [EXIT_OK]: 'upgraded, previewed, or already up to date',
+    [EXIT_OK]: 'upgraded, previewed, already up to date, cancelled, or no tg setup found',
     [EXIT_ERROR]: 'usage error or a bad schema or templates folder',
   },
-  // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]] {reviewed: "fp:7b0308027881"}
+  // @tg: implements:: [[openspec:tg-upgrade#Upgrade command]] {reviewed: "fp:b0ad2534d32a"}
   async run(ctx: Ctx, args, flags) {
     const root = resolve(ctx.cwd, args[0] ?? ctx.root);
     const interactive = !!ctx.select && !ctx.json && !flags.get('yes');

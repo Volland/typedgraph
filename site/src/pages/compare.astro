@@ -1,0 +1,67 @@
+---
+import Code from '../layouts/Code.astro';
+import Landing from '../layouts/Landing.astro';
+---
+<Landing
+  title="Typed Graph vs lat.md, plain Obsidian and vector memory"
+  description="An honest comparison of Typed Graph with lat.md, plain Obsidian and vector-only memory for coding agents, including where each one is the better choice."
+>
+  <Fragment slot="hero">
+    <h1>Typed Graph and the <span class="grad">alternatives</span>.</h1>
+    <p class="lead">Where Typed Graph fits next to lat.md, plain Obsidian and vector-only memory, including where each of them is the better choice.</p>
+    <div class="buttons">
+      <a class="btn primary" href="install.html">Install Typed Graph →</a>
+      <a class="btn" href="blog-tg-vs-lat-md.html">Full lat.md comparison</a>
+    </div>
+  </Fragment>
+
+  <section>
+    <div class="wrap">
+      <h2>At a glance</h2>
+      <p class="section-lead">Everything here is something you can check. lat.md facts are for version 0.12.2, the one <code>tg</code> is tested against.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Comparison table">
+      <table class="result-table">
+        <thead><tr><th></th><th>Typed Graph</th><th>lat.md</th><th>Plain Obsidian</th><th>Vector-only memory</th></tr></thead>
+        <tbody>
+          <tr><td>Source of truth</td><td>Markdown files</td><td>Markdown files</td><td>Markdown files</td><td>An index built from the text</td></tr>
+          <tr><td>Links carry meaning</td><td>Typed, signed edges with properties</td><td>Plain links</td><td>Plain links</td><td>No explicit links</td></tr>
+          <tr><td>Docs checked against code</td><td><code>tg check</code>, same verdicts as lat.md</td><td><code>lat check</code></td><td>No</td><td>No</td></tr>
+          <tr><td>Query</td><td>openCypher over docs and code</td><td>Locate, refs, search</td><td>Search and Dataview-style plugins</td><td>Similarity search</td></tr>
+          <tr><td>Agent access</td><td>CLI, hooks and 8 MCP tools</td><td>CLI, hooks and 6 MCP tools</td><td>Through third-party tools</td><td>Usually an API or MCP server</td></tr>
+          <tr><td>Setup for search</td><td>Lexical, no model or key; embeddings optional</td><td>Semantic, local model or API key</td><td>Built-in search</td><td>An embedding model</td></tr>
+          <tr><td>Human editing</td><td>Obsidian plugin and VS Code extension</td><td>Any editor</td><td>Obsidian</td><td>Rarely designed for it</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="soft">
+    <div class="wrap">
+      <h2>The honest version</h2>
+      <div class="grid">
+        <div class="card"><h3>vs lat.md</h3><p>Typed Graph reads the same <code>lat.md/</code> folders and agrees with <code>lat check</code>, so you can try it at no cost and use both. It adds typed edges from code, openCypher, a visual graph, no-setup search and an Obsidian plugin. lat.md is stronger on grammar-accurate symbol parsing, agent templates (Pi, OpenCode) and maturity. <a href="blog-tg-vs-lat-md.html">Read the full comparison</a>.</p></div>
+        <div class="card"><h3>vs plain Obsidian</h3><p>Obsidian links say that two notes are related, not how. Typed Graph keeps your notes and your links and adds types, signs, properties, schemas, queries and a graph that follows the schema. Existing <code>type:: [[Target]]</code> lines keep working. <a href="obsidian.html">Obsidian guide</a>.</p></div>
+        <div class="card"><h3>vs vector-only memory</h3><p>Similarity finds text that looks like your question, but cannot say what implements what or what contradicts what. Typed Graph retrieves by relationship, can add vectors on top, and returns cited results. If you only need fuzzy recall over loose notes, a vector store alone is simpler. <a href="blog-sidecar-rag.html">Vault as RAG storage</a>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap two-col">
+      <div>
+        <h2>Switching from lat.md</h2>
+        <p class="section-lead">Your <code>lat.md/</code> folder stays; <code>tg migrate</code> types its files, turns links into typed edges with metadata, and upgrades <code>@lat:</code> comments.</p>
+<Code lang="bash">npm install -g @typedgraph/cli
+tg check                       # should match lat check
+tg migrate --dry-run           # optional: see the diff and what stays plain
+tg migrate                     # swap the setup, type files, turn links into typed edges with metadata
+tg ontology check              # every new edge fits the ontology</Code>
+      </div>
+      <div>
+        <h2>Not affiliated</h2>
+        <p class="section-lead">lat.md is a separate open-source project by Yury Selivanov. Typed Graph is not affiliated with it, Obsidian or LadybugDB. If a statement here is out of date, please open an issue.</p>
+      </div>
+    </div>
+  </section>
+</Landing>

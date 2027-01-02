@@ -28,12 +28,17 @@ function optionName(info: FlagInfo, n: string): StyledPart[] {
 
 /**
  * Option names that share one `FlagInfo`, in declaration order; the names of a group are short names first, and
- * the long name of an optional-bool reads `--[no-]name`, its `[` and `]` in the modifier style.
+ * the long name of an optional-bool reads `--[no-]name`, its `[` and `]` in the modifier style. Last, the longest name
+ * as it is typed (`--name`), which a row and a usage token of the option both carry.
  */
-function optionGroups(flags: Record<string, FlagInfo>): [FlagInfo, StyledPart[][]][] {
+function optionGroups(flags: Record<string, FlagInfo>): [info: FlagInfo, names: StyledPart[][], name: string][] {
   const groups = new Map<FlagInfo, string[]>();
   for (const [name, info] of Object.entries(flags)) groups.set(info, [...(groups.get(info) ?? []), name]);
-  return [...groups].map(([info, names]) => [info, [...names].sort((a, b) => a.length - b.length).map((n) => optionName(info, n))]);
+  return [...groups].map(([info, names]) => {
+    const sorted = [...names].sort((a, b) => a.length - b.length);
+    const name = sorted[sorted.length - 1]!;
+    return [info, sorted.map((n) => optionName(info, n)), `${name.length === 1 ? '-' : '--'}${name}`];
+  });
 }
 
 /** Choices as `a|b|c`, each value in the enum style and the `|` between them plain. */
@@ -57,7 +62,7 @@ function placeholder(name: string, marks: readonly StyledPart[] = []): StyledPar
 }
 
 /**
- * A string or choice option's value in help and usage: `placeholderRaw` as is, else `<placeholder>`, else `choice|choice`, else its default as is,
+ * A string, int or choice option's value in help and usage: `placeholderRaw` as is, else `<placeholder>`, else `choice|choice`, else its default as is,
  * else `<value>`, followed by `[,...]` when it has a separator; nothing for a bool. The value of an option is
  * always required once the option is given, so choices are never bracketed, except for a choice-bool, whose value
  * is optional and follows an `=` in brackets (`--json[=pretty|compact|minify]`).
@@ -70,7 +75,7 @@ function optionValue(info: FlagInfo): StyledPart[] {
           : choicePieces(info.choices!);
     return [['cliModifier', '[='], ...choice, ['cliModifier', ']']];
   }
-  if (info.kind !== 'string' && info.kind !== 'choice') return [];
+  if (info.kind !== 'string' && info.kind !== 'int' && info.kind !== 'choice') return [];
   const value: readonly StyledPart[] =
     info.placeholderRaw !== undefined ? parts(info.placeholderRaw)
       : info.placeholder !== undefined ? placeholder(info.placeholder)
@@ -82,11 +87,11 @@ function optionValue(info: FlagInfo): StyledPart[] {
 
 /**
  * Help rows for an option table: aliases sharing one `FlagInfo` share a row
- * (short names first), and a string or choice option shows its `placeholderRaw` as is, else `<placeholder>`, else its
+ * (short names first), and a string, int or choice option shows its `placeholderRaw` as is, else `<placeholder>`, else its
  * choices as `a|b`, else its default as is, else `<value>`.
  */
 export function optionRows(flags: Record<string, FlagInfo>): Row[] {
-  return optionGroups(flags).map(([info, names]) => row([...joinPieces(names, ', '), ...optionValue(info)], info.description ?? ''));
+  return optionGroups(flags).map(([info, names, name]) => row([...joinPieces(names, ', '), ...optionValue(info)], info.description ?? '', name));
 }
 
 /** Widest label that still gets its description on the same line; a longer label stands on a line of its own. */
@@ -98,11 +103,11 @@ export const ROW_INDENT = 3;
 /** Width that descriptions wrap at, indentation included. */
 export const LINE_WIDTH = 80;
 
-/** A row of a help table: the label as plain text, the same label in styled pieces, and the description. */
-export type Row = { label: string; pieces?: readonly StyledPart[]; description: StyledText };
+/** A row of a help table: the label as plain text, the same label in styled pieces, the description, and for an option or argument its name (`--json`, `scope`). */
+export type Row = { label: string; pieces?: readonly StyledPart[]; description: StyledText; name?: string };
 
-function row(pieces: readonly StyledPart[], description: StyledText): Row {
-  return { label: plain(pieces), pieces, description };
+function row(pieces: readonly StyledPart[], description: StyledText, name?: string): Row {
+  return { label: plain(pieces), pieces, description, ...(name === undefined ? {} : { name }) };
 }
 
 /** The label column: the widest label that fits within `MAX_LABEL_WIDTH`. */
@@ -197,7 +202,7 @@ export function optionLines(rows: readonly Row[], width = labelWidth(rows), fmt?
 }
 
 /**
- * A summary below the usage lines, wrapped at `LINE_WIDTH` at word boundaries, its plain text in the description
+ * A summary or description below the usage lines, wrapped at `LINE_WIDTH` at word boundaries, its plain text in the description
  * style and its styled pieces in their own styles.
  */
 function summaryLines(summary: StyledText, fmt?: Formatter<StyleOptions>): string[] {
@@ -328,6 +333,12 @@ export function topicHelpText(topic: Command, fmt?: Formatter<StyleOptions>, res
   return `${render([['cliHeading', 'Topic:'], ' ', ['cliTopic', topic.name]], fmt)}\n\n${topic.help!(fmt)}${seeAlso}`;
 }
 
+/** What a help topic says before its example: an introduction, and sections with their rows. */
+export interface TopicContent {
+  intro: StyledText;
+  sections: readonly (readonly [string, readonly Row[]])[];
+}
+
 /**
  * The text of a help topic: its summary, wrapped like a command's, then its sections in one aligned column, each
  * heading in the heading style, then `closing` lines when given.
@@ -347,7 +358,7 @@ export function argRows(args: readonly ArgInfo[]): Row[] {
   return args.map((a) => {
     const dflt: StyledPart[] = a.default !== undefined ? ['(default: ', ['cliDefault', a.default], ')'] : [];
     const description = a.description !== undefined && plain(a.description) ? parts(a.description) : [];
-    return row(argLabel(a), [...description, ...(description.length && dflt.length ? [' '] : []), ...dflt]);
+    return row(argLabel(a), [...description, ...(description.length && dflt.length ? [' '] : []), ...dflt], a.name);
   });
 }
 
@@ -374,17 +385,26 @@ function argLabel(a: ArgInfo): StyledPart[] {
  * joined with `|`.
  */
 export function usageLines(cmd: Command, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>): string[] {
-  return usageTokens(cmd, path).map((tokens) => render(joinPieces(tokens, ' '), fmt));
+  return usageTokens(cmd, path).map((tokens) => render(joinPieces(tokens.map((t) => t.pieces), ' '), fmt));
 }
 
-/** Usage lines as tokens: the command path, then each argument label and each option, never split by wrapping. */
-function usageTokens(cmd: Command, path: readonly string[]): StyledPart[][][] {
+/** A part of a usage line that wrapping never splits: the command path, an argument or an option. */
+export interface UsageToken {
+  pieces: StyledPart[];
+  /** The command the line is for, after `tg`. */
+  path: readonly string[];
+  /** The `name` of the row that describes the argument or option; none for the command path. */
+  name?: string;
+}
+
+/** Usage lines as tokens: the command path, then each argument label and each option. */
+function usageTokens(cmd: Command, path: readonly string[]): UsageToken[][] {
   if (cmd.subCommands) return subCommandEntries(cmd.subCommands).filter(([, sub]) => !isHelpTopic(sub)).flatMap(([name, sub]) => usageTokens(sub, name ? [...path, name] : path));
-  const options = optionGroups(byDeprecation(cmd.flags ?? {})[0]).map(([info, names]) => {
+  const options = optionGroups(byDeprecation(cmd.flags ?? {})[0]).map(([info, names, name]): UsageToken => {
     const token = [...joinPieces(names, '|'), ...optionValue(info)];
-    return info.required ? token : optional(token);
+    return { pieces: info.required ? token : optional(token), path, name };
   });
-  return [[commandPath(path), ...(cmd.args ?? []).map(argLabel), ...options]];
+  return [[{ pieces: commandPath(path), path }, ...(cmd.args ?? []).map((a): UsageToken => ({ pieces: argLabel(a), path, name: a.name })), ...options]];
 }
 
 /** Width of the `Usage: ` and `usage: ` prefixes that usage lines follow. */
@@ -435,7 +455,16 @@ function subCommandEntries(subCommands: Record<string, Command>): [string, Comma
  * token after the command path, and later lines indented under the first.
  */
 export function usageText(cmd: Command, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>): string {
-  const lines = usageTokens(cmd, path).flatMap((tokens) => wrapUsage(tokens, USAGE_PREFIX_WIDTH));
+  return joinUsage(wrappedUsage(cmd, path), fmt);
+}
+
+/** Usage lines wrapped to fit after a `Usage: ` prefix. */
+function wrappedUsage(cmd: Command, path: readonly string[]): StyledPart[][] {
+  return usageTokens(cmd, path).flatMap((tokens) => wrapUsage(tokens.map((t) => t.pieces), USAGE_PREFIX_WIDTH));
+}
+
+/** Usage lines as text, the later ones indented under the first. */
+function joinUsage(lines: readonly (readonly StyledPart[])[], fmt?: Formatter<StyleOptions>): string {
   return lines.map((line) => render(line, fmt)).join(`\n${' '.repeat(USAGE_PREFIX_WIDTH)}`);
 }
 
@@ -468,20 +497,34 @@ export function exitCodeRows(exitCodes: Record<number, StyledText>): Row[] {
     .map(([code, description]) => row([['cliEnum', String(code)]], description));
 }
 
+/** What the help of a command says, before it is laid out: for a terminal by `commandHelpText`, for the website by `site/src/cli-help.ts`. */
+export interface CommandHelp {
+  /** Usage lines, each wrapped to fit `LINE_WIDTH` after `Usage: `. */
+  usage: StyledPart[][];
+  /** The same lines before wrapping, for a layout that wraps them itself. */
+  usageTokens: UsageToken[][];
+  /** Aliases by their full path (`tg ontology c`). */
+  aliases: string[];
+  summary: StyledText;
+  /** The paragraph below the summary, when the command has one. */
+  description?: StyledText;
+  /** Every section with rows, in the order help shows them. */
+  sections: [title: string, rows: Row[]][];
+}
+
 /**
- * Help for one command or sub-command: usage, its aliases by their full path (`tg ontology c`), summary, its sub-commands (those without a group under
- * `Subcommands:`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order),
- * the help topics among them under `Additional help topics:`, arguments,
+ * Help for one command or sub-command: usage, its aliases by their full path (`tg ontology c`), summary, description, its sub-commands (those without a group under
+ * `Subcommands`, then a section per group, as `commandSections` orders them; the sub-commands keep their declared order),
+ * the help topics among them under `Additional help topics`, arguments,
  * options (those without a group, then a section per option group, sorted by name, then the deprecated ones), then
  * the global options it does not override, then its exit codes, then its `See also:` entries (`seeAlsoRows`, described
- * by what `resolve` finds), all in one aligned column. `path` is how it is called (`['ontology', 'export']`).
- * The arguments, options, exit codes and `See also:` entries of a command with a main command (`subCommands['']`) are
- * those of the main command; a command declares exit codes or `See also:` entries on itself when its main command does not.
+ * by what `resolve` finds). `path` is how it is called (`['ontology', 'export']`).
+ * The description, arguments, options, exit codes and `See also:` entries of a command with a main command (`subCommands['']`) are
+ * those of the main command; a command declares a description, exit codes or `See also:` entries on itself when its main command does not.
  */
-// @tg: implements:: [[cli#Help]]
-// @tg: implements:: [[openspec:tg-cli#Colored help]]
-// @tg: implements:: [[openspec:tg-cli#See also]]
-export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>, resolve?: HelpLinkResolver): string {
+// @tg: implements:: [[cli#Help]] {reviewed: "fp:2d5b37beabdd"}
+// @tg: implements:: [[openspec:tg-cli#See also]] {reviewed: "fp:c6ee147b2491"}
+export function commandHelp(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name], resolve?: HelpLinkResolver): CommandHelp {
   const self = cmd.subCommands?.[''] ?? cmd;
   const [own, ownDeprecated] = byDeprecation(self.flags ?? {});
   const [globals, globalsDeprecated] = byDeprecation(Object.fromEntries(Object.entries(globalFlags).filter(([name]) => !(name in (self.flags ?? {})))));
@@ -499,17 +542,33 @@ export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagIn
     ['Exit codes', exitCodeRows(self.exitCodes ?? cmd.exitCodes ?? {})],
     [SEE_ALSO_HEADING, seeAlsoRows(self.seeAlso ?? cmd.seeAlso ?? [], resolve)],
   ];
+  return {
+    usage: wrappedUsage(cmd, path),
+    usageTokens: usageTokens(cmd, path),
+    aliases: [
+      ...(cmd.aliases ?? []).map((a) => [...path.slice(0, -1), a]),
+      ...[cmd, cmd.subCommands?.['']].flatMap((c) => c?.globalAliases ?? []).map((a) => [a]),
+    ].map((words) => ['tg', ...words].join(' ')),
+    summary: cmd.summary,
+    description: self.description ?? cmd.description,
+    sections: sections.filter(([, rows]) => rows.length),
+  };
+}
+
+/** `commandHelp` as `tg help <command>` prints it: usage, aliases, summary, description, then the sections, all in one aligned column. */
+// @tg: implements:: [[cli#Help]]
+// @tg: implements:: [[openspec:tg-cli#Colored help]]
+export function commandHelpText(cmd: Command, globalFlags: Record<string, FlagInfo>, path: readonly string[] = [cmd.name], fmt?: Formatter<StyleOptions>, resolve?: HelpLinkResolver): string {
+  const { usage, aliases, summary, description, sections } = commandHelp(cmd, globalFlags, path, resolve);
   // One column for every section, so the descriptions line up.
   const width = labelWidth(sections.flatMap(([, rows]) => rows));
   return [
-    `${render([['cliHeading', 'Usage:']], fmt)} ${usageText(cmd, path, fmt)}`,
-    ...aliasLines([
-      ...(cmd.aliases ?? []).map((a) => [...path.slice(0, -1), a]),
-      ...[cmd, cmd.subCommands?.['']].flatMap((c) => c?.globalAliases ?? []).map((a) => [a]),
-    ].map((words) => ['tg', ...words].join(' ')), fmt),
+    `${render([['cliHeading', 'Usage:']], fmt)} ${joinUsage(usage, fmt)}`,
+    ...aliasLines(aliases, fmt),
     '',
-    ...summaryLines(cmd.summary, fmt),
+    ...summaryLines(summary, fmt),
     '',
+    ...(description === undefined ? [] : [...summaryLines(description, fmt), '']),
     ...sectionLines(sections, width, fmt),
   ].join('\n');
 }

@@ -82,7 +82,7 @@ it('rejects a theme file it cannot read or use before the command runs', async (
     [themeFile('{ "styles": '), 'not valid JSON'],
     [themeFile([]), 'not a JSON object'],
     [themeFile({ name: 'No styles' }), '"styles" is missing or not an object'],
-    [themeFile({ styles: { headr: ['red'] } }), 'unknown style key "headr"'],
+    [themeFile({ styles: { headr: ['red'] } }), 'unknown style key "headr"; tg help themes lists them'],
     [themeFile({ styles: { header: ['red', 'sparkly'] } }), 'style of "header": unknown format or style key "sparkly"'],
     [themeFile({ styles: { header: [1] } }), 'style of "header" is not a string or an array of strings'],
     [themeFile({ styles: { header: 'subHeader', subHeader: 'header' } }), 'recursion limit'],

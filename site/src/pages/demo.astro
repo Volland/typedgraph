@@ -1,0 +1,37 @@
+---
+import Site from '../layouts/Site.astro';
+---
+<Site
+  title="Typed Graph Live Demo"
+  description="Try Typed Graph in the browser: typed, signed edges and openCypher queries over a sample vault, rendered by the plugin's own engine and renderer."
+  active="demo"
+>
+  <main class="wrap">
+    <div class="demo">
+      <div class="panel">
+        <header>
+          <span class="grow">Sample vault <span class="stats" id="stats"></span></span>
+          <span class="stats">edit me · ⌘/Ctrl+Enter</span>
+        </header>
+        <textarea id="vault" spellcheck="false" aria-label="Sample vault notes"></textarea>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+        <div class="panel">
+          <header>
+            <span class="grow">graph-query block</span>
+            <select id="examples" aria-label="Examples"></select>
+            <button class="run" id="run">Run</button>
+          </header>
+          <textarea id="query" spellcheck="false" aria-label="Query block"></textarea>
+        </div>
+        <div class="panel">
+          <header><span class="grow">Result</span></header>
+          <div class="message" id="message"></div>
+          <div id="result"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <Fragment slot="footer">MIT · This demo runs the plugin's real query engine, schema styling and graph renderer in your browser. Nothing is uploaded.</Fragment>
+  <script is:inline slot="scripts" type="module" src="assets/demo.js"></script>
+</Site>

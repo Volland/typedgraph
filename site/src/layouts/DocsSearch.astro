@@ -1,0 +1,17 @@
+---
+/** The field that searches the documentation. Its page also loads `assets/docs.js`. */
+interface Props {
+  /** The way to the root of the site, as in `Site.astro`. */
+  up: string;
+}
+const { up } = Astro.props;
+---
+<div class="docs-search">
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="5.5"></circle><path d="M12.2 12.2 16 16"></path></svg>
+  <input type="search" placeholder="Search docs" aria-label="Search the docs" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="docs-results" data-index={`${up}assets/docs-search.json`}>
+  <kbd aria-hidden="true">/</kbd>
+  <div class="docs-results" hidden>
+    <div id="docs-results" role="listbox" aria-label="Matching sections"></div>
+    <p role="status"></p>
+  </div>
+</div>

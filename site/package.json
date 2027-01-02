@@ -1,0 +1,25 @@
+{
+  "name": "@typedgraph/site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The website https://typedgraph.org",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run generate && astro dev",
+    "generate": "node build.mjs",
+    "build": "npm run generate && astro build",
+    "preview": "astro preview"
+  },
+  "devDependencies": {
+    "@astrojs/markdown-satteri": "^0.5.1",
+    "@typedgraph/core": "*",
+    "astro": "^7.5.8",
+    "cytoscape": "^3.34.3",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "jsdom": "^31.3.0",
+    "marked": "^16.4.2",
+    "shiki": "^4.8.3",
+    "yaml": "^2.9.1"
+  }
+}

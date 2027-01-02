@@ -1,0 +1,78 @@
+---
+// @tg: implements:: [[openspec:website#One frame for every page]] {reviewed: "fp:ffedff430f9c"}
+/** The frame of every page: head, top navigation and footer. `slot="footer"` replaces the first text of the footer. */
+interface Props {
+  title: string;
+  description: string;
+  lang?: string;
+  noindex?: boolean;
+  /** Only the head and the content. Links start at the root of the domain, so the page also works at addresses that are not its own. */
+  bare?: boolean;
+  /** The top navigation entry to mark: its file name without `.html`, or `home`. */
+  active?: string;
+  social?: { title: string; description: string; image?: string; type?: string; card?: string };
+}
+const { title, description, lang = 'en', noindex = false, bare = false, active, social } = Astro.props;
+// Links are relative, so the built site also works below a path or from another server.
+const up = bare ? '/' : '../'.repeat(Astro.url.pathname.split('/').length - 2);
+const nav = [
+  ['agents', 'Agents'],
+  ['obsidian', 'Obsidian'],
+  ['teams', 'Teams'],
+  ['docs', 'Docs'],
+  ['demo', 'Demo'],
+  ['guides', 'Guides'],
+  ['ontologies', 'Ontologies'],
+  ['blog', 'Blog'],
+];
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{title}</title>
+  <meta name="description" content={description}>
+  {noindex && <meta name="robots" content="noindex">}
+  {social && (
+    <>
+      <meta property="og:title" content={social.title}>
+      <meta property="og:description" content={social.description}>
+      <meta property="og:image" content={social.image ?? 'https://typedgraph.org/assets/og.png'}>
+      {social.type && <meta property="og:type" content={social.type}>}
+      {social.card && <meta name="twitter:card" content={social.card}>}
+    </>
+  )}
+  <link rel="icon" href={`${up}assets/logo.svg`} type="image/svg+xml">
+  <link rel="stylesheet" href={`${up}assets/style.css`}>
+  <slot name="head" />
+</head>
+<body>
+  {!bare && (
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href={up || './'}><img src={`${up}assets/logo.svg`} alt="">Typed Graph</a>
+        <nav class="nav">
+          <a href={up || './'} class={active === 'home' ? 'active' : undefined}>Home</a>
+          {nav.map(([page, label]) => <a href={`${up}${page}.html`} class={page === active ? 'active' : undefined}>{label}</a>)}
+          <a href="https://github.com/Volland/typedgraph">GitHub</a>
+          <button class="theme-toggle" aria-label="Toggle theme">☾</button>
+        </nav>
+      </div>
+    </header>
+  )}
+
+  <slot />
+
+  {!bare && (
+    <footer>
+      <div class="wrap">
+        <span><slot name="footer">Typed Graph · MIT · by Volodymyr Pavlyshyn. Not affiliated with Obsidian, LadybugDB, lat.md or Google.</slot></span>
+        <span><a href={`${up}docs.html`}>Docs</a> · <a href={`${up}guides.html`}>Guides</a> · <a href={`${up}demo.html`}>Demo</a> · <a href={`${up}install.html`}>Install</a> · <a href={`${up}ontologies.html`}>Ontologies</a> · <a href={`${up}blog.html`}>Blog</a> · <a href="https://github.com/Volland/typedgraph">GitHub</a> · <a href="https://bsky.app/profile/typedgraph.org" rel="me">Bluesky</a> · <a href="https://fosstodon.org/@vpavlyshyn" rel="me">Mastodon</a> · <a href={`${up}impressum.html`}>Impressum</a> · <a href={`${up}datenschutz.html`}>Datenschutz</a> · <a href={`${up}agb.html`}>AGB</a></span>
+      </div>
+    </footer>
+  )}
+  {!bare && <script is:inline src={`${up}assets/site.js`}></script>}
+  <slot name="scripts" />
+</body>
+</html>
