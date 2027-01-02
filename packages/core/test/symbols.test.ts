@@ -29,6 +29,25 @@ export interface Opts { a: number }
   expect(scanFile('a.ts', ts)!.reliable).toBe(true);
 });
 
+// @tg: verifies:: [[tests/symbol-provider#Symbol discovery#Nested template string]] {since: "2026-12-31", level: unit}
+// @lat: [[tests/symbol-provider#Symbol discovery#Nested template string]]
+// @tg: verifies:: [[openspec:symbol-provider#Symbol discovery#Nested template string]]
+it.each([
+  ['a quote regex and an escaped backslash in the inner template', "const w = (s) => `'${s.replace(/'/g, `'\\\\''`)}'`;"],
+  ['an escaped backtick', 'const w = `a \\` b`;'],
+  ['an escaped interpolation', 'const w = `a \\${ b`;'],
+  ['braces, strings and comments in an interpolation', "const w = `a ${f({ b: '}' }, /* ` */ `c ${{ d: 1 }.d}`)} e`;"],
+  ['three levels over several lines', 'const w = `a ${x.map((y) => `\n${y ? `{ ${y}` : ""}\n`)}\nfunction fake() {}\n`;'],
+])('finds the declarations after a template string with %s', (_, template) => {
+  const src = `${template}\nexport function g() {}\n`;
+  expect(names('a.ts', src)).toEqual(['w', 'g']);
+  expect(scanFile('a.ts', src)!.reliable).toBe(true);
+});
+
+it('keeps a backslash before the closing backtick of a Go raw string plain', () => {
+  expect(names('a.go', 'package a\nconst p = `C:\\`\nfunc Run() {}\n')).toEqual(['p', 'Run']);
+});
+
 // @tg: verifies:: [[tests/symbol-provider#Symbol discovery#Python function]] {since: "2026-10-04", level: unit}
 // @lat: [[tests/symbol-provider#Symbol discovery#Python function]]
 // @tg: verifies:: [[openspec:symbol-provider#Symbol discovery#Python function]]

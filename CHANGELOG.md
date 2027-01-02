@@ -4,6 +4,10 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ## Unreleased
 
+### Fixed
+
+- **Code below a nested template string is found again.** After some template strings inside another one, or an escaped backtick, `tg` missed the declarations further down a TypeScript or JavaScript file. `@tg:` and `@lat:` comments there attached to the whole file, so `tg impact` and `tg review` reported false "Lost coverage" and `tg drift` compared the wrong fingerprint.
+
 ### Changed
 
 - **The GitHub Action finishes sooner.** After `tg check`, it runs `tg validate`, `tg drift` and both `tg review` reports at the same time, and no longer waits for code scanning to process its uploads.
