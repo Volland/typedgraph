@@ -89,7 +89,7 @@ export function planEnable(root: string, opts: { agents?: AgentId[]; ontology?: 
     if (on && agents.includes('codex')) notes.push('Codex runs project hooks only in a trusted project; trust this folder in Codex for the hooks to run.');
   }
   if (on && opts.ontology) add(`${resolveSchemaFolder(root, undefined).folder}session-types.md`, sessionSchema);
-  if (!on) notes.push('The cache in .tg/sessions/ is kept; delete it, or run tg sessions prune, to remove it.');
+  if (!on) notes.push('The cache in .tg/sessions/ is kept; delete it, or run tg sessions prune --older-than 0, to remove the sessions in it.');
   else notes.push('Transcripts are read into .tg/sessions/, which git ignores; nothing is sent anywhere. Run tg sessions index to read the existing ones.');
   return { changes, notes };
 }
@@ -254,9 +254,9 @@ const prune = command({
     'older-than': { kind: 'int', placeholder: 'days', description: 'delete sessions that ended more than this many days ago' },
     'dry-run': { kind: 'bool', description: 'list them and delete nothing' },
   },
-  exitCodes: { [EXIT_OK]: 'pruned', ...NOT_ENABLED_EXIT },
+  exitCodes: { [EXIT_OK]: 'pruned', [EXIT_ERROR]: 'usage error' },
+  // Also while sessions are off: it reads no transcript, and whoever turned them off may want the cache gone.
   run(ctx, _args, flags) {
-    if (!settingsOr(ctx)) return EXIT_ERROR;
     const days = flags.get('older-than');
     if (days === undefined || days < 0) {
       ctx.err('tg sessions prune needs --older-than <days>\n');

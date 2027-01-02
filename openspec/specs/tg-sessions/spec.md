@@ -289,11 +289,15 @@ The system SHALL provide these `tg sessions` commands:
 - `status [--json]`: per agent, the sessions, turns, episodes, oldest and newest session, cache size on disk, skipped records by kind, redactions by kind, and transcripts found but not yet indexed.
 - `prune --older-than <days> [--dry-run]`: deletes cached sessions that ended earlier, and lists them. A later index leaves them out.
 
-Each SHALL exit 2 when sessions are not enabled. `--since` SHALL be read as a date by `list` as by `index`, and a value that is not a date SHALL be a usage error, exit 2.
+Each except `prune` SHALL exit 2 when sessions are not enabled. `prune` reads no transcript, so it SHALL also work while sessions are off. `--since` SHALL be read as a date by `list` as by `index`, and a value that is not a date SHALL be a usage error, exit 2.
 
 #### Scenario: Sessions that touched a file
 - **WHEN** two cached sessions edited `src/auth/token.ts` and five did not
 - **THEN** `tg sessions list --file src/auth/token.ts` lists exactly the two, newest first
+
+#### Scenario: Prune while off
+- **WHEN** `tg sessions enable --off` ran in a project with cached sessions, and then `tg sessions prune --older-than 0` runs
+- **THEN** it deletes the cached sessions, lists them and exits 0
 
 #### Scenario: Sessions since a date
 - **WHEN** `tg sessions list --since "Dec 11 2026 UTC"` runs, and then `tg sessions list --since nonsense`

@@ -822,6 +822,8 @@ Whatever writes to `.tg/sessions/` first makes `.tg/.gitignore` ignore it (`igno
 
 `tg sessions prune` notes the agent and id of what it removed, so neither an index nor a hook brings a session back while its agent still has the transcript.
 
+It only deletes, so it also runs while sessions are off, when someone may want the cache gone.
+
 Someone who prunes wants the conversation gone, so the manifest keeps nothing else of it. `tg sessions index --session` or `--source` names a session and so undoes the pruning; the session end hook passes `--source` itself and therefore checks the record first.
 
 - motivated_by:: [[session-constraints#Transcripts hold secrets and personal data]] {weight: primary}

@@ -539,6 +539,7 @@ export function cacheBytes(root: string): number {
 /** Remove cached sessions that ended before `cutoff` and note their keys, so that no later index brings them back; returns the keys. */
 // @tg: implements:: [[openspec:tg-sessions#Pruned sessions stay out]]
 export function pruneSessions(root: string, cutoff: Date, dryRun: boolean): string[] {
+  if (!hasCache(root)) return [];
   const release = dryRun ? () => undefined : lock(root);
   if (!release) return [];
   try {
