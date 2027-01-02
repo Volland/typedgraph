@@ -38,9 +38,9 @@ Markdown is read by [[packages/core/src/latmd/markdown.ts#parseMarkdown]], a lin
 
 ### Parity gate
 
-A vitest suite runs the pinned reference `lat check` (0.12.2, installed by the CI and release workflows) and `tg check` on this repository, a seeded fixture and a snapshot of the upstream lat.md project, and compares the normalized finding sets.
+A vitest suite runs the pinned reference `lat check` (0.12.2, an exact dev dependency) and `tg check` on this repository, a seeded fixture and a snapshot of the upstream lat.md project, and compares the normalized finding sets.
 
-The suite skips when `lat` is absent locally. The one intentional difference is that `.mjs`, `.cjs`, `.mts` and `.cts` links are source links for tg and unresolved for lat, so their message text is normalized. The upstream snapshot lives in `packages/cli/test/fixtures/upstream-lat-md` (MIT, with its license) and has over two hundred findings, so it exercises every message kind.
+The tests run the copy `npm install` puts in `node_modules` (`packages/cli/test/support/lat.ts`), never the `lat` on the PATH: other versions word findings differently, and 0.13 does. They never skip, so bumping the reference means changing that one version. The one intentional difference is that `.mjs`, `.cjs`, `.mts` and `.cts` links are source links for tg and unresolved for lat, so their message text is normalized. The upstream snapshot lives in `packages/cli/test/fixtures/upstream-lat-md` (MIT, with its license) and has over two hundred findings, so it exercises every message kind.
 
 ## Help
 
