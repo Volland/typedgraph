@@ -218,8 +218,8 @@ type Diag = (message: StyledText, code?: string) => void;
  * prefixes. A note with none of these keys declares an empty title type.
  */
 // @lat: [[graph-model#Schema notes]]
-// @tg: implements:: [[openspec:schema-notes#Schema notes are discovered by location]] {reviewed: "fp:b975c3d3d1a1"}
-// @tg: implements:: [[openspec:tgs-spec#Versioning]] {reviewed: "fp:b975c3d3d1a1"}
+// @tg: implements:: [[openspec:schema-notes#Schema notes are discovered by location]] {reviewed: "fp:3e5082b85ca6"}
+// @tg: implements:: [[openspec:tgs-spec#Versioning]] {reviewed: "fp:3e5082b85ca6"}
 export function readSchemaNote(path: string, frontmatter: Record<string, unknown> | null | undefined): SchemaNote {
   const fm = frontmatter ?? {};
   const out: SchemaNote = { path, types: [], edgeTypes: [], prefixes: {}, diagnostics: [] };
@@ -263,7 +263,7 @@ export function readSchemaNote(path: string, frontmatter: Record<string, unknown
       for (const [name, raw] of Object.entries(fm.edgeTypes)) {
         const d: Diag = (m, c) => diag(st`Edge type '${st.edge(name)}': ${m}`, c);
         // Edge lines cannot carry the name, but edge notes and frontmatter edges can, so the declaration is still read.
-        if (!isEdgeTypeName(name)) d(nameRule(name), 'invalid-name');
+        if (!isEdgeTypeName(name) && !isReservedName(name)) d(nameRule(name), 'invalid-name');
         if (raw !== null && !isRecord(raw)) d('declaration must be a mapping');
         out.edgeTypes.push(readEdgeTypeBlock(name, path, isRecord(raw) ? raw : {}, d, strict));
       }
@@ -505,6 +505,13 @@ function readEdgeTypeBlock(type: string, path: string, decl: Record<string, unkn
 }
 
 /**
+ * A name of TGS's own vocabulary: `tgs:` and a plain name, such as `tgs:SchemaType`. Ontologies keep the plain names for
+ * themselves, so the schema graph's are marked instead, and declaring one is not reported.
+ */
+// @tg: implements:: [[openspec:schema-notes#Reserved names]]
+const isReservedName = (name: string): boolean => name.startsWith('tgs:') && isPlainName(name.slice(4));
+
+/**
  * Why `name` is not an edge type name, as `invalid-name` diagnostics say it: only edge lines restrict
  * names, so the message says where else the name works, including Cypher's backtick form of it.
  */
@@ -533,7 +540,7 @@ export function isPlainName(name: string): boolean {
 // @tg: implements:: [[openspec:schema-notes#Type names]]
 function typeNameProblem(name: string): StyledText | null {
   if (!isTypeName(name)) return 'no note can have this type, because type names in notes are trimmed and empty ones dropped; use a name without leading or trailing whitespace';
-  if (isPlainName(name)) return null;
+  if (isPlainName(name) || isReservedName(name)) return null;
   return st`Cypher queries must write this name in backticks, as ${st.type(quoteName(name))}; a plain name (a letter or _, then letters, digits or _) needs none`;
 }
 
@@ -551,7 +558,7 @@ function inverseOf(raw: unknown, type: string, diag: Diag, strict: boolean): { i
   if (raw === undefined || raw === null) return {};
   // A name edge lines cannot carry is reported, and still read like any other.
   const checkName = (n: string) => {
-    if (!isEdgeTypeName(n)) diag(st`\`inverseEdge\` '${st.edge(n)}': ${nameRule(n)}`, 'invalid-name');
+    if (!isEdgeTypeName(n) && !isReservedName(n)) diag(st`\`inverseEdge\` '${st.edge(n)}': ${nameRule(n)}`, 'invalid-name');
   };
   if (typeof raw === 'string' && raw.trim()) {
     checkName(raw.trim());
@@ -741,7 +748,7 @@ export function schemaSetFromNotes(notes: SchemaNote[]): SchemaSet {
     }
   }
   // Aliases after every type is known, so a declared type name wins over an alias wherever it is declared.
-  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0", reviewed: "fp:d93c12508f5d"}
+  // @tg: implements:: [[architecture#^types-win]] {since: "0.33.0", reviewed: "fp:1213adb5b35b"}
   const clash = (alias: string, type: string, prev: StyledText, prevPath: string, path: string) =>
     set.diagnostics.push({ path, line: 0, column: 0, ...styledMessage(st`Alias '${st.type(alias)}' of type '${st.type(type)}' clashes with the ${prev} in ${st.loc(prevPath)}; using ${prevPath === path ? 'the first declaration' : st.loc(prevPath)}`), code: 'duplicate-declaration' });
   for (const note of sorted) {
