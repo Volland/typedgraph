@@ -151,7 +151,7 @@ export function buildView(graph: GraphView, sem: EdgeSemantics): CanonicalView {
 
   const canon: GraphEdge[] = [];
   for (const e of graph.edges()) {
-    const c = canonicalType(e.type, sem);
+    const c = e.literal ? { type: e.type, reversed: false } : canonicalType(e.type, sem);
     canon.push(c.reversed ? { ...e, type: c.type, source: e.target, target: e.source, written: { type: e.type, reversed: true } } : e);
   }
 
@@ -159,7 +159,7 @@ export function buildView(graph: GraphView, sem: EdgeSemantics): CanonicalView {
   const groups = new Map<string, { a: GraphEdge[]; b: GraphEdge[]; sign: number; type: string; ends: [string, string] }>();
   for (const e of canon) {
     const sym = sem.symmetric.has(e.type);
-    const paired = sym || sem.inverseName.has(e.type);
+    const paired = !e.literal && (sym || sem.inverseName.has(e.type));
     if (!paired) continue;
     // Symmetric: the two directions are the two orders of the ends. Otherwise: written forward or with the inverse name.
     const [lo, hi] = e.source <= e.target ? [e.source, e.target] : [e.target, e.source];

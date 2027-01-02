@@ -576,24 +576,27 @@ class Ctx {
     const flip = (d: 'out' | 'in' | 'both') => (d === 'out' ? 'in' : d === 'in' ? 'out' : 'both');
     const out: [GraphEdge, string][] = [];
     const seen = new Set<string>();
-    const take = (d: 'out' | 'in' | 'both', ok: (type: string) => boolean) => {
+    const take = (d: 'out' | 'in' | 'both', ok: (type: string, edge: GraphEdge) => boolean) => {
       for (const pair of this.incident(id, d)) {
-        if (!ok(pair[0].type) || seen.has(pair[0].id)) continue;
+        if (!ok(pair[0].type, pair[0]) || seen.has(pair[0].id)) continue;
         seen.add(pair[0].id);
         out.push(pair);
       }
     };
     if (types.length === 0) {
       take(dir, () => true);
-      if (dir !== 'both') take(flip(dir), (t) => sem.symmetric.has(t));
+      if (dir !== 'both') take(flip(dir), (t, e) => !e.literal && sem.symmetric.has(t));
       return out;
     }
     for (const t of types) {
       const declared = sem.inverseOf.get(t);
-      if (declared) take(flip(dir), (x) => x === declared);
-      else {
+      if (declared) {
+        take(flip(dir), (x, e) => !e.literal && x === declared);
+        // A literal edge of that very name keeps its own name and direction.
+        take(dir, (x, e) => e.literal === true && x === t);
+      } else {
         take(dir, (x) => x === t);
-        if (dir !== 'both' && sem.symmetric.has(t)) take(flip(dir), (x) => x === t);
+        if (dir !== 'both' && sem.symmetric.has(t)) take(flip(dir), (x, e) => !e.literal && x === t);
       }
     }
     return out;

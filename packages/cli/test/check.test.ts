@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -6,6 +5,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { run } from '../src/cli.mjs';
 import '../src/commands/index.mjs';
+import { latCheck } from './support/lat.js';
 import { useTestTheme } from './support/test-theme.js';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures');
@@ -176,8 +176,6 @@ describe('colored check output', () => {
 
 // ---- parity with lat.md -------------------------------------------------------------
 
-const hasLat = spawnSync('lat', ['--version'], { encoding: 'utf8' }).status === 0;
-
 /** Intentional differences, each justified in lat.md/cli: tg accepts Node ES-module and CommonJS source extensions. */
 const DIFFERENCES = [{ pattern: /\[\[[^\]]*\.(?:mjs|cjs|mts|cts)(?:#[^\]]*)?\]\] — .*$/, replacement: '[[<node-source-link>]] — <differs>' }];
 
@@ -205,11 +203,10 @@ function findings(text: string): string[] {
 }
 
 function latFindings(dir: string): string[] {
-  const r = spawnSync('lat', ['check', '--no-color'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
-  return findings(`${r.stdout}\n${r.stderr}`);
+  return findings(latCheck(dir).out);
 }
 
-describe.skipIf(!hasLat)('parity with lat check', () => {
+describe('parity with lat check', () => {
   // @tg: verifies:: [[tests/tg-check#Parity with lat.md#This repository]] {since: "2026-10-04", level: unit}
   // @lat: [[tests/tg-check#Parity with lat.md#This repository]]
   // @tg: verifies:: [[openspec:tg-check#Parity with lat.md#This repository]]

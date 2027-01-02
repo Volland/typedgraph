@@ -80,4 +80,6 @@ it('keeps a hidden edge out of the text of requirements and elements', async () 
   expect(JSON.stringify(texts)).not.toContain('<!--');
   expect(texts.map((r) => String(r[1]).replace(/\s+/g, ' '))).toEqual(plain.map((r) => String(r[1]).replace(/\s+/g, ' ')));
   expect(withoutTgComments(`a\n${edge} b\nc\n`)).toBe('a\nb\nc\n');
+  // Inline code of three backticks at the start of a line opens no fence, so the comment below it is still found.
+  expect(withoutTgComments(`\`\`\`x\`\`\` is code\n${edge}\nc\n`)).toBe('```x``` is code\n\nc\n');
 });

@@ -442,3 +442,52 @@ it('lists type aliases and checks and queries docs typed with an alias as the pr
   const r = await tg(dir, ['cypher', '--json', 'MATCH (d:Decision)-[:motivated_by]->(c:Constraint) RETURN d.title, c.title']);
   expect(rows(r.out)).toEqual([['Regional storage', 'GDPR']]);
 });
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology as a graph#Schema graph queried]] {level: unit}
+// @lat: [[tests/tg-ontology#Ontology as a graph#Schema graph queried]]
+// @tg: verifies:: [[openspec:schema-graph#Querying the ontology from the CLI#Ontology alone]]
+it('queries the ontology as a graph with tg ontology cypher', async () => {
+  const dir = project({ ...ONTOLOGY, ...decisions('') });
+  const r = await tg(dir, ['ontology', 'cypher', '--json', "MATCH (e:`tgs:SchemaEdgeType` {name: 'motivated_by'})-[:`tgs:edge_to`]->(t) RETURN t.name ORDER BY t.name"]);
+  expect(r.code).toBe(0);
+  expect(rows(r.out)).toEqual([['Concept'], ['Constraint'], ['Decision']]);
+  const text = await tg(dir, ['ontology', 'cypher', 'MATCH (:`tgs:SchemaEdgeType` {name: "motivated_by"})-[:`tgs:has_property`]->(p) RETURN p.name, p.values ORDER BY p.name']);
+  expect(text.out).toContain('weight | ["primary","secondary"]');
+  expect(text.out).toContain('2 rows');
+  // Docs are not in the ontology graph.
+  expect(rows((await tg(dir, ['ontology', 'cypher', '--json', 'MATCH (s:Section) RETURN count(s)'])).out)).toEqual([[0]]);
+  const bad = await tg(dir, ['ontology', 'cypher', 'MATCH (n RETURN n']);
+  expect(bad.code).toBe(2);
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology as a graph#Joined with the docs]] {level: unit}
+// @lat: [[tests/tg-ontology#Ontology as a graph#Joined with the docs]]
+// @tg: verifies:: [[openspec:schema-graph#Querying the ontology from the CLI#Joined with docs]]
+it('joins the ontology with the docs in tg cypher --ontology', async () => {
+  const dir = project({ ...ONTOLOGY, ...decisions('- motivated_by:: [[constraints#GDPR]]\n') });
+  const q = "MATCH (s:Section)-[:`tgs:instance_of`]->(t:`tgs:SchemaType` {declared: true}) RETURN t.name, count(s) ORDER BY t.name";
+  const r = await tg(dir, ['cypher', '--json', '--ontology', q]);
+  expect(r.code).toBe(0);
+  expect(rows(r.out)).toEqual([['Concept', 1], ['Constraint', 1], ['Decision', 1]]);
+  // The edge a section wrote, checked against the edge type's declared ends.
+  const fit = await tg(dir, ['cypher', '--json', '--ontology', "MATCH (a)-[r:motivated_by]->(b), (a)-[:`tgs:instance_of`]->(ta), (e:`tgs:SchemaEdgeType` {name: 'motivated_by'})-[:`tgs:edge_from`]->(ta) RETURN a.title, b.title, ta.name"]);
+  expect(rows(fit.out)).toEqual([['Regional storage', 'GDPR', 'Decision']]);
+  // Without the flag the schema graph is not there.
+  expect(rows((await tg(dir, ['cypher', '--json', 'MATCH (t:`tgs:SchemaType`) RETURN count(t)'])).out)).toEqual([[0]]);
+});
+
+// @tg: verifies:: [[tests/tg-ontology#Ontology as a graph#Query without schema notes]] {level: unit}
+// @lat: [[tests/tg-ontology#Ontology as a graph#Query without schema notes]]
+// @tg: verifies:: [[openspec:schema-graph#Querying the ontology from the CLI#No schema notes]]
+it('runs tg ontology cypher without schema notes as tg cypher does', async () => {
+  const dir = project(bareDecisions(''));
+  const q = 'MATCH (t:`tgs:SchemaType`) RETURN t.name ORDER BY t.name';
+  const r = await tgSplit(dir, ['ontology', 'cypher', '--json', q]);
+  expect([r.code, r.out, r.err]).toEqual([2, '', `${NO_ONTOLOGY}\n`]);
+  expect((await tgSplit(dir, ['cypher', q])).err).toBe(r.err);
+  const ignored = await tgSplit(dir, ['ontology', 'cypher', '--ignore', 'missing-ontology', '--json', q]);
+  expect([ignored.code, rows(ignored.out)]).toEqual([0, [['CodeFile'], ['CodeSymbol'], ['Element'], ['Section']]]);
+  // --json takes a layout, as on every other command.
+  const pretty = await tg(dir, ['ontology', 'cypher', '--ignore', 'missing-ontology', '--json=pretty', q]);
+  expect(pretty.out).toContain('\n  "columns"');
+});

@@ -6,10 +6,26 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 
 ### Added
 
+- **The ontology as a graph.** Every type, edge type, property, element, section and edge rule a schema note declares is now a node, typed by the new `schema` ontology in `ontologies/schema/` (`tgs:SchemaType`, `tgs:SchemaEdgeType`, `tgs:SchemaProperty`, ... with edges such as `tgs:subtype_of`, `tgs:has_property`, `tgs:allows_edge`, `tgs:edge_from`, `tgs:edge_to` and `tgs:inverse_of`). Each type and edge type points with `tgs:declared_by` (`rdfs:isDefinedBy`) at the `tgs:SchemaFile` that declares it.
+  - The names start with `tgs:`, so your ontology can have its own `subtype_of` or `has_property`. Cypher writes them in backticks: `` MATCH (t:`tgs:SchemaType`)-[:`tgs:has_property`]->(p) RETURN t.name, p.name ``. The TGS 0.8 draft reserves `tgs:` names, and declaring one is not reported as `invalid-name`.
+  - `tg ontology cypher '<query>'` queries the ontology alone; `tg cypher --ontology` joins it to docs and code with a `tgs:instance_of` edge from each typed node to its type (`inferred: true` for supertypes).
+  - Both work behind a role, which gets the ontology `tg ontology` lists to it joined to the docs and code it may see.
+  - MCP: `tg_cypher` takes `ontology: "only" | "join"`, also with `--role`; the sidecar's `cypher_query` and `POST /query` take `ontology: "off" | "join" | "only"`.
+  - Obsidian: `graph-query` blocks take `ontology: off | join | only`, and the graph view has an Ontology selector.
+  - VS Code: the graph panel has an Ontology scope and the command "Typed Graph: Open Ontology Graph".
+- **Built-in ontology.** `ontologies/builtin/Types/builtin-types.md` declares `Section`, `CodeFile`, `CodeSymbol` and `Element` with the properties tg sets on them (required where tg always sets them), and the derived `contains` and `references` edge types. Copy it into `Types/` to see them in `tg ontology`, export them to SHACL or check notes typed with them by hand. Session nodes and edges such as `links_to` are not described. It is not part of the ontology gallery.
 - **Edges in comments.** `<!-- @tg: motivated_by:: [[constraints#Session limit]] -->` in Markdown is an edge that readers of the page do not see. It works for every edge type, starts where a visible edge line in its place would, and `tg check` follows its link. `tg unlink` removes it with its comment.
+
+### Changed
+
+- **The GitHub Action finishes sooner.** After `tg check`, it runs `tg validate`, `tg drift` and both `tg review` reports at the same time, and no longer waits for code scanning to process its uploads.
 
 ### Fixed
 
+- **`tg drift`, `tg review`, `tg ontology check` and `tg cypher` are fast on projects with many spec links.** They compared every `openspec:` or `adr:` link with every docs section to work out a spelling suggestion nobody saw. On a project with 732 sections and about 1,000 such links, `tg review` went from over 4 minutes to 2.4 s, with the same output.
+- **`tg check` reads a source file once**, however many links point into it: 3.3 s to 0.6 s on the same project.
+- **Code below a nested template string is found again.** After some template strings inside another one, or an escaped backtick, `tg` missed the declarations further down a TypeScript or JavaScript file. `@tg:` and `@lat:` comments there attached to the whole file, so `tg impact` and `tg review` reported false "Lost coverage" and `tg drift` compared the wrong fingerprint.
+- **`Element` is a built-in type.** Like `Section`, `CodeFile` and `CodeSymbol`, the `Element` label tg gives element nodes no longer raises `unknown-type` when an ontology names it without declaring it.
 - **Edges shown in code blocks.** An edge line or `@tg:` comment in a fenced block that is itself shown inside a longer fence (four backticks around three) is no longer read as an edge, and the edges after such a block are no longer skipped.
 
 ## 0.47.0 — 2026-12-26

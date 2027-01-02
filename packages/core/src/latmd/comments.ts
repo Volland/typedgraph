@@ -10,7 +10,8 @@ export interface TgComment {
   closed: boolean;
 }
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+// As in parseEdges: a backtick fence has no backtick after it, so ```code``` at the start of a line opens nothing.
+const FENCE = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/;
 const COMMENT = /^ {0,3}<!--/;
 const TG = /^\s*@tg:\s*/;
 
