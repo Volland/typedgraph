@@ -125,7 +125,7 @@ tg role agent
 tg sessions
 ```
 
-Reading sessions is off until you run `tg sessions enable` in a project. tg then reads only the transcripts whose working folder is this project, and stores a redacted copy in `.tg/sessions/`, which git ignores. Put `tg:no-index` in a prompt to keep that session out, or `tg:private` to keep only that episode's tool names and files. To remove the copy, run `tg sessions enable --off` and delete `.tg/sessions/`.
+Reading sessions is off until you run `tg sessions enable` in a project. tg then reads only the transcripts whose working folder is this project, and stores a redacted copy in `.tg/sessions/`, which git ignores. Put `tg:no-index` in a prompt to keep that session out, or `tg:private` to keep only that episode's tool names and files. To remove the copy, run `tg sessions enable --off` and then `tg sessions prune --older-than 0`.
 
 ### tg sessions enable
 

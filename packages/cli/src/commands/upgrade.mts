@@ -205,7 +205,7 @@ export const upgrade = command({
   name: 'upgrade',
   group: SETUP_GROUP,
   summary: st`Check for a newer tg, then refresh the instructions, skills, hooks, spec steps and ontology an earlier ${st.cmd('tg init')} set up`,
-  description: st`In a terminal it asks before it writes; elsewhere, and with ${st.flag('--json')}, it writes at once. ${st.flag('--dry-run')} only prints the diff. Your edits to the tg skills and inside the ${st.value('tg:begin')} block are overwritten, and deleted tg skills come back; other text stays. To add an agent or a part, run ${st.cmd('tg init')}.`,
+  description: st`In a terminal it asks before it writes; elsewhere, and with ${st.flag('--json')}, it writes at once. ${st.flag('--dry-run')} only prints the diff. Your edits to the tg skills and inside the ${st.value('tg:begin')} block are overwritten, and deleted tg skills come back; other text stays. A folder given with ${st.flag('--schema-folder')} or ${st.flag('--templates-folder')} is recorded in ${st.loc('.tg/config.json')}, but the notes are not moved there: move them first. To add an agent or a part, run ${st.cmd('tg init')}.`,
   seeAlso: [{ type: 'command', target: ['init'] }, { type: 'command', target: ['gen'] }],
   args: [{ name: 'dir', kind: 'string', complete: 'dir', description: st`project to upgrade (default: the project root)` }],
   flags: {

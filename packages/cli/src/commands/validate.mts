@@ -93,7 +93,7 @@ export const validate = command({
   name: 'validate',
   group: VALIDATION_GROUP,
   summary: 'Check the notes of a vault, or of any folder, against its schema notes',
-  description: st`Reads every Markdown and AsciiDoc note, except in folders whose name starts with a dot, and checks its types, properties and edges against the schema notes, and the syntax of edges and embeds. It changes nothing and needs no docs folder. Broken links are found by ${st.cmd('tg check')}, undeclared edge types and edges in code by ${st.cmd('tg ontology check')}.`,
+  description: st`Reads every Markdown and AsciiDoc note, except in folders whose name starts with a dot (${st.loc('node_modules')} is read too), and checks its types, properties and edges against the schema notes, and the syntax of edges and embeds. It changes nothing and needs no docs folder. Broken links are found by ${st.cmd('tg check')}, undeclared edge types and edges in code by ${st.cmd('tg ontology check')}.`,
   seeAlso: [{ type: 'command', target: ['check'] }, { type: 'command', target: ['ontology', 'check'] }, { type: 'topic', target: ['diagnostics'] }],
   flags: VALIDATE_FLAGS,
   noProject: true,

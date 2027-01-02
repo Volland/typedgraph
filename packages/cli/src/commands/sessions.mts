@@ -31,7 +31,7 @@ const dirFlag = {
     kind: 'string',
     repeatable: true,
     placeholder: 'agent=dir',
-    description: st`read ${st.placeholder('<agent>')} transcripts from ${st.placeholder('<dir>')} (${st.value('claude')} or ${st.value('codex')}); allowed without ${st.value('sessions.enabled')}`,
+    description: st`read ${st.placeholder('<agent>')} transcripts from ${st.placeholder('<dir>')} (${st.value('claude')} or ${st.value('codex')}), and only the agents named this way; works without ${st.value('sessions.enabled')} (default: ${st.value('sessions.claudeDir')} and ${st.value('sessions.codexDir')}, else ${st.loc('~/.claude/projects')} and ${st.loc('~/.codex/sessions')})`,
   },
 } as const;
 
@@ -110,7 +110,7 @@ const enable = command({
     agent: { kind: 'choice', separator: ',', choices: AGENT_IDS, description: st`comma-separated agents whose transcripts are read (default: ${st.value('sessions.agents')}, else ${st.default('claude,codex')})` },
     ontology: { kind: 'bool', description: st`also save the session ontology as ${st.loc('Types/session-types.md')}` },
     'dry-run': { kind: 'bool', description: 'print the diff of each file and write nothing' },
-    off: { kind: 'bool', description: st`set ${st.value('sessions.enabled')} to false and remove the hooks; the cache is kept` },
+    off: { kind: 'bool', description: st`set ${st.value('sessions.enabled')} to false and remove the hooks; the cache is kept (${st.cmd('tg sessions prune --older-than 0')} empties it); ${st.flag('--agent')} and ${st.flag('--ontology')} are then ignored` },
   },
   exitCodes: { [EXIT_OK]: 'enabled, disabled or already so', [EXIT_ERROR]: 'usage error, or .tg/config.json is not a JSON object' },
   run(ctx, _args, flags) {
@@ -253,6 +253,7 @@ const status = command({
 const prune = command({
   name: 'prune',
   summary: 'Delete cached sessions that ended more than some days ago',
+  description: st`Also works after ${st.cmd('tg sessions enable --off')}; ${st.flag('--older-than')} ${st.value('0')} deletes them all.`,
   flags: {
     json: jsonFlag('pretty'),
     'older-than': { kind: 'int', placeholder: 'days', description: 'delete sessions that ended more than this many days ago (required)' },
