@@ -128,6 +128,10 @@ it('reports a broken config file instead of ignoring it', async () => {
   const r = await tg(project({ '.tg/config.json': '{"notes": "book"}' }), 'check');
   expect(r.code).toBe(1);
   expect(r.out).toContain('.tg/config.json: "notes" must be a list of glob strings');
+  // The finding names the file once, also when several keys are broken.
+  const both = project({ '.tg/config.json': '{"notes": 1, "roles": []}' });
+  expect((await tg(both, 'check', 'md')).out).toContain('- .tg/config.json: "notes" must be a list of glob strings; "roles" must be an object\n');
+  expect((await tg(both, 'ontology', 'check')).out).toContain('- .tg/config.json: no role can be read: "roles" must be an object\n');
 });
 
 // @lat: [[tests/asciidoc-notes#Hosts#CLI init proposes globs]]

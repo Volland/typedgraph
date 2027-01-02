@@ -5,11 +5,12 @@ import { listNotes, parseYaml, readNote } from '@typedgraph/node-vault';
 import { command, EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, flags, formatFlag, register, type Ctx, type ParsedFlags, outputFormat, toJson, VALIDATION_GROUP, jsonFlag } from '../cli.mjs';
 import { formatLocation, type Formatter, type StyleOptions, formatMessage } from '../colors.mjs';
 import { sarifLog } from '../sarif.mjs';
-import { FRONTMATTER_EDGES_FLAG, resolveFrontmatterEdges, resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
+import { CONFIG_FILE, configFindingMessage, FRONTMATTER_EDGES_FLAG, readConfig, resolveFrontmatterEdges, resolveSchemaFolder, SCHEMA_FOLDER_FLAG, VAULT_FLAG } from '../config.mjs';
 import { VALIDATE_DIAGNOSTICS } from '../diagnostics.mjs';
 import { targetFolder } from '../root.mjs';
 import { st } from '../cli/styling.mjs';
-import { codeFilter, IGNORE_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
+import { codeFilter, hiddenOntologyWarning, IGNORE_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
+import { MISSING_ONTOLOGY } from '../schema-folder.mjs';
 
 
 const str = (flags: Map<string, string | true>, k: string) => (typeof flags.get(k) === 'string' ? (flags.get(k) as string) : undefined);
@@ -41,10 +42,10 @@ function sarif(findings: VaultFinding[], vault: string, cwd: string): string {
 
 // @tg: implements:: [[cli#Vault validation]] {since: "2026-10-09", reviewed: "fp:8a8c9cb9bd4e"}
 // @lat: [[cli#Vault validation]]
-// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:221bbc945a9d"}
-// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:09879a780d82"}
-// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:221bbc945a9d"}
-// @tg: implements:: [[openspec:tg-validate#Missing ontology]] {reviewed: "fp:221bbc945a9d"}
+// @tg: implements:: [[openspec:tg-validate#Exit codes and strictness]] {reviewed: "fp:166d5322b2c8"}
+// @tg: implements:: [[openspec:tg-validate#Selecting findings]] {reviewed: "fp:166d5322b2c8"}
+// @tg: implements:: [[openspec:tg-validate#Output formats]] {reviewed: "fp:166d5322b2c8"}
+// @tg: implements:: [[openspec:tg-validate#Missing ontology]] {reviewed: "fp:166d5322b2c8"}
 async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>): Promise<number> {
   const started = Date.now();
   const [format, jsonFormat] = outputFormat(ctx, flags.get('format'), 'text');
@@ -60,12 +61,19 @@ async function runValidate(ctx: Ctx, flags: ParsedFlags<typeof VALIDATE_FLAGS>):
     return EXIT_ERROR;
   }
   const notes = await readVault(vault);
-  const findings = validateVault(notes, {
+  // A broken config falls back to the defaults, so other folders and edges may have been checked than it asks for.
+  const { error: configError } = readConfig(vault);
+  const broken: VaultFinding[] = configError ? [{ code: 'invalid-config', severity: 'error', path: CONFIG_FILE, line: null, message: configFindingMessage(configError) }] : [];
+  const all = [...broken, ...validateVault(notes, {
     schemaFolder: schema.folder,
     schemaOnly: flags.get('schema-only'),
     frontmatterEdges: resolveFrontmatterEdges(vault, flags.get('frontmatter-edges')),
     parseYaml,
-  }).filter((f) => filter.keeps(f.code));
+  })];
+  const findings = all.filter((f) => filter.keeps(f.code));
+  const missing = all.find((f) => f.code === MISSING_ONTOLOGY);
+  const hidden = missing ? hiddenOntologyWarning(filter, missing.message, ctx.fmt) : null;
+  if (hidden) ctx.err(hidden);
   const errors = findings.filter((f) => f.severity === 'error').length;
   const warnings = findings.length - errors;
   const failed = errors > 0 || (flags.get('strict') && warnings > 0);

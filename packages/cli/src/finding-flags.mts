@@ -1,6 +1,7 @@
 import { flag } from './cli/args.mjs';
 import { similarCommands } from './cli/suggest.mjs';
 import { UsageError } from './cli/usage-error.mjs';
+import type { Formatter, StyleOptions } from './colors.mjs';
 import { MISSING_ONTOLOGY } from './schema-folder.mjs';
 
 /** `--only`, shared by the commands that report findings with codes (`validate`, `ontology check`). */
@@ -34,4 +35,11 @@ export function codeFilter(only: readonly string[] | undefined, ignore: readonly
   const onlySet = only === undefined ? null : new Set(only.filter(Boolean));
   const ignoreSet = new Set((ignore ?? []).filter(Boolean));
   return { only: onlySet, ignore: ignoreSet, keeps: (code) => (!onlySet || onlySet.has(code)) && !ignoreSet.has(code) };
+}
+
+/** The warning that `--only` hides the finding `message` of a missing ontology, or null when it does not; `--ignore missing-ontology` silences it. */
+export function hiddenOntologyWarning(filter: CodeFilter, message: string, fmt: Formatter<StyleOptions>): string | null {
+  if (!filter.only || filter.only.has(MISSING_ONTOLOGY) || filter.ignore.has(MISSING_ONTOLOGY)) return null;
+  const only = [...filter.only, MISSING_ONTOLOGY].join(',');
+  return `${fmt.warning('warning')} ${message} --only hides the ${MISSING_ONTOLOGY} finding: report it with --only ${only}, or pass --ignore ${MISSING_ONTOLOGY} to skip it without this warning.\n`;
 }

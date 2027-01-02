@@ -7,7 +7,7 @@ import { exportCommand, importCommand, readSchemaNotes } from './schema.mjs';
 import { runQuery, schemaGraphForRole } from './graph.mjs';
 import { CONFIG_FILE, resolveSchemaFolder, SCHEMA_FOLDER_FLAG } from '../config.mjs';
 import { ONTOLOGY_DIAGNOSTICS } from '../diagnostics.mjs';
-import { codeFilter, IGNORE_FLAG, IGNORE_MISSING_ONTOLOGY_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
+import { codeFilter, hiddenOntologyWarning, IGNORE_FLAG, IGNORE_MISSING_ONTOLOGY_FLAG, ONLY_FLAG } from '../finding-flags.mjs';
 import { MISSING_ONTOLOGY } from '../schema-folder.mjs';
 import { TypedMap } from '../cli/args.mjs';
 import { roleFindings, type RoleFindingKind, type RoleLens } from '../roles.mjs';
@@ -471,8 +471,8 @@ export function checkOntology(graph: Graph, set: SchemaSet): OntologyFinding[] {
   return out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.message.localeCompare(b.message));
 }
 
-// @tg: implements:: [[openspec:tg-cli#Ontology check]] {reviewed: "fp:b468defc9656"}
-// @tg: implements:: [[openspec:document-elements#Document shape validation]] {reviewed: "fp:7733bab1602a"}
+// @tg: implements:: [[openspec:tg-cli#Ontology check]] {reviewed: "fp:07bf7604b3bf"}
+// @tg: implements:: [[openspec:document-elements#Document shape validation]] {reviewed: "fp:07bf7604b3bf"}
 function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded, flags: TypedMap<{ 'schema-folder'?: string; only?: string[]; ignore?: string[] }>): number {
   const filter = codeFilter(flags.get('only'), flags.get('ignore'), ONTOLOGY_DIAGNOSTICS);
   let project: Project;
@@ -497,10 +497,8 @@ function runCheck(ctx: Ctx, { set, folder, hasSchemaNotes, noOntology }: Loaded,
     ...[...checkOntology(graph, set), ...documents].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.message.localeCompare(b.message)),
   ].filter((f) => filter.keeps(f.kind));
   // Hidden by --only alone, a missing ontology still gets a word on stderr; --ignore missing-ontology silences it.
-  if (!hasSchemaNotes && filter.only && !filter.only.has(MISSING_ONTOLOGY) && !filter.ignore.has(MISSING_ONTOLOGY)) {
-    const only = [...filter.only, MISSING_ONTOLOGY].join(',');
-    ctx.err(`${fmt.warning('warning')} ${noOntology} --only hides the ${MISSING_ONTOLOGY} finding: report it with --only ${only}, or pass --ignore ${MISSING_ONTOLOGY} to skip it without this warning.\n`);
-  }
+  const hidden = hasSchemaNotes ? null : hiddenOntologyWarning(filter, noOntology ?? '', fmt);
+  if (hidden) ctx.err(hidden);
   if (ctx.json) {
     ctx.out(`${toJson({ folder, findings }, ctx.jsonFormat)}\n`);
   } else if (findings.length) {
