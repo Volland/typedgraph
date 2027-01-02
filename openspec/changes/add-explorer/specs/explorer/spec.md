@@ -214,7 +214,7 @@ The requirements view SHALL list OpenSpec requirements, and none of other framew
 - **THEN** the list holds no ADR
 
 ### Requirement: Requirement page
-A requirement's page SHALL show its rendered text, file and line, each scenario with the tests that verify it, tests that verify the requirement as a whole, the code that implements it, and its design intent. Its counts of code, tests and sections SHALL lead to these parts of the page, where the page has them. The reader SHALL be able to show only the scenarios with or without a test, and to show all again with "Clear filter".
+A requirement's page SHALL show its rendered text, file and line, each scenario with the tests that verify it, tests that verify the requirement as a whole, the code that implements it, and its design intent. Its counts of code, tests and sections SHALL lead to these parts of the page, where the page has them. The reader SHALL be able to show only the scenarios with or without a test, and to show all again with "Clear filter". Using this filter SHALL NOT move it.
 
 #### Scenario: Linked requirement
 - **WHEN** a requirement has an implementing function and one of its two scenarios has a test
@@ -231,6 +231,10 @@ A requirement's page SHALL show its rendered text, file and line, each scenario 
 #### Scenario: Only untested scenarios
 - **WHEN** a requirement has one scenario with a test and two without, and the reader chooses "Untested"
 - **THEN** only the two are shown, until the filter is cleared
+
+#### Scenario: Filter stays in place
+- **WHEN** the reader chooses, changes or clears the filter, also near the end of a scrolled page
+- **THEN** its buttons keep their place and size
 
 ### Requirement: Capability page
 Each capability SHALL have a page with the path of its spec, its purpose, how many of its requirements have code and of its scenarios a test, its requirements with the first paragraph and figures of each, and the design docs that name it or link to one of its requirements. Requirements that a change adds SHALL stand apart. The name of a capability above a requirement and in the overview SHALL lead to it.

@@ -58,10 +58,17 @@
   });
   /** Shows only the scenarios with or without a test. */
   let only = $state<'tested' | 'untested' | null>(null);
+  let article = $state<HTMLElement>();
+  /** Keeps the page long enough for where it is scrolled to, as a shorter list would move the filter away from the pointer. */
+  let least = $state(0);
+  function show(which: typeof only): void {
+    least = which && article ? Math.min(article.offsetHeight, article.parentElement!.getBoundingClientRect().bottom - article.getBoundingClientRect().top) : 0;
+    only = which;
+  }
   const scenarios = $derived(q?.scenarios.filter((s) => only === null || q.testCount === null || !!s.testCount === (only === 'tested')) ?? []);
   $effect(() => {
     void id;
-    only = null;
+    show(null);
   });
   const tested = $derived(q ? q.scenarios.filter((s) => s.testCount).length : 0);
   /** Whether there is anything to read beside the requirement. */
@@ -104,7 +111,7 @@
   {:else if spec}
     <CapabilityPage {spec} {markdown} docs={index.show.docs === 'full'} />
   {:else if q}
-    <article class={{ filled: markdown }}>
+    <article class={{ filled: markdown }} bind:this={article} style:min-height={least && !markdown ? `${least}px` : undefined}>
       <p class="crumbs"><Icon of={typeIcon('Capability')} /><a href={capabilityHref(q.capability)}>{q.capability}</a> &nbsp;/&nbsp; <code>{q.file}:{q.line}</code><Edit file={q.file} line={q.line} /></p>
       <div class="heading"><h1 tabindex="-1">{q.name}</h1><ViewSwitch /></div>
       <ul class="types"><li><Icon of={typeIcon('Requirement')} quiet />Requirement</li></ul>
@@ -126,9 +133,9 @@
           <h2 id="scenarios" tabindex="-1">{q.testCount === null ? 'Scenarios' : 'Scenarios and their tests'}</h2>
           {#if q.testCount !== null && q.scenarios.length}
             <div class="chips" role="group" aria-label="Show only">
-              {#each [['tested', 'Tested', tested], ['untested', 'Untested', q.scenarios.length - tested]] as const as [which, text, n] (which)}<button type="button" class={['chip', which]} aria-pressed={only === which} onclick={() => (only = only === which ? null : which)}>{text} <span>{n}</span></button>{/each}
+              {#each [['tested', 'Tested', tested], ['untested', 'Untested', q.scenarios.length - tested]] as const as [which, text, n] (which)}<button type="button" class={['chip', which]} aria-pressed={only === which} onclick={() => show(only === which ? null : which)}><span data-text={text}>{text}</span> <span data-text={n}>{n}</span></button>{/each}
             </div>
-            {#if only}<button type="button" class="clear" onclick={() => (only = null)}><Icon of={{ icon: 'x', label: '' }} quiet />Clear filter</button>{/if}
+            <button type="button" class={['clear', { off: !only }]} onclick={() => show(null)}><Icon of={{ icon: 'x', label: '' }} quiet />Clear filter</button>
           {/if}
         </div>
         {#if q.scenarios.length === 0}<p class="gap-text">No scenarios</p>{/if}

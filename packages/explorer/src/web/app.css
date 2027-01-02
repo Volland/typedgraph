@@ -213,6 +213,8 @@ aside > .part { padding-right: calc(24px - var(--bar)); }
 .filtered h2:focus { outline: 0; }
 .chips { display: flex; gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 1px solid; border-radius: 14px; background: var(--pane); font-size: 13px; }
+/* As wide as when it is bold, and with room for the button beside it, so that nothing moves when one is chosen. */
+.chip span::after { content: attr(data-text); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
 .chip[aria-pressed=true] { font-weight: 600; border-color: currentColor; }
 .chip.tested { color: var(--ok); border-color: light-dark(#9fcfc8, #2f6f66); }
 .chip.tested:hover { background: light-dark(#eef8f6, #16302f); }
@@ -221,6 +223,7 @@ aside > .part { padding-right: calc(24px - var(--bar)); }
 .chip.untested:hover { background: light-dark(#fdf3ed, #33211c); }
 .chip.untested[aria-pressed=true] { background: light-dark(#fbe0d0, #4d2d20); border-color: light-dark(#b8450f, #ff9d6b); }
 .clear { border: 0; border-radius: 6px; background: none; padding: 3px 6px; margin-left: -8px; font-size: 13px; color: var(--link); }
+.clear.off { visibility: hidden; }
 .clear:hover { background: var(--soft); }
 .clear .icon, .hint .icon { width: 14px; height: 14px; margin-right: 4px; }
 article > .none { padding: 14px 0; border-top: 1px solid var(--border); font-size: 14px; color: var(--muted); }

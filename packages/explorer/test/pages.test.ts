@@ -383,6 +383,31 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await none.getByText('No scenario has a test yet.').waitFor();
   });
 
+  // @tg: verifies:: [[openspec:explorer#Requirement page#Filter stays in place]]
+  // @lat: [[tests/tg-explorer#Pages#Filter stays in place]]
+  it('leaves the filter of the scenarios where it is when it is used', async () => {
+    const page = await openPage(base + LOG_OUT.replace('Log+out', 'Check+token'));
+    const chips = page.getByRole('group', { name: 'Show only' }).getByRole('button');
+    const places = (): Promise<number[][]> => chips.evaluateAll((all) => all.map((c) => c.getBoundingClientRect()).map((r) => [r.x, r.y, r.width, r.height]));
+    const stays = async (): Promise<void> => {
+      const before = await places();
+      for (const n of [0, 1, 1, 0]) {
+        await chips.nth(n).click();
+        expect(await places()).toEqual(before);
+      }
+      await page.getByRole('button', { name: 'Clear filter' }).click();
+      expect(await places()).toEqual(before);
+    };
+    await stays();
+    // At the end of the page, a shorter list would pull it down.
+    await page.setViewportSize({ width: 1400, height: 420 });
+    await page.locator('#scenarios').evaluate((h) => h.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    expect(await page.getByRole('main').evaluate((m) => m.scrollTop)).toBeGreaterThan(0);
+    await stays();
+    await page.setViewportSize({ width: 390, height: 500 });
+    await stays();
+  });
+
   // @tg: verifies:: [[openspec:explorer#Requirements behind a figure#Part of the bar]]
   // @lat: [[tests/tg-explorer#Pages#Part of the bar]]
   it('lists the requirements behind a part of the bar', async () => {

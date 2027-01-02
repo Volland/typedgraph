@@ -387,6 +387,10 @@ Resting beside the link of an entry underlines the link and shows its preview wi
 
 The two counts beside the scenarios show only those with or without a test until the filter is cleared, and say so when there are none.
 
+### Filter stays in place
+
+The two buttons keep their place and size when one is chosen, changed or cleared, also in a scrolled page that gets shorter and on a narrow screen.
+
 ### Part of the bar
 
 Choosing a figure keeps its requirements listed without moving the page, and clearing it brings the capabilities back.
