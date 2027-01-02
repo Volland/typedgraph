@@ -28,7 +28,7 @@ export interface VaultFinding {
 const ERROR_CODES = new Set(['invalid-declaration', 'unsupported-version', 'duplicate-declaration', 'unknown-base-type', 'inheritance-cycle', 'property-conflict', 'abstract-type', 'inverse-conflict', 'missing-ontology']);
 
 /** Codes whose line always points into the note body, even line 0. */
-const LINE_CODES = new Set(['edge-syntax', 'embed', 'annotation', 'lat-link', 'ambiguous-link', 'adoc-include', 'adoc-visible-edge', 'too-many-elements', 'missing-attribute', 'attribute-value-not-allowed', 'unclosed-element']);
+const LINE_CODES = new Set(['edge-syntax', 'embed', 'annotation', 'lat-link', 'ambiguous-link', 'adoc-include', 'adoc-visible-edge', 'mdx-edge-props', 'too-many-elements', 'missing-attribute', 'attribute-value-not-allowed', 'unclosed-element']);
 
 /** Severity of a finding code; unknown codes are warnings. */
 // @tg: implements:: [[openspec:tg-validate#Finding codes and severities]]

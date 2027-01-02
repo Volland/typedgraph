@@ -1,6 +1,7 @@
 import { frontmatterEdges, markdownTarget, parseEdges, type Diagnostic, type ParsedEdge, type ParseOptions, type Sign } from '../edges/parse.js';
 import type { Props } from '../edges/props.js';
 import { parseAsciidoc, type AsciidocSection } from '../asciidoc/parse.js';
+import { mdxPropsDiagnostics, noteMarkdown } from '../mdx.js';
 import { noteFormat } from '../notes.js';
 import { st, styledMessage } from '../styling.js';
 import type { YamlParser } from '../asciidoc/meta.js';
@@ -311,7 +312,9 @@ export class Graph implements GraphView {
     const adoc = noteFormat(note.path) === 'adoc' ? parseAsciidoc(note.text, note.path, { parseYaml: this.options.parseYaml, linkEdges: this.options.linkEdges }) : null;
     if (adoc) this.adocSections.set(note.path, adoc.sections);
     else this.adocSections.delete(note.path);
-    if (!adoc && note.text) this.outlines.set(note.path, { headings: scanHeadings(note.text).map((h) => h.text), elements: /^ {0,3}</m.test(note.text) ? scanElements(note.text) : [] });
+    const text = adoc ? note.text : noteMarkdown(note.path, note.text);
+    // An MDX page writes the elements of its type as JSX, which is in the text as written.
+    if (!adoc && note.text) this.outlines.set(note.path, { headings: scanHeadings(text).map((h) => h.text), elements: /^ {0,3}</m.test(note.text) ? scanElements(note.text) : [] });
     else this.outlines.delete(note.path);
     // A host that cannot read AsciiDoc metadata hands none; the parsed properties stand in.
     const frontmatter = note.frontmatter ?? adoc?.meta ?? null;
@@ -327,7 +330,8 @@ export class Graph implements GraphView {
       props: { ...(frontmatter ?? {}), ...canonicalTypeProps(types, this.typeAliases), path: note.path, title: frontmatterTitle(frontmatter) ?? adoc?.title ?? titleOf(note.path) },
       stub: false,
     });
-    const { edges: parsed, diagnostics: bodyDiagnostics } = adoc ? { edges: adoc.edges, diagnostics: adoc.warnings } : parseEdges(note.text, note.path, this.options);
+    const { edges: parsed, diagnostics: bodyDiagnostics } = adoc ? { edges: adoc.edges, diagnostics: adoc.warnings } : parseEdges(text, note.path, this.options);
+    if (text !== note.text) bodyDiagnostics.push(...mdxPropsDiagnostics(note.path, note.text, text, parsed));
     if (!adoc) numberIncludes(parsed);
     const diagnostics = note.frontmatterError && !adoc?.metaError ? [frontmatterYaml(note.path, note.frontmatterError), ...bodyDiagnostics] : bodyDiagnostics;
     const fromFrontmatter = this.options.frontmatterEdges ? frontmatterEdges(frontmatter, note.path, diagnostics) : [];
@@ -643,12 +647,12 @@ function frontmatterTitle(frontmatter: Record<string, unknown> | null | undefine
 
 export function titleOf(path: string): string {
   const base = path.split('/').pop() ?? path;
-  return base.replace(/\.(?:md|adoc)$/, '');
+  return base.replace(/\.(?:mdx?|adoc)$/, '');
 }
 
 /** Node id of a stub: the link text without a note extension. */
 function stubId(link: string): string {
-  return link.replace(/\.(?:md|adoc)$/, '');
+  return link.replace(/\.(?:mdx?|adoc)$/, '');
 }
 
 /**
@@ -658,7 +662,7 @@ function stubId(link: string): string {
  */
 function nameKey(id: string): string {
   const path = id.split('#')[0]!.trim();
-  return path.slice(path.lastIndexOf('/') + 1).replace(/\.(?:md|adoc)$/i, '').normalize('NFC').toLowerCase();
+  return path.slice(path.lastIndexOf('/') + 1).replace(/\.(?:mdx?|adoc)$/i, '').normalize('NFC').toLowerCase();
 }
 
 function setAdd<K, V>(m: Map<K, Set<V>>, k: K, v: V): void {

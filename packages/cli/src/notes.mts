@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileSelection, Graph, isSessionTarget, isSourceTarget, isSpecTarget, noteFormat, noteFrontmatter, parseAsciidoc, parseEdges, pathResolver, type Diagnostic, type Finding, type LinkResolver } from '@typedgraph/core';
+import { fileSelection, Graph, isSessionTarget, isSourceTarget, isSpecTarget, noteFormat, noteFrontmatter, noteMarkdown, parseAsciidoc, parseEdges, pathResolver, type Diagnostic, type Finding, type LinkResolver } from '@typedgraph/core';
 import { parseYaml } from '@typedgraph/node-vault';
 import type { Project } from './project.mjs';
 
@@ -13,7 +13,7 @@ function linksSomewhere(project: Project, resolver: LinkResolver, from: string, 
   const written = subpath ? `${target}#${subpath}` : target;
   if (isSpecTarget(written)) return ['requirement', 'scenario'].includes(project.specIndex()?.resolve(written)?.kind ?? '') || written.includes('#^');
   // An attachment, such as an embedded image, is not a note.
-  if (/\.[a-z0-9]{1,5}$/i.test(target) && !/\.(md|adoc)$/i.test(target)) return true;
+  if (/\.[a-z0-9]{1,5}$/i.test(target) && !/\.(mdx?|adoc)$/i.test(target)) return true;
   if (written.includes('#^')) return project.index().resolve(written).kind === 'element';
   return project.index().section(project.index().resolveRef(written).resolved) !== undefined;
 }
@@ -45,14 +45,14 @@ export function checkNotes(project: Project): NoteCheck {
   const notes = fileSelection(config.notes);
   const code = fileSelection(config.code);
   const left = (exclude: string[] | undefined) => (exclude ? ' that "exclude" leaves in' : '');
-  if (notes.include?.length && !paths.length) warnings.push({ path: '.tg/config.json', line: 0, column: 0, code: 'notes-empty', message: `"notes" matches no Markdown or AsciiDoc file${left(notes.exclude)}: ${notes.include.join(', ')}` });
+  if (notes.include?.length && !paths.length) warnings.push({ path: '.tg/config.json', line: 0, column: 0, code: 'notes-empty', message: `"notes" matches no Markdown or AsciiDoc file${left(notes.exclude)}: ${notes.include.join(', ')} (an MDX file needs an entry that ends in .mdx)` });
   if (code.include?.length && !project.sourceFiles().length) warnings.push({ path: '.tg/config.json', line: 0, column: 0, code: 'code-empty', message: `"code" matches no code file${left(code.exclude)}: ${code.include.join(', ')}` });
   const resolver = pathResolver(() => paths);
   const graph = new Graph(resolver, undefined, { linkEdges: true, parseYaml });
   for (const path of paths) {
     const text = project.text(path) ?? '';
     const fm = noteFrontmatter(path, text, parseYaml);
-    graph.upsertNote({ path, text, frontmatter: fm.frontmatter, ...(fm.error && noteFormat(path) === 'md' ? { frontmatterError: fm.error } : {}) });
+    graph.upsertNote({ path, text, frontmatter: fm.frontmatter, ...(fm.error && noteFormat(path) !== 'adoc' ? { frontmatterError: fm.error } : {}) });
   }
   for (const d of graph.diagnostics()) {
     if (ERROR_CODES.has(d.code ?? '')) findings.push({ kind: 'link', file: d.path ?? '', line: d.line + 1, message: d.message });
@@ -62,8 +62,11 @@ export function checkNotes(project: Project): NoteCheck {
   for (const path of paths) {
     const text = project.text(path) ?? '';
     const adoc = noteFormat(path) === 'adoc';
-    for (const e of (adoc ? parseAsciidoc(text, path, { linkEdges: true }) : parseEdges(text, path, { linkEdges: true })).edges) {
+    // `tg check` follows the links of annotations itself.
+    const annotated = noteFormat(path) === 'mdx' ? new Set(project.annotations().annotations.flatMap((a) => (a.file === path ? [a.line] : []))) : null;
+    for (const e of (adoc ? parseAsciidoc(text, path, { linkEdges: true }) : parseEdges(noteMarkdown(path, text), path, { linkEdges: true })).edges) {
       const line = e.line + 1;
+      if (e.hidden && annotated?.has(line)) continue;
       if (adoc && (e.type === 'includes' || (e.type === 'links_to' && /\.adoc$/i.test(e.target)))) {
         if (!existsSync(join(project.root, e.target))) {
           findings.push({ kind: 'link', file: path, line, target: e.target, message: `${e.type === 'includes' ? 'include' : 'cross reference'} target "${e.target}" not found` });

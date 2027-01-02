@@ -2,8 +2,6 @@
 
 Test specifications whose leaf sections must each be referenced by exactly one `@lat:` comment in test code.
 
-- [[config-files]] — file lists in `.tg/config.json`: files, folders, braces and the `code` setting
-- [[exclude]] — what `notes` and `code` in `.tg/config.json` leave out: `exclude` and `useGitignore`
 - [[edge-parsing]] — parser behaviors from the edge-parsing spec
 - [[graph-store]] — store behaviors from the graph-model spec
 - [[edge-notes]] — notes that declare an edge instead of a node
@@ -65,6 +63,9 @@ Test specifications whose leaf sections must each be referenced by exactly one `
 - [[spec-frameworks]] — Spec Kit, Kiro, BMAD, GSD, OpenFlow and ADR readers, the init framework step, installers, patches and the spec ontology
 - [[tg-validate]] — `tg validate` findings, codes, exit codes, formats and plugin agreement
 - [[markdown-notes]] — Markdown notes outside the docs folder: folders, links, findings and lookup
+- [[config-files]] — file lists in `.tg/config.json`: files, folders, braces, MDX entries and the `code` setting
+- [[exclude]] — what `notes` and `code` in `.tg/config.json` leave out: `exclude` and `useGitignore`
+- [[mdx-notes]] — MDX notes: what is read of an `.mdx` file, links, findings, roles
 - [[asciidoc-notes]] — AsciiDoc notes: parser, render safety, graph, links, chunks, export, new notes and hosts
 - [[document-elements]] — descriptions, element and section declarations, scanner, `#^id` links, element nodes, shape checks, SHACL and CLI
 - [[tg-upgrade]] — the update check of `tg init` and `tg upgrade`, and refreshing an existing project's tg files

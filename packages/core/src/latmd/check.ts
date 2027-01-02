@@ -21,6 +21,8 @@ export interface CheckInput {
   index: LatIndex;
   /** Annotations found in source files, with project-relative file paths. */
   annotations: Annotation[];
+  /** Whether an `@tg:` comment in a file that is a note links a whole note, which its edge may end at. */
+  reachesNote?: (from: string, target: string) => boolean;
   /** Files under lat.md/ relative to it, as the walker lists them (non-dot, gitignore applied). */
   latEntries: string[];
   /** Directory name of the lattice, normally `lat.md`. */
@@ -126,7 +128,7 @@ function checkCodeRefs(input: CheckInput): Finding[] {
         out.push({ kind: 'code-ref', file: a.file, line: a.line, target: e.target, message: ambiguousMessage(e.target, r.ambiguous, r.suggested) });
         continue;
       }
-      if (index.section(r.resolved)) continue;
+      if (index.section(r.resolved) || (a.kind === 'tg' && input.reachesNote?.(a.file, e.target))) continue;
       if (a.kind === 'tg' && isSourceTarget(e.target)) {
         const { file, rest } = splitTarget(e.target);
         const err = input.checkSourceLink(file, rest);

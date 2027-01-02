@@ -47,8 +47,9 @@ export const fileSelection = (list: FileList | undefined): FileSelection => (Arr
 export interface TgConfig {
   /**
    * Files, folders or globs, relative to the project root, of the Markdown and AsciiDoc files outside the docs folder
-   * read as notes, such as `docs/*.{adoc,md}`. An entry starting with `!` takes files back out; the last match wins. An object with `include`,
-   * `exclude` and `useGitignore` also chooses what is left out.
+   * read as notes. A folder means every `.md` and `.adoc` file below it; an MDX file is a note only when an entry ends
+   * in `.mdx`, as `docs/*.{md,mdx}` does. An entry starting with `!` takes files back out; the last match wins. An
+   * object with `include`, `exclude` and `useGitignore` also chooses what is left out.
    */
   notes: FileList;
   /**

@@ -62,7 +62,7 @@ const linkOf = (id: string) => /[[\]|\r\n]/.test(id) ? null : `[[${id}]]`
 
 function nodeLabel(node: Node): string {
   const [file = '', ...symbol] = node.id.split('#')
-  if (/\.[a-z]+$/i.test(file) && !file.endsWith('.md')) return symbol.join('.') || file.split('/').at(-1)!
+  if (/\.[a-z]+$/i.test(file) && !/\.mdx?$/.test(file)) return symbol.join('.') || file.split('/').at(-1)!
   return node.title
 }
 

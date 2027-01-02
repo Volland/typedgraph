@@ -12,6 +12,10 @@ Test specifications for the `notes` and `code` file lists of `.tg/config.json`. 
 
 Entries name files, folders, globs of folders and brace groups, nested ones too; `!` takes files out and the last match wins.
 
+## MDX entries
+
+`docs/**` reads `.md` and `.adoc` only, an entry ending in `.mdx` adds the MDX pages, and a `!` folder takes them out.
+
 ## Code setting
 
 Only files matched by `code` are scanned, Markdown never is, and without the key every other file is, MDX included.

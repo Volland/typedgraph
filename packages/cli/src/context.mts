@@ -102,7 +102,10 @@ function startsOf(project: Project, graph: Graph, targets: string[], since: stri
       for (const f of [...new Set(anns.filter((a) => a.file.startsWith(prefix)).map((a) => a.file))].sort()) addCode(f, null, true);
       continue;
     }
-    if (existsSync(join(project.root, file)) && !file.endsWith('.md')) {
+    const mdxNote = /\.mdx$/i.test(file) && project.noteFiles().includes(posix.normalize(file));
+    // An MDX page may be a note and hold annotations as well.
+    if (mdxNote && hash === -1 && anns.some((a) => a.file === posix.normalize(file))) addCode(posix.normalize(file), null, true);
+    if (existsSync(join(project.root, file)) && !file.endsWith('.md') && !mdxNote) {
       // An AsciiDoc note is a node, though it is not read as one here.
       const note = posix.normalize(file);
       if (project.noteFiles().includes(note)) refuseHidden(note, t);

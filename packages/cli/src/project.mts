@@ -96,19 +96,21 @@ export class Project {
   }
 
   /**
-   * Markdown and `.adoc` files outside the docs folders that match a `notes` entry of the config: read as notes.
-   * An entry is a file, folder or glob, `!` takes files back out, and the last match wins. Schema notes, templates and
-   * what `notes.exclude` leaves out are never notes.
+   * Markdown and `.adoc` files outside the docs folders that match a `notes` entry of the config, and `.mdx` files that
+   * match one ending in `.mdx`: read as notes. An entry is a file, folder or glob, `!` takes files back out, and the
+   * last match wins. Schema notes, templates and what `notes.exclude` leaves out are never notes.
    */
   // @tg: implements:: [[openspec:asciidoc-notes#Hosts index AsciiDoc notes]] {confidence: partial}
   // @tg: implements:: [[openspec:tg-cli#Markdown notes outside the docs folder]] {confidence: partial}
+  // @tg: implements:: [[openspec:tg-cli#MDX notes]]
   noteFiles(): string[] {
     if (!this.noteCache) {
       const { include: globs = [], exclude = DEFAULT_EXCLUDE, useGitignore } = fileSelection(this.config().config.notes);
       if (!globs.length) return (this.noteCache = []);
       const matches = globMatcher(globs);
+      const matchesMdx = globMatcher(globs, (glob) => /\.mdx$/i.test(glob));
       const skip = [...DOCS_DIRS.map((d) => `${d}/`), this.schemaFolder(), resolveTemplatesFolder(this.root, undefined).folder];
-      this.noteCache = walkProject(this.root, new Exclusion(this.root, exclude, useGitignore)).filter((e) => /\.(md|adoc)$/i.test(e) && !skip.some((d) => e.startsWith(d)) && matches(e));
+      this.noteCache = walkProject(this.root, new Exclusion(this.root, exclude, useGitignore)).filter((e) => /\.(mdx?|adoc)$/i.test(e) && !skip.some((d) => e.startsWith(d)) && (/\.mdx$/i.test(e) ? matchesMdx(e) : matches(e)));
     }
     return this.noteCache;
   }

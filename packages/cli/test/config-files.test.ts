@@ -41,6 +41,16 @@ it('reads files, folders, folder globs and braces', () => {
   for (const plain of ['a/{b}.md', 'a/{b,c', 'a/\\{b,c\\}']) expect(expandBraces(plain)).toEqual([plain]);
 });
 
+// @tg: verifies:: [[openspec:tg-cli#MDX notes#MDX needs its own entry]] {level: integration}
+// @lat: [[tests/config-files#MDX entries]]
+it('reads MDX only through an entry that ends in .mdx', () => {
+  const plain = ['guide/drafts/five.md', 'guide/one.md', 'guide/two.adoc'];
+  for (const entry of ['guide', 'guide/', 'guide/**', 'guide/**/*', 'guide/**/*.{adoc,md}', 'guide/**/*.*']) expect(notes(entry), entry).toEqual(plain);
+  expect(notes('guide/**/*.{adoc,md,mdx}')).toEqual(['guide/drafts/five.md', 'guide/drafts/four.mdx', 'guide/one.md', 'guide/three.mdx', 'guide/two.adoc']);
+  expect(notes('guide/three.mdx')).toEqual(['guide/three.mdx']);
+  expect(notes('guide/**/*.mdx', '!guide/drafts')).toEqual(['guide/three.mdx']);
+});
+
 const annotation = (target: string) => `// ${'@' + 'tg:'} implements:: [[${target}]]\nexport function f() {}\n`;
 const CODE = { 'src/a.ts': annotation('lat'), 'src/generated/b.ts': annotation('nowhere'), 'docs/setup.mdx': annotation('nowhere'), 'docs/plain.md': annotation('nowhere') };
 

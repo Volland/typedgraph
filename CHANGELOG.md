@@ -18,6 +18,9 @@ All notable changes to the Typed Graph plugin, the `tg` CLI, the core library an
 - **`code` setting.** A list in `.tg/config.json` of the files scanned for `@lat:` and `@tg:` annotations, such as `["src", "!src/generated"]`. Without it every file is scanned as before.
 - **`exclude` and `useGitignore`.** `code` and `notes` can be an object, such as `{ "include": ["src"], "exclude": [], "useGitignore": false }`. `exclude` replaces what is left out by default, so `[]` also reads Markdown and `lat.md/` as code. A plain list is the same as only `include`.
 - **Braces in `notes`.** An entry may name a file, a folder or a glob of either, with groups such as `guide/**/*.{adoc,md}`.
+- **MDX notes.** `.mdx` files are read like `.md` notes: properties, sections, links and typed edges. `import` and `export` blocks, JSX tags and `{expressions}` are left out; Markdown between tags is read. Name them in `notes` with an entry that ends in `.mdx`, such as `docs/**/*.{md,mdx}`.
+- **Edge properties in MDX.** Write them with escaped braces, `- rel:: [[X]] \{since: "2.3"\}`, because MDX reads `{…}` as JavaScript. `tg check` warns about unescaped ones.
+- **Links to MDX pages.** A link without an extension, or one that ends in `.md`, finds the `.mdx` page.
 
 ### Changed
 

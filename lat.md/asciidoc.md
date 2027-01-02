@@ -41,9 +41,9 @@ Sections get heading-path ids like Markdown; explicit ids and the ids Asciidocto
 
 ## Ambiguous across formats
 
-A bare link matches `.md` and `.adoc` notes; when both exist it is reported and resolves to nothing, and a link with an extension names that file only.
+A bare link matches `.md` and `.adoc` notes; when both exist it is reported and resolves to nothing, and a link with an extension names that file only (a `.md` link may find an `.mdx` page).
 
-[[packages/core/src/graph/resolve.ts#pathResolver]] returns no match and lists both paths through its `ambiguous` method, which the graph turns into an `ambiguous-link` diagnostic. Guessing would link a chapter to the wrong note without anyone noticing.
+[[packages/core/src/graph/resolve.ts#pathResolver]] returns no match and lists both paths through its `ambiguous` method, which the graph turns into an `ambiguous-link` diagnostic. Guessing would link a chapter to the wrong note without anyone noticing. How `.mdx` joins in is in [[mdx#Links and ids]].
 
 - motivated_by:: [[graph-model#Nodes]]
 

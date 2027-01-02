@@ -191,7 +191,34 @@ A metagraph generalizes a hypergraph.</pre>
         <tr><td><code>xref:</code>, <code>&lt;&lt;…&gt;&gt;</code></td><td>Plain links when link edges are on.</td></tr>
         <tr><td><code>include::</code></td><td>An ordered <code>includes</code> edge with <code>leveloffset</code>, <code>tags</code> and <code>lines</code>; a source file include ends at its code node.</td></tr>
       </table>
-      <p>A link without an extension matches <code>.md</code> and <code>.adoc</code> notes; when both exist it is reported as ambiguous. Obsidian, VS Code and the sidecar index <code>.adoc</code> files by default (a setting turns it off); <code>tg</code> reads the files matched by <code>notes</code> in <code>.tg/config.json</code>, for example <code>{ "notes": ["book", "!book/drafts"] }</code> (files, folders or globs; Markdown files are read too). <code>tg init</code> proposes entries for the <code>.adoc</code> files it finds. The OKF export skips AsciiDoc notes. Details are in <a href="spec/tgs/v0.3/#2-1-asciidoc-notes">TGS 0.3</a>.</p>
+      <p>A link without an extension matches <code>.md</code> and <code>.adoc</code> notes; when both exist it is reported as ambiguous. Obsidian, VS Code and the sidecar index <code>.adoc</code> files by default (a setting turns it off); <code>tg</code> reads the files matched by <code>notes</code> in <code>.tg/config.json</code>, for example <code>{ "notes": ["book", "!book/drafts"] }</code> (files, folders or globs; a folder means its <code>.md</code> and <code>.adoc</code> files, and <a href="#mdx">MDX</a> needs its own entry). <code>tg init</code> proposes entries for the <code>.adoc</code> files it finds. The OKF export skips AsciiDoc notes. Details are in <a href="spec/tgs/v0.3/#2-1-asciidoc-notes">TGS 0.3</a>.</p>
+
+      <h2 id="mdx">MDX notes</h2>
+      <p>The <code>tg</code> CLI reads <code>.mdx</code> files like Markdown notes: frontmatter, headings, links and typed edges. Name them in <code>notes</code> with an entry that ends in <code>.mdx</code>, for example <code>{ "notes": ["docs/**/*.{adoc,md,mdx}"] }</code>; <code>docs</code> or <code>docs/**</code> reads only <code>.md</code> and <code>.adoc</code> files. <code>import</code> and <code>export</code> blocks, JSX tags and <code>{expressions}</code> are left out; Markdown between tags is read.</p>
+<pre>---
+type: Guide
+---
+import { Tabs, TabItem } from '../components'
+
+# Setup
+
+- explains:: [[limits]] \{since: "2.3"\}
+
+&lt;Tabs&gt;
+  &lt;TabItem value="npm"&gt;
+    ## With npm
+
+    - depends_on:: [[registry]]
+  &lt;/TabItem&gt;
+&lt;/Tabs&gt;</pre>
+      <table>
+        <tr><th>Form</th><th>Meaning</th></tr>
+        <tr><td><code>\{since: "2.3"\}</code></td><td>Edge properties. MDX reads <code>{…}</code> as JavaScript, so escape the braces; <code>tg check</code> warns about unescaped ones and reads the edge without its properties.</td></tr>
+        <tr><td><code>{/* @<span></span>tg: … */}</code></td><td>The MDX form of the HTML comment <code>&lt;!-- @<span></span>tg: … --&gt;</code>. An edge in it is not shown to readers, and its properties need no escaping. Other comments are left out.</td></tr>
+        <tr><td><code>[[setup]]</code>, <code>[Setup](./setup)</code></td><td>Finds <code>setup.mdx</code>. With <code>setup.md</code> in the same folder, <code>[[setup]]</code> is reported as ambiguous and <code>[Setup](./setup)</code> finds <code>setup.md</code>; write <code>setup.mdx</code> to name the MDX page.</td></tr>
+      </table>
+      <p>Not read: links in component attributes such as <code>&lt;Card href="/setup"&gt;</code>, text from imported snippets, and a heading or edge that follows a tag on the same line. Obsidian, VS Code and the sidecar do not index <code>.mdx</code> files, and the docs folder holds Markdown files only.</p>
+      <p>An <code>.mdx</code> file is also scanned for code annotations, note or not.</p>
 
       <h2 id="embeds">Edge property embeds</h2>
 <pre>We met in {{edge: Alice -knows-> Bob . since}}.

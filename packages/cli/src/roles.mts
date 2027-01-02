@@ -173,13 +173,15 @@ export class ProjectRoles {
   private notesNamed(name: string): string[] {
     if (!name) return [];
     const end = `/${name.toLowerCase()}`;
-    return this.project.noteFiles().filter((f) => [end, `${end}.md`, `${end}.adoc`].some((e) => `/${f.toLowerCase()}`.endsWith(e)));
+    return this.project.noteFiles().filter((f) => [end, `${end}.md`, `${end}.mdx`, `${end}.adoc`].some((e) => `/${f.toLowerCase()}`.endsWith(e)));
   }
 
   private markdownLink(dest: string, file: string | null): string[] {
     const raw = dest.replace(/^<|>$/g, '').trim();
     const at = raw.startsWith('#') ? { target: file ?? '', subpath: raw.slice(1) } : markdownTarget(raw, file);
     if (!at) return [];
+    // As the link resolver does: a `.md` target finds the MDX page when there is no such Markdown file.
+    if (!this.noteSet.has(at.target) && this.noteSet.has(`${at.target}x`)) at.target += 'x';
     const parsed = this.project.index().files.get(at.target);
     if (parsed) {
       const s = at.subpath ? parsed.flat.find((x) => slug(x.heading) === slug(at.subpath!)) : undefined;
@@ -332,7 +334,7 @@ export class RoleLens {
 
   private source(id: string): { file: string; lines: readonly SourceLine[] } | null {
     if (isSpecTarget(id)) return this.project.specIndex()?.source(id) ?? null;
-    if (id.toLowerCase().endsWith('.md') && this.graph.node(id)) {
+    if (/\.mdx?$/i.test(id) && this.graph.node(id)) {
       const note = this.project.text(id);
       return note === null ? null : { file: id, lines: note.split(/\r?\n/).map((t, i) => ({ line: i + 1, text: t })) };
     }
