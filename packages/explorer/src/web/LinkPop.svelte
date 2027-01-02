@@ -1,7 +1,7 @@
 <!-- What a link leads to, shown beside it after resting on it, and at once for the keyboard. One for all links of a page. -->
 <script lang="ts">
   // @tg: implements:: [[openspec:explorer#Link previews]]
-  // @tg: implements:: [[openspec:explorer#Entries of the right pane]]
+  // @tg: implements:: [[openspec:explorer#Entries of the right pane]] {reviewed: "fp:302adcdeb2b3"}
   // @tg: implements:: [[explorer#Previews from the answers]]
   // @lat: [[explorer#Previews from the answers]]
   import { tick } from 'svelte';

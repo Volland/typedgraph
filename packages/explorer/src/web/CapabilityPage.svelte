@@ -1,6 +1,6 @@
 <!-- A capability as a whole: what it is for, its requirements in short, and the docs on it. -->
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Capability page]]
+  // @tg: implements:: [[openspec:explorer#Capability page]] {reviewed: "fp:4c9c0b45292d"}
   import { typeIcon } from '../icons.js';
   import type { CapabilityView, ListedRequirement } from '../types.js';
   import FilePath from './FilePath.svelte';

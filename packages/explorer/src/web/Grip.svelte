@@ -1,7 +1,7 @@
 <!-- The edge between a side pane and the middle: drag it, or use the arrow keys; a double click or Enter brings the default back. -->
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Resizable side panes]]
-  // @tg: implements:: [[explorer#Pane widths in the browser]]
+  // @tg: implements:: [[openspec:explorer#Resizable side panes]] {reviewed: "fp:ec3faf1b4239"}
+  // @tg: implements:: [[explorer#Pane widths in the browser]] {reviewed: "fp:ec3faf1b4239"}
   import { keepWidths, LEAST, setWidth, type Side } from './widths.svelte.js';
 
   interface Props { of: Side; label: string; width: number; max: number }

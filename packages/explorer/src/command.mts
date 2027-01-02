@@ -252,8 +252,8 @@ function editorOf(option: EditorOption, options: Options, root: string): { title
   return { title, opens: url };
 }
 
-// @tg: implements:: [[openspec:explorer#Start command]]
-// @tg: implements:: [[openspec:explorer-static-site#Commands]]
+// @tg: implements:: [[openspec:explorer#Start command]] {reviewed: "fp:d2b6ff132ea8"}
+// @tg: implements:: [[openspec:explorer-static-site#Commands]] {reviewed: "fp:d2b6ff132ea8"}
 async function dev(options: Options, io: Io): Promise<Outcome> {
   const root = rootOf(options, io);
   const live = reading(() => new LiveProject(root, [], () => showOf(options, readConfig(root))));
@@ -261,7 +261,7 @@ async function dev(options: Options, io: Io): Promise<Outcome> {
   return open(explorerServer(live, io.assets, options.host || null, editor), `Exploring ${basename(root)}`, `the project's ${list(['specs', ...named(live.model.show, 'full')])}`, options, io);
 }
 
-// @tg: implements:: [[openspec:explorer-static-site#Build command]]
+// @tg: implements:: [[openspec:explorer-static-site#Build command]] {reviewed: "fp:8ae6b4910ac9"}
 async function build(options: Options, io: Io): Promise<Outcome> {
   const root = rootOf(options, io);
   const out = outOf(options, io);
@@ -297,7 +297,7 @@ Look at it with: ${s.cyan(`npx @typedgraph/explorer preview${again}`)}
   return { exit: 0 };
 }
 
-// @tg: implements:: [[openspec:explorer-static-site#Preview command]]
+// @tg: implements:: [[openspec:explorer-static-site#Preview command]] {reviewed: "fp:1694c92f8763"}
 async function preview(options: Options, io: Io): Promise<Outcome> {
   const out = outOf(options, io);
   if (!isBuild(out)) throw new Failure(`${shown(out, io)} holds no static build. Run the build command first, or name its folder with --out.`);

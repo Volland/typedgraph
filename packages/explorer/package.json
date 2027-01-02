@@ -22,7 +22,7 @@
     "documentation"
   ],
   "bin": {
-    "typedgraph-explorer": "dist/explorer.mjs"
+    "tg-explorer": "dist/explorer.mjs"
   },
   "files": [
     "dist"

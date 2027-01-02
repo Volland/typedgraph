@@ -1,6 +1,6 @@
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Addressable pages]]
-  // @tg: implements:: [[openspec:explorer#Small screens and assistive use]]
+  // @tg: implements:: [[openspec:explorer#Addressable pages]] {reviewed: "fp:e5cd00dd9562"}
+  // @tg: implements:: [[openspec:explorer#Small screens and assistive use]] {reviewed: "fp:e5cd00dd9562"}
   import { setContext } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { SPRITE } from '../icons.js';

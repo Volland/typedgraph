@@ -44,8 +44,8 @@ const changeOf = (file: string): string | null => /^openspec\/changes\/([^/]+)\/
  * One reading of a project's files, with everything the pages show. It never changes; a new reading replaces it.
  * What `show` leaves out is left out here, so that neither the server nor a static build can give it away.
  */
-// @tg: implements:: [[openspec:explorer-static-site#Areas left out]]
-// @tg: implements:: [[explorer#Left out in the model]]
+// @tg: implements:: [[openspec:explorer-static-site#Areas left out]] {reviewed: "fp:ea444962c82b"}
+// @tg: implements:: [[explorer#Left out in the model]] {reviewed: "fp:ea444962c82b"}
 // @lat: [[explorer#Left out in the model]]
 export class Model {
   private readonly specs: SpecIndex;
@@ -423,7 +423,7 @@ export class Model {
   }
 
   /** Everything the pages show of a file. */
-  // @tg: implements:: [[openspec:explorer#Source view]] {confidence: partial}
+  // @tg: implements:: [[openspec:explorer#Source view]] {confidence: partial, reviewed: "fp:a9483396b5db"}
   fileView(file: string): Answer<FileView> {
     const text = this.read(file);
     if (text === null) return notShown(file);
@@ -481,7 +481,7 @@ export class Model {
   }
 
   /** Where a word is explained and used. */
-  // @tg: implements:: [[openspec:explorer#Linked words]]
+  // @tg: implements:: [[openspec:explorer#Linked words]] {reviewed: "fp:780ad4c79cfd"}
   word(name: string): Answer<WordUse> {
     const word = this.words.find((w) => w.word.toLowerCase() === name.toLowerCase());
     if (!word) return noWord(name);
@@ -529,8 +529,8 @@ export class Model {
    * The text of a file the project's docs, specs or source listing holds; null for anything else, for files too large
    * to read, and for a link that leads out of the project.
    */
-  // @tg: implements:: [[openspec:explorer#Served files]]
-  // @tg: implements:: [[explorer#Only files tg reads]]
+  // @tg: implements:: [[openspec:explorer#Served files]] {reviewed: "fp:ff25a4a125e9"}
+  // @tg: implements:: [[explorer#Only files tg reads]] {reviewed: "fp:ff25a4a125e9"}
   // @lat: [[explorer#Only files tg reads]]
   private read(file: string): string | null {
     return this.pathOf(file) === null ? null : this.project.text(file);

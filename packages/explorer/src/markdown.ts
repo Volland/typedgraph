@@ -67,12 +67,12 @@ const anchor = (href: string, inner: string, external = false): string => `<a hr
  * Render project text. HTML in it is shown as text, links lead only to web pages and to the explorer's own pages, and
  * images become links, so a page never loads anything from elsewhere.
  */
-// @tg: implements:: [[openspec:explorer#Safe pages]]
-// @tg: implements:: [[explorer#Project text never runs]]
+// @tg: implements:: [[openspec:explorer#Safe pages]] {reviewed: "fp:45521e21db2a"}
+// @tg: implements:: [[explorer#Project text never runs]] {reviewed: "fp:45521e21db2a"}
 // @lat: [[explorer#Project text never runs]]
 // @tg: implements:: [[openspec:explorer#Typed parts of a section]]
 // @tg: implements:: [[openspec:explorer#Links to elements]] {confidence: partial}
-// @tg: implements:: [[explorer#Typed parts follow the ontology]]
+// @tg: implements:: [[explorer#Typed parts follow the ontology]] {reviewed: "fp:45521e21db2a"}
 export function renderMarkdown(text: string, targets: LinkTargets): string {
   const link = (href: string, inner: string): string => {
     if (/^https?:\/\//i.test(href)) return anchor(href, inner, true);

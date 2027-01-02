@@ -44,7 +44,7 @@ The server SHALL accept connections from this machine only, unless `--host` is g
 - **THEN** it prints the local link, a link with that address, and the warning
 
 ### Requirement: Colored output
-In a terminal that shows color, the command SHALL print its name, `tg-explorer`, on a green background, links in cyan, warnings in yellow and errors in red, as `astro dev` does. It SHALL decide on color as `tg` does without `--color` or `--no-color`, separately for standard output and standard error, and the text SHALL be the same with and without color.
+In a terminal that shows color, the command SHALL print its name, `tg-explorer`, on a green background, links in cyan, warnings in yellow (that of [[openspec:explorer#Editor warning]] in red) and errors in red, as `astro dev` does. It SHALL decide on color as `tg` does without `--color` or `--no-color`, separately for standard output and standard error, and the text SHALL be the same with and without color.
 
 #### Scenario: Terminal with color
 - **WHEN** the command runs with `--host` in a terminal that shows color
@@ -502,7 +502,7 @@ Open pages SHALL show changes to the project's docs, specs and code without a re
 - **THEN** the page's status says "Updating…" until the new content is shown, and then that it is up to date
 
 ### Requirement: Addressable pages
-Every capability, requirement, scenario, section and source location shown SHALL have its own address, built from its `tg` id, that opens the same view again and works with the browser's back button. The browser's title SHALL name the shown page and the project, and SHALL be "Typed Graph Explorer" until both are known.
+Every capability, requirement, scenario, section and source location shown SHALL have its own address, built from its `tg` id, that opens the same view again and works with the browser's back button. The browser's title SHALL name the shown page and the project, with "Typed Graph Explorer" in place of the page until that is known, and alone until the project is known.
 
 #### Scenario: Shared address
 - **WHEN** the address of a requirement with an open source view is opened in a new tab

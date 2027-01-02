@@ -10,8 +10,8 @@ const same = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').toLowerCa
  * Answers the requests of the pages from the data files of a static build, as the server answers them from the
  * project. `load` gives the content of a file under `data/`, null when there is none, and throws when it cannot tell.
  */
-// @tg: implements:: [[openspec:explorer-static-site#Same pages as dev]] {confidence: partial}
-// @tg: implements:: [[explorer#One set of answers]]
+// @tg: implements:: [[openspec:explorer-static-site#Same pages as dev]] {confidence: partial, reviewed: "fp:03941b82687c"}
+// @tg: implements:: [[explorer#One set of answers]] {reviewed: "fp:03941b82687c"}
 // @lat: [[explorer#One set of answers]]
 export function builtAnswers(load: (path: string) => Promise<unknown>): (url: string) => Promise<Answer<unknown>> {
   const kept = new Map<string, Promise<unknown>>();

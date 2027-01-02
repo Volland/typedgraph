@@ -1,7 +1,7 @@
 <!-- The figures of `tg trace`, worst capabilities first. A part of the bar shows the requirements it stands for. -->
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Overview page]]
-  // @tg: implements:: [[openspec:explorer#Requirements behind a figure]]
+  // @tg: implements:: [[openspec:explorer#Overview page]] {reviewed: "fp:0ad8c4295849"}
+  // @tg: implements:: [[openspec:explorer#Requirements behind a figure]] {reviewed: "fp:0ad8c4295849"}
   import { typeIcon } from '../icons.js';
   import type { Index, RequirementItem } from '../types.js';
   import Icon from './Icon.svelte';

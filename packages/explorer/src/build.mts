@@ -20,10 +20,10 @@ export interface Build {
 const ok = <T,>(a: Answer<T>): T[] => ('ok' in a ? [a.ok] : []);
 
 /** The static site of a project: the app, a page per view and every answer the server would give. */
-// @tg: implements:: [[openspec:explorer-static-site#Build command]] {confidence: partial}
-// @tg: implements:: [[openspec:explorer-static-site#Works in any folder]] {confidence: partial}
-// @tg: implements:: [[openspec:explorer-static-site#Published content]]
-// @tg: implements:: [[explorer#Data files instead of pages]]
+// @tg: implements:: [[openspec:explorer-static-site#Build command]] {confidence: partial, reviewed: "fp:c7fb17b4b1fd"}
+// @tg: implements:: [[openspec:explorer-static-site#Works in any folder]] {confidence: partial, reviewed: "fp:c7fb17b4b1fd"}
+// @tg: implements:: [[openspec:explorer-static-site#Published content]] {reviewed: "fp:c7fb17b4b1fd"}
+// @tg: implements:: [[explorer#Data files instead of pages]] {reviewed: "fp:c7fb17b4b1fd"}
 // @lat: [[explorer#Data files instead of pages]]
 export function buildSite(model: Model, assets: Assets, version: string): Build {
   const data = new Map<string, string>();

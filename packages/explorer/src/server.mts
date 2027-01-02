@@ -87,14 +87,14 @@ export function folderServer(dir: string, host: string | null): Server {
 }
 
 /** The explorer's web server for one project. `host` is the name given with `--host`, if any. */
-// @tg: implements:: [[openspec:explorer#Read only]]
+// @tg: implements:: [[openspec:explorer#Read only]] {reviewed: "fp:9a2a610f5dba"}
 export function explorerServer(live: LiveProject, assets: Assets, host: string | null, editor: { title: string; opens: Editor | string } | null = null): Server {
   const local = editor?.opens instanceof Editor ? editor.opens : null;
   return readOnlyServer(host, answer, (e) => live.problem(e), local ? (req, res) => edit(local, req, res) : undefined);
 
   /** Open a file in the editor. Only a page of this server may ask for it, and only for files the pages show. */
-  // @tg: implements:: [[openspec:explorer#Open in an editor]]
-  // @tg: implements:: [[openspec:explorer#Editor requests refused]]
+  // @tg: implements:: [[openspec:explorer#Open in an editor]] {reviewed: "fp:749401b6aca9"}
+  // @tg: implements:: [[openspec:explorer#Editor requests refused]] {reviewed: "fp:749401b6aca9"}
   function edit(by: Editor, req: IncomingMessage, res: ServerResponse): boolean {
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (url.pathname !== '/api/edit') return false;

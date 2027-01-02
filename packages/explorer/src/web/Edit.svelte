@@ -1,7 +1,7 @@
 <!-- Opens a file as `--editor` says: by a link, or by asking the server to run a command; nothing without the option. -->
 <script lang="ts">
-  // @tg: implements:: [[openspec:explorer#Open in an editor]] {confidence: partial}
-  // @tg: implements:: [[openspec:explorer#Editor links]] {confidence: partial}
+  // @tg: implements:: [[openspec:explorer#Open in an editor]] {confidence: partial, reviewed: "fp:05f3e68b1ddc"}
+  // @tg: implements:: [[openspec:explorer#Editor links]] {confidence: partial, reviewed: "fp:05f3e68b1ddc"}
   import { getContext } from 'svelte';
   import { editHref } from '../links.js';
   import type { Index } from '../types.js';

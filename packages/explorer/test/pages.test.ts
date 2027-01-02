@@ -876,6 +876,19 @@ describe.skipIf(!browser)('the pages in a browser', () => {
     await copy.getByRole('complementary').getByText('Verifies the scenario Valid token').waitFor();
     expect(await copy.title()).toMatch(/^Check token · tg-/);
     expect(await (await fetch(base)).text()).toContain('<title>Typed Graph Explorer</title>');
+    // The project is known before the requirement, whose answer is held back here.
+    let release = (): void => undefined;
+    const held = new Promise<void>((done) => (release = done));
+    await copy.route('**/api/requirement?*', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await copy.reload();
+    await copy.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Design docs' }).waitFor();
+    expect(await copy.title()).toMatch(/^Typed Graph Explorer · tg-/);
+    release();
+    await heading(copy, 'Check token');
+    expect(await copy.title()).toMatch(/^Check token · tg-/);
     await page.goBack();
     await side.getByText('Implements this requirement').waitFor();
   });
